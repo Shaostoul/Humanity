@@ -19,8 +19,13 @@ fn shipped() -> Ways {
 fn the_ring() -> (ShipPlan, Places) {
     let (plan, data, _) = world_plan(&data_dir()).expect("the world ship generates");
     let shared = SharedPlaces::load(&data_dir()).expect("the shared places read");
-    let doors = crate::engine::street_ways::places(0, &plan.rings[0].grid, &data.rules, &shared);
+    let doors = crate::engine::street_ways::places(&plan.rings[0].grid, &data.rules, &shared);
     (plan, doors)
+}
+
+/// The front door of somebody who lives on the third street round the ring, so many blocks round it.
+fn door_at(g: &RingGrid, blocks: f64) -> [f64; 2] {
+    [g.round_path_x(2) + g.round_path_m / 2.0, g.ways_round().from_evened(blocks * g.block_pitch_m)]
 }
 
 /// Which way a line leads by its byte: on, back, or both ways to a door at a share of the piece.
@@ -48,11 +53,10 @@ fn a_broken_bundle_says_why() {
     // Six lines side by side are strong stripes.
     let six = broken(&|w| {
         w.lines.push(w.lines[0].clone());
-        w.main_m.push(1.0);
-        w.round_m.push(1.0);
+        [&mut w.main_m, &mut w.avenue_m, &mut w.round_m].map(|l| l.push(1.0));
     });
     assert!(six.contains("lines"), "{six}");
-    assert!(broken(&|w| w.main_m.truncate(2)).contains("main_m"));
+    assert!(broken(&|w| w.avenue_m.truncate(2)).contains("avenue_m"));
     assert!(broken(&|w| w.swell_s = 0.2).contains("swell_s"), "a swell five times a second would flash");
     assert!(broken(&|w| w.lines[0].glow[0] = 7.0).contains("glow"));
 }
@@ -64,13 +68,13 @@ fn following_a_line_leads_to_the_nearest_door() {
     let (plan, places) = the_ring();
     let (ways, g) = (shipped(), &plan.rings[0].grid);
     let s = Streets::of(g);
-    // Somebody lives half way round, on the third street.
-    let home = [g.round_path_x(2) + g.round_path_m / 2.0, 30.4 * g.block_pitch_m];
+    // Somebody lives half way round.
+    let home = door_at(g, 30.4);
     let net = Net::lay(&ways, g, 8, &places, Some(home));
     let around = g.block_pitch_m * g.blocks as f64;
-    // On a net of streets the shortest way is as far along as round.
+    // On a net of streets the shortest way is as far along as round, and a town's own street counts as wide as the others.
     let apart = |(m, k): (usize, usize), [x, y]: [f64; 2]| {
-        let turn = (m as f64 * g.block_pitch_m - y).rem_euclid(around);
+        let turn = (m as f64 * g.block_pitch_m - g.ways_round().evened(y)).rem_euclid(around);
         (s.first_m + k as f64 * g.pair_pitch_m - x).abs() + turn.min(around - turn)
     };
     for (n, line) in ways.lines.iter().enumerate() {
@@ -116,7 +120,7 @@ fn following_a_line_leads_to_the_nearest_door() {
 fn most_streets_have_no_line_and_a_home_is_not_told() {
     let (plan, places) = the_ring();
     let (ways, g) = (shipped(), &plan.rings[0].grid);
-    let home = [g.round_path_x(2) + g.round_path_m / 2.0, 30.4 * g.block_pitch_m];
+    let home = door_at(g, 30.4);
     let (without, with) = (Net::lay(&ways, g, 8, &places, None), Net::lay(&ways, g, 8, &places, Some(home)));
     let n = ways.lines.iter().position(|l| l.to == To::Home).expect("one leads home");
     assert!(without.pieces.iter().all(|p| p[n] == 0));
@@ -130,7 +134,7 @@ fn most_streets_have_no_line_and_a_home_is_not_told() {
 fn the_shader_reads_the_table() {
     let (plan, places) = the_ring();
     let g = &plan.rings[0].grid;
-    let net = Net::lay(&shipped(), g, 8, &places, Some([g.round_path_x(2) + 3.0, 30.4 * g.block_pitch_m]));
+    let net = Net::lay(&shipped(), g, 8, &places, Some(door_at(g, 30.4)));
     let rows = net.rows();
     assert!(rows.iter().flatten().all(|v| *v >= 0.0 && *v < 16_777_216.0 && v.fract() == 0.0));
     // As much of it as the interpreter carries at once.
@@ -204,9 +208,9 @@ fn the_shader_reads_a_name() {
     names[3] = Some(name.clone());
     let rows = ways.rows_with(1.0, Some(0.5), &names);
     let row = rows[LINE_ROWS * 3 + 3];
-    assert_eq!((row[3], rows[3][3]), (7.0, 0.0), "how long the fourth line's name is, and the first has none");
+    assert_eq!((row[1], rows[3][1]), (7.0, 0.0), "how long the fourth line's name is, and the first has none");
     // As much as the interpreter carries: the name alone.
-    let module = Evaluator::parse(&shader(Some(&rows[row[2] as usize..]))).expect("the part parses");
+    let module = Evaluator::parse(&shader(Some(&rows[row[0] as usize..]))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let dot = |x: i32, y: i32| ev.call("way_dot", vec![Value::U32(0), Value::I32(7), Value::I32(x), Value::I32(y)]).expect("way_dot runs").floats().unwrap()[0];
     for x in 0..7 {
@@ -224,7 +228,7 @@ fn the_shader_reads_a_name() {
 fn a_line_goes_round_a_corner_without_a_break() {
     let module = Evaluator::parse(&shader(Some(&[[0.0; 4]]))).expect("the part parses");
     let ev = Evaluator::new(&module);
-    // A Main street 8 m wide and one round the ring 6 m wide, and a lane of each that no other has.
+    // An avenue 8 m wide and a street round the ring 6 m wide, and a lane of each that no other has.
     let (size, lane) = ([8.0f32, 6.0], [7.22f32, 4.49]);
     let turn = |x: f32, y: f32, a: u32, b: u32| {
         let v = ev.call("way_turn", vec![Value::F32(x), Value::F32(y), Value::vec(&size), Value::vec(&lane), Value::U32(a), Value::U32(b)]).expect("way_turn runs").floats().unwrap();

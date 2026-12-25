@@ -349,6 +349,9 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   `open` is what lies in a planted strip where it stands open, and `openings_m` says where that is.
 - **`data/ship/street_lamps.ron`**: the lamps along those streets: how bright, how tall, how far apart and
   where across the street they stand.
+- **`data/marks/paths.ron`**: what lies on those streets: the glowing stones, the painted lines, the colored lines that
+  show the way, the grass and the chalk drawings. Its places are metres across the same streets, so when you make a
+  sidewalk or a road wider, move them with it.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is

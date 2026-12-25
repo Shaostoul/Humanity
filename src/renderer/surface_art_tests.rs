@@ -119,7 +119,8 @@ const LOOK: &str = "
 fn spot(xy: vec2<f32>) -> vec3<f32> {
     let a = vec2<f32>(xy.x - how[1].x * 0.5, how[1].y * 0.5 - xy.y) / (how[1].y * 0.785);
     let d = vec3<f32>(-a.x, a.y * cos(how[0].x) - sin(how[0].x), cos(how[0].x) + a.y * sin(how[0].x));
-    return d * (how[0].y / max(-d.y, 0.02));
+    // The road is y 0, where the drawings lie.
+    return d * (how[0].y / max(-d.y, 0.02)) + vec3<f32>(0.0, how[0].y, 0.0);
 }
 @compute @workgroup_size(8, 8) fn look(@builtin(global_invocation_id) id: vec3<u32>) {
     let w = u32(how[1].x);
@@ -137,8 +138,9 @@ fn spot(xy: vec2<f32>) -> vec3<f32> {
 }
 ";
 
-/// THE PICTURES: every shipped drawing, in chalk and in paint, on a dark road as the shader itself draws it, by day and after dark, from where a
-/// person stands and from close by.
+/// THE PICTURES: every shipped drawing, in chalk and in paint, on a dark road as the shader itself draws it, by day and after
+/// dark, from where a person stands and from close by. The road is gray, so where color shows a drawing lies.
+/// Seen red (2026-12-24), when the eye looked from under the road: five pictures of an empty one, and nobody told.
 #[test]
 #[ignore = "draws a picture on a graphics card: just snapshot street_chalk"]
 fn snapshot_street_chalk() {
@@ -174,6 +176,8 @@ fn snapshot_street_chalk() {
     for (name, rows, eye, down, lux) in looks {
         let how = [[down.to_radians(), eye, crate::renderer::light::units(lux, [1.0; 3]) / std::f32::consts::PI, 0.0], [SIZE.0 as f32, SIZE.1 as f32, 0.0, 0.0]];
         let seen = computed(&gpu, src.clone(), bytemuck::cast_slice(rows), &how, SIZE);
+        let drawn = seen.iter().filter(|c| c[..3].iter().any(|v| (v - c[1]).abs() > 0.15 * c[1])).count() as f32 / seen.len() as f32;
         save(&format!("street_chalk_{name}"), &seen, &look, SIZE);
+        assert!((0.02..0.8).contains(&drawn), "{name}: the drawings are {drawn} of the picture");
     }
 }

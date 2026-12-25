@@ -5,7 +5,7 @@
 
 use humanity_ship::home_cells::PlotKey;
 use humanity_ship::ring_plots::SharedPlaces;
-use humanity_ship::ship_gen::{GenRules, RingGrid};
+use humanity_ship::ship_gen::{CellKind, GenRules, RingGrid};
 
 use crate::engine::state::EngineState;
 use crate::engine::path_stones::Here;
@@ -20,41 +20,43 @@ fn street_of(g: &RingGrid, row: u64) -> f64 {
     g.round_path_x((row + 1) / 2) + g.round_path_m / 2.0
 }
 
-/// The doors of ring `ring`'s places on its streets, by each place's name. A cell of the grid opens in its middle on the
+/// The doors of a ring's places on its streets, by each place's name: every town centre's, and the shared cells'. A cell of the grid opens in its middle on the
 /// street its row faces, but the last before a cross path opens on that, as its design does (ring_plots.rs).
-pub(crate) fn places(ring: usize, g: &RingGrid, rules: &GenRules, shared: &SharedPlaces) -> Places {
+pub(crate) fn places(g: &RingGrid, rules: &GenRules, shared: &SharedPlaces) -> Places {
     let mut out = Places::new();
     if g.blocks == 0 || g.rows < 2 || g.cells_around < g.blocks {
         return out;
     }
     let mut add = |name: &str, at: [f64; 2]| out.entry(name.to_string()).or_default().push(at);
     let per = g.cells_around / g.blocks;
-    let cell_m = (g.block_pitch_m - g.path_around_m) / per as f64;
     let door = |row: u64, col: u64| {
         if col % per + 1 == per {
-            return [g.row_x(rules, row) + rules.grid.cell_along_m / 2.0, (col / per + 1) as f64 * g.block_pitch_m];
+            // Cross path 0 starts before the lowest point.
+            let (edge, wide) = g.path_at(col / per + 1);
+            return [g.row_x(rules, row) + rules.grid.cell_along_m / 2.0, edge + wide / 2.0];
         }
-        [street_of(g, row), g.cell_s(col) + cell_m / 2.0]
+        [street_of(g, row), g.cell_s(col) + g.ways_round().cell / 2.0]
     };
-    // The shared places stand on the first ring alone, beside Main Street, each on a pair of rows.
-    let mut taken = Vec::new();
-    for p in shared.places.iter().filter(|_| ring == 0) {
-        let Some(pair) = g.mid_pair().checked_add_signed(p.pair).filter(|k| *k < g.pairs) else { continue };
-        taken.push(pair);
-        let at = [street_of(g, pair * 2), g.cell_s(0) + f64::from(p.door)];
-        add(&p.zone.id, at);
-        if p.tram_stop.is_some() {
-            add(TRAM, at);
+    let stops = g.stop_cells(rules);
+    for ((row, col), kind) in g.cell_kinds(rules) {
+        match kind {
+            CellKind::Shared(k) => {
+                add(&rules.shared_cells[k].id, door(row, col));
+                if stops.contains(&(row, col)) {
+                    add(TRAM, door(row, col));
+                }
+            }
+            // A town centre's place stands on a pair of rows, with its door on the street the first of them faces.
+            CellKind::Centre(k) if row % 2 == 0 => {
+                let Some(p) = shared.places.get(k) else { continue };
+                let at = [street_of(g, row), g.cell_s(col) + f64::from(p.door)];
+                add(&p.zone.id, at);
+                if p.tram_stop.is_some() {
+                    add(TRAM, at);
+                }
+            }
+            CellKind::Home | CellKind::Grass(_) | CellKind::Centre(_) | CellKind::Kept(_) => {}
         }
-    }
-    let free = |(row, col): (u64, u64)| col != 0 || !taken.contains(&(row / 2));
-    for (cell, kind) in g.cell_kinds(rules) {
-        if let Some(k) = kind.shared().filter(|_| free(cell)) {
-            add(&rules.shared_cells[k].id, door(cell.0, cell.1));
-        }
-    }
-    for cell in g.stop_cells(rules).into_iter().filter(|c| free(*c)) {
-        add(TRAM, door(cell.0, cell.1));
     }
     out
 }

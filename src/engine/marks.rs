@@ -452,7 +452,7 @@ fn drawn(state: &EngineState, drawings: &StreetArt, (art, kinds): (&Art, &[MarkK
 
 /// The grass beside the ship's streets, handed to the renderer.
 fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_s: f64) {
-    let rings = state.zone_view.streets();
+    let (rings, open) = (state.zone_view.streets(), state.zone_view.open_strips());
     let m = &mut state.marks;
     let Some(files) = &m.files else { return };
     let Some(grass) = files.paths.grass.as_ref().filter(|_| now.cover > 0.0) else { return };
@@ -465,7 +465,7 @@ fn beside_the_streets(state: &mut EngineState, ship: &Pose, now: &GrassNow, now_
     let glow = files.glow.as_ref().filter(|_| now.sends != [0.0; 3]);
     let feet = files.feet.as_ref().and_then(|f| m.tread.underfoot(&f.grass, glow, ABOARD, now_s, (eye, up), |p| ship.point(p).as_vec3(), |d| (ship.turn * d).as_vec3()));
     let times = files.glow.map_or(1.0, |g| g.step);
-    let tufts = m.street_grass.place(grass, &rings, plan, ship, (eye, ahead), (now.cover, times), feet.as_ref());
+    let tufts = m.street_grass.place((grass, open), &rings, plan, ship, (eye, ahead), (now.cover, times), feet.as_ref());
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
         g.renderer.set_grass_aboard(&tufts, now.sends.map(|c| c * times));
     }
@@ -529,7 +529,7 @@ mod tests {
         assert!(!f.placed.is_empty());
         assert!(Files::feet(&MARKS_FEET_RON.replace("print_snow", "print_sand"), &f.kinds).unwrap_err().contains("print_sand"));
         assert!(Files::feet(&MARKS_FEET_RON.replace("over_deg: ", "over_deg: 9"), &f.kinds).unwrap_err().contains("over_deg"));
-        assert!(Files::placed("[(kind: \"paint\", at: (0.0, 0.0, 0.0))]", &f.kinds).unwrap_err().contains("paint"));
+        assert!(Files::placed("[(kind: \"jam\", at: (0.0, 0.0, 0.0))]", &f.kinds).unwrap_err().contains("jam"));
         assert!(Files::placed("[(kind: \"mud\", at: (0.0, 0.0, 0.0), up: (0.0, 0.0, 0.0))]", &f.kinds).is_err());
     }
 }

@@ -1,13 +1,12 @@
-//! STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing
-//! stones") and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron says, checked and
-//! packed for the shader
-//! (assets/shaders/pbr/87-path-stones.wgsl), which works every stone out where it lies.
+//! STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"), and
+//! what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron says, checked and packed for the
+//! shader (assets/shaders/pbr/87-path-stones.wgsl), which works every stone out where it lies.
 //!
 //! EVERY STREET OF EVERY RING, and no list of them (the operator, 2026-12-24: "let's just do the whole ship, not
-//! just the town. That way when we fly around everything looks stunning"). The streets stand on a regular lattice,
-//! as their lamps do (humanity_ship::street_lamps), so the shader is given the lattice as it lies from the eye, once a
-//! frame, and works out from it which sidewalk a spot is on: the one underfoot and the one overhead at the same cost.
-//! Nothing is sent: the stones come from the file, a town's pattern from its number and the glow from the ship's
+//! just the town. That way when we fly around everything looks stunning"). The streets stand on a regular lattice, a
+//! town's own wider than the rest, as their lamps do (humanity_ship::street_lamps), so the shader is given the lattice as
+//! it lies from the eye, once a frame, and works out from it which sidewalk a spot is on: the one underfoot and the one
+//! overhead at the same cost. Nothing is sent: the stones come from the file, a town's pattern from its number and the glow from the ship's
 //! hour, so everybody aboard sees the same.
 //!
 //! BUDGET (stated before it was built): under 0.1 ms of graphics time, with a whole ring in view too; no video
@@ -53,12 +52,15 @@ pub struct Stones {
     pub sums: [f32; 4],
 }
 
-/// The kinds of street a ring has: along it, between two blocks; round it, between two rows of homes; and the squares
-/// where the two cross, which are as wide as the first and as long as the second is wide.
+/// The kinds of street a ring has (data/ship/streets.ron says what they are laid in): along it, a town's own Main Street or
+/// any other avenue; round it, between two rows of homes; and where those two cross one round it, squares as wide as they
+/// are and as long as that is wide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum Street {
     Main,
+    Avenue,
     Round,
+    MainCrossing,
     Crossing,
 }
 
@@ -247,17 +249,24 @@ pub struct Here<'a> {
     pub rings: Vec<RingHere<'a>>,
     pub day: &'a Sunline,
     pub hour: f32,
+    /// Where along the avenues the planted strips are paved instead (`openings_m` in data/ship/streets.ron): metres from the fore
+    /// edge of the last street that crossed.
+    pub open: &'a [(f32, f32)],
     /// Seconds since the program started, on the computer's own clock, for the light that runs along the lines; None for whoever asked for less motion.
     pub now_s: Option<f64>,
 }
 
-/// All kinds, in the order the shader asks them.
-const STREETS: [Street; 3] = [Street::Main, Street::Round, Street::Crossing];
+/// All kinds, by the shader's number.
+const STREETS: [Street; 5] = [Street::Main, Street::Avenue, Street::Round, Street::MainCrossing, Street::Crossing];
+/// The rows a ring takes, and each kind of street on it.
+const RING_ROWS: usize = 4;
+const STREET_ROWS: usize = 2;
 /// The most sidewalks and paints there can be: every pixel of a street asks each of its kind.
 const MOST_SIDEWALKS: usize = 8;
 const MOST_PAINTS: usize = 32;
-/// The rows a paint takes.
+/// The rows a paint takes, and the places where the planted strips are paved, two to a row.
 const PAINT_ROWS: usize = 4;
+const OPEN_ROWS: usize = humanity_ship::streets::MOST_OPENINGS.div_ceil(2);
 /// How many colors a kind can have, and how many rows of the buffer it takes.
 const COLORS: usize = 4;
 const KIND_ROWS: usize = 5 + 2 * COLORS;
@@ -431,8 +440,8 @@ impl Paths {
             return Vec::new();
         }
         let rings = here.rings.len();
-        let streets_at = 3 + 2 * rings;
-        let walks_at = streets_at + 3 * STREETS.len() * rings;
+        let streets_at = 3 + RING_ROWS * rings;
+        let walks_at = streets_at + STREET_ROWS * STREETS.len() * rings;
         let paints_at = walks_at + self.sidewalks.len();
         // What the strips of grass shine lies with the paints.
         let shines: Vec<(Street, [[f32; 4]; PAINT_ROWS])> = self.grass.iter().zip(grass).filter(|(_, now)| now.sends != [0.0; 3]).flat_map(|(g, now)| g.strips.iter().map(move |s| (s.street, g.shines(s, now)))).collect();
@@ -444,15 +453,17 @@ impl Paths {
         let nearest = (0..rings).min_by(|a, b| off(&here.rings[*a]).total_cmp(&off(&here.rings[*b])));
         let ways = self.ways.as_ref().and_then(|w| nearest.and_then(|i| Some((i, w.rows(here.day, here.hour, here.now_s, names), nets.get(i)?.rows()))));
         let table_at = ways.as_ref().map_or(0, |(_, w, _)| ways_at + w.len());
-        let mut out = Vec::with_capacity(ways.as_ref().map_or(ways_at, |(_, _, table)| table_at + table.len()));
+        let open_at = ways.as_ref().map_or(ways_at, |(_, _, table)| table_at + table.len());
+        let mut out = Vec::with_capacity(open_at + OPEN_ROWS);
         out.push(here.eye.extend(here.out_m as f32).to_array());
         out.push(here.along.extend(rings as f32).to_array());
         out.push(here.down.extend(if ways.is_some() { ways_at as f32 } else { 0.0 }).to_array());
         for (i, r) in here.rings.iter().enumerate() {
             let g = r.grid;
             let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
-            out.push([ends[0], ends[1], g.radius_m as f32, (streets_at + 3 * STREETS.len() * i) as f32]);
+            out.push([ends[0], ends[1], g.radius_m as f32, (streets_at + STREET_ROWS * STREETS.len() * i) as f32]);
             out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, if ways.as_ref().is_some_and(|w| w.0 == i) { table_at as f32 } else { 0.0 }]);
+            out.extend(r.lattice());
         }
         // Each kind of street's sidewalks together, then its paint.
         let of = |k: Street| self.sidewalks.iter().filter(move |s| s.street == k);
@@ -460,11 +471,17 @@ impl Paths {
         let walks = |k: usize| (walks_at + STREETS[..k].iter().map(|s| of(*s).count()).sum::<usize>()) as f32;
         let paints = |k: usize| (paints_at + PAINT_ROWS * STREETS[..k].iter().map(|s| on(*s).count()).sum::<usize>()) as f32;
         for r in &here.rings {
-            out.extend(STREETS.iter().enumerate().flat_map(|(k, s)| s.rows(r, [walks(k), walks(k + 1)], [paints(k), paints(k + 1)])));
+            out.extend(STREETS.iter().enumerate().flat_map(|(k, s)| {
+                [[s.wide(r.grid) as f32 * 0.5, s.long(r.grid) as f32 * 0.5, walks(k), walks(k + 1)], [paints(k), paints(k + 1), 0.0, 0.0]]
+            }));
         }
         let all = STREETS.iter().flat_map(|k| of(*k));
         out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
-        out.extend(STREETS.iter().flat_map(|k| on(*k)).flatten());
+        for mut paint in STREETS.iter().flat_map(|k| on(*k)) {
+            // A strip along an avenue says how far on from it stands where it is paved.
+            paint[3][1] *= (open_at - out.len()) as f32;
+            out.extend(paint);
+        }
         for i in 0..rings {
             out.extend(self.dealt(i).into_iter().map(|d| {
                 let d = &self.deals[d];
@@ -474,6 +491,10 @@ impl Paths {
         }
         out.extend(self.stones.iter().flat_map(|s| s.rows(s.glow_left(here.day, here.hour))));
         out.extend(ways.into_iter().flat_map(|(_, w, table)| w.into_iter().chain(table)));
+        // From where a stretch of street starts, past the crossing.
+        let past = here.rings[0].grid.round_path_m as f32;
+        let open = |i: usize| here.open.get(i).map_or([0.0; 2], |o| [o.0 - past, o.1 - past]);
+        out.extend((0..OPEN_ROWS).map(|i| [open(2 * i), open(2 * i + 1)].concat().try_into().expect("two and two are four")));
         out
     }
 }
@@ -544,7 +565,7 @@ impl Grass {
     /// A strip's rows for the shader: as a paint's, with what the ground sends in for the tufts that are not drawn.
     fn shines(&self, s: &Strip, now: &GrassNow) -> [[f32; 4]; PAINT_ROWS] {
         let [r, g, b] = now.sends;
-        [[s.across.0, s.across.1, 0.0, 0.0], [0.0, now.far_m, 0.0, now.cover.min(1.0)], [r, g, b, 0.0], [0.0, 0.0, 0.0, self.leaf()]]
+        [[s.across.0, s.across.1, 0.0, 0.0], [0.0, now.far_m, 0.0, now.cover.min(1.0)], [r, g, b, 0.0], [0.0, f32::from(s.street.runs_along()), 0.0, self.leaf()]]
     }
 }
 
@@ -560,6 +581,23 @@ impl GrassNow {
     }
 }
 
+impl RingHere<'_> {
+    /// Where its streets lie, for the shader: from the eye to the middle of the nearest town's own street round the ring, how far
+    /// it is from one of those to the next, how long a block is, and half of what they are wider than the others; then along
+    /// the ring to the middle of the nearest street round it, how far apart those lie, and which of each it is.
+    fn lattice(&self) -> [[f32; 4]; 2] {
+        let (g, ways) = (self.grid, self.grid.ways_round());
+        let town = (self.round_m / ways.group()).round();
+        let first = g.round_path_x(0) + g.round_path_m / 2.0 + self.from_m;
+        let street = (-first / g.pair_pitch_m).round();
+        [
+            [town * ways.group() - self.round_m, ways.group(), ways.block(), (ways.town - ways.path) / 2.0],
+            [first + street * g.pair_pitch_m, g.pair_pitch_m, street, town * ways.every as f64],
+        ]
+        .map(|row| row.map(|v| v as f32))
+    }
+}
+
 impl Street {
     /// Whether it runs along the ring, as a Main street does, and is counted across it.
     pub fn runs_along(self) -> bool {
@@ -569,40 +607,43 @@ impl Street {
     /// How wide it is on a ring.
     pub fn wide(self, g: &RingGrid) -> f64 {
         match self {
-            Street::Main | Street::Crossing => g.path_around_m,
+            Street::Main | Street::MainCrossing => g.town_path_m,
+            Street::Avenue | Street::Crossing => g.path_around_m,
             Street::Round => g.round_path_m,
         }
     }
 
-    /// The first of these on a ring: how far along the ring from its fore end and round it from the floor's lowest point
-    /// its middle is, then half its length. A Main street is cut by the streets that cross it, and they by it.
-    pub fn first(self, g: &RingGrid) -> (f64, f64, f64) {
+    /// How long a stretch of it is, or a crossing.
+    pub fn long(self, g: &RingGrid) -> f64 {
         match self {
-            Street::Main => {
-                let half = (g.pair_pitch_m - g.round_path_m) / 2.0;
-                (g.round_path_x(0) + g.round_path_m + half, 0.0, half)
-            }
-            Street::Round => (g.round_path_x(0) + g.round_path_m / 2.0, g.block_pitch_m / 2.0, (g.block_pitch_m - g.path_around_m) / 2.0),
-            Street::Crossing => (g.round_path_x(0) + g.round_path_m / 2.0, 0.0, g.round_path_m / 2.0),
+            Street::Main | Street::Avenue => g.pair_pitch_m - g.round_path_m,
+            Street::Round => g.block_pitch_m - g.path_around_m,
+            Street::MainCrossing | Street::Crossing => g.round_path_m,
         }
     }
 
-    /// Its rows for the shader; its sidewalks are the rows `walks`, its paint the rows `paints`.
-    fn rows(self, r: &RingHere, walks: [f32; 2], paints: [f32; 2]) -> [[f32; 4]; 3] {
-        let g = r.grid;
-        let (along, round, half) = self.first(g);
-        // From the eye to the nearest one, and which that is.
-        let near = |at: f64, eye: f64, apart: f64| {
-            let n = ((eye - at) / apart).round();
-            ((at + n * apart - eye) as f32, n as f32)
+    /// Where stretch `row` along the ring by cross path `path` starts, metres along the ring from its fore end and round it from
+    /// the floor's lowest point: of a street round the ring the one from that path to the next. None: no such stretch is
+    /// there, or the path is of the other kind.
+    pub fn starts(self, g: &RingGrid, row: i64, path: i64) -> Option<(f64, f64)> {
+        let ways = g.ways_round();
+        let last = g.pairs as i64 - i64::from(matches!(self, Street::Main | Street::Avenue));
+        let is = match self {
+            Street::Main | Street::MainCrossing => ways.is_town(path),
+            Street::Avenue | Street::Crossing => !ways.is_town(path),
+            Street::Round => true,
         };
-        let (to_along, n_along) = near(along, -r.from_m, g.pair_pitch_m);
-        let (to_round, n_round) = near(round, r.round_m, g.block_pitch_m);
-        [
-            [to_along, to_round, g.pair_pitch_m as f32, g.block_pitch_m as f32],
-            [self.wide(g) as f32 * 0.5, half as f32, walks[0], walks[1]],
-            [n_along, n_round, paints[0], paints[1]],
-        ]
+        if !(0..=last).contains(&row) || !is {
+            return None;
+        }
+        let (edge, wide) = ways.path(path);
+        // Cross path 0's middle is the lowest point.
+        let (along, round) = (g.round_path_x(row as u64), edge - ways.path(0).1 / 2.0);
+        Some(match self {
+            Street::Main | Street::Avenue => (along + g.round_path_m, round),
+            Street::Round => (along, round + wide),
+            Street::MainCrossing | Street::Crossing => (along, round),
+        })
     }
 }
 

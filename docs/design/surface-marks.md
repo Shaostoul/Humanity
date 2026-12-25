@@ -49,7 +49,8 @@ spare. Only the strands near the eye are tufts (22 m); the grass past them is pa
 
 ## Glowing stones
 
-Pebbles of glass and glaze set in warm sand, which drink the day's light and glow after dark: on every street of every ring of the ship.
+Pebbles of glass and glaze set in warm sand, which drink the day's light and glow after dark: on every street of every ring
+of the ship.
 The operator, 2026-12-24, on a photo of such a path: "like this is an option for a simple sparkle effect." And the same
 night: "For the sake of visual beauty let's just do the whole ship, not just the town. That way when we fly around
 everything looks stunning."
@@ -61,6 +62,10 @@ everything looks stunning."
 - **The pattern and the stones are two things.** The pattern says how thick they lie at a spot (`Drifts`, `Swirls`,
   `Waves`, `Sunflowers`, `Mandalas`), the kind what they are. Kinds, sidewalks (which side of which street, how wide)
   and what a town may be dealt are rows of `data/marks/paths.ron`; only a new pattern is code (`path_pattern`).
+- **Three widths of street**, as the ship lays them ([home-grid.md](home-grid.md), 12.2): a town's own Main Street with a
+  sidewalk of 2 m on both sides (`Main`), the other 56 streets along the ring with 1.5 m (`Avenue`), and the streets round
+  the ring, one lane that walkers and carts share, with stones along both its edges (`Round`). A test reads the ship's own
+  `data/ship/streets.ron` and refuses a stone, a line or a drawing that lies on anything it is not meant for.
 - **Towns differ.** Each ring has eight towns, and each is dealt a pattern and a tint by its number, never its
   neighbor's.
 - **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
@@ -79,7 +84,7 @@ everything looks stunning."
   whorls stand apart with loose stones between them, and the waves are 80 cm wide. On a sidewalk 2 m wide they then stay
   under the limit from every height, also on a wide screen (30% and 34% at the worst); over a whole street they would
   not. A test looks at the widest sidewalk of the file, and nothing flashes or moves.
-- **Kept off the road.** Roads get lines and reflectors, not art, so that they are read at once.
+- **Kept off the road.** Roads get lines and reflectors, and chalk only where it wears off again.
 
 The idea of counting how many small lights share a pixel is from Zirr and Kaplanyan 2016, "Real-time Rendering of
 Procedural Multiscale Materials". `just snapshot glow_stones` draws a ring's streets with the shader itself, without the
@@ -87,12 +92,14 @@ game.
 
 ## Road lines
 
-What is painted on the streets of the ship, beside the glowing sidewalks: a dark road, white lines at its sides, yellow
-dashes down the middle of Main Street (a lane each way), bars where people cross, and reflectors between the dashes. The
-streets round the ring are one shared lane, so they have no line in their middle.
+What is painted on the streets of the ship, beside the glowing sidewalks: yellow dashes down the middle of the streets that
+run along the ring (a lane each way), white lines at the sides of a town's own, bars where people cross, and reflectors
+between the dashes. The streets round the ring are one shared lane, so they have no line in their middle. The dark road
+itself is the ship's.
 
 - **Rows of the same file**, `roads` in `data/marks/paths.ron`: a color from here to there across a street and along it,
-  whole or cut into bars and dashes. The kinds of street are `Main`, `Round` and `Crossing`, the squares where they cross.
+  whole or cut into bars and dashes. The kinds of street are the three above, and
+  `MainCrossing` and `Crossing`, the squares where one along the ring crosses one round it.
 - **Worked out from the spot**, as the stones are (`87-road-paint.wgsl`): how much of a pixel a line covers is a sum, so
   a line is as much of the road from far off as from near. Paint wears thin in patches.
 - **Reflectors** send a lamp's light back the way it came: the road lights up ahead of whoever carries the lamp, a third
@@ -102,7 +109,8 @@ streets round the ring are one shared lane, so they have no line in their middle
 
 ## Glowing grass
 
-Real blades stand on the strips beside every street of the ship. After dark their tips glow, and where a foot comes down
+Real blades stand on the planted strips of every street of the ship: between sidewalk and curb, which leaves them out where
+people cross to a door, and on both sides of the lanes round the ring. After dark their tips glow, and where a foot comes down
 they swell brighter and fade again over a few seconds.
 
 - **Where they stand**: `grass` in `data/marks/paths.ron` (which strips, how many tufts, how tall, what color). Each tuft's
@@ -130,7 +138,7 @@ follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at mo
   door: the park, the town hall, a tram stop, the reactors (by the tram stop at the hub end, since the reactors are in the
   ship's spine) and your own home. `engine/street_ways.rs` reads the doors off the ship's grid when the ship is read, and
   `engine/way_lines.rs` finds the ways (Dijkstra, 1959, "A note on two problems in connexion with graphs").
-- **Quiet streets stay quiet.** The whole bundle lies on each town's own Main street and on the street round the ring past the
+- **Quiet streets stay quiet.** The whole bundle lies on each town's own Main Street and on the street round the ring past the
   town centres. A line forks off where its way does. Every other street has only what passes through it, most have none.
 - **The line home is yours alone.** It is laid on your own computer, and nothing about it is sent. From your own front door the
   other lines start too.
@@ -157,12 +165,13 @@ the dark chalk and graffiti."
 - **A drawing is strokes, in metres.** `data/art/drawings.ron` lists each one's lines, curves, rounds and words with the
   color and how hard the stick is pressed; `data/art/letters.ron` has the letters, strokes too. `humanity-art` draws them as
   a hand does: a line wanders a little, is pressed harder here than there, and a filled shape is rubbed to and fro. A can
-  covers evenly, soft at the edge, with a mist of drops round it (`can`, `fade`). The same picture comes out on every computer, so nothing is sent and no picture file ships. It is done once, beside the game.
+  covers evenly, soft at the edge, with a mist of drops round it (`can`, `fade`). The same picture comes out on every
+  computer, so nothing is sent and no picture file ships. It is done once, beside the game.
 - **Chalk catches on the grains.** Near, the shader lets the chalk lie on the tops of the road's grain and not in its
   hollows; far off, where the grains are smaller than a pixel, it is the same amount of chalk as an even film
   (`art_grain`; a test holds the two equal).
 - **Where, and for how long.** `art` in `paths.ron`: a place every 12 m along the middle of the round streets and at the
-  edge of the Main streets, of which a share is painted and a larger one chalked. A place's own number and the ship's date
+  edge of the roads along the ring, of which a share is painted and a larger one chalked. A place's own number and the ship's date
   deal the drawing, so everybody aboard sees the same one. Feet wear chalk for seven days and paint for 28, and then
   somebody draws another; each place has its own day.
 - **Some of it glows after dark** and fades through the night as the stones do. Words are never mirrored, other

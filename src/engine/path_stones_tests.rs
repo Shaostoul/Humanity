@@ -9,8 +9,9 @@ use crate::renderer::exposure::curve::Look;
 use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
 use crate::renderer::test_pictures::{computed, cut, save};
 use crate::renderer::tone_curve::tone_curve;
-use humanity_ship::ring_plots::{world_plan, world_ship};
+use humanity_ship::ring_plots::world_plan;
 use humanity_ship::ship_gen::ShipPlan;
+use humanity_ship::streets::{Streets, Way};
 use humanity_terrain::plant_mesh::{PlantGlow, PlantVisualRegistry};
 
 const SHIPPED: &str = humanity_core::embedded_data::MARKS_PATHS_RON;
@@ -34,7 +35,34 @@ fn shipped() -> Paths {
     Paths::parse(SHIPPED).expect("the shipped paths read")
 }
 
-/// The shipped file's sidewalk of this kind of street.
+fn the_streets() -> Streets {
+    Streets::load(&data_dir()).expect("the streets read")
+}
+
+/// Whether it is a square where two streets cross.
+fn crosses(kind: Street) -> bool {
+    matches!(kind, Street::MainCrossing | Street::Crossing)
+}
+
+/// Where along the avenues the planted strips are paved.
+pub(in crate::engine) fn the_openings() -> &'static [(f32, f32)] {
+    static OPEN: std::sync::OnceLock<Vec<(f32, f32)>> = std::sync::OnceLock::new();
+    OPEN.get_or_init(|| the_streets().openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect())
+}
+
+/// Where a spot of a ring lies on the nearest stretch of a kind of street, along it and across it from its start; None when it
+/// lies on none.
+pub(in crate::engine) fn on_street(kind: Street, g: &RingGrid, along: f64, round: f64) -> Option<(f64, f64)> {
+    let row = ((along - g.round_path_x(0)) / g.pair_pitch_m).floor() as i64;
+    let path = (g.ways_round().evened(round) / g.block_pitch_m).round() as i64;
+    (row - 1..=row + 1).flat_map(|r| (path - 1..=path + 1).map(move |k| (r, k))).find_map(|(r, k)| {
+        let (a, b) = kind.starts(g, r, k)?;
+        let (long, across) = if kind.runs_along() { (along - a, round - b) } else { (round - b, along - a) };
+        ((-0.01..kind.long(g) + 0.01).contains(&long) && (-0.01..kind.wide(g) + 0.01).contains(&across)).then_some((long, across))
+    })
+}
+
+/// The shipped file's first sidewalk of this kind of street.
 fn walk(p: &Paths, street: Street) -> Sidewalk {
     *p.sidewalks.iter().find(|s| s.street == street).expect("one lies there")
 }
@@ -130,41 +158,100 @@ fn the_glow_lasts_the_night() {
     }
 }
 
-/// THE SIDEWALKS LIE ON THE STREETS THAT STAND: each of the ship's streets, whose places the ring's plan gives, has
-/// all of the file's sidewalks of its kind on its paving.
+/// THE LATTICE IS THE SHIP'S: each stretch of street starts where the ship's own floor has it, a town's own street and the ones
+/// round the far side of the ring too, and the shader finds the same ones round a spot.
 #[test]
-fn the_sidewalks_lie_on_the_streets_paving() {
+fn the_streets_lie_where_the_ship_has_them() {
     let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
-    let ship = world_ship(&data_dir()).expect("the world ship reads");
     let g = &plan.rings[0].grid;
-    let p = shipped();
-    let (mut main, mut round) = (0, 0);
-    for z in ship.zones.iter().filter(|z| z.purpose == "street") {
-        // Along the ring from its fore end, and round it from the floor's lowest point.
-        let x0 = f64::from(z.origin.0) - floor.ends_x[0];
-        let (x1, z0) = (x0 + f64::from(z.body.width), f64::from(z.origin.2));
-        let round_of = |z: f64| floor.round_at(z);
-        let runs_along = z.body.width > z.body.depth;
-        let kind = if runs_along { Street::Main } else { Street::Round };
-        for w in p.sidewalks.iter().filter(|w| w.street == kind) {
-            let (along, at, _) = kind.first(g);
-            let off = f64::from(w.middle_m) - kind.wide(g) / 2.0;
-            let (along, at) = if runs_along { (along, at + off) } else { (along + off, at) };
-            let half = f64::from(w.wide_m) / 2.0;
-            let (middle, apart, from, to) = if runs_along {
-                main += 1;
-                (at, g.block_pitch_m, round_of(z0), round_of(z0 + f64::from(z.body.depth)))
-            } else {
-                round += 1;
-                // A verge on each side of it, which the street of a shared place is wider by.
-                (along, g.pair_pitch_m, x1 - (g.round_path_m - 2.0), x1)
-            };
-            let middle = middle + (((from + to) / 2.0 - middle) / apart).round() * apart;
-            // The ring's streets take what its whole blocks leave: a centimetre or two less than 8 m.
-            assert!(middle - half > from - 0.03 && middle + half < to + 0.03, "{}: {w:?} lies from {:.2} to {:.2}, the paving from {from:.2} to {to:.2}", z.id, middle - half, middle + half);
+    let ways = g.ways_round();
+    let (street_x, pitch) = floor.streets_x();
+    assert!((street_x - floor.ends_x[0] - g.round_path_x(0)).abs() < 0.01 && (pitch - g.pair_pitch_m).abs() < 1.0e-6);
+    let day = the_day();
+    for path in [0i64, 1, 7, 8, 29, 32, 45, 63] {
+        let plate = floor.plate(path * (ways.per + 1));
+        let kind = if ways.is_town(path) { Street::Main } else { Street::Avenue };
+        assert!(kind == Street::Main || path % 8 != 0, "every eighth is a town's own");
+        let (along, round) = kind.starts(g, 4, path).expect("it is there");
+        let wide = plate.z[1] - plate.z[0];
+        assert!((wide - kind.wide(g)).abs() < 1.0e-6, "path {path} is {wide} m wide, not {}", kind.wide(g));
+        assert!((plate.turn * g.radius_m - wide / 2.0 - round).abs() < 0.01, "path {path} starts at {round}, the floor's at {}", plate.turn * g.radius_m - wide / 2.0);
+        // The street round the ring starts at its far edge, and the crossing where it does.
+        let square = if kind == Street::Main { Street::MainCrossing } else { Street::Crossing };
+        for (other, from) in [(Street::Round, round + wide), (square, round)] {
+            let (a, r) = other.starts(g, 4, path).expect("it is there");
+            assert!((a - along + g.round_path_m).abs() < 1.0e-6 && (r - from).abs() < 1.0e-6, "{other:?} by path {path} starts at {a}, {r}");
+        }
+        // As the shader has it, for an eye some way off.
+        for (eye_along, eye_round) in [(along + 3.0, round + 1.0), (along - 700.0, round + 450.0)] {
+            let here = seen_from(&plan, &day, 1.7, eye_along, eye_round);
+            let [about, on] = here.rings[0].lattice();
+            let module = Evaluator::parse(&shader(None)).expect("the part parses");
+            let ev = Evaluator::new(&module);
+            for (off_along, off_round) in [(20.0, 1.3), (61.0, wide - 0.2), (65.0, wide + 30.0), (67.9, wide + 0.4), (2.0, -0.4)] {
+                let at = [along + off_along - eye_along, round + off_round - eye_round].map(|v| v as f32);
+                let Value::Composite(got) = ev.call("path_streets", vec![Value::vec(&about), Value::vec(&on), v2(at[0], at[1])]).expect("path_streets runs") else { panic!("a struct") };
+                let n = |i: usize| f64::from(got[i].floats().unwrap()[0]);
+                let nth = got[6].floats().unwrap();
+                let near = |a: f64, b: f64, what: &str| assert!((a - b).abs() < 2.0e-3, "path {path}, {off_along} m along and {off_round} m round: {what} is {a}, not {b}");
+                assert_eq!(matches!(got[0], Value::Bool(true)), kind == Street::Main);
+                near(n(1), off_round - wide / 2.0, "across the avenue");
+                near(n(2), off_along - kind.long(g) / 2.0, "along it");
+                // The crossing at the end of the stretch is nearer from past its middle on.
+                let end = if off_along > kind.long(g) / 2.0 { 1.0 } else { 0.0 };
+                near(n(3), off_along + g.round_path_m / 2.0 - end * g.pair_pitch_m, "across the street round the ring");
+                let block = Street::Round.long(g) / 2.0;
+                near(n(4), if off_round > wide / 2.0 { off_round - wide - block } else { off_round + block }, "along that");
+                let of = |v: f32| (f64::from(v)).rem_euclid(g.blocks as f64);
+                near(of(nth[1]), path as f64, "which avenue");
+                near(f64::from(nth[2]), 4.0, "which stretch");
+                near(f64::from(nth[0]), 4.0 + end, "which street round the ring");
+                near(of(nth[3]), (path as f64 - if off_round > wide / 2.0 { 0.0 } else { 1.0 }).rem_euclid(g.blocks as f64), "which block");
+            }
         }
     }
-    assert!(main > 0 && round > 4, "{main} along the ring, {round} round it");
+}
+
+/// The bands a kind of street is laid in: from, to, and the look (data/ship/streets.ron); none is the ring's own grass.
+fn bands(kind: Street, g: &RingGrid) -> Vec<(f32, f32, String)> {
+    let s = the_streets();
+    let way = match kind {
+        Street::Main | Street::MainCrossing => Way::TownAvenue,
+        Street::Avenue | Street::Crossing => Way::Avenue,
+        Street::Round => Way::Street,
+    };
+    let looks = s.looks();
+    s.laid(way, kind.wide(g)).iter().map(|b| (b.from as f32, b.to as f32, b.look.map_or(String::new(), |l| looks[l].to_string()))).collect()
+}
+
+/// EVERYTHING LIES ON WHAT IT IS MEANT FOR, as data/ship/streets.ron lays the streets: the stones and the lines on the
+/// sidewalks, along the edges of the lane that walkers and carts share, the grass in the planted strips, and the drawings on the
+/// roads, between the painted lines.
+#[test]
+fn everything_lies_on_the_streets_own_bands() {
+    let (plan, p) = (the_plan(), shipped());
+    let g = &plan.rings[0].grid;
+    let within = |kind: Street, (from, to): (f32, f32), looks: &[&str], what: &str| {
+        let of = bands(kind, g);
+        assert!(of.iter().any(|b| looks.contains(&b.2.as_str()) && b.0 - 0.001 <= from && to <= b.1 + 0.001), "{what} from {from} to {to} m across a {kind:?} street lies on none of its {looks:?}: {of:?}");
+    };
+    let walked = |kind: Street| if kind == Street::Round { ["street_road"] } else { ["street_sidewalk"] };
+    for w in &p.sidewalks {
+        within(w.street, (w.middle_m - w.wide_m / 2.0, w.middle_m + w.wide_m / 2.0), &walked(w.street), "a bed of stones");
+    }
+    let ways = p.ways.as_ref().expect("lines are shipped");
+    for (kind, lanes) in [(Street::Main, &ways.main_m), (Street::Avenue, &ways.avenue_m), (Street::Round, &ways.round_m)] {
+        lanes.iter().for_each(|m| within(kind, (m - 0.085, m + 0.085), &walked(kind), "a line"));
+    }
+    for s in &p.grass.as_ref().expect("grass is shipped").strips {
+        within(s.street, s.across, if s.street == Street::Round { &[""] } else { &["street_strip"] }, "a strip of grass");
+    }
+    for s in &p.art.as_ref().expect("drawings are shipped").strips {
+        within(s.street, s.across, &["street_road"], "a strip of drawings");
+        for r in p.roads.iter().filter(|r| r.street == s.street && r.bars.0 == 0.0) {
+            assert!(r.across.1 <= s.across.0 || r.across.0 >= s.across.1, "{r:?} runs through the drawings");
+        }
+    }
 }
 
 /// Every pattern melts into its own average: as many stones on a stretch of sidewalk seen from far as from near. Were one off,
@@ -250,7 +337,7 @@ fn no_doors() -> &'static Places {
 /// it is told: the axis along +X, straight down at the eye -Y.
 fn seen_from<'a>(plan: &'a ShipPlan, day: &'a Sunline, up: f64, along: f64, round: f64) -> Here<'a> {
     let g = &plan.rings[0].grid;
-    Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, rings: vec![RingHere { from_m: -along, round_m: round, grid: g, doors: no_doors() }], day, hour: 0.0, now_s: None }
+    Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, rings: vec![RingHere { from_m: -along, round_m: round, grid: g, doors: no_doors() }], day, hour: 0.0, open: the_openings(), now_s: None }
 }
 
 /// What lies on the floor at `along` and `round` from the eye, to a pixel `wide` metres wide, as the shader
@@ -263,7 +350,8 @@ fn laid_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> Ve
     let up = [0.0, cos as f32, -sin as f32];
     let side = [0.0, sin as f32 * wide, cos as f32 * wide];
     let v = |a: [f32; 3]| Value::vec(&a);
-    let base = Value::Composite(vec![v([0.4; 3]), v(up), Value::F32(0.0), Value::F32(0.8), Value::F32(1.0), v([0.04; 3])]);
+    // As light as the ship's own roads.
+    let base = Value::Composite(vec![v([0.16; 3]), v(up), Value::F32(0.0), Value::F32(0.8), Value::F32(1.0), v([0.04; 3])]);
     let Value::Composite(laid) = ev.call("path_stones", vec![v(p), v(up), v(up), v([wide, 0.0, 0.0]), v(side), base]).expect("path_stones runs") else { panic!("a struct") };
     laid
 }
@@ -276,25 +364,35 @@ fn floor_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> (
     (three(&laid[1]), three(&on[0]))
 }
 
-/// EVERYBODY SEES THE SAME STONES: a spot of Main Street has the same light and the same color for an eye that stands
-/// on it, one some way off and one on the far side of the ring, and the road beside it has none for any.
+/// EVERYBODY SEES THE SAME STONES: a spot of Main Street, or of another avenue, has the same light and the same color for an
+/// eye that stands on it, one some way off and one on the far side of the ring, and the road beside it has none for any.
 #[test]
 fn everybody_sees_the_same_stones() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
+    std::thread::scope(|s| {
+        for (kind, path) in [(Street::Main, 0), (Street::Avenue, 3)] {
+            let (plan, day, p) = (&plan, &day, &p);
+            s.spawn(move || the_same_stones(plan, day, p, kind, path));
+        }
+    });
+}
+
+fn the_same_stones(plan: &ShipPlan, day: &Sunline, p: &Paths, kind: Street, path: i64) {
     let g = &plan.rings[0].grid;
-    let w = walk(&p, Street::Main);
-    let along = Street::Main.first(g).0 + 5.0 * g.pair_pitch_m;
-    let round = 3.0 * g.block_pitch_m + f64::from(w.middle_m) - g.path_around_m / 2.0;
+    let w = walk(p, kind);
+    let (start, edge) = kind.starts(g, 5, path).expect("it is there");
+    let along = start + kind.long(g) / 2.0;
+    let round = edge + f64::from(w.middle_m);
     let eyes = [(1.7, along, round), (1.7, along - 431.0, round + 333.0), (40.0, along + 12.0, round - 0.5 * std::f64::consts::TAU * g.radius_m + 100.0)];
     const SPOTS: u32 = 200;
     let mut lit = 0;
     let told: Vec<Vec<([f32; 3], [f32; 3])>> = eyes.iter().map(|&(up, a, r)| {
-        let here = seen_from(&plan, &day, up, a, r);
+        let here = seen_from(plan, day, up, a, r);
         let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
         let ev = Evaluator::new(&module);
         let turn = std::f64::consts::TAU * g.radius_m;
         let to = |s: f64| (s - r) - ((s - r) / turn).round() * turn;
-        assert_eq!(floor_at(&ev, &here, along - a, to(round - f64::from(w.wide_m)), 0.002).0, [0.0; 3], "the road has none");
+        assert_eq!(floor_at(&ev, &here, along - a, to(round + f64::from(w.wide_m)), 0.002).0, [0.0; 3], "the road has none");
         (0..SPOTS).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.002)).collect()
     }).collect();
     for i in 0..SPOTS as usize {
@@ -345,17 +443,23 @@ fn the_ground_shines_as_the_tufts_do() {
         let got = float("road_tufts", &[d, GRASS_FAR_M]);
         assert!((got - want).abs() < 1.0e-3, "{d} m off {got} of the tufts are drawn, not {want}");
     }
-    // The middle of Main Street's strip, straight under an eye this far up.
+    // The middle of Main Street's strip, straight under an eye this far up, so far along: between two places where it is paved,
+    // and in one.
     let g = &plan.rings[0].grid;
     let s = grass.strips.iter().find(|s| s.street == Street::Main).expect("Main Street has one");
-    let along = Street::Main.first(g).0 + 5.0 * g.pair_pitch_m;
-    let round = 3.0 * g.block_pitch_m + f64::from(s.across.0 + s.across.1) / 2.0 - g.path_around_m / 2.0;
-    let sends = |up: f64, hour: f32| {
+    let (start, edge) = Street::Main.starts(g, 5, 8).expect("it is there");
+    let (planted, paved) = (start + 9.0, start + 34.0);
+    let open = |along: f64| the_openings().iter().any(|o| (o.0..o.1).contains(&((along - start + g.round_path_m) as f32)));
+    assert!(!open(planted) && open(paved));
+    let round = edge + f64::from(s.across.0 + s.across.1) / 2.0;
+    let sends_at = |along: f64, up: f64, hour: f32| {
         let here = Here { hour, ..seen_from(&plan, &day, up, along, round) };
         let now = GrassNow { far_m: GRASS_FAR_M, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) };
         let module = Evaluator::parse(&shader(Some(&p.rows(&here, Some(&now), &[], &[])))).expect("the part parses");
         floor_at(&Evaluator::new(&module), &here, 0.0, 0.0, 0.01).0
     };
+    let sends = |up: f64, hour: f32| sends_at(planted, up, hour);
+    assert_eq!(sends_at(paved, 40.0, 0.0), [0.0; 3], "where the strip is paved nothing grows");
     assert_eq!(sends(1.7, 0.0), [0.0; 3], "underfoot the tufts are there");
     assert_eq!(sends(40.0, 12.0), [0.0; 3], "nothing glows at noon");
     let far = sends(40.0, 0.0);
@@ -379,7 +483,7 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     let kinds: Vec<_> = p.stones.iter().map(|s| s.rows(s.glow_left(&day, 0.0))).collect();
     // The far side of the ring, in the middle of a block, and which town that is.
     let blocks = g.blocks as f64;
-    let far = ((blocks / 2.0).floor() + 0.4) * g.block_pitch_m;
+    let far = g.ways_round().from_evened(((blocks / 2.0).floor() + 0.4) * g.block_pitch_m);
     let town = &p.deals[p.dealt(0)[((((blocks / 2.0).floor() + 0.5) / blocks * f64::from(p.towns) + 0.5).floor()) as usize % p.towns as usize]];
     let kind = kinds[p.kind(town).unwrap()];
     // Drifts, melted into their average as the shader does.
@@ -418,50 +522,48 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     });
 }
 
-/// WHAT IS PAINTED LIES WHERE IT IS MEANT TO: on its street's paving, off the sidewalks but where one crosses a street.
-/// And no crossing is more than five bars, so that however close it is, it is not a strong pattern (BT.1702-3 counts more
-/// than five pairs of light and dark).
+/// WHAT IS PAINTED LIES WHERE IT IS MEANT TO: on its street's road, or on the walkers' way across one, off the stones. And no
+/// crossing is more than five bars, so that however close it is, it is not a strong pattern (BT.1702-3 counts more than five
+/// pairs of light and dark).
 #[test]
 fn the_paint_lies_on_the_roads() {
     let (plan, p) = (the_plan(), shipped());
     let g = &plan.rings[0].grid;
     let bars = |apart: f32, long: f32| if apart > 0.0 { (long / apart - 0.01).ceil() } else { 1.0 };
     for r in &p.roads {
-        let long = 2.0 * r.street.first(g).2 as f32;
+        let long = r.street.long(g) as f32;
         // As the shader counts back from the end.
         let from = r.along.0 + if r.along.0 < 0.0 { long } else { 0.0 };
         let to = r.along.1 + if r.along.1 <= 0.0 { long } else { 0.0 };
         assert!(from >= 0.0 && from < to && to <= long, "{r:?} runs from {from} to {to} of {long}");
-        let paving = match r.street {
-            Street::Round => (1.0, 5.0),
-            Street::Main => (1.0, 8.0),
-            // Where they cross nothing grows.
-            Street::Crossing => (0.0, 8.0),
+        // From curb to curb; where two streets cross, the sidewalks' own width.
+        let of = bands(r.street, g);
+        let place = if !crosses(r.street) {
+            let road: Vec<_> = of.iter().filter(|b| b.2 == "street_road").collect();
+            vec![(road[0].0, road[road.len() - 1].1)]
+        } else {
+            of.iter().filter(|b| b.2 == "street_sidewalk").map(|b| (b.0, b.1)).collect()
         };
-        assert!(r.across.0 >= paving.0 && r.across.1 <= paving.1, "{r:?} leaves the paving");
-        for w in p.sidewalks.iter().filter(|w| w.street == r.street) {
-            let (a, b) = (w.middle_m - w.wide_m * 0.5, w.middle_m + w.wide_m * 0.5);
-            assert!(r.across.1 <= a + 0.001 || r.across.0 >= b - 0.001, "{r:?} lies on the sidewalk {w:?}");
-        }
+        assert!(place.iter().any(|b| b.0 - 0.001 <= r.across.0 && r.across.1 <= b.1 + 0.001), "{r:?} leaves {place:?}");
         let wide = r.across.1 - r.across.0;
         assert!(wide < 0.3 || bars(r.bars.0, wide).max(bars(r.dashes.0, to - from)) <= 5.0, "{r:?} is more than five stripes");
     }
     assert!(p.roads.iter().any(|r| r.gives_back > 0.0));
 }
 
-/// A STREET READS AS ONE: across Main Street the road is dark, its side lines white, the dashes in its middle yellow with
+/// A STREET READS AS ONE: across a town's own street the road is dark, its side lines white, the dashes in its middle yellow with
 /// road between them, a reflector stands between two dashes and gives light back, and the bars of a crossing lie at its end.
 #[test]
 fn main_street_has_its_lines() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
     let g = &plan.rings[0].grid;
-    let start = Street::Main.first(g).0 - Street::Main.first(g).2 + 3.0 * g.pair_pitch_m;
+    let (start, edge) = Street::Main.starts(g, 3, 0).expect("it is there");
     let here = seen_from(&plan, &day, 1.7, start, 0.0);
     let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let ev = Evaluator::new(&module);
     // What lies `across` the street and `on` metres along it: its color, and what it gives back.
     let at = |across: f64, on: f64| {
-        let laid = laid_at(&ev, &here, on, across - g.path_around_m / 2.0, 0.004);
+        let laid = laid_at(&ev, &here, on, edge + across, 0.004);
         let Value::Composite(of) = &laid[0] else { panic!("a struct") };
         (<[f32; 3]>::try_from(of[0].floats().unwrap()).unwrap(), laid[3].floats().unwrap()[0])
     };
@@ -469,23 +571,22 @@ fn main_street_has_its_lines() {
         let all: Vec<[f32; 3]> = (0..24).map(|i| at(across, from + (to - from) * f64::from(i) / 23.0).0).collect();
         [0, 1, 2].map(|k| all.iter().map(|c| c[k]).sum::<f32>() / 24.0)
     };
-    let road = mean(2.4, 8.0, 12.0);
-    assert!(road[1] < 0.2, "the road is dark on paving of 0.4: {road:?}");
-    for across in [1.2, 5.8] {
+    let road = mean(4.5, 8.0, 12.0);
+    for across in [3.17, 8.33] {
         let line = mean(across, 8.0, 12.0);
         assert!(line[1] > 2.5 * road[1] && line[2] > 0.8 * line[0], "the side line at {across} is white: {line:?}");
     }
-    let dash = mean(3.5, 5.4, 7.1);
+    let dash = mean(5.75, 5.4, 7.1);
     assert!(dash[0] > 2.5 * road[0] && dash[2] < 0.4 * dash[0], "a dash is yellow: {dash:?}");
-    let between = mean(3.5, 7.4, 8.35);
+    let between = mean(5.75, 7.4, 8.35);
     assert!((between[0] - road[0]).abs() < 0.03, "with road after it: {between:?}, {road:?}");
     // The first row that gives light back says where one stands.
     let r = p.roads.iter().find(|r| r.gives_back > 0.0).unwrap();
     let on = f64::from(r.along.0 + 2.5 * r.dashes.0);
-    assert_eq!(at(3.5, on).1, r.gives_back, "a reflector at {on} m");
-    assert_eq!((at(3.5, on + 0.4).1, at(2.0, on).1), (0.0, 0.0), "and nothing beside it");
+    assert_eq!(at(5.75, on).1, r.gives_back, "a reflector at {on} m");
+    assert_eq!((at(5.75, on + 0.4).1, at(4.5, on).1), (0.0, 0.0), "and nothing beside it");
     // Of a crossing's bars one in two is a bar.
-    let bars: Vec<bool> = (0..48).map(|i| at(1.12 + 0.1 * f64::from(i), 1.8).0[1] > 0.3).collect();
+    let bars: Vec<bool> = (0..55).map(|i| at(3.02 + 0.1 * f64::from(i), 1.8).0[1] > 0.3).collect();
     let edges = bars.windows(2).filter(|w| w[0] != w[1]).count();
     assert!((8..=10).contains(&edges), "five bars: {bars:?}");
 }
@@ -496,7 +597,7 @@ fn main_street_has_its_lines() {
 fn a_line_is_as_wide_from_far_as_from_near() {
     let p = shipped();
     let long = 68.0;
-    for r in p.roads.iter().filter(|r| r.street == Street::Main) {
+    for r in p.roads.iter().filter(|r| r.street.runs_along() && !crosses(r.street)) {
         let module = Evaluator::parse(&shader(Some(&r.rows()))).expect("the part parses");
         let ev = Evaluator::new(&module);
         let (from, to) = (r.along.0 + if r.along.0 < 0.0 { long } else { 0.0 }, r.along.1 + if r.along.1 <= 0.0 { long } else { 0.0 });
@@ -646,14 +747,14 @@ fn snapshot_glow_stones() {
     let glow = the_glow(&p);
     // The lines that show the way, for somebody whose home is number 1, by the town hall.
     let (_, data, _) = world_plan(&data_dir()).expect("the world ship generates");
-    let doors = crate::engine::street_ways::places(0, g, &data.rules, &humanity_ship::ring_plots::SharedPlaces::load(&data_dir()).expect("the places read"));
-    let home = [g.round_path_x(g.mid_pair()) + g.round_path_m / 2.0, g.block_pitch_m * 0.86];
+    let doors = crate::engine::street_ways::places(g, &data.rules, &humanity_ship::ring_plots::SharedPlaces::load(&data_dir()).expect("the places read"));
+    let home = [g.round_path_x(g.mid_pair()) + g.round_path_m / 2.0, g.ways_round().from_evened(g.block_pitch_m * 0.86)];
     let ways = p.ways.as_ref().expect("lines are shipped");
     let (nets, names) = ([Net::lay(ways, g, p.towns, &doors, Some(home))], crate::engine::street_names::drawn(ways, &data_dir()));
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
     let draw_of = |p: &Paths, name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
-        let mut here = seen_from(&plan, &day, up, crossing + on, across - g.path_around_m / 2.0);
+        let mut here = seen_from(&plan, &day, up, crossing + on, across - g.town_path_m / 2.0);
         here.hour = hour;
         let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
         // The grass shines from the ground alone here: its tufts are the game's (engine/street_grass.rs).
@@ -661,8 +762,7 @@ fn snapshot_glow_stones() {
         let how = [
             [turn.to_radians(), down.to_radians(), up as f32, g.radius_m as f32],
             [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, light::units(lamp_cd, [1.0; 3])],
-            [(crossing + on - g.round_path_x(0)) as f32, across as f32, g.pair_pitch_m as f32, g.block_pitch_m as f32],
-            [g.round_path_m as f32, g.path_around_m as f32, (g.margin_m - crossing - on) as f32, (g.length_m - g.margin_m - crossing - on) as f32],
+            [(g.margin_m - crossing - on) as f32, (g.length_m - g.margin_m - crossing - on) as f32, 0.0, 0.0],
         ];
         let seen = run(&gpu, &buffer, &how, SIZE);
         save(name, &seen, &look, SIZE);
@@ -689,13 +789,13 @@ fn snapshot_glow_stones() {
 }
 
 /// What the eye sees of a ring's floor with `buffer`'s stones (light in the render's units): `how` is how it looks round
-/// and down, its height and the ring's radius; the picture's size, what falls on the ground over pi and the strength of a lamp beside the eye; where the eye is among
-/// the streets and how far apart they lie; how wide they are, and the ring's ends. Eight looks a pixel, as the game's
-/// frames add up.
-fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 4], size: (u32, u32)) -> Vec<[f32; 4]> {
+/// and down, its height and the ring's radius; the picture's size, what falls on the ground over pi and the strength of a
+/// lamp beside the eye; and the ring's ends. Eight looks a pixel, as the game's frames add up. The land is laid in the
+/// streets' own bands (data/ship/streets.ron), with the colors of data/ship/looks.ron.
+fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 3], size: (u32, u32)) -> Vec<[f32; 4]> {
     let src = shader(None)
         + "
-@group(1) @binding(0) var<uniform> how: array<vec4<f32>, 4>;
+@group(1) @binding(0) var<uniform> how: array<vec4<f32>, 3>;
 @group(1) @binding(1) var<storage, read_write> told: array<vec4<f32>>;
 // Along the ring +X, up +Y, round it +Z. A view 65 degrees high.
 fn way(xy: vec2<f32>) -> vec3<f32> {
@@ -705,6 +805,12 @@ fn way(xy: vec2<f32>) -> vec3<f32> {
     let c = cos(how[0].x);
     let s = sin(how[0].x);
     return normalize(vec3<f32>(ahead * c - a.x * s, up, ahead * s + a.x * c));
+}
+// What a street is laid in, `a` metres in from the nearer edge of one whose bands end there and there.
+fn band(a: f32, walk_to: f32, strip_to: f32, curb_to: f32, middle: f32, paved: bool) -> vec3<f32> {
+    let curb = vec3<f32>(0.617, 0.578, 0.491);
+    if (a < strip_to) { return select(vec3<f32>(0.069, 0.042, 0.023), vec3<f32>(0.434, 0.323, 0.188), a < walk_to || paved); }
+    return select(vec3<f32>(0.162, 0.165, 0.168), curb, a < curb_to || a > middle - 0.05);
 }
 // Where that meets the floor: the eye is this far under the axis.
 fn ground(xy: vec2<f32>) -> vec3<f32> {
@@ -717,12 +823,19 @@ fn ground(xy: vec2<f32>) -> vec3<f32> {
     return d * select((q - b) / a, c / (b + q), b > 0.0);
 }
 fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
-    let at = vec2<f32>(p.x, round) + how[2].xy;
-    let l = at - floor(at / how[2].zw) * how[2].zw;
-    let paved = (l.x < how[3].x && l.x > 1.0 && l.x < how[3].x - 1.0) || (l.y < how[3].y && (l.y > 1.0 || l.x < how[3].x));
-    let n = value_noise(at * 0.13 + 50.0);
-    let slab = lattice_hash(vec2<i32>(floor(at)));
-    return select(vec3<f32>(0.10, 0.12, 0.07) + n * vec3<f32>(0.06, 0.05, 0.05), vec3<f32>(0.36, 0.355, 0.34) * (0.92 + 0.16 * slab), paved);
+    let ring = surface_marks[0].w + PATH_HEAD;
+    let near = path_streets(path_row(ring + 2u), path_row(ring + 3u), vec2<f32>(p.x, round));
+    let half = select(3.75, 5.75, near.own);
+    let slab = 0.92 + 0.16 * lattice_hash(vec2<i32>(floor(vec2<f32>(near.across, near.stretch) * 2.0)));
+    if (abs(near.across) < half) {
+        // Metres from the fore edge of the last street that crossed.
+        let on = near.stretch + 40.0;
+        let paved = abs(near.crossing) < 3.0 || on < 8.0 || (on > 20.5 && on < 25.5) || (on > 36.0 && on < 44.5) || (on > 54.5 && on < 61.0) || on > 69.5;
+        let a = half - abs(near.across);
+        return slab * select(band(a, 1.5, 1.85, 2.0, half, paved), band(a, 2.0, 2.85, 3.0, half, paved), near.own);
+    }
+    if (abs(near.crossing) < 2.0) { return vec3<f32>(0.162, 0.165, 0.168); }
+    return vec3<f32>(0.10, 0.12, 0.07) + value_noise(vec2<f32>(near.stretch, near.block) * 0.13 + 50.0) * vec3<f32>(0.06, 0.05, 0.05);
 }
 @compute @workgroup_size(8, 8) fn look(@builtin(global_invocation_id) id: vec3<u32>) {
     let w = u32(how[1].x);
@@ -731,7 +844,7 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
     for (var k = 0u; k < 8u; k = k + 1u) {
         let xy = vec2<f32>(id.xy) + vec2<f32>((f32(k) + 0.5) / 8.0, fract(f32(k) * 0.618 + 0.3));
         let p = ground(xy);
-        if (p.x < how[3].z || p.x > how[3].w) { continue; }
+        if (p.x < how[2].x || p.x > how[2].y) { continue; }
         let from_axis = vec2<f32>(p.y - (how[0].w - how[0].z), p.z);
         let up = vec3<f32>(0.0, -from_axis / how[0].w);
         let round = how[0].w * atan2(p.z, -from_axis.x);

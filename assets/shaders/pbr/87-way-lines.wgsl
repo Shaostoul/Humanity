@@ -5,8 +5,9 @@
 //
 // The rows, from `ways` on:   how many lines; how far a swell of light has come, 0 to 1; how far apart names stand; (0)
 //   then for each line        what it sends; its look | its color by day; how much brighter the swell is
-//                             | how far across a Main street it lies, and across one round the ring; its name's row from
-//                             here; how many dots that is long (0: none)
+//                             | its name's row from here; how many dots that is long (0: none); (0); (0)
+//                             | how far across a town's own street it lies, across any other avenue, and across a street
+//                             round the ring; (0)
 //   then the names            24 dots a row, six to a number, 16 shades each: along the line column by column, and each
 //                             column from the letters' tops down
 // A ring's, from `table` on:  how many pairs of rows of homes; (0); (0); (0)
@@ -18,6 +19,11 @@ const WAY_DOORS: u32 = 84u;
 // How far a line's marks reach to each side, and with its dark rim; and how wide it is on average.
 const WAY_REACH: f32 = 0.062;
 const WAY_RIM: f32 = 0.085;
+
+// How far across a kind of street line `n` lies: a town's own (0), any other avenue (1) or one round the ring (2).
+fn way_lane(ways: u32, n: u32, kind: u32) -> f32 {
+    return path_row(ways + 4u + 4u * n)[kind];
+}
 
 // The two numbers of one piece.
 fn way_piece(table: u32, i: u32) -> vec2<u32> {
@@ -138,8 +144,8 @@ fn way_name(name: u32, long: i32, x: f32, up: f32, px: f32) -> f32 {
 // stand up to `until` metres along.
 fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: f32, up: f32, until: f32, part: f32, laid: PathLaid) -> PathLaid {
     var out = laid;
-    let night = path_row(ways + 1u + 3u * n);
-    let day = path_row(ways + 2u + 3u * n);
+    let night = path_row(ways + 1u + 4u * n);
+    let day = path_row(ways + 2u + 4u * n);
     let look = u32(night.w);
     // From far off a line is a band as wide as its look is on average.
     let half = way_half(look);
@@ -148,15 +154,15 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
     var cover = road_box(u, -half, half, wide.x);
     if (near > 0.0) {
         var drawn = clamp(0.5 - min(way_shape(look, u, s, long), off - 0.075) / px, 0.0, 1.0);
-        let lies = path_row(ways + 3u + 3u * n);
-        if (until > 0.0 && lies.w > 0.0) {
+        let name = path_row(ways + 3u + 4u * n);
+        if (until > 0.0 && name.y > 0.0) {
             // Each line's stand a little further on than its neighbor's.
             let apart = way_apart(long, path_row(ways).z);
-            let name_long = lies.w * WAY_DOT;
+            let name_long = name.y * WAY_DOT;
             let starts = (floor(s / apart) + 0.5) * apart - 0.5 * name_long + 0.32 * (f32(n) - 2.0);
             let x = s - starts;
             if (x > -0.05 && x < name_long + 0.05 && starts + name_long + 0.1 < until) {
-                drawn = way_name(ways + u32(lies.z), i32(lies.w), x, up, px);
+                drawn = way_name(ways + u32(name.x), i32(name.y), x, up, px);
             }
         }
         cover = mix(cover, drawn, near);
@@ -207,10 +213,10 @@ fn way_turn(x: f32, y: f32, size: vec2<f32>, lane: vec2<f32>, a: u32, b: u32) ->
     return vec4<f32>(on.x, select(long - on.y, on.y, a < 2u), long, aside);
 }
 
-// `laid` with the lines that lie here. `kind`: a Main street (0), one round the ring (1) or where they cross (2); `at` across it
+// `laid` with the lines that lie here. `kind`: an avenue (0; `own`: a town's), a street round the ring (1) or where they cross (2); `at` across it
 // and along it from its start, and `size` how wide and long it is; `nth` of its kind it is, along the ring and round it, where
 // there are so many `around`.
-fn way_lines(ways: u32, table: u32, kind: u32, at: vec2<f32>, size: vec2<f32>, nth: vec2<f32>, around: f32, steps: vec2<f32>, part: f32, laid: PathLaid) -> PathLaid {
+fn way_lines(ways: u32, table: u32, kind: u32, own: bool, at: vec2<f32>, size: vec2<f32>, nth: vec2<f32>, around: f32, steps: vec2<f32>, part: f32, laid: PathLaid) -> PathLaid {
     if (part <= 0.0 || max(steps.x, 0.3 * steps.y) >= 0.5) {
         return laid;
     }
@@ -231,8 +237,7 @@ fn way_lines(ways: u32, table: u32, kind: u32, at: vec2<f32>, size: vec2<f32>, n
         }
         for (var n = 0u; n < u32(head.x); n = n + 1u) {
             let code = way_code(lies, n);
-            let lane = path_row(ways + 3u + 3u * n);
-            let u = at.x - select(lane.y, lane.x, kind == 0u);
+            let u = at.x - way_lane(ways, n, select(2u, select(1u, 0u, own), kind == 0u));
             if (code == 0u || abs(u) > WAY_RIM + wide.x) {
                 continue;
             }
@@ -269,7 +274,7 @@ fn way_lines(ways: u32, table: u32, kind: u32, at: vec2<f32>, size: vec2<f32>, n
     for (var n = 0u; n < u32(head.x); n = n + 1u) {
         // Which way it leads in each, 1: away from here.
         let away = vec4<f32>(-way_leads(way_code(before, n), 1.0), way_leads(way_code(after, n), 0.0), -way_leads(way_code(left, n), 1.0), way_leads(way_code(right, n), 0.0));
-        let lane = path_row(ways + 3u + 3u * n).xy;
+        let lane = vec2<f32>(way_lane(ways, n, select(1u, 0u, own)), way_lane(ways, n, 2u));
         // The arm it leaves by; the others bring it here.
         var on = 4u;
         if (away.x > 0.0) { on = 0u; }

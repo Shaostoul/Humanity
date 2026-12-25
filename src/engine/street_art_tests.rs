@@ -2,6 +2,7 @@
 //! the same ones, each stays its days and then another is drawn, and words read the right way round.
 
 use super::*;
+use crate::engine::path_stones::tests::on_street;
 use crate::engine::path_stones::Paths;
 use humanity_ship::ring_plots::world_plan;
 use humanity_ship::ship_gen::ShipPlan;
@@ -55,12 +56,10 @@ fn drawings_lie_on_their_roads() {
             assert!(l.up.dot(l.ahead).abs() < 1.0e-6 && (l.ahead.length() - 1.0).abs() < 1.0e-6);
             let on = art.strips.iter().any(|s| {
                 corners(&l, &floor).iter().all(|(along, round)| {
-                    let (first_along, first_round, half) = s.street.first(g);
-                    let (long, across) = if s.street.runs_along() { ((along - first_along) / g.pair_pitch_m, *round - first_round) } else { ((round - first_round) / g.block_pitch_m, *along - first_along) };
-                    let pitch = if s.street.runs_along() { (g.pair_pitch_m, g.block_pitch_m) } else { (g.block_pitch_m, g.pair_pitch_m) };
-                    let on_long = (long - long.round()) * pitch.0;
-                    let on_wide = across - (across / pitch.1).round() * pitch.1 + s.street.wide(g) / 2.0;
-                    on_long.abs() < half - f64::from(art.clear_m) + 0.01 && on_wide > f64::from(s.across.0) - 0.01 && on_wide < f64::from(s.across.1) + 0.01
+                    on_street(s.street, g, *along, *round).is_some_and(|(long, across)| {
+                        let clear = f64::from(art.clear_m) - 0.01;
+                        long > clear && long < s.street.long(g) - clear && across > f64::from(s.across.0) - 0.01 && across < f64::from(s.across.1) + 0.01
+                    })
                 })
             });
             assert!(on, "one lies off its road: {l:?}, corners {:?}", corners(&l, &floor));

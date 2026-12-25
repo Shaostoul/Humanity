@@ -12,7 +12,8 @@
 // Or of a strip of glowing grass, which is drawn as real tufts near the eye (src/engine/street_grass.rs) and past them
 // shines from the ground as much as they do:
 //   1  (0); how far off tufts are drawn; (0); how thick (1 is all)      2  what its tips send; (0)
-//   3  (0) (0) (0); how much glowing leaf stands on a square metre
+//   3  (0); how many rows on the places start where it is paved (0: nowhere; three rows, two places in each, from and to along
+//      the street); (0); how much glowing leaf stands on a square metre
 
 // The share of a pixel `wide` metres wide at `x` that lies between two edges.
 fn road_box(x: f32, from_m: f32, to_m: f32, wide: f32) -> f32 {
@@ -51,7 +52,12 @@ fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, aw
     if (how.w > 0.0) {
         let cut = path_row(row + 1u);
         let there = cut.w * road_tufts(away, cut.y);
-        out.sends = out.sends + color.rgb * (part * (1.0 - there) * (1.0 - exp(-how.w / max(steep, 0.05))));
+        var grows = 1.0;
+        for (var k = 0u; k < 3u && how.y > 0.0; k = k + 1u) {
+            let paved = path_row(row + u32(how.y) + k);
+            grows = grows - road_box(at.y, paved.x, paved.y, wide.y) - road_box(at.y, paved.z, paved.w, wide.y);
+        }
+        out.sends = out.sends + color.rgb * (part * max(grows, 0.0) * (1.0 - there) * (1.0 - exp(-how.w / max(steep, 0.05))));
         return out;
     }
     let patches = mix(value_noise(vec2<f32>(at.x * 6.0 + 531.0 * seed, at.y * 1.7)), 0.5, smoothstep(0.08, 0.5, max(wide.x, wide.y)));

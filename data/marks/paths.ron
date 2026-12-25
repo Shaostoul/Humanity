@@ -43,18 +43,24 @@
             bed: (0.38, 0.30, 0.20), bed_hides: 0.92, proud: 0.22,
         ),
     ],
-    // THE SIDEWALKS, by the kind of street: Main (they run along the ring, 8 m across) and Round (they run round it, 6 m
-    // across). middle_m is how far across the street, from its start, a sidewalk's middle is, and wide_m its width. The
-    // first metre of a Main street is grass and the rest paving; a Round one has a metre of grass on each side.
-    // A pattern is each town's own unless one stands here.
+    // THE SIDEWALKS, by the kind of street: Main (a town's own Main Street, 11.5 m across), Avenue (the others that run along
+    // the ring, 7.5 m across) and Round (they run round it, 6 m across). What each is laid in, from edge to edge, is
+    // data/ship/streets.ron: move a sidewalk or a road there and its rows here go with it. middle_m is how far across the
+    // street, from its start, the middle of a bed of stones is, and wide_m its width. A pattern is each town's own unless one
+    // stands here. Up to 8 beds.
     sidewalks: [
-        ( street: Main, middle_m: 7.0, wide_m: 2.0 ),
+        ( street: Main, middle_m: 1.0, wide_m: 1.9 ),
+        ( street: Main, middle_m: 10.5, wide_m: 1.9 ),
+        ( street: Avenue, middle_m: 0.75, wide_m: 1.4 ),
+        ( street: Avenue, middle_m: 6.75, wide_m: 1.4 ),
+        // One lane that walkers and carts share, with stones along both its edges.
         ( street: Round, middle_m: 1.4, wide_m: 0.7, pattern: Some(Drifts) ),
         ( street: Round, middle_m: 4.6, wide_m: 0.7, pattern: Some(Drifts) ),
     ],
-    // THE ROADS, by the same kinds of street, and Crossing: the squares where the two cross, seen as a Main street is
-    // (8 m across, 6 m along). Each is a color laid on the paving, later ones over earlier ones. Keep a crossing to five
-    // bars: more, close together, can harm people who cannot bear strong stripes, and a test counts them.
+    // THE ROADS, by the same kinds of street, and MainCrossing and Crossing: the squares where a Main street or another avenue
+    // crosses one round the ring, seen as the avenue is (as wide as it, 6 m along). Each row is a color laid on the paving,
+    // later ones over earlier ones. Keep a crossing to five bars: more, close together, can harm people who cannot bear
+    // strong stripes, and a test counts them.
     //   across     from and to, metres from the street's start
     //   along      from and to along it; below 0 is measured back from its end, and nothing here is its whole length
     //   bars, dashes   cut into pieces side by side, or one after the other: how far apart, and how
@@ -62,28 +68,35 @@
     //   hides      how much of the paving it hides, and `worn` how much of that is rubbed off in patches
     //   gives_back a reflector: how many nits it sends back to a lamp beside the eye for each lux that falls on it
     roads: [
-        // The roads, darker than the sidewalks so that their lines are read at once.
-        ( street: Main, across: (1.0, 6.0), color: (0.070, 0.072, 0.076), hides: 0.80, worn: 0.03 ),
-        ( street: Crossing, across: (0.0, 8.0), color: (0.070, 0.072, 0.076), hides: 0.80, worn: 0.03 ),
-        ( street: Round, across: (1.75, 4.25), color: (0.070, 0.072, 0.076), hides: 0.80, worn: 0.03 ),
-        // Main Street has a lane each way: white lines at its sides, yellow dashes down its middle, a reflector between them.
-        ( street: Main, across: (1.15, 1.25), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
-        ( street: Main, across: (5.75, 5.85), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
-        ( street: Main, across: (3.44, 3.56), along: (4.0, -3.4), dashes: (4.5, 2.0), color: (0.78, 0.46, 0.04), hides: 0.95, worn: 0.35 ),
-        ( street: Main, across: (3.45, 3.55), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0 ),
-        // Crossings: bars over Main Street at both ends of a block, and over the other street where the sidewalk goes on.
-        ( street: Main, across: (1.1, 5.9), along: (0.6, 3.0), bars: (0.96, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
-        ( street: Main, across: (1.1, 5.9), along: (-3.0, -0.6), bars: (0.96, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
-        ( street: Crossing, across: (6.0, 8.0), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        // A lane each way: white lines at a town's own road's sides, yellow dashes down the middle, a reflector between them.
+        ( street: Main, across: (3.12, 3.22), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (8.28, 8.38), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (5.69, 5.81), along: (4.0, -3.4), dashes: (4.5, 2.0), color: (0.78, 0.46, 0.04), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (5.70, 5.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0 ),
+        ( street: Avenue, across: (3.70, 3.80), along: (4.0, -3.4), dashes: (4.5, 2.0), color: (0.78, 0.46, 0.04), hides: 0.95, worn: 0.35 ),
+        ( street: Avenue, across: (3.70, 3.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0 ),
+        // Crossings: bars over the avenue's road at both ends of a block, and over the street round the ring where the sidewalks go on.
+        ( street: Main, across: (3.0, 8.5), along: (0.6, 3.0), bars: (1.1, 0.56), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Main, across: (3.0, 8.5), along: (-3.0, -0.6), bars: (1.1, 0.56), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Avenue, across: (2.0, 5.5), along: (0.6, 3.0), bars: (0.7, 0.36), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Avenue, across: (2.0, 5.5), along: (-3.0, -0.6), bars: (0.7, 0.36), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: MainCrossing, across: (0.0, 2.0), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: MainCrossing, across: (9.5, 11.5), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Crossing, across: (0.0, 1.5), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Crossing, across: (6.0, 7.5), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
     ],
     // THE GRASS beside the streets, real blades near you. Its tips glow after dark as the row `glow` of
     // data/plants_visual.ron says; past the last blades the ground itself shines as much.
-    //   strips     where: the kind of street, and from and to across it, metres from its start
+    //   strips     where: the kind of street, and from and to across it, metres from its start. An avenue's stop where the
+    //              planted strips stand open (`openings_m` in data/ship/streets.ron)
     //   per_m2     how many tufts stand on a square metre when Settings asks for all of them
     //   height_m   the shortest and the tallest (most are short)
     grass: Some((
         strips: [
-            ( street: Main, across: (0.08, 0.92) ),
+            ( street: Main, across: (2.05, 2.80) ),
+            ( street: Main, across: (8.70, 9.45) ),
+            ( street: Avenue, across: (1.53, 1.82) ),
+            ( street: Avenue, across: (5.68, 5.97) ),
             ( street: Round, across: (0.08, 0.92) ),
             ( street: Round, across: (5.08, 5.92) ),
         ],
@@ -100,7 +113,7 @@
     //   glow, by_day   its color at night, and as it is painted
     //   swell      how much brighter a soft swell of light is that runs along it toward the place. 0 is none, and none runs
     //              for whoever asked for less motion
-    //   main_m, round_m   how far across a Main street, and across a Round one, each line lies, in the same order.
+    //   main_m, avenue_m, round_m   how far across a street of each kind each line lies, in the same order.
     //              Five lines at most: more side by side would be strong stripes, which can harm people
     //   nits, halves_h, held   as the stones' above
     //   swell_s    seconds from one swell to the next, 3 or more
@@ -113,7 +126,8 @@
             ( to: Place("tram"), name: "maps.find.tram_stop", look: Rails, glow: (1.0, 0.20, 0.55), by_day: (0.62, 0.09, 0.30) ),
             ( to: Home, name: "nav.home", look: House, glow: (1.0, 0.33, 0.09), by_day: (0.74, 0.19, 0.04) ),
         ],
-        main_m: [6.56, 6.78, 7.0, 7.22, 7.44],
+        main_m: [10.06, 10.28, 10.50, 10.72, 10.94],
+        avenue_m: [6.31, 6.53, 6.75, 6.97, 7.19],
         round_m: [1.18, 1.40, 1.62, 4.49, 4.71],
         nits: 16.0, halves_h: 2.0, held: 0.35, swell_s: 6.0,
         names_m: 6.5, languages: ["en", "zh"],
@@ -130,11 +144,11 @@
     //                feet have left by then
     //     glows      what share of them glows after dark; nits, halves_h, held: how white glows, as the stones' above
     art: Some((
-        strips: [ ( street: Round, across: (1.85, 4.15) ), ( street: Main, across: (3.70, 5.60) ) ],
+        strips: [ ( street: Round, across: (1.85, 4.15) ), ( street: Main, across: (3.35, 5.55) ), ( street: Avenue, across: (2.05, 3.65) ) ],
         every_m: 12.0, clear_m: 3.6,
         with: [
-            ( kind: "paint", share: [0.14, 0.07], days: 28.0, wears_to: 0.75, glows: 0.6, nits: 7.0, halves_h: 2.0, held: 0.35 ),
-            ( kind: "chalk", share: [0.55, 0.30], days: 7.0, wears_to: 0.55, glows: 0.4, nits: 9.0, halves_h: 2.0, held: 0.35 ),
+            ( kind: "paint", share: [0.14, 0.07, 0.03], days: 28.0, wears_to: 0.75, glows: 0.6, nits: 7.0, halves_h: 2.0, held: 0.35 ),
+            ( kind: "chalk", share: [0.55, 0.30, 0.30], days: 7.0, wears_to: 0.55, glows: 0.4, nits: 9.0, halves_h: 2.0, held: 0.35 ),
         ],
     )),
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its

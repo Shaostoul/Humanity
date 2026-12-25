@@ -15,9 +15,12 @@
 //   2  straight down at the eye; the row of the lines that show the way (87-way-lines.wgsl; 0: none)
 //   then for each ring    its two ends, its floor's radius, its streets' row | its blocks, its towns, their row; the
 //                         table of its lines (0: none, it is too far away)
-//   for each ring's       to the middle of one, along and round, and how far apart they lie each way
-//   three kinds of        | half its width and length; its sidewalks, from this row up to that
-//   street                | which one that is, along and round; its paint, from this row up to that
+//                         | round it: to the middle of the nearest town's own street, from one of those to the next, how
+//                         long a block is, half of what those streets are wider than the others
+//                         | along it: to the middle of the nearest street round it, how far apart those lie; which one
+//                         that is, and which avenue the town's own is
+//   for each ring's five  half its width and length; its sidewalks, from this row up to that
+//   kinds of street       | its paint, from this row up to that; (0); (0)
 //   for each sidewalk     how far across its street its middle is; half its width; its pattern (-1: its town's)
 //   for each paint        87-road-paint.wgsl
 //   for each town         its stones' row; its pattern; the thinnest and the thickest they lie
@@ -26,6 +29,7 @@
 //                         halo, spread | the average glow color | four glow colors, each up to which share
 //                         | the same four by day
 const PATH_HEAD: u32 = 3u;
+const PATH_RING: u32 = 4u;
 // The light a stone throws on the bed: how bright beside its own, how far it reaches (in squares), and how much
 // of all the light the bed takes up and spreads. path_stones.rs has the same three.
 const PATH_HALO: f32 = 0.3;
@@ -314,6 +318,49 @@ fn path_covers(x: f32, half: f32, apart: f32, wide: f32) -> f32 {
     return mix(part, 2.0 * half / apart, smoothstep(0.5, 1.0, wide / apart));
 }
 
+// The streets nearest a spot of a ring's floor.
+struct PathStreets {
+    // Whether the avenue is a town's own street, which is wider.
+    own: bool,
+    // How far the spot is from the middle of the avenue; of the stretch of it between two crossings; of the street round the
+    // ring; and of the stretch of that between two avenues.
+    across: f32,
+    stretch: f32,
+    crossing: f32,
+    block: f32,
+    // How far apart they lie, along the ring and round it.
+    apart: vec2<f32>,
+    // Which street round the ring and which avenue; and which street and which avenue the two stretches start at.
+    nth: vec4<f32>,
+}
+
+// Those nearest `at` (along the ring and round it, from the eye), by the ring's two rows. With what a town's own street is wider
+// than the others left out of its middle, every block round the ring is as long as the next (`WaysRound::evened`).
+fn path_streets(about: vec4<f32>, on: vec4<f32>, at: vec2<f32>) -> PathStreets {
+    let group = floor((at.y - about.x) / about.y + 0.5);
+    let u = at.y - about.x - group * about.y;
+    let v = u - clamp(u, -about.w, about.w);
+    let nth = floor(v / about.z + 0.5);
+    let own = about.w > 0.0 && nth == 0.0;
+    // The town's own avenue, by its number round the ring.
+    let first = on.w + group * floor((about.y - 2.0 * about.w) / about.z + 0.5);
+    // Past the middle of the town's own street the next block is the nearer one, before it the one before.
+    let e = u - select(-about.w, about.w, u >= 0.0);
+    let block = select(min(floor(e / about.z), -1.0), max(floor(e / about.z), 0.0), u >= 0.0);
+    let w = at.x - on.x;
+    let crossing = floor(w / on.y + 0.5);
+    let stretch = floor(w / on.y);
+    return PathStreets(
+        own,
+        select(v - nth * about.z, u, own),
+        w - (stretch + 0.5) * on.y,
+        w - crossing * on.y,
+        e - (block + 0.5) * about.z,
+        vec2<f32>(on.y, about.z),
+        vec4<f32>(on.z + crossing, first + nth, on.z + stretch, first + block),
+    );
+}
+
 // `base` with the sidewalk that lies here, what its stones send out and how they lean. `flat_n` is the mesh's own
 // normal, `view` the way to the eye; `dx` and `dy` how far one pixel to the right and one down reach.
 fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, base: Covered) -> PathLaid {
@@ -339,38 +386,36 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
     // On the floor, whose plates are flat, and which far away is drawn a little off its place.
     let slack = min(0.3 + 0.002 * length(q), 4.0);
     for (var i = 0u; i < u32(along.w); i = i + 1u) {
-        let ring = path_row(top + PATH_HEAD + 2u * i);
+        let ring_at = top + PATH_HEAD + PATH_RING * i;
+        let ring = path_row(ring_at);
         if (a < ring.x || a > ring.y || abs(ring.z - r) > slack) {
             continue;
         }
-        let more = path_row(top + PATH_HEAD + 2u * i + 1u);
+        let more = path_row(ring_at + 1u);
         let side = cross(fall, along.xyz);
         let at = vec2<f32>(a, ring.z * atan2(x, y));
         let gx = vec2<f32>(dot(dx, along.xyz), dot(dx, side));
         let gy = vec2<f32>(dot(dy, along.xyz), dot(dy, side));
+        let near = path_streets(path_row(ring_at + 2u), path_row(ring_at + 3u), at);
         for (var k = 0u; k < 3u; k = k + 1u) {
-            // The nearest street of each kind: those along the ring, those round it, and where the two cross, which
-            // is seen as those along it are. Across it, then along it.
-            let s = top + u32(ring.w) + 3u * k;
+            // The nearest street of each kind: an avenue, one round the ring, and where the two cross, which is seen as the
+            // avenue is. Across it, then along it.
             let runs_along = k != 1u;
-            let lies = path_row(s);
-            let size = path_row(s + 1u);
-            let off_at = at - lies.xy;
-            let off = select(off_at, off_at.yx, runs_along);
-            let apart = select(lies.zw, lies.wz, runs_along);
+            let s = top + u32(ring.w) + 2u * select(2u, k + select(1u, 0u, near.own) + select(0u, 1u, k == 2u), runs_along);
+            let size = path_row(s);
+            let l = select(vec2<f32>(near.across, select(near.stretch, near.crossing, k == 2u)), vec2<f32>(near.crossing, near.block), k == 1u);
+            let apart = select(near.apart, near.apart.yx, runs_along);
             let gx_on = select(gx, gx.yx, runs_along);
             let gy_on = select(gy, gy.yx, runs_along);
             let steps = sqrt(gx_on * gx_on + gy_on * gy_on);
             let wide = max(steps, vec2<f32>(0.02));
-            let nth = floor(off / apart + 0.5);
-            let l = off - nth * apart;
             // Most of a floor is homes: no street within the pixel's reach.
             if (abs(l.x) > size.x + wide.x || abs(l.y) > size.y + wide.y) {
                 continue;
             }
-            let long_part = path_covers(off.y, size.y, apart.y, wide.y);
-            let names = path_row(s + 2u);
-            let which = names.xy + select(nth, nth.yx, runs_along);
+            let long_part = path_covers(l.y, size.y, apart.y, wide.y);
+            let paints = path_row(s + 1u);
+            let which = select(near.nth.xy, near.nth.zw, vec2<bool>(k == 0u, k == 1u));
             // Round the ring they come round again.
             let block = which.y - floor(which.y / more.x) * more.x;
             // A town reaches halfway to the next one's middle street.
@@ -379,7 +424,7 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             let kind = top + u32(town.x);
             let bed = path_row(kind + 1u);
             let seed = vec2<i32>(i32(which.x), i32(block));
-            for (var j = u32(names.z); j < u32(names.w); j = j + 4u) {
+            for (var j = u32(paints.x); j < u32(paints.y); j = j + 4u) {
                 out = road_paint(top + j, l + size.xy, 2.0 * size.y, wide, lattice_hash(seed), length(q), abs(dot(fall, view)), out);
             }
             let grain = path_grain(l, steps);
@@ -387,7 +432,7 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             for (var j = u32(size.z); j < u32(size.w); j = j + 1u) {
                 let walk = path_row(top + j);
                 let middle = walk.x - size.x;
-                let part = path_covers(off.x - middle, walk.y, apart.x, wide.x) * long_part;
+                let part = path_covers(l.x - middle, walk.y, apart.x, wide.x) * long_part;
                 if (part <= 0.0) {
                     continue;
                 }
@@ -406,7 +451,7 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
                 out.lean = out.lean + (select(along.xyz, side, runs_along) * light.lean.x + select(side, along.xyz, runs_along) * light.lean.y) * part;
             }
             if (more.w > 0.0) {
-                out = way_lines(top + u32(down.w), top + u32(more.w), k, l + size.xy, 2.0 * size.xy, vec2<f32>(which.x, block), more.x, steps, long_part, out);
+                out = way_lines(top + u32(down.w), top + u32(more.w), k, near.own, l + size.xy, 2.0 * size.xy, vec2<f32>(which.x, block), more.x, steps, long_part, out);
             }
         }
         return out;

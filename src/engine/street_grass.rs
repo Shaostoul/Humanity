@@ -45,12 +45,12 @@ pub(crate) struct StreetGrass {
     from: Option<(DVec3, f32)>,
 }
 
-/// A street near the eye, as something is laid along it.
+/// A stretch of street near the eye, as something is laid along it.
 pub(crate) struct NearStreet<'a> {
     floor: &'a Floor,
     radius_m: f64,
-    main: bool,
-    /// Which it is of its kind along the ring, and which block round it.
+    runs_along: bool,
+    /// Which it is along the ring, and which cross path round it.
     pub row: i64,
     pub block: i64,
     /// How long it is, and how far along it the eye is from its start.
@@ -65,18 +65,18 @@ impl NearStreet<'_> {
     /// there is turned from straight down.
     pub(crate) fn ground(&self, along: f64, across: f64) -> (DVec3, f64) {
         let (l, c) = (self.from.0 + along, self.from.1 + across);
-        let (at, turn) = if self.main { (l, c / self.radius_m) } else { (c, l / self.radius_m) };
+        let (at, turn) = if self.runs_along { (l, c / self.radius_m) } else { (c, l / self.radius_m) };
         self.floor.standing(self.floor.origin_x + self.floor.ends_x[0] + at, turn)
     }
 
     /// Up from a plate turned so far, and the way along the street on it, in the plan.
     pub(crate) fn ways(&self, turned: f64) -> (DVec3, DVec3) {
         let (s, c) = (turned.sin(), turned.cos());
-        (DVec3::new(0.0, c, -s), if self.main { DVec3::X } else { DVec3::new(0.0, s, c) })
+        (DVec3::new(0.0, c, -s), if self.runs_along { DVec3::X } else { DVec3::new(0.0, s, c) })
     }
 }
 
-/// The streets of a kind with a spot within `far_m` of `eye` (the plan's metres).
+/// The stretches of a kind of street with a spot within `far_m` of `eye` (the plan's metres).
 pub(crate) fn streets_near<'a>(grid: &'a RingGrid, floor: &'a Floor, street: Street, eye: DVec3, far_m: f64) -> Vec<NearStreet<'a>> {
     let radius_m = grid.radius_m;
     let mut out = Vec::new();
@@ -84,20 +84,19 @@ pub(crate) fn streets_near<'a>(grid: &'a RingGrid, floor: &'a Floor, street: Str
         return out;
     }
     let (a, s) = (eye.x - floor.origin_x - floor.ends_x[0], eye.z.atan2(-eye.y) * radius_m);
-    let (along, round, half) = street.first(grid);
-    let (wide, main) = (street.wide(grid), street.runs_along());
-    // Along the street and across it: the eye, the first street's middle, how far apart they lie.
-    let (long, across) = if main { ((a, along, grid.pair_pitch_m), (s, round, grid.block_pitch_m)) } else { ((s, round, grid.block_pitch_m), (a, along, grid.pair_pitch_m)) };
-    let near = |(eye, first, apart): (f64, f64, f64), reach: f64| ((eye - reach - first) / apart).ceil() as i64..=((eye + reach - first) / apart).floor() as i64;
-    for i in near(long, far_m + half) {
-        for j in near(across, far_m + wide / 2.0) {
-            // The ring ends; round it the streets come again.
-            let (row, block) = if main { (i, j) } else { (j, i) };
-            if row < 0 || row >= grid.pairs as i64 + i64::from(!main) {
-                continue;
+    let (long_m, wide, runs_along) = (street.long(grid), street.wide(grid), street.runs_along());
+    let ways = grid.ways_round();
+    // Every row and cross path that may have one that near, and one more to each side.
+    let near = |eye: f64, apart: f64| ((eye - far_m) / apart).floor() as i64 - 1..=((eye + far_m) / apart).floor() as i64 + 1;
+    for row in near(a - grid.round_path_x(0), grid.pair_pitch_m) {
+        for path in near(ways.evened(s), ways.block()) {
+            // Some are of another kind, and the ring ends; round it the streets come again.
+            let Some((along, round)) = street.starts(grid, row, path) else { continue };
+            let (long, across) = if runs_along { ((a, along), (s, round)) } else { ((s, round), (a, along)) };
+            let off = |(eye, from): (f64, f64), size: f64| (from - eye).max(eye - from - size);
+            if off(long, long_m).max(off(across, wide)) <= far_m {
+                out.push(NearStreet { floor, radius_m, runs_along, row, block: path.rem_euclid(grid.blocks as i64), long_m, eye_m: long.0 - long.1, from: (long.1, across.1) });
             }
-            let from = (long.1 + i as f64 * long.2 - half, across.1 + j as f64 * across.2 - wide / 2.0);
-            out.push(NearStreet { floor, radius_m, main, row, block: block.rem_euclid(grid.blocks as i64), long_m: 2.0 * half, eye_m: long.0 - from.0, from });
         }
     }
     out
@@ -114,8 +113,9 @@ pub(crate) fn dice(square: [i64; 4], k: u32) -> f32 {
     (h >> 8) as f32 / 16_777_216.0
 }
 
-/// The tufts within `far_m` of `eye`, of so many as the person asked for (`cover`, 1 is all).
-fn gather(grass: &Grass, rings: &[(&RingGrid, &Floor)], eye: DVec3, far_m: f64, cover: f32) -> Vec<Tuft> {
+/// The tufts within `far_m` of `eye`, of so many as the person asked for (`cover`, 1 is all). `open`: where along the avenues
+/// the strips are paved (`Paths::open_m`).
+fn gather(grass: &Grass, open: &[(f32, f32)], rings: &[(&RingGrid, &Floor)], eye: DVec3, far_m: f64, cover: f32) -> Vec<Tuft> {
     let mut out = Vec::new();
     let side = 1.0 / f64::from(grass.per_m2).sqrt();
     let cells = |len: f64| (len / side).floor().max(1.0) as i64;
@@ -124,7 +124,11 @@ fn gather(grass: &Grass, rings: &[(&RingGrid, &Floor)], eye: DVec3, far_m: f64, 
             for street in streets_near(grid, floor, strip.street, eye, far_m) {
                 let first = ((street.eye_m - far_m) / side).floor().max(0.0) as i64;
                 let last = (((street.eye_m + far_m) / side).ceil() as i64).min(cells(street.long_m));
-                for y in first..last {
+                let paved = |y: i64| {
+                    let at = ((y as f64 + 0.5) * side + grid.round_path_m) as f32;
+                    strip.street.runs_along() && open.iter().any(|o| (o.0..o.1).contains(&at))
+                };
+                for y in (first..last).filter(|y| !paved(*y)) {
                     for x in 0..cells(f64::from(strip.across.1 - strip.across.0)) {
                         let d = |k: u32| dice([street.row * 8 + n as i64, street.block, x, y], k);
                         if d(0) >= cover {
@@ -163,11 +167,11 @@ impl StreetGrass {
     /// This frame's tufts in render space, for an eye at `eye` (the plan's metres) that looks from and along `looks` (render
     /// space): how far each leans and how bright its tips are, by the feet near it. `cover` is how much grass the person
     /// asked for, and `times` how much brighter a step makes it.
-    pub(crate) fn place(&mut self, grass: &Grass, rings: &[(&RingGrid, &Floor)], eye: DVec3, to_render: &Pose, looks: (Vec3, Vec3), (cover, times): (f32, f32), feet: Option<&Underfoot>) -> Vec<GrassInstance> {
+    pub(crate) fn place(&mut self, (grass, open): (&Grass, &[(f32, f32)]), rings: &[(&RingGrid, &Floor)], eye: DVec3, to_render: &Pose, looks: (Vec3, Vec3), (cover, times): (f32, f32), feet: Option<&Underfoot>) -> Vec<GrassInstance> {
         let far = f64::from(grass_far_m());
         let keeps = humanity_core::reuse::enabled() && self.from.is_some_and(|(at, c)| c == cover && at.distance_squared(eye) < AGAIN_M * AGAIN_M);
         if !keeps {
-            self.tufts = gather(grass, rings, eye, far + AGAIN_M, cover);
+            self.tufts = gather(grass, open, rings, eye, far + AGAIN_M, cover);
             self.from = Some((eye, cover));
         }
         let mut out = Vec::with_capacity(self.tufts.len());
@@ -197,6 +201,7 @@ impl StreetGrass {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::engine::path_stones::tests::{on_street, the_openings};
     use crate::engine::path_stones::Paths;
     use humanity_ship::ring_plots::world_plan;
 
@@ -207,38 +212,44 @@ mod tests {
         Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read").grass.expect("grass stands beside the streets")
     }
 
-    /// THE TUFTS STAND IN THEIR STRIPS, on the ring's own ground, as thick as the file says, and two people who stand
-    /// apart see the same ones where both look.
+    /// THE TUFTS STAND IN THEIR STRIPS, on the ring's own ground, as thick as the file says and none where an avenue's strip is
+    /// paved, and two people who stand apart see the same ones where both look: by a town's own street and by another avenue.
     #[test]
     fn everybody_sees_the_same_tufts_beside_the_streets() {
         let (plan, _, floor) = world_plan(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship generates");
         let grid = &plan.rings[0].grid;
         let grass = shipped();
         let x0 = floor.origin_x + floor.ends_x[0];
-        // By a crossing, where both kinds of street have some.
-        let (along, _, _) = crate::engine::path_stones::Street::Crossing.first(grid);
-        let stand = |on: f64, round: f64| floor.standing(x0 + along + 3.0 * grid.pair_pitch_m + on, (2.0 * grid.block_pitch_m + round) / grid.radius_m).0;
-        let (one, two) = (stand(4.0, 0.0), stand(11.0, 3.0));
-        let see = |eye: DVec3| gather(&grass, &[(grid, &floor)], eye, 12.0, 1.0);
-        let (a, b) = (see(one), see(two));
-        assert!(a.len() > 1000, "{} tufts", a.len());
-        let mut shared = 0;
-        for t in a.iter().filter(|t| t.foot.distance(two) < 11.9) {
-            shared += 1;
-            assert!(b.contains(t), "the other sees none at {}", t.foot);
+        let open = the_openings();
+        let see = |eye: DVec3| gather(&grass, open, &[(grid, &floor)], eye, 12.0, 1.0);
+        let (mut in_strip, mut all) = (vec![0usize; grass.strips.len()], Vec::new());
+        // By a crossing, where both kinds of street have some: a town's own street with the one round the ring, and another avenue.
+        for (kind, path) in [(Street::MainCrossing, 0), (Street::Crossing, 2)] {
+            let (along, edge) = kind.starts(grid, 3, path).expect("two streets cross there");
+            let stand = |on: f64, round: f64| floor.standing(x0 + along + 3.0 + on, (edge + kind.wide(grid) / 2.0 + round) / grid.radius_m).0;
+            let (one, two) = (stand(4.0, 0.0), stand(11.0, 3.0));
+            let (a, b) = (see(one), see(two));
+            assert!(a.len() > 1000, "{} tufts", a.len());
+            let mut shared = 0;
+            for t in a.iter().filter(|t| t.foot.distance(two) < 11.9) {
+                shared += 1;
+                assert!(b.contains(t), "the other sees none at {}", t.foot);
+            }
+            assert!(shared > 300, "{shared}");
+            // Half as many for a person who asked for half, and each of them one of the others.
+            let half = gather(&grass, open, &[(grid, &floor)], one, 12.0, 0.5);
+            assert!((0.45..0.55).contains(&(half.len() as f32 / a.len() as f32)), "{} of {}", half.len(), a.len());
+            assert!(half.iter().all(|t| a.contains(t)));
+            all.extend(a);
         }
-        assert!(shared > 300, "{shared}");
-        let mut in_strip = vec![0usize; grass.strips.len()];
-        for t in &a {
+        for t in &all {
             let round = t.foot.z.atan2(-t.foot.y) * grid.radius_m;
             let on = t.foot.x - x0;
             let strip = grass.strips.iter().position(|s| {
-                let (al, ro, half) = s.street.first(grid);
-                let near = |v: f64, first: f64, apart: f64| v - first - ((v - first) / apart).round() * apart;
-                let (l, c) = (near(on, al, grid.pair_pitch_m), near(round, ro, grid.block_pitch_m));
-                let (l, c) = if s.street.runs_along() { (l, c) } else { (c, l) };
-                let c = c + s.street.wide(grid) / 2.0;
-                l.abs() <= half + 0.01 && c > f64::from(s.across.0) - 0.01 && c < f64::from(s.across.1) + 0.01
+                on_street(s.street, grid, on, round).is_some_and(|(long, c)| {
+                    let paved = s.street.runs_along() && open.iter().any(|o| (f64::from(o.0) + 0.1..f64::from(o.1) - 0.1).contains(&(long + grid.round_path_m)));
+                    !paved && c > f64::from(s.across.0) - 0.01 && c < f64::from(s.across.1) + 0.01
+                })
             });
             in_strip[strip.unwrap_or_else(|| panic!("a tuft at {on} along, {round} round stands in no strip"))] += 1;
             let ground = floor.standing(t.foot.x, round / grid.radius_m).0;
@@ -247,10 +258,6 @@ mod tests {
             assert!((grass.height_m.0..=grass.height_m.1).contains(&t.height_m));
         }
         assert!(in_strip.iter().all(|n| *n > 0), "{in_strip:?}");
-        // Half as many for a person who asked for half, and each of them one of the others.
-        let half = gather(&grass, &[(grid, &floor)], one, 12.0, 0.5);
-        assert!((0.45..0.55).contains(&(half.len() as f32 / a.len() as f32)), "{} of {}", half.len(), a.len());
-        assert!(half.iter().all(|t| a.contains(t)));
     }
 
     /// ITS TIPS GLOW, AND MORE WHERE A FOOT CAME DOWN: how bright each tuft is comes back out of the number the shader is

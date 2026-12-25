@@ -17,7 +17,7 @@
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
 
-use humanity_ship::ship_gen::RingGrid;
+use humanity_ship::ship_gen::{RingGrid, WaysRound};
 use humanity_ship::sunline::Sunline;
 use serde::Deserialize;
 
@@ -64,8 +64,10 @@ pub struct Line {
 #[serde(deny_unknown_fields)]
 pub struct Ways {
     pub lines: Vec<Line>,
-    /// How far across a Main street, and across one round the ring, each line lies, metres from its start.
+    /// How far across a town's own Main Street, across any other avenue and across a street round the ring each line lies, metres
+    /// from its start.
     pub main_m: Vec<f32>,
+    pub avenue_m: Vec<f32>,
     pub round_m: Vec<f32>,
     pub nits: f32,
     pub halves_h: f32,
@@ -100,7 +102,7 @@ impl Name {
 /// 2026-12-23, B5).
 const MOST: usize = 5;
 /// The rows a line takes, after the head's one.
-const LINE_ROWS: usize = 3;
+const LINE_ROWS: usize = 4;
 /// A line on a piece of street is one byte: 0 not there; 1 on through it, 2 back through it; or to a door in it, at one of so many
 /// places evenly along it, from its start, from its end or from both. Three bytes go into a number a 32-bit float holds.
 const DOORS: u32 = 84;
@@ -109,12 +111,13 @@ const EACH: usize = 3;
 impl Ways {
     pub(super) fn check(&self) -> Result<(), String> {
         let n = self.lines.len();
-        if n == 0 || n > MOST || self.main_m.len() != n || self.round_m.len() != n {
-            return Err(format!("1 to {MOST} lines, and main_m and round_m have a place for each"));
+        let lanes = [&self.main_m, &self.avenue_m, &self.round_m];
+        if n == 0 || n > MOST || lanes.iter().any(|l| l.len() != n) {
+            return Err(format!("1 to {MOST} lines, and main_m, avenue_m and round_m have a place for each"));
         }
         let shares = self.lines.iter().flat_map(|l| l.glow.iter().chain(&l.by_day)).chain([&self.held]);
-        if shares.into_iter().any(|v| !(0.0..=1.0).contains(v)) || self.main_m.iter().chain(&self.round_m).any(|m| !(0.0..=20.0).contains(m)) {
-            return Err("glow, by_day and held go from 0 to 1, main_m and round_m from 0 to 20".into());
+        if shares.into_iter().any(|v| !(0.0..=1.0).contains(v)) || lanes.into_iter().flatten().any(|m| !(0.0..=20.0).contains(m)) {
+            return Err("glow, by_day and held go from 0 to 1, main_m, avenue_m and round_m from 0 to 20".into());
         }
         // At most one soft swell in 3 s, where three flashes a second are the limit.
         if !(0.0..=200.0).contains(&self.nits) || !(self.halves_h > 0.0 && self.halves_h.is_finite()) || !(3.0..=600.0).contains(&self.swell_s) || self.lines.iter().any(|l| !(0.0..=3.0).contains(&l.swell)) {
@@ -137,12 +140,13 @@ impl Ways {
         let mut out = vec![[self.lines.len() as f32, swell.unwrap_or(0.0), self.names_m, 0.0]];
         let mut name_at = 1 + LINE_ROWS * self.lines.len();
         let mut drawn = Vec::new();
-        for (n, (l, (main, round))) in self.lines.iter().zip(self.main_m.iter().zip(&self.round_m)).enumerate() {
+        for (n, l) in self.lines.iter().enumerate() {
             let name = names.get(n).and_then(Option::as_ref);
             let sends = l.glow.map(|c| c * light::units(self.nits, l.glow) * left);
             out.push([sends[0], sends[1], sends[2], l.look as u32 as f32]);
             out.push([l.by_day[0], l.by_day[1], l.by_day[2], if swell.is_some() { l.swell } else { 0.0 }]);
-            out.push([*main, *round, name_at as f32, name.map_or(0.0, |n| n.wide as f32)]);
+            out.push([name_at as f32, name.map_or(0.0, |n| n.wide as f32), 0.0, 0.0]);
+            out.push([self.main_m[n], self.avenue_m[n], self.round_m[n], 0.0]);
             drawn.extend(name.into_iter().flat_map(Name::rows));
             name_at = 1 + LINE_ROWS * self.lines.len() + drawn.len();
         }
@@ -169,9 +173,11 @@ struct Streets {
     blocks: usize,
     pairs: usize,
     first_m: f64,
-    /// How far apart the crossings are along the ring and round it, and how much of that is the crossing itself.
+    /// How far apart the crossings are along the ring and round it, and how much of that is the crossing itself: round it as if a
+    /// town's own street were as wide as the others, which `ways` tells it from.
     long_m: [f64; 2],
     wide_m: [f64; 2],
+    ways: WaysRound,
 }
 
 /// The next step from a crossing: along which piece, on (or back), and whether the door is in it.
@@ -185,7 +191,7 @@ struct Step {
 impl Streets {
     fn of(g: &RingGrid) -> Self {
         let first_m = g.round_path_x(0) + g.round_path_m / 2.0;
-        Self { blocks: g.blocks as usize, pairs: g.pairs as usize, first_m, long_m: [g.pair_pitch_m, g.block_pitch_m], wide_m: [g.round_path_m, g.path_around_m] }
+        Self { blocks: g.blocks as usize, pairs: g.pairs as usize, first_m, long_m: [g.pair_pitch_m, g.block_pitch_m], wide_m: [g.round_path_m, g.path_around_m], ways: g.ways_round() }
     }
 
     /// The piece of Main street `m` past the street `k`, and that of the street `k` past Main street `m`.
@@ -228,11 +234,12 @@ impl Streets {
         .flatten()
     }
 
-    /// The piece whose middle line is nearest to a door, and which of the `DOORS` places along it the door is at.
+    /// The piece whose edge is nearest to a door, and which of the `DOORS` places along it the door is at.
     fn door(&self, [along, round]: [f64; 2]) -> (usize, u8) {
         // In crossings, from the first one.
-        let (x, y) = ((along - self.first_m) / self.long_m[0], round / self.long_m[1]);
-        let off = [(y - y.round()).abs() * self.long_m[1], (x - x.round()).abs() * self.long_m[0]];
+        let (x, y) = ((along - self.first_m) / self.long_m[0], self.ways.evened(round) / self.long_m[1]);
+        // How far it is from the edge of the nearest avenue, and of the nearest street round the ring.
+        let off = [(y - y.round()).abs() * self.long_m[1] - self.wide_m[1] / 2.0, (x - x.round()).abs() * self.long_m[0] - self.wide_m[0] / 2.0];
         let on_main = off[0] < off[1];
         let (at, kind) = if on_main { (x, 0) } else { (y, 1) };
         let m = (if on_main { y.round() } else { y.floor() }).rem_euclid(self.blocks as f64) as usize % self.blocks;

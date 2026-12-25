@@ -303,6 +303,8 @@ struct World {
     arches: Option<(BoxBars, u64, f64)>,
     /// Where the disc at its stern faces them, along the ship's axis.
     disc_x: Option<f64>,
+    /// Where along the avenues the planted strips are paved (`Streets::openings_m`, data/ship/streets.ron).
+    open_strips: Vec<(f32, f32)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
@@ -570,6 +572,7 @@ pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::engine::path_
         rings: rings.map(|r| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
         day,
         hour: state.zone_view.hour,
+        open: &world.open_strips,
         // The computer's own clock: the game's can run a thousand times as fast.
         now_s: (!state.gui_state.prefs.settings.reduce_motion).then(|| state.start_time.elapsed().as_secs_f64()),
     })
@@ -675,8 +678,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     let rings = plan
         .rings
         .iter()
-        .enumerate()
-        .map(|(i, r)| {
+        .map(|r| {
             let floor = Ring { radius_m: r.radius_m, length_m: r.x1 - r.x0, roof_m: vaults.map_or(0.0, |v| v.spring_m + v.rise_m / 2.0) };
             RingSpace {
                 x0: r.x0,
@@ -687,7 +689,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
                 far_side: FarShare::new(&floor, glass.as_ref()),
                 grid: r.grid.clone(),
                 floor: Floor::new(r, r.x0),
-                doors: crate::engine::street_ways::places(i, &r.grid, &data.rules, &shared),
+                doors: crate::engine::street_ways::places(&r.grid, &data.rules, &shared),
             }
         })
         .collect();
@@ -771,7 +773,9 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let (x0, x1, r) = plan.extent();
         ships.push(Stood { order: plan.order_id.clone(), middle: *at + DVec3::X * ((x0 + x1) / 2.0), half_m: (x1 - x0) / 2.0, radius_m: r });
     }
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, disc_x, bars, arches, sunline, lamps, fence, strip })
+    // Read for the streets themselves too (far_plots.rs), which says so when it does not read.
+    let open_strips = humanity_ship::streets::Streets::load(data_dir).map_or_else(|_| Vec::new(), |s| s.openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect());
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, open_strips, disc_x, bars, arches, sunline, lamps, fence, strip })
 }
 
 impl ZoneViewState {
@@ -795,6 +799,11 @@ impl ZoneViewState {
     /// A number that changes when the ship is read again.
     pub(crate) fn read_as(&self) -> u64 {
         self.loaded.as_ref().map_or(0, |l| l.stamp)
+    }
+
+    /// Where along the avenues the planted strips are paved.
+    pub(crate) fn open_strips(&self) -> &[(f32, f32)] {
+        self.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).map_or(&[], |w| &w.open_strips)
     }
 
     /// Every ring's streets and the floor they lie on.
