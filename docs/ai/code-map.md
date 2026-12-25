@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2639 Rust files (1,168,074 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,421 lines) under `web/`.
+2639 Rust files (1,168,168 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,421 lines) under `web/`.
 
 ## Folders
 
@@ -935,7 +935,7 @@
 - `frame_bridges_npc.rs` (180): The GUI's requests into the world, second half (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the walk-up creature editor and the NPC dialogue card'... Main items: run.
 - `frame_bridges.rs` (452): The GUI's requests into the world, first half (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: built beds and chests, the dev teleport, the dev surfac... Main items: run.
 - `frame_build_ghosts.rs` (335): Build mode's previews (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the placement ghost of the held palette item, the wall-drawing tool's previe... Main items: run.
-- `frame_build_gizmos.rs` (480): Build mode's light and door-mouth gizmos (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: each placed light's centre marker and range rings, and th... Main items: run.
+- `frame_build_gizmos.rs` (478): Build mode's light and door-mouth gizmos (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: each placed light's centre marker and range rings, and th... Main items: run.
 - `frame_build_helpers.rs` (496): Build mode's helper gizmos (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: bounds boxes on placed structures and machines, the build-mode avatar a... Main items: run.
 - `frame_cards.rs` (581): Machine cards (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the home power readout, the machine labels and the pinned cards' auto-recipe selector. Main items: run.
 - `frame_clock.rs` (73): The frame's clock (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the frame-rate cap's sleep, the frame's steps (the true step for the counters, the... Main items: run.
@@ -1051,7 +1051,7 @@
 - `music_tests_v3.rs` (258): THE MUSIC PAGE, VERSION 3 RUNG 1, HEARD IN THE RUNTIME (docs/design/music-page.md sections 28 and 29).
 - `music.rs` (1334): The game's live music and the ship's hum, wired into the frame (docs/design/music.md, rungs 1 to 4 and section 7b; the engine is crates/humanity-music). Main items: Hearing, Inputs, Gains, Here, Built, ScorePlay, BedPlay, Mixer (+21 more).
 - `near_tree_models.rs` (482): Near-tree MODEL CACHE: the one-time build/parse of every tree mesh the near field can draw, plus the sprite-atlas bake that gives the far cards the same trees (extracted from lib.rs, v0.1108). Main items: ensure_near_tree_models, failed_model_retry_due, FAILED_MODEL_RETRY_S.
-- `neighbour_rooms.rs` (312): NEIGHBOURS' ROOMS LIT IN YOUR GAME (2026-11-14, the Row Street follow-up, docs/design/home-grid.md section 17.6; Row Street and its draft homes were deleted on 2026-12-11, and this lights the neigh... Main items: NeighbourLight, neighbour_light, before_scene, LIT_RANGE_M, LIT_SLACK_M, MAX_NEIGHBOUR_ROOMS.
+- `neighbour_rooms.rs` (323): NEIGHBOURS' ROOMS LIT IN YOUR GAME (2026-11-14, the Row Street follow-up, docs/design/home-grid.md section 17.6; Row Street and its draft homes were deleted on 2026-12-11, and this lights the neigh... Main items: NeighbourLight, neighbour_light, before_scene, LIT_RANGE_M, LIT_SLACK_M, MAX_NEIGHBOUR_ROOMS.
 - `net_route.rs` (1685): Multiplayer glue between the relay socket and the world: routing `__game__:` messages, the figures and nameplates of other players and crew, and our own position updates. Main items: FigurePart, FigurePiece, PlanetDefBake, route_game_message, after_a_skip, view_change_messages, crew_messages, snapshot_entry_messages (+22 more).
 - `no_gpu.rs` (75): No graphics adapter could draw even the pages (2026-11-30, the village pilot's gap C9, docs/design/mobile-pilot.md; docs/design/platforms.md, Android). Main items: stop, stopped, show_again.
 - `notice_clicks.rs` (190): Clicks on the game's own notices, and the dev door to its notices (notifications rung 2, part 2, 2026-10-31; docs/design/notifications.md, "The tray"). Main items: serves_clicks, pump, CLICKS_ENV.
@@ -1091,7 +1091,7 @@
 - `report.rs` (468): Reports the admins can check (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the native client's half that touches the app state and the socket. Main items: received_line, ensure_reasons, ensure_outside_help, open_for_message, open_for_dm, open_for_media, open_for_person, draft_of (+5 more).
 - `rig_walk.rs` (208): The rig's held movement keys: arriving somewhere the way a player does (BUG-156, 2026-10-05). Main items: RigHold, parse_keys, hold, tick, MAX_HOLD_S.
 - `rig_window.rs` (345): A developer's script boot is HIDDEN from the operator's screen (2026-11-14). Main items: WindowState, decide, hide_from_screen, hidden_ex_style, hide_before_show, fit_client, read_state, unhide_before_show (+7 more).
-- `room_gi.rs` (1166): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, rooms_changed, room_openings, occluder_slabs, before_scene, room_boxes, room_box_in, GLASS_SLAB_MATERIAL (+3 more).
+- `room_gi.rs` (1251): Room GI glue (rung 1, 2026-09-27, docs/design/room-gi.md). Main items: ShipRooms, rooms_changed, room_openings, occluder_slabs, before_scene, room_boxes, room_box_in, GLASS_SLAB_MATERIAL (+3 more).
 - `save_slot.rs` (1029): Which save is live, and the home it builds (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md sections 3.6 and 3.7). Main items: Look, Boot, TakenUp, AfterChoice, wanted, boot_slot, boot, slot_ready (+33 more).
 - `screens.rs` (1650): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a flat display placed in the 3D world. Main items: QuadGeom, ScreenQuad, ScreenIpc, IpcStage, Screens, Aimed, quad_from_placement, ray_hit_uv (+27 more).
 - `sea.rs` (65): THE SEA'S WAVES in the running game (2026-12-23; docs/design/sea-waves.md): which wind the sea near the eye stands under, the frame's order to the graphics card, and the same water's height for wha... Main items: run, rows, height_at.
