@@ -84,6 +84,7 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
     let (base, qv0, lapse, top, inv) = (get("mixed", 700.0), get("q", 15.5e-3), get("lapse", 3.6e-3), get("top", 2500.0), get("inv", 0.02));
     let (dry, shear, heat, patch, warm, wet) = (get("dry", 3.6e-6), get("shear", 1.0e-3), get("heat", 0.06), get("patch", 0.35), get("radius", 450.0), get("wet", 1.2e-4));
     let (stop, seed, humid) = (get("stop", 1500.0), get("seed", 7.0) as u32, get("humid", 0.8));
+    let (cfl, longest, watch) = (get("cfl", 0.95), get("longest", 4.0), get("watch", f32::INFINITY) * 60.0);
     let g = Grid { n, nz, h, threads }; let nn = n * n; let len = nn * nz; let m = n - 1;
     let at = move |i: usize, j: usize, k: usize| i + n * (j + n * k);
     // The air at rest.
@@ -125,7 +126,7 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
     let mut t = 0.0f32; let mut step = 0; let began = std::time::Instant::now(); let mut said = -1.0f32;
     let mut d: Vec<Vec<f32>> = (0..5).map(|_| vec![0.0f32; len]).collect(); let mut buoy = vec![0.0f32; len]; let mut liq = vec![0.0f32; len];
     while t < minutes * 60.0 {
-        let fast = (0..len).step_by(3).map(|c| u[c].abs() + v[c].abs() + w[c].abs()).fold(0.1f32, f32::max); let dt = (0.95 * h / fast).min(4.0);
+        let fast = (0..len).step_by(3).map(|c| u[c].abs() + v[c].abs() + w[c].abs()).fold(0.1f32, f32::max); let dt = (cfl * h / fast).min(longest);
         let old = [u.clone(), v.clone(), w.clone(), th.clone(), qt.clone()];
         for (keep, take) in [(0.0f32, 1.0f32), (0.75, 0.25), (1.0 / 3.0, 2.0 / 3.0)] {
             { let (b, l) = (p(&mut buoy), p(&mut liq)); let (th, qt) = (&th, &qt); each(nz, threads, |k| for i in 0..nn { let c = i + nn * k; let (a, q) = condense(th[c], qt[c], exc[k], prc[k]); unsafe { l.set(c, q); b.set(c, G * (a * (1.0 + 0.61 * (qt[c] - q) - q) / thv0[k] - 1.0)) } }); }
@@ -142,8 +143,15 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
             project(&mut u, &mut v, &mut w);
         }
         t += dt; step += 1;
+        if t >= watch && step % 4 == 0 {
+            let c = (0..len).max_by(|a, b| (u[*a].abs() + v[*a].abs() + w[*a].abs()).total_cmp(&(u[*b].abs() + v[*b].abs() + w[*b].abs()))).expect("air");
+            let (i, j, k) = (c & m, (c / n) & m, c / nn);
+            println!("   {:.2} min dt {dt:.2} fastest at {i} {j} {k}: {:.1} {:.1} {:.1} m/s", t / 60.0, u[c], v[c], w[c]);
+            for kk in k.saturating_sub(3)..(k + 4).min(nz) { let c = at(i, j, kk); println!("      level {kk}: rise {:6.2}  warmth {:7.2} (at rest {:7.2})  wet {:6.2} g/kg (at rest {:5.2})  water {:.2}  lift {:.3}", w[c], th[c], th0((kk as f32 + 0.5) * h), qt[c] * 1e3, qt0(kk) * 1e3, liq[c] * 1e3, buoy[c]) }
+        }
+        assert!(fast.is_finite() && fast < 150.0, "it blew up at {:.1} minutes: {fast} m/s", t / 60.0);
         if t >= said + 60.0 { said = t; let q = liq.iter().cloned().fold(0.0f32, f32::max); let cells = liq.iter().filter(|q| **q > 1.0e-5).count(); let (mut lo, mut hi) = (nz, 0); for k in 0..nz { if liq[nn * k..nn * (k + 1)].iter().any(|q| *q > 1.0e-5) { lo = lo.min(k); hi = hi.max(k) } }
-            println!("{:5.1} min  step {step}  dt {dt:.2}  fastest rise {:.1} m/s  water {:.2} g/kg in {cells} cells, {:.0} to {:.0} m  ({:.0} s)", t / 60.0, w.iter().cloned().fold(0.0f32, f32::max), q * 1000.0, lo as f32 * h, hi as f32 * h, began.elapsed().as_secs_f32()); if !fast.is_finite() || q.is_nan() { panic!("it blew up") } }
+            println!("{:5.1} min  step {step}  dt {dt:.2}  fastest rise {:.1} m/s  water {:.2} g/kg in {cells} cells, {:.0} to {:.0} m  ({:.0} s)", t / 60.0, w.iter().cloned().fold(0.0f32, f32::max), q * 1000.0, lo as f32 * h, hi as f32 * h, began.elapsed().as_secs_f32());  }
     }
     for k in 0..nz { for q in &mut liq[nn * k..nn * (k + 1)] { *q *= rc[k]; } }
     Air { n, nz, h, water: liq }

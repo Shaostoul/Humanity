@@ -3,7 +3,8 @@
 //!
 //!   cargo run --release -- <recipe's name>... [threads=4] [coarse=2]     (recipes.txt; writes ../../data/clouds/bodies/<name>.png)
 //!
-//! coarse=2 is a draft: cells twice as big, half as many each way, a sixteenth of the time.
+//! coarse=2 is a draft: cells twice as big, half as many each way, a sixteenth of the time. Any number of a recipe can be said here too
+//! (top=1100), and watch=13 tells from the thirteenth minute on where the air is fastest and what it is like there.
 //!
 //!   cargo run --release -- light <recipe's name>... [threads=4] [paths=96]     (reads <name>.png, writes <name>-light.png: src/light.rs)
 //!
@@ -36,7 +37,8 @@ fn main() {
         let words: Vec<&str> = line.split_whitespace().collect();
         let (aspect, minutes): (f32, f32) = (words[1].parse().expect("aspect"), words[2].parse().expect("minutes"));
         let get = |k: &str, usual: f32| {
-            let own: f32 = words[3..].iter().find_map(|w| w.strip_prefix(k)?.strip_prefix('=')).map_or(usual, |v| v.parse().expect(k));
+            // A number said on the command line goes before the recipe's own.
+            let own: f32 = args.iter().map(String::as_str).chain(words[3..].iter().copied()).find_map(|w| w.strip_prefix(k)?.strip_prefix('=')).map_or(usual, |v| v.parse().expect(k));
             match k {
                 "n" | "nz" => own / coarse,
                 "h" => own * coarse,
