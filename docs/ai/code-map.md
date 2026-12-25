@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2608 Rust files (1,156,400 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,146 lines) under `web/`.
+2609 Rust files (1,156,634 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,172 lines) under `web/`.
 
 ## Folders
 
@@ -62,7 +62,7 @@
 - `src/engine/mcp/` (6 files): The dev MCP endpoint (2026-10-22): the running game serves the Model Context Protocol on 127.0.0.1, so an AI session drives and inspects...
 - `src/engine/screens/` (10 files): In-world screens (rungs 1 and 2 of the screens ladder, docs/design/in-world-screens.md): the engine side of a native egui page shown on a...
 - `src/games/` (15 files): The Games library's readers (2026-10-18; the operator, docs/PRIORITIES.md 2026-10-13: "A Games library: list and launch every installed g...
-- `src/gui/` (91 files): egui GUI system for the native desktop client.
+- `src/gui/` (92 files): egui GUI system for the native desktop client.
 - `src/gui/areas/` (19 files): `GuiState`'s areas, one struct per area, each the base service's, the game's or shared (docs/design/base-service.md, prep B: "so a tool w...
 - `src/gui/bottom_strip/` (4 files): The bottom of every app page: the unfinished-software warning and, when there is a new version to offer, the update line on it (docs/desi...
 - `src/gui/crossing_tests/` (16 files): TESTS OF THE CRATES BELOW, TOGETHER WITH THE GUI OR WITH EACH OTHER (the crate split, 2026-10-31, docs/design/crate-split.md, "Not counte...
@@ -204,7 +204,7 @@
 - `look_data.rs` (419): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, DETAIL_UNIT_M.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
 - `move_row.rs` (278): ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md sections 14 and 16). Main items: MoveRow, Reader, same_but_time, message, KIND, MOST_AWAY_M.
-- `plain_words.rs` (416): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, holds, found, rank, best_passage.
+- `plain_words.rs` (494): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, plain, holds, found, rank, best_passage.
 - `platform.rs` (92): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-only helpers. Main items: current_time_secs, load_asset_bytes_async.
 - `play_journal.rs` (477): The play journal (docs/design/play-journal.md, rung 1): what happened while the game ran, by kind, in small capped files a Claude session reads through the dev MCP (`dev_play_journal`, `dev_play_ma... Main items: MarkAsk, Seen, Now, dir_for, start, dir, record, event_line (+13 more).
 - `player_look.rs` (552): How another player looks, in a shared world (2026-09-29, Tier D). Main items: SliderBlock, DetailBlock, DetailSliderView, LookWear, LookIds, PlayerLook, clean_shape_id, clean_shape (+15 more).
@@ -1214,7 +1214,7 @@
 - `loaders.rs` (1646): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
-- `mod.rs` (986): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
+- `mod.rs` (988): egui GUI system for the native desktop client. Main items: DonateAddress, PassphraseMode, ServerInfo, LauncherWhere, LauncherHome, GuiPage, GuiState, VERSION.
 - `names.rs` (119): What a page calls a thing that a data file names by its id: an item, a plant, a station, a kind (2026-12-22, the Chinese translation). Main items: readable, kind, market, item, plant, station.
 - `navigation.rs` (1103): The top menu as data (docs/design/navigation.md, section 13; rung 1, 2026-11-03; rung 2, the desktop's two rows, the same day). Main items: Category, Item, Outside, Timings, Breadcrumb, Separator, MenuChapters, Chapter (+28 more).
 - `new_packs.rs` (598): NEW PACKS BY THEMSELVES (2026-12-23; docs/design/graphics-settings.md, "Everything at its best"). Main items: Rules, Choice, What, Pack, Look, Waits, End, NewPacks (+7 more).
@@ -1239,14 +1239,14 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1644): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (9698): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+4 more).
+- `ui_snapshots.rs` (9698): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+6 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
 - `world_entry.rs` (94): Whether the person is in a world, and the world held still and quiet until they are (BUG-253, 2026-11-06).
 - `world_line.rs` (311): The line for a server's shared world, as the person in it sees it (2026-12-23, docs/design/flood-defense.md section 15): "You are number 1,356 in line", "about 25 minutes", their turn, and "are you... Main items: Place, Wait, Why, Ask, Heard, Line, read, place_words (+5 more).
 - `world_prep_choice.rs` (129): When the 3D world is prepared: the person's choice (Settings > Graphics > General > Prepare the 3D world, 2026-11-20) and this start's own times, which the Settings page shows. Main items: Choice, effective, init, choice, note_pages, note_ready, measured.
-- tests: `a11y_tests.rs`, `attack_alert_tests.rs`, `calendar_mine_tests.rs`, `calendar_month_tests.rs`, `calendar_orgs_tests.rs`, `chat_box_tests.rs`, `click_sound_tests.rs`, `click_trap_tests.rs`, `donate_funding_tests.rs`, `drop_files_tests.rs`, `effects_row_tests.rs`, `graphics_presets_tests.rs`, `history_tests.rs`, `layers_tests.rs`, `mine_tasks_tests.rs`, `navigation_tests.rs`, `new_packs_tests.rs`, `notes_store_tests.rs`, `org_door_tests.rs`, `org_mail_tests.rs`, `page_flash_tests.rs`, `phone_path_tests.rs`, `server_books_tests.rs`, `stuff_store_tests.rs`, `text_input_tests.rs`, `tooltip_click_tests.rs`, `unread_files_tests.rs`, `visible_area_tests.rs`
+- tests: `a11y_tests.rs`, `attack_alert_tests.rs`, `calendar_mine_tests.rs`, `calendar_month_tests.rs`, `calendar_orgs_tests.rs`, `chat_box_tests.rs`, `click_sound_tests.rs`, `click_trap_tests.rs`, `donate_funding_tests.rs`, `drop_files_tests.rs`, `effects_row_tests.rs`, `graphics_presets_tests.rs`, `history_tests.rs`, `layers_tests.rs`, `mine_tasks_tests.rs`, `navigation_tests.rs`, `new_packs_tests.rs`, `notes_store_tests.rs`, `org_door_tests.rs`, `org_mail_tests.rs`, `page_flash_tests.rs`, `phone_path_tests.rs`, `server_books_tests.rs`, `stuff_store_tests.rs`, `text_input_tests.rs`, `tooltip_click_tests.rs`, `translation_fit_tests.rs`, `unread_files_tests.rs`, `visible_area_tests.rs`
 
 ## src/gui/areas/
 
@@ -1413,7 +1413,7 @@
 - `settings_garden.rs` (59): Settings > Gameplay > Garden updates (2026-10-31, docs/design/farm-clock.md rung 2, `systems::farming::clock`). Main items: draw.
 - `settings_music.rs` (126): Settings > Music (docs/design/music.md, sections 7a, 10, 11 and 15): how the game's live music sounds. Main items: draw.
 - `settings_time.rs` (115): Settings > Gameplay > Time: the one game clock's three settings (2026-09-27, decision-briefs.md Brief 6, `systems::time`). Main items: day_in_real_time, draw.
-- `settings.rs` (3410): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+25 more).
+- `settings.rs` (3411): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+25 more).
 - `ship_stores.rs` (188): THE SHIP'S STORES (docs/design/ship-stores.md): the window a home's stores hatch opens (its walk-up card, pages/hud.rs) and a crew member who hands things out (gui/talk/card.rs). Main items: Shelf, shelves, draw.
 - `showroom.rs` (1554): Character showroom panel (v0.441/442). Main items: Drawn, column_widths, drawn, stage_shift, shift_for, draw, load_homes, server_info_kept (+6 more).
 - `studio_live.rs` (91): Go Live, on the Studio page's state: what a broadcast would send and where, and why there can be none. Main items: SENDS_TO.
@@ -2584,7 +2584,7 @@
 - `index-app.js` (459): The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on Main items: createFrontDoor, bootInBrowser.
 - `join-app.js` (94): ── join-app.js ───────────────────────────────────────────────────────────── Main items: T, serverOf, linkFor, intentFor, shareFor, wire.
 - `laws-app.js` (193): Moved out of web/pages/laws.html (2026-11-20) so the site's Content-Security-Policy can refuse
-- `library-app.js` (1357): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+54 more).
+- `library-app.js` (1361): Library page: the web mirror of the native Library (src/gui/pages/library.rs). Main items: setSuggestedOrder, currentCat, catIsOpen, secIsOpen, esc, md, contentEl, libWord (+54 more).
 - `library-order.js` (102): Library shelf order: the web twin of rail_order() in src/gui/pages/library.rs. Main items: say, titleSortKey, cmp, orderByTitle, railOrder.
 - `library-things.js` (1086): The Library's catalog of things, on the website (2026-12-08, docs/design/library-catalog.md, Main items: parseCsv, col, conds, holds, number, titleSortKey, cmp, values (+41 more).
 - `maps-app.js` (2001): Moved out of web/pages/maps.html (2026-11-20) so the site's Content-Security-Policy can refuse Main items: formatMass, drawGalaxyBackdrop, project3D, resize, requestRender, render, drawBackgroundStars, smoothstep (+41 more).
@@ -2657,7 +2657,7 @@
 - `files-in-messages.js` (299): ── files-in-messages.js ────────────────────────────────────────────────── Main items: say, settingsFrom, readSettings, settingsChosen, writeSettings, acceptLooser, acceptsFrom, picturesWithoutAsking (+11 more).
 - `flash-limit.js` (507): shared/flash-limit.js: no video or moving picture on the website flashes more than about once in a second (2026-12-23), the Main items: Guard, shownPoint, lookOf, apart, fromRed, far, Limit, isNew (+16 more).
 - `friend-pass.js` (201): ── friend-pass.js ──────────────────────────────────────────────────────── Main items: friendPassMay, friendPassSerialOk, friendPassPreimage, passAudienceOk, friendPassFieldOk, friendPassParse, friendPassJson, isChoiceNoteText (+4 more).
-- `front-door.js` (174): The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the Main items: plainWords, isReleasePage, cardLayout, slugOf, buildIndex, hits, search, firstHref (+3 more).
+- `front-door.js` (175): The front door's rules and its update card (docs/design/front-door.md, 2026-11-02), shared by the Main items: plainWords, isReleasePage, cardLayout, slugOf, buildIndex, hits, search, firstHref (+3 more).
 - `game-example.js` (259): PLAY'S EXAMPLE PAGES on the website (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): Main items: t, el, kg, count, section, meter, tile, itemMeta (+6 more).
 - `glossary.js` (417): HumanityOS Glossary, Inline term definitions Main items: settle, take, loadGlossary, namedWithoutSpaces, cut, define, getEntry, positionTooltip (+4 more).
 - `ground.js` (196): What lies behind the pages, drawn: a pattern or a picture under every panel, a tint over it, and the boxes Main items: stored, add, remove, file, image, read, variables, lay (+4 more).
@@ -2703,7 +2703,7 @@
 - `page-guide.js` (161): ── page-guide.js ───────────────────────────────────────── Main items: place, route, kept, keep, wanted, el, button, build (+3 more).
 - `person-controls.js` (144): ── person-controls.js ──────────────────────────────────────────────────── Main items: lower, controlsFrom, mb, isDefault, readAll, get, set, levelOf (+2 more).
 - `phrase-cover.js` (202): ── phrase-cover.js ───────────────────────────────────────────────────────── Main items: say, cover, words, code.
-- `plain-words.js` (180): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: forms, tableNames, read, load, dangers, fits, groupsOf, wordAt (+5 more).
+- `plain-words.js` (201): Searching in plain words (docs/design/front-door.md, section 7.4): a person types what is wrong in Main items: plain, forms, tableNames, read, load, heard, dangers, fits (+7 more).
 - `pq-identity.js` (356): HumanityOS, PQ Identity Bridge (Phase 0–8 client integration) Main items: getJson, postJson, resolveDid, listCredentials, getCredential, getTrustScore, listProposals, getProposal (+19 more).
 - `pq-object.js` (805): pq-object.js, build + sign Humanity Network signed objects in the browser. Main items: _b64, _b64d, _hex, buildSignedObject, submissionFields, objectProblem, signatureChecks, verifyObjectSubmission (+31 more).
 - `pq-relay-auth.js` (341): pq-relay-auth.js, shared helper for Dilithium-signed relay REST auth Main items: getPqSignedAuth, getPqIdentity, getPqDmStoreKey, getPqTasksKey, getPqStuffKey, getPqNotesKey, getPqBooksKey, getPqOrgsKey (+4 more).

@@ -462,9 +462,10 @@ async function THEN(kind) {
     document.getElementById('ob-next').click();
     await wait(() => at() !== before);
   }
-  // The step shown must be the one asked for ("N of 5" on the guide), or the check measured
-  // another step and proved nothing.
-  if (await wait(() => at().includes(`${Number(m[1]) + 1} of `))) return true;
+  // The step shown must be the one asked for ("N of 6" on the guide, "N de 6" in Spanish), or the
+  // check measured another step and proved nothing.
+  const step = new RegExp(`(^|\\D)${Number(m[1]) + 1} \\S+ \\d`);
+  if (await wait(() => step.test(at()))) return true;
   return `showing "${at().slice(0, 30).replace(/\s+/g, ' ')}" (${document.querySelectorAll('#onboarding-overlay').length} guide(s) open)`;
 }
 
@@ -587,7 +588,7 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { MEASURE, KEYBOARD, COVER, VIEWS, TOUCH, serve, openBrowser, run, emulate, parseArgs, pagesOf };
+module.exports = { MEASURE, KEYBOARD, COVER, SETUP, THEN, VIEWS, TOUCH, serve, openBrowser, run, emulate, settled, parseArgs, pagesOf };
 
 if (require.main === module) {
   main().catch((e) => {

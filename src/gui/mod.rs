@@ -177,6 +177,8 @@ pub use quest_types::*;
 #[cfg(test)]
 pub(crate) mod ui_snapshots;
 #[cfg(all(test, feature = "native"))]
+mod translation_fit_tests;
+#[cfg(all(test, feature = "native"))]
 mod page_flash_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
 #[cfg(all(test, feature = "native"))]
