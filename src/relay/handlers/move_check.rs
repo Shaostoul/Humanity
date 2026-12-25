@@ -90,7 +90,14 @@ pub struct MoveState {
     /// Declared jumps (a teleporter, shutting the build editor) the player may still make now:
     /// one comes back every `jump_every_s`, up to `jump_burst` (the review of increment 4, M5).
     pub jumps: f32,
+    /// The plot their home has just moved off with them on it, and until when stepping off it is free, relay
+    /// seconds ([`HOUSE_GONE_S`]).
+    pub house_gone: Option<(Aabb, f64)>,
 }
+
+/// How long after their home moved away a player may be stood on the street by its old door
+/// (home_plots.rs `move_house`; engine/home_plot.rs `move_here`), seconds: a slow connection's few.
+const HOUSE_GONE_S: f64 = 10.0;
 
 /// What to do with one position update.
 #[derive(Debug, Clone, PartialEq)]
@@ -200,7 +207,7 @@ impl MoveState {
     /// A player who has just been spawned where the relay put them: a full allowance.
     pub fn fresh(now_s: f64, rules: &MovingRules) -> Self {
         let (h, v) = Self::caps(rules, rules.on_foot_mps);
-        MoveState { at_s: now_s, bank_h: h, bank_v: v, grant_m: 0.0, seq: 0, acked: 0, last_correction_s: f64::NEG_INFINITY, last_reason: "too_fast", jumps: rules.jump_burst }
+        MoveState { at_s: now_s, bank_h: h, bank_v: v, grant_m: 0.0, seq: 0, acked: 0, last_correction_s: f64::NEG_INFINITY, last_reason: "too_fast", jumps: rules.jump_burst, house_gone: None }
     }
 
     /// A reconnect that found the player still in the world: one move as far as they could have
@@ -328,6 +335,8 @@ impl MoveState {
             // A tram's rider walks none of the ride. Their updates come late or after a gap (a connection that
             // stood still for seconds) and the car has gone farther meanwhile than anyone may walk.
             _ if ctx.tracks.iter().any(|t| t.track().rode(feet(ctx.held), feet(ctx.to), ctx.unix_s, RIDE_LATE_S)) => 0.0,
+            // Their home has just moved, and they stood in it: their game stands them on the street there.
+            _ if self.house_gone.as_ref().is_some_and(|(plot, until)| now_s <= *until && on_plot(plot, ctx.held)) && floor_distance(ctx.held, ctx.to, ctx.round_m) <= FAR_FROM_HELD_M => 0.0,
             _ => floor_distance(ctx.held, ctx.to, ctx.round_m),
         };
         // What this update may cover across the floor: the allowance, or a reconnect's grant when
@@ -433,6 +442,16 @@ impl super::game_state::GameWorld {
             _ => {
                 self.moves.insert(player_id, MoveState::fresh(now, &rules));
             }
+        }
+    }
+
+    /// The home of `player_id` is about to move to another plot (home_plots.rs `move_house`, before their
+    /// figure is told of the new one): when they stand on the old one, stepping off it is free for a moment.
+    pub fn moves_on_house_gone(&mut self, player_id: u64) {
+        let Some(e) = self.entities.get(&player_id) else { return };
+        let Some(plot) = own_plot_of(e).filter(|b| on_plot(b, Vec3::from(e.position))) else { return };
+        if let Some(m) = self.moves.get_mut(&player_id) {
+            m.house_gone = Some((plot, relay_now_s() + HOUSE_GONE_S));
         }
     }
 
@@ -812,6 +831,23 @@ mod tests {
         assert!(matches!(pending.check(1.0, &ctx(&r, held, there)), Verdict::Correct { .. }));
         pending.rejoin(30.0, &r);
         assert_eq!(pending.check(30.0, &ctx(&r, held, held + Vec3::new(0.5, 0.0, 0.0))), Verdict::Accept, "the welcome forgave the correction");
+    }
+
+    /// MOVING HOUSE FROM INSIDE IT (docs/design/ship-homes-and-logistics.md 10.3): a player down in the pod when their home moves
+    /// is stood on the street by its old door, 56 m off and 18 m up, though an update of theirs came between;
+    /// only off that plot, and only for a moment.
+    #[test]
+    fn stepping_off_the_plot_your_home_left_is_free_for_a_moment() {
+        let r = rules();
+        let plot = (Vec3::ZERO, Vec3::new(34.0, 6.0, 55.0));
+        let (bed, street) = (Vec3::new(17.0, -16.0, 2.0), Vec3::new(30.0, 1.7, 57.0));
+        let gone = || MoveState { house_gone: Some((plot, 10.0)), ..MoveState::fresh(0.0, &r) };
+        let mut s = gone();
+        assert_eq!(s.check(0.1, &ctx(&r, bed, bed + Vec3::X)), Verdict::Accept, "an update on its way when the home moved");
+        assert_eq!(s.check(0.2, &ctx(&r, bed, street)), Verdict::Accept, "out onto the street");
+        assert!(matches!(s.check(0.3, &ctx(&r, street, street + Vec3::new(80.0, 0.0, 0.0))), Verdict::Correct { .. }), "and no farther");
+        assert!(matches!(gone().check(10.1, &ctx(&r, bed, street)), Verdict::Correct { .. }), "ten seconds later it is a walk");
+        assert!(matches!(MoveState::fresh(0.0, &r).check(0.2, &ctx(&r, bed, street)), Verdict::Correct { .. }), "with no home moved it is a walk");
     }
 
     /// A DECLARED LINK NEVER MAKES A MOVE FAIL THAT WOULD PASS AS WALKING (the review of

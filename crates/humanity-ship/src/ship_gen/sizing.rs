@@ -237,7 +237,7 @@ impl RingGrid {
 
     /// How many cross paths apart the tram's lines run: `trams.every_cross_paths`, or the largest
     /// number under it that divides the ring's blocks, so the lines stay evenly round.
-    fn tram_every(&self, rules: &GenRules) -> u64 {
+    pub fn tram_every(&self, rules: &GenRules) -> u64 {
         (1..=rules.trams.every_cross_paths).rev().find(|e| self.blocks % e == 0).unwrap_or(1)
     }
 

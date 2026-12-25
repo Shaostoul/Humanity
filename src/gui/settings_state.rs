@@ -453,6 +453,9 @@ pub struct SettingsState {
     pub reduce_motion: bool,
     /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
     pub camera_shake: f32,
+    /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
+    /// (default false). AppConfig::press_once.
+    pub press_once: bool,
     /// Crouch (2026-11-09): false holds the key (default), true toggles it. AppConfig::crouch_toggle.
     pub crouch_toggle: bool,
     /// Pipe markings (2026-10-04, engine::pipe_markers): false is Simplified (one band of the
@@ -653,6 +656,7 @@ impl Default for SettingsState {
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
             fp_body: true, reduce_motion: false, camera_shake: 1.0,
+            press_once: false,
             crouch_toggle: false,
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),

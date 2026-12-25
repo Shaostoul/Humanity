@@ -111,6 +111,8 @@ impl Storage {
             grab("ship_plots", "SELECT world_id, plot_id, assigned_at, last_here_day FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
             // A home of theirs that went to somebody else while they were away (2026-12-24, storage/homes_away.rs).
             grab("homes_let_go", "SELECT world_id, kind, days FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
+            // Their bunk, or their place on the emergency transport list (storage/plots.rs).
+            grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // The pieces they built in the shared world, on every ship (ship homes increment 5,
             // storage/world_pieces.rs), held under the same DID as the plot. placed_at is Unix ms.
             // "packed": it waits for its home to have a place again (never for whom).
@@ -412,6 +414,7 @@ impl Storage {
             // free it, because the key an admin would name was erased with everything else).
             del("ship_plots", "DELETE FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
             del("homes_let_go", "DELETE FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
+            del("ship_waiting", "DELETE FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // Every piece they built in the shared world, on every ship (ship homes increment 5).
             // Pieces OTHER people built on their plot are not theirs and are not found here: they
             // come down with the plot when the relay gives it back (increment 5 plan, 3.3), and those
@@ -600,6 +603,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM game_plots WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM homes_let_go WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2 OR packed_for = ?2)
+            OR EXISTS(SELECT 1 FROM game_waiting WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)

@@ -753,11 +753,18 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
 /// and the probe (`GuiState.homes.home_answer`, `take_answer`). A choice made (`chose`, with the plot
 /// now held) goes into the server's save (`took_home`); and a choice made while standing in the
 /// world as a guest steps out and joins again, so the next welcome gives the plot (the relay hands
-/// out plots only at a join). True when it was one.
+/// out plots only at a join). The home moved to another plot (`moved`) moves here too
+/// (engine/home_address.rs). True when it was one.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) -> bool {
     let Some(answer) = HomeAnswer::from_message(v) else { return false };
+    // A first home (`chose`) is built by the welcome that gives its plot, as one chosen in Characters is.
+    let moved_to = answer.plot.as_ref().filter(|_| answer.moved && !answer.chose).map(|p| p.id.clone());
+    crate::engine::home_address::hear(&mut state.gui_state, &answer);
     if let Some((slot, choice)) = take_answer(&mut state.gui_state, answer) {
         took_home(state, &slot, choice);
+    }
+    if let Some((plot, slot)) = moved_to.zip(crate::gui::pages::where_you_live::server_slot(&state.gui_state)) {
+        crate::engine::home_address::on_server(state, &slot, &plot);
     }
     true
 }
@@ -766,9 +773,16 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
 /// kept, with the server it came from; a choice made (`chose`, and the plot held) is returned as
 /// the choice for this identity's save on that server: the held plot's start, the household the
 /// card picked for it (`choose_on_server`), else the start's first, and the plot as a place on the
-/// ship the game runs.
-pub fn take_answer(gui: &mut GuiState, answer: HomeAnswer) -> Option<(SaveSlot, Choice)> {
-    ANSWER_FROM.with(|a| *a.borrow_mut() = gui.active_server_key());
+/// ship the game runs. A refusal that says nothing of the home or the starts (the server too busy) keeps
+/// what this server said before, so the page does not empty under it (web/chat/chat-home.js `merged`).
+pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSlot, Choice)> {
+    let from = gui.active_server_key();
+    let same_server = ANSWER_FROM.with(|a| std::mem::replace(&mut *a.borrow_mut(), from.clone()) == from);
+    if answer.refused.is_some() && answer.plot.is_none() && answer.starts.is_empty() {
+        if let Some(before) = gui.homes.home_answer.take().filter(|_| same_server) {
+            answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, ..before };
+        }
+    }
     let taken = match (answer.chose, answer.plot.as_ref(), crate::gui::pages::where_you_live::server_slot(gui)) {
         (true, Some(held), Some(slot)) => {
             let asked = crate::gui::pages::where_you_live::take_asked();
@@ -814,6 +828,23 @@ pub fn after_choice(live: bool, exists: bool, joined: bool, last_welcome: Option
     }
 }
 
+/// Change the save `slot`, which is not the one being played, on disk. Nothing without a file there.
+pub(crate) fn write_into(slot: &SaveSlot, change: impl FnOnce(&mut humanity_systems::persistence::WorldSave)) {
+    let path = humanity_systems::persistence::slot_path(&humanity_systems::persistence::saves_dir(), slot);
+    if !path.exists() {
+        return;
+    }
+    match humanity_systems::persistence::load_world(&path) {
+        Ok(mut save) => {
+            change(&mut save);
+            if let Err(e) = humanity_systems::persistence::save_world(&path, &save) {
+                log::warn!("Where you live: the save on that server could not be written: {e}");
+            }
+        }
+        Err(e) => log::warn!("Where you live: the save on that server does not read ({e}); it is as it was"),
+    }
+}
+
 /// A home chosen on the server whose save is `slot` (`on_game_message`): what the save there says
 /// from now on (`after_choice`). The live save keeps the place at once in every case.
 pub(crate) fn took_home(state: &mut EngineState, slot: &SaveSlot, choice: Choice) {
@@ -826,17 +857,11 @@ pub(crate) fn took_home(state: &mut EngineState, slot: &SaveSlot, choice: Choice
     }
     match after_choice(live, path.exists(), state.game_joined, state.last_welcome) {
         AfterChoice::Wait => remember_choice(slot, choice),
-        AfterChoice::WriteInto => match humanity_systems::persistence::load_world(&path) {
-            Ok(mut save) => {
-                save.start = choice.start.clone();
-                save.household = choice.household.clone();
-                save.ship_place = choice.place.clone();
-                if let Err(e) = humanity_systems::persistence::save_world(&path, &save) {
-                    log::warn!("Where you live: the home chosen could not be written into the save there: {e}");
-                }
-            }
-            Err(e) => log::warn!("Where you live: the save there does not read ({e}); the home chosen is not in it"),
-        },
+        AfterChoice::WriteInto => write_into(slot, |save| {
+            save.start = choice.start.clone();
+            save.household = choice.household.clone();
+            save.ship_place = choice.place.clone();
+        }),
         AfterChoice::JoinAgain => {
             log::info!("Where you live: a {} chosen as a guest; joining again so the server's welcome gives it", choice.start);
             crate::engine::home_plot::respawn_through_relay(state);

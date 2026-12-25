@@ -1139,6 +1139,10 @@ pub struct AppConfig {
     /// Held in GuiState as `settings.reduce_motion`.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Press once instead of holding (2026-12-23): one press starts any control you would hold down, and
+    /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
+    #[serde(default)]
+    pub press_once: bool,
     /// Camera shake (2026-12-23): how much of a hit's movement of the picture is drawn, 0 to 1
     /// (engine/hit_feel.rs). An old settings file reads as all of it. Held in GuiState as
     /// `settings.camera_shake`.
@@ -2032,6 +2036,7 @@ impl AppConfig {
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
+            press_once: state.prefs.settings.press_once,
             camera_shake: state.prefs.settings.camera_shake,
             crouch_toggle: state.prefs.settings.crouch_toggle,
             pipe_marking_full: state.prefs.settings.pipe_marking_full,
@@ -2475,6 +2480,7 @@ impl AppConfig {
         state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.press_once = self.press_once;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
         state.prefs.settings.crouch_toggle = self.crouch_toggle;
         state.prefs.settings.pipe_marking_full = self.pipe_marking_full;

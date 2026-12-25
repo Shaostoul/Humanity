@@ -724,7 +724,7 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ro
         ui.separator();
         ui.add_space(theme.spacing_sm);
 
-        // ── Homes of people who stay away (2026-12-24): how long one is kept once the ship is full ──
+        // ── Homes on the ship (2026-12-24): open or not, and how long one is kept once the ship is full ──
         homes::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
