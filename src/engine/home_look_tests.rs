@@ -19,7 +19,7 @@ fn looking() -> GuiState {
     gui.player.launcher_last_world = "server:here".into();
     let save = fresh_save(&data(), &starts, "homestead", "", "https://a.example", &Look { name: "Ada".into(), ..Default::default() });
     let back = Back { slot: own, save, at: glam::Vec3::new(1.0, 2.0, 3.0), pairing: "server:here".into(), solo: false };
-    gui.homes.look.now = Some(Looking { copy: example(&data()).expect("the example can be shown"), n: 1, back });
+    gui.homes.look.now = Some(Looking { copy: example(&data()).expect("the example can be shown"), theirs: false, n: 1, back });
     gui.world_people.copresence_solo = true;
     gui
 }
@@ -102,6 +102,82 @@ fn a_copy_goes_before_your_own_world_until_you_go_back() {
     gui.player.launcher_last_world = "home:Mine".into();
     leave(&mut gui, false);
     assert!(gui.homes.look.now.is_none() && gui.homes.look.returning.is_none() && gui.world_people.copresence_solo);
+}
+
+/// POSTING A COPY SENDS NOTHING BY ITSELF: its file is written with nothing of yours in it, every screen in the home is dark
+/// for a while before the picture is taken, and then the Files page's own form opens with the two, the picture as the cover
+/// and #showcase ticked, waiting for you.
+#[test]
+fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
+    crate::config::keep_saves_off_disk();
+    let mut gui = looking();
+    let shared = humanity_core::test_temp::dir("home_look_post");
+    assert!(!gui.homes.look.screens_dark() && picture_due(&mut gui.homes.look).is_none(), "nobody asked for a picture");
+    post(&mut gui.homes.look, &shared).expect("your own copy can be posted");
+    let mut frames = 0;
+    let picture = loop {
+        assert!(gui.homes.look.screens_dark(), "a screen is lit in the picture");
+        frames += 1;
+        if let Some(path) = picture_due(&mut gui.homes.look) {
+            break path;
+        }
+        assert!(frames < 1_000, "the picture is never taken");
+    };
+    assert!(frames >= 30, "taken after {frames} frames: what the screens showed is still in it");
+    assert!(gui.homes.look.screens_dark() && picture_due(&mut gui.homes.look).is_none(), "one picture, and dark until it is written");
+
+    let home = gui.homes.look.post.as_ref().unwrap().home.clone();
+    let written = std::fs::read(&home).expect("the copy's file");
+    assert_eq!(HomeCopy::read(&written).expect("it is a home").to_bytes(), written);
+    // What the file is called is seen by whoever downloads it: no moment, no name.
+    assert_eq!(home.file_name().unwrap().to_str().unwrap(), "Home.home");
+
+    std::fs::write(&picture, b"a picture").unwrap();
+    assert!(!pictured(&mut gui, Path::new("another.png"), &Ok(())), "a picture taken with F12 is not the card's");
+    assert!(pictured(&mut gui, &picture, &Ok(())));
+    assert!(!gui.homes.look.screens_dark());
+    assert_eq!(gui.shell.active_page, crate::gui::GuiPage::Files);
+    let form = gui.tools.files.form.as_ref().expect("the form is open");
+    assert_eq!(form.file().0, "Home.home");
+    let roles: Vec<_> = form.more.iter().map(|m| (m.name.as_str(), m.role)).collect();
+    assert_eq!(roles, [("Home.png", crate::gui::pages::files::api_items::FileRole::Cover)]);
+    assert!(form.post_on && form.post_to == "showcase" && !form.sending);
+
+    // No picture is no reason to stop; and a home somebody else posted is not yours to post.
+    post(&mut gui.homes.look, &shared).unwrap();
+    while picture_due(&mut gui.homes.look).is_none() {}
+    let picture = gui.homes.look.post.as_ref().unwrap().picture.clone();
+    assert!(pictured(&mut gui, &picture, &Err("the disk is full".into())));
+    assert!(gui.tools.files.form.as_ref().is_some_and(|f| f.more.is_empty()));
+    gui.homes.look.now.as_mut().unwrap().theirs = true;
+    assert!(post(&mut gui.homes.look, &shared).is_err() && gui.homes.look.post.is_none());
+    // Going back puts the lights on again.
+    gui.homes.look.now.as_mut().unwrap().theirs = false;
+    post(&mut gui.homes.look, &shared).unwrap();
+    leave(&mut gui, true);
+    assert!(!gui.homes.look.screens_dark());
+}
+
+/// A POSTED HOME WAITS FOR THE WORLD IT GOES INTO, and one that does not come says so without waiting.
+#[test]
+fn a_posted_home_opens_when_it_is_here_and_the_world_stands() {
+    let coming = || {
+        let (send, from) = std::sync::mpsc::channel();
+        (send, HomeLook { coming: Some(crate::gui::home_look::Coming { from, here: None }), ..Default::default() })
+    };
+    let (send, mut look) = coming();
+    assert!(arrived(&mut look, true).is_none() && look.coming.is_some(), "it is not here yet");
+    send.send(example(&data()).map(|c| c.called("The blue house"))).unwrap();
+    assert!(arrived(&mut look, false).is_none() && look.coming.is_some(), "the world does not stand yet");
+    assert_eq!(arrived(&mut look, true).expect("both are there").expect("a home").name, "The blue house");
+    assert!(look.coming.is_none() && arrived(&mut look, true).is_none(), "it opens once");
+
+    let (send, mut look) = coming();
+    send.send(Err("no line".into())).unwrap();
+    assert_eq!(arrived(&mut look, false).and_then(Result::err).as_deref(), Some("no line"));
+    let (send, mut look) = coming();
+    drop(send);
+    assert!(arrived(&mut look, false).is_some_and(|c| c.is_err()), "its thread is gone and nothing will come");
 }
 
 /// THE COPY DOES NOT SAY WHERE THE HOME IS: the same house on two plots of the ship, one across the ring from the other,

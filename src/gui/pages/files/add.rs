@@ -327,7 +327,12 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                 for m in &form.more {
                     ui.horizontal_wrapped(|ui| {
                         widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&m.name, None));
-                        ui.label(RichText::new(humanity_core::i18n::aside(&m.name, api::size_words(m.size as i64))).size(theme.font_size_small).color(theme.text_primary()));
+                        let size = api::size_words(m.size as i64);
+                        let line = match m.role {
+                            super::api_items::FileRole::Cover => tf("files.item_view.cover_line", &[("name", &m.name), ("size", &size)]),
+                            super::api_items::FileRole::File => humanity_core::i18n::aside(&m.name, size),
+                        };
+                        ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
                     });
                 }
             }
@@ -392,6 +397,10 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                     ui.radio_value(&mut form.members_only, false, t("files.add.public")).hint("files.add.public_hint");
                     ui.radio_value(&mut form.members_only, true, t("files.add.members_only")).hint("files.add.members_only_hint");
                 });
+                // A home's card stands in a room anybody reads.
+                if form.members_only && form.post_on && form.file().0.ends_with(".home") {
+                    widgets::body_hint(ui, theme, t("home_look.members_note"));
+                }
             }
             // The licence and the game tick (Media round 5), with the server's words beside them, and
             // what putting a file on this server lets its people do (the hosting paragraph): all from

@@ -106,7 +106,7 @@ test("2. items show as tiles with names and picks, the featured strip leads, Mor
   // The filters: the server's categories and people, the kinds from the kinds file.
   const options = (id) => byId(doc, id).children.map((o) => o.textContent);
   assert.deepEqual(options("files-filter-category"), ["All categories", "General", "Fire flow arts"]);
-  assert.deepEqual(options("files-filter-kind"), ["All kinds", "Pictures", "Videos", "Models", "Files"], "the kinds come from data/files/kinds.json");
+  assert.deepEqual(options("files-filter-kind"), ["All kinds", "Pictures", "Videos", "Models", "Homes", "Files"], "the kinds come from data/files/kinds.json");
   assert.deepEqual(options("files-filter-person"), ["Everyone", "Ann", "Me"]);
   const more = byId(doc, "files-more");
   assert.ok(more, "More is there when the server says there is more");

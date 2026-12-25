@@ -108,6 +108,8 @@
     get loadingPicture() { return say('files.chat_card.loading_picture'); },
     get notThere() { return say('files.item_view.not_there'); },
     get showPicture() { return say('files.chat_card.show_picture'); },
+    // The desktop's card has Walk through here; the website has no 3D world to walk in.
+    get walkInApp() { return say('home_look.walk_in_app'); },
     get labelHidden() { return say('files.tiles.label_hidden_line'); },
     // The Files page's own words for a members-only picture (web/pages/files-app.js FILES_WORDS).
     get waitingToken() { return say('files.web.page.waiting_sign_in'); },
@@ -600,6 +602,7 @@
       line.appendChild(el('span', 'files-card-count', countLine(item)));
       line.appendChild(button('files-card-btn files-card-open', WORDS.open, WORDS.openTip, () => openItem(item)));
       box.appendChild(line);
+      if (item.kind === 'home') box.appendChild(el('p', 'files-card-note', WORDS.walkInApp));
       if (!isOpen) return;
       // Opened out: its picture, who put it there, its description, and every file it holds.
       const more = el('div', 'files-card-more');

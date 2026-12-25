@@ -4,7 +4,7 @@
 // shows the next time you walk in.
 //
 //   growing   as in data/homes/starts.ron: `machines` are ids in the household's file (an array's are its id_prefix and a
-//             number from 0), `crops` plants.csv ids (left out for a tower or a rack: what its own design plants), `grown`
+//             number from 0), `crops` plants.csv ids (left out for a tower: what its own design plants), `grown`
 //             how far along each is, 0 just sown to 1 ripe. A list that runs out begins again.
 (
     growing: [
@@ -22,6 +22,6 @@
             "tropical_tower_6", "tropical_tower_7", "tropical_tower_8", "tropical_tower_9", "tropical_tower_10", "tropical_tower_11",
             "tropical_tower_12", "tropical_tower_13", "tropical_tower_14", "tropical_tower_15",
         ], grown: [1.0, 0.85, 0.95, 0.7, 0.9, 0.8, 1.0]),
-        (machines: ["pod_mushrooms"], grown: [1.0, 0.7]),
+        (machines: ["pod_mushrooms"], crops: ["oyster_mushroom", "shiitake"], grown: [1.0, 0.7]),
     ],
 )

@@ -234,6 +234,62 @@ fn a_copy_made_by_hand_is_tidied_or_refused() {
     assert_eq!(read(&crowded).err(), Some(Refused::TooLarge));
 }
 
+/// THOUSANDS OF DAMAGED COPIES: bytes changed, cut out, doubled or cut off at places all over the file. Each is refused or
+/// becomes a home that holds the rules and reads back as itself; none stops the program.
+#[test]
+fn a_damaged_copy_is_a_home_or_refused_and_never_a_crash() {
+    let (mut home, crops) = homestead();
+    let (body, m) = (&mut home.design.body, &mut home.machines);
+    body.walls.truncate(4);
+    body.floors.truncate(2);
+    body.lights.truncate(2);
+    body.zones.truncate(3);
+    body.structures.truncate(2);
+    m.instances.truncate(3);
+    m.connections.truncate(3);
+    m.conduit_nodes.truncate(2);
+    m.conduit_edges.truncate(2);
+    let good = HomeCopy::of("The blue house", "homestead", &home, &crops[..3]).expect("a small home").to_bytes();
+    const MARKS: &[u8] = b"0123456789-.eE\"\\,:[]{}";
+    // The same numbers every run.
+    let mut seed = 0x1234_5678_9abc_def1_u64;
+    let mut next = |below: usize| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed % below as u64) as usize
+    };
+    let (mut opened, mut refused) = (0, 0);
+    for n in 0..4_000 {
+        let mut bytes = good.clone();
+        for _ in 0..=next(3) {
+            let at = next(bytes.len() - 1);
+            let end = (at + 1 + next(40)).min(bytes.len());
+            match next(5) {
+                0 => bytes[at] = next(256) as u8,
+                1 => bytes[at] = MARKS[next(MARKS.len())],
+                2 => drop(bytes.drain(at..end)),
+                3 => {
+                    let again = bytes[at..end].to_vec();
+                    bytes.splice(at..at, again);
+                }
+                _ => bytes.truncate(at.max(2)),
+            }
+        }
+        match HomeCopy::read(&bytes) {
+            Ok(copy) => {
+                opened += 1;
+                assert!(copy.sound().is_ok() && copy.design.body.walls.iter().flat_map(|w| &w.openings).all(|o| !o.is_locked()), "damage {n} got past the rules");
+                let kept = copy.to_bytes();
+                assert!(HomeCopy::read(&kept).is_ok_and(|again| again.to_bytes() == kept), "damage {n} does not read back as itself");
+            }
+            Err(_) => refused += 1,
+        }
+    }
+    // Damage of both kinds was tried: some a person would not notice, most of it fatal.
+    assert!(opened > 100 && refused > 1_000, "{opened} opened, {refused} refused");
+}
+
 /// Two things of one name in a copy made by hand become two names, and what spoke of the first still does.
 #[test]
 fn every_thing_in_a_copy_has_a_name_of_its_own() {

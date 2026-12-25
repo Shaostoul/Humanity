@@ -9,7 +9,7 @@
 //! (`https://host/files/<id>`, or `/files/<id>`; add.rs `post_text` posts exactly that) shows,
 //! under its words, a card for the item instead of the bare address:
 //! - collapsed (as it starts): its type's badge, its title, how many files and how much in all,
-//!   a triangle to open it out, and Open;
+//!   a triangle to open it out, and Open (and Walk through, on a copy of a home);
 //! - expanded: also its cover or picture (under the Files page's own rules for pictures: the
 //!   protected setup, content labels, a non-friend's picture waiting for a click), who put it there,
 //!   its description and every file it holds, each with its type's badge and size.
@@ -56,6 +56,8 @@ pub enum Act {
     Toggle(String),
     /// Bring up item `id`'s full window.
     Open(i64),
+    /// Walk through the home in item `id` (gui/home_look.rs).
+    Walk(i64),
     /// Ask for item `id`'s cover or picture.
     Picture(i64),
     /// Show the picture `key` that waits for a click (a non-friend's, or a labelled item's).
@@ -293,6 +295,9 @@ fn draw_card(ui: &mut egui::Ui, theme: &Theme, view: &View, acts: &mut Vec<Act>)
         if widgets::Button::secondary(open_label()).size(widgets::ButtonSize::Small).hint("files.chat_card.open_hint").show(ui, theme) {
             acts.push(Act::Open(item.id));
         }
+        if crate::gui::home_look::can_walk(item) && crate::gui::home_look::walk_button(true).show(ui, theme) {
+            acts.push(Act::Walk(item.id));
+        }
     });
     if !view.open {
         return;
@@ -365,6 +370,11 @@ pub fn apply(state: &mut GuiState) {
                     }
                 }
             },
+            Act::Walk(id) => {
+                if let Some(CardState::Ready(item)) = state.tools.files.cards.get(&id).cloned() {
+                    crate::gui::home_look::walk_through(state, &item);
+                }
+            }
             Act::Picture(id) => {
                 if let Some(CardState::Ready(item)) = state.tools.files.cards.get(&id).cloned() {
                     if item.cover.is_some() {

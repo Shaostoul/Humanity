@@ -118,6 +118,12 @@ impl HomeCopy {
         Ok(copy)
     }
 
+    /// The copy under another name: a posted one goes by the title its owner gave it on the Files page.
+    pub fn called(mut self, name: &str) -> HomeCopy {
+        self.name = one_line(name);
+        self
+    }
+
     /// The house and its machines, as a world is built from them.
     pub fn home(&self) -> SavedHome {
         SavedHome { design: self.design.clone(), machines: self.machines.clone() }
@@ -146,8 +152,7 @@ impl HomeCopy {
 
     /// Take out whatever is a person's own or not the game's, and open every door.
     fn tidy(&mut self) {
-        // One line of letters.
-        self.name = self.name.split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).take(LONGEST_NAME).collect();
+        self.name = one_line(&self.name);
         self.tidy_house();
         self.tidy_machines();
     }
@@ -279,6 +284,11 @@ impl HomeCopy {
         };
         if strange.iter().any(any_word) { Err(Refused::Broken) } else { Ok(()) }
     }
+}
+
+/// A name as one line of letters, not too long.
+fn one_line(name: &str) -> String {
+    name.split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).take(LONGEST_NAME).collect()
 }
 
 /// The names of one kind of thing in a copy: the game's own stay, any other is given a new one, and what spoke of it follows.

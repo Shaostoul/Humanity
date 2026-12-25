@@ -260,6 +260,16 @@ test("2. the card starts as one line: the triangle, its own file's badge, its ti
 // cover left out of the file list: "every file, the cover last" (actual its two files only); with keyOf
 // naming the item alone: "another message's card: its own state" (it came open); with a file row drawn
 // without its badge: a TypeError reading the badge's dataset (there was none).
+// A HOME IS WALKED THROUGH IN THE APP, and its card says so on the line it starts as (the desktop's card has a
+// button there, gui/home_look.rs); no other card says it.
+test("2b. a home's card says where it can be walked through; a 3D model's does not", async () => {
+  const say = require("../../data/i18n/en.json").home_look.walk_in_app;
+  const file = { file: 0, filename: "7_Home.home", original_name: "Home.home", kind: "home", size_bytes: 9000, url: "/uploads/7_Home.home" };
+  const p = cardsPage({ item: dusk({ kind: "home", url: file.url, filename: file.filename, original_name: file.original_name, files: [file], file_count: 1 }) });
+  assert.ok((await p.post([7])).textContent.includes(say));
+  assert.ok(!(await cardsPage({}).post([7])).textContent.includes(say));
+});
+
 test("3. opened out: who put it there, its description and every file with its badge; closed again one line; remembered per message and item", async () => {
   const p = cardsPage({ item: dusk({ cover: COVER }), friends: [ANN] });
   const box = await p.post([7], ANN, 1000);

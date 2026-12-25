@@ -404,7 +404,7 @@ fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::Mor
     let mut started = 0;
     let mut problems = Vec::new();
     for m in more {
-        let to = super::api_items::AttachTo { id: item.id, filename: item.filename.clone(), role: super::api_items::FileRole::File };
+        let to = super::api_items::AttachTo { id: item.id, filename: item.filename.clone(), role: m.role };
         match start_attach(state, &m.path, &m.name, m.size, to) {
             Ok(()) => started += 1,
             Err(words) => problems.push(humanity_core::i18n::tf("common.label_value", &[("label", &m.name), ("value", &words)])),

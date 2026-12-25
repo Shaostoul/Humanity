@@ -41,7 +41,7 @@
 //!
 //! WHAT IS CHECKED, AND WHEN. At the start, before anything is written: the token names a person;
 //! their role may upload; the same type rules and sharing switches as the single request
-//! (upload_rules.rs, one copy shared by both); a picture is at most `PICTURE_MAX_BYTES`; there is
+//! (upload_rules.rs, one copy shared by both); a picture or a home is held to a size (`Whole::fits`); there is
 //! room in the Media budget and the person's share counting the uploads already in progress
 //! (media.rs `media_room`), so two that fit alone but not together cannot both start; and at most
 //! [`OPEN_SESSIONS_MAX`] at once per person. At the end, the role and the switches again (a long
@@ -80,9 +80,9 @@ use crate::relay::storage::files::{OwnedFolders, MEDIA_SHELF};
 use crate::relay::storage::files::{FilesError, Refusal};
 use crate::relay::storage::upload_sessions::{part_path, remove_session_files, restore_staged_part, valid_id, UploadSession};
 use crate::relay::storage::{RoleDef, Storage};
-use crate::relay::upload_limits::{picture_too_large, UploadBody, PICTURE_MAX_BYTES};
+use crate::relay::upload_limits::UploadBody;
 use crate::relay::upload_rules::{
-    allowance_at_start, allowance_for_piece, check_type, count_upload, file_type, finish_file_as, finish_picture_as, media_file_limit,
+    allowance_at_start, allowance_for_piece, check_type, count_upload, file_type, finish_file_as, media_file_limit,
     media_file_too_large, sharing_check, stored_name, token_key, upload_answer, uploader_role,
 };
 
@@ -275,10 +275,9 @@ pub async fn start_core(state: &Arc<RelayState>, folders: Folders<'_>, token: Op
             format!("File too large ({:.1} GB; one file can be at most {} GB here).", b.size as f64 / (1u64 << 30) as f64, SIZE_CEILING >> 30),
         ));
     }
-    // A picture is read into memory at the end for its magic check and metadata strip, so it is
-    // held to the same size as in the single request.
-    if kind.picture(&content_type, false).is_some() && b.size > PICTURE_MAX_BYTES as u64 {
-        return Err(picture_too_large(b.size).into());
+    // A picture or a copy of a home is read into memory at the end, so it is held to the same size as in the single request.
+    if let Some(whole) = kind.whole(&content_type, false) {
+        whole.fits(b.size)?;
     }
     // The role's own largest Media file, when it has one (B1, 2026-10-11; 0 is up to the share).
     if media_file_limit(&role).is_some_and(|max| b.size > max) {
@@ -753,12 +752,11 @@ fn finish(state: &RelayState, folders: Folders, s: &UploadSession) -> Result<Val
     }
 
     // A picture: its magic bytes and the metadata strip, as in the single request (the strip
-    // skipped when the person keeps the picture's hidden information, B4).
-    let picture = kind.picture(&s.content_type, false);
-    let body = match picture {
-        Some(p) => {
+    // skipped when the person keeps the picture's hidden information, B4). A copy of a home: written anew.
+    let body = match kind.whole(&s.content_type, false) {
+        Some(whole) => {
             let bytes = std::fs::read(&part).map_err(|e| words(StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to read the upload back: {e}")))?;
-            UploadBody::Bytes(finish_picture_as(p, bytes, s.keep_metadata).map_err(|e| drop_session(e.into()))?.into())
+            UploadBody::Bytes(whole.finish(bytes, s.keep_metadata).map_err(|e| drop_session(e.into()))?.into())
         }
         None => {
             // A video's or a HEIC or AVIF photo's hidden location removed in place, as in the
@@ -797,7 +795,7 @@ fn finish(state: &RelayState, folders: Folders, s: &UploadSession) -> Result<Val
     match files::store_upload(db, &settings, folders, &new, |path| body.put(path), |path| body.unstage(path)) {
         Ok(old_files) => {
             files::delete_pruned(folders, &old_files);
-            // A picture was stored from its stripped bytes, a copy from another disk left the
+            // A picture or a home was stored from its own new bytes, a copy from another disk left the
             // pieces' file behind: either way it is done with.
             let _ = std::fs::remove_file(&part);
             let answer = upload_answer(&name, len, kind_word);

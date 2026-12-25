@@ -7,6 +7,11 @@
 //! kept, since `save_load::save_active_home` writes nothing for it. So nothing of yours can end up in a copy, and nothing of
 //! a copy's in your home.
 //!
+//! A POSTED ONE (gui/home_look.rs `walk_through`) is fetched on a thread of its own and opened by the same `open`, once the
+//! world stands. POSTING ONE writes the copy to a file, and takes its picture from where the person stands with every screen
+//! of the home dark (`Post`): the screens show the pages of whoever stands there. Then the Files page's own form opens with
+//! the two files, and nothing is sent before the person sends that.
+//!
 //! YOU ARE ALONE THERE. The copy stands on the ship as only you see it, on the first plot of its kind, beside the town
 //! centre: standing in the shared world you leave it first, and join it again when you are back.
 
@@ -15,29 +20,91 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::engine::save_slot::{fresh_save, may_swap, start_row, Look};
 use crate::engine::state::EngineState;
-use crate::gui::home_look::{Ask, Back, Looking};
+use crate::gui::home_look::{refused as words, Ask, Back, HomeLook, Looking, Post};
 use crate::gui::GuiState;
 use humanity_core::ecs::components::{Controllable, CropInstance, Transform};
 use humanity_core::i18n;
 use humanity_ship::ship_structure::HomeDesign;
 use humanity_ship::starts::{Growing, Start, Starts};
 use humanity_systems::farming::PlantRegistry;
-use humanity_systems::home_copy::{HomeCopy, Refused};
+use humanity_systems::home_copy::{HomeCopy, ENDING};
 use humanity_systems::persistence::live_save::{active_home, restored_save_waiting};
 use humanity_systems::persistence::{slot_path, SaveSlot, SavedHome, WorldSave};
 
 /// Every frame before the save follows the world picked (engine/frame_copresence.rs): open the copy asked for, or go back.
 pub(crate) fn poll(state: &mut EngineState) {
     let ask = state.gui_state.homes.look.ask.take();
+    let standing = state.world_loaded && !restored_save_waiting();
+    let came = arrived(&mut state.gui_state.homes.look, standing);
+    let theirs = came.is_some() && !matches!(ask, Some(Ask::Mine | Ask::Example));
     let copy = match ask {
         Some(Ask::Mine) => Some(mine(state)),
         Some(Ask::Example) => Some(example(&state.data_dir)),
-        _ => None,
+        _ => came,
     };
-    if let Some(Err(why)) = copy.map(|c| c.and_then(|c| open(state, c))) {
+    if let Some(Err(why)) = copy.map(|c| c.and_then(|c| open(state, c, theirs))) {
         state.gui_state.shell.pending_notices.push(i18n::tf("home_look.not_opened", &[("why", &why)]));
     }
+    if ask == Some(Ask::Post) {
+        if let Err(why) = post(&mut state.gui_state.homes.look, &humanity_core::storage::data_dir().join("shared_homes")) {
+            state.gui_state.shell.pending_notices.push(i18n::tf("home_look.not_posted", &[("why", &why)]));
+        }
+    }
     leave(&mut state.gui_state, ask == Some(Ask::Back));
+}
+
+/// The posted home that was being fetched, once it is here and the world it goes into stands (one that did not come says so
+/// at once).
+fn arrived(look: &mut HomeLook, standing: bool) -> Option<Result<HomeCopy, String>> {
+    use std::sync::mpsc::TryRecvError;
+    let coming = look.coming.as_mut()?;
+    if coming.here.is_none() {
+        coming.here = match coming.from.try_recv() {
+            Ok(copy) => Some(copy),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => Some(Err(i18n::t("home_look.broken").to_string())),
+        };
+    }
+    match &coming.here {
+        Some(Ok(_)) if !standing => None,
+        Some(_) => look.coming.take().and_then(|c| c.here),
+        None => None,
+    }
+}
+
+/// How many frames of the world pass with the screens dark before the picture: a frame is mixed with the ones before it, and
+/// nothing of a page may be left in it.
+const DARK_FRAMES: u32 = 60;
+
+/// Write the copy looked round to a file in a new folder of `shared`, and have its picture taken.
+fn post(look: &mut HomeLook, shared: &Path) -> Result<(), String> {
+    let Some(l) = look.now.as_ref().filter(|l| !l.theirs) else { return Err(i18n::t("home_look.no_home").to_string()) };
+    let folder = shared.join(crate::engine::pictures::stamp());
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    // Its file's name is seen by whoever downloads it: the word for a home, never the moment it was made.
+    let name = crate::engine::pictures::in_a_file_name(i18n::t("home_look.file_name"));
+    let home = folder.join(format!("{name}.{ENDING}"));
+    std::fs::write(&home, l.copy.to_bytes()).map_err(|e| e.to_string())?;
+    look.post = Some(Post { home, picture: folder.join(format!("{name}.png")), dark: DARK_FRAMES });
+    Ok(())
+}
+
+/// The file the picture of a posted copy goes to, in the frame it is due: asked once for every frame of the world.
+pub(crate) fn picture_due(look: &mut HomeLook) -> Option<PathBuf> {
+    let post = look.post.as_mut().filter(|p| p.dark > 0)?;
+    post.dark -= 1;
+    (post.dark == 0).then(|| post.picture.clone())
+}
+
+/// The picture at `path` is written, or is not: true when it was a posted copy's, whose form opens now, without a picture
+/// when there is none.
+pub(crate) fn pictured(gui: &mut GuiState, path: &Path, how: &Result<(), String>) -> bool {
+    let Some(post) = gui.homes.look.post.take_if(|p| p.dark == 0 && p.picture == path) else { return false };
+    if let Err(why) = how {
+        gui.shell.pending_notices.push(i18n::tf("photo.not_saved", &[("why", why)]));
+    }
+    crate::gui::home_look::open_form(gui, post.home, how.is_ok().then_some(post.picture));
+    true
 }
 
 /// The way out of a copy: back to the world left behind when `asked`, or into another world picked on the Avatar page since,
@@ -47,19 +114,11 @@ fn leave(gui: &mut GuiState, asked: bool) {
     if !asked && !elsewhere {
         return;
     }
+    gui.homes.look.post = None;
     if let Some(l) = gui.homes.look.now.take().filter(|_| !elsewhere) {
         gui.world_people.copresence_solo = l.back.solo;
         gui.homes.look.returning = Some(l.back);
     }
-}
-
-/// A refused copy, in words.
-fn words(why: Refused) -> String {
-    i18n::t(match why {
-        Refused::TooLarge => "home_look.too_large",
-        Refused::Broken => "home_look.broken",
-    })
-    .to_string()
 }
 
 /// A copy of the home standing in the world, as it is now.
@@ -92,8 +151,8 @@ pub(crate) fn example(data_dir: &Path) -> Result<HomeCopy, String> {
     HomeCopy::of(i18n::t("home_look.example_name"), &start.id, &home, &crops).map_err(words)
 }
 
-/// Look round `copy`. Err, in words, leaves everything as it is.
-fn open(state: &mut EngineState, copy: HomeCopy) -> Result<(), String> {
+/// Look round `copy`, somebody else's when `theirs`. Err, in words, leaves everything as it is.
+fn open(state: &mut EngineState, copy: HomeCopy, theirs: bool) -> Result<(), String> {
     let gui = &state.gui_state;
     if !may_swap(state.world_loaded, restored_save_waiting(), gui.build.construction_active) || !crate::engine::home_plot::aboard(state) {
         return Err(i18n::t("home_look.not_now").to_string());
@@ -108,7 +167,7 @@ fn open(state: &mut EngineState, copy: HomeCopy) -> Result<(), String> {
     let n = LOOKS.fetch_add(1, Ordering::Relaxed);
     log::info!("Home copy: looking round one with {} machines and {} plants", copy.machines.instances.len(), copy.crops.len());
     state.gui_state.world_people.copresence_solo = true;
-    state.gui_state.homes.look.now = Some(Looking { copy, n, back });
+    state.gui_state.homes.look.now = Some(Looking { copy, theirs, n, back });
     Ok(())
 }
 

@@ -1,13 +1,20 @@
 //! Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the
-//! Your home page that opens one, and what the game keeps of it (`GuiState.homes.look`). What a button asks for is done by
-//! engine/home_look.rs.
+//! Your home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
+//! keeps of it (`GuiState.homes.look`). What a button asks for is done by engine/home_look.rs.
+
+use std::path::PathBuf;
+use std::sync::mpsc::Receiver;
 
 use egui::RichText;
 use glam::Vec3;
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::GameAction;
-use humanity_systems::home_copy::HomeCopy;
+use humanity_core::platform::device::{has, Capability};
+use humanity_systems::home_copy::{HomeCopy, Refused, ENDING, MOST_BYTES};
 use humanity_systems::persistence::{SaveSlot, WorldSave};
+
+use crate::gui::pages::files::api::{Item, ItemFile};
+use crate::gui::pages::files::item_view;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -22,6 +29,8 @@ pub enum Ask {
     Example,
     /// Go back to where you were.
     Back,
+    /// Put the copy looked round on the Files page's form, with a picture of it taken from where you stand.
+    Post,
 }
 
 /// The copy looked round, and what was asked.
@@ -32,11 +41,32 @@ pub struct HomeLook {
     pub now: Option<Looking>,
     /// Your own world on its way back, until it stands again.
     pub returning: Option<Back>,
+    /// A home somebody posted, on its way here.
+    pub coming: Option<Coming>,
+    /// The copy looked round, on its way to the Files page's form.
+    pub post: Option<Post>,
+}
+
+/// A home somebody posted: its file is fetched and read on a thread of its own, and it waits for the world to stand.
+pub struct Coming {
+    pub from: Receiver<Result<HomeCopy, String>>,
+    pub here: Option<Result<HomeCopy, String>>,
+}
+
+/// A copy being posted: its file is written, and its picture is taken once every screen in it has been dark for a moment.
+/// The screens of a home show the pages of the person who stands there, and those are nobody else's.
+pub struct Post {
+    pub home: PathBuf,
+    pub picture: PathBuf,
+    /// Frames of the world still to pass before the picture.
+    pub dark: u32,
 }
 
 /// A copy being looked round, and the way back.
 pub struct Looking {
     pub copy: HomeCopy,
+    /// Somebody else's, posted by them: not yours to post.
+    pub theirs: bool,
     /// Tells this look from the last one.
     pub n: u64,
     pub back: Back,
@@ -59,6 +89,11 @@ impl HomeLook {
         self.now.as_ref().map(|l| SaveSlot::Shown { n: l.n })
     }
 
+    /// Whether the pictures on the screens of the home stay out of the scene now ([`Post`]).
+    pub fn screens_dark(&self) -> bool {
+        self.post.is_some()
+    }
+
     /// The HUD's two lines while a copy is looked round: whose, and the key back.
     pub fn hud_lines(&self, keys: &str) -> Option<(String, String)> {
         self.now.as_ref().map(|l| (tf("home_look.looking", &[("name", &l.copy.name)]), tf("home_look.key_back", &[("key", &keys)])))
@@ -79,8 +114,16 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(tf("home_look.looking", &[("name", &l.copy.name)])).size(theme.font_size_body).color(theme.text_primary()));
             widgets::body_hint(ui, theme, t("home_look.nothing_kept"));
             ui.add_space(theme.spacing_sm);
-            if widgets::Button::primary(t("home_look.back")).hint("home_look.back_hint").show(ui, theme) {
-                ask = Some(Ask::Back);
+            ui.horizontal_wrapped(|ui| {
+                if widgets::Button::primary(t("home_look.back")).hint("home_look.back_hint").show(ui, theme) {
+                    ask = Some(Ask::Back);
+                }
+                if !l.theirs && widgets::Button::secondary(t("home_look.post")).hint("home_look.post_hint").show(ui, theme) {
+                    ask = Some(Ask::Post);
+                }
+            });
+            if !l.theirs {
+                widgets::body_hint(ui, theme, t("home_look.post_note"));
             }
             return;
         }
@@ -104,6 +147,70 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.enter_world();
     }
 }
+
+/// Whether `f` is a copy of a home, by its name.
+pub fn is_home(f: &ItemFile) -> bool {
+    f.filename.rsplit_once('.').is_some_and(|(_, ending)| ending.eq_ignore_ascii_case(ENDING))
+}
+
+/// Whether `item` can be walked through here: it holds a home, and this device has the 3D world.
+pub fn can_walk(item: &Item) -> bool {
+    has(Capability::World3d) && item_view::files_of(item).iter().any(is_home)
+}
+
+/// Why a copy did not open, in words.
+pub fn refused(why: Refused) -> String {
+    t(match why {
+        Refused::TooLarge => "home_look.too_large",
+        Refused::Broken => "home_look.broken",
+    })
+    .to_string()
+}
+
+/// Walk through the home in `item`: into the world, where it stands as soon as it is here (engine/home_look.rs). It goes by
+/// the item's title.
+pub fn walk_through(state: &mut GuiState, item: &Item) {
+    let Some(f) = item_view::files_of(item).into_iter().find(is_home) else { return };
+    let (url, header) = item_view::address(state, item, &f);
+    let title = item.display_title();
+    let (done, from) = std::sync::mpsc::channel();
+    state.shell.pending_notices.push(tf("home_look.coming", &[("name", &title)]));
+    let fetch = move || {
+        let header = header.as_ref().map(|(n, v)| (*n, v.as_str()));
+        let bytes = crate::gui::model_view::fetch_at_most(&url, header, MOST_BYTES, |_| refused(Refused::TooLarge), |why| tf("home_look.not_fetched", &[("why", &why)]));
+        let _ = done.send(bytes.and_then(|b| HomeCopy::read(&b).map_err(refused)).map(|copy| copy.called(&title)));
+    };
+    // A thread that does not start drops its end, and the wait says so.
+    let _ = std::thread::Builder::new().name("home_copy_fetch".into()).spawn(fetch);
+    state.homes.look.coming = Some(Coming { from, here: None });
+    if state.world.world_entered {
+        state.enter_world();
+    } else {
+        crate::gui::pages::avatar::enter_world(state, false);
+    }
+}
+
+/// What the card's and the item's window's button says.
+pub fn walk_button(small: bool) -> widgets::Button<'static> {
+    let b = widgets::Button::primary(t("home_look.walk")).hint("home_look.walk_hint");
+    if small { b.size(widgets::ButtonSize::Small) } else { b }
+}
+
+/// The copy's file and its picture are ready: the Files page's own form opens with them, posting in #showcase ticked. The
+/// person reads it over, names it and sends it, or closes it and nothing has left this computer.
+pub fn open_form(state: &mut GuiState, home: PathBuf, picture: Option<PathBuf>) {
+    let files: Vec<PathBuf> = std::iter::once(home).chain(picture).collect();
+    crate::gui::pages::files::add::upload_dropped(state, &files, Some(SHOWCASE.into()));
+    if let Some(form) = state.tools.files.form.as_mut() {
+        for picture in &mut form.more {
+            picture.role = crate::gui::pages::files::api_items::FileRole::Cover;
+        }
+    }
+    state.go(crate::gui::GuiPage::Files, crate::gui::How::From);
+}
+
+/// The chat room for what people made (data/server/default_channels.json).
+const SHOWCASE: &str = "showcase";
 
 /// The key's words, for the HUD's line.
 pub fn keys(state: &GuiState) -> String {

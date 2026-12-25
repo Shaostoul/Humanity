@@ -6416,7 +6416,7 @@ fn snapshot_home_show() {
                 let copy = humanity_systems::home_copy::HomeCopy::of(humanity_core::i18n::t("home_look.example_name"), "homestead", &home, &[]).expect("a copy");
                 let save = humanity_systems::persistence::WorldSave::new_offline(String::new(), String::new());
                 let back = Back { slot: Default::default(), save, at: Default::default(), pairing: String::new(), solo: true };
-                state.homes.look.now = Some(Looking { copy, n: 1, back });
+                state.homes.look.now = Some(Looking { copy, theirs: false, n: 1, back });
                 ui.push_id("looking", |ui| crate::gui::home_look::draw_card(ui, theme, state));
                 state.homes.look.now = None;
             })

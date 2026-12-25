@@ -162,6 +162,25 @@ fn the_card_starts_as_one_line_and_opens_out_to_everything() {
     assert!(!texts(&card_frame(&ctx, &mut state)).contains("textures.zip"), "closed again: one line");
 }
 
+/// A HOME'S CARD HAS WALK THROUGH BESIDE OPEN, on the one line it starts as; no other card has it.
+#[test]
+fn a_homes_card_can_be_walked_through_from_its_one_line() {
+    let ctx = crate::gui::headless::context();
+    let walk = humanity_core::i18n::t("home_look.walk");
+    let mut state = with_item();
+    assert!(!texts(&card_frame(&ctx, &mut state)).contains(walk), "a 3D model is no home");
+    let mut home = rich_item(("ann", "Ann"));
+    home.kind = "home".into();
+    home.files[0].filename = "7_Home.home".into();
+    home.url = "/uploads/7_Home.home".into();
+    state.tools.files.cards.insert(7, CardState::Ready(home));
+    let t = texts(&card_frame(&ctx, &mut state));
+    assert!(t.contains(walk) && t.contains(open_label()), "{t}");
+    state.tools.files.card_acts.push(Act::Walk(7));
+    apply(&mut state);
+    assert!(state.homes.look.coming.is_some(), "the home is on its way");
+}
+
 /// OPEN BRINGS UP THE ITEM'S FULL WINDOW, OVER THE CHAT (operator: "when someone clicks on the file
 /// in chat it brings up the full popup window for that item"): an item not in yet is asked for
 /// once; Open makes it the open item, and the window draws on the chat page with its files and a

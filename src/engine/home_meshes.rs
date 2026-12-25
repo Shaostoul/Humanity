@@ -3430,7 +3430,10 @@ pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject
     // In-world screens (rung 2): the display quad of every placed machine with a `screen` def,
     // drawn with the body's own position + yaw. Hidden with the machines, since each sits on one.
     let first = out.len();
-    state.screens.push_render_objects(out);
+    // Dark while a copy of a home is pictured for others: a screen shows the pages of whoever stands there.
+    if !state.gui_state.homes.look.screens_dark() {
+        state.screens.push_render_objects(out);
+    }
     // And each mirror's glass (2026-11-21, engine/mirrors.rs), cut away with the machines too.
     crate::engine::mirrors::push_render_objects(&state.mirrors, out);
     if !cut.is_empty() {
