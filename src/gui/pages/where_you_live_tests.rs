@@ -447,6 +447,15 @@ fn where_you_live_in_words() {
     assert_eq!(missing(&out, &[words.as_str()]), Vec::<String>::new());
     assert_eq!(color_of(&out, &words), Some(theme.warning()));
 
+    // Homes there are not open yet: that is said, and not that none is free.
+    let mut closed = HomeAnswer { open: Some(false), ..guest_answer(&starts) };
+    closed.starts.iter_mut().for_each(|s| s.free = 0);
+    let out = frame(&ctx, Vec::new(), &mut |ui| {
+        draw_server(ui, &theme, &starts, Some(&closed), false);
+    });
+    assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
+    assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
+
     // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
     // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good
     // says nothing of a rule.

@@ -455,7 +455,7 @@ fn refused_alone(r: HomeRefusal, any: &Start) -> HomeAnswer {
 /// households asking for one plot at once never both get it. Refused, with nothing changed: no home like
 /// theirs has that name; their last move was less than the server's wait ago
 /// (data/ship/shared_world.ron `homes.move_wait_s`), asked before the next so that a person waiting cannot
-/// find out by asking who moved in where; somebody lives there. Their figure stays where it
+/// find out by asking who moved in where; somebody lives there; homes are not open yet. Their figure stays where it
 /// stands. The answer goes to the asker alone, and nobody is told who moved where.
 ///
 /// SOMEBODY WITH NO HOME HERE, a guest on a ship that was full, is given the plot they name instead, the claim
@@ -468,6 +468,9 @@ fn move_house(state: &RelayState, world: &mut GameWorld, my_key: &str, to: Optio
     }
     let default = world.starts.default_start().clone();
     let refuse = |now: HomeAnswer, r: HomeRefusal| HomeAnswer { refused: Some(r), message: refusal_words(r, &default, None, &[]), ..now };
+    if !homes_away::may_have_one(&state.db, my_key) {
+        return refuse(now, HomeRefusal::NotOpen);
+    }
     // A home like the one they hold, or with none, of a kind a person may choose here.
     let fits = |kind: &str| match &now.plot {
         Some(held) => held.kind == kind,
@@ -566,12 +569,15 @@ pub struct LivedIn {
     plots: std::collections::HashSet<String>,
     /// How much the ship filled in the last seven days.
     grown: Option<HomeCounts>,
-    /// The same for anybody, a ring each, as it is sent (`homes_for_everybody`).
+    /// The same for anybody, a ring each, as it is sent (`homes_for_everybody`). None while the map is not shown.
     public: Vec<(u64, std::sync::Arc<str>)>,
+    /// Whether the map is shown at all (data/server/homes.ron `map`).
+    shown: bool,
 }
 
 impl LivedIn {
-    /// Read it anew at the next look: a home was freed for somebody who asks, and the map they pick it on must show it.
+    /// Read it anew at the next look: a home was freed for somebody who asks, and the map they pick it on must show it;
+    /// or the server's owner changed what is shown.
     pub fn read_again(&mut self) {
         self.until_s = 0.0;
     }
@@ -581,10 +587,10 @@ impl LivedIn {
     }
 }
 
-/// `answer` with the map of ring `ring` in it, when one was asked for and the ship has it: the homes lived in as
+/// `answer` with the map of ring `ring` in it, when one was asked for, the ship has it and this server shows it: the homes lived in as
 /// everyone is told it, and the asker's own.
 fn with_map(world: &GameWorld, ring: Option<u64>, mut answer: HomeAnswer) -> HomeAnswer {
-    let map = ring.and_then(|r| world.ship_plots.rings.iter().find(|m| m.ring == r)).filter(|_| answer.refused != Some(HomeRefusal::Again));
+    let map = ring.and_then(|r| world.ship_plots.rings.iter().find(|m| m.ring == r)).filter(|_| world.lived_in.shown && answer.refused != Some(HomeRefusal::Again));
     answer.map = map.map(|m| m.lived_in(world.lived_in.plots.iter().map(String::as_str).chain(answer.plot.as_ref().map(|p| p.id.as_str()))));
     answer.new_7_days = answer.map.as_ref().and(world.lived_in.grown);
     answer
@@ -604,8 +610,9 @@ fn refresh_lived_in(world: &mut GameWorld, db: &Storage) {
     match db.held_plots(ship) {
         Ok(plots) => {
             let counted = db.count_homes(ship, now_millis() as i64 / DAY_MS, 7).inspect_err(|e| tracing::warn!("Game: could not count the ship's homes: {e}")).ok();
-            let public = counted.map(|(now, grown)| homes_for_everybody(world, &plots, now, grown)).unwrap_or_default();
-            world.lived_in = LivedIn { until_s, plots, grown: counted.map(|(_, grown)| grown), public };
+            let rules = homes_away::Rules::load(db);
+            let public = counted.filter(|_| rules.map).map(|(now, grown)| homes_for_everybody(world, &plots, (now, grown), rules.open)).unwrap_or_default();
+            world.lived_in = LivedIn { until_s, plots, grown: counted.map(|(_, grown)| grown), public, shown: rules.map };
         }
         Err(e) => tracing::warn!("Game: could not read which homes on the ship are lived in: {e}"),
     }
@@ -617,7 +624,7 @@ const DAY_MS: i64 = 86_400_000;
 /// suns" on the website, so that people can pick a home "even when the server is full"), a ring each: its map, how many homes and
 /// bunks are taken and free and how many people wait, and how much that grew in the last seven days. Letters and totals:
 /// nothing in it is of any person. Made once for everybody whenever the lived-in homes are told anew, and sent from memory.
-fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<String>, now: HomeCounts, grown: HomeCounts) -> Vec<(u64, std::sync::Arc<str>)> {
+fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<String>, (now, grown): (HomeCounts, HomeCounts), open: bool) -> Vec<(u64, std::sync::Arc<str>)> {
     let sp = &world.ship_plots;
     let offered = |kind: &str| world.starts.offered().any(|s| !s.dev && s.plot_kind == kind);
     let free = sp.plots.iter().filter(|p| offered(&p.kind) && !taken.contains(&p.id)).count();
@@ -626,6 +633,7 @@ fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<Stri
         serde_json::json!({
             "map": m.lived_in(taken.iter().map(String::as_str)),
             "room": { "bunks": bunks, "bunks_free": (bunks - now.bunks).max(0), "waiting": now.waiting },
+            "open": open,
             "free": free,
             "taken": now.homes,
             "new_7_days": grown,
@@ -635,7 +643,7 @@ fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<Stri
 }
 
 /// GET /api/ship/homes?ring=0 (`homes_for_everybody`): no key asked for, and at most a minute old. 404 when this server
-/// has no ship, or its ship no such ring.
+/// has no ship, its ship no such ring, or it does not show the map.
 pub async fn get_ship_homes(
     axum::extract::State(state): axum::extract::State<Arc<RelayState>>,
     axum::extract::Query(asked): axum::extract::Query<RingAsked>,
@@ -696,6 +704,7 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         let had = homes_away::to_be_had(world, db);
         starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, had.iter().find(|(id, _)| *id == s.id).map_or(0, |(_, n)| *n))).collect()
     };
+    let rules = homes_away::Rules::load(db);
     let answer = |plot: Option<HeldHome>, starts: Vec<StartOffer>, refused: Option<HomeRefusal>, message: String| HomeAnswer {
         plot,
         starts,
@@ -703,8 +712,9 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         room: room(),
         refused,
         message,
-        away_days: homes_away::Rules::load(db).away_days,
+        away_days: rules.away_days,
         went: homes_away::went(db, sp, my_key),
+        open: Some(rules.open),
         ..Default::default()
     };
     let HomeAsk::Choose(asked) = ask else { return answer(held, offers(world), None, String::new()) };
@@ -727,6 +737,10 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
     if held.is_some() {
         let message = refusal_words(HomeRefusal::HoldsOne, start, held.as_ref(), &[]);
         return answer(held, offers(world), Some(HomeRefusal::HoldsOne), message);
+    }
+    if !homes_away::may_have_one(db, my_key) {
+        let message = refusal_words(HomeRefusal::NotOpen, start, None, &[]);
+        return answer(None, offers(world), Some(HomeRefusal::NotOpen), message);
     }
     let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
     match db.claim_plot(&sp.ship_id, &owner, &all, &world.plot_ids_of_kind(&start.plot_kind)) {
@@ -1066,6 +1080,19 @@ mod tests {
         assert_eq!((v["taken"].as_u64(), v["free"].as_u64()), (Some(2), Some(free - 1)));
 
         assert!(!get(7).await.0, "the ship has no such ring");
+
+        // Nor to anybody while the server's owner does not show it.
+        let set = |on: serde_json::Value| homes_away::Rules::change(&state.db, on.as_object().unwrap()).unwrap();
+        set(serde_json::json!({ "map": false }));
+        state.game_world.write().await.lived_in.read_again();
+        assert!(!get(0).await.0, "no map without a key");
+        clock.advance(Duration::from_millis(250));
+        let raw = serde_json::json!({ "type": "game_home_request", "ring": 0 });
+        assert_eq!(home_answer(&state, ann, "game_home_request", &raw).await.unwrap().map, None, "nor with one");
+        set(serde_json::json!({ "map": true, "open": false }));
+        state.game_world.write().await.lived_in.read_again();
+        let v: serde_json::Value = serde_json::from_str(&get(0).await.1).unwrap();
+        assert_eq!((&v["open"], v["taken"].as_u64()), (&serde_json::json!(false), Some(2)), "shown again, and that homes are not open");
         {
             let mut w = state.game_world.write().await;
             w.ship_plots = Default::default();

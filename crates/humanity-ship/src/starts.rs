@@ -340,6 +340,8 @@ pub enum HomeRefusal {
     NoBunk,
     /// Moving house, and you moved less than the server's wait ago (`HomeAnswer::wait_s` says how long is left).
     TooSoon,
+    /// This server gives no homes yet (`HomeAnswer::open`).
+    NotOpen,
 }
 
 /// WHERE EVERYBODY GOES WHEN NO HOME IS FREE (the operator, 2026-12-23): a bunk in the barracks, and with those full
@@ -412,6 +414,10 @@ pub struct HomeAnswer {
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
+    /// Whether this server gives homes at all yet (data/server/homes.ron `open`). Not there in an answer that says
+    /// nothing of homes (too busy, no ship).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<bool>,
     /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub away_days: u32,
@@ -486,6 +492,7 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
         HomeRefusal::NoBunk => "Every bunk in the barracks is taken.".into(),
         // The server adds how long is left (handlers/home_plots.rs).
         HomeRefusal::TooSoon => "You moved house a moment ago.".into(),
+        HomeRefusal::NotOpen => "Homes on this server are not open yet.".into(),
     }
 }
 
@@ -674,7 +681,7 @@ mod tests {
                 ],
             })
         );
-        for absent in ["chose", "moved", "map", "wait_s", "room", "new_7_days", "refused", "message", "away_days", "went"] {
+        for absent in ["chose", "moved", "map", "wait_s", "room", "new_7_days", "refused", "message", "open", "away_days", "went"] {
             assert!(wire.get(absent).is_none(), "{absent} is left out when it says nothing");
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
@@ -711,6 +718,7 @@ mod tests {
             (HomeRefusal::BunkFree, "bunk_free"),
             (HomeRefusal::NoBunk, "no_bunk"),
             (HomeRefusal::TooSoon, "too_soon"),
+            (HomeRefusal::NotOpen, "not_open"),
         ] {
             assert_eq!(serde_json::to_value(r).unwrap(), wire);
         }

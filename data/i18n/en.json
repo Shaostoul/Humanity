@@ -13286,6 +13286,7 @@
     "heading": "Where you live",
     "refused_not_a_home": "No home can stand there yet.",
     "refused_not_offered": "This ship does not offer homes of that kind.",
+    "refused_not_open": "Homes on this server are not open yet. Until they are, nobody can choose one or move house.",
     "refused_taken": "Somebody lives there now.",
     "refused_too_soon": {
       "one": "You can move house again in {{n}} second.",
@@ -16167,9 +16168,14 @@
   "homes_admin": {
     "away_days": "Days a home is kept",
     "away_days_hint": "How many days somebody may stay away before their home may go to somebody else. Signing in to this server counts as being here: in the game, in the app's chat, or on the website. 0 keeps every home for good.",
-    "intro": "Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.",
-    "loading": "Asking the server how long it keeps a home...",
-    "title": "Homes of people who stay away"
+    "away_rule": "Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.",
+    "intro": "Whether people can have a home on this server's ship, and what they are shown of them.",
+    "loading": "Asking the server about its homes...",
+    "map": "Show the map of homes",
+    "map_hint": "Whether people can see, in the app and on the website, which homes are free and which are taken. It never says who lives where.",
+    "open": "Homes are open",
+    "open_hint": "While this is off, nobody is given a home here: not by choosing one, not by moving house and not by joining the world. Whoever has one keeps it. People who join are guests and can take a bunk in the barracks.",
+    "title": "Homes on the ship: open or not, and how long they are kept"
   },
   "host_node": {
     "add_to_my_servers": "Add to my servers",
@@ -19086,6 +19092,7 @@
     "erased": "Out of the shared world: your account on this server was erased, so your figure and your plot there are gone; to come back, open Chat and press Connect, which signs you up again as a new account, with a free plot or a guest place when the ship is full.",
     "guest_arrival": "This server has no home plot free for you, so you are a guest on its ship for now. You cannot build, and the ship's shared places are open to you.",
     "guest_arrival_full": "This server has no home plot free for you: no {{home}} is free on its ship, so you are a guest for now. You cannot build, and the ship's shared places are open to you.",
+    "guest_arrival_not_open": "Homes on this server are not open yet, so you are a guest on its ship for now. You cannot build, and the ship's shared places are open to you.",
     "guest_free": "{{homes}} are free: choose one on this server's card under Choose who and where, on the Avatar page.",
     "guest_kinds": "{{home}}s",
     "guest_no_editor": "You are a guest on this ship, with no plot of your own, so your home is not aboard to build on; it comes back when you step out of the shared world or the server gives you a plot.",
