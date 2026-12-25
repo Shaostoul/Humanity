@@ -1560,6 +1560,17 @@ Checked against the code 2026-12-22.
    at the line, as by any fence. *Cost, reckoned and not yet measured*: a hedge about 25,000 triangles and 2 MB
    a home within the near homes, either under 200 triangles on a far one. A hedge's leaves are not in the
    ring's air count yet (data/ship/air.ron counts the beds and the grass).
+   **A hedge close by, 2026-12-24** (`crates/humanity-ship/src/hedge_leaves.rs`, `src/engine/hedges.rs`).
+   From a step away that body was a smooth green bolster with a few flat leaves on it and a straight edge on
+   top. Within 5 m of you it now has its leaves: 1,600 to a square metre, each folded along its middle, over a
+   dark skin that shows between them, so they hide about three quarters of it seen straight on, and the
+   top is uneven by a few centimetres. From 5 to 14 m there are fewer and larger ones, and past that the
+   body alone. All of one home's leaves would be over a million triangles, so none belong to a home: three
+   pieces 2 m long, and an end, are laid again and again along whichever hedges are near you.
+   What the leaves are like is the hedge's `leaves` in `finishes.ron`. *Cost*: the goal is 0.5 ms a
+   frame beside a hedge and nothing away from one, not measured yet (the showcase switch `hedge_leaves` "0"
+   leaves them out, to compare). The pieces take about 11 MB of video memory for a hedge 0.9 m tall and 14 MB
+   for one of 1.2 m.
    **Stones that are stones, 2026-12-24** (`crates/humanity-ship/src/stones.rs`, `stone_wall.rs`,
    `src/engine/stones.rs`). The operator, on a wall whose stones had five flat faces and one shade each: "I
    really like this but, can we apply like a shader or dynamically soften the edges to make the rocks look

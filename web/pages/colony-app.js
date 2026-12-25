@@ -17,6 +17,8 @@
 //
 // Trading between players is live, not an example: its card holds the page's own trading part, which trading.js
 // fills once this browser is signed in. /colony#trading opens the page at it (any card's id does the same).
+//
+// A ship colony's Spec sheet button opens the ship's sheet (/shared/spec-sheet.js), as the desktop's does.
 (function () {
   'use strict';
 
@@ -24,6 +26,7 @@
   var cardsEl = document.getElementById('game-cards');
   var switchEl = document.getElementById('colony-switch');
   var aboutEl = document.getElementById('colony-about');
+  var sheetEl = document.getElementById('colony-sheet');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
   var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', trading: 'cyan', market: 'yellow' };
@@ -106,6 +109,8 @@
       switchEl.appendChild(i18n.hint(b, c.about));
     });
     aboutEl.textContent = i18n.t(chosen.about);
+    sheetEl.hidden = chosen.kind !== 'ship';
+    sheetEl.firstElementChild.onclick = function () { HosSpecSheet.open('ship', chosen.name); };
     cardsEl.textContent = '';
     chosen.widgets.forEach(function (id) {
       var d = card(id, lay, data, chosen);

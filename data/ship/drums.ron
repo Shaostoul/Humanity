@@ -172,4 +172,23 @@
         (role: "roof_arches", material: "dark_bronze_steel"),
     ],
     other_material: "steel_panel",
+    // THE SMALL MODEL (docs/design/spec-sheets.md): the whole ship in one piece, for the picture on its spec
+    // sheet, in the app and on the website. Made by crates/humanity-ship/src/ship_model.rs from the same plan.
+    //   round           straight pieces a whole turn round the ship is drawn with. 96 is 1.2 m off a true circle
+    //                   on the steel ship, a fifth of a pixel when all of it is in view.
+    //   across_a_vault  pieces across each arch of the glass roof, and up the front wall.
+    //   bars_from_m     bars at least this wide are drawn (the spokes, their lifts, the roof's gutters); the
+    //                   roof's thousands of ribs are 0.4 m, and the glass carries their colour.
+    //   leave_out       parts nobody sees from outside, by role, and the streets, which the floor's map has: each is
+    //                   triangles for nothing, in a file every visitor of the website's sheet downloads.
+    //   floor_px        the ring's floor is a map this many pixels round (2016 is 7 m a pixel).
+    //   floor           what the map is coloured with, each a material of data/ship/looks.ron.
+    small_model: (
+        round: 96,
+        across_a_vault: 6,
+        bars_from_m: 2.0,
+        leave_out: ["floor_zone", "stringers", "tram_lines", "round_line", "hall_roads", "cross_paths", "round_paths", "hub_motors_and_data", "hub_works"],
+        floor_px: 2016,
+        floor: (street: "paving", home: "mown_lawn", house: "painted_boards", park: "soil_on_steel_deck", built: "steel_panel", pasture: "mown_lawn"),
+    ),
 )
