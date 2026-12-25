@@ -105,7 +105,7 @@ is CPU-projected through `project_to_screen` (cosmos.rs:381) and painted with eg
   Sun is placed and lights things from its real direction (`src/lib.rs:11204`).
 - The station is propagated every frame from the game clock (`src/lib.rs:3379-3394`,
   `station::orbit::propagate` with `over_its_longitude`), giving `station_world_pos`
-  (Earth-centred metres) and `station_world_rot` (LVLH attitude).
+  (Earth-centred metres) and `station_world_rot` (its attitude: until 2026-12-25 LVLH, now the disc at the Sun).
 - `engine::ipc::render_view_onto` (`src/engine/ipc.rs:2011`) renders the world from ANY
   camera into any display-format texture: the hi-res screenshot uses it with
   `ViewPasses::Everything`, the in-world camera screens with `ViewPasses::SceneOnly` at
@@ -261,9 +261,11 @@ cursor-anchored, as today, over 10 m to 1e14 m (the clamp at 149,600 km goes).
   ship moving (any orbit, a manoeuvre, later an interplanetary transfer) moves the
   anchor; the camera keeps its offset from it. Dragging to rotate keeps follow; panning
   or clicking another body ends it; Home or "Back to me" flies back and resumes it.
-- **Frame.** At ship scale the default frame is the ship's LVLH frame, so Earth stays
-  below the ship the way residents see it from the deck; beyond near space it is
-  inertial (the stars hold still). Switchable.
+- **Frame.** At ship scale the default frame is the ship's own, so the ship lies the same way on the
+  map at any hour and Earth is where residents see it from the deck; beyond near space it is
+  inertial (the stars hold still). Switchable. (Checked against the code 2026-12-25: the ship holds its
+  disc at the Sun, so Earth goes round it once a day instead of staying below, and the opening view looks
+  past the hull at Earth wherever it is, `camera.rs` `opening_look`.)
 - **Fly-to.** Interruptible zoom-out, travel, zoom-in path in (log distance, position)
   (van Wijk and Nuij, made interruptible by Reach and North).
 - **The ship's place comes from the engine, never a copy of the maths.** The engine
@@ -471,7 +473,7 @@ What changes:
   (~3533); `src/lib.rs` is at 16,468 of its 16,700-line budget, so only call lines go
   there.
 - **The camera** (new `src/gui/pages/maps/camera.rs`): anchor plus f64 offset, 10 m to
-  1e14 m, follow, LVLH frame at ship scale, Home and "Back to me", fly-to.
+  1e14 m, follow, the ship's frame at ship scale, Home and "Back to me", fly-to.
 - **Opens on you.** Opening the page from the game sets follow on and the anchor to
   your ship at a distance that frames the whole hull with Earth behind it (about 1.5
   ship lengths).

@@ -1213,7 +1213,7 @@ mod body_rot_tests {
                 let (ship, vel) = orbit::propagate(&o, orbit::MU_EARTH, orbit::REAL_SECONDS_PER_DAY, t, day);
                 let equator = humanity_core::cosmos::earth_equator(sky);
                 let (ship, vel) = (equator * ship, equator * vel);
-                let ship_rot = orbit::attitude(&def.attitude, ship, vel);
+                let ship_rot = orbit::attitude_round_earth(&def.attitude, ship, vel, sky);
                 let spin = humanity_core::dev_travel::planet_spin_from_time(hour, sun_az);
                 // Earth's centre in the render frame, exactly as site 1 places it.
                 let centre = humanity_ship::station::to_hull(true, ship_rot, DVec3::ZERO - ship);
