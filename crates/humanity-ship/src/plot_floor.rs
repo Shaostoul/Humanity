@@ -7,8 +7,8 @@
 //! measures, each a whole number of millimetres in one texel (red the lowest byte), so the shader
 //! finds a spot's cell by the numbers the ship was generated from (`RingGrid`) and nothing is
 //! written down twice. Each row after it is a row of cells, fore to aft: red the picture's number
-//! plus one (0: the bare ground, for the herds' grass, for a cell with no picture and for a town centre's, whose places
-//! stand as themselves where its column is open; a home or a park that does lies over its picture, `ring_plots::standing_cells`), green a
+//! plus one (0: the bare ground, for the herds' grass and for a cell with no picture; a home, a park or a town centre's
+//! place that stands as itself lies over its picture, `ring_plots::standing_cells`), green a
 //! number of its own for each plot, so neighbours can differ in tone, and blue 1 where what stands there is turned half
 //! round (half_turn.rs).
 //!
@@ -54,6 +54,8 @@ pub struct Deal<'a> {
     pub ring: u64,
     /// Each shared kind's designs (`ring_plots::cell_designs`).
     pub designs: &'a [Option<[CellDesign; 2]>],
+    /// The pictures of a town centre's places (`SharedPlaces::pictures`).
+    pub places: &'a [String],
     /// How many model homes a home kind has; None for a kind with no recipe.
     pub models: &'a dyn Fn(&str) -> Option<usize>,
     /// How far from the eye the pictures begin to show and show fully (data/ship/drums.ron).
@@ -131,7 +133,12 @@ impl PlotFloor {
                     Some((d, turned)) => ((d.kind.as_str(), None), turned),
                     None => continue,
                 },
-                CellKind::Grass(_) | CellKind::Centre(_) => continue,
+                // A place covers its pair's two rows, a picture each, the fore one first.
+                CellKind::Centre(p) => match deal.places.get(p) {
+                    Some(place) => ((place.as_str(), Some(row as usize % 2)), false),
+                    None => continue,
+                },
+                CellKind::Grass(_) => continue,
             };
             // Past the most there is room for, a new picture's cells stand bare.
             let n = pictures.iter().position(|(k, m)| (k.as_str(), *m) == picture).or_else(|| {
@@ -193,7 +200,7 @@ mod tests {
     use crate::drums::Drums;
     use crate::home_cells::Homes;
     use crate::home_variety::{looks_of_plots, models, Recipe};
-    use crate::ring_plots::{cell_designs, cell_of, world_ship};
+    use crate::ring_plots::{cell_designs, cell_of, world_ship, SharedPlaces};
     use crate::ship_gen::shell::{Cutaway, Face};
     use crate::ship_gen::{generate, GenData, ShipPlan};
     use crate::ship_looks::{Pattern, ShipLooks};
@@ -224,6 +231,7 @@ mod tests {
             ship: &plan.order_id,
             ring: i as u64,
             designs: &cell_designs(&d.rules),
+            places: &SharedPlaces::load(&dir).expect("shared_places.ron").pictures(),
             models: &|k| Recipe::load(&dir, k).map(|r| r.models),
             far: drums.far_plots,
             paving: &paving,
@@ -361,12 +369,13 @@ mod tests {
         let homes = models(&recipe, &plan.order_id);
         let ids: Vec<String> = ship.plots.iter().filter(|p| p.kind == PLOT_KIND).map(|p| p.id.clone()).collect();
         let near = looks_of_plots(&data_dir(), &ship.id, ids.iter().map(|id| (id.as_str(), PLOT_KIND)));
+        let places = SharedPlaces::load(&data_dir()).expect("shared_places.ron").pictures();
         let (mut each, mut same): (BTreeMap<usize, u64>, usize) = Default::default();
         let mut grass = 0;
         for ((row, col), holds) in kinds {
             let shows = floor.at(row, col).map(|(p, _, _)| pictures[p].clone());
             match holds {
-                CellKind::Centre(_) => assert_eq!(shows, None, "({row}, {col}) is a town centre's"),
+                CellKind::Centre(p) => assert_eq!(shows, Some((places[p].clone(), Some(row as usize % 2))), "({row}, {col}) is a town centre's"),
                 CellKind::Home => {
                     let (kind, model) = shows.unwrap_or_else(|| panic!("({row}, {col}) is a bare home cell"));
                     assert_eq!(kind, PLOT_KIND);
