@@ -573,6 +573,13 @@ than the colour's own). The next rung for a near neighbour is its lamps in the
 fragment loop once its party wall's shadow is assured, and then its rooms
 resident, when the probes would need the unlit lamps' first arrival the same way.
 
+**The open home you are in** (2026-12-25, `ShipRooms::aboard`) is no neighbour to the light any more: while you
+are in it (`OpenPlots::lit`, which already puts its lamps in the fragment loop) its rooms are given with the
+ship's own, first in the list, so they hold probes, have windows, and their floors keep a lamp's light on its
+storey. Before, a visitor saw one colour a room, and the lamps upstairs shone through the ceiling. It costs no
+more probes: the budget goes to the rooms round you, as in your own home. The other half of two homes with a room
+between them is lit so too, from either half.
+
 ### The room grid (the pick's cost, 2026-12-23)
 
 A pixel in no room (the street, a

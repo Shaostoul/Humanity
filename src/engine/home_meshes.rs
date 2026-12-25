@@ -637,6 +637,7 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
     let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
     set_walls(state, walls);
+    crate::engine::room_gi::other_home_entered(state);
     let locks: Vec<Vec<humanity_ship::lock_types::LockState>> = placements.iter().map(|p| p.locks.iter().map(|l| l.state).collect()).collect();
     let Some(kept) = swap_door_placements(&mut state.door_panels, placements, inside) else {
         // Other doors than there were means the structure changed under us: the full rebuild.

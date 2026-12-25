@@ -38,8 +38,10 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::Arc;
 
 use glam::Vec3;
+use humanity_ship::neighbours::{Neighbour, NeighbourView};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use humanity_ship::shown_home::House;
 
@@ -63,7 +65,8 @@ pub const MAX_NEIGHBOUR_ROOMS: usize = 256;
 pub struct NeighbourLight {
     /// The plots lit, nearest the eye first.
     pub plots: Vec<String>,
-    /// Their designs' rooms at their plots, as probe boxes, each plot's together.
+    /// Their designs' rooms at their plots, as probe boxes, each plot's together (none of the open plot this player stands in,
+    /// whose rooms are lit as their own: `rooms_you_are_in`).
     pub boxes: Vec<RoomBox>,
     /// Their switched-on lamps at their plots (none of the open plot this player stands in, whose
     /// lamps the fragment loop already lights: `home_meshes::open_plot_lights`).
@@ -112,21 +115,52 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
     // The other half of a room this home shares with the one behind is lit with this one's (`room_gi::room_boxes`): a room of
     // its own there would take the whole one's place.
     let shared = humanity_ship::joined::own_ground(ship);
-    let ours = |b: &RoomBox| !b.open && shared.is_some_and(|g| humanity_ship::joined::on_ground(g, ((b.min.x + b.max.x) * 0.5, (b.min.z + b.max.z) * 0.5)));
-    // The open plot this player stands in has its lamps in the fragment loop already.
-    let lit_open = ship.open.lit.as_deref().filter(|p| ship.open.plots.contains(*p));
+    // The open plot this player stands in has its lamps in the fragment loop already, and its rooms are the ship's
+    // (`rooms_you_are_in`).
+    let lit_open = entered_plot(ship);
     let mut out = NeighbourLight::default();
     for i in lit_neighbours(&view, eye, held) {
         let n = &view.neighbours[i];
-        let o = Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
-        let rooms = design_rooms(&n.design);
-        out.boxes.extend(rooms.iter().map(|b| b.shifted(o)).filter(|b| !ours(b)));
         if lit_open != Some(n.plot.id.as_str()) {
-            out.lamps.extend(crate::engine::home_meshes::placed_room_lights(&n.design.body.lights, o));
+            out.boxes.extend(rooms_on_its_plot(n, shared));
+            out.lamps.extend(crate::engine::home_meshes::placed_room_lights(&n.design.body.lights, n.plot.origin.into()));
         }
         out.plots.push(n.plot.id.clone());
     }
     out
+}
+
+/// A neighbour's rooms where they stand on the ship, but for its half of a room that is ours to light.
+fn rooms_on_its_plot(n: &Neighbour, shared: Option<((f32, f32), (f32, f32))>) -> Vec<RoomBox> {
+    let ours = |b: &RoomBox| !b.open && shared.is_some_and(|g| humanity_ship::joined::on_ground(g, ((b.min.x + b.max.x) * 0.5, (b.min.z + b.max.z) * 0.5)));
+    design_rooms(&n.design).iter().map(|b| b.shifted(n.plot.origin.into())).filter(|b| !ours(b)).collect()
+}
+
+/// The plot of the open home this player is in (`OpenPlots::lit`).
+fn entered_plot(ship: &ShipStructure) -> Option<&str> {
+    ship.open.lit.as_deref().filter(|p| ship.open.plots.contains(*p))
+}
+
+/// The open home this player is in, as it stands among the neighbours.
+pub(crate) struct Entered(Arc<NeighbourView>, usize);
+
+impl Entered {
+    pub(crate) fn home(&self) -> &Neighbour {
+        &self.0.neighbours[self.1]
+    }
+}
+
+/// The open home this player is in, if it stands here. The neighbours' view is asked for only when there is one.
+pub(crate) fn entered(ship: &ShipStructure) -> Option<Entered> {
+    let plot = entered_plot(ship)?;
+    let view = humanity_ship::neighbours::neighbour_view(ship);
+    let i = view.neighbours.iter().position(|n| n.plot.id == plot)?;
+    Some(Entered(view, i))
+}
+
+/// The rooms of the open home this player is in, for the room light to treat as their own home's (`room_gi::ShipRooms`).
+pub(crate) fn rooms_you_are_in(ship: &ShipStructure) -> Vec<RoomBox> {
+    entered(ship).map_or_else(Vec::new, |e| rooms_on_its_plot(e.home(), humanity_ship::joined::own_ground(ship)))
 }
 
 /// What tells a home's design from another's: a shipped one is made once and kept, so it goes by where it lies. One shown

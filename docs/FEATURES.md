@@ -6272,7 +6272,7 @@ without a name when it opens, and again within a minute of a change; the server 
 to somebody with a permit, that copy is sealed to them and signed, and the server cannot read it (`crates/humanity-protocol/src/home_seal.rs`). It goes
 only as far as the owner opened the home on that computer, whatever the server says. A visitor's game fetches it
 30 m away, makes it ready a little each frame, and puts it in place of the plain home. They climb its stairs, use its doors and sit on its
-chairs; nothing in it runs, holds or gives anything, and nothing they do there is in the owner's home.
+chairs, and its rooms are lit as their own are (docs/design/room-gi.md); nothing in it runs, holds or gives anything, and nothing they do there is in the owner's home.
 - App: `crates/humanity-ship/src/shown_home.rs` (where everything stands), `src/engine/shown_home.rs` (fetched, made ready, drawn, sat on), `src/net/open_rooms.rs`, `src/engine/open_rooms.rs` (sending)
 - Relay: `src/relay/home_copies.rs` (`/api/ship/home-copy`)
 - Showcase: `{"shown_home":"r0-34-0"}` puts your own home on that plot, in any world; the household probe says what stands
