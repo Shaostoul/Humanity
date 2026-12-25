@@ -105,7 +105,8 @@ struct Walk {
 impl Walk {
     /// One step of the world: the clock on by `STEP_S`, then the windowed frame's step.
     fn step(&mut self) {
-        self.state.clock.advance_by(STEP_S);
+        let sky = humanity_systems::time::sky_seconds(&self.state.data_store);
+        self.state.clock.advance_by(STEP_S, sky);
         crate::engine::frame_step::run(&mut self.state, &mut self.frame);
     }
 

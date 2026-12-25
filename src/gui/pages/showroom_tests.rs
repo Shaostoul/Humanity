@@ -288,7 +288,7 @@ fn the_new_home_row_offers_the_starts_from_data() {
     assert!(gs.build.showroom_confirm, "Enter commits the pairing");
     assert_eq!(
         live_save::choice_for(&SaveSlot::Offline),
-        Some(live_save::Choice { start: "homestead".into(), household: "solo".into(), place: None }),
+        Some(live_save::Choice { start: "homestead".into(), household: "solo".into(), place: None, starts_on: None }),
         "Enter remembers the new home for your own home's save"
     );
 

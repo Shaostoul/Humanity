@@ -37,7 +37,7 @@ use super::overlays::{self, Band};
 use super::sky_events::{
     detect_sky_events, format_geo, scan_upcoming_sky_events, subpoint_lat_lon_deg, ConjunctionTightness,
 };
-use super::time_bar::{current_real_time_seconds_since_j2000, draw_time_controls, format_sim_time};
+use super::time_bar::{draw_time_controls, format_sim_time, sky_now};
 use super::you_layer::{self, WorldDrawn};
 use super::{body_name, body_type_word, controls, format_km, format_with_commas};
 
@@ -61,13 +61,13 @@ struct Drawn<'a> {
 // ─────────────────────── System view ────────────────────────────────────────
 
 pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    // ── Initialize sim_time to current real-world time on first open
-    //    so the user immediately sees today's planetary configuration
-    //    (operator 2026-05-10). While Live (the default since Maps
+    // ── Initialize sim_time to the sky's now on first open so the user
+    //    immediately sees today's planetary configuration (operator
+    //    2026-05-10; in a world, the world's today). While Live (the default since Maps
     //    increment 1) the feed keeps it on the engine's own sky clock
     //    instead; `controls::advance` runs the page's clock when detached. ──
     if !state.tools.maps.sim_time_initialized {
-        state.tools.maps.sim_time_seconds = current_real_time_seconds_since_j2000();
+        state.tools.maps.sim_time_seconds = sky_now(&state.tools.maps);
         state.tools.maps.sim_time_initialized = true;
     }
 

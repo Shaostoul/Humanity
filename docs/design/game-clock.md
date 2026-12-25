@@ -1,14 +1,16 @@
-# The game clock: one clock for the garden, the body, the air and the sky
+# The game clock: one clock, and one calendar, for the garden, the body, the air and the sky
 
 **Status (2026-12-11):** Built 2026-09-27 (commit 3cef4709c, "One game clock: a 24-hour day that is
 a setting, an hour that stays an hour (Brief 6)"). The shared world's clock and its admin control
-followed on 2026-09-29 and 2026-10-04. Planned and not built: the sky's planets on the game clock
-(Maps increment 6, "one sky clock"), and the server clock for offline time in multiplayer.
+followed on 2026-09-29 and 2026-10-04; one calendar per world, which the planets, the seasons and the
+crops all read (Maps increment 6, "one sky clock"), on 2026-12-24. Planned and not built: the server
+clock for offline time in multiplayer.
 **Code:** `crates/humanity-systems/src/time.rs` (the clock), `src/gui/pages/settings_time.rs` (its
 three settings), `crates/humanity-systems/src/sleep.rs` (the night's hold),
 `src/gui/pages/world_clock_admin.rs` and `src/relay/handlers/game_state.rs` (the shared world's
-clock). **Data:** none; the clock is three settings in `config.json` (`time_speed`,
-`hours_per_day`, `days_per_year`) and one server setting (`world_time_scale`).
+clock and its date). **Data:** the clock is three settings in `config.json` (`time_speed`,
+`hours_per_day`, `days_per_year`) and one server setting (`world_time_scale`); the date a world began
+is in its save (`starts_on`).
 **Related:** [farm-clock.md](farm-clock.md) (how the farm steps on this clock),
 [offline-progression.md](offline-progression.md) (time away), [decision-briefs.md](decision-briefs.md)
 (where this decision was asked), [gravity-and-movement.md](gravity-and-movement.md).
@@ -61,6 +63,32 @@ evening, verbatim:
 So a new server's shared world runs at 1x, the same as a new solo game. Its admin can still pick
 another speed in Server Settings > ADMIN > Shared world clock.
 
+### One calendar per world (2026-12-24)
+
+Until then the game had two calendars that did not agree. The season was counted from the day a world
+was made, always the first day of spring, whatever the date; the Sun, the Moon and the planets stood
+where they really are today. So a home made at Christmas had a spring garden, spring weather and a
+midwinter Sun, and at 72x the garden went through a year in five days while the planets stood still.
+
+The choices put to the orchestrator: **A**, each world has one calendar that begins on a real date and
+runs at the world's own speed; **B**, everything follows the real date, so a faster clock would have
+no seasons of its own; **C**, both, with a setting. The answer was A: "a new world starts on today's
+real date and runs at the world's own speed; sky, seasons, weather and crops all read that one
+calendar." C was turned down because two calendars are the fault itself.
+
+What follows from it:
+
+- **A new world begins today**, by the computer's own date, or on the date written beside the other
+  choices when it is made (Characters, "A new home": "The date it begins", 1800 to 2200). The save says
+  it in words, `"starts_on": "2026-12-24"`, so Notepad can change it.
+- **A server's shared world has one calendar for everyone in it.** An admin sets its date in Server
+  Settings > ADMIN > Shared world clock (or the web's Game Admin window). A player who joins reads the
+  server's date, and keeps it when they leave, as they keep its clock.
+- **Outdoors, a winter start is a winter start.** A field crop out of its season grows at a quarter of
+  its pace, and its card says so and names the date it grows again. Nobody goes hungry for it: the home
+  a new player gets grows all its food in greenhouse beds and towers, where the season changes nothing
+  (checked 2026-12-24: `data/machines/home_cell.ron` has no field).
+
 ### What Brief 6 asked, for the record
 
 The brief (written 2026-09-27, asked before as PRIORITIES "Blocked on the operator" #3) offered:
@@ -87,7 +115,10 @@ days and a 12-hour night 12 real hours; at 72x the lettuce takes 15 hours of pla
 | Field | Meaning |
 |---|---|
 | `elapsed_seconds` (f64) | game seconds since the world began: the one number that matters |
-| `day_count`, `hour`, `season` | derived from `elapsed_seconds` by `recompute_derived` (`time.rs:108`) |
+| `day_count`, `hour`, `season` | derived from `elapsed_seconds` and the calendar by `recompute_derived` |
+| `starts_on` | the date the world began, a day number: what a person at home read on that day |
+| `days_away` | days that passed on the calendar while the game was closed (section "Time away") |
+| `sky_hold` | a rig's hold on the date and the sky (the `sky_date` pin) |
 | `time_scale` | game seconds per real second this frame: the setting, or a hold over it |
 | `hours_per_day`, `days_per_year` | the calendar, from Settings (or the host's) |
 | `speed_hold` | a temporary speed over the setting: the F11 freeze (0), sleep, a rig's freeze |
@@ -106,9 +137,35 @@ The constants (`time.rs:167-212`):
   name (`settings.time.preset.<slug>` in `data/i18n/en.json`), never the English (checked against the
   code 2026-12-15).
 
-A day is `hours_per_day * 3600` game seconds (`seconds_per_day`). Seasons are four equal
-quarters of the year, Spring first (`Season::from_day`). `year_fraction` is the smooth annual
-phase environment Layer 1 runs on.
+A day is `hours_per_day * 3600` game seconds (`seconds_per_day`).
+
+### The calendar
+
+`GameTime::sky_seconds()` is the world's date and time in seconds since 2000-01-01 12:00, and
+everything that has to do with a date reads it:
+
+    midnight of `starts_on` + the whole days of `days_away` + `elapsed_seconds` x rate
+
+The rate is 1 with a day of 24 hours and a year of 365 days. In a year of 28 days it is 13: the
+planets go round as fast as the seasons do, because the seasons ARE the Earth's way round the Sun
+(`sky_rate`). The engine reads it once a frame into the frame's clock (`src/engine/frame_clock.rs`),
+and every body in the sky is placed and turned by that.
+
+- **The season** is the Sun's place among the stars on that date (`humanity_core::cosmos::
+  sun_longitude_deg`, from the same orbit the sky is drawn from): spring begins at the March equinox
+  and each season lasts a quarter of the way round. `year_fraction` is the same thing as a smooth
+  number, 0 at the equinox, which environment Layer 1 runs on. South of the equator the season is the
+  opposite one (`Season::south`), for the weather there and on the screen's clock line.
+- **The date a person reads** turns at midnight where they stand (`date_at`). The game clock is
+  longitude 0's, and the home hangs at about 122 degrees west, where a world's first moment is the
+  afternoon of the day before; so the calendar counts from one day on there (`home_west`), and the
+  person at home reads `starts_on` on their first day.
+- **A season's words** in the data files are `spring`, `summer`, `autumn` and `winter`
+  (`Season::id`). Any other word is said in the log. `data/plants.csv` said "fall" until 2026-12-24,
+  which the game knows no season by, so every autumn crop grew at a quarter of its pace in autumn
+  (BUG-NEW-7).
+- **Dates from 1800 to 2200** can be chosen: over those years the planets' orbits here are right to
+  about a degree.
 
 ### The sun on a day of any length
 
@@ -141,7 +198,8 @@ later system in the same frame reads this frame's clock. Each tick (`time.rs:508
    and the host's speed is taken. With no word for 20 s (`HOST_RELEASE_S`) the clock is the
    player's own again, at the host's date (no jump back).
 6. `time_scale` = the host's speed while hosted, else the hold, else the setting.
-7. A restore from a save (`time_restore_elapsed_request`, from `request_restore_elapsed`).
+7. A restore from a save: the clock, the date the world began and the days away
+   (`time_restore_request`, from `request_restore`).
 8. `elapsed_seconds += dt * time_scale`, then `recompute_derived`.
 9. Export to the DataStore's `game_time` slot, the rebase total and whether the host is in
    charge. Before v0.324 this export never happened, and every time-dependent system ran on
@@ -167,8 +225,8 @@ On game seconds, through `time::scaled_dt` (dt times this frame's `time_scale`) 
 - crafting, drones, manufacturing, mining, livestock and passive income (`scaled_dt` since
   v0.663, so a faster clock speeds the whole economy);
 - built fires burning their fuel (`construction/fires.rs`, a log lasts 40 game minutes);
-- the gameplay sun, solar power, the drawn Sun and Earth's spin, the station's orbit, the HUD
-  clock and Day N, seasons and environment Layer 1's year.
+- the gameplay sun, solar power, the drawn Sun and Earth's spin, the station's orbit, the date and
+  the hour on the screen, every planet's and moon's place, seasons and environment Layer 1's year.
 
 On real seconds, deliberately, because the player moves and acts in real seconds (at 72x a held
 breath would otherwise last half a real second):
@@ -179,8 +237,8 @@ breath would otherwise last half a real second):
   on the game clock);
 - the player's own movement.
 
-On the wall clock (not the game clock): the other planets' and moons' positions
-(`src/engine/frame_clock.rs:65-71`, `src/engine/frame_sky.rs:41`). See section 6.
+On the wall clock: nothing in a world. (The map shows the real date's sky only where there is no world
+under it: `gui/pages/maps/time_bar.rs`, `sky_now`.)
 
 ### Holds: sleep, the freeze, the rigs
 
@@ -203,24 +261,33 @@ In a server's shared world the host's clock wins (operator decision, 2026-09-29,
 
 - the calendar is the host's (`HOST_HOURS_PER_DAY` 24, `HOST_DAYS_PER_YEAR` 365), whatever the
   player's own Settings say, so 43,200 s is noon for everyone;
+- the date is the host's: the word carries the date its world began (`starts_on`);
 - between two words the clock runs at the host's speed, so a word finds it where the host is;
 - every jump is summed in `REBASE_SLOT`, so a system that keeps absolute stamps (a crop's
   `planted_at`) shifts them by what changed and a crop's age never jumps with the clock.
 
 A new server's speed is `relay::storage::default_world_time_scale()` (1x,
-`src/relay/storage/server_settings.rs:276`); the admin changes it live, with no restart.
+`src/relay/storage/server_settings.rs:276`); the admin changes it live, with no restart. A new
+server's world begins on the day it is made, and its date is kept with the world, not with the
+settings (`GameWorld::starts_on`); a `server_settings_update` with a `world_date` puts the world on
+that date at once and leaves its clock as it stood (`set_world_date`).
 
 ### Time away
 
 When the game was closed, `save_load::catch_up_world` (`src/save_load.rs:1367`) counts the time
 away as real seconds times the player's `time_speed` setting (a hold is not the setting and does
 not stretch it), and moves each system on by that, without moving the clock forward to
-"simulate" it. Details, the toggle and what is deliberately not advanced:
+"simulate" it. The DATE does go on: the days away are added to `days_away`, and the whole ones count,
+so somebody who plays an evening a week at 1x reads the real date each time. The part of a day left
+over waits in the save for the next. With `offline_progression` off the world stands still while the
+game is closed, and its date with it. Details, the toggle and what is deliberately not advanced:
 [offline-progression.md](offline-progression.md).
 
 ## 3. Data and modding
 
-There is no data file for the clock. What a person can change, all in Settings and all in
+The world's own date is in its save, `saves/offline_home.json`: `"starts_on": "2026-12-24"` (the
+date it began) and `"days_away"`. A save that names no date, or one that is no date, is read as
+written on the real date. What else a person can change, all in Settings and all in
 `config.json` beside the executable (plain JSON a text editor can change; it is loaded at
 startup, so a hand edit takes effect on the next start):
 
@@ -245,20 +312,22 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
 
 - **DataStore slots** (`time.rs`): `game_time` (`Mutex<GameTime>`, the exported clock),
   `time_calendar`, `time_speed_setting`, `time_speed_hold_request`, `time_set_hour_request`,
-  `time_restore_elapsed_request`, `host_clock_sync`, `clock_rebase_total`, `host_clock_active`,
+  `time_restore_request`, `sky_hold_request`, `host_clock_sync`, `clock_rebase_total`, `host_clock_active`,
   `host_clock_release_request`, `home_longitude_deg`. `insert_slots` puts them in a fresh store.
 - **Functions systems call:** `scaled_dt(dt, data)` (a game-clock step), `elapsed_now(data)`,
+  `now(data)` (the whole clock), `sky_seconds(data)`, `GameTime::date_at`, `next_season_day`,
   `GameTime::solar_hour` / `solar_hour_at`, `local_hour`, `home_longitude_deg`,
   `next_tick_scale` (the headless soak), `host_clock_active`, `rebase_total`.
 - **Writers:** `publish_settings` (every frame, `frame_sim_requests.rs:245`),
-  `request_speed_hold` (sleep, F11, `verbs.rs:176`), `request_restore_elapsed` (a save load),
+  `request_speed_hold` (sleep, F11, `verbs.rs:176`), `request_restore` (a save load), `hold_sky` (a rig's `sky_date`),
   `hear_host_clock` and `release_host_clock` (`net_route.rs`).
 - **Dev IPC verbs** (`src/engine/verbs.rs`): `{"time":"6.5"}` jumps to an hour of the current day;
   `{"time_scale":"0"}` holds the clock at a speed.
 - **In-app controls:** Settings > Gameplay > Time (`settings_time.rs`), the F11 panel's speed and
   "Hold the clock still" (`weather_panel.rs`), Server Settings > ADMIN > Shared world clock
   (`world_clock_admin.rs`), and its web mirror.
-- **Wire:** the relay's `game_time_sync` message: `game_time`, `time_scale`, `server_time`.
+- **Wire:** the relay's `game_time_sync` message: `game_time`, `time_scale`, `starts_on` and `date`
+  ("2026-12-24"), `server_time`. An admin's `server_settings_update` may carry `world_date`.
 
 ## 5. Rules that must stay true
 
@@ -282,15 +351,22 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
   absolute stamps. Tests: `the_host_clock_wins_while_joined`,
   `the_host_speed_comes_with_the_host_clock`, `the_host_calendar_comes_with_the_host_clock`,
   `leaving_hands_the_clock_back_at_once`.
-- **Seasons follow the configured year.** Test: `seasons_follow_the_configured_year`.
+- **One calendar.** The season, the date on the screen and every body in the sky come from
+  `sky_seconds()`, and nothing in a world reads the real date for any of them. Tests:
+  `a_world_begun_in_december_stands_in_winter_and_its_date_goes_on`,
+  `the_date_at_home_is_the_one_the_world_began_on`, `a_shared_world_has_one_date_for_everyone`.
+- **The seasons and the sky follow the configured year together.** Test:
+  `the_sky_and_the_seasons_go_round_in_the_configured_year`.
+- **The data's words for the seasons are the game's.** Test: `every_season_in_the_shipped_plants_is_one`.
 - **A saved clock comes back.** Test: `restore_request_puts_the_clock_back_where_the_save_left_it`.
 
 ## 6. Limits and known gaps
 
-- **The other planets' positions follow the wall clock**, not the game clock
-  (`frame_clock.rs:65-71`, `frame_sky.rs:41`; 13 places still subtract the J2000 offset
-  `946_728_000`). Earth's spin and the Sun follow the game clock, so at a fast speed the days race
-  while the planets keep real time. Maps increment 6 is the plan (section 7).
+- **Changing "Days in a year" moves the date.** The days a world has lived are counted in the year as
+  it is set now, so a world 100 days old goes from July to a date years on when the year is set to 28
+  days. The seasons and the sky go with it, so nothing disagrees; the date only jumps.
+- **A year of another length has dates of ours.** In a year of 28 days the date goes on by 13 days a
+  day, so that spring is still in March.
 - **A scaffold grows on real seconds while you play, but on game seconds while you are away.**
   The ConstructionSystem adds the real step (`construction/mod.rs:828`,
   `construction.progress += dt`), while `catch_up_world` advances a build by real seconds away
@@ -318,9 +394,11 @@ Settings > ADMIN > Shared world clock or the web Game Admin window
 
 Written plans:
 
-- **One sky clock**, Maps increment 6 ([maps-zoom-to-anything.md](maps-zoom-to-anything.md)):
-  the wall-clock sites become one `sky_seconds(state)` in `time.rs`, and a lint fails on a new
-  `946_728_000` outside the clock module. Not built (2026-12-11).
+- **Earth's tilt**: the Earth turns upright today, so the noon Sun over Silverdale stands as high in
+  December as in June. The calendar above is what the tilt needs; it is next in the renderer's plan
+  ([renderer-roadmap.md](renderer-roadmap.md), O8).
+- **A scrubbed map date moves the globes in the world layer**, the rest of Maps increment 6
+  ([maps-zoom-to-anything.md](maps-zoom-to-anything.md)).
 - **The server clock for offline time** in multiplayer ([offline-progression.md](offline-progression.md)).
 - **The farm's rungs 3 and 4** ([farm-clock.md](farm-clock.md)): events between exact long steps,
   then a farm computed only when looked at; with them, the 6-hour and one-day garden intervals the
@@ -337,7 +415,9 @@ code why a build is motion, so play and time away agree.
 - `src/gui/pages/settings_time.rs`: Settings > Gameplay > Time (test `a_day_reads_in_real_time`).
 - `crates/humanity-systems/src/sleep.rs`: the night's 7,200x hold.
 - `src/engine/frame_sim_requests.rs:245`: Settings published to the clock each frame.
-- `src/engine/frame_clock.rs`: the frame's step (capped at 0.1 s) and the wall-clock sky time.
+- `src/engine/frame_clock.rs`: the frame's step (capped at 0.1 s) and the world's date for the sky.
+- `crates/humanity-core/src/civil_date.rs`: dates and day numbers; `cosmos.rs` `sun_longitude_deg`.
+- `src/gui/pages/where_you_live.rs` `begins_row`: the date a new world begins on.
 - `src/engine/net_route.rs`: `game_time_sync` heard.
 - `src/relay/handlers/game_state.rs`: the shared world's clock and `time_sync_json`.
 - `src/relay/storage/server_settings.rs:276`: `default_world_time_scale` (1x).

@@ -1156,6 +1156,11 @@ Proof: a close vantage per body; memory with every body loaded at once under a s
 
 ### Increment 6: one sky clock
 
+**The clock is built (2026-12-24):** `humanity_systems::time::sky_seconds`, the world's own date
+([game-clock.md](game-clock.md), "The calendar"), is what every body is placed by and what this page's
+Live and "Days from today" count from. Still to do here: a scrubbed date moving the world layer, and
+the lint.
+
 The eleven wall-clock sites become one `sky_seconds(state)` in `crates/humanity-systems/src/time.rs`,
 which the map can override while it is open, so a scrubbed date moves the real globes
 and the ship in the world layer too. A lint (the `rig_pin_lint` pattern) fails on a new
