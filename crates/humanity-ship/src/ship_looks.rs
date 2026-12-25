@@ -104,6 +104,12 @@ pub struct Look {
     pub uneven_mm: f32,
     #[serde(default)]
     pub grain_mm: f32,
+    /// How wide its hard edges are rounded, millimetres (2026-12-24). Left out: a machined part's.
+    #[serde(default = "machined")]
+    pub edge_mm: f32,
+    /// Bumps of every size, seen up close. Left out: none.
+    #[serde(default)]
+    pub detail: Option<humanity_core::surface_fineness::Detail>,
     /// How much plate to plate or patch to patch the colour and roughness wander, 0 to 1.
     #[serde(default)]
     pub variation: f32,
@@ -135,6 +141,10 @@ fn solid() -> f32 {
     1.0
 }
 
+fn machined() -> f32 {
+    1.5
+}
+
 /// The shader's material type for a look (assets/shaders/pbr/90-fragment-main.wgsl, type 29).
 pub const MATERIAL_TYPE: f32 = 29.0;
 
@@ -156,9 +166,10 @@ impl Look {
         [x, way(self.size_m.0, self.line_mm.0), way(self.size_m.1, self.line_mm.1), packed as f32]
     }
 
-    /// The shader's `material.relief` for this look: how raised it is, metres.
-    pub fn shader_relief(&self) -> [f32; 4] {
-        [self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001)
+    /// The shader's `material.relief` for this look: how raised it is, metres, and how fine up close.
+    pub fn shader_relief(&self) -> [[f32; 4]; 3] {
+        let [edges, detail] = humanity_core::surface_fineness::rows(self.edge_mm, self.detail.as_ref());
+        [[self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001), edges, detail]
     }
 
     /// This look in another paint, sRGB 0 to 255: the pattern stays, its lines (or other patches) as
@@ -348,6 +359,8 @@ mod tests {
             round_mm: 4.0,
             uneven_mm: 1.5,
             grain_mm: 0.5,
+            edge_mm: 2.0,
+            detail: Some(humanity_core::surface_fineness::Detail { high_mm: 6.0, widest_mm: 80.0, falls: 0.5, worn: 0.25, colour: 0.75, gloss: 0.125 }),
             variation: 0.35,
             alpha: 1.0,
             surfaces: 4,
@@ -355,6 +368,11 @@ mod tests {
             milky: true,
             lamps: false,
         };
+        let relief = look.shader_relief();
+        let told = [[-0.025, 0.004, 0.0015, 0.0005], [0.002, 0.006, 0.08, 0.5], [0.25, 0.75, 0.125, 0.0]];
+        for (i, (got, want)) in relief.iter().flatten().zip(told.iter().flatten()).enumerate() {
+            assert!((got - want).abs() < 1.0e-6, "number {i}: {got} for {want}");
+        }
         let p = look.shader_params2();
         let code = (p[0] / 1000.0).floor();
         let variation = (p[0] - p[0].floor()) / 0.9;

@@ -1,11 +1,13 @@
 //! SURFACE RELIEF (2026-12-23, docs/design/surface-relief.md): stones, bark and the joints between bricks and
 //! boards are raised instead of painted on, and shade each other. assets/shaders/pbr/89-surface-relief.wgsl does
-//! it (parallax occlusion mapping, Tatarchuk 2006); this holds data/materials/surface_relief.ron, the level
+//! it (parallax occlusion mapping, Tatarchuk 2006), with the soft edges and the bumps of every size a surface has up
+//! close (2026-12-24); this holds data/materials/surface_relief.ron, the level
 //! Settings chose, and what of both goes to the camera's block (`rows`) and to each material (`of_type`).
 
 use std::collections::BTreeMap;
 
 use humanity_core::embedded_data::load_data_or_embedded;
+use humanity_core::surface_fineness::{self, Detail};
 use serde::Deserialize;
 
 use super::Renderer;
@@ -14,8 +16,10 @@ use super::Renderer;
 pub const FILE: &str = "materials/surface_relief.ron";
 /// The level a new install starts at.
 pub const DEFAULT_LEVEL: &str = "full";
-/// The most ground materials the camera's block has room for (two rows of four).
-pub const GROUND_ROOM: usize = 8;
+/// The most ground materials the camera's block has room for (a row and a half; the last two are what is on).
+pub const GROUND_ROOM: usize = 6;
+/// What a material carries (the shader's `material.relief`): how raised it is, then how fine up close.
+pub type Rows = [[f32; 4]; 3];
 
 /// How finely the relief is worked out. No steps is off.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -25,6 +29,10 @@ pub struct Level {
     pub most: u32,
     pub least: u32,
     pub shade: u32,
+    /// Whether hard edges are soft up close (renderer/soft_edges.rs).
+    pub edges: bool,
+    /// The most sizes of bumps on bumps.
+    pub sizes: u32,
 }
 
 /// How raised a kind of surface is, millimetres (the file says what each is).
@@ -35,12 +43,16 @@ pub struct Kind {
     pub round_mm: f32,
     pub uneven_mm: f32,
     pub grain_mm: f32,
+    /// How wide its hard edges are rounded; left out, the file's own `edge_mm`.
+    pub edge_mm: Option<f32>,
+    pub detail: Option<Detail>,
 }
 
 impl Kind {
-    /// The shader's `material.relief`: the same four in metres.
-    fn pack(&self) -> [f32; 4] {
-        [self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001)
+    /// The shader's `material.relief`, in metres.
+    fn pack(&self, edge_mm: f32) -> Rows {
+        let [edges, detail] = surface_fineness::rows(self.edge_mm.unwrap_or(edge_mm), self.detail.as_ref());
+        [[self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001), edges, detail]
     }
 }
 
@@ -55,6 +67,8 @@ const KINDS: [(&str, f32); 6] = [("panels", 0.0), ("concrete", 2.0), ("wood", 3.
 #[serde(deny_unknown_fields)]
 pub struct Relief {
     pub reach_m: f32,
+    /// How wide the hard edges of a kind that says nothing are rounded.
+    pub edge_mm: f32,
     pub levels: Vec<Level>,
     pub ground_mm: BTreeMap<String, f32>,
     pub kinds: BTreeMap<String, Kind>,
@@ -72,6 +86,13 @@ impl Relief {
         if let Some(l) = r.levels.iter().find(|l| l.most > 64 || l.least > l.most || l.shade > 32) {
             return Err(format!("{}: at most 64 steps down and 32 of shade, and least no more than most", l.id));
         }
+        if let Some(l) = r.levels.iter().find(|l| l.sizes > 16) {
+            return Err(format!("{}: at most 16 sizes", l.id));
+        }
+        let mut edges = r.kinds.values().filter_map(|k| k.edge_mm).chain([r.edge_mm]);
+        if edges.any(|mm| !(0.0..=100.0).contains(&mm)) {
+            return Err("edge_mm goes from 0 to 100".into());
+        }
         if let Some((id, mm)) = r.ground_mm.iter().find(|(_, mm)| !(0.0..=500.0).contains(*mm)) {
             return Err(format!("ground_mm: {id} is {mm}, and goes from 0 to 500"));
         }
@@ -82,6 +103,7 @@ impl Relief {
             if k.joint_mm.abs() > 200.0 || [k.round_mm, k.uneven_mm, k.grain_mm].iter().any(|mm| !(0.0..=200.0).contains(mm)) {
                 return Err(format!("kinds: {id} goes past 200 mm, or below 0 where only joint_mm may"));
             }
+            k.detail.map_or(Ok(()), |d| d.check()).map_err(|e| format!("kinds: {id}: {e}"))?;
         }
         Ok(r)
     }
@@ -106,6 +128,8 @@ impl Relief {
                 rows[1 + i / 4][i % 4] = self.ground_mm.get(id).copied().unwrap_or(0.0) * 0.001;
             }
         }
+        rows[2][2] = if level.edges { 1.0 } else { 0.0 };
+        rows[2][3] = level.sizes as f32;
         rows
     }
 }
@@ -124,34 +148,41 @@ pub struct SurfaceRelief {
     pub level: String,
     /// The showcase pin `surface_relief`: a level whatever Settings says.
     pub pin: Option<String>,
+    /// The showcase pins `soft_edges` and `fine_detail` at "0".
+    pub no_edges: bool,
+    pub no_detail: bool,
 }
 
 impl Default for SurfaceRelief {
     fn default() -> Self {
         let grounds = super::ground_textures::material_table().materials.into_iter().map(|m| m.id).collect();
-        Self { rows: Relief::read(), grounds, level: DEFAULT_LEVEL.to_string(), pin: None }
+        Self { rows: Relief::read(), grounds, level: DEFAULT_LEVEL.to_string(), pin: None, no_edges: false, no_detail: false }
     }
 }
 
 impl SurfaceRelief {
     /// The camera's rows for this frame (`Camera::relief`).
     pub fn camera_rows(&self) -> [[f32; 4]; 3] {
-        self.rows.rows(self.rows.level(self.pin.as_deref().unwrap_or(&self.level)), &self.grounds)
+        let mut rows = self.rows.rows(self.rows.level(self.pin.as_deref().unwrap_or(&self.level)), &self.grounds);
+        rows[2][2] *= if self.no_edges { 0.0 } else { 1.0 };
+        rows[2][3] *= if self.no_detail { 0.0 } else { 1.0 };
+        rows
     }
 
     /// What a material of `material_type` has of its own; None for a ship's look, which brings it.
-    pub fn of_type(&self, material_type: f32) -> Option<[f32; 4]> {
+    pub fn of_type(&self, material_type: f32) -> Option<Rows> {
         if material_type == SHIP_LOOK {
             return None;
         }
         let kind = KINDS.iter().find(|(_, t)| *t == material_type).and_then(|(id, _)| self.rows.kinds.get(*id));
-        Some(kind.map(Kind::pack).unwrap_or_default())
+        let edge_mm = if super::soft_edges::takes(material_type) { self.rows.edge_mm } else { 0.0 };
+        Some(kind.copied().unwrap_or_default().pack(edge_mm))
     }
 }
 
 impl Renderer {
     /// Give material `idx` its look's relief (`Look::shader_relief`).
-    pub fn set_relief(&mut self, idx: usize, relief: [f32; 4]) {
+    pub fn set_relief(&mut self, idx: usize, relief: Rows) {
         let Some(mat) = self.materials.get_mut(idx) else { return };
         if mat.relief != relief {
             mat.relief = relief;

@@ -1197,7 +1197,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         gloss = gloss * g_bar;
     // A model's clear glass (a shower's panel) mirrors its room too, so it has to know which one.
     } else if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny))) {
-        let room_light = room_gi_irradiance(in.world_position, normal);
+        let room_light = room_gi_irradiance(in.world_position, normalize(in.world_normal), normal);
         room_row = i32(room_light.a) - 1;
         var room_rgb = room_light.rgb;
         var open_air = true;

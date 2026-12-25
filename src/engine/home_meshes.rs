@@ -231,7 +231,7 @@ pub(crate) struct ShellPart<'a> {
     look: Look,
     params2: [f32; 4],
     /// How raised a ship look is up close (`ship_looks::Look::shader_relief`).
-    relief: [f32; 4],
+    relief: [[f32; 4]; 3],
     clear: bool,
     lid: Lid,
 }
@@ -252,7 +252,7 @@ impl ShellPart<'_> {
 pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
     type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
     fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
-        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: [0.0; 4], clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: [[0.0; 4]; 3], clear: false, lid: Lid::No }
     }
     fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
         (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
@@ -322,23 +322,31 @@ struct MadePiece {
     parts: Vec<(i64, Mesh)>,
     look: Look,
     params2: [f32; 4],
-    relief: [f32; 4],
+    relief: [[f32; 4]; 3],
     clear: bool,
     lid: Lid,
 }
 
 /// `m` on the GPU, laid on `floor` (`shell_parts`).
 pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
-    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
-    let build = |p: &ShellPart| if p.look.0[3] < 0.999 { Mesh::see_through(device, &p.verts, &p.indices) } else { Mesh::from_vertices(device, &p.verts, &p.indices) };
-    let made = |p: ShellPart| MadePiece {
-        mesh: build(&p),
-        parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
-        look: p.look,
-        params2: p.params2,
-        relief: p.relief,
-        clear: p.clear,
-        lid: p.lid,
+    let made = |mut p: ShellPart| {
+        // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
+        let glass = p.look.0[3] < 0.999;
+        // Its hard edges are told before it is cut: a wall that goes on into the next plate has none at the seam.
+        if !glass && crate::renderer::soft_edges::takes(p.look.3) {
+            let (verts, indices) = crate::renderer::soft_edges::mark(&p.verts, &p.indices);
+            (p.verts, p.indices) = (verts.into(), indices.into());
+        }
+        let build = if glass { Mesh::see_through } else { Mesh::from_vertices };
+        MadePiece {
+            mesh: build(device, &p.verts, &p.indices),
+            parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
+            look: p.look,
+            params2: p.params2,
+            relief: p.relief,
+            clear: p.clear,
+            lid: p.lid,
+        }
     };
     MadeShell(shell_parts(m, roof_glass).into_iter().map(made).collect())
 }

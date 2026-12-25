@@ -9,15 +9,22 @@
     // How far off the relief reaches, metres. From 60 percent of it on it flattens out, so it never pops in.
     reach_m: 15.0,
 
+    // How wide the hard edges of a box, a board or a machined part are rounded, millimetres: no edge in the real
+    // world is as sharp as a drawn one. A kind below may say its own, and each look of data/ship/looks.ron.
+    edge_mm: 1.5,
+
     // The levels Settings offers.
     //   most, least   the steps a line of sight takes down into the surface: the most where it runs along it,
     //                 the least looking straight down. 0 is off.
     //   shade         the steps the sunlight's way out is followed: what makes a stone shade the hollow beside
     //                 it. 0: no such shade.
+    //   edges         whether hard edges are rounded up close
+    //   sizes         how many sizes of bumps a surface with a `detail` has at the most, each 2.17 times smaller
+    //                 than the one before. Only those a pixel can show are worked out. 0: none.
     levels: [
-        (id: "off", most: 0, least: 0, shade: 0),
-        (id: "simplified", most: 8, least: 4, shade: 0),
-        (id: "full", most: 32, least: 8, shade: 8),
+        (id: "off", most: 0, least: 0, shade: 0, edges: false, sizes: 0),
+        (id: "simplified", most: 8, least: 4, shade: 0, edges: false, sizes: 0),
+        (id: "full", most: 32, least: 8, shade: 8, edges: true, sizes: 8),
     ],
 
     // From the highest to the lowest point of each ground material (data/ground/materials.ron), millimetres.
@@ -36,14 +43,16 @@
     //   round_mm    how wide the edge of a panel is rounded
     //   uneven_mm   how much one end of a panel lies higher than the other, each its own way
     //   grain_mm    how high its grain is: bumps 25 times as wide as they are high, and half of those on them
+    //   edge_mm     how wide its hard edges are rounded
+    //   detail      bumps on bumps, as data/ship/looks.ron says them
     kinds: {
         // The home's painted panels, 1 m across (material type 0).
-        "panels": (joint_mm: 3.0, round_mm: 3.0),
+        "panels": (joint_mm: 3.0, round_mm: 3.0, edge_mm: Some(2.5)),
         // Concrete as it leaves the form.
-        "concrete": (grain_mm: 0.5),
+        "concrete": (grain_mm: 0.5, edge_mm: Some(6.0)),
         // Sawn and sanded wood.
-        "wood": (grain_mm: 0.12),
-        "leather": (grain_mm: 0.2),
+        "wood": (grain_mm: 0.12, edge_mm: Some(3.0)),
+        "leather": (grain_mm: 0.2, edge_mm: Some(6.0)),
         "rust": (grain_mm: 0.4),
         // The furrows of a tree's bark, from the ridge to the bottom of the crack.
         "bark": (joint_mm: 14.0),
