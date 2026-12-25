@@ -259,7 +259,8 @@ mod tests {
     }
 
     /// AT 200% A PICTURE IS READ TWICE AS LARGE (2026-12-25): the same 100 points across are 200 of the
-    /// screen's pixels, so it comes 256 pixels wide where it came 128, and is not stretched.
+    /// screen's pixels, so it comes 256 pixels wide where it came 128, and is not stretched. Seen red
+    /// 2026-12-25 with the points taken for pixels: "2 pixels a point" (128, not 256).
     #[test]
     fn a_picture_is_read_for_the_screens_own_pixels() {
         let dir = humanity_core::test_temp::dir("thumbs_200");

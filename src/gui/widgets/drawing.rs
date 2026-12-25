@@ -115,12 +115,13 @@ mod tests {
         assert_eq!((at(&stand, 1, 10)[3], at(&stand, 38, 10)[3]), (0, 0), "room on both sides");
     }
 
-    /// Every picture of the folder is one the app can draw, and holds no words: those are in en.json, by key.
+    /// Every vector picture of the folder is one the app can draw, and holds no words: those are in en.json, by
+    /// key. A photo there (the Apps page's of the game) is read by widgets/thumbnails.rs.
     #[test]
     fn every_picture_of_the_folder_draws() {
         let folder = humanity_core::storage::data_dir().join(FOLDER);
         let mut seen = 0;
-        for file in std::fs::read_dir(&folder).unwrap().flatten() {
+        for file in std::fs::read_dir(&folder).unwrap().flatten().filter(|f| f.path().extension().is_some_and(|e| e == "svg")) {
             let svg = std::fs::read(file.path()).unwrap();
             assert!(!String::from_utf8_lossy(&svg).contains("<text"), "{file:?} holds words");
             let image = draw(&svg, [200, 120], Fit::Stand).unwrap_or_else(|e| panic!("{file:?}: {e}"));
