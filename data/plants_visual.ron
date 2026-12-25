@@ -115,7 +115,7 @@
             crown: Some((leaf: (0.09, 0.55), leaves: 2600, blossom: 0.4, fruit: 24)),
         ),
         // Olive: an evergreen kept low enough to pick by hand, its crown airy and grey-green, the leaves narrow and drawn
-        // about as long as an olive's longest. The sizes and the colours are judgement.
+        // a little longer than an olive's longest. The sizes and the colours are judgement.
         "olive": (
             form: "tree", height_m: 2.6, spread_m: 2.1, stem_radius: 0.07,
             stem_color: (0.34, 0.31, 0.27),
@@ -125,7 +125,7 @@
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
             show_roots: false,
-            crown: Some((leaf: (0.105, 0.5), leaves: 3600, blossom: 0.4, fruit: 40)),
+            crown: Some((leaf: (0.115, 0.5), leaves: 2800, blossom: 0.4, fruit: 40)),
         ),
         // Cherry blossom: a flowering cherry of a small garden, wider than it is tall, in flower whenever it is grown: it
         // is planted for its blossom and bears nothing to pick. The sizes and the colours are judgement.
