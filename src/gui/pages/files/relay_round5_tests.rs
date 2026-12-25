@@ -391,8 +391,8 @@ fn a_home_one_player_posts_is_walked_through_by_another() {
 
     // Taking it back: "Homes you posted" on the Your home page opens the list on Ann's own homes, and Ben has none there.
     for (app, theirs) in [(&mut ann, vec!["The blue house"]), (&mut ben, vec![])] {
-        super::open_mine(app, "home");
-        assert!(app.shell.active_page == GuiPage::Files && app.tools.files.place == Place::Shared);
+        crate::gui::pages::files::open_mine(app, "home");
+        assert!(app.shell.active_page == crate::gui::GuiPage::Files && app.tools.files.place == crate::gui::pages::files::Place::Shared);
         until(&ctx, &theme, app, "the list is here", |s| !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::List { .. })));
         assert_eq!(app.tools.files.list.items.iter().map(|i| i.title.as_str()).collect::<Vec<_>>(), theirs, "{}", app.tools.files.status);
     }

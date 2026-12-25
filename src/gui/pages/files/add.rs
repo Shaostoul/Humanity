@@ -648,7 +648,8 @@ pub(crate) fn shown_licence(form: &Form, licences: &api::Licences) -> String {
 pub(crate) fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> bool {
     let (name, _) = form.file();
     let name = name.to_string();
-    if let Some(words) = std::iter::once(&name).chain(form.more.iter().map(|m| &m.name)).find_map(|n| crate::gui::home_look::stays_here(state, n)) {
+    let stays = std::iter::once(&name).chain(form.more.iter().map(|m| &m.name)).find_map(|n| crate::gui::home_look::stays_here(state, n));
+    if let Some(words) = stays {
         form.problem = words.to_string();
         return false;
     }

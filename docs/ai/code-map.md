@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2593 Rust files (1,150,250 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,131 lines) under `web/`.
+2593 Rust files (1,150,253 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,131 lines) under `web/`.
 
 ## Folders
 
@@ -1206,7 +1206,7 @@
 - `headless.rs` (176): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: Yardstick, context, no_painter.
 - `history.rs` (562): HISTORY: Back and Forward on the desktop, the way a web browser has them (navigation rung 4, 2026-11-04; docs/design/navigation.md section 10). Main items: How, At, Place, History, close_popup, ask_back, frame, MAX_STEPS.
 - `home_acts.rs` (486): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Your home page set, qu... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+10 more).
-- `home_look.rs` (327): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Your home page that opens one or posts it, Walk through on a home somebody p... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+9 more).
+- `home_look.rs` (329): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Your home page that opens one or posts it, Walk through on a home somebody p... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+9 more).
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (324): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
@@ -1549,7 +1549,7 @@
 
 ## src/gui/pages/files/
 
-- `add.rs` (714): Putting something on the Files page, and asking for a category. Main items: Source, Of, Form, already_public_line, members_server_line, shown_category, form_problem, begin_add (+17 more).
+- `add.rs` (715): Putting something on the Files page, and asking for a category. Main items: Source, Of, Form, already_public_line, members_server_line, shown_category, form_problem, begin_add (+17 more).
 - `admin.rs` (353): The Files page's Admin tab (increment 2 of docs/design/files-showcase.md, 2026-10-11; on the Files page since Media round 5, 2026-10-12, docs/design/media-round-5-plan.md 3.9): everything an admin... Main items: pointer_line, draw_admin.
 - `api_items.rs` (524): Media round 5's requests and answers (2026-10-12; docs/design/media-round-5-plan.md 3.2 to 3.5, with section 10's answers): an item's files and cover, the licences and the words beside them, the li... Main items: ItemFile, Licence, Licences, Sort, EditFields, FileRole, AttachTo, edit_text (+20 more).
 - `api.rs` (1020): The Files page's requests to its server (the relay half is src/relay/files.rs; the design is docs/design/files-showcase.md, "Increment 2, exact" and "Increment 2 follow-ups, exact"), and the server... Main items: Label, Category, Featured, Item, ItemRef, ListAnswer, Suggestion, Waiting (+58 more).

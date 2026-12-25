@@ -297,7 +297,9 @@ mod tests {
     /// is posted.
     #[test]
     fn a_protected_device_is_told_why_there_is_no_button_to_post() {
-        let kit = Kit::new(|ctx, theme, state| ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_card(ui, theme, state))));
+        let kit = Kit::new(|ctx, theme, state| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_card(ui, theme, state)));
+        });
         let home = humanity_systems::persistence::SavedHome { design: HomeDesign::built_in("homestead").unwrap(), machines: Default::default() };
         let copy = HomeCopy::of("A home", "homestead", &home, &[]).unwrap();
         let save = WorldSave::new_offline(String::new(), String::new());
@@ -306,7 +308,7 @@ mod tests {
         state.homes.look.now = Some(Looking { copy, theirs: false, n: 1, back });
         for on in [false, true] {
             state.chat.protected.setup.on = on;
-            let shown = |state: &mut GuiState, key: &str| kit.shows(state, t(key));
+            let shown = |state: &mut GuiState, key: &'static str| kit.shows(state, t(key));
             assert_eq!((shown(&mut state, "home_look.post"), shown(&mut state, "home_look.post_note")), (!on, !on), "the setup {on}");
             assert_eq!(shown(&mut state, "home_look.protected"), on);
         }
