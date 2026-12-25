@@ -2102,7 +2102,10 @@ mod tests {
         }
         let one: BTreeSet<Garden> = set.stands.keys().take(1).cloned().collect();
         assert!(pictures_of(&lone_of, &one, &visuals, &has_model).expect("known").stands.keys().eq(one.iter()), "only the gardens asked for");
-        assert!(pictures_of(&lone_of, &gardens, &visuals, &|_: &str| None).is_none(), "nothing is worked out until every stage model is known");
+        // No plant that stands alone in the gardens has a stage model any more, so one is set beside them.
+        let mut with_a_pear = lone_of.clone();
+        with_a_pear.values_mut().next().expect("a garden").push(LonePlant { crop: "prickly_pear".into(), t: 0.55, pos: Vec3::ZERO, seed: 1 });
+        assert!(pictures_of(&with_a_pear, &gardens, &visuals, &|_: &str| None).is_none(), "nothing is worked out until every stage model is known");
         assert_eq!(look("prickly_pear", 0.55), ("cactus_3".to_string(), true), "a prickly pear at 0.55 is pictured as the model it is drawn with");
         assert_eq!(look("prickly_pear", 0.55), look("prickly_pear", 0.75), "two growths one stage model draws share its picture");
         assert_ne!(look("prickly_pear", 0.75), look("prickly_pear", 0.9), "the next quartile's model is another picture");
