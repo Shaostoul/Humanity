@@ -741,7 +741,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      Sun stood round the station's orbit. Now the ship has its own light, `data/ship/sunline.ron`
      (`humanity_ship::sunline`), the shared day of master plan 3.13:
      - **The day:** 06:00 to 19:00 at the gardens' 28 mol a square metre a day: 598 umol a second,
-       30% of full sun; about 32,000 lux at 6,500 K.
+       30% of full sun; about 32,000 lux in the colour of a noon on Earth (5,500 K, Sun and sky
+       together; until 2026-12-25 a black body's at 6,500 K, a little pink on white stone).
      - **The evening:** to 22:00, the 3 hours before bedtime, at 10 lux and 2,700 K.
      - **The night:** 8 hours at a quarter of a lux and 2,200 K.
      - **How bright it is drawn:** the renderer has one fixed exposure and no eye adaptation yet
@@ -763,6 +764,20 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        The camera uniform's two `ring_light` rows carry the ring's axis, and each surface has the
        light from its own up (`key_light_dir`), so the far side is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
        editor's own sun still wins. Vantage `far-side-up`.
+     - **By day the roof is a sky (2026-12-25).** Clear panes left space overhead at noon, so the brightest ground
+       lay under a black roof and the shade was black. The panes are now a little milky, as good greenhouse glass is, so
+       that light reaches a plant's lower leaves too: a tenth of the day's light leaves them in every direction (`sky` in
+       `data/ship/sunline.ron`: how much, and its colour, a pale blue), and the light straight down has what is left of
+       the day's colour, warmer. A surface has it from overhead by how open it stands (`ring_env`), the pane itself shows it
+       (`ring_sky`, for a look with `milky` in `looks.ron`), and it hides the stars as a day on Earth does
+       (`sky_frame::under_panes`), so by day none are drawn. In the evening and at night the panes are clear. Tests:
+       `sunline_the_panes_are_a_sky_by_day_and_clear_at_night`, `the_roof_is_a_sky_from_under_it`,
+       `under_shining_panes_there_are_no_stars`.
+     - **Its shadows are as soft as it is wide (2026-12-25).** The lit strip is 300 m to either side of the axis, 2,286 m
+       up, so a shadow's edge blurs by 13 cm for each metre between the thing and what its shadow falls on
+       (`RingShade::strip_slope`; `shadow_soft` in 00-bindings-vertex.wgsl), in all the views that look down on the deck.
+       The looks round a place lie the denser the nearer it, so a cup still stands on its own dark spot. Test:
+       `under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it`.
      - **Not yet:** the source drawn (a light strip on the axis, or lamps on the ribs: the discs' and
        hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far
        side its sky); the crop light over the gardens brighter than over the paths (master plan
