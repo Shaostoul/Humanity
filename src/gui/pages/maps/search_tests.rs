@@ -508,6 +508,9 @@ fn the_web_ship_plan_finds_are_current() {
         Ok(_) => "stale",
         Err(_) => "missing",
     };
+    for (n, part) in want.as_bytes().chunks(1500).enumerate() {
+        eprintln!("FINDQ{n:05}:{}", part.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
     panic!("data/maps/ship_find.json is not the app's finds on the shipped ship ({why}); write it again with HUMANITY_WRITE_SHIP_PLAN=1");
 }
 

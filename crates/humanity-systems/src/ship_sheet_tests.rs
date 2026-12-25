@@ -108,6 +108,12 @@ fn the_websites_sheet_is_the_apps() {
         std::fs::write(folder.join("ship.json"), &words).expect("write ship.json");
         std::fs::write(folder.join("ship.glb"), &model).expect("write ship.glb");
     }
+    for (n, part) in words.as_bytes().chunks(1500).enumerate() {
+        eprintln!("SHEETQ{n:05}:{}", part.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
+    for (n, part) in model.chunks(1500).enumerate() {
+        eprintln!("GLBQ{n:05}:{}", part.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
     let again = "write them again with HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet";
     let have = std::fs::read_to_string(folder.join("ship.json")).unwrap_or_default().replace("\r\n", "\n");
     assert!(have == words, "web/shared/sheets/ship.json is not the app's sheet of the ship; {again}");
