@@ -2552,7 +2552,7 @@ impl Renderer {
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
         [u.true_sun, u.moonlight] = self.true_sun_rows();
         [u.ring_light, u.ring_key] = self.ring_light.rows;
-        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
+        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows(u.exposure));
         u.lamp_reach = self.lamp_reach;
         if !self.street_lamps_off {
             u.street_lamps = self.street_lamps;

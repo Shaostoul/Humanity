@@ -150,7 +150,7 @@ impl WorldRender for EngineWorld<'_, '_> {
         };
         let mut camera = camera.clone();
         camera.exposure = gpu!(self.state).renderer.eyes_begin_view(eye.take(), since);
-        camera.sunlit = gpu!(self.state).renderer.eyes.look().sunlit;
+        camera.sunlit = gpu!(self.state).renderer.eyes.look().sunlit_at(camera.exposure);
         render_view_onto(self.state, &camera, target, size, &lists, ViewPasses::SceneOnly);
         *eye = gpu!(self.state).renderer.eyes.end_view();
         true
