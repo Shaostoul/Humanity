@@ -22,7 +22,7 @@
     "note/The app's own panels and HUD. Timed once the egui pass in lib.rs is wired.": "应用自己的面板和游戏画面（HUD）。等 lib.rs 中的 egui 渲染阶段接上计时器后才会计时。",
     "display/Star field": "星空",
     "note/The 16.8 M-point sky. Timed once the star pass in lib.rs is wired.": "由 1680 万个星点组成的天空。等 lib.rs 中的恒星渲染阶段接上计时器后才会计时。",
-    "display/Screen effects (shade, glow, rays, reflections, anti-aliasing, looks)": "屏幕效果（暗影、泛光、光束、反射、抗锯齿、外观）",
+    "display/Screen effects (shade, glow, reflections, anti-aliasing)": "屏幕效果（暗影、泛光、反射、抗锯齿）",
     "note/Screen-space effects, timed on the graphics card.": "屏幕空间效果，在显卡上计时。",
     "display/Scene present": "场景呈现",
     "note/The final pass that copies the finished scene to the window, before the interface is drawn.": "绘制界面之前，把画好的场景复制到窗口的最后一个渲染阶段。",
