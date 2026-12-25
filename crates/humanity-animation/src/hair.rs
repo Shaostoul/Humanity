@@ -38,6 +38,22 @@ pub struct HairPoint {
 pub struct Hair {
     pub points: Vec<HairPoint>,
     pub triangles: Vec<[u32; 3]>,
+    /// The strips it is made of, the short coat close to the scalp behind all the others.
+    pub strips: Vec<HairStrip>,
+}
+
+/// One strip: `pieces` + 1 rings of two points, its left and its right side, from point `first` on, root to tip.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HairStrip {
+    pub first: u32,
+    pub pieces: u32,
+    /// The column of the picture it is drawn with, whose hairs may be many or few.
+    pub column: u32,
+    pub coat: bool,
+    /// Of tight coils, which stand off the head: towards its root it lies in among the rest.
+    pub coils: bool,
+    /// It ends as wide as it was: hair cut straight across, and tight coils.
+    pub blunt: bool,
 }
 
 /// Whose head it grows on.
@@ -252,6 +268,8 @@ struct Strip {
     root: f32,
     tip: f32,
     pieces: usize,
+    coat: bool,
+    coils: bool,
 }
 
 /// Grow a style on a head.
@@ -382,9 +400,11 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         };
         let tip = TIP * if level.is_some() || at > 0.8 { 0.2 } else { 1.0 };
         let pieces = (line.len() - 1).max((turns * k.per).ceil() as usize);
-        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: width * size, root: if coat { COAT_ROOT } else { ROOT }, tip, pieces });
+        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: width * size, root: if coat { COAT_ROOT } else { ROOT }, tip, pieces, coat, coils: at > 0.8 });
     }
 
+    // The coat behind the rest: it is a mesh of its own, there however near one stands (`strands`).
+    strips.sort_by_key(|s| s.coat);
     // Too many pieces for a head: every strip takes fewer, but for its first two.
     let first = |s: &Strip| s.pieces.min(2);
     let (kept, more) = strips.iter().fold((0, 0), |(k, m), s| (k + first(s), m + s.pieces - first(s)));
@@ -455,6 +475,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
         })
         .collect();
     let first = hair.points.len() as u32;
+    hair.strips.push(HairStrip { first, pieces: pieces as u32, column: s.column, coat: s.coat, coils: s.coils, blunt: s.tip < TIP * 0.5 });
     let u = [s.column as f32 + 0.02, s.column as f32 + 0.98].map(|u| u / columns as f32);
     for (i, &(mid, o, across, turn, f)) in rings.iter().enumerate() {
         let along = (rings[(i + 1).min(rings.len() - 1)].0 - rings[i.saturating_sub(1)].0).normalize_or_zero();

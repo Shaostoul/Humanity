@@ -51,6 +51,10 @@ use humanity_core::skin_data::SkinnedModelData;
 use humanity_core::vertex::SkinnedVertex;
 use wgpu::util::DeviceExt;
 
+/// Hair by hair for whoever stands close.
+#[path = "strands.rs"]
+pub mod strands;
+
 /// Bytes per palette row (one `vec4<f32>`).
 const ROW_BYTES: u64 = 16;
 /// Bytes of one compute dispatch's numbers (skinning.wgsl `SkinParams`).
@@ -218,6 +222,8 @@ pub struct Skinning {
     /// The own-mesh pool, once made (`skin_create_own_pool`): its handles are the bodies from
     /// `OwnPool::first_body` on.
     own: Option<OwnPool>,
+    /// The single hairs of whoever is close, once somebody in the pool has hair of the recipe's.
+    strands: Option<strands::Strands>,
     /// A few bytes for a mesh id that draws nothing (a region a rebuilt body no longer has, a
     /// dropped pool's places), so it holds on to no body's memory.
     empty: wgpu::Buffer,
@@ -410,6 +416,7 @@ impl Renderer {
     pub fn skin_drop_own_pool(&mut self) {
         let Some(sk) = self.skinning.as_mut() else { return };
         let Some(own) = sk.own.take() else { return };
+        sk.strands = None;
         let empty = sk.empty.clone();
         let ids: Vec<usize> = sk.slots[own.first_body..].iter().flatten().flat_map(|s| s.meshes.iter().copied()).collect();
         sk.bodies.truncate(own.first_body);
@@ -469,6 +476,8 @@ impl Renderer {
         let h = own.handle_of(body).ok_or(Refusal::NoHandle)?;
         own.book.place(h, v, i)?;
         self.skin_own_write(body, model);
+        // (Whoever had this place had hair of their own.)
+        self.skin_own_hairs(body, 0, &[]);
         Ok(())
     }
 
@@ -545,8 +554,8 @@ impl Renderer {
         let shared: u64 = sk.bodies[..first_pooled].iter().map(|b| b.vertices.size() + b.morphs.size() + region_index_bytes(&b.regions)).sum();
         let places: u64 = sk.slots[..first_pooled].iter().flatten().map(|s| s.out.size() + s.prev.size() + s.params.size()).sum();
         let pooled = sk.own.as_ref().map_or(0, |o| o.sources.size() + o.outputs.size() + o.prev_outputs.size() + o.indices.size() + o.zero_morphs.size() + (sk.slots.len() - o.first_body) as u64 * 16);
-        // The previous palette beside the palette (temporal anti-aliasing).
-        shared + places + pooled + sk.prev_palette.size()
+        // The previous palette beside the palette (temporal anti-aliasing), and the single hairs' runs.
+        shared + places + pooled + sk.prev_palette.size() + sk.strands.as_ref().map_or(0, |s| s.bytes())
     }
 
     /// The buffers the skinned bodies' near places draw from (their region meshes are in the mesh
@@ -648,6 +657,9 @@ impl Renderer {
             sk.mirror_twins.clear();
             sk.shadow_gpu.clear();
             sk.dispatch_pending.set(false);
+            if let Some(st) = sk.strands.as_mut() {
+                st.begin_frame();
+            }
         }
         // The eye-only meshes are this frame's too (renderer/mirror.rs).
         self.mirror.eye_only.clear();
@@ -811,6 +823,7 @@ impl Renderer {
         // its render pass: a submit of their own cost 0.46 ms of CPU a frame for one body (measured
         // 2026-11-08, low impact beside another game), where the upload alone costs microseconds.
         sk.dispatch_pending.set(!sk.jobs.is_empty());
+        self.strands_submit();
     }
 
     /// Record this frame's compute skinning into `encoder`, once a frame: the first scene pass
@@ -1232,6 +1245,7 @@ impl Skinning {
             vs_object,
             vs_pso,
             own: None,
+            strands: None,
             empty,
         }
     }

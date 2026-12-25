@@ -1305,6 +1305,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             log::info!("Showcase: {verb} -> {on}");
         }
     }
+    // {"single_hairs":"off"}: a level's id pins it, "auto" is Settings (engine/single_hairs.rs).
+    if let Some(t) = grab("single_hairs") {
+        log::info!("Showcase: single_hairs -> {t}");
+        state.animation.hairs_pin = (t != "auto").then(|| t.to_string());
+    }
     // {"look_detail":"nose_hump=1,chin_width=-0.5"} (or "-" for none): the player's own detail
     // sliders, as the character page sets them; {"look_wear":"hair=bob01,brows=eyebrow002,
     // wear:chest=mh_female_casualsuit01"}: what the player wears (each part optional).

@@ -24653,6 +24653,20 @@
       "planets_moons": "Planets and moons"
     },
     "sky_orbit_mode_hint": "Rings drawn along the orbits of the planets, and their moons if chosen, in the sky.",
+    "single_hairs": "Single hairs",
+    "single_hairs_choice": {
+      "full": "Full",
+      "off": "Off",
+      "some": "Some"
+    },
+    "single_hairs_hint": "People a step or two away have their hair drawn hair by hair. From further off it is strips with a picture of hair on them, which look the same from there and cost far less.",
+    "single_hairs_level": {
+      "full": "Up to 64 hairs for each strip, as fine as your screen can show.",
+      "off": "Hair stays strips however close you stand: no extra time.",
+      "some": "Up to 24 hairs for each strip, a little thicker."
+    },
+    "single_hairs_level_hint": "Choose how many hairs the people beside you get. With several of them close by, they share.",
+    "single_hairs_now": "People with single hairs now: {{heads}}. Thousands of triangles for them: {{triangles}}.",
     "sky_constellations": "Constellation figures",
     "sky_constellations_hint": "Lines joining the stars of each constellation in the night sky.",
     "sky_milkyway_glow": "Milky Way glow",

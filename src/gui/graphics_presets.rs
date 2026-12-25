@@ -159,6 +159,7 @@ pub fn levels_of(key: &str) -> Vec<Level> {
                 .map(|(id, (w, h))| level(id, t_dyn(&format!("graphics.star_tier_name.{id}")), f64::from(w), u64::from(w) * u64::from(h) * 4))
                 .to_vec()
         }
+        "single_hairs" => humanity_core::hair_recipe::single_levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.most), 0)).collect(),
         "townspeople" => {
             let day = humanity_ship::town_life::told().day;
             // A level somebody wrote into the file themselves has no words but its own name.

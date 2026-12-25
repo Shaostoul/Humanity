@@ -62,6 +62,7 @@ pub mod retarget;
 pub mod role_map;
 pub mod skeleton;
 pub mod standing;
+pub mod strands;
 pub mod tiers;
 
 pub use clip::{Clip, ClipSet, SourceClip};

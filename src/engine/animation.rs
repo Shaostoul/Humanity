@@ -646,6 +646,8 @@ pub(crate) struct AnimationRuntime {
     /// The textures' A/B (showcase `garment_textures` 0): garments drawn in their mean colour, for a
     /// same-boot measure of what the textured and hair materials cost.
     pub(crate) textures_on: bool,
+    /// How many single hairs whoever is close gets (showcase `single_hairs`): a level's id, whatever Settings says.
+    pub(crate) hairs_pin: Option<String>,
     /// Each worn garment's texture, by garment index (forgotten when the library is read again).
     garment_tex: HashMap<usize, GarmentTex>,
     /// Materials over the garments' textures, by (garment, colour, pass: 0 cloth or hair core, 1
@@ -697,6 +699,7 @@ impl Default for AnimationRuntime {
             full_solve_us: 0.0,
             look_on: true,
             covers_on: true,
+            hairs_pin: None,
             soles_on: true,
             textures_on: true,
             garment_tex: HashMap::new(),
@@ -2460,6 +2463,8 @@ pub(crate) fn draw_people(
     // picture), which then shows no player at all.
     let mirror_on = state.mirrors.active.is_some();
     let mirror_me = crate::engine::mirrors::wants_my_body(state);
+    let hair_eye = super::single_hairs::Eye::of(state);
+    let hair_level = state.gui_state.prefs.settings.single_hairs.clone();
     let rt = &mut state.animation;
     let renderer = &mut gpu!(state).renderer;
     let lib = rt.lib.as_ref().expect("draws_bodies checked it");
@@ -2482,6 +2487,11 @@ pub(crate) fn draw_people(
     let (mut full_us, mut full_n) = (0.0_f32, 0usize);
     renderer.skin_begin_frame();
     let vs_ready = renderer.skin_middle_ready();
+    // Whoever is close has single hairs in place of strips (engine/single_hairs.rs), once they can be drawn.
+    let single = lib.look.as_ref().map(|look| &look.hair.single).filter(|def| {
+        let level = super::single_hairs::chosen(def, rt.hairs_pin.as_deref(), &hair_level);
+        level.most > 0.0 && renderer.skin_hairs_ready(def, &level)
+    });
     let mut report = Report { people: people.len(), body: rt.report.body.clone(), ..Default::default() };
     // Near places are numbered per body, so a place keeps the body it was made for.
     let mut slots = vec![0usize; lib.bodies.len()];
@@ -2647,7 +2657,13 @@ pub(crate) fn draw_people(
                         None => break,
                         Some(Step::Place(b)) => {
                             match renderer.skin_own_place(b, &mesh.model) {
-                                Ok(()) => placed = Some(b),
+                                Ok(()) => {
+                                    placed = Some(b);
+                                    if let Some(s) = mesh.strands.as_ref() {
+                                        let first: usize = mesh.model.primitives[..s.primitive].iter().map(|q| q.vertices.len()).sum();
+                                        renderer.skin_own_hairs(b, first as u32, &s.runs);
+                                    }
+                                }
                                 Err(e) => outcome = OwnOutcome::Refused(e),
                             }
                             break;
@@ -3020,6 +3036,10 @@ pub(crate) fn draw_people(
         if let (Some(h), true) = (hand_rig, posed.is_some()) {
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
+        // Where their head is, and its hair where it is drawn hair by hair.
+        let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
+        let strands = mine.and_then(|o| o.mesh.strands.as_ref());
+        let hair_seen = |in_mirror: bool| single.zip(strands).zip(head_at).and_then(|((def, s), at)| hair_eye.sees(def, at, s.wide_m, in_mirror));
         // TRUE FIRST PERSON (rung 2b): the eye rides the drawn head (its eyes' midpoint), low-passed, and
         // the head and neck are folded away for the eye camera.
         // THE SHADOW KEEPS THE HEAD (2026-11-10, the shadow atlas, docs/design/local-light-shadows.md):
@@ -3258,11 +3278,18 @@ pub(crate) fn draw_people(
             }
         };
         let near = tier[i] == DrawTier::Near || (!vs_ready && fallback_used < COMPUTE_FALLBACK_CAP);
+        // The primitive that is their hair's strips, and how much of it single hairs draw instead (0: none of it).
+        let strips = strands.map_or(usize::MAX, |s| s.primitive);
+        let by_hair = |seen: Option<crate::renderer::skinning::strands::HairDraw>, model_index: u32, renderer: &mut crate::renderer::Renderer| {
+            let draw = seen.zip(materials.get(strips).copied()).map(|(d, material)| crate::renderer::skinning::strands::HairDraw { body: gpu_body, material, model_index, ..d });
+            draw.filter(|d| renderer.skin_hairs(*d)).map_or(0.0, |d| d.share)
+        };
         if p.mirror_only {
             // Drawn in a mirror's reflection alone, skinned in the vertex stage from its own rows
             // (engine/mirrors.rs): first person shows no body of its own here.
             if vs_ready {
-                for (region, material) in materials.iter().copied().enumerate() {
+                let share = by_hair(hair_seen(true), index, renderer);
+                for (region, material) in materials.iter().copied().enumerate().filter(|&(k, _)| k != strips || share < 1.0) {
                     renderer.skin_mirror_twin(gpu_body, region, material, index);
                 }
             }
@@ -3287,9 +3314,13 @@ pub(crate) fn draw_people(
             if mirror_on && p.first_person && (!mirror_me || (vs_ready && shadow_index.is_some())) {
                 renderer.mirror.eye_only.extend_from_slice(&meshes);
             }
+            // Their hair hair by hair, its strips dissolving as it comes (`RenderObject::fade`). Not on a planet, whose
+            // people are drawn with it, and not where the eye is in the head.
+            let share = if in_render_space || (p.first_person && fp_head_hidden) { 0.0 } else { by_hair(hair_seen(false), index, renderer) };
+            let faded = |k: usize| if k == strips { -share } else { 0.0 };
             let list = if in_render_space { &mut *render_space } else { &mut *all_objects };
-            for (mesh, material) in meshes.iter().copied().zip(materials.iter().copied()) {
-                list.push(RenderObject { fade: 0.0, position: origin, rotation, scale: Vec3::splat(scale), mesh, material });
+            for (k, (mesh, material)) in meshes.iter().copied().zip(materials.iter().copied()).enumerate() {
+                list.push(RenderObject { fade: faded(k), position: origin, rotation, scale: Vec3::splat(scale), mesh, material });
             }
             // The hair's soft fringe, blended over the solid core in the transparent list (home
             // frame only: render space has no transparent list). Under Temporal anti-aliasing the
@@ -3297,9 +3328,9 @@ pub(crate) fn draw_people(
             // the renderer leaves these draws out of the main view (renderer/hashed_alpha.rs); they
             // stay for anti-aliasing Off and for the off-screen views.
             if !in_render_space {
-                for &(k, material) in &fringes {
+                for &(k, material) in fringes.iter().filter(|f| faded(f.0) > -1.0) {
                     if let Some(&mesh) = meshes.get(k) {
-                        transparent.push(RenderObject { fade: 0.0, position: origin, rotation, scale: Vec3::splat(scale), mesh, material });
+                        transparent.push(RenderObject { fade: faded(k), position: origin, rotation, scale: Vec3::splat(scale), mesh, material });
                     }
                 }
             }
@@ -3312,11 +3343,12 @@ pub(crate) fn draw_people(
         // The first-person body's unfolded twin (pushed above): for the shadow maps, and for a
         // mirror's reflection while one reflects (2026-11-21, engine/mirrors.rs).
         if let Some(si) = shadow_index {
+            let share = if mirror_me && vs_ready { by_hair(hair_seen(true), si, renderer) } else { 0.0 };
             for (region, material) in materials.iter().copied().enumerate() {
                 if shadow_twin {
                     renderer.skin_shadow_only(gpu_body, region, material, si);
                 }
-                if mirror_me && vs_ready {
+                if mirror_me && vs_ready && (region != strips || share < 1.0) {
                     renderer.skin_mirror_twin(gpu_body, region, material, si);
                 }
             }
@@ -3399,6 +3431,7 @@ pub(crate) fn draw_people(
         }
     }
     renderer.skin_submit();
+    state.gui_state.world.single_hairs = renderer.skin_hairs_drawn();
     let list = if me_in_render_space { render_space } else { all_objects };
     crate::engine::photo_people::draw_things(state, &posing, list, transparent);
     true

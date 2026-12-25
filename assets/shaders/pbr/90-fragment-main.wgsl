@@ -1578,6 +1578,23 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // Type 25: cloth, shoes, hats. The colour times the texture (base_color white).
             albedo = albedo * ch_col.rgb;
             metallic = 0.0;
+        } else if (in.pack.x > 7.5) {
+            // Type 26, A SINGLE HAIR of somebody close (assets/shaders/strands_vs.wgsl): no picture. It runs its own way
+            // and has its own tone; deep in its lock it sees less of the sky, and among coils less still towards its root,
+            // as a strip of them does below.
+            albedo = material.base_color.rgb * (0.65 + 0.7 * fract(in.pack.x));
+            metallic = 0.0;
+            roughness = 0.95;
+            out_alpha = 1.0;
+            ao = ao * (0.775 + 0.225 * in.pack.y);
+            if (in.pack.x > 15.5) {
+                ao = ao * (1.0 - 0.8 * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+            }
+            g_strand = normalize(in.wind_offset);
+            normal = normalize(normal - g_strand * dot(normal, g_strand));
+            g_strand_wide = vec3<f32>(0.36, 0.18, 0.72);
+            g_finish = true;
+            g_soft_low = 0.05;
         } else {
             // Type 26: CARD HAIR, brows and lashes (renderer/materials.rs MATERIAL_TYPE_HAIR).
             // Scheuermann's two passes: params2.z > 0 is the opaque core (alpha at or over the cut),
@@ -3145,8 +3162,9 @@ fn fs_shadow(in: VertexOutput) {
     // half-faded caster occludes half its shadow texels either way and the
     // PCF filter resolves that to a half-strength shadow that fades with it.
     var lod_fade = obj_lod_fade();
-    // A distance from the eye (RenderObject::fade): its shadow is whole.
-    lod_fade = select(lod_fade, 0.0, lod_fade > 1.5);
+    // A distance from the eye (RenderObject::fade): its shadow is whole. So is that of hair, whose strips give way to
+    // single hairs that cast none (renderer/strands.rs).
+    lod_fade = select(lod_fade, 0.0, lod_fade > 1.5 || abs(material.params.z - 26.0) < 0.5);
     if (lod_fade != 0.0) {
         let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
         let bx = px.x % 4u;

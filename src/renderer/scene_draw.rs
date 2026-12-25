@@ -265,6 +265,10 @@ impl Renderer {
                 if colour_skip.contains(&i) {
                     continue;
                 }
+                // Wholly dissolved (`RenderObject::fade`): not a pixel of it would stay. It casts its shadow still.
+                if obj.fade <= -1.0 {
+                    continue;
+                }
                 let Some(mesh) = self.meshes.get(obj.mesh) else { continue };
                 let Some(material) = self.materials.get(obj.material) else { continue };
                 if pipeline::shader_class(material.material_type) != class {
@@ -359,6 +363,7 @@ impl Renderer {
             // and after the list the slot this view's copies ride (renderer/copies.rs).
             let copies = who == crate::renderer::gpu_costs::SceneView::Main && self.copies.any(false);
             self.upload_object_uniforms_motion(objects.iter().chain(copies.then_some(&copies::COPY_SLOT)), Some((false, objects.len())));
+            let strands = self.strands_upload(Mat4::from_cols_array_2d(&camera.uniforms().view_proj));
 
             // The list may carry surfaces, vegetation and terrain (P3): one
             // pass per class present, each through its own class PSO.
@@ -376,6 +381,8 @@ impl Renderer {
             // animation rung 1, renderer/skinning.rs); near bodies are already
             // in the list as ordinary meshes over their compute-skinned vertices.
             self.draw_skinned_middle(&mut render_pass);
+            // Last, whoever stands close, hair by hair (renderer/strands.rs).
+            self.draw_strands(&mut render_pass, &strands);
         }
 
         self.queue.submit(std::iter::once(encoder.finish()));

@@ -153,6 +153,7 @@ pub mod music;
 /// 1, 2026-11-08, crates/humanity-animation and renderer/skinning.rs).
 pub mod animation;
 pub(crate) mod eyes;
+pub(crate) mod single_hairs;
 /// The dev crowd walking somewhere on the navigation mesh, through doors, round furniture and each
 /// other (crowd navigation rung 1, 2026-11-13, docs/design/crowd-navigation.md).
 pub mod crowd_walk;

@@ -1035,6 +1035,8 @@ pub struct PersonMesh {
     pub hand_vertices: [Vec<(usize, usize)>; 2],
     /// Their lids and the corners of their mouth, which move (`face`).
     pub face: Option<crate::face::FaceRig>,
+    /// Their hair as single hairs, for whoever stands close (`strands`).
+    pub strands: Option<crate::strands::Strands>,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1501,11 +1503,12 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     }
 
     // 4. The garments, placed on the shaped base mesh (above).
+    let mut strands = None;
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
         if let Some(style) = gar.grown {
             let (hair, head) = grow_hair(look, humanoid, &skeleton, inputs, style, (&shaped, &skin_at, &skin_tris), &hidden, &placed, &left_out);
-            let vertices = hair
+            let vertices: Vec<SkinnedVertex> = hair
                 .points
                 .iter()
                 .map(|p| {
@@ -1513,10 +1516,22 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     SkinnedVertex { position: p.at.to_array(), normal: p.out.to_array(), uv: p.uv, joints, weights }
                 })
                 .collect();
-            // Seen from both sides, and lit the same from both.
-            let indices = hair.triangles.iter().flat_map(|&[a, b, c]| [a, b, c, a, c, b]).collect();
-            model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices, indices, morphs: Vec::new() });
-            parts.push(Part::Garment(g));
+            // The strips, which single hairs take the place of up close, and the coat, which stays: a primitive each.
+            let coat = hair.strips.iter().find(|s| s.coat).map_or(vertices.len(), |s| s.first as usize);
+            let made = crate::strands::strands(&hair, &look.hair.single.full, model.primitives.len());
+            if !made.runs.is_empty() {
+                strands = Some(made);
+            }
+            for (from, to) in [(0, coat), (coat, vertices.len())] {
+                if from == to {
+                    continue;
+                }
+                // Seen from both sides, and lit the same from both.
+                let of = |t: &&[u32; 3]| (from..to).contains(&(t[0] as usize));
+                let indices = hair.triangles.iter().filter(of).flat_map(|t| [t[0], t[1], t[2], t[0], t[2], t[1]]).map(|i| i - from as u32).collect();
+                model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices: vertices[from..to].to_vec(), indices, morphs: Vec::new() });
+                parts.push(Part::Garment(g));
+            }
             continue;
         }
         let placed = &placed[gi];
@@ -1631,7 +1646,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             .collect();
         face.hang(&mut model, |k| kinds.get(k).copied().flatten());
     }
-    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, key }
+    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, key }
 }
 
 /// Which way the limb runs at each joint: from it towards its farthest child on an arm or a leg, straight up on the

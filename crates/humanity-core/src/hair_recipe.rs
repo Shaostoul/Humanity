@@ -19,6 +19,7 @@ pub const SLIDERS: [(&str, &str, &str); 6] =
 pub struct HairRecipe {
     pub sheet: Sheet,
     pub head: Head,
+    pub single: Single,
     pub sliders: Reach,
     pub curls: Vec<Curl>,
     pub styles: Vec<HairStyle>,
@@ -35,6 +36,67 @@ pub struct Sheet {
     pub roughness: f32,
     /// What it is drawn in until the picture is in, linear.
     pub colour: (f32, f32, f32),
+}
+
+/// Single hairs, for whoever stands close (docs/design/bodies-from-bones.md, "Single hairs up close"): the file says
+/// what each number does.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Single {
+    pub near_m: f32,
+    pub gone_m: f32,
+    pub cover: f32,
+    pub thick_mm: f32,
+    pub locks: f32,
+    pub gather: f32,
+    pub deep_mm: f32,
+    pub stray_mm: f32,
+    /// (their share, how many times as much they stray).
+    pub loose: (f32, f32),
+    /// One for each column of the picture.
+    pub full: Vec<f32>,
+    pub levels: Vec<SingleLevel>,
+}
+
+/// A choice in Settings; its words are `graphics.single_hairs_choice.<id>` and `graphics.single_hairs_level.<id>`.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct SingleLevel {
+    pub id: String,
+    /// The most hairs in a strip; 0: no single hairs.
+    pub most: f32,
+    /// The most triangles of all heads in view together, in thousands.
+    pub thousand: u32,
+}
+
+/// What Settings starts with (a level of the file's; one it does not have is its last).
+pub const DEFAULT_SINGLE: &str = "full";
+
+impl Single {
+    /// The level `id` names, or the last, which has the most.
+    pub fn level(&self, id: &str) -> &SingleLevel {
+        self.levels.iter().find(|l| l.id == id).unwrap_or(&self.levels[self.levels.len() - 1])
+    }
+
+    /// How much of somebody's hair is single hairs when their head is `m` metres from the eye, as far as a plain view
+    /// shows it: all of it near, none far.
+    pub fn share(&self, m: f32) -> f32 {
+        let t = ((self.gone_m - m) / (self.gone_m - self.near_m).max(1.0e-3)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    }
+
+    /// How many hairs a strip `wide_m` metres wide gets where a pixel is `pixel_m` metres wide: as many as cover it when
+    /// none is thinner than a pixel, up to `most` (a level's). Not a whole number: the last hair comes in by its width.
+    pub fn hairs(&self, most: f32, wide_m: f32, pixel_m: f32) -> f32 {
+        (self.cover * wide_m / (self.thick_mm * 0.001).max(pixel_m).max(1.0e-6)).min(most).max(1.0)
+    }
+}
+
+/// The levels Settings offers, as `data/characters/hair.ron` has them, read once a run; none when it cannot be read.
+pub fn single_levels() -> &'static [SingleLevel] {
+    static LEVELS: std::sync::OnceLock<Vec<SingleLevel>> = std::sync::OnceLock::new();
+    LEVELS.get_or_init(|| {
+        let text = std::fs::read_to_string(crate::storage::data_dir().join("characters/hair.ron")).ok();
+        text.and_then(|t| HairRecipe::parse(&t).ok()).map(|r| r.single.levels).unwrap_or_default()
+    })
 }
 
 /// Where hair grows on the base body, metres.
@@ -169,6 +231,27 @@ impl HairRecipe {
             return Err("sheet: it has at least one column, and px is a power of two".into());
         }
         within("sheet: luma", r.sheet.luma, 0.02, 1.0)?;
+        let h = &r.single;
+        for (what, v, lo, hi) in [
+            ("near_m", h.near_m, 0.2, 10.0),
+            ("gone_m", h.gone_m, h.near_m + 0.1, 20.0),
+            ("cover", h.cover, 0.1, 3.0),
+            ("thick_mm", h.thick_mm, 0.02, 1.0),
+            ("locks", h.locks, 1.0, 16.0),
+            ("gather", h.gather, 0.0, 1.0),
+            ("deep_mm", h.deep_mm, 0.0, 20.0),
+            ("stray_mm", h.stray_mm, 0.0, 20.0),
+            ("loose: their share", h.loose.0, 0.0, 1.0),
+            ("loose: how much more", h.loose.1, 1.0, 20.0),
+        ] {
+            within(&format!("single: {what}"), v, lo, hi)?;
+        }
+        if h.full.len() != r.sheet.columns as usize || h.full.iter().any(|f| !(0.0..=1.0).contains(f)) {
+            return Err(format!("single: full has a number from 0 to 1 for each of the sheet's {} columns", r.sheet.columns));
+        }
+        if h.levels.is_empty() || h.levels.iter().any(|l| !(0.0..=128.0).contains(&l.most)) {
+            return Err("single: there is a level, and none has more than 128 hairs in a strip".into());
+        }
         if r.head.line.len() < 2 || r.head.line[0].0 != 0.0 || r.head.line[r.head.line.len() - 1].0 != 180.0 || r.head.line.windows(2).any(|w| w[1].0 <= w[0].0) {
             return Err("head: line goes from 0 degrees to 180, each further round than the one before".into());
         }
@@ -262,6 +345,11 @@ mod tests {
             for (id, low, high) in SLIDERS {
                 [format!("detail_{id}"), format!("detail_end_{low}"), format!("detail_end_{high}")].into_iter().for_each(&has);
             }
+            for l in &r.single.levels {
+                for k in ["single_hairs_choice", "single_hairs_level"] {
+                    assert!(words["graphics"][k][&l.id].as_str().is_some_and(|s| !s.is_empty()), "{lang}: graphics.{k}.{}", l.id);
+                }
+            }
         }
     }
 
@@ -275,6 +363,8 @@ mod tests {
             ("columns: [6, 6, 7], coat: 6", "columns: [6, 6, 8], coat: 6", "curl 1: its columns"),
             ("(at: 0.15,", "(at: 0.95,", "curls go from"),
             ("line: [(0, ", "line: [(9, ", "head: line"),
+            ("gone_m: 2.4", "gone_m: 1.2", "single: gone_m"),
+            ("full: [1, 1, 0.6", "full: [1, 0.6", "single: full"),
         ] {
             assert_eq!(HAIR.matches(from).count(), 1, "{from} is in the file once");
             let e = HairRecipe::parse(&HAIR.replace(from, to)).expect_err(to);
@@ -288,5 +378,23 @@ mod tests {
     fn a_looks_hair_values_stay_within_their_ends() {
         let v = HairValues::of(&BTreeMap::from([("hair_length".into(), 7.0), ("hair_curl".into(), f32::NAN), ("hair_line".into(), -0.25)]));
         assert_eq!(v, HairValues { length: 1.0, line: -0.25, ..Default::default() });
+    }
+
+    /// NEAR ALL OF IT, FAR NONE, AND ALWAYS ENOUGH: walking up to somebody the share only grows, and the hairs of a
+    /// strip cover what the file says at every distance until the most is reached.
+    #[test]
+    fn hairs_come_as_one_walks_up() {
+        let def = HairRecipe::parse(HAIR).unwrap().single;
+        assert!(def.levels.iter().any(|l| l.id == DEFAULT_SINGLE) && def.levels.iter().any(|l| l.most == 0.0), "a level to start with, and one without");
+        assert_eq!((def.share(def.near_m), def.share(def.gone_m), def.share(50.0)), (1.0, 0.0, 0.0));
+        let pixel = 2.0 * 32.5_f32.to_radians().tan() / 1440.0;
+        let mut last = (2.0, f32::MAX);
+        for k in 1..60 {
+            let m = k as f32 * 0.05;
+            let now = (def.share(m), def.hairs(64.0, 0.025, pixel * m));
+            assert!(now.0 <= last.0 && now.1 <= last.1, "{m} m: {now:?} after {last:?}");
+            assert!(now.1 >= 64.0 || (now.1 * (pixel * m).max(def.thick_mm * 0.001) / 0.025 - def.cover).abs() < 1.0e-3, "{m} m: {} hairs", now.1);
+            last = now;
+        }
     }
 }

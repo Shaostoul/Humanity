@@ -374,6 +374,8 @@ pub struct SettingsState {
     pub effects: String,
     /// How many people a town square holds: a level's id (data/crowd/town_day.ron).
     pub townspeople: String,
+    /// Single hairs up close: a level's id (data/characters/hair.ron `single`).
+    pub single_hairs: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     pub look: String,
     /// A line round the thing the use key would work on.
@@ -643,6 +645,7 @@ impl Default for SettingsState {
             fog_density: default_fog_density(),
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
             townspeople: humanity_ship::town_life::DEFAULT_LEVEL.to_string(),
+            single_hairs: humanity_core::hair_recipe::DEFAULT_SINGLE.to_string(),
             look: String::new(),
             outlines: true,
             label_reach: LabelReach::default(),

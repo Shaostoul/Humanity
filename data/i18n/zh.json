@@ -24637,6 +24637,20 @@
       "planets_moons": "行星和卫星"
     },
     "sky_orbit_mode_hint": "在天空中为行星画出轨道环；如果选择了卫星，也为它们画出。",
+    "single_hairs": "逐根发丝",
+    "single_hairs_choice": {
+      "full": "全部",
+      "off": "关",
+      "some": "适量"
+    },
+    "single_hairs_hint": "离你一两步远的人，头发会一根一根地画出来。再远一些，头发是印有发丝图案的细条，从那里看效果一样，开销却小得多。",
+    "single_hairs_level": {
+      "full": "每条最多 64 根发丝，细到你的屏幕能显示的程度。",
+      "off": "无论你站得多近，头发都保持为细条：不多花时间。",
+      "some": "每条最多 24 根发丝，稍粗一些。"
+    },
+    "single_hairs_level_hint": "选择身边的人能有多少根发丝。如果近处有好几个人，他们会分摊这些发丝。",
+    "single_hairs_now": "现在有逐根发丝的人：{{heads}}。为此绘制的三角形（千个）：{{triangles}}。",
     "sky_constellations": "星座图形",
     "sky_constellations_hint": "在夜空中把每个星座的星星连起来的线。",
     "sky_milkyway_glow": "银河辉光",
@@ -52383,6 +52397,20 @@
         "planets_moons": "ee0e75"
       },
       "sky_orbit_mode_hint": "a152fb",
+      "single_hairs": "3062bb",
+      "single_hairs_choice": {
+        "full": "a5ff23",
+        "off": "c6b4a7",
+        "some": "8d68e2"
+      },
+      "single_hairs_hint": "da1830",
+      "single_hairs_level": {
+        "full": "08201a",
+        "off": "853941",
+        "some": "7d5e90"
+      },
+      "single_hairs_level_hint": "251681",
+      "single_hairs_now": "07f04b",
       "sky_constellations": "ef1e47",
       "sky_constellations_hint": "e09f7a",
       "sky_milkyway_glow": "8b62fd",

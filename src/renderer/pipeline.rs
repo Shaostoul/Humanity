@@ -1862,6 +1862,65 @@ impl Pipeline {
         })
     }
 
+    /// The two pipelines of single hairs (2026-12-25, renderer/strands.rs): `vs_strand` (appended to the megashader by
+    /// the caller) makes every corner itself, a strip of triangles for each bit of a hair, seen from both sides. First
+    /// the depth alone, nothing written to the picture; then (`colour`) the surface class's shading where that depth
+    /// stands, so what lies behind another hair costs no light. Built on their own background thread.
+    pub(super) fn build_single_hairs_pso(
+        device: &wgpu::Device,
+        scene_format: wgpu::TextureFormat,
+        shader: &wgpu::ShaderModule,
+        pipeline_layout: &wgpu::PipelineLayout,
+        colour: bool,
+        atlas: bool,
+    ) -> wgpu::RenderPipeline {
+        let label = if colour { atlas_label("PBR-lite Single Hairs Render Pipeline", atlas) } else { "Single Hairs Depth Pipeline" };
+        let constants = pso_constants(label);
+        let entry = pso_fragment_entry(label).expect("both have a fragment entry");
+        let mut targets = super::taa::scene_targets(scene_format, OPAQUE_STATE.0, true);
+        if !colour {
+            targets.iter_mut().flatten().for_each(|t| t.write_mask = wgpu::ColorWrites::empty());
+        }
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some(label),
+            layout: Some(pipeline_layout),
+            vertex: wgpu::VertexState {
+                module: shader,
+                entry_point: Some("vs_strand"),
+                buffers: &[],
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &constants,
+                    ..Default::default()
+                },
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: shader,
+                entry_point: Some(entry),
+                targets: &targets,
+                compilation_options: wgpu::PipelineCompilationOptions {
+                    constants: &constants,
+                    ..Default::default()
+                },
+            }),
+            primitive: wgpu::PrimitiveState {
+                topology: wgpu::PrimitiveTopology::TriangleStrip,
+                cull_mode: None,
+                ..Default::default()
+            },
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(!colour),
+                // Reverse-Z, as every scene PSO.
+                depth_compare: Some(if colour { wgpu::CompareFunction::Equal } else { wgpu::CompareFunction::Greater }),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        })
+    }
+
     /// The skinned SHADOW PSOs (2026-11-10, the shadow atlas: renderer/local_shadows.rs): the
     /// megashader with `vs_skinned` appended, drawn into a shadow map, so a middle body and the
     /// first-person body's unfolded twin cast like every other caster. The sun shadow PSOs' state
@@ -2568,6 +2627,7 @@ pub const ATLAS_TWINS: &[(&str, &str)] = &[
     ("PBR-lite Vegetation Render Pipeline", "PBR-lite Vegetation Render Pipeline (no shadow atlas)"),
     ("Patch Batch Render Pipeline", "Patch Batch Render Pipeline (no shadow atlas)"),
     ("PBR-lite Skinned Surface Render Pipeline", "PBR-lite Skinned Surface Render Pipeline (no shadow atlas)"),
+    ("PBR-lite Single Hairs Render Pipeline", "PBR-lite Single Hairs Render Pipeline (no shadow atlas)"),
 ];
 
 /// The label to build for `label` in the variant `atlas`: itself with the atlas compiled in, its twin
@@ -3048,6 +3108,10 @@ pub const PSO_REGISTRY: &[PsoRow] = &[
     // maps, depth only and with fs_shadow for the card hair. Built beside the skinned surface PSO.
     shadow_row("Skinned Shadow Pipeline", None),
     shadow_row("Skinned Shadow Alpha Pipeline", Some(SHADOW_FRAGMENT_ENTRY)),
+    // Single hairs up close (2026-12-25, renderer/strands.rs): a depth-only pass with an entry of its own, which lies in
+    // strands_vs.wgsl and not in the megashader, then the surface class's shading.
+    PsoRow { label: "Single Hairs Depth Pipeline", class: None, fragment: Some("fs_strand_depth"), dead: ALL_SWITCHES },
+    class_row("PBR-lite Single Hairs Render Pipeline", ShaderClass::Surface),
 ];
 
 /// The registry row for one PSO label. Panics on a label that is not in
@@ -3795,10 +3859,12 @@ mod permutation_tests {
         ("PBR-lite Skinned Surface Render Pipeline", Some(ShaderClass::Surface), Some("fs_surface")),
         ("Skinned Shadow Pipeline", None, None),
         ("Skinned Shadow Alpha Pipeline", None, Some("fs_shadow")),
+        ("Single Hairs Depth Pipeline", None, Some("fs_strand_depth")),
+        ("PBR-lite Single Hairs Render Pipeline", Some(ShaderClass::Surface), Some("fs_surface")),
     ];
 
     #[test]
-    fn the_registry_covers_exactly_the_sixteen_megashader_psos() {
+    fn the_registry_covers_exactly_the_eighteen_megashader_psos() {
         let labels: Vec<&str> = PSO_REGISTRY.iter().map(|r| r.label).collect();
         let expected: Vec<&str> = EXPECTED_ROWS.iter().map(|(l, _, _)| *l).collect();
         assert_eq!(labels, expected, "the registry's rows (or their order) changed");
@@ -4688,7 +4754,7 @@ mod taa_motion_tests {
         builders.sort();
         // The three that exist today: the class PSOs (opaque, transparent, overlay, the clouds), the
         // terrain batch and the vertex-skinned bodies. Fewer means the scanner lost one.
-        for want in ["build_class_pso", "build_patch_render", "build_skinned_surface_pso"] {
+        for want in ["build_class_pso", "build_patch_render", "build_skinned_surface_pso", "build_single_hairs_pso"] {
             assert!(builders.iter().any(|b| b == want), "{want} not found among {builders:?}");
         }
     }

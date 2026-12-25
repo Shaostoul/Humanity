@@ -1,7 +1,8 @@
 # Bodies from bones and muscles
 
 How a person's body is made to look like a person, and the plan for making any creature the same way.
-Written 2026-12-24. Rungs 0 (in part), 1, the suit, the first layers and hair's first rung are built; the rest is planned.
+Written 2026-12-24. Rungs 0 (in part), 1, the suit, the first layers, hair's first rung and single hairs up close are built;
+the rest is planned.
 
 **Code:** `crates/humanity-core/src/body_recipe.rs` (the recipe file), `crates/humanity-animation/src/muscles.rs`
 (how the skin moves), `crates/humanity-animation/src/look.rs` (`LookLibrary::skin`, `build_person`),
@@ -250,10 +251,35 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
 - **Cost:** at most 27,000 points and 25,000 triangles, each seen from both sides; a style that wants more gets fewer pieces to a
   curl. That is 1.1 MB more on the graphics card for each of the 17 nearest people than with 16,000 and 14,600. It is grown once, off the frame, when the look changes. All styles share one picture, 2.7 MB.
 
-Next, in this order: wet and oily hair (darker, in clumps, a sharper shine); single strands for whoever stands close; growth of
+Next, in this order: wet and oily hair (darker, in clumps, a sharper shine); growth of
 about 1.25 cm a month and cutting it, with a switch that turns it off. Then braids, locs, twists, a ponytail and a bun, brows and
 beards the same way, and fur. Limits: a hat does not press the hair down; from 15 m on (the shared body) only the painted
 scalp is seen, as with the older styles.
+
+## Single hairs up close (built 2026-12-25)
+
+The operator, 2026-12-25: "Hair is also a big one." People look at it and "possibly see low res hair". A strip with a picture of hairs on it is right from across a room; from half a metre it is a strip. So whoever stands close has their
+hair drawn hair by hair. Files: `data/characters/hair.ron` (`single`), `crates/humanity-animation/src/strands.rs` (the strips
+in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strands.rs`, `assets/shaders/strands_vs.wgsl`.
+
+- **The strips are the guides.** Nothing new is grown: the graphics card makes each hair from the strip it lies on, as a ribbon
+  that turns to the eye and is never thinner than a pixel. So every style, slider and movement works as before, and there is
+  nothing to load. A head keeps only the list of its strips, 64 KB.
+- **What makes it look like hair:** the hairs of a strip draw together into four locks, a lock is round (2.5 mm deep), each hair
+  strays a little and one in fifteen a good deal, each has its own tone, those deep in a lock see less of the sky, and each
+  ends in a point, a little sooner or later than the next.
+- **No jump.** Between 2.4 m and 1.6 m the strips dissolve while the hairs come in, each taking the pixels the other leaves.
+  Zoomed in twice, that happens at twice the distance. Hairs come one at a time as you walk up, and none ever moves
+  to make room. In a mirror your own head counts from the glass and back; there the strips go only once all the hairs are in.
+- **What stays strips:** the shadow the hair casts (from the strips, whole, always), the short dark strips on the scalp, everybody past
+  2.4 m, anybody on a planet's surface, and the pictures a room's glossy things mirror (nobody is in those).
+- **Cost.** Two passes over the same hairs: depth first, then light only where that depth stands. Settings, Graphics, "Single hairs"
+  offers Off, Some (24 hairs a strip, 0.9 million triangles) and Full (64, 3 million); that many for all the heads in the picture
+  together, and past it every head has fewer, thicker hairs. 1 MB of graphics memory. The time it takes at one, four and sixteen
+  heads is not measured yet. Showcase `single_hairs`: `off`, a level's id, `auto`.
+
+Next: the light of lamps through hair one behind another (hair shading hair), lashes and brows from the same hairs, a picture of
+twice the size for the strips further off.
 
 ## A wall of faces to start from (built 2026-12-25)
 
