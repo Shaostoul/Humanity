@@ -5082,12 +5082,53 @@ fn snapshot_devlog() {
     });
 }
 
-/// The Roadmap (2026-12-17): the newest three update cards at its top (the second signed), how much
-/// is done, the filter, Right now and the first themes, from the data/roadmap.json that ships.
+/// The Roadmap as a path of worlds (2026-12-25), from the data/roadmap.json that ships, in the four corners.
+fn roadmap_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+    state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+    wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Roadmap);
+}
+
+/// On the operator's screen. `large_text_roadmap` is the same at Font Size 200%.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_roadmap() {
-    render_page_png("roadmap", 1280, 900, |ctx, theme, state| {
+    render_page_png("roadmap", 2560, 1440, roadmap_frame);
+}
+
+/// With "Read more" open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_read() {
+    render_page_png("roadmap_read", 2560, 1440, |ctx, theme, state| {
+        state.governance.roadmap.flight.open = true;
+        roadmap_frame(ctx, theme, state);
+    });
+}
+
+/// In a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_small() {
+    render_page_png("roadmap_small", 1280, 800, roadmap_frame);
+}
+
+/// On a phone (412 x 915 points, drawn at 2x).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_phone() {
+    render_page_png_covered("roadmap_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        crate::gui::widgets::touch::set(ctx, Some(theme.touch_target));
+        crate::gui::pages::roadmap::draw(ctx, theme, state);
+    });
+}
+
+/// The Roadmap as a list (2026-12-17): the newest three update cards at its top (the second signed), how
+/// much is done, the filter, Right now and the first themes.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_list() {
+    render_page_png("roadmap_list", 1280, 900, |ctx, theme, state| {
+        state.prefs.settings.roadmap_list = true;
         state.servers.server_url = "http://127.0.0.1:9".into();
         let titles = ["the desktop gets its own Devlog and Roadmap pages", "planet clouds read white in daylight", "signed voting on local rules"];
         let day = 86_400_000_u64;

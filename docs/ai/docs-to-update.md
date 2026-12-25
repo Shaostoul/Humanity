@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, the Roadmap is a path to fly along (docs/design/roadmap-flight.md)
+
+What a person sees, in the app and on the website: every item of the roadmap is a world on a road through space. A finished one is alive,
+one being built is half done with ships at work, a planned one is only lines. Press one for its name, its status and one plain line; Read
+more opens the whole text. Done, Now, Next and Later jump, and the mouse wheel, a drag, the arrow keys and the buttons fly along. "As a list"
+shows the same as plain text, as it was, and so does a window with no room for the path. The page's guide starts folded there. For whoever
+edits `docs/ROADMAP.md`: every item has an id and an icon after its status and its name and line in `data/i18n/en.json`
+(roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
+tells how to read the Roadmap; the Chinese of the new words.
+
 ### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
 
 What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,

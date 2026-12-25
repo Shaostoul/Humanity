@@ -97,6 +97,10 @@ const SETTINGS_FILES: &[&str] = &[
     // pages/files/how.rs. Seen red 2026-10-20 with its save leg removed from config.rs:
     // "files_how_open: never written by from_gui_state".
     "src/gui/pages/files/how.rs",
+    // The Roadmap's "As a list" and "As a path" (`roadmap_list`, 2026-12-25). Seen red 2026-12-25 with its
+    // load leg removed from config.rs: "roadmap_list: never read by apply_to_state".
+    "src/gui/pages/roadmap/fly.rs",
+    "src/gui/pages/roadmap/list.rs",
     // Settings > Privacy's "Calls and voice rooms" (10p, 2026-10-22): how calls connect
     // (`call_connection`) and the public service the third mode asks (`call_public_stun`), drawn
     // by settings/calls.rs. Seen red 2026-10-22 with the load leg of `call_connection` removed
