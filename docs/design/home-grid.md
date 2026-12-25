@@ -1625,9 +1625,10 @@ Hence all the plants and art and animals."
 
 - **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
   play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
-  town square, the mall and the courtyards. A homestead's kitchen garden is a mown lawn between its beds, and a market
-  garden one round its long beds, which stand on `soil_on_steel_deck` (2026-12-25; both were all soil, so many a home
-  had no blade of grass).
+  town square, the mall and the courtyards. Every homestead's own ground is mown near the
+  house, along the walk and between its kitchen beds, and tall with flowers at its edges: under the far trees, along
+  the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
+  grass). A market garden's long beds stand on `soil_on_steel_deck`.
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
   distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
   read again when it is saved.

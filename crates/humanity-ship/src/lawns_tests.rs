@@ -47,6 +47,35 @@ fn every_green_ground_has_its_grass() {
     }
 }
 
+/// THE EARTH HAS GRASS (the operator), AND SO HAS A HOME: in every garden a homestead may have, tall along the far edge and the
+/// street's, and mown round the front door and along the walk to it; and so on the open grass by its fence and in its middle.
+#[test]
+fn a_homes_grass_is_mown_near_the_house_and_tall_at_the_edge() {
+    let design = crate::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
+    let plans = GardenPlan::load_all(&data());
+    let mut gardens = 0;
+    for (id, plan) in &plans {
+        let (tall, mown): (&[(f32, f32)], &[(f32, f32)]) = match plan.zone.as_str() {
+            "room-garden" if plan.place.is_none() => (&[(9.0, 0.4), (25.0, 0.4), (0.4, 12.0), (0.4, 22.0)], &[(31.5, 33.5), (24.0, 33.0), (10.0, 31.8)]),
+            "room-grass" => (&[(0.4, 36.0), (0.4, 45.0)], &[(6.5, 40.0), (12.5, 54.0)]),
+            _ => continue,
+        };
+        gardens += 1;
+        let ground = plan.ground_on(&design.body.zones);
+        let look = |at: (f32, f32)| {
+            let of = |g: &&(crate::gardens::GroundArea, f32)| { let (x0, z0, x1, z1) = g.0.rect(); (x0..x1).contains(&at.0) && (z0..z1).contains(&at.1) };
+            ground.iter().find(of).map(|g| g.0.look.as_str())
+        };
+        for at in tall {
+            assert_eq!(look(*at), Some("meadow"), "{id} at {at:?}");
+        }
+        for at in mown {
+            assert_eq!(look(*at), Some("mown_lawn"), "{id} at {at:?}");
+        }
+    }
+    assert!(gardens >= 5, "only {gardens} gardens of a homestead's were looked at");
+}
+
 /// As the settings are shipped.
 const AS_IT_SAYS: Making = Making { blades: 1.0, wide: 1.0, bent: true };
 
