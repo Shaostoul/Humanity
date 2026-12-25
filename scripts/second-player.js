@@ -1913,7 +1913,7 @@ const PERMIT_CLOCK_SLACK_S = 86400;
  *  net/household.rs `note_text` writes the same bytes (serde_json of shared.rs `Permit`). Pure. */
 function permitNoteText(permit) {
   const p = permit || {};
-  const ordered = { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, serial: p.serial, expiry: p.expiry, sig: p.sig };
+  const ordered = { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, may: p.may, serial: p.serial, expiry: p.expiry, sig: p.sig };
   return `${DM.CTL_PERMIT}${JSON.stringify(ordered)}`;
 }
 
