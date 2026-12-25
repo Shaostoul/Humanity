@@ -296,7 +296,7 @@ impl PlantRegistry {
 
 /// The seasons a plants.csv row names ("spring:autumn"). A word that is no season is said in the log
 /// and left out: until 2026-12-24 the file said "fall" where the game's season is "autumn", and every
-/// autumn crop grew out of season in autumn without a word (BUG-NEW-7).
+/// autumn crop grew out of season in autumn without a word (BUG-NEW-11).
 fn seasons_of(plant: &str, list: &str) -> Vec<Season> {
     let named = split_colon_list(list);
     named
@@ -391,7 +391,7 @@ fn split_colon_list(s: &str) -> Vec<String> {
 mod plant_registry_csv_tests {
     use super::*;
 
-    /// THE FILE'S SEASONS ARE THE GAME'S (BUG-NEW-7): every word in plants.csv's `seasons` is one of
+    /// THE FILE'S SEASONS ARE THE GAME'S (BUG-NEW-11): every word in plants.csv's `seasons` is one of
     /// the four, and a crop of the autumn grows at its full pace in autumn. Until 2026-12-24 the file
     /// said "fall" ninety times, and every one of those crops crept through the autumn at a quarter.
     #[test]
