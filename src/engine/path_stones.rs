@@ -493,8 +493,8 @@ impl Paths {
         out.extend(ways.into_iter().flat_map(|(_, w, table)| w.into_iter().chain(table)));
         // From where a stretch of street starts, past the crossing.
         let past = here.rings[0].grid.round_path_m as f32;
-        let open = |i: usize| here.open.get(i).map_or([0.0; 2], |o| [o.0 - past, o.1 - past]);
-        out.extend((0..OPEN_ROWS).map(|i| [open(2 * i), open(2 * i + 1)].concat().try_into().expect("two and two are four")));
+        let open = |i: usize| here.open.get(i).map_or((0.0, 0.0), |o| (o.0 - past, o.1 - past));
+        out.extend((0..OPEN_ROWS).map(|i| (open(2 * i), open(2 * i + 1))).map(|(a, b)| [a.0, a.1, b.0, b.1]));
         out
     }
 }

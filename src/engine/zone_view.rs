@@ -228,8 +228,6 @@ pub struct ZoneViewState {
     pub(crate) behind_deck: bool,
     /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
     pub(crate) detail_pin: Option<f64>,
-    /// The hour aboard, on a 24-hour dial (set beside `sunline_now`).
-    pub(crate) hour: f32,
     /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
     pub(crate) lamps_lit: f32,
     /// The hull and its bars as if seen from this many times nearer (the `hull_detail` showcase).
@@ -571,7 +569,7 @@ pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::engine::path_
         out_m,
         rings: rings.map(|r| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
         day,
-        hour: state.zone_view.hour,
+        hour: humanity_systems::time::ship_hour(&state.data_store),
         open: &world.open_strips,
         // The computer's own clock: the game's can run a thousand times as fast.
         now_s: (!state.gui_state.prefs.settings.reduce_motion).then(|| state.start_time.elapsed().as_secs_f64()),
