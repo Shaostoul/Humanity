@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2684 Rust files (1,182,843 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,366 lines) under `web/`.
+2684 Rust files (1,182,847 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,367 lines) under `web/`.
 
 ## Folders
 
@@ -1781,7 +1781,7 @@
 - `calls.rs` (78): Settings > Privacy, "Calls and voice rooms" (docs/design/blocking-and-safe-mode.md 10p, 2026-10-22): how this person's calls connect, and who can see their network address. Main items: draw_calls.
 - `data_folder.rs` (315): Settings > Data > "Data folder" (BUG-163 part 2, 2026-10-12; docs/design/data-folder-updates.md section 6). Main items: not_used_here, not_used_sample.
 - `data_reload.rs` (93): Settings > Data > "Live data files" (hot reload rung 1, 2026-12-11; docs/design/hot-reload.md, section 2 "The registries live"). Main items: DataReloadState, LastDataReload.
-- `find.rs` (296): Settings > "Find a setting" (2026-12-24): a box over the sections; a word typed there lists the settings it means, and a press goes to one and marks it. Main items: OtherWords, Found, Finder, read, box_id, open_first.
+- `find.rs` (298): Settings > "Find a setting" (2026-12-24): a box over the sections; a word typed there lists the settings it means, and a press goes to one and marks it. Main items: OtherWords, Found, Finder, read, box_id, open_first.
 - `furniture.rs` (182): Settings > Graphics > Furniture (2026-11-09; docs/design/simready-props.md, sections 7, 9 and 10). Main items: draw_furniture.
 - `garments.rs` (234): Settings > Graphics > Garment textures (2026-11-10; docs/design/character-animation.md section 16, docs/design/graphics-settings.md). Main items: View, Requests, draw_garment_textures, draw_with.
 - `graphics.rs` (1504): Settings > Graphics (moved out of settings.rs on 2026-11-10; docs/design/graphics-settings.md). Main items: Cost, Row, Registry, registry, cost_line, graphics_hint, draw_picture_look, draw_graphics_content (+1 more).
@@ -2687,7 +2687,7 @@
 - `server-settings-console.js` (918): The Server settings page's console on the server's action registry (2026-10-22; Main items: el, btn, box, askFirst, small, status, run, kindWords (+31 more).
 - `settings-account.js` (228): settings-account.js: Settings > Account on the website (2026-12-21, GitHub #87, #88 and #90; Main items: answerWords, createAccountSection, pageIdentity, pageSession, forgetOldAccount, replaceAccount.
 - `settings-app.js` (2534): The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup. Main items: settingsIdentity, loadPrefs, saveEli5Pref, savePref, applyPrefs, showTextSize, saveTextSize, showSection (+123 more).
-- `settings-find.js` (120): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.
+- `settings-find.js` (121): Settings > "Find a setting" (2026-12-24), as the app's (src/gui/pages/settings/find.rs): a word typed over Main items: read, rank, found, mark, draw.
 - `settings-privacy.js` (262): ── settings-privacy.js ─────────────────────────────────────────────────── Main items: createPrivacySection, mountInBrowser.
 - `shared-files-upload.js` (455): ── shared-files-upload.js ──────────────────────────────────────────────── Main items: word, mbOf, overLimitWords, tooLargeWords, uploadingWords, uploadedWords, failedWords, refusalWords (+2 more).
 - `stuff-app.js` (311): Stuff, the website's page (docs/design/stuff.md rung 1, 2026-12-10): the mirror of the desktop's Main items: el, now, changed, showProblem, shown, render, draw, thing (+4 more).
