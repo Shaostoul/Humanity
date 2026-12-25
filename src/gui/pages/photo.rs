@@ -346,7 +346,7 @@ mod tests {
     fn somebody_new_stands_beside_whoever_is_there() {
         for turned_deg in [0.0, 140.0] {
             let mut p = PhotoState { camera: Camera { left: 0.4, ahead: -1.0, turned_deg, aim_m: 3.0 }, ..Default::default() };
-            let mut add = |p: &mut PhotoState| {
+            let add = |p: &mut PhotoState| {
                 let (mut new, at) = (somebody(), p.a_free_place());
                 p.camera.put(&mut new, at);
                 p.people.push(new);
