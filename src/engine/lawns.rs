@@ -4,20 +4,31 @@
 //! WHERE IT GROWS: on every ground a garden's plan lays in a look that a lawn has a row for, in every plot and
 //! shared place that stands (`plot_gardens::work_out` tells them, `lay` takes them).
 //!
-//! HOW IT IS DRAWN. A ground is cut into cells of about `PATCH_M`, and each cell near the eye is one copy of a
-//! patch of blades (renderer/copies.rs), turned one of four ways and stretched to fill it, so that a lawn ends
-//! where its ground does. Which patch, and how tall and how light, is dealt by the cell's own place on the ship,
-//! so it is the same whenever and from wherever anyone looks, and nothing is kept for it. Each distance has its
-//! own patches (`Lawn::blades`), one dissolving into the next as the gardens' plants do (`levels_in`) and the last
-//! into the ground itself, whose pattern (`Pattern::Lawn`) has the same colours: a patch takes the ground's colour
-//! at its middle (`Ground::at`, the shader's own sum). A cell's flowers are dealt the same way, each its own
-//! copy. What is outside the view, and every lawn while you are under the floor, is left out.
+//! THE EARTH'S GRASS, ABOARD (2026-12-25; the operator, of these lawns: "The Earth has grass"). How far the blades go,
+//! how thick they stand, how finely each is made and how many a frame may have are the planet's four settings
+//! (`Grass`), read as the planet's grass reads them. A meadow is the planet's meadow: as high, as much leaf to a square
+//! metre, as dry (data/ship/lawns.ron), and its clumps, its thin places and its high and low stands lie where the
+//! planet's own fields put them (humanity-terrain's grass_fields.rs, on the ship's metres). A mown lawn is the same
+//! grass cut short. What is the lawns' own is the patches, and what they need: a tuft of the planet's is one place of
+//! ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred tufts to a square metre.
 //!
-//! THE BUDGET, stated before it was built (2026-12-24) and not measured yet, at the 2.3 ns a triangle that the
-//! planet's grass was measured at (docs/design/frame-cost-arc.md): in the middle of a lawn that goes on past the reach all round, 430,000
-//! triangles in view at most, 1 ms a frame; its patches and flowers at most 8,000 places of 48 bytes a frame,
-//! chosen in under 0.3 ms of processor time; 3 MB of meshes. Nothing of it is simulated, saved or sent.
-//! {"lawns":"0"} (ipc.rs) leaves it out, to measure it, and so do Grass density or Grass detail at 0.
+//! HOW IT IS DRAWN. A ground is cut into cells of about a patch's side, a cut for each distance (`Blades::patch_m`), and
+//! each cell near the eye is one copy of a patch of blades (renderer/copies.rs), turned one of four ways and stretched
+//! to fill it, so that a lawn ends where its ground does. Which patch, and how tall and how light, is dealt by the
+//! cell's own place on the ship, so it is the same whenever and from wherever anyone looks, and nothing is kept for
+//! it. Each distance has its own patches (`Lawn::blades`), one dissolving into the next as the gardens' plants do
+//! (`levels_in`) and the last into the ground itself, whose pattern (`Pattern::Lawn`) has the same colours: a patch
+//! takes the ground's colour at its middle (`Ground::at`, the shader's own sum). Flowers are dealt the same way, by
+//! cells of half a metre, each its own copy. What is outside the view, and every lawn while you are under the floor,
+//! is left out.
+//!
+//! THE BUDGET, stated before it was built (2026-12-25) and not measured yet, at the 2.3 ns a triangle that the
+//! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
+//! all round: with the settings as shipped, 430,000 triangles in view at most, 1 ms a frame; at Ultra (80 m) 750,000,
+//! 1.7 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,000,000, 4.6 ms.
+//! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 10 MB of
+//! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
+//! and so do Grass: ground cover or Grass: blade detail at 0.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -25,8 +36,13 @@ use std::path::Path;
 
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
-use humanity_ship::lawns::{Lawns, PATCH_M, VARIANTS};
+use humanity_ship::gardens::FADE_SHARE;
+use humanity_ship::lawns::{Lawn, Lawns, Making, EVEN, FULL, PATCH_M, VARIANTS};
 use humanity_ship::ship_looks::{Look, ShipLooks};
+use humanity_terrain::grass::{
+    grass_clump_gain, grass_detail_for, grass_height_field, grass_layer_on, GRASS_BLADES_PER_TILLER, GRASS_COVER_MAX, GRASS_COVER_MIN, GRASS_FIELD_RAD,
+    GRASS_FILLER_HEIGHT_HI, GRASS_FILLER_HEIGHT_LO, GRASS_MID_M, GRASS_SEGMENTS_MAX,
+};
 
 use crate::engine::plot_gardens::levels_in;
 use crate::engine::state::EngineState;
@@ -40,13 +56,62 @@ use crate::renderer::Renderer;
 const BLADES: (f32, f32) = (23.0, 1.0);
 /// How far a patch stands over its ground, so that the dark between its blades is not in the ground, metres.
 const LIFT_M: f32 = 0.004;
+/// How many meshes are made in a frame while some are still to be made, so that a new garden never holds one up: a
+/// lawn's are all there after about thirty.
+const A_FRAME: usize = 3;
 /// How many cells are looked at together, whether they are in view.
 const TOGETHER: usize = 4;
 /// How much lighter a blade is made than the ground's colour, since its foot is darker (`LAWN_FOOT` in the shader) and
-/// its tint a share of the lightest (`Lawn::patch`): worked out so that a lawn is about as light near as far.
-const LIGHTER: f32 = 1.8;
+/// each is a little darker than its tint (`Lawn::patch`): worked out so that a lawn is about as light near as far.
+const LIGHTER: f32 = 1.38;
 /// The most flowers of a kind in one cell.
 const MOST_FLOWERS: usize = 16;
+/// The highest the planet's stands are, as its height field says (`grass_height_field`: 0.85 to 1.15).
+const HIGHEST: f32 = 1.15;
+
+/// What Settings > Graphics say of the grass: the same four for the planet's and the ship's.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Grass {
+    /// Grass: draw distance, metres.
+    far_m: f32,
+    /// Grass: ground cover; 1 is a real lawn or meadow.
+    cover: f32,
+    /// Grass: blade detail.
+    detail: f32,
+    /// Grass: tuft cap.
+    tufts: f32,
+}
+
+impl Grass {
+    fn of(set: &crate::gui::SettingsState) -> Self {
+        let far_m = set.grass_far_m.clamp(GRASS_MID_M + 1.0, crate::config::GRASS_FAR_MAX_M);
+        let tufts = set.grass_harvest_cap.clamp(1000.0, crate::config::GRASS_HARVEST_CAP_MAX);
+        Grass { far_m, cover: set.grass_density, detail: set.grass_detail, tufts }
+    }
+
+    /// Whether any is drawn: at 0 cover or 0 detail there is none, as on the planet.
+    fn on(&self) -> bool {
+        grass_layer_on(self.cover, self.detail)
+    }
+
+    /// How its blades are made. With less detail there are fewer and each is as much wider, so that the ground is as
+    /// green, and the coarsest do not bend: the planet's own ladder (`grass_detail_for`).
+    fn making(&self) -> Making {
+        let detail = grass_detail_for(self.detail);
+        let share = detail.blades as f32 / GRASS_BLADES_PER_TILLER as f32;
+        Making { blades: self.cover.clamp(GRASS_COVER_MIN, GRASS_COVER_MAX) * share, wide: 1.0 / share, bent: detail.segments >= GRASS_SEGMENTS_MAX }
+    }
+
+    /// The most blades a frame may have: as many as its cap's tufts.
+    fn most_blades(&self) -> usize {
+        self.tufts as usize * grass_detail_for(self.detail).blades
+    }
+}
+
+/// Ship metres as the planet's fields count the ground, radians (`GRASS_FIELD_RAD` is 8 m of it).
+fn field(at: f32) -> f64 {
+    f64::from(at) * GRASS_FIELD_RAD / 8.0
+}
 
 /// A ground's two colours, linear, and how its patches lie: a look's, as its shader reads them.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -119,7 +184,7 @@ pub(crate) fn lay(what: Option<Lay>) {
 /// of a kind are drawn before the farther.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Part {
-    Patch { lawn: usize, row: usize, variant: u32 },
+    Patch { lawn: usize, row: usize, full: usize, variant: u32 },
     Flower { flower: usize, row: usize },
 }
 
@@ -131,13 +196,15 @@ struct Grown {
     lay: Option<Lay>,
     /// How often it was laid.
     count: u64,
-    /// The count and the share of the blades the meshes were made at.
-    made_at: Option<(u64, u32)>,
-    meshes: BTreeMap<Part, usize>,
+    /// The count when the meshes were made.
+    made_at: u64,
+    /// Each mesh's slot, and how its blades were made. One made for other settings is drawn until its new one is.
+    meshes: BTreeMap<Part, (usize, Making)>,
     /// The slots of the meshes put out of use, taken again before new ones are asked for.
     spare: Vec<usize>,
     material: Option<usize>,
-    share: f32,
+    /// What the settings say; None before the first frame.
+    grass: Option<Grass>,
     off: bool,
     /// How many places, triangles and draws the last frame had.
     last: (usize, usize, usize),
@@ -157,11 +224,10 @@ pub(crate) fn set_off(off: bool) -> String {
     })
 }
 
-/// Make the meshes that are still wanted: one a frame, so that a new garden never holds a frame up.
+/// Make the meshes that are still wanted, a few a frame (`A_FRAME`).
 pub(crate) fn prepare(state: &mut EngineState) {
-    let set = &state.gui_state.prefs.settings;
-    let share = (set.grass_density * set.grass_detail).clamp(0.0, 1.0);
-    GROWN.with(|g| g.borrow_mut().make(&mut gpu!(state).renderer, share));
+    let grass = Grass::of(&state.gui_state.prefs.settings);
+    GROWN.with(|g| g.borrow_mut().make(&mut gpu!(state).renderer, grass));
 }
 
 /// This frame's grass and flowers into the copies `placed` and `draws` (`plot_copies::place`): the `eye` and whether
@@ -174,7 +240,7 @@ pub(crate) fn place(eye: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bo
         let Some(material) = g.material else { return };
         for (part, group) in g.groups(eye, stands, in_view) {
             // One still to be made is not there yet (`make`).
-            let Some(&mesh) = g.meshes.get(&part) else { continue };
+            let Some(&(mesh, _)) = g.meshes.get(&part) else { continue };
             let first = placed.len() as u32;
             placed.extend_from_slice(&group);
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through: false });
@@ -194,43 +260,45 @@ impl Lay {
         let mut out = std::collections::BTreeSet::new();
         for lawn in used {
             let of = &self.lawns.lawns[lawn];
-            out.extend((0..of.blades.len()).flat_map(|row| (0..VARIANTS).map(move |variant| Part::Patch { lawn, row, variant })));
+            for row in 0..of.blades.len() {
+                out.extend(of.fulls(row).flat_map(|full| (0..VARIANTS).map(move |variant| Part::Patch { lawn, row, full, variant })));
+            }
             out.extend(of.flowers.iter().filter_map(|g| self.lawns.flower(&g.flower)).flat_map(|flower| [0, 1].map(|row| Part::Flower { flower, row })));
         }
         out.into_iter().collect()
     }
 
-    fn mesh(&self, part: Part, share: f32) -> (Vec<Vertex>, Vec<u32>) {
+    fn mesh(&self, part: Part, how: &Making) -> (Vec<Vertex>, Vec<u32>) {
         match part {
-            Part::Patch { lawn, row, variant } => self.lawns.lawns[lawn].patch(row, variant, share),
+            Part::Patch { lawn, row, full, variant } => self.lawns.lawns[lawn].patch(row, full, variant, how),
             Part::Flower { flower, row } => self.lawns.flowers[flower].mesh(row),
         }
     }
 }
 
 impl Grown {
-    fn make(&mut self, renderer: &mut Renderer, share: f32) {
-        self.share = share;
+    fn make(&mut self, renderer: &mut Renderer, grass: Grass) {
+        self.grass = Some(grass);
         let Some(lay) = self.lay.take() else { return };
-        if !self.off && share > 0.0 {
-            let (now, reuse) = (Some((self.count, share.to_bits())), humanity_core::reuse::enabled());
-            if self.made_at != now || !reuse {
-                self.spare.extend(std::mem::take(&mut self.meshes).into_values());
-                self.made_at = now;
+        if !self.off && grass.on() {
+            let (how, reuse) = (grass.making(), humanity_core::reuse::enabled());
+            if self.made_at != self.count || !reuse {
+                self.spare.extend(std::mem::take(&mut self.meshes).into_values().map(|(slot, _)| slot));
+                self.made_at = self.count;
             }
             // With reuse off all of it is made in the frame that draws it.
-            let wanted = lay.parts().into_iter().filter(|p| !self.meshes.contains_key(p)).take(if reuse { 1 } else { usize::MAX });
+            let wanted = lay.parts().into_iter().filter(|p| self.meshes.get(p).map_or(true, |m| m.1 != how)).take(if reuse { A_FRAME } else { usize::MAX });
             for part in wanted.collect::<Vec<_>>() {
-                let (vs, is) = lay.mesh(part, share);
+                let (vs, is) = lay.mesh(part, &how);
                 let mesh = Mesh::from_vertices(&renderer.device, &vs, &is);
-                let slot = match self.spare.pop() {
+                let slot = match self.meshes.remove(&part).map(|m| m.0).or_else(|| self.spare.pop()) {
                     Some(slot) => {
                         renderer.replace_mesh(slot, mesh);
                         slot
                     }
                     None => renderer.add_mesh(mesh),
                 };
-                self.meshes.insert(part, slot);
+                self.meshes.insert(part, (slot, how));
             }
             if self.material.is_none() {
                 self.material = Some(renderer.add_material_full([1.0; 4], 0.0, 0.92, BLADES.0, BLADES.1));
@@ -242,72 +310,137 @@ impl Grown {
     /// What to draw for an eye at `from` in render space, by what draws it.
     fn groups(&self, from: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bool) -> BTreeMap<Part, Vec<CopyInstance>> {
         let mut out: BTreeMap<Part, Vec<CopyInstance>> = BTreeMap::new();
-        let Some(lay) = self.lay.as_ref().filter(|_| !self.off && self.share > 0.0) else { return out };
+        let Some(lay) = self.lay.as_ref().filter(|_| !self.off) else { return out };
+        let Some(grass) = self.grass.filter(Grass::on) else { return out };
         for area in &lay.areas {
             let of = &lay.lawns.lawns[area.lawn];
-            let reaches: Vec<(usize, f32)> = of.blades.iter().enumerate().map(|(row, b)| (row, b.to_m)).collect();
-            let blooms: Vec<Bloom> = of.flowers.iter().enumerate().filter_map(|(n, g)| Some(Bloom { n: n as i32, flower: lay.lawns.flower(&g.flower)?, grows: g })).collect();
-            let reach = of.reach_m().max(if blooms.is_empty() { 0.0 } else { lay.lawns.flowers_to_m.1 });
-            // The eye as if the floor's plate at the ground's middle went on flat to it, near enough to tell which
-            // rows can be reached.
-            let eye_at = |z: f32| {
-                let (turn, off) = stands(z);
-                (turn, off, turn.inverse() * (from - off))
-            };
-            let (_, _, eye) = eye_at((area.lo.z + area.hi.z) * 0.5);
-            let (nx, wide) = cells(area.lo.x, area.hi.x);
-            let (nz, deep) = cells(area.lo.z, area.hi.z);
-            for iz in between(eye.z - area.lo.z, reach + 1.0, deep, nz) {
-                let z = area.lo.z + deep * (iz as f32 + 0.5);
-                let (turn, off, eye) = eye_at(z);
-                let gone = reach * reach - (z - eye.z) * (z - eye.z);
-                // Under the floor nothing of it is seen.
-                if gone <= 0.0 || eye.y < area.lo.y - 0.5 {
-                    continue;
-                }
-                let along = between(eye.x - area.lo.x, gone.sqrt(), wide, nx);
-                for some in along.clone().step_by(TOGETHER) {
-                    let some = some..(some + TOGETHER).min(along.end);
-                    let x = area.lo.x + wide * (some.start + some.end) as f32 * 0.5;
-                    let around = Vec3::new(wide * some.len() as f32, of.tall_m(), deep).length() * 0.5 + 0.35;
-                    if !in_view(turn * Vec3::new(x, area.hi.y + of.tall_m() * 0.5, z) + off, around) {
-                        continue;
+            let reaches = of.reaches(grass.far_m);
+            let (petals_m, dots_m) = lay.lawns.flowers_to_m;
+            let farthest = reaches.last().map_or(0.0, |r| r.1).max(if of.flowers.is_empty() { 0.0 } else { dots_m });
+            let Some(walk) = Walk::on(area, of.tall_m(), from, stands, in_view, farthest) else { continue };
+            let mut near = 0.0;
+            for &(row, reach) in &reaches {
+                // From where the row before it begins to give way.
+                walk.over(of.blades[row].patch_m(), (near * (1.0 - FADE_SHARE), reach), &mut |cell, away, put| {
+                    if let Some((_, fade)) = levels_in(away, &reaches).into_iter().flatten().find(|(r, _)| *r == row) {
+                        let (full, variant, copy) = cell.patch(area, of, row);
+                        out.entry(Part::Patch { lawn: area.lawn, row, full, variant }).or_default().push(put(copy, fade));
                     }
-                    for ix in some {
-                        let cell = Cell { at: Vec3::new(area.lo.x + wide * (ix as f32 + 0.5), area.hi.y + LIFT_M, z), size: (wide, deep) };
-                        let away = (cell.at - eye).length();
-                        let mut put = |part: Part, copy: Copied, fade: f32| {
-                            out.entry(part).or_default().push(CopyInstance::new(turn * copy.at + off, turn * copy.turn, copy.tint.to_array(), fade).stretched(copy.stretch));
-                        };
-                        let levels = levels_in(away, &reaches);
-                        if levels.iter().any(Option::is_some) {
-                            let (variant, copy) = cell.patch(area, of.tall_m());
-                            for (row, fade) in levels.into_iter().flatten() {
-                                put(Part::Patch { lawn: area.lawn, row, variant }, copy, fade);
-                            }
-                        }
-                        let (petals_m, dots_m) = lay.lawns.flowers_to_m;
-                        let levels = levels_in(away, &[(0, petals_m), (1, dots_m)]);
-                        if levels.iter().any(Option::is_some) {
-                            for b in &blooms {
-                                for copy in cell.flowers(area, b, lay.lawns.flowers[b.flower].tall_cm) {
-                                    for (row, fade) in levels.into_iter().flatten() {
-                                        put(Part::Flower { flower: b.flower, row }, copy, fade);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                });
+                near = reach;
             }
+            let blooms: Vec<Bloom> = of.flowers.iter().enumerate().filter_map(|(n, g)| Some(Bloom { n: n as i32, flower: lay.lawns.flower(&g.flower)?, grows: g })).collect();
+            if blooms.is_empty() {
+                continue;
+            }
+            walk.over(PATCH_M, (0.0, dots_m), &mut |cell, away, put| {
+                let levels = levels_in(away, &[(0, petals_m), (1, dots_m)]);
+                for b in &blooms {
+                    for copy in cell.flowers(area, b, lay.lawns.flowers[b.flower].tall_cm) {
+                        for (row, fade) in levels.into_iter().flatten() {
+                            out.entry(Part::Flower { flower: b.flower, row }).or_default().push(put(copy, fade));
+                        }
+                    }
+                }
+            });
         }
+        let how = grass.making();
+        keep_to(&mut out, grass.most_blades(), from, &|part| match part {
+            Part::Patch { lawn, row, full, .. } => lay.lawns.lawns[lawn].count(row, full, &how),
+            Part::Flower { .. } => 0,
+        });
         out
     }
 }
 
-/// How many cells a ground from `lo` to `hi` is cut into one way, and how wide each is.
-fn cells(lo: f32, hi: f32) -> (usize, f32) {
-    let n = ((hi - lo) / PATCH_M).round().max(1.0);
+/// Keep to `most` blades, `blades(part)` of them in each copy of `part`: the nearest to `eye`, to the metre, as the
+/// planet's harvest stops at its cap.
+fn keep_to(out: &mut BTreeMap<Part, Vec<CopyInstance>>, most: usize, eye: Vec3, blades: &dyn Fn(Part) -> usize) {
+    if out.iter().map(|(p, group)| blades(*p) * group.len()).sum::<usize>() <= most {
+        return;
+    }
+    let away = |c: &CopyInstance| (Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2]) - eye).length() as usize;
+    let mut by_metre = BTreeMap::<usize, usize>::new();
+    for (part, group) in out.iter() {
+        for copy in group {
+            *by_metre.entry(away(copy)).or_default() += blades(*part);
+        }
+    }
+    let mut sum = 0;
+    let past = by_metre.into_iter().find_map(|(metre, n)| {
+        sum += n;
+        (sum > most).then_some(metre)
+    });
+    for (_, group) in out.iter_mut().filter(|(p, _)| blades(**p) > 0) {
+        group.retain(|c| past.map_or(true, |m| away(c) < m));
+    }
+    out.retain(|_, group| !group.is_empty());
+}
+
+/// Puts one copy, with its fade, where it stands in render space.
+type Put<'a> = &'a dyn Fn(Copied, f32) -> CopyInstance;
+
+/// The cells of a ground that are looked at in a frame.
+struct Walk<'a> {
+    area: &'a Area,
+    tall_m: f32,
+    /// The eye, in render space.
+    from: Vec3,
+    /// And in ship metres, as if the floor's plate at the ground's middle went on flat to it: near enough to tell which
+    /// rows of cells can be reached.
+    eye: Vec3,
+    stands: Stands<'a>,
+    in_view: &'a dyn Fn(Vec3, f32) -> bool,
+}
+
+impl<'a> Walk<'a> {
+    /// Over the ground `area`; None when all of it is farther off than `farthest` metres.
+    fn on(area: &'a Area, tall_m: f32, from: Vec3, stands: Stands<'a>, in_view: &'a dyn Fn(Vec3, f32) -> bool, farthest: f32) -> Option<Self> {
+        let (turn, off) = stands((area.lo.z + area.hi.z) * 0.5);
+        let eye = turn.inverse() * (from - off);
+        let nearest = Vec3::new(eye.x.clamp(area.lo.x, area.hi.x), eye.y, eye.z.clamp(area.lo.z, area.hi.z));
+        ((nearest - eye).length() <= farthest + 1.0).then_some(Walk { area, tall_m, from, eye, stands, in_view })
+    }
+
+    /// Each cell in view, about `side` metres wide, whose middle is `reach` from the eye (from how near to how far,
+    /// metres), with how far it is and what puts a copy there.
+    fn over(&self, side: f32, reach: (f32, f32), each: &mut dyn FnMut(&Cell, f32, Put)) {
+        let area = self.area;
+        let (nx, wide) = cells(area.lo.x, area.hi.x, side);
+        let (nz, deep) = cells(area.lo.z, area.hi.z, side);
+        for iz in between(self.eye.z - area.lo.z, reach.1 + 1.0, deep, nz) {
+            let z = area.lo.z + deep * (iz as f32 + 0.5);
+            // The eye as if the plate here went on flat to it.
+            let (turn, off) = (self.stands)(z);
+            let eye = turn.inverse() * (self.from - off);
+            let gone = reach.1 * reach.1 - (z - eye.z) * (z - eye.z);
+            // Under the floor nothing of it is seen.
+            if gone <= 0.0 || eye.y < area.lo.y - 0.5 {
+                continue;
+            }
+            let along = between(eye.x - area.lo.x, gone.sqrt(), wide, nx);
+            for some in along.clone().step_by(TOGETHER) {
+                let some = some..(some + TOGETHER).min(along.end);
+                let x = area.lo.x + wide * (some.start + some.end) as f32 * 0.5;
+                let around = Vec3::new(wide * some.len() as f32, self.tall_m, deep).length() * 0.5 + 0.35;
+                if !(self.in_view)(turn * Vec3::new(x, area.hi.y + self.tall_m * 0.5, z) + off, around) {
+                    continue;
+                }
+                for ix in some {
+                    let cell = Cell { at: Vec3::new(area.lo.x + wide * (ix as f32 + 0.5), area.hi.y + LIFT_M, z), size: (wide, deep) };
+                    let away = (cell.at - eye).length();
+                    if away >= reach.0 && away <= reach.1 {
+                        each(&cell, away, &|copy, fade| CopyInstance::new(turn * copy.at + off, turn * copy.turn, copy.tint.to_array(), fade).stretched(copy.stretch));
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// How many cells about `side` wide a ground from `lo` to `hi` is cut into one way, and how wide each is.
+fn cells(lo: f32, hi: f32, side: f32) -> (usize, f32) {
+    let n = ((hi - lo) / side).round().max(1.0);
     (n as usize, (hi - lo) / n)
 }
 
@@ -346,16 +479,24 @@ impl Cell {
         lattice_hash(x.wrapping_add(n.wrapping_mul(7919)), z.wrapping_add(n.wrapping_mul(104_729)))
     }
 
-    /// Which patch of blades fills it, and how.
-    fn patch(&self, area: &Area, tall_m: f32) -> (u32, Copied) {
+    /// Which patch of the row `row` of `of` fills it, how full and which variant, and how it lies.
+    fn patch(&self, area: &Area, of: &Lawn, row: usize) -> (usize, u32, Copied) {
+        let side = of.blades[row].patch_m();
         let quarters = (self.dice(0) * 4.0) as i32;
-        let (wide, deep) = (self.size.0 / PATCH_M, self.size.1 / PATCH_M);
-        // Taller here and shorter there, in waves of two metres and a half.
-        let tall = tall_m * (0.72 + 0.4 * value_noise(self.at.x / 2.5 + 311.0, self.at.z / 2.5 + 97.0));
+        let (wide, deep) = (self.size.0 / side, self.size.1 / side);
+        // The planet's clumps, and its stubble in the thin places between them.
+        let (lat, lon) = (field(self.at.z), field(self.at.x));
+        let thick = 1.0 + of.clumps * (grass_clump_gain(lat, lon) - 1.0);
+        let full = of.fulls(row).min_by(|a, b| (FULL[*a] - thick).abs().total_cmp(&(FULL[*b] - thick).abs())).unwrap_or(EVEN);
+        let stubble = if full == 0 { (GRASS_FILLER_HEIGHT_LO + GRASS_FILLER_HEIGHT_HI) * 0.5 } else { 1.0 };
+        // Its high stands and low ones; a low one is a dry one, by the planet's sum (`grass_senescence`).
+        let stand = grass_height_field(lat, lon);
+        let tall = of.tall_m() * stand / HIGHEST * stubble;
+        let dry = of.dry.map_or(Vec3::ONE, |d| Vec3::ONE.lerp(d.tint.into(), ((1.0 - stand) * 0.8).max(0.0)));
         let stretch = if quarters % 2 == 0 { Vec3::new(wide, tall, deep) } else { Vec3::new(deep, tall, wide) };
-        let tint = area.ground.at(self.at.x, self.at.z) * (LIGHTER * (0.94 + 0.12 * self.dice(1)));
+        let tint = area.ground.at(self.at.x, self.at.z) * dry * (LIGHTER * of.lightest() * (0.94 + 0.12 * self.dice(1)));
         let turn = Quat::from_rotation_y(quarters as f32 * std::f32::consts::FRAC_PI_2);
-        (((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1), Copied { at: self.at, turn, stretch, tint })
+        (full, ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1), Copied { at: self.at, turn, stretch, tint })
     }
 
     /// The flowers of one kind that stand in it, `tall_cm` from the shortest to the tallest.

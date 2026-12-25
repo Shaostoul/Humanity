@@ -47,8 +47,11 @@ fn every_green_ground_has_its_grass() {
     }
 }
 
-/// A PATCH IS BLADES THAT STAND. In every row and variant: as many blades as the row says, fewer and wider with a
-/// smaller share; each with its foot on the ground inside the patch, no higher than the patch; every triangle seen
+/// As the settings are shipped.
+const AS_IT_SAYS: Making = Making { blades: 1.0, wide: 1.0, bent: true };
+
+/// A PATCH IS BLADES THAT STAND. In every row, fullness and variant: as many blades as the row says, fewer and wider
+/// when they are made so; each with its foot on the ground inside the patch, no higher than the patch; every triangle seen
 /// from the side its normal is on; and the feet spread evenly, about a quarter of them in a quarter of the patch.
 #[test]
 fn a_patch_is_blades_that_stand() {
@@ -56,25 +59,28 @@ fn a_patch_is_blades_that_stand() {
         for (row, of) in lawn.blades.iter().enumerate() {
             let quad = if of.between.is_some() { 2 } else { 0 };
             let each = if of.bent { 3 } else { 1 };
-            for variant in 0..VARIANTS {
-                let (vs, is) = lawn.patch(row, variant, 1.0);
-                let blades = (of.per_m2 as f32 * PATCH_M * PATCH_M).round() as usize;
+            for (full, variant) in lawn.fulls(row).flat_map(|f| (0..VARIANTS).map(move |v| (f, v))) {
+                let (vs, is) = lawn.patch(row, full, variant, &AS_IT_SAYS);
+                let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * FULL[full]).round() as usize;
                 assert_eq!(is.len() / 3, blades * each + quad, "{} row {row}", lawn.look);
                 faces_as_it_is_lit(&vs, &is, lawn.tall_m());
                 let feet: Vec<&Vertex> = vs.iter().skip(quad * 2).step_by(if of.bent { 5 } else { 3 }).collect();
                 assert_eq!(feet.len(), blades);
-                let inside = PATCH_M * 0.5 + of.wide_mm * 0.001;
+                let inside = of.patch_m() * 0.5 + of.wide_mm * 0.001;
                 assert!(feet.iter().all(|v| v.position[1] == 0.0 && v.position[0].abs() <= inside && v.position[2].abs() <= inside), "a foot outside its patch");
                 assert!(vs.iter().all(|v| (0.0..=1.0).contains(&v.position[1])), "a blade higher than its patch");
                 let quarter = feet.iter().filter(|v| v.position[0] > 0.0 && v.position[2] > 0.0).count() as f32 / blades as f32;
                 assert!((0.1..0.4).contains(&quarter), "{} row {row}: {quarter} of the blades stand in a quarter of the patch", lawn.look);
             }
-            let (few, _) = lawn.patch(row, 0, 0.25);
-            let (all, _) = lawn.patch(row, 0, 1.0);
+            let (few, is) = lawn.patch(row, EVEN, 0, &Making { blades: 0.25, wide: 4.0, bent: true });
+            let (all, _) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
             let wide = |vs: &[Vertex]| (Vec3::from(vs[quad * 2].position) - Vec3::from(vs[quad * 2 + 1].position)).length();
-            assert!(few.len() < all.len() && (wide(&few) / wide(&all) - 2.0).abs() < 0.01, "a quarter of the blades are twice as wide");
+            let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * 0.25).round() as usize;
+            assert!(is.len() / 3 == blades * each + quad && (wide(&few) / wide(&all) - 4.0).abs() < 0.01, "a quarter of the blades are four times as wide");
+            let (straight, is) = lawn.patch(row, EVEN, 0, &Making { blades: 0.25, wide: 4.0, bent: false });
+            assert!(is.len() / 3 == blades + quad && wide(&straight) >= wide(&few), "made straight, a blade is one triangle and no narrower");
         }
-        let blades = |variant: u32| lawn.patch(0, variant, 1.0).0.iter().map(|v| v.position).collect::<Vec<_>>();
+        let blades = |variant: u32| lawn.patch(0, EVEN, variant, &AS_IT_SAYS).0.iter().map(|v| v.position).collect::<Vec<_>>();
         assert_ne!(blades(0), blades(1), "every patch is the same one");
     }
 }
@@ -119,7 +125,9 @@ fn a_slip_in_the_file_is_said() {
         ("flower: \"clover\"", "flower: \"clove\"", "clove"),
         ("to_m: 9,", "to_m: 3,", "nearest to the farthest"),
         ("(0.86, 0.96, 0.84)", "(0.0, 0.96, 0.84)", "a tint"),
-        ("per_m2: 2200", "per_m2: 220000", "per_m2"),
+        ("per_m2: 2800", "per_m2: 280000", "per_m2"),
+        ("share: (-0.2, 0.35)", "share: (0.35, -0.2)", "dry's share"),
+        ("clumps: 1,", "clumps: 4,", "clumps"),
         ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
         ("tall_cm: (4, 9)", "tall_cm: (9, 4)", "less to more"),
         ("flowers_to_m: (9, 34)", "flowers_to_m: (9, 340)", "flowers_to_m"),

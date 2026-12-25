@@ -5,8 +5,10 @@
 //!
 //! HOW. What grows on a ground is a row of data/ship/lawns.ron, named by the ground's look (data/ship/looks.ron):
 //! its blades, a row for each distance they are drawn to, and its flowers. The blades stand in PATCHES, squares of
-//! `PATCH_M`: a patch is one mesh for each detail and variant, made once (`Lawn::patch`) and laid many times over
-//! the ground, each time turned, stretched to its place and coloured as the ground is there (src/engine/lawns.rs).
+//! `PATCH_M` and, farther off, of more (`Blades::patch_m`): a patch is one mesh for each distance and variant, made
+//! once (`Lawn::patch`) and laid many times over the ground, each time turned, stretched to its place and coloured as
+//! the ground is there (src/engine/lawns.rs). In a lawn that grows in clumps there are thinner patches and thicker ones
+//! (`FULL`), laid where the Earth's fields put its clumps.
 //! A patch stands one high and is stretched to its height, so a vertex's own height says how far up its blade it
 //! is: the shader darkens it toward the foot and bends it in the wind by that.
 //!
@@ -24,10 +26,17 @@ use crate::home_fence::{Chance, Mesh};
 
 /// The file, under data/.
 pub const LAWNS_FILE: &str = "ship/lawns.ron";
-/// A patch's side, metres.
+/// A patch's side close by, metres.
 pub const PATCH_M: f32 = 0.5;
-/// How many different patches there are of each detail.
+/// How many different patches there are of each distance.
 pub const VARIANTS: u32 = 3;
+/// How full a patch may be where a lawn grows in clumps: times as many blades as its row says.
+pub const FULL: [f32; 5] = [0.3, 0.65, 1.0, 1.4, 1.9];
+/// Which of `FULL` is a lawn's own thickness.
+pub const EVEN: usize = 2;
+/// A blade that bends has as much more leaf as this than one triangle as wide and as high: 0.55 of its height at nine
+/// tenths of its width, and the rest at four (`Blade::stand`).
+const BENT_LEAF: f32 = 1.35;
 /// The bit of a vertex's packed colour by which the shader knows living leaf, which light shines through
 /// (humanity-terrain's `PlantOrgan::Leaf`).
 const LEAF: f32 = 524_288.0;
@@ -54,10 +63,37 @@ pub struct Lawn {
     pub lean: f32,
     /// What a blade's colour is multiplied by, each blade dealt one. (1, 1, 1) is the ground's own.
     pub tints: Vec<(f32, f32, f32)>,
+    /// The dead part of a blade; left out, none is.
+    #[serde(default)]
+    pub dry: Option<Dry>,
+    /// How uneven it stands: 0 as thick everywhere, 1 in clumps as a meadow on Earth.
+    #[serde(default)]
+    pub clumps: f32,
     /// Its blades, a row for each distance, nearest first.
     pub blades: Vec<Blades>,
     #[serde(default)]
     pub flowers: Vec<Growing>,
+}
+
+/// How much of a blade is dead, and its colour.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Dry {
+    /// What the ground's colour is multiplied by there.
+    pub tint: (f32, f32, f32),
+    /// From how much of a blade to how much, each blade dealt its own; below 0 is none.
+    pub share: (f32, f32),
+}
+
+/// How many blades are made of a row's, and how wide: what Settings > Graphics say of the grass (src/engine/lawns.rs).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Making {
+    /// Times as many as the row says.
+    pub blades: f32,
+    /// Times as wide.
+    pub wide: f32,
+    /// Whether those that bend do.
+    pub bent: bool,
 }
 
 /// The blades drawn up to a distance.
@@ -65,7 +101,7 @@ pub struct Lawn {
 #[serde(deny_unknown_fields)]
 pub struct Blades {
     pub to_m: f32,
-    /// How many to a square metre, with Grass detail at its most.
+    /// How many to a square metre, with the grass settings as shipped.
     pub per_m2: u32,
     /// How wide a blade is at its foot, millimetres.
     pub wide_mm: f32,
@@ -155,8 +191,8 @@ impl Lawns {
     }
 }
 
-/// The farthest anything of a lawn may be drawn, metres.
-const FAR_M: f32 = 60.0;
+/// The farthest anything of a lawn may be drawn, metres: as far as Settings > Graphics' Grass: draw distance goes.
+const FAR_M: f32 = 250.0;
 /// The most blades a square metre may have.
 const MOST_BLADES: u32 = 12_000;
 
@@ -171,6 +207,19 @@ fn pair(what: &str, v: (f32, f32), lo: f32, hi: f32) -> Option<String> {
     backwards.or_else(|| within(what, v.0, lo, hi)).or_else(|| within(what, v.1, lo, hi))
 }
 
+impl Blades {
+    /// The side of its patches, metres: twice as wide each time they are about twice as far off, so that a frame has
+    /// about as many places however far the grass goes.
+    pub fn patch_m(&self) -> f32 {
+        match self.to_m {
+            to if to <= 12.0 => PATCH_M,
+            to if to <= 30.0 => PATCH_M * 2.0,
+            to if to <= 70.0 => PATCH_M * 4.0,
+            _ => PATCH_M * 8.0,
+        }
+    }
+}
+
 impl Lawn {
     fn wrong(&self) -> Option<String> {
         if self.tints.is_empty() || self.blades.is_empty() {
@@ -180,19 +229,21 @@ impl Lawn {
             return Some("its blades must go from the nearest to the farthest".into());
         }
         let own = [pair("tall_cm", self.tall_cm, 1.0, 200.0), within("lean", self.lean, 0.0, 1.0)];
-        let tints = self.tints.iter().flat_map(|&(r, g, b)| [r, g, b].map(|v| within("a tint", v, 0.05, 2.0)));
+        let all_tints = self.tints.iter().chain(self.dry.iter().map(|d| &d.tint));
+        let tints = all_tints.flat_map(|&(r, g, b)| [r, g, b].map(|v| within("a tint", v, 0.05, 3.0)));
+        let uneven = [within("clumps", self.clumps, 0.0, 1.0), self.dry.and_then(|d| pair("dry's share", d.share, -1.0, 1.0))];
         let blades = self.blades.iter().flat_map(|b| {
             [
                 within("to_m", b.to_m, 0.5, FAR_M),
                 within("per_m2", b.per_m2 as f32, 0.0, MOST_BLADES as f32),
-                within("wide_mm", b.wide_mm, 0.5, 100.0),
+                within("wide_mm", b.wide_mm, 0.5, 300.0),
                 within("between", b.between.unwrap_or(1.0), 0.0, 1.0),
             ]
         });
         let flowers = self.flowers.iter().flat_map(|g| {
             [within("per_m2", g.per_m2, 0.0, 200.0), within("at_edge", g.at_edge, 0.0, 200.0), within("drift_m", g.drift_m, 0.5, 500.0)]
         });
-        own.into_iter().chain(tints).chain(blades).chain(flowers).flatten().next()
+        own.into_iter().chain(uneven).chain(tints).chain(blades).chain(flowers).flatten().next()
     }
 
     /// Its tallest blade, metres.
@@ -200,21 +251,49 @@ impl Lawn {
         self.tall_cm.1 * 0.01
     }
 
-    /// How far from the eye any of its blades are drawn, metres.
-    pub fn reach_m(&self) -> f32 {
-        self.blades.last().map_or(0.0, |b| b.to_m)
+    /// How far from the eye each of its rows is drawn while grass is drawn to `far_m`, metres, nearest first.
+    pub fn reaches(&self, far_m: f32) -> Vec<(usize, f32)> {
+        // The first row that goes as far is the last.
+        let last = self.blades.iter().position(|b| b.to_m >= far_m).unwrap_or(self.blades.len());
+        self.blades.iter().take(last + 1).enumerate().map(|(row, b)| (row, b.to_m.min(far_m))).collect()
     }
 
-    /// Patch `variant` of its row `row` of blades, middle at the origin and one high, with `share` of the row's
-    /// blades, 0 to 1: with fewer, each is wider, so that they cover the ground as well.
-    pub fn patch(&self, row: usize, variant: u32, share: f32) -> Mesh {
+    /// Which of `FULL` its row `row` is made in. Farther off a patch is wider than a clump, and all are alike.
+    pub fn fulls(&self, row: usize) -> std::ops::Range<usize> {
+        if self.clumps > 0.0 && self.blades[row].patch_m() <= PATCH_M {
+            0..FULL.len()
+        } else {
+            EVEN..EVEN + 1
+        }
+    }
+
+    /// How many blades a patch of its row `row` has, `full` of `FULL`.
+    pub fn count(&self, row: usize, full: usize, how: &Making) -> usize {
         let of = &self.blades[row];
+        (of.per_m2 as f32 * of.patch_m() * of.patch_m() * FULL[full] * how.blades).round() as usize
+    }
+
+    /// The lightest colour a blade of it may have, as a share of the ground's: what its patches' own colours are a
+    /// share of.
+    pub fn lightest(&self) -> f32 {
+        let dry = self.dry.map_or((1.0, 0.0), |d| (d.tint.0.max(d.tint.1).max(d.tint.2), d.share.1.max(0.0)));
+        let most = self.tints.iter().flat_map(|t| [t.0, t.1, t.2]).fold(1.0, f32::max);
+        most.max(most + (dry.0 - most) * dry.1)
+    }
+
+    /// Patch `variant` of its row `row` of blades, `full` of `FULL`, middle at the origin and one high. Its colours are
+    /// shares of `lightest`.
+    pub fn patch(&self, row: usize, full: usize, variant: u32, how: &Making) -> Mesh {
+        let of = &self.blades[row];
+        let side = of.patch_m();
         let mut out: Mesh = (Vec::new(), Vec::new());
         if let Some(dark) = of.between {
-            ground(&mut out, dark);
+            ground(&mut out, side, dark);
         }
-        let count = (of.per_m2 as f32 * PATCH_M * PATCH_M * share).round() as usize;
-        let wide = of.wide_mm * 0.001 / share.clamp(0.1, 1.0).sqrt();
+        let count = self.count(row, full, how);
+        // One that would bend and does not is wider, so that there is as much leaf.
+        let wide = of.wide_mm * 0.001 * how.wide * if of.bent && !how.bent { BENT_LEAF } else { 1.0 };
+        let most = self.lightest();
         // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
         let name = format!("{}/{row}/{variant}", self.look);
         let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));
@@ -222,16 +301,19 @@ impl Lawn {
             // An even spread with no rows in it: each blade steps on by the plastic number's two shares
             // (M. Roberts' R2 sequence), and a little to a side.
             let step = |by: f32, c: &mut Chance| ((n as f32 + 0.5) * by + c.next() * 0.02).fract() - 0.5;
-            let root = Vec3::new(step(0.754_877_7, &mut chance), 0.0, step(0.569_840_3, &mut chance)) * PATCH_M;
+            let root = Vec3::new(step(0.754_877_7, &mut chance), 0.0, step(0.569_840_3, &mut chance)) * side;
             let low = self.tall_cm.0 / self.tall_cm.1;
             let high = low + (1.0 - low) * chance.next();
             let way = chance.next() * std::f32::consts::TAU;
             let over = self.lean * high * self.tall_m() * chance.next();
-            let (r, g, b) = self.tints[(chance.next() * self.tints.len() as f32) as usize % self.tints.len()];
-            // Each a little lighter or darker than its tint, which is a share of 1 at most.
-            let most = self.tints.iter().flat_map(|t| [t.0, t.1, t.2]).fold(1.0, f32::max);
+            let mut tint = Vec3::from(self.tints[(chance.next() * self.tints.len() as f32) as usize % self.tints.len()]);
+            if let Some(d) = self.dry {
+                let dead = d.share.0 + (d.share.1 - d.share.0) * chance.next();
+                tint = tint.lerp(d.tint.into(), dead.max(0.0));
+            }
+            // Each a little lighter or darker than its tint.
             let light = (0.8 + 0.2 * chance.next()) / most;
-            let blade = Blade { root, way, high, over, wide, bent: of.bent, uv: packed([r * light, g * light, b * light], true) };
+            let blade = Blade { root, way, high, over, wide, bent: of.bent && how.bent, uv: packed((tint * light).to_array(), true) };
             blade.stand(&mut out, self.tall_m());
         }
         out
@@ -280,10 +362,10 @@ fn lit_by_the_sky(faces: Vec3, tall_m: f32) -> [f32; 3] {
     (n * Vec3::new(1.0, tall_m, 1.0)).normalize().to_array()
 }
 
-/// The dark between a patch's blades, on the ground under them.
-fn ground((vs, is): &mut Mesh, dark: f32) {
+/// The dark between the blades of a patch `side` metres wide, on the ground under them.
+fn ground((vs, is): &mut Mesh, side: f32, dark: f32) {
     let first = vs.len() as u32;
-    let h = PATCH_M * 0.5;
+    let h = side * 0.5;
     let uv = packed([dark; 3], false);
     vs.extend([(-h, -h), (h, -h), (h, h), (-h, h)].map(|(x, z)| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv }));
     is.extend([0, 2, 1, 0, 3, 2].map(|k| first + k));

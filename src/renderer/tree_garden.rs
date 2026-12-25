@@ -14,8 +14,8 @@
 //!
 //! LEAVES, NOT CARDS. A forest tree's leaf area needs pictures of twigs (`emit_cluster_cards`); a crown
 //! of a metre and a half is covered by its own leaves within the same triangles. `Detail::Plain` is the
-//! same tree for farther off: one leaf in `ONE_IN`, twice as long and as wide, so that the crown stays as
-//! full, and no wood thinner than `THIN_M`, a line or two of pixels in among the leaves there.
+//! same tree for farther off: one leaf in `ONE_IN` of as many as its recipe says, each as much larger, so that the
+//! crown stays as full, and no wood thinner than `THIN_M`, a line or two of pixels in among the leaves there.
 //!
 //! A CHILD of `tree_mesh`, as `tree_species` is and for the same reason.
 
@@ -29,7 +29,8 @@ pub enum Detail {
     Plain,
 }
 
-/// Of how many leaves a plain tree keeps one, each as many times as large.
+/// Of how many leaves of its recipe's a plain tree has one. A tree of many twigs has more of them than its recipe says,
+/// one tuft a twig at least.
 const ONE_IN: usize = 4;
 /// Wood thinner than this across its half is left out of a plain tree, metres: two pixels wide 14 m off, and hung with
 /// leaves.
@@ -91,7 +92,7 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
         wood = build_parts(thick, &tree, h, seed, 0.34, &mut Vec::new()).wood_packed;
     }
     if detail == Detail::Plain {
-        leaves = fewer_larger(&leaves);
+        leaves = fewer_larger(&leaves, (crown.leaves as f32 * g * g) as usize / ONE_IN);
     }
 
     // As tall as the recipe says: its top twigs and their leaves grow past the trunk's end. And as wide: the crown's own reach,
@@ -127,11 +128,14 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
     out
 }
 
-/// One leaf in `ONE_IN`, as many times as large about its own middle, so that they cover as much.
-fn fewer_larger(leaves: &PlantMeshBuilder) -> PlantMeshBuilder {
-    let k = (ONE_IN as f32).sqrt();
+/// `keep` of the leaves, one in `ONE_IN` at most, from all over the crown, and each as many times as large about its own
+/// middle as it stands for, so that they cover as much.
+fn fewer_larger(leaves: &PlantMeshBuilder, keep: usize) -> PlantMeshBuilder {
+    let all = leaves.vertices.len() / LEAF_VERTICES;
+    let keep = keep.min(all / ONE_IN).max(1);
+    let k = (all as f32 / keep as f32).sqrt();
     let mut out = PlantMeshBuilder::new();
-    for leaf in leaves.vertices.chunks_exact(LEAF_VERTICES).step_by(ONE_IN) {
+    for leaf in leaves.vertices.chunks_exact(LEAF_VERTICES).enumerate().filter(|(n, _)| (n + 1) * keep / all > n * keep / all).map(|(_, leaf)| leaf) {
         let mid = leaf.iter().fold([0.0f32; 3], |m, v| add(m, v.position, 1.0 / LEAF_VERTICES as f32));
         for v in leaf {
             let mut v = *v;

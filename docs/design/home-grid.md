@@ -1618,20 +1618,27 @@ Hence all the plants and art and animals."
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
   distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
   read again when it is saved.
-- **Near you, blades** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). A ground is cut into squares of half
-  a metre, and each near you is a copy of one of three patches of blades, turned, stretched to its height and
-  coloured as the ground is there: 2,200 blades to a square metre within 4 m of you on a lawn, 700 wider ones to
-  9 m, 120 to 24 m, each row dissolving into the next. The wind bends them. A lawn ends where its ground does.
+- **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four
+  grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
+  times), how fine, and the most there may be. A meadow is as high as the planet's (24 to 52 cm), has as much leaf to a
+  square metre and as many dry blades, and stands in the planet's own clumps, thin places and high stands
+  (`grass_fields.rs`); a mown lawn is the same grass cut to 4 to 9 cm, as thick everywhere.
+- **Blades, not the planet's tufts** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). One of the planet's tufts is
+  ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
+  So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
+  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
+  square metre within 4 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  into the next. The wind bends them. A lawn ends where its ground does.
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
   stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
   flower has its petals, to 34 m it is a dot of its colour.
-- **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle (frame-cost-arc.md),
-  1 ms a frame at most in the middle of a lawn; with the shipped numbers about 330,000 triangles are in view on a
-  mown lawn, 0.8 ms, 280,000 in a meadow and 100,000 beside a planter (a sum over the file's numbers, not a count
-  from the game). Settings > Graphics' ground cover and blade detail thin it as they do the planet's grass, and
-  0 leaves it out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
+- **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle (frame-cost-arc.md), in the
+  middle of a lawn with no end, with the settings as shipped 1 ms a frame at most (about 270,000 triangles in view on a
+  mown lawn, 0.6 ms); at Ultra 1.7 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4.6 ms (1,740,000,
+  4 ms). Each is a sum over the file's numbers, not a count from the game. Ground cover or blade detail at 0 leaves it
+  out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
 - **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
 
