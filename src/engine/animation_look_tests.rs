@@ -77,8 +77,9 @@ fn skin_all(model: &SkinnedModelData, rows: &[[f32; 4]], world: &Mat4) -> Vec<Ve
         .collect()
 }
 
-/// A PERSON'S OWN MESH IS THEIR LOOK: built with nothing chosen it is the body as made (every drawn
-/// vertex where the body's own is, the skeleton the body's); a detail slider moves the vertices its
+/// A PERSON'S OWN MESH IS THEIR LOOK: with the sliders that rest off their middle taken back it is the body as made
+/// (every drawn vertex where the body's own is, the skeleton the body's), and with nothing chosen its brows and the
+/// corners of its mouth move, 1 cm at most, and nothing else; a detail slider moves the vertices its
 /// targets name and the skeleton follows a target that moves a joint's vertices (a longer neck
 /// raises the head joint); garments add their primitives, and a suit's covers drop the body's
 /// triangles under it.
@@ -93,7 +94,9 @@ fn a_persons_own_mesh_is_their_look() {
     let bi = body_index(&lib, "female");
     let b = &lib.bodies[bi];
     let none = std::collections::BTreeMap::new();
-    let plain = build(&lib, bi, &none, &[], true, true);
+    let made: std::collections::BTreeMap<String, f32> = lib.look.as_ref().unwrap().details_def.sliders.iter().filter(|s| s.rest != 0.0).map(|s| (s.id.clone(), -s.rest / (1.0 + s.rest.abs()))).collect();
+    assert!(made.contains_key("eyebrows_angle") && made.contains_key("mouth_angles"), "{made:?}");
+    let plain = build(&lib, bi, &made, &[], true, true);
     let mut worst = 0.0_f32;
     for (p, q) in plain.model.primitives.iter().zip(&b.model.primitives) {
         for (a, c) in p.vertices.iter().zip(&q.vertices) {
@@ -104,6 +107,19 @@ fn a_persons_own_mesh_is_their_look() {
     for j in 0..b.skeleton.joint_count() {
         assert!((plain.skeleton.rest_position(j) - b.skeleton.rest_position(j)).length() < 1.0e-4, "joint {} moved with nothing chosen", b.skeleton.names[j]);
     }
+    let as_made = plain;
+    let plain = build(&lib, bi, &none, &[], true, true);
+    let neck = b.skeleton.joint_by_role(&lib.humanoid, "neck").map(|j| b.skeleton.rest_position(j)).expect("a neck joint");
+    let head_at = b.skeleton.joint_by_role(&lib.humanoid, "head").map(|j| b.skeleton.rest_position(j)).expect("a head joint");
+    let (mut most, mut elsewhere) = (0.0_f32, 0usize);
+    for (p, q) in plain.model.primitives.iter().zip(&as_made.model.primitives) {
+        for (a, c) in p.vertices.iter().zip(&q.vertices) {
+            let (at, far) = (Vec3::from(c.position), Vec3::from(a.position).distance(Vec3::from(c.position)));
+            most = most.max(far);
+            elsewhere += usize::from(far > 0.001 && (at.y < neck.y || at.z < head_at.z));
+        }
+    }
+    assert!((0.001..0.01).contains(&most) && elsewhere == 0, "the face at rest moved {most:.4} m, and {elsewhere} points elsewhere");
     // A detail slider: the nose's bump, at its full high end.
     let nose: std::collections::BTreeMap<String, f32> = [("nose_hump".to_string(), 1.0)].into_iter().collect();
     let bumped = build(&lib, bi, &nose, &[], true, true);
@@ -118,8 +134,6 @@ fn a_persons_own_mesh_is_their_look() {
     assert!(moved > 0.002, "the nose moved {moved:.3} m");
     // And only the face moved: every vertex that moved a millimetre stands above the neck joint and
     // in front of the head joint (where the nose is).
-    let neck = b.skeleton.joint_by_role(&lib.humanoid, "neck").map(|j| b.skeleton.rest_position(j)).expect("a neck joint");
-    let head_at = b.skeleton.joint_by_role(&lib.humanoid, "head").map(|j| b.skeleton.rest_position(j)).expect("a head joint");
     let astray: Vec<Vec3> = moves.iter().filter(|m| m.1 > 0.001 && (m.0.y < neck.y || m.0.z < head_at.z)).map(|m| m.0).take(3).collect();
     assert!(astray.is_empty(), "the nose slider moved vertices away from the face: {astray:?}");
     // The skeleton follows: a longer neck stands the head joint higher.
@@ -988,6 +1002,88 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     let n = outfits.len() as f32;
     assert!(fails.is_empty() && all / n < 5.0, "seen through people: {fails:?}, {:.1} cm2 an outfit", all / n);
     assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
+}
+
+/// NO SOCK THROUGH THE TROUSERS (2026-12-25): every pair of shoes under every outfit, on its body as made. A sock or
+/// a boot's shaft runs up inside the leg within millimetres of the cloth, and came through it in patches: white
+/// ones on the ankles of a row of people in the street. Counted is the shoe's surface that stands up to 1 cm
+/// outside the leg's; a boot further out is worn over it. What is left lies at the hem, where a shoe's collar meets
+/// it (at most 11 cm2, female_casualsuit01 over shoes01). The red arm is the same shoe as drawn with no trousers on:
+/// 107 to 133 cm2 through the women's trousers, up to 22 through the men's.
+#[test]
+fn no_shoe_or_sock_comes_through_the_trousers() {
+    const REACH: f32 = 0.03;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let ids = |kind: GarmentKind| -> Vec<&str> { look.garments.iter().filter(|g| g.def.kind == kind).map(|g| g.def.id.as_str()).collect() };
+    let (outfits, shoes) = (ids(GarmentKind::Clothes), ids(GarmentKind::Shoes));
+    let (mut now, mut red, mut pairs) = (0.0_f32, 0.0_f32, 0usize);
+    let mut fails = Vec::new();
+    // The triangles of one garment as a person's mesh draws them.
+    let part = |m: &PersonMesh, of: &str| -> Vec<[Vec3; 3]> {
+        let g = look.garment(of).unwrap();
+        m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g)).flat_map(|(_, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).collect::<Vec<_>>()).collect()
+    };
+    let mut alone: std::collections::HashMap<(usize, &str), Vec<[Vec3; 3]>> = std::collections::HashMap::new();
+    for &outfit in &outfits {
+        let bi = body_index(&lib, if outfit.starts_with("female") { "female" } else { "male" });
+        for &shoe in &shoes {
+            let dressed = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", outfit, shoe]), true, true);
+            let cloth = part(&dressed, outfit);
+            if cloth.iter().flatten().all(|p| p.y > 0.35) {
+                break;
+            }
+            let without = alone.entry((bi, shoe)).or_insert_with(|| part(&build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", shoe]), true, true), shoe));
+            let mut grid: std::collections::HashMap<(i32, i32, i32), Vec<usize>> = std::collections::HashMap::new();
+            for (ti, t) in cloth.iter().enumerate() {
+                let mut keys: Vec<(i32, i32, i32)> = t.map(|p| (p / REACH).floor().as_ivec3().into()).to_vec();
+                keys.sort();
+                keys.dedup();
+                for k in keys {
+                    grid.entry(k).or_default().push(ti);
+                }
+            }
+            // The square centimetres of the shoe that stand 0.5 to 10 mm outside the cloth.
+            let out = |tris: &[[Vec3; 3]]| -> f32 {
+                let mut sum = 0.0;
+                for &[a, b, c] in tris {
+                    let f = (b - a).cross(c - a);
+                    let n = f.normalize_or_zero();
+                    for p in [(a + b + c) / 3.0, (a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5] {
+                        let cell = (p / REACH).floor().as_ivec3();
+                        let (mut front, mut behind) = (false, f32::INFINITY);
+                        for (dx, dy, dz) in (0..27).map(|i| (i % 3 - 1, i / 3 % 3 - 1, i / 9 - 1)) {
+                            for &ti in grid.get(&(cell.x + dx, cell.y + dy, cell.z + dz)).into_iter().flatten() {
+                                let t = &cloth[ti];
+                                let Some(d) = ray_hit(p, n, t[0], t[1], t[2]).filter(|d| d.abs() <= REACH) else { continue };
+                                if d >= 0.0 {
+                                    front = true;
+                                } else if (t[1] - t[0]).cross(t[2] - t[0]).normalize_or_zero().dot(n) > 0.3 {
+                                    behind = behind.min(-d);
+                                }
+                            }
+                        }
+                        if !front && (0.0005..=0.01).contains(&behind) {
+                            sum += f.length() * 0.125 * 1e4;
+                        }
+                    }
+                }
+                sum
+            };
+            let (is, was) = (out(&part(&dressed, shoe)), out(without));
+            if debug() {
+                eprintln!("{outfit} over {shoe}: {is:.1} cm2 of it through the trousers, {was:.1} as drawn without them");
+            }
+            if is > 15.0 {
+                fails.push(format!("{outfit} over {shoe}: {is:.1} cm2"));
+            }
+            (now, red, pairs) = (now + is, red + was, pairs + 1);
+        }
+    }
+    assert!(pairs >= 40, "only {pairs} pairs of trousers and shoes");
+    let mean = now / pairs as f32;
+    assert!(fails.is_empty() && mean < 4.0, "shoes through trousers: {fails:?}, {mean:.2} cm2 a pair");
+    assert!(red / pairs as f32 > 20.0, "the red arm shows only {:.1} cm2 a pair", red / pairs as f32);
 }
 
 /// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;

@@ -409,7 +409,7 @@ Art sizes: 24 at 2048, 6 at 1024, 16 at 512. No colour map reaches 4096, so no 4
 on the machine.
 
 - `assets/models/characters/makehuman/makehuman_details.bin` `a5f0292cc72442bc5ea2d2d29739e763b71474d83b6033dbc62cd518ba947c3a`
-- `data/characters/details.ron` `fd3ee8b7527eb970d520f34b22363234b287559b01099c0e86f8465e63fa7327`
+- `data/characters/details.ron` `4fa4a111f9216a58cb6679ea572622d669047713d1fbd990d596045f7e14805a`
 - `assets/models/characters/makehuman/garments/fedora01/fedora01.bin` `d2ecb554e91c76af6b6d8079a3a826c54843c535082c686f4998707cf5c409d8`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_diffuse.png` `5bd5e7dbf74f630327f8b3d45cd3e475e85088a8f9cf7f9719872a9fc0b0ae7f`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_normal.png` `b0566987c8a0739e04ee15838d07660570c6d73623b4555fe5adcafb86e655f7`

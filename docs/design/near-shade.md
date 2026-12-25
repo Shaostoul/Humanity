@@ -25,7 +25,10 @@ It runs once on the finished picture, after everything that is not see-through i
      (Therrien, Levesque and Gilet 2023, "Screen Space Indirect Lighting with Visibility Bitmask", weighed as in
      Jimenez and others 2016, "Practical Realtime Strategies for Accurate Indirect Occlusion").
    - *Whether something stands on the way to its light*, within 30 cm: the gap that a shadow map leaves between a
-     thing and its shadow. It is asked of the one lamp, or the Sun or Moon, that lights the pixel most.
+     thing and its shadow. It is asked of the one lamp, or the Sun or Moon, that lights the pixel most. On a flat
+     that is turned a little past that light the way is lifted until it leaves the flat, and past 15 to 27 degrees
+     nothing is asked: the triangles of a rounded thing (a cheek, a nose) turn past the light one by one, and those
+     that asked nothing stood bright among their shaded neighbours.
 3. **Laid over.** The answers are smoothed over the pixels on the same flat and multiplied in.
 
 **Each answer dims only its own share.** Something in the way of the sky does not darken sunlight. While it is lit,
