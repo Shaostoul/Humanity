@@ -555,8 +555,8 @@ fn a_view_dropped_before_its_fetch_was_taken_deletes_the_copy() {
 /// FULL WINDOW KEEPS CLOSE THE WINDOW INSIDE IT, AND ITSELF ON THE SCREEN, AT EVERY WINDOW SIZE AND
 /// FONT SIZE (BUG-258; BUG-251's rule for the 3D window). The window as the engine draws it
 /// (`draw_video_window`), for a video with a long name that cannot play (BUG-228's long words under
-/// its picture, the tallest the controls get), on screens of 1024x640 to 2560x1440 at Font Size
-/// 100% to 200% (the screen in points is the pixels over the Font Size): the window stays on the
+/// its picture, the tallest the controls get), on screens of 1024x640 to 2560x1440 at size
+/// 100% to 200% (the screen in points is the pixels over the size of everything): the window stays on the
 /// screen, Close the window lies inside it and inside what of it can be seen, and the picture's box
 /// keeps a height.
 ///

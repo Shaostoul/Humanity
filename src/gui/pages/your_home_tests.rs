@@ -302,7 +302,7 @@ pub(crate) fn operator_view(state: &GuiState, planted: bool) -> (HomeView, Vec<h
 /// The page's GuiState as the operator's game had it: the ring home's household (data/machines/
 /// home_cell.ron with the ship's file merged in), its garden areas, the grow media and the tower
 /// designs, then the view and tiles of `operator_view`, written into `state` (a snapshot's, which
-/// keeps its own Font Size).
+/// keeps its own size of everything).
 pub(crate) fn fill_operator_state(state: &mut GuiState, planted: bool) {
     let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
     let machines = data.join("machines").join("home_cell.ron");

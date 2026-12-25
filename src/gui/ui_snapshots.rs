@@ -425,7 +425,7 @@ pub(crate) fn render_page_png_pointer(name: &str, w: u32, h: u32, at: egui::Pos2
     SNAPSHOT_POINTER.with(|c| c.set(None));
 }
 
-/// What the app's frame loop does to the input before every pass: the Font Size, then the visible
+/// What the app's frame loop does to the input before every pass: the size of everything, then the visible
 /// area.
 fn before_pass(ctx: &egui::Context, input: &mut egui::RawInput, percent: &mut f32) {
     crate::gui::font_size::before_frame(ctx, input, percent, &Default::default());
@@ -466,12 +466,12 @@ pub(crate) fn render_page_png_covered(
 }
 
 /// Render one settings-style page into an offscreen `w`x`h` surface and write
-/// `tests/snapshots/<name>.png`, at the designed size (Font Size 100%).
+/// `tests/snapshots/<name>.png`, at the designed size (size 100%).
 pub(crate) fn render_page_png(name: &str, w: u32, h: u32, frame: impl Fn(&egui::Context, &mut Theme, &mut GuiState)) {
     render_page_png_at(name, w, h, crate::gui::font_size::DEFAULT_PERCENT, frame);
 }
 
-/// [`render_page_png`] at a Font Size (BUG-225, gui/font_size.rs). `w` x `h` are the picture's
+/// [`render_page_png`] at a size of everything (BUG-225, gui/font_size.rs). `w` x `h` are the picture's
 /// PIXELS, as a window's are, and the page is laid out in `w / zoom` x `h / zoom` points, the way
 /// the app lays it out at that size: the size is set through `font_size::before_frame`, the call
 /// the app's frame loop makes before every pass. At 100% this is exactly the old harness.
@@ -511,6 +511,7 @@ pub(crate) fn render_page_png_checked(
 
         // ── egui frame ──
         let ctx = painting_ctx();
+        crate::gui::widgets::thumbnails::forget_all();
         let mut theme = load_theme();
         theme.apply_to_egui(&ctx);
         // A snapshot is a still of the SETTLED page. egui fades every Window and
@@ -559,7 +560,7 @@ pub(crate) fn render_page_png_checked(
         // painted from `input.time` (the animated slider-thumb ring, the RGB
         // selection edges, uptime clocks) looks exactly as it did.
         //
-        // At another Font Size, an EMPTY pass at t = 0 first: a new scale lands at
+        // At another size of everything, an EMPTY pass at t = 0 first: a new scale lands at
         // the start of a pass with egui's guess at the window (its last size,
         // scaled), so that pass is laid out at the wrong size, and drawing the
         // page in it would leave the page's remembered state (a panel's width, a
@@ -1409,6 +1410,30 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
     });
 }
 
+/// "Find a setting" (2026-12-24) with "GUI scale" typed, then the first thing found gone to: its row, ringed.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_find() {
+    for (name, w, h) in [("settings_find", 1600, 900), ("settings_find_phone", 412, 915)] {
+        let drawn = std::cell::Cell::new(0);
+        humanity_core::platform::device::set_phone_preview_here(Some(w < 600));
+        render_page_png(name, w, h, |ctx, theme, state| {
+            drawn.set(drawn.get() + 1);
+            if drawn.get() == 1 {
+                state.go(crate::gui::GuiPage::Settings, crate::gui::How::Beside);
+                state.prefs.settings.find = crate::gui::pages::settings::find::Finder::looking_for("GUI scale");
+            }
+            // The rows it finds are the ones the first frame drew. The section named at the top is a frame
+            // behind, so the picture of the phone, its third frame, still says the first section.
+            if drawn.get() == 2 {
+                crate::gui::pages::settings::find::open_first(state);
+            }
+            crate::gui::pages::settings::draw(ctx, theme, state);
+        });
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
 // Hint-display modes (v0.1116): the Audio section rendered under each
 // `HintDisplay` so the three layouts can be compared side by side. Audio is a
 // good witness because its top card is five sliders each with a one-line
@@ -2095,7 +2120,7 @@ fn snapshot_chat_video_dock_other_page() {
     chat_video_dock_snapshot("chat_video_dock_other_page", crate::gui::GuiPage::Library, false);
 }
 
-/// A chat video's Full window on a short screen (1280x720 at Font Size 175%, about 731 x 411
+/// A chat video's Full window on a short screen (1280x720 at size 175%, about 731 x 411
 /// points), the AV1 fixture playing under a long name: Close the window sits inside the window, the
 /// controls above it, the picture given the height they leave (BUG-258; it was 0.72 of the screen's
 /// height with the controls and Close under it, so Close fell off a screen this short).
@@ -3413,6 +3438,9 @@ fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view:
     state.prefs.settings.apps_view = view;
     apps::read_now(state);
     let mut wanted = Vec::new();
+    for p in state.tools.apps.own_tools.iter().filter_map(|t| t.picture_path()) {
+        wanted.extend([256.0, 512.0, 1024.0].map(|across| (p.clone(), across)));
+    }
     for g in &state.tools.apps.games.all {
         let art = &g.details.art;
         for p in [&art.cover, &art.hero, &art.logo].into_iter().flatten() {
@@ -3427,7 +3455,7 @@ fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view:
         }
     }
     for _ in 0..300 {
-        let ready = wanted.iter().filter(|(p, px)| thumbnails::get(ctx, p, *px).is_some() || thumbnails::failed(p, *px)).count();
+        let ready = wanted.iter().filter(|(p, px)| thumbnails::get(ctx, p, *px).is_some() || thumbnails::failed(ctx, p, *px)).count();
         if ready == wanted.len() {
             break;
         }
@@ -3459,48 +3487,83 @@ fn snapshot_apps() {
     render_page_png("apps", 1440, 3800, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
             // Help and Services narrowed to one category each (Emergency, Water), so every part fits.
-            apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
+            apps_fill(ctx, state, &fx, apps::View { shown_as: apps::Layout::Grid, help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
             state.tools.apps.selected = Some(apps::Picked::Game(crate::games::Store::Steam, "1000010".into()));
         }
         apps::draw(ctx, theme, state);
     });
 }
 
-/// The Apps page as a List (2026-10-19), sorted by Most played, each catalog part narrowed to one
-/// category (Image Editing, Health, Water) so every part's rows fit: the games' rows with Play (or
-/// why not, in a word or two), their numbers and the store's own button; HumanityOS's own tools
-/// with Open and their line; the programs with their main button, icon, category, installed
-/// version, licence, platforms and size; Help's and Services' rows with Open website, category and
-/// website; what was added, with Launch. At the right, Krita's details with Install pressed: the
-/// consent step, with what winget says of its package (as winget printed it on 19 October 2026:
-/// Krita Foundation, GPL-3.0), that it lists no agreements, Microsoft's two lines as winget prints
-/// them, Windows' permission prompt, winget's usage data, what agreeing means, and "I agree,
-/// install" and Cancel. Nothing is run: a test build's winget runner only records.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_apps_list() {
+/// The Apps page as it opens (2026-12-24): one list, A to Z, under its headings; `name`'s details;
+/// and this computer (an invented one, `this_computer::example`).
+fn apps_list_picture(name: &str, width: u32, height: u32, picked: Option<&str>, view: crate::gui::pages::apps::View) {
+    apps_list_picture_at(name, width, height, crate::gui::font_size::DEFAULT_PERCENT, picked, view);
+}
+
+/// [`apps_list_picture`] at a size of everything.
+fn apps_list_picture_at(name: &str, width: u32, height: u32, percent: f32, picked: Option<&str>, view: crate::gui::pages::apps::View) {
     use crate::gui::pages::apps;
-    let fx = apps_snapshot("snapshot_apps_list");
-    render_page_png("apps_list", 1440, 2900, |ctx, theme, state| {
+    let fx = apps_snapshot(name);
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
-            let view = apps::View {
-                layout: apps::Layout::List,
-                sort: apps::SortBy::MostPlayed,
-                programs_category: Some("image-editing".into()),
-                help_category: Some("health".into()),
-                services_category: Some("water".into()),
-                ..apps::View::default()
-            };
-            apps_fill(ctx, state, &fx, view);
-            let krita = state.tools.external_catalog.iter().position(|e| e.name == "Krita");
-            state.tools.apps.selected = krita.map(apps::Picked::Entry);
-            crate::software::install::recorder::answer_show(Some(Ok("Found Krita [KDE.Krita]\nVersion: 5.3.4.1\nPublisher: Krita Foundation\nLicense: GPL-3.0\nLicense Url: https://krita.org/en/about/license/\n".into())));
-            if let Some(k) = krita {
-                apps::programs::install_pressed(state, k);
-            }
+            apps_fill(ctx, state, &fx, view.clone());
+            state.tools.apps.selected = picked.map(|p| {
+                let ours = state.tools.apps.own_tools.iter().position(|t| t.name == p).map(apps::Picked::Tool);
+                let entry = || state.tools.external_catalog.iter().position(|e| e.name == p).map(apps::Picked::Entry);
+                ours.or_else(entry).unwrap_or_else(|| apps::Picked::Game(crate::games::Store::Steam, p.into()))
+            });
         }
         apps::draw(ctx, theme, state);
     });
+}
+
+/// The list at 1920 x 1080 with a program picked whose maker says what it needs (Krita): the four
+/// headings in sight, GIMP and the rest of this computer's apps in the middle part, Krita's details
+/// with Install, and beside this computer's memory that it is enough.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list() {
+    apps_list_picture("apps_list", 1920, 1080, Some("Krita"), Default::default());
+}
+
+/// The same with a game picked (Orbital Farmstead), and the websites' heading opened.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_game() {
+    apps_list_picture("apps_list_game", 1920, 1080, Some("1000010"), Default::default());
+}
+
+/// OUR OWN GAME PICKED (2026-12-24, "At the top of the list so it's always easy to find"): the first row,
+/// its picture, Play and its pages; and each heading's color down its rows.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_universe() {
+    apps_list_picture("apps_list_universe", 1920, 1080, Some("Project Universe"), Default::default());
+}
+
+/// THE PAGE ON A LARGE SCREEN, 2560 x 1440, as it comes and with everything twice the size: at 200% it is
+/// laid out in the 1280 x 720 points that are left.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_large_screen() {
+    for percent in [100.0, 200.0] {
+        apps_list_picture_at(&format!("apps_large_screen_{percent}"), 2560, 1440, percent, Some("Project Universe"), Default::default());
+    }
+}
+
+/// Nothing picked, on a phone's width: the list alone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_narrow() {
+    apps_list_picture("apps_list_narrow", 412, 915, None, Default::default());
+}
+
+/// The websites' heading opened and nothing picked: how the page works in the middle.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_websites() {
+    let view = crate::gui::pages::apps::View { folded: Vec::new(), ..Default::default() };
+    apps_list_picture("apps_list_websites", 1920, 1080, None, view);
 }
 
 /// The Apps page with "How this page works" open (2026-10-20, widgets/how_it_works.rs): under the
@@ -3515,7 +3578,7 @@ fn snapshot_apps_how() {
     let fx = apps_snapshot("snapshot_apps_how");
     render_page_png("apps_how", 1440, 1300, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
-            apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
+            apps_fill(ctx, state, &fx, apps::View { shown_as: apps::Layout::Grid, help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
             state.prefs.settings.apps_how_open = true;
         }
         apps::draw(ctx, theme, state);
@@ -3533,7 +3596,7 @@ fn snapshot_apps_help() {
     let fx = apps_snapshot("snapshot_apps_help");
     render_page_png("apps_help", 1440, 1300, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
-            apps_fill(ctx, state, &fx, apps::View { section: Some(apps::Section::Help), ..apps::View::default() });
+            apps_fill(ctx, state, &fx, apps::View { shown_as: apps::Layout::Grid, section: Some(apps::Section::Help), ..apps::View::default() });
             state.tools.apps.selected = state.tools.external_catalog.iter().position(|e| e.name == "988 Lifeline").map(apps::Picked::Entry);
         }
         apps::draw(ctx, theme, state);
@@ -4497,7 +4560,7 @@ fn snapshot_model_inspector_bookshelf() {
 }
 
 /// The chat's 3D window (View in 3D on a model's card, gui/model_view `draw_window`) on a short
-/// window at Font Size 175%, a long file name making the line under the view wrap: Close the 3D
+/// window at size 175%, a long file name making the line under the view wrap: Close the 3D
 /// view sits inside the window, the view given the height left (BUG-251; the operator saw the
 /// button's lower half cut off by the window's bottom edge).
 #[test]
@@ -5034,8 +5097,8 @@ fn snapshot_splash() {
         crate::gui::splash::paint(ctx, &ctx.layer_painter(egui::LayerId::background()), ctx.content_rect(), theme, &mark);
     });
 }
-/// The title screen on the operator's 2560 x 1440 TV at his Font Size (100%): how large it reads
-/// from the sofa. The whole app grows with Settings > Basics > Font Size, this screen with it.
+/// The title screen on the operator's 2560 x 1440 TV at his size of everything (100%): how large it reads
+/// from the sofa. The whole app grows with Settings > Basics > Size of everything, this screen with it.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_title_tv() {
@@ -6740,7 +6803,7 @@ fn snapshot_tasks_phone_board() {
     tasks_suggested_still("tasks_phone_board", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, Some(200.0), false);
 }
 
-/// [`snapshot_tasks_suggested`]'s sample drawn at `w` x `h`, at a Font Size on a phone (`percent`,
+/// [`snapshot_tasks_suggested`]'s sample drawn at `w` x `h`, at a size of everything on a phone (`percent`,
 /// with the phone's bars) or at the designed size, with First Steps' details open or not.
 fn tasks_suggested_still(name: &str, w: u32, h: u32, percent: Option<f32>, details: bool) {
     use crate::gui::pages::tasks::{set_for_snapshot, Kind};
@@ -8488,7 +8551,7 @@ fn clock_speed_readout_describes_a_real_day_length() {
 
 // ── The top menu's two rows (docs/design/navigation.md, rung 2, 2026-11-03) ─────────────────────
 // On the operator's 2560 by 1440 screen and in the app's restored 1280 by 720 window, at 100% and
-// 200% (the Font Size, BUG-225): the rows docked on the Dev page (its six pages, the longest row
+// 200% (the size of everything, BUG-225): the rows docked on the Dev page (its six pages, the longest row
 // the desktop draws), and the second row PREVIEWING Play's pages while the Chat page is open (a
 // picture has no pointer to rest, so the preview is pinned). They replaced the design's mock-up
 // pictures (nav_double_*.png, drawn by the throwaway nav_mockup_tests.rs, deleted with it).
@@ -8605,7 +8668,7 @@ fn snapshot_avatar_page() {
 /// The HUD's bottom-left corner in the great room with the in-game chat feed showing (BUG-236,
 /// 2026-11-03): the room card ("Living Room", its purpose, "Here: ...") stands on the feed's
 /// block instead of crossing its lines. On the operator's 2560 by 1440 screen at 100% and 200%
-/// (1280 by 720 points), the Font Size being the app's zoom (BUG-225).
+/// (1280 by 720 points), the size of everything being the app's zoom (BUG-225).
 fn hud_room_and_chat_at(name: &str, percent: f32) {
     render_page_png_at(name, 2560, 1440, percent, |ctx, theme, state| {
         state.shell.active_page = crate::gui::GuiPage::None;
@@ -9774,7 +9837,7 @@ fn snapshot_corners_chat_box() {
     });
 }
 
-/// The four corners on the TV at Font Size 150%, over Notes.
+/// The four corners on the TV at size 150%, over Notes.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_corners_large() {

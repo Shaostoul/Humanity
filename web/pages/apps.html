@@ -21,8 +21,9 @@
   <!-- "How this page works" (2026-10-20, /shared/how-it-works.js): the toggle by the heading and its fold. -->
   <link rel="stylesheet" href="/shared/how-it-works.css?v=2">
   <!-- The web mirror of the desktop app's Apps page (src/gui/pages/apps.rs and apps/, 2026-10-19):
-       six parts, each under a band in its colour and its name, one toolbar, short tiles, and the
-       details at the right (under the parts on a phone). Every colour is a theme token from
+       one list with details and this device beside it (2026-12-24), or, as a Grid, six parts, each
+       under a band in its colour and its name, with short tiles and the details at the right (under
+       the parts on a phone). Every colour is a theme token from
        /shared/theme.css (generated from data/gui/theme.ron), mixed with color-mix: the bands are
        the app's tint_section colours (red, green and blue the chat sidebar's, with the nav's
        group colours for their edges; cyan, magenta and yellow the section tokens). The one
@@ -41,7 +42,7 @@
     /* The parts and the details beside them. */
     #apps-app { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-xl); align-items:start; }
     #apps-app.has-details { grid-template-columns:minmax(0,1fr) minmax(300px,440px); }
-    .apps-main { min-width:0; container-type:inline-size; container-name:shelf; }
+    .apps-main { min-width:0; }
 
     /* The toolbar: search, Sort, Show; then a chip per part (the app's library::toolbar). */
     .apps-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm) var(--space-md); margin-bottom:var(--space-sm); }
@@ -56,7 +57,7 @@
     /* A part's chip: edged in its colour; pressed, filled in it (the app's chip()). */
     .apps-chip[class*="apps-tint-"] { border-color:color-mix(in srgb,var(--band-edge) 60%,transparent); }
     .apps-chip[class*="apps-tint-"][aria-pressed="true"] { background:var(--band-fill); border-color:var(--band-edge); color:var(--text-strong); }
-    .apps-pill:focus-visible, .apps-chip:focus-visible, .app-open:focus-visible, .app-desktop-only:focus-visible, .app-row-name:focus-visible, .apps-sort:focus-visible, .apps-why:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .apps-pill:focus-visible, .apps-chip:focus-visible, .app-open:focus-visible, .app-desktop-only:focus-visible, .apps-why:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
     /* The six colours: a band's fill and its edge (widgets/tint_section.rs color and edge). */
     .apps-tint-red     { --band-fill:var(--dm-bg);              --band-edge:var(--nav-red); }
@@ -109,6 +110,13 @@
     .app-banner .app-cover-icon { top:2.9cqw; right:2.9cqw; width:11cqw; height:11cqw; }
     .app-cover-band { position:absolute; left:0; right:0; bottom:0; margin:0; padding:var(--space-xs) var(--space-sm); background:color-mix(in srgb,var(--bg-card) 60%,transparent); color:var(--text-strong); font-size:var(--text-base); font-weight:var(--text-weight); line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
     .app-banner .app-cover-band { font-size:var(--text-3xl); padding:var(--space-sm) var(--space-md); }
+    /* The game's picture: under its name's band on its tile, large in its details. */
+    .app-cover-picture, .app-game-picture { display:block; width:100%; object-fit:cover; }
+    .app-cover-picture { height:100%; }
+    .app-game-picture { aspect-ratio:2.2; border:var(--line); border-radius:var(--radius-lg); }
+    .app-game-head { display:flex; align-items:center; gap:var(--space-sm); margin-top:var(--space-sm); }
+    .app-game-head h2 { flex:1; min-width:0; margin:0; font-size:var(--text-3xl); font-weight:var(--text-weight); color:var(--text-strong); overflow-wrap:anywhere; }
+    .app-game-mark { flex:none; width:2.2rem; height:2.2rem; background:var(--accent); -webkit-mask:var(--app-icon) center/contain no-repeat; mask:var(--app-icon) center/contain no-repeat; }
     .app-dot { flex:none; display:inline-block; width:0.6em; height:0.6em; border-radius:50%; background:color-mix(in srgb,var(--text-secondary) 30%,hsl(var(--app-hue,210) 55% 42%)); }
 
     /* The buttons are the shared .hos-button (theme.css): small on a tile, the body size in a row and
@@ -119,40 +127,82 @@
     .app-desktop-only:hover { color:var(--accent-hover); }
     @media (pointer:coarse) { .app-desktop-only { display:inline-flex; align-items:center; min-height:var(--touch-target); } }
 
-    /* The List (shelf::list_headings and list_row): striped rows, the chosen one in the accent. */
-    .apps-table-wrap { overflow-x:auto; }
-    .apps-table { width:100%; border-collapse:separate; border-spacing:0; }
-    .apps-table th { text-align:left; font-size:var(--text-sm); font-weight:var(--text-weight); color:var(--text-muted); padding:var(--space-xs) var(--space-sm); border-bottom:var(--line); white-space:nowrap; }
-    .apps-table td { padding:var(--space-xs) var(--space-sm); font-size:var(--text-sm); color:var(--text-secondary); vertical-align:middle; }
-    .apps-table td.col-cat { color:var(--text-muted); }
-    .apps-table tbody tr:nth-child(even) td { background:color-mix(in srgb,var(--text) 4%,transparent); }
-    .apps-table tbody tr:hover td { background:color-mix(in srgb,var(--text) 7%,transparent); }
-    .apps-table tbody tr.selected td { background:color-mix(in srgb,var(--accent) 16%,transparent); }
-    .apps-table td:first-child { border-radius:var(--radius) 0 0 var(--radius); }
-    .apps-table td:last-child { border-radius:0 var(--radius) var(--radius) 0; }
-    .apps-table .col-act { width:8.5rem; }
-    .apps-sort, .app-row-name { background:none; border:0; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left; }
-    .apps-sort.on { color:var(--accent); }
-    .app-row-name { font-size:var(--text-base); color:var(--text-strong); }
-    .app-row-name:hover { color:var(--accent-hover); }
-    /* The columns give way when the room does: Size first, then Runs on, then Licence, a help
-       service's Website, Category last (the app's columns_for). */
-    @container shelf (max-width:920px) { .apps-table .col-size { display:none; } }
-    @container shelf (max-width:820px) { .apps-table .col-plat { display:none; } }
-    @container shelf (max-width:660px) { .apps-table .col-lic, .apps-table .col-web { display:none; } }
-    @container shelf (max-width:540px) { .apps-table .col-cat, .apps-table .col-line { display:none; } }
+    /* THE LIST (2026-12-24, the app's apps/contents.rs and widgets/contents_list.rs): one list at the
+       left, the picked one's details in the middle, this device at the right, under one toolbar. */
+    #apps-app.as-list { grid-template-columns:minmax(270px,3fr) minmax(0,5fr); gap:var(--space-sm) var(--space-xl); }
+    #apps-app.as-list.has-device { grid-template-columns:minmax(270px,3fr) minmax(0,5fr) minmax(220px,2.4fr); }
+    .as-list .apps-main { display:contents; }
+    .as-list .apps-toolbar, .as-list .apps-chips { grid-column:1 / -1; margin-bottom:0; }
+    .apps-toolbar [hidden] { display:none; }
+    .as-list .apps-parts { min-width:0; overflow:hidden; }
+    /* Side by side, the page fills the window and each column scrolls by itself, so the headings, the
+       toolbar and the picked one's details all stay in sight (the app's columns). A window too low
+       for that, or "How this page works" open, and the page scrolls as any other. */
+    @media (min-width:901px) {
+      #page-app:has(> .as-list) { display:flex; flex-direction:column; height:calc(100vh - var(--hos-nav-h, 0px) - var(--hos-bottom-h, 0px)); }
+      #page-app:has(> .as-list) > * { flex:none; }
+      #page-app > .as-list { flex:1 0 24rem; height:24rem; grid-template-rows:auto auto minmax(0,1fr); align-items:stretch; }
+      .as-list .apps-parts, .as-list .apps-details, .as-list .apps-device { position:static; max-height:none; min-height:0; }
+      .as-list .apps-details, .as-list .apps-device { overflow-y:auto; }
+      .as-list .apps-parts { border:var(--line); border-radius:var(--radius-lg); background:var(--bg-card); }
+    }
+    .apps-back { display:none; }
+
+    /* The headings never leave the list: one scrolled past waits at the top, one still to come at the
+       bottom (--before and --after: how many there are on each side of it, from apps-app.js). */
+    .contents-list { --heading-h:2.3rem; position:relative; height:100%; max-height:100%; overflow-y:auto; scrollbar-gutter:stable; }
+    .contents-list .contents-head { position:sticky; z-index:calc(var(--z-page) + 1); top:calc(var(--before) * var(--heading-h)); bottom:calc(var(--after) * var(--heading-h)); margin:0; height:var(--heading-h); background:var(--bg-panel); font-size:var(--text-base); font-weight:var(--text-weight); }
+    /* Each heading's own colour, and gray for the websites: a bar at its left, and a thin line beside
+       its rows (the app's contents_list.rs). */
+    .contents-list .contents-head { box-shadow:inset var(--space-xs) 0 0 var(--band-edge,var(--text-muted)); }
+    .contents-list .contents-head[class*="apps-tint-"] { background:var(--band-fill); }
+    .contents-rows[class*="apps-tint-"] { border-left:2px solid color-mix(in srgb,var(--band-edge) 45%,transparent); }
+    .contents-heading { display:flex; align-items:center; gap:var(--space-sm); width:100%; height:100%; padding:0 var(--space-md); background:none; border:0; border-bottom:var(--line); color:var(--text-strong); font:inherit; text-align:left; cursor:pointer; }
+    .contents-heading:hover { color:var(--accent-hover); }
+    .contents-arrow { flex:none; width:0; height:0; border-left:0.4em solid currentColor; border-top:0.3em solid transparent; border-bottom:0.3em solid transparent; }
+    .contents-heading[aria-expanded="true"] .contents-arrow { transform:rotate(90deg); }
+    .contents-title { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .contents-count { color:var(--text-muted); font-size:var(--text-sm); }
+    .contents-rows { list-style:none; margin:0; padding:var(--space-xs) 0; }
+    .contents-line { padding:var(--space-xs) var(--space-sm); font-size:var(--text-sm); color:var(--text-muted); }
+    .contents-row { display:flex; align-items:center; gap:var(--space-sm); width:100%; padding:var(--space-xs) var(--space-sm); background:none; border:0; border-radius:var(--radius); color:var(--text); font:inherit; font-size:var(--text-base); text-align:left; cursor:pointer; scroll-margin:calc(5 * var(--heading-h)); }
+    .contents-row:hover { background:color-mix(in srgb,var(--text) 7%,transparent); }
+    .contents-row.selected { background:color-mix(in srgb,var(--accent) 22%,transparent); }
+    .contents-name { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .contents-icon { flex:none; display:grid; place-items:center; width:1.4rem; height:1.4rem; border-radius:var(--radius-sm); background:color-mix(in srgb,var(--bg-tertiary) 66%,hsl(var(--app-hue,210) 55% 42%)); color:var(--text); font-size:var(--text-xs); line-height:1; }
+    .contents-icon.has-icon { background:none; }
+    .contents-icon.has-icon::before, .contents-mark { content:""; background:var(--text); -webkit-mask:var(--app-icon) center/contain no-repeat; mask:var(--app-icon) center/contain no-repeat; }
+    .contents-icon.has-icon::before { width:100%; height:100%; }
+    .contents-mark { flex:none; width:0.95rem; height:0.95rem; background:var(--text-muted); }
+    .contents-heading:focus-visible, .contents-row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+    @media (pointer:coarse) { .contents-list { --heading-h:var(--touch-target); } .contents-row { min-height:var(--touch-target); } }
+
+    /* This device. */
+    .apps-device { background:var(--bg-card); border:var(--line); border-radius:var(--radius-lg); padding:var(--space-lg); }
+    .apps-device[hidden] { display:none; }
+    .device-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-sm); }
+    .device-head h2 { margin:0; font-size:var(--text-xl); font-weight:var(--text-weight); }
+    .device-parts { margin:var(--space-sm) 0; }
+    .device-parts dt { margin-top:var(--space-sm); font-size:var(--text-sm); color:var(--text-muted); }
+    .device-parts dd { margin:0; overflow-wrap:anywhere; }
+    .device-parts dd span { display:block; }
+    .device-line { font-size:var(--text-sm); color:var(--text-secondary); }
+    .device-enough { font-size:var(--text-sm); }
+    .device-enough.ok { color:var(--success); }
+    .device-enough.short { color:var(--warning); }
 
     /* The details (shelf::details_panel), kept in view under the site's menu while the parts
        scroll (shell.js sets --hos-nav-h to the menu's height). */
     .apps-details { position:sticky; top:calc(var(--hos-nav-h, 0px) + var(--space-md)); max-height:calc(100vh - var(--hos-nav-h, 0px) - 2 * var(--space-md)); overflow-y:auto; background:var(--card-ground); border:var(--line); border-radius:var(--radius-lg); padding:var(--space-lg); }
     .apps-details[hidden] { display:none; }
     /* Moved to (the details on a phone, a tile when the details close) clear of the menu. */
-    .apps-details, .app-tile, .apps-table tr { scroll-margin-top:calc(var(--hos-nav-h, 0px) + var(--space-md)); }
+    .apps-details, .app-tile { scroll-margin-top:calc(var(--hos-nav-h, 0px) + var(--space-md)); }
     .apps-details:focus { outline:none; }
     .apps-details:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .app-detail-cat { display:flex; align-items:center; gap:var(--space-sm); margin:var(--space-sm) 0; font-size:var(--text-sm); color:var(--text-secondary); }
     .app-detail-cat-name { flex:1; min-width:0; }
-    .app-links { display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm); }
+    .app-links, .app-pages { display:flex; flex-wrap:wrap; gap:var(--space-sm); margin-bottom:var(--space-sm); }
+    .app-pages { margin-top:var(--space-md); }
     .app-note { font-size:var(--text-sm); color:var(--text-secondary); line-height:1.5; margin-bottom:var(--space-sm); }
     .app-desc { font-size:var(--text-base); line-height:1.5; margin:var(--space-sm) 0; }
     .app-section { font-size:var(--text-xl); font-weight:var(--text-weight); margin-top:var(--space-md); padding-bottom:var(--space-xs); border-bottom:var(--line); margin-bottom:var(--space-sm); }
@@ -163,8 +213,14 @@
 
     /* A phone, or any narrow window: one column, the details under the parts. */
     @media (max-width:900px) {
-      #apps-app.has-details { grid-template-columns:minmax(0,1fr); }
+      #apps-app.has-details, #apps-app.as-list, #apps-app.as-list.has-device { grid-template-columns:minmax(0,1fr); }
       .apps-details { position:static; max-height:none; }
+      /* The List shows one column at a time, with Back; its headings stay as the page scrolls. */
+      .as-list .apps-parts { overflow:visible; }
+      .contents-list { height:auto; max-height:none; overflow:visible; }
+      .as-list .contents-list .contents-head { position:sticky; top:calc(var(--hos-nav-h, 0px) + var(--before) * var(--heading-h)); bottom:calc(var(--hos-bottom-h, 0px) + var(--after) * var(--heading-h)); }
+      .as-list:not([data-column="list"]) .apps-parts, .as-list:not([data-column="details"]) .apps-details, .as-list:not([data-column="device"]) .apps-device { display:none; }
+      .apps-back { display:inline-flex; margin-bottom:var(--space-sm); }
     }
     @media (max-width:600px) {
       .apps-search { width:100%; }
@@ -196,6 +252,7 @@
 </main>
 
 <script src="/shared/how-it-works.js?v=2"></script>
-<script src="/pages/apps-app.js?v=2026122220"></script>
+<script src="/shared/this-device.js?v=2"></script>
+<script src="/pages/apps-app.js?v=2026122455"></script>
 </body>
 </html>
