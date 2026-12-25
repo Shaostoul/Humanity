@@ -52,8 +52,10 @@ const AGAIN: Duration = Duration::from_secs(10);
 
 /// The look of the bare ground inside a cell, which is the ring floor's own (looks.ron).
 const GRASS: &str = "soil_on_steel_deck";
-/// The look of the streets between the cells, the one the promenade has (looks.ron).
-const PAVING: &str = "paving";
+/// The look of the streets between the cells: the one the streets near by are laid in (looks.ron).
+fn paving() -> &'static str {
+    humanity_ship::paved_ways::street_look().unwrap_or_default()
+}
 /// How much of a mottled look its second colour covers, seen from far away.
 const SECOND_SHARE: f32 = 0.3;
 /// How rough a wall or a roof, a glass pane and a leaf are from above.
@@ -269,7 +271,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             drawn: &drawn,
             models: &|kind| Recipe::load(dir, kind).map(|r| r.models),
             far: drums.far_plots,
-            paving: looks.of(PAVING),
+            paving: looks.of(paving()),
         };
         floors.push(PlotFloor::new(&ring.grid, ring.x0, &deal, &mut names));
     }
@@ -301,7 +303,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             RingGround {
                 mean: over_all(floor, &pictures, bare.0),
                 bare: bare.0,
-                paving: look_colour(&looks, PAVING).0,
+                paving: look_colour(&looks, paving()).0,
                 floor: floor.clone(),
                 x0: ring.x0,
                 round_m: std::f64::consts::TAU * ring.radius_m,

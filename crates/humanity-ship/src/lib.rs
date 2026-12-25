@@ -177,6 +177,8 @@ pub mod ring_plots;
 /// A home and its garden drawn once from straight above, for the ring's far floor (ship generator
 /// rung 3b).
 pub mod plot_bake;
+/// The streets, front walks and paths people walk out of doors, and the look they are laid in.
+pub mod paved_ways;
 /// Which home's picture stands on each cell of the ring's far floor (ship generator rung 3b).
 pub mod plot_floor;
 /// The homes that stand on the plots past the drawn dozen: their pieces, bent to the ring's floor, and
