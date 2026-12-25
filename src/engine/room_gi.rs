@@ -713,6 +713,8 @@ mod tests {
 
     /// A ROOM TWO HOMES SHARE IS LIT AS ONE (docs/design/joined-homes.md, rung 2), whichever of the two is the player's: one box
     /// of light from house to house over the line at x 34, with each half's windows, and no room of the home behind's in it.
+    ///
+    /// Seen red 2026-12-25 with the player's half taken for a hall open to a garden: "r0-32-0: what stands at [29.5, 1.7, 27.5] is lit by another room".
     #[test]
     fn a_shared_room_is_one_box_of_light() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -738,6 +740,16 @@ mod tests {
                 let (lo, hi) = if o.face < 2 { (o.min.x, o.max.x) } else { (o.min.z, o.max.z) };
                 assert!((lo - plane).abs() < 0.01 && (hi - plane).abs() < 0.01 && o.area() > 0.0, "{mine}: {o:?} is off its wall at {plane}");
             }
+            // As the game hands them over, with the halls that stand open: whatever stands in the room picks that one box, from
+            // whichever half, and the box has its windows still.
+            let (halls, ways) = hall_boxes(Some(&ship));
+            let near = ShipRooms::of(boxes.clone(), halls, ways).round(spots[1], None).0;
+            for p in spots {
+                let picked = crate::renderer::room_probes::pick_order(&near).into_iter().map(|i| &near[i]).find(|b| b.contains(p, 0.0));
+                assert_eq!(picked, Some(one), "{mine}: what stands at {p} is lit by another room");
+            }
+            let given = room_openings(Some(&ship), &near).iter().filter(|o| near[o.room] == *one && o.beyond == Beyond::OpenAir).count();
+            assert_eq!(given, windows.len(), "{mine}: its windows light another room");
             let next = crate::engine::neighbour_rooms::neighbour_light(&ship, Vec3::new(34.0, 1.7, 10.0), &[]);
             assert!(next.plots.iter().any(|p| p == theirs), "{mine}: the home behind is lit: {:?}", next.plots);
             let over = next.boxes.iter().filter(|b| !b.open && spots.iter().any(|p| b.contains(*p, 0.0))).count();
