@@ -52,7 +52,7 @@ fn a_home_pays_for_its_own_lamps_and_nobody_else_s() {
     assert!((billed - own).abs() < 0.01, "the home's lamps draw {own} W and it is billed {billed} W");
 }
 
-/// NO LAMP FLOATS (BUG-NEW-5): a round lamp of a home, a park or a shared place stands on a post, hangs from the roof or the beams over it, or is on
+/// NO LAMP FLOATS (BUG-NEW-25): a round lamp of a home, a park or a shared place stands on a post, hangs from the roof or the beams over it, or is on
 /// a wall. (A flat panel hangs in the air of a tall greenhouse: greenhouse.rs draws what it hangs from.)
 /// Seen red 2026-12-25 on the gardens as they were: "28 lamp(s) held by nothing", the first of them "homestead: a warm_lamp at
 /// (17.0, 2.4, 36.5)".

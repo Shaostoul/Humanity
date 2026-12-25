@@ -118,7 +118,7 @@ fn a_cut_leaves_a_gap_in_a_hedge() {
 /// along, is under the roof of a house or a greenhouse, yours or a neighbour's; and between your garden and the one behind it
 /// the fence still stands.
 ///
-/// The fault (BUG-NEW, 2026-12-25): the home behind stands its hedge along its whole back edge, 34 m, and 21 m of that are
+/// The fault (BUG-NEW-21, 2026-12-25): the home behind stands its hedge along its whole back edge, 34 m, and 21 m of that are
 /// your house and your warm glass, whose backs are on the same line: it stood a quarter of a metre deep in both.
 ///
 /// Seen red 2026-12-25 with every fence left whole: "hedge: a fence 34.0 m long from [34, 0, 0] stands at [34.2, 0.4,

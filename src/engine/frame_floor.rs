@@ -24,7 +24,7 @@ pub(crate) struct PlateParts {
     free: Vec<usize>,
 }
 
-/// How far behind a face the thing it belongs to is looked for, metres: past a window frame's 2 cm (BUG-NEW-3).
+/// How far behind a face the thing it belongs to is looked for, metres: past a window frame's 2 cm (BUG-NEW-23).
 const BEHIND_M: f32 = 0.05;
 
 /// The triangles of a mesh in ship metres, plate by plate, each by its middle, a little way in behind its face: the front of
@@ -207,7 +207,7 @@ mod tests {
         assert!(by_plate(&floor, &verts[8..], &indices[..12]).is_empty(), "all on r0-32-0's plate");
     }
 
-    /// A HOUSE'S FRONT GOES WITH THE HOUSE (BUG-NEW-3): the front of a window frame, 2 cm over the plot's line, and the walls
+    /// A HOUSE'S FRONT GOES WITH THE HOUSE (BUG-NEW-23): the front of a window frame, 2 cm over the plot's line, and the walls
     /// on both of its lines are on the plot's own plate, and what stands in the street is on the street's.
     #[test]
     fn frame_floor_a_face_goes_with_what_is_behind_it() {

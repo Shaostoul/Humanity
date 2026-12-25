@@ -12201,7 +12201,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   by its name's colour, and shared rooms by the row's sign.
 - **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
 
-## BUG-NEW: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-21: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
 - **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
@@ -12213,7 +12213,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   far off keep theirs whole: nobody is inside those.
 - **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
 
-## BUG-NEW-2: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-22: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
 - **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
@@ -12221,7 +12221,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
 - **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
 
-## BUG-NEW-3: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-23: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
 - **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
@@ -12231,7 +12231,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
 - **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
 
-## BUG-NEW-5: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-25: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
 - **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
