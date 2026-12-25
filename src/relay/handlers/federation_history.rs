@@ -31,7 +31,7 @@
 //! - On the asking side: a copy removed here once (by a moderator here, by the expiry of old
 //!   messages, or by its origin's delete) is never copied again (`fed_removed`, storage/
 //!   federation_log.rs), so a removal here stays a removal; and a post older than this server keeps
-//!   messages for is not copied at all.
+//!   that room's messages for is not copied at all.
 //!
 //! PACING. One request is outstanding per link at a time; the next goes [`BETWEEN_PAGES`] after its
 //! answer is taken. A request costs the answering side a database read and up to [`POSTS_PAGE`]
@@ -151,13 +151,13 @@ fn next_later(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<String>)
     });
 }
 
-/// The oldest time this server keeps messages from (its expiry), or 0 when it keeps them all.
-fn kept_from(state: &RelayState) -> u64 {
-    let days = state.db.get_server_settings().unwrap_or_default().message_retention_days;
-    if days <= 0 {
-        return 0;
+/// The oldest time this server keeps the messages of `channel` from (storage/keep_time.rs), or 0 when
+/// it keeps them all.
+fn kept_from(state: &RelayState, channel: &str) -> u64 {
+    match state.db.room_kept(channel) {
+        minutes if minutes > 0 => crate::relay::storage::now_millis().saturating_sub(minutes as u64 * 60_000),
+        _ => 0,
     }
-    crate::relay::storage::now_millis().saturating_sub(days as u64 * 86_400_000)
 }
 
 // ── Answering ────────────────────────────────────────────────────────────────────────────────
@@ -227,7 +227,7 @@ pub fn take_index(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<Stri
         .as_array()
         .map(|a| a.iter().filter_map(|e| Some((e[0].as_u64()?, shown(e[1].as_str()?)))).collect())
         .unwrap_or_default();
-    let from = kept_from(state);
+    let from = kept_from(state, channel);
     let oldest = entries.iter().map(|e| e.0).min();
     let newest = entries.iter().map(|e| e.0).max();
     let have: HashSet<Stamp> = match (oldest, newest) {
@@ -260,7 +260,7 @@ pub fn take_posts(state: &Arc<RelayState>, peer: &str, tx: &UnboundedSender<Stri
         return;
     }
     let server_name = state.db.federated_server_name(peer);
-    let from = kept_from(state);
+    let from = kept_from(state, &channel);
     let mut copied = 0;
     for p in v["posts"].as_array().cloned().unwrap_or_default() {
         let timestamp = p["timestamp"].as_u64().unwrap_or(0);

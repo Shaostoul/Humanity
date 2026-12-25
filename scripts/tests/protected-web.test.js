@@ -480,6 +480,7 @@ async function loadChat(opts = {}) {
   run("chat/bip39-english.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/report.js");
   run("shared/warnings.js");
@@ -502,6 +503,7 @@ async function loadChat(opts = {}) {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
@@ -1405,19 +1407,24 @@ test("forgot the PIN: the right recovery phrase lets a new PIN be chosen, a wron
 
 // ── 15. Per device ───────────────────────────────────────────────────────
 
-test("the setup's state stays on this device: not in the self notes, the account export, the local store or the settings backup", async () => {
+test("the setup's state stays on this device: not in what a block sends, the account export, the local store or the settings backup", async () => {
   const chat = await loadChat();
   befriend(chat, ANN, S1);
   await turnOn(chat);
   const kept = chat.saved();
   const secrets = [kept.pin.salt, kept.pin.hash, P.PROTECTED_STORAGE_KEY];
 
-  // The self notes Block sends.
+  // What Block sends for my other devices: the text it seals, read as it is sealed.
+  const sealed = [];
+  chat.ctx.identitySeed = async () => new Uint8Array(32);
+  chat.ctx.pqBlockListKey = async () => ({});
+  chat.ctx.HosBlockList.seal = async (_key, text) => { sealed.push(text); return "AAAA"; };
+  await chat.handle({ type: "block_list", data: null, version: 0 });
   await chat.fn("blockKey")(ANN);
   await settle();
-  const notes = chat.sock.sent.filter((m) => m.type === "dm_put" && opened(m).sealedTo === MY_KYBER);
-  assert.equal(notes.length, 1, "Block sends one note to my own devices");
-  assert.equal(opened(notes[0]).inner.text, "[[hum:block:v1]]" + ANN, "which is the block note and nothing else");
+  assert.equal(chat.sock.sent.filter((m) => m.type === "block_list_put").length, 1, "Block sends the list for my other devices");
+  const { id, ts } = chat.store.blockedList()[0];
+  assert.deepEqual(sealed.map((s) => JSON.parse(s)), [{ [id]: [ts, 0, "Ann"] }], "which is the person, the date and the name, and nothing else");
   const wire = JSON.stringify(chat.sock.sent);
   for (const s of secrets) assert.ok(!wire.includes(s), "no frame carries the setup");
   assert.ok(!/protect/i.test(wire));

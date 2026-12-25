@@ -140,6 +140,9 @@ impl Storage {
             // Who can reach them (2026-10-09, storage/reach.rs): the audience they chose for each
             // kind of contact. A kind with no row is at its default, which is not stored.
             grab("reach_settings", "SELECT kind, audience FROM reach_settings WHERE public_key = ?1 ORDER BY kind ASC", &[&key]);
+            // Their block list (2026-12-24, storage/block_lists.rs), sealed as it is held: only
+            // their own app can read it.
+            grab("block_list", "SELECT data, version FROM block_lists WHERE public_key = ?1", &[&key]);
             // The server's books, when they are its owner and published some (2026-12-22,
             // storage/server_books.rs): the signed version anyone may read.
             grab("server_books", "SELECT published_at, object FROM server_books WHERE author_key = ?1", &[&key]);
@@ -205,8 +208,6 @@ impl Storage {
             grab("ai_status", "SELECT subject_class, last_updated FROM ai_status WHERE did = ?1", &[&plot_owner]);
             grab("issuer_trust", "SELECT observer_server, trust, good_count, bad_count FROM issuer_trust WHERE issuer_did = ?1", &[&plot_owner]);
             grab("reputation_events_i_caused", "SELECT id, event_type, points, created_at FROM reputation_events WHERE source_key = ?1 ORDER BY id ASC", &[&key]);
-            grab("streams", "SELECT id, title, category, started_at, ended_at FROM streams WHERE streamer_key = ?1", &[&key]);
-            grab("stream_chat", "SELECT id, stream_id, content, timestamp FROM stream_chat WHERE from_name = ?1 COLLATE NOCASE", &[&name]);
             grab("assets", "SELECT id, filename, file_type, category, size_bytes, url, uploaded_at FROM assets WHERE owner_key = ?1", &[&key]);
             grab("projects_owned", "SELECT id, name, created_at FROM projects WHERE owner_key = ?1", &[&key]);
             grab("skills", "SELECT skill_id, reality_xp, fantasy_xp, level, updated_at FROM user_skills WHERE user_key = ?1", &[&key]);
@@ -425,6 +426,8 @@ impl Storage {
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
+            // Their sealed block list (2026-12-24, storage/block_lists.rs).
+            del("block_lists", "DELETE FROM block_lists WHERE public_key = ?1", &[&key]);
             // The books of a server they ran (2026-12-22, storage/server_books.rs).
             del("server_books", "DELETE FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21): the answers the requests naming them
@@ -492,10 +495,6 @@ impl Storage {
             // Their votes on bug reports, each report's count with them.
             let _ = conn.execute("UPDATE bug_reports SET votes = MAX(votes - 1, 0) WHERE id IN (SELECT bug_id FROM bug_votes WHERE voter_key = ?1)", params![key]);
             del("bug_votes", "DELETE FROM bug_votes WHERE voter_key = ?1", &[&key]);
-            // Their streams with what was said in them, and what they said in anyone's.
-            del("streams_chat", "DELETE FROM stream_chat WHERE stream_id IN (SELECT id FROM streams WHERE streamer_key = ?1)", &[&key]);
-            del("streams", "DELETE FROM streams WHERE streamer_key = ?1", &[&key]);
-            del("stream_chat", "DELETE FROM stream_chat WHERE from_name = ?1 COLLATE NOCASE", &[&name]);
             del("assets", "DELETE FROM assets WHERE owner_key = ?1", &[&key]);
             del("skills", "DELETE FROM user_skills WHERE user_key = ?1", &[&key]);
             del("skill_verifications", "DELETE FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1", &[&key]);
@@ -608,6 +607,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM block_lists WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)
             OR EXISTS(SELECT 1 FROM key_cards WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM media_items WHERE uploader_key = ?1)
@@ -636,7 +636,6 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM reputation_events WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM bug_votes WHERE voter_key = ?1)
             OR EXISTS(SELECT 1 FROM bug_reports WHERE reporter_key = ?1)
-            OR EXISTS(SELECT 1 FROM streams WHERE streamer_key = ?1)
             OR EXISTS(SELECT 1 FROM assets WHERE owner_key = ?1)
             OR EXISTS(SELECT 1 FROM user_skills WHERE user_key = ?1)
             OR EXISTS(SELECT 1 FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1)

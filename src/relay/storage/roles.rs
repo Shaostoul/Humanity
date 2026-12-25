@@ -27,7 +27,7 @@ pub struct RoleDef {
     /// Seed role — cannot be deleted; id/trust locked (caps still editable).
     pub built_in: bool,
     /// May stream live video (Go Live), while the server's own switch is on too
-    /// (handlers/stream.rs `stream_refusal`). Every seeded role may; a role that no longer exists may not.
+    /// (live.rs `stream_refusal`). Every seeded role may; a role that no longer exists may not.
     pub can_stream: bool,
     pub can_upload: bool,
     pub can_voice: bool,

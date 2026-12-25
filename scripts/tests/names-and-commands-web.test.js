@@ -107,7 +107,7 @@ test("4. a command typed to a person, a group or an organisation is stopped, and
   // An organisation's composer is over these (chat-orgs.js, not loaded here): the same two asks first.
   const orgs = fs.readFileSync(path.join(WEB, "chat", "chat-orgs.js"), "utf8");
   const send = orgs.slice(orgs.indexOf("sendMessage = async function"));
-  assert.ok(send.indexOf("takeWebsiteCommand(text) || stopPrivateCommand(text)) return;") < send.indexOf("sendToOrgChat(text)"), "asked before anything is sent");
+  assert.ok(send.indexOf("takeWebsiteCommand(text) || stopPrivateCommand(text)) return;") < send.indexOf("sendToOrgChat(text"), "asked before anything is sent");
 });
 
 test("5. a path is words, and a command is never a thread's reply", async () => {

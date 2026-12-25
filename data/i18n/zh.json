@@ -747,6 +747,19 @@
       "whole_mismatch": "{{file}} 与 {{name}} 要发的文件不一致，所以没有保存。"
     },
     "type_message": "输入消息……",
+    "room_text": {
+      "ama": "什么都可以问！HumanityOS 的发起人 Shaostoul 会在这里回答：为什么要做它、钱从哪里来、接下来做什么，或者任何别的事。每条消息只问一个问题，这样每个问题都能得到自己的回答。回答可能要等几天。",
+      "announcements": "HumanityOS 的新变化，用大白话讲清楚。只有运营服务器的人在这里发言。想聊聊看到的内容，请去 #global。如果有东西坏了，请在 #feedback 告诉我们。",
+      "feedback": "告诉我们哪些好用、哪些不好用，以及你接下来想要什么。如果有东西坏了，请写三点：你做了什么、你以为会怎样、实际发生了什么。附上图片会很有帮助。这里写的每一条都会有人看。任何人都能看到这个频道，所以请先遮住图片里的私人内容。",
+      "global": "欢迎你，无论你在银河系的哪个角落！这个频道属于所有人，包括本服务器和每一个与它相连的服务器。来打个招呼，什么都可以问。任何人不用注册也能看到这里的内容，所以不要写出你的住址和电话号码。请友善待人。要屏蔽或举报某个人，点一下对方的名字。",
+      "help": "卡住了？在这里问吧，再小的问题也可以问。请写清楚你想做什么、实际发生了什么，以及你用的是应用还是网站。绝不要把你的[[恢复短语|recovery phrase]]告诉任何人：帮你的人不需要它，向你要它的人想要的是你的账号。如果有人遇到危险，请先拨打当地的急救电话。",
+      "local": "只有登录了本服务器的人才能看到这个频道，这里的内容不会传到别的服务器。运营本服务器的人仍然可以看到。私密的事情请发私信：私信是加密封好的，只有你们两个人能打开。",
+      "ring_1": "属于第一环上的每一个人：这里的街道、公园和花园，还有下面的电车。以后，每个环的居民会为它的名字、气候和外面的颜色投票。在这里发言不会让别人知道哪个家是你的。",
+      "ring_2": "第二环朝相反的方向旋转，这样飞船才稳。那里还没有人住，所以现在正是想象的时候。一个温暖的环种香蕉和咖啡，旁边一个凉爽的环种苹果？说说你想在那里种什么、建什么。",
+      "ship": "船上的每一个人，这个频道属于你们。飞船有两个巨大的环，靠旋转让我们有重量，环里有街道、住家和花园。这里聊整艘飞船的事。它该叫什么名字？该飞向哪里？以后会为这些事投票。在这里发言不会让别人知道你住在哪里。",
+      "showcase": "来展示你做的东西！游戏里的一个家或一台机器、一片菜园、一顿饭、一次修理、一幅画。讲讲你是怎么做的，让别人也能试试。请发自己的作品，或者写明是谁做的。发照片之前，先看看里面有没有你的住址，或者没有同意出镜的人。",
+      "town_1": "飞船上的第一座小镇。在广场的果树下见面，旁边就是镇公所，购物中心也不远。想办点什么活动？请写明日期、时间和你的时区。以后，每座小镇的居民会为它的名字和样子投票。在这里发言不会让别人知道哪个家是你的。"
+    },
     "rows": {
       "commons_empty": "这里还没有消息。你各个服务器上的历史消息正在后台加载；新消息到达时就会显示。",
       "commons_loading": "正在从你的服务器加载这个频道的最新消息……",
@@ -982,10 +995,6 @@
         "ban": "封禁用户",
         "block": "拉黑某人（隐藏对方的消息）",
         "blocklist": "显示你拉黑了哪些人",
-        "category_create": "创建频道分类",
-        "category_delete": "删除频道分类",
-        "category_rename": "重命名频道分类",
-        "channel_category": "把频道移到某个分类里",
         "channel_create": "创建频道",
         "channel_delete": "删除频道",
         "channel_edit": "重命名频道",
@@ -1188,6 +1197,11 @@
     "older_show_hint": "读取比这里最早一条更早发布的消息，并显示在它的上方。",
     "older_start": "这里是 #{{channel}} 的开头：没有更早的消息可读了。",
     "online": "在线",
+    "channel_desc_ring_1": "属于飞船第一环上的每一个人。",
+    "channel_desc_ring_2": "属于飞船第二环上的每一个人。",
+    "channel_desc_ship": "属于这个服务器的飞船上的每一个人。",
+    "channel_desc_showcase": "展示你做的东西，也讲讲是怎么做的。",
+    "channel_desc_town_1": "属于飞船上第一座小镇里的每一个人。",
     "channel_list": {
       "ask_name": "频道名称（字母、数字、连字符、下划线）：",
       "create": "+ 创建频道",
@@ -1484,6 +1498,7 @@
     "access_post_members": "在这个服务器上选一个名字，就能在这里发言。",
     "access_one_link": "每条消息限一个链接。图片和文件需要[[已验证|verified_member]]的账号：由这个服务器的管理员来验证。",
     "line_not_sent_post_level": "未发送：你不能在这个频道发言。",
+    "line_not_sent_dm_blocked": "未发送：你已拉黑对方。",
     "line_not_sent_dm_rate": "未发送：一次发送的消息太多，或者今天发给还没有添加你的人的消息已达上限。请稍后再试。",
     "line_not_sent_dm_reach": "未发送：这个人只接收自己选择的人发来的消息。",
     "line_not_sent_dm_size": "未发送：消息太大。",
@@ -1494,9 +1509,7 @@
     "level_read_hint": "谁可以阅读这个频道。任何人：所有人，不注册也能读；访客只能看到你选择这一项之后发布的内容。成员：在这个服务器上有名字的人。已验证：已验证的成员、协管员和管理员。",
     "level_post_hint": "谁可以在这个频道发言。不能阅读一个频道的人，也不能在那里发言。",
     "kept_always": "这里的消息会一直留着，直到有人删除。",
-    "kept_day": "这里的消息保留一天，置顶的消息会一直留着。",
-    "kept_days": "这里的消息保留 {{days}} 天，置顶的消息会一直留着。",
-    "kept_year": "这里的消息保留一年，置顶的消息会一直留着。",
+    "kept_for": "这里的消息保留{{time}}，置顶的消息会一直留着。",
     "key_change": {
       "accept": "接受新密钥",
       "accept_hint": "从现在起，用对方的新密钥加密你发给对方的内容。确定新密钥真的属于对方之后，再这样做。",
@@ -1831,7 +1844,9 @@
       "unfollow_hint": "不再关注对方。如果你们原来是好友，就不再是了。",
       "you_follow": "你关注了这个用户"
     },
+    "channel_desc_ama": "什么都可以问 HumanityOS 的发起人。",
     "channel_desc_announcements": "项目更新和新闻",
+    "channel_desc_help": "使用 HumanityOS 时的问题和解答。",
     "channel_desc_local": "仅限这个服务器。绝不与其他服务器互通。",
     "channel_desc_global": "和所有人聊天，包括这个服务器和与它相连的每个服务器上的人。",
     "channel_desc_feedback": "告诉开发 HumanityOS 的人：哪些好用，哪些不好用，接下来你想要什么。在每个相连的服务器上，任何人都能阅读。",
@@ -2042,8 +2057,18 @@
     "picture_mobile_data_no_size": "{{name}}：正在使用移动数据，未加载（大小未知）。",
     "pin": "置顶",
     "pin_message": "置顶这条消息",
+    "pinned_text": {
+      "by": "置顶消息，来自{{name}}",
+      "fold_hint": "把置顶说明收成一行。内容有更新时会重新展开。",
+      "more": {
+        "one": "{{n}} 条置顶消息",
+        "other": "{{n}} 条置顶消息"
+      },
+      "more_hint": "打开这个频道的置顶消息。",
+      "open_hint": "显示完整的置顶说明。",
+      "title": "置顶说明"
+    },
     "pins": {
-      "bar_after": "条置顶消息，点击展开",
       "mine": "我的置顶",
       "none": "这个频道还没有置顶消息。",
       "server": "服务器置顶"
@@ -2193,6 +2218,9 @@
       "you_follow_tip": "你关注了对方（对方还没有回关）"
     },
     "room_gap": "这里缺少一些消息。这些消息发出时，你的连接没有跟上，而应用一次只获取最新的 {{count}} 条。服务器上仍然保留着它们。",
+    "room_heading": {
+      "ship": "飞船"
+    },
     "room_read_busy": "来自你这个地址的请求一下子太多，所以服务器让这次请求等一等。{{seconds}} 秒后，这个频道的消息会自动加载。",
     "room_read_failed": "暂时无法读取这个频道的消息。",
     "room_read_retry": "重试",
@@ -2642,7 +2670,7 @@
     "long_logs": "网页服务器的访问日志，其中有你的 IP 地址：按标准方式搭建的服务器约保留 3 天。",
     "long_private": "私信：{{days}} 天后删除。",
     "long_reports": "举报：处理决定作出后保留 {{days}} 天。",
-    "long_rooms_days": "频道里的消息：{{days}} 天，或直到你删除它们；置顶的消息和 #announcements 里的内容会一直留着。你的个人资料和文件：直到你删除它们或清除账号为止。",
+    "long_rooms_for": "频道里的消息：{{time}}，或直到你删除它们。有些频道有自己的保留时间，写在输入框上方。置顶的消息会一直留着。你的个人资料和文件：直到你删除它们或清除你的账号。",
     "long_rooms_kept": "频道里的消息、你的个人资料和文件：直到你删除它们或清除账号为止。",
     "no_answer": "服务器刚才没有回应，所以这里没有显示它自己的详情。",
     "not_connected": "连接到一个服务器，就能看到由谁运营。",
@@ -3108,6 +3136,8 @@
       "friend_code": "生成好友码",
       "friend_code_hint": "创建一个可以分享的码。兑换它的人会关注你，你也关注对方后，你们就成为好友。这个码会私下显示在聊天里。",
       "glossary_tip": "提示：把指针停在任何带下划线的词上，就能看到它的意思。",
+      "heading": "分组标题",
+      "heading_hint": "这个频道在频道列表里排在哪个标题下面。标题相同的频道会排在一起，位于没有标题的频道下方。留空：没有标题。",
       "health_build": "已部署的版本",
       "health_connected": "当前在线",
       "health_garbled": "无法理解 {{path}} 的回答：{{error}}",
@@ -3156,10 +3186,6 @@
       "members_none": "还没有可显示的人。登录之后，名单会从服务器传来。",
       "members_title": "成员",
       "mod_intro": "协管员可以对成员采取措施，并查看被举报的消息。在下面输入用户名，然后点击一项操作。如果想改用聊天里的[[斜杠命令|slash_command]]，就把这一栏留空。",
-      "msg_retention_hint": "频道的消息保留多少天，从 0 到 3650；0 表示永久保留。置顶的消息和 #announcements 里的内容始终保留。改成更小的数字并保存，会立即删除更早的消息。",
-      "msg_retention_intro": "频道里超过这个天数的消息会自动删除：不改的话是一年（365 天），0 表示永久保留。置顶的消息始终保留，#announcements 里的内容也始终保留，因为首页和开发日志要从那里读取各个版本。天数越少，法院命令或服务器被入侵时能拿到的历史就越少。改成更小的数字（或把 0 改成一个数字）并保存，会立即删除所有更早的消息，而且无法撤销。",
-      "msg_retention_label": "消息保留天数（0 = 永久）",
-      "msg_retention_title": "频道消息保留多久",
       "mute": "禁言",
       "mute_hint": "不让此人发送消息，但对方仍然可以阅读。“解除禁言”可以撤销。",
       "muted_count": "禁言了 {{n}} 人",
@@ -3200,6 +3226,8 @@
       "peers_unloaded": "下面的“联邦”部分列出了与这些频道互通的对等方。",
       "pin_last": "置顶最后一条消息",
       "pin_last_hint": "把你打开的频道里最新的一条消息置顶。置顶的消息可以随时从频道顶部找到。",
+      "pinned_text": "置顶说明",
+      "pinned_text_hint": "每个人在这个频道里最先看到的内容，显示在消息上方：这个频道是做什么的、怎么用。每个人都可以把它收起来。没有阅读权限的人也能看到这段文字。留空则不置顶任何内容。",
       "policy_intro": "真正作用于整个服务器的设置：服务器的名称和简介、上传文件的磁盘总上限、消息和私信保留多久、已清除的账号，以及允许的文件扩展名。分享、语音和直播的总开关在下面“角色”表最上方的“服务器总开关”一行，与每个角色共用同样的列，这样只有一张表，而不是另外再有一组开关。每个角色的上限（字符数、上传 MB、保留的上传数）也在那张表里按角色设置。保存后，更改会发送给所有已连接的应用。",
       "policy_last_updated": "上次更改：{{when}}，更改者：{{who}}",
       "policy_never_modified": "从未修改，使用默认设置。",
@@ -4705,6 +4733,37 @@
     "web_chat": "使用网站聊天",
     "web_chat_hint": "在浏览器中打开这个服务器的聊天，无需安装任何东西。",
     "web_chat_small": "无需安装。任何手机都能用，iPhone 也可以。"
+  },
+  "keep_time": {
+    "as_server": "跟随服务器：{{time}}",
+    "days": {
+      "one": "一天",
+      "other": " {{n}} 天"
+    },
+    "forever": "永久",
+    "hours": {
+      "one": "一小时",
+      "other": " {{n}} 小时"
+    },
+    "label": "消息保留",
+    "minutes": {
+      "one": "一分钟",
+      "other": " {{n}} 分钟"
+    },
+    "number_hint": "多少分钟、小时或天，单位在旁边选。可以拖动，也可以点一下再输入。",
+    "room_hint": "这个频道的消息保留多久：用自己的时间、永久保留，或者跟随服务器。更早的消息会自动删除，并从每个人的屏幕上消失；置顶的消息会一直留着。在那之前做的加密备份里仍有这些消息，直到备份被删除；相连的服务器会按自己的时间保留它们的副本。",
+    "server_hint": "没有单独设定时间的频道，消息保留多久。置顶的消息总会留着。改短之后，一保存，更早的消息就会删除。",
+    "server_intro": "频道里的消息到了这个时间就会自动删除：不改的话是一年，也可以短到几分钟。在“频道”表格里可以给某个频道单独设定时间：#announcements 的内容永久保留，因为首页和开发日志从那里读取版本发布的消息。时间越短，法院命令或入侵这台服务器的人能拿到的就越少。",
+    "server_label": "没有单独设定时间的频道",
+    "server_not_saved": "没有单独设定时间的频道：没有保存。{{why}}",
+    "server_saved": "没有单独设定时间的频道：{{time}}。已保存。",
+    "server_title": "频道的消息保留多久",
+    "shorter_room": "保存后，#{{name}} 里超过{{time}}的消息会全部删除，置顶的除外。这无法撤销。",
+    "shorter_server": "保存后，没有单独设定时间的频道里，超过{{time}}的消息会全部删除，置顶的除外。这无法撤销。",
+    "unit_days": "天",
+    "unit_hours": "小时",
+    "unit_minutes": "分钟",
+    "year": "一年"
   },
   "kept_files": {
     "cap": "最多保留",
@@ -9659,7 +9718,7 @@
     "bandwidth_a": "每个角色每天有一个转发量上限，",
     "bandwidth_b": "：除没有上限的管理员外，每个内置角色默认 2,048 MB。它按 UTC 日在内存中计数，每人同时最多 16 个文件分配。通话和语音频道从不计入。",
     "bandwidth_lead": "服务器付出的是带宽，不是磁盘。",
-    "block_body": "把对方的密钥（绝不是名字）加入你的名单，收回你给过对方的所有通行证，并取消关注。之后，你的应用会在每一条途径上丢弃来自那把密钥的一切：消息、联系请求、帖子、通话、群组消息，以及对方在游戏中的身影。对方不会得到通知。你的其他设备通过一张写给自己的加密便条得知此事；服务器绝不保存谁拉黑了谁。",
+    "block_body": "按对方的密钥把对方加入你的名单，收回你给过对方的所有通行证，并取消关注。之后，你的应用会在每一条途径上丢弃来自那把密钥的一切：消息、联系请求、帖子、通话、群组消息，以及对方在游戏中的身影。对方不会得到通知。你的服务器替你的其他设备保存这份名单，名单用来自恢复短语的密钥加密封存，所以服务器读不到谁拉黑了谁。",
     "block_lead": "拉黑。",
     "building_a": "在地块上放置或移除的每一个构件，都是一条",
     "building_b": "请求，由中继裁定：地块的主人可以在那里建造，其他人需要家庭许可，管理员可以拆除东西。",
@@ -17468,11 +17527,13 @@
   },
   "safety": {
     "blocked": "已拉黑的人",
-    "blocked_intro": "拉黑一个人后，你就看不到来自对方的任何内容：在这台设备上使用的每个服务器上，对方的消息、帖子、表情回应、通话和联系请求都不会出现。拉黑还会收回你给对方的通行证。对方不会收到通知。你在同一个服务器上的其他设备也会同步这次拉黑。",
+    "blocked_intro": "拉黑一个人后，你就看不到来自对方的任何内容：在这台设备上使用的每个服务器上，对方的消息、帖子、表情回应、通话和联系请求都不会出现。拉黑还会收回你给对方的通行证。对方不会收到通知。使用同一套恢复短语的每台设备也都会拉黑对方，新设备也一样。替你传递名单的服务器读不到名单的内容。",
     "blocked_limits": "拉黑做不到的事：不能阻止对方看到你的公开帖子或公开的个人资料，不能阻止有人生成新的密钥，不能把对方从不归你管理的公开频道、语音频道或群组中移除，也不能阻止对方在共享世界里站在你附近。",
     "blocked_locked": "解锁你的身份，才能看到你拉黑的人。",
+    "blocked_lost": "这台设备上的拉黑名单读不出来。它会用你的服务器保存的那一份重新补上。请看一遍名单，把缺少的人重新拉黑。",
     "blocked_none": "还没有拉黑任何人。可以在消息的菜单、对方的个人资料、私信或联系请求里拉黑对方。",
     "blocked_on": "拉黑于 {{date}}",
+    "blocked_unread": "{{server}} 没能给出你的拉黑名单。这台设备已经拉黑的人仍然是拉黑状态。你只在另一台设备上拉黑过的人，在这里可能还能联系到你。",
     "chosen_intro": "这里列出你给过通行证的每个人，以及对方可以做什么：给你发消息、呼叫你，或在游戏里递东西给你。更改勾选后，你给对方的通行证会重新签发，服务器会立刻按新的执行。全部取消勾选也不会结束好友关系。",
     "chosen_none": "你在这个服务器上还没有好友。与你互相关注的人会显示在这里，你发送过联系请求的人也会。",
     "chosen_updating": "（正在更新对方的通行证）",
@@ -27439,6 +27500,19 @@
         "whole_mismatch": "f25454"
       },
       "type_message": "56294c",
+      "room_text": {
+        "ama": "8d2f8f",
+        "announcements": "5fafca",
+        "feedback": "2f091b",
+        "global": "fe8275",
+        "help": "607f2a",
+        "local": "37f6ed",
+        "ring_1": "0c27d6",
+        "ring_2": "6e3d36",
+        "ship": "1896c8",
+        "showcase": "03ca37",
+        "town_1": "f97705"
+      },
       "rows": {
         "commons_empty": "fecf27",
         "commons_loading": "f0b55f",
@@ -27674,10 +27748,6 @@
           "ban": "edd644",
           "block": "52362a",
           "blocklist": "f57c21",
-          "category_create": "93a6d8",
-          "category_delete": "9037f8",
-          "category_rename": "58b276",
-          "channel_category": "b4d5a4",
           "channel_create": "7871cb",
           "channel_delete": "447ce4",
           "channel_edit": "be0472",
@@ -27880,6 +27950,11 @@
       "older_show_hint": "5c6662",
       "older_start": "70faea",
       "online": "733005",
+      "channel_desc_ring_1": "382874",
+      "channel_desc_ring_2": "921d3f",
+      "channel_desc_ship": "dd080d",
+      "channel_desc_showcase": "3a96ab",
+      "channel_desc_town_1": "e992ca",
       "channel_list": {
         "ask_name": "12953b",
         "create": "c0c29e",
@@ -28176,6 +28251,7 @@
       "access_post_members": "ee5d57",
       "access_one_link": "c51ce0",
       "line_not_sent_post_level": "7b4e9f",
+      "line_not_sent_dm_blocked": "701798",
       "line_not_sent_dm_rate": "f15d8d",
       "line_not_sent_dm_reach": "9fa9f1",
       "line_not_sent_dm_size": "9843ec",
@@ -28186,9 +28262,7 @@
       "level_read_hint": "f46015",
       "level_post_hint": "b5355b",
       "kept_always": "a03dde",
-      "kept_day": "6c2674",
-      "kept_days": "8bd4ef",
-      "kept_year": "6884d8",
+      "kept_for": "d5da45",
       "key_change": {
         "accept": "6dfa4e",
         "accept_hint": "50e316",
@@ -28523,7 +28597,9 @@
         "unfollow_hint": "3fe348",
         "you_follow": "1bad40"
       },
+      "channel_desc_ama": "0e2ce0",
       "channel_desc_announcements": "39daab",
+      "channel_desc_help": "3af5c1",
       "channel_desc_local": "a40f85",
       "channel_desc_global": "52eaec",
       "channel_desc_feedback": "6524bb",
@@ -28734,8 +28810,18 @@
       "picture_mobile_data_no_size": "e9c7da",
       "pin": "479ae0",
       "pin_message": "682875",
+      "pinned_text": {
+        "by": "5613e9",
+        "fold_hint": "fc6e1a",
+        "more": {
+          "one": "62f7e7",
+          "other": "cb9924"
+        },
+        "more_hint": "322616",
+        "open_hint": "5ee91c",
+        "title": "19bcb6"
+      },
       "pins": {
-        "bar_after": "aef481",
         "mine": "cebd4a",
         "none": "9ce899",
         "server": "72a48d"
@@ -28885,6 +28971,9 @@
         "you_follow_tip": "09dfbf"
       },
       "room_gap": "b5d4c9",
+      "room_heading": {
+        "ship": "b5c12d"
+      },
       "room_read_busy": "86418c",
       "room_read_failed": "32f39c",
       "room_read_retry": "3e90db",
@@ -29334,7 +29423,7 @@
       "long_logs": "82d577",
       "long_private": "120ff6",
       "long_reports": "70da0b",
-      "long_rooms_days": "adde85",
+      "long_rooms_for": "32e4c0",
       "long_rooms_kept": "749f06",
       "no_answer": "07fd6f",
       "not_connected": "220cc2",
@@ -29800,6 +29889,8 @@
         "friend_code": "7b96db",
         "friend_code_hint": "628d87",
         "glossary_tip": "796a3e",
+        "heading": "300349",
+        "heading_hint": "e8906e",
         "health_build": "3d8431",
         "health_connected": "bdcf28",
         "health_garbled": "ba689f",
@@ -29848,10 +29939,6 @@
         "members_none": "e1edc7",
         "members_title": "3c965d",
         "mod_intro": "3f2be6",
-        "msg_retention_hint": "a57039",
-        "msg_retention_intro": "10b29a",
-        "msg_retention_label": "b68452",
-        "msg_retention_title": "cdcd03",
         "mute": "609f4b",
         "mute_hint": "b83d2a",
         "muted_count": "61013b",
@@ -29892,6 +29979,8 @@
         "peers_unloaded": "9975a0",
         "pin_last": "755dd8",
         "pin_last_hint": "574125",
+        "pinned_text": "19bcb6",
+        "pinned_text_hint": "12f2db",
         "policy_intro": "bdf6f0",
         "policy_last_updated": "5d3e0b",
         "policy_never_modified": "8b8c7a",
@@ -31397,6 +31486,37 @@
       "web_chat": "3cc8e1",
       "web_chat_hint": "fa3944",
       "web_chat_small": "3a6904"
+    },
+    "keep_time": {
+      "as_server": "787905",
+      "days": {
+        "one": "628473",
+        "other": "8b5feb"
+      },
+      "forever": "8f8002",
+      "hours": {
+        "one": "2ab333",
+        "other": "160dac"
+      },
+      "label": "3de955",
+      "minutes": {
+        "one": "af90fc",
+        "other": "81652d"
+      },
+      "number_hint": "c7e375",
+      "room_hint": "98a136",
+      "server_hint": "50319a",
+      "server_intro": "ce663e",
+      "server_label": "be6f92",
+      "server_not_saved": "1bbd02",
+      "server_saved": "70ad68",
+      "server_title": "cdcd03",
+      "shorter_room": "7def27",
+      "shorter_server": "48b1fa",
+      "unit_days": "91d27c",
+      "unit_hours": "ff0736",
+      "unit_minutes": "bcc543",
+      "year": "520aa5"
     },
     "kept_files": {
       "cap": "1ec07f",
@@ -36351,7 +36471,7 @@
       "bandwidth_a": "bfbdaa",
       "bandwidth_b": "b064ee",
       "bandwidth_lead": "b2773f",
-      "block_body": "84329c",
+      "block_body": "b04f96",
       "block_lead": "6a05fa",
       "building_a": "2b0826",
       "building_b": "44933c",
@@ -44160,11 +44280,13 @@
     },
     "safety": {
       "blocked": "c1a89d",
-      "blocked_intro": "778219",
+      "blocked_intro": "9a88c3",
       "blocked_limits": "336d19",
       "blocked_locked": "37eed5",
+      "blocked_lost": "5ffaaf",
       "blocked_none": "1da445",
       "blocked_on": "c663c3",
+      "blocked_unread": "777511",
       "chosen_intro": "e555f8",
       "chosen_none": "5af623",
       "chosen_updating": "6bbab3",

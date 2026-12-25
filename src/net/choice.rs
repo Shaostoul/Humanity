@@ -5,8 +5,8 @@
 //!
 //! WHY A NOTE. Three reviews in one day found ways a choice made on one of a person's devices was
 //! lost or reversed on another, all from one root: every device rebuilt the ticks from echoes of
-//! passes, and echoes arrive late, out of order, or never. So the choice travels on its own, the
-//! way the block list does (net/block_list.rs): a DM from me to me, sealed to my own key with the
+//! passes, and echoes arrive late, out of order, or never. So the choice travels on its own:
+//! a DM from me to me, sealed to my own key with the
 //! ordinary signed inner, whose text is exactly `[[hum:choice:v1]]<friend key>/<may>`. The key is
 //! the friend's identity key in lower-case hex; the `may` is the canonical one a pass carries
 //! (sorted, comma-joined, `invite` alone when nothing is ticked). The signed time of the DM is

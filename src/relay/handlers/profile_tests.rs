@@ -357,6 +357,26 @@ fn only_the_persons_own_copy_carries_their_privacy_map() {
     assert!(w.get("privacy").is_none(), "an answer to someone else never carries it: {w}");
 }
 
+/// A "<" IN A BIO IS A LETTER LIKE ANY OTHER (BUG-755): every word is kept, and no page is handed a tag. Until
+/// 2026-12-25 "I <3 cats" was kept as "I ".
+#[test]
+fn a_bio_keeps_every_word_and_holds_no_tag() {
+    let st = fresh_state();
+    sign_in(&st, "ann_key", "Ann");
+    for (said, kept) in [
+        ("I <3 cats", "I <3 cats"),
+        ("5 < 6 and 7 > 2 <", "5 < 6 and 7 > 2 <"),
+        ("a<b, so c", "a< b, so c"),
+        ("<b>bold</b> <!-- x --> <?x", "< b>bold< /b> < !-- x --> < ?x"),
+        ("<<img src=x onerror=alert(1)>", "<< img src=x onerror=alert(1)>"),
+    ] {
+        for bio in [said, kept] {
+            send(&st, "ann_key", serde_json::json!({ "type": "profile_update", "bio": bio, "socials": "{}" }));
+            assert_eq!(st.db.get_profile("Ann").unwrap().map(|p| p.0).as_deref(), Some(kept), "{bio}");
+        }
+    }
+}
+
 /// The bio limit is 280 CHARACTERS, as the refusal says: a bio in Greek (two bytes a letter) of 200
 /// letters saves; 281 characters do not.
 ///

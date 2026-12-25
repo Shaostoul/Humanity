@@ -9,7 +9,8 @@ company. There are no ads, nothing is sold, nobody is paid for your data, and th
 analytics or tracking scripts.
 
 What you read here was checked against the server's code and its settings on 7 November 2026, and
-the fixes since against the code on 8 November, 1 December and 8 December, not written from memory.
+the fixes since against the code on 8 November, 1 December, 8 December and 24 December, not written
+from memory.
 Where the server does something we would rather it did not, this page says so
 (see "What is not right yet").
 
@@ -47,6 +48,7 @@ not filled this in says so in those words.
 | **Private messages** | To deliver them when the other person comes online | Sealed; deleted after 30 days |
 | **Files you upload** | To share them. A picture's or a video's hidden details (where and when it was taken or filmed, the camera, its colour profile, anything added after it) are removed on your device and again on the server, keeping only what is needed to show or play it; a picture sent in chat goes at phone size, made new from its pixels, unless you choose to send the original. If a file's details cannot be removed, the app asks before sending it as it is | Until you delete them or erase your account; files sent in private messages, 30 days |
 | **Your settings sync** (notes, to-dos, garden, settings, sealed with a key from your recovery phrase) | So your settings follow you | Until you erase your account |
+| **Your block list**: whom you have blocked, sealed with a key from your recovery phrase. The server can see that you have one, when it changes and roughly how long it is, not who is on it | So that all your devices, a new one included, block the same people | Until you erase your account |
 | **Notifications** you turned on: your browser's push address | To send you a notification | Until you turn them off or your browser drops them |
 | **Reports** you make or that name you | So moderators can act on them | 90 days after a decision |
 | **Bans** | So a ban holds | Kept, even after an erase |
@@ -70,7 +72,7 @@ None of it is sent to the server. Please do not post health details in public ro
   fields), messages in rooms open to anyone, files you share publicly, and your public key.
 - **Members of this server:** what is posted in members-only rooms.
 - **The operator and the admins:** what the server holds, except what is sealed (private messages,
-  private files, your settings sync, your vault backup). They use it only to run the server and
+  private files, your settings sync, your block list, your vault backup). They use it only to run the server and
   keep it safe.
 - **Linked servers:** HumanityOS servers can link up and share rooms. A server linked to this one
   (on 7 November 2026, public.guide, run by the same maintainer) gets copies of the public parts:

@@ -189,10 +189,11 @@ pub(crate) fn keep_dm(gs: &mut GuiState, peer: &str, to_them: &str, to_me: &str,
     if !crate::engine::dm::ensure_dm_store(gs) {
         return false;
     }
+    let at = crate::engine::block::date_for(gs, peer);
     let Some(store) = gs.chat.dm_store.as_mut() else { return false };
     store.insert(inner);
     store.mark_read(peer, inner.ts);
-    store.keep_outgoing(OutboxDm { reference, peer: peer.to_string(), ts: inner.ts, to_them: put.to_string(), to_me: to_me.to_string() });
+    store.keep_outgoing(OutboxDm { reference, peer: peer.to_string(), ts: inner.ts, to_them: put.to_string(), to_me: to_me.to_string(), at });
     store.save();
     true
 }
@@ -226,6 +227,7 @@ pub(crate) fn dm_state(gs: &GuiState, peer: &str, ts: u64) -> LineSend {
 /// connection's mailbox to be read; they still keep the relay's pace (finding 4: pressing Send
 /// once sent every waiting message at once and the relay refused the ones over its burst).
 pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
+    drop_blocked(gs);
     if !connected(gs) || !gs.chat.ws_identified {
         // What went on a connection that is gone goes again on the next signed-in one.
         unanswered(gs);
@@ -256,6 +258,24 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
         }
         gs.chat.chat_outbox.went.push((e.reference.clone(), e.peer.clone(), e.ts));
         set_row(gs, &format!("dm:{}", e.peer), e.ts, LineSend::Sending);
+    }
+}
+
+/// Nothing that waited for somebody goes to them once I blocked them, unblocked since or not (section 10d
+/// of docs/design/blocking-and-safe-mode.md): it reads "Not sent" with why. One on its way when I did
+/// has gone; without an answer it waits again, and is dropped then.
+fn drop_blocked(gs: &mut GuiState) {
+    let waits = |e: &&OutboxDm| !gs.chat.chat_outbox.went.iter().any(|(r, _, _)| *r == e.reference);
+    let ended = |e: &&OutboxDm| waits(e) && crate::engine::block::blocked_since(gs, &e.peer, e.at);
+    let gone: Vec<OutboxDm> = gs.chat.dm_store.iter().flat_map(|s| s.outbox()).filter(ended).cloned().collect();
+    let Some(store) = gs.chat.dm_store.as_mut().filter(|_| !gone.is_empty()) else { return };
+    for e in &gone {
+        store.take_outgoing(&e.reference);
+        store.mark_not_sent(&e.peer, e.ts, "blocked");
+    }
+    store.save();
+    for e in gone {
+        set_row(gs, &format!("dm:{}", e.peer), e.ts, LineSend::NotSent { reason: "dm_blocked".into(), limit: None });
     }
 }
 

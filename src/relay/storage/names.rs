@@ -107,11 +107,10 @@ impl Storage {
             for table in ["profiles", "user_status"] {
                 tx.execute(&format!("UPDATE {table} SET name = ?1 WHERE name = ?2 COLLATE NOCASE"), params![name, was])?;
             }
-            // A task is given to a name, not to a key, and a stream's chat keeps only the name.
+            // A task is given to a name, not to a key.
             for typed in assignees(&tx)?.iter().filter(|a| names::same(a, &was)) {
                 tx.execute("UPDATE project_tasks SET assignee = ?1 WHERE assignee = ?2", params![name, typed])?;
             }
-            tx.execute("UPDATE stream_chat SET from_name = ?1 WHERE from_name = ?2 COLLATE NOCASE AND source = 'humanity'", params![name, was])?;
             for k in &keys {
                 tx.execute("UPDATE server_members SET name = ?1 WHERE public_key = ?2", params![name, k])?;
                 for (table, key_col, name_col) in NAMED_BY_KEY {

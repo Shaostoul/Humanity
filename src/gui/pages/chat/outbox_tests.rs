@@ -160,6 +160,44 @@ fn a_message_the_server_refuses_says_not_sent_and_why() {
     tidy(&gs);
 }
 
+/// NOTHING THAT WAITED GOES TO SOMEBODY I BLOCKED (BUG-437's fourth review, 2026-12-24), not even once I
+/// unblock them: it reads "Not sent: you blocked them". Writing to them meanwhile sends nothing and says
+/// to unblock them first; a message written after the Unblock goes, though a clock that runs ahead made
+/// the block. One that was on its way when I blocked them, and whose answer never came, does not go again.
+#[test]
+fn nothing_that_waited_goes_to_somebody_i_blocked() {
+    use crate::engine::block::{block, unblock};
+    let (mut gs, ben, ben_seed) = ann(130, "outbox-blocked");
+    assert!(super::super::send_composed_content(&mut gs, "written before"));
+    let ahead = super::super::line_limit::now_ms() + 3_600_000;
+    gs.chat.dm_store.as_mut().unwrap().follow(&ben, ahead);
+    block(&mut gs, &ben);
+    pump(&mut gs, Instant::now(), false);
+    let blocked = LineSend::NotSent { reason: "dm_blocked".into(), limit: None };
+    assert_eq!(row(&gs, "written before").send_state, blocked, "said at once, with no connection");
+    assert_eq!(status(&gs, "written before").as_deref(), Some(humanity_core::i18n::t("chat.line_not_sent_dm_blocked")));
+    assert!(!super::super::send_composed_content(&mut gs, "written while blocked"), "the draft stays");
+    assert!(gs.chat.chat_messages.iter().any(|m| m.content == humanity_core::i18n::t("chat.safety.blocked_first")), "and it says why");
+    unblock(&mut gs, &ben);
+    assert!(super::super::send_composed_content(&mut gs, "written after"));
+    assert!(row(&gs, "written after").timestamp_ms < ahead, "with the time it was written, not one past the block's");
+    let sent = reconnect(&mut gs);
+    pump(&mut gs, Instant::now(), false);
+    assert_eq!(opened(&frames(&sent), &ben, &ben_seed), ["written after"]);
+
+    block(&mut gs, &ben);
+    pump(&mut gs, Instant::now(), false);
+    assert_eq!(row(&gs, "written after").send_state, LineSend::Sending, "it went before the block");
+    unblock(&mut gs, &ben);
+    gs.chat.ws_client = None;
+    pump(&mut gs, Instant::now(), false);
+    let sent = reconnect(&mut gs);
+    pump(&mut gs, Instant::now(), false);
+    assert!(opened(&frames(&sent), &ben, &ben_seed).is_empty(), "and does not go again");
+    assert_eq!(row(&gs, "written after").send_state, blocked);
+    tidy(&gs);
+}
+
 /// A ROOM LINE WRITTEN OFFLINE WAITS WHILE THE APP RUNS, AND GOES ONCE. Offline, the line is kept
 /// in memory ("Waiting to send"; before the outbox it was shown as posted and never went), nothing
 /// of it in the DM store; on the next signed-in connection it goes exactly once, with the time it
