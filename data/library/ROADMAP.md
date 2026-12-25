@@ -28,6 +28,11 @@ Every item carries a status tag:
 | `[planned]` | Designed and committed, not started yet. |
 | `[future]` | On the long horizon. Real, but not scheduled. |
 
+**The text of a themed item is what "Read more" shows a person** on the Roadmap page: in plain words, what
+they can do today, checked in the app and on the website, then "Still to do". No version numbers, no names
+of parts of the code. The technical notes that stood here until 2026-12-25:
+[history/2026-12-25-roadmap-technical-notes.md](https://github.com/Shaostoul/Humanity/blob/main/docs/history/2026-12-25-roadmap-technical-notes.md).
+
 Versions in parentheses (like `v0.342`) mark when something shipped. The full
 release history lives in `git log` and `docs/history/`.
 
@@ -131,136 +136,171 @@ The heart of the mission: in-game systems that map to real-world systems a perso
 actually build, then a parts list to build them, then (last) the app monitoring and
 automating the real thing.
 
-- `[done]` <!-- crafting crafting --> Crafting loop, mine to refine to craft, with a 2-tier ore to ingot to
-  alloy chain (v0.329 to v0.333).
-- `[done]` <!-- cooking flame --> Cooking, nutrition, and vitals: eat, decay, conditions, well-fed (v0.330).
-- `[done]` <!-- gardening leaf --> Gardening: plant, water, harvest, with a Garden panel (v0.331).
-- `[done]` <!-- asteroid_mining rocket --> Drone and asteroid mining: commission, trip, mine a finite asteroid,
-  deliver (v0.332).
-- `[done]` <!-- real_materials box --> Real amounts of material: metal, plastic and glass by weight, asteroid rock
-  taken apart by a refinery, 3D printers, a recycler and a rolling mill at home, a
-  mining tug, and the yard that builds the ship's next ring (2026-12-22).
-- `[done]` <!-- skills star --> Skills and XP, with tech-unlock gating and a quest chain (v0.340 to v0.342).
-- `[done]` <!-- grow_towers leaf --> Aeroponic towers end to end: curated configs, a compatibility check, a 3D
-  placeholder, the inventory tree, plant to grow to harvest, and a real-world parts
-  list (v0.382 to v0.394).
-- `[done]` <!-- seeds seed --> Seed economy: survival mode consumes seeds, a starter grant, and a harvest
-  that returns seeds so the loop sustains itself (v0.398 to v0.399).
-- `[done]` <!-- home_designs blueprint --> Homestead designs: the Fibonacci self-sufficient blueprint as a browsable
-  design, plus a self-sufficiency model (coupled energy / water / food / waste loops)
-  (v0.379 to v0.380).
-- `[done]` <!-- saving save --> Save and load: offline progress (inventory and skills) now persists between
-  sessions (v0.381).
-- `[done]` <!-- ways_to_grow grid --> Garden plot-types registry: each way of growing is a data entry
-  (`data/garden/grow_media.ron`: aeroponic towers, grain trays, soil and oilseed beds,
-  mushroom racks, aquaponic tanks, and legume, tuber and oilseed fields), moddable with
-  no code change (v0.508, extended through v0.1367).
-- `[done]` <!-- deep_gardening droplet --> Gardening depth: yield follows season health, light and grow lights, N-P-K
-  and a nitrogen loop, pests with integrated pest management, per-crop nutrient
-  removal, soil pH, pollination, weeds, humidity and fungal disease, and plants drawn
-  at their real spacing, from cited extension and USDA sources (v0.1350 to v0.1378).
+- `[done]` <!-- crafting crafting --> Turn ore into metal, and metal into the things you need. The
+  Workshop has more than 400 things to make. Some you make with your bare hands. Most need a bench, a
+  forge, a stove or a sewing machine, and many need a skill that you learn on the way. On the website
+  you can look up how each one is made.
+- `[done]` <!-- cooking flame --> Cook what you grow; there are about 40 dishes. If you don't eat, you
+  get weak. Food goes bad, faster when it is warm, so dry it, can it or put it in a freezer. Unless you
+  choose a harder level in Settings, every dish turns out right. Your first home has no stove, so cook
+  on the ship's, or get one from its stores.
+- `[done]` <!-- gardening leaf --> Plant, water and harvest nearly 200 kinds of plants, almost all of
+  them real. Your first home already has some growing. They need water and light, and they take as long
+  as real ones: lettuce is ready after 45 days, unless you let time run faster.
+- `[done]` <!-- asteroid_mining rocket --> Send a drone from your home to one of three asteroids. One is
+  mostly metal, one is stone and one is rich in carbon. The drone needs power, and now and then somebody
+  has to look after it. Each trip brings back 85 kilos of rock, and your machines take the rock apart.
+  No asteroid lasts forever.
+- `[done]` <!-- real_materials box --> Everything you make takes a real amount of material, counted to
+  the gram. The machines for it stand under your house. One takes rock apart, others print things from
+  metal, plastic or glass, and one takes old things apart so that you can use them again. Metal you
+  don't need can go into the ship's next ring.
+- `[done]` <!-- skills star --> You get better at what you do. There are 90 skills, and each goes from
+  beginner to master. Doing the same thing over and over teaches you less. Reading its guide, or working
+  beside somebody who is good at it, teaches you more. New things to make open up as you learn.
+- `[done]` <!-- grow_towers leaf --> Grow salad, beans and herbs in a tower without any soil: the roots
+  hang in the air and get a fine spray of water. Your home in the game has such towers. In the app,
+  under Life, Home plans, you find the list of real parts for both kinds and how to get each one. We
+  have not built one for real yet.
+- `[done]` <!-- seeds seed --> Planting takes a seed, and a good harvest gives you two back, so a few
+  seeds are enough to go on and on. A poor harvest gives you fewer. You start with lettuce, tomatoes,
+  potatoes, beans, carrots and wheat.
+- `[done]` <!-- home_designs blueprint --> See what a home needs to make its own power, water and food.
+  The app shows one design in four sizes, from one person to a whole colony, with its rooms and a list
+  of everything in it. It also says plainly what such a home can't make by itself. You find it under
+  Life, Home plans.
+- `[done]` <!-- saving save --> The game saves itself every two minutes and when you close it: your
+  things, your skills, your home, your garden and your animals. It keeps older copies too, so that you
+  can go back. All of it stays on your own computer. Only the spot where you were standing is not kept
+  yet.
+- `[done]` <!-- ways_to_grow grid --> Food grows in soil, in towers, in trays, on racks and on whole
+  fields. Your first home has beds of soil, towers and a rack for mushrooms. Each way of growing is
+  written down in a plain text file, so you can change one or add your own.
+- `[done]` <!-- deep_gardening droplet --> A harvest depends on the whole season. Food for the plant,
+  light, weeds, insects, illness, damp air and bees all count, with numbers from real farming advice,
+  and you can do something about each of them. The garden forgives a lot at first. In Settings you can
+  make it as hard as the real thing.
 - `[building]` <!-- ship_air weather --> Each ring of the ship keeps its own air. The plants make
   oxygen, people and animals breathe it, and machines clean out the rest, as on a real space station.
   Water is caught and used again. The ship helps your home along, so stuffy air is only a warning.
   Choose Realistic in Settings and it makes you tired, and your power has to come from your own panels
   and batteries. Still to do: a home cannot yet grow all the food its people eat.
-- `[done]` <!-- time_away moon --> Beds, chests and time away: a built bed sleeps the night, a built chest
-  holds items across restarts, and the Barn's automated machines, the mining drone and
-  livestock catch up by the time you were away, in single player; the multiplayer
-  server clock is still to come (v0.1387).
-- `[done]` <!-- body_heat heart --> Body heat: the Gagge two-node heat balance (body heat, clothing, wind,
-  humidity, wet clothes, sweating and shivering), in a Forgiving default mode and a
-  Realistic one. Rest is a short nap; only a bed restores energy (v0.1388).
+- `[done]` <!-- time_away moon --> Press E at a bed and the night is over in a few seconds. Build a
+  chest, and what you put in is there next time. While the game is closed your plants, machines, drone
+  and animals go on, and you never come back hungry because of it. Still to do: the same on a server.
+- `[done]` <!-- body_heat heart --> Wind, rain, wet clothes and hard work make you colder or warmer, as
+  they really do. You shiver or you sweat, and if you do nothing about it you get ill. Put on a coat, go
+  inside or sit by a fire. In Settings you choose whether this is off, forgiving or realistic. You
+  notice it most on a planet; aboard the ship the weather is mild.
 - `[building]` <!-- library_guides journal --> The Library teaches real skills in plain words: clean
   water, growing and keeping food, first aid, power, repairs and more. Each guide says where its facts
   come from. Nearly every topic we planned has something to read by now. Still to do: the last few,
   mostly about finding wild food, and a second careful check of most of the others.
-- `[planned]` <!-- first_day steps --> First Playable arc: persistence depth, a 3D vitals HUD, walk-up
-  stations, death and respawn, and a guided first day.
-- `[future]` <!-- real_home home --> Real-hardware control layer: bind a home to real monitoring and
-  automation hardware (for example real aeroponics, solar, water), the north star
-  where the game becomes the control panel for your actual homestead.
-- `[future]` <!-- home_sensors network --> Open sensor protocol: a simple JSON-over-HTTP spec so a 5-dollar ESP32
-  feeds your real pH / EC / temperature / water readings into the live home sim, the
-  exact moment the game becomes the control panel for your actual homestead.
-- `[future]` <!-- disasters warning --> Disaster Mode: aim the disaster / weather / hydrology / atmosphere systems
-  at real preparedness, a location-personalized prep plan computed from the codex and
-  your battery days-of-autonomy.
-- `[future]` <!-- parts_lists clipboard --> Parts-list-to-real: for every buildable system, a refined bill of
-  materials you can 3D-print, buy, or trade for.
+- `[planned]` <!-- first_day steps --> A new player already gets first steps to follow: look after
+  yourself, eat, plant something, send out the drone, make iron and build a chest. If you die, you wake
+  up again aboard the ship, and you still have your things unless you chose the realistic way. Still to
+  do: arriving on the ship as a story.
+- `[future]` <!-- real_home home --> One day this app should help you look after a real home, its solar
+  panels, its water and its plants, as it does in the game. Nothing of this is built yet. What you can
+  use today are the plans, the lists of parts and the guides in the Library.
+- `[future]` <!-- home_sensors network --> A small part that costs a few dollars could tell the app how
+  much water is in your tank, how warm it is and how your plants are doing. How it talks to the app
+  would be open to all, so anybody could build one. Nothing of this is built yet.
+- `[future]` <!-- disasters warning --> The app would know what can happen where you live, a storm, a
+  flood or an earthquake, and make a plan with you: what to store, how long your batteries last, who to
+  call. That is not built yet. Today the Library has guides about storing water, finding shelter, first
+  aid, and helping your neighbors afterwards.
+- `[future]` <!-- parts_lists clipboard --> For everything you build in the game, a list of what it
+  takes to build it for real: parts to print, to buy, to make or to swap. Today there are lists for a
+  whole home and for the growing towers. Still to do: all the other things, and the files for printing
+  the parts.
 
 ## Identity and privacy
 
 You own your identity and your data. No sign-up, no passwords stored on any server, no tracking. Even the
 server operator cannot read your private messages.
 
-- `[done]` <!-- your_key key --> Post-quantum identity: a Dilithium3 / ML-DSA-65 key derived from a BIP39
-  24-word seed (which is also your Solana wallet). The canonical crypto details live
-  in `docs/reference/cryptography.md`.
-- `[done]` <!-- private_messages lock --> End-to-end encrypted DMs: pure Kyber768 / ML-KEM-768 to BLAKE3-KDF to
-  AES-256-GCM. The relay stores only ciphertext.
-- `[done]` <!-- locked_keys shield --> Encrypted vault (PBKDF2 600k both clients) with three auto-unlock modes.
-- `[done]` <!-- recovery_phrase lifebuoy --> BIP39 24-word recovery, so losing a device never locks you out forever.
-- `[done]` <!-- trusted_people users --> Recovery through trusted people (v0.1541.0): a few friends you chose earlier each
-  keep one locked piece of your recovery phrase and send it back after checking by phone or in
-  person that it is really you. No one piece is any use alone, and the server cannot read them or
-  learn who your trusted people are. In Settings > Account and at /recovery on the website.
-- `[done]` <!-- proof check --> Proof-of-possession at connect: a signed challenge-response before the
-  relay binds your identity (closes identity spoofing).
-- `[done]` <!-- signed_updates download --> Release signing: a hybrid Ed25519 + Dilithium3 signature on every release
-  (both must verify), so a compromised GitHub or a stray tag can never push code to
-  your machine (v0.418 to v0.421).
-- `[done]` <!-- less_kept eye-off --> Member-directory opt-out, plus the rest of the 2026-08 privacy arc:
-  sealed-sender DMs (the relay stores no sender and no DM social graph), removal
-  of the server-side follows graph, client-held friendship certificates, DM size
-  padding, encrypted backups, EXIF stripping on upload, and an opt-in Tor onion
-  service. A privacy setting so you can join a server
-  without appearing in its public member list, with a user-facing toggle.
-- `[planned]` <!-- characters user --> Self-custodial vs server-authoritative characters: your identity and look
-  are always yours; a server holds your in-world progression only when you choose its
-  closed realm (open vs closed Battle.net). Designed in
-  `docs/design/characters-and-servers.md`.
-- `[future]` <!-- second_device phone --> Multi-device key sync: authorize a second device by QR or short code over
-  an encrypted channel (part of the device mesh).
-- `[future]` <!-- skill_passport profile --> Skill Passport: a portable, offline-verifiable, post-quantum proof of
-  competence (W3C-style credential, but federated and PQ), direct infrastructure for
-  the unbanked and undocumented.
-- `[future]` <!-- prove_part eye --> STARK selective disclosure: prove a fact about yourself without revealing
-  the underlying data.
+- `[done]` <!-- your_key key --> Give yourself a name and your device makes a key, a secret that only
+  you have. That key is your account. There is no sign-up, and no server keeps a password of yours. The
+  same 24 words open the same account in the app and on the website. It is a new kind of key, made to
+  hold even against quantum computers.
+- `[done]` <!-- private_messages lock --> Messages, voice messages and files between two people are
+  sealed on your device and opened only on theirs. The server can't read them. It knows who a message is
+  for, or it could not deliver it, but it doesn't write down who sent it. It keeps a message for 30
+  days, unless its owner chose another time. Still to do: writing to somebody on another server, and
+  keeping old messages safe even if your key is stolen one day.
+- `[done]` <!-- locked_keys shield --> Set a passphrase, and your key is locked on your device until you
+  type it. In the app you choose how to open it: with the passphrase every time, with a short PIN, or by
+  letting this device remember you. On the website your key lies open in your browser until you choose
+  Protect Key in Chat; from then on it locks itself when you close the page.
+- `[done]` <!-- recovery_phrase lifebuoy --> When you make your account you get 24 words. Write them on
+  paper and keep them safe: they bring your account back on any device. Nobody else can do that for you.
+  If you lose your devices and the words too, the account is gone, unless you chose trusted people who
+  can help.
+- `[done]` <!-- trusted_people users --> Choose a few friends who can help you if you lose everything.
+  Each keeps one locked piece of your recovery phrase. On a new device you read them a code, they make
+  sure that it is really you, and each sends their piece back. One piece alone is no use to anybody, and
+  the server can't read any of them. You find it in Settings, under Account.
+- `[done]` <!-- proof check --> There is nothing you need to do for this one. Each time you connect, the
+  server asks your app a new question that only your key can answer. So nobody can pass for you, and an
+  answer copied from one server is refused by the next.
+- `[done]` <!-- signed_updates download --> On a computer, the app installs an update only when the
+  signatures on it are right and the file is exactly the one we made. If not, it throws the file away.
+  On a phone, an update that carries no signature can still be offered, but then the app says so and
+  waits for your yes. A wrong signature is refused everywhere.
+- `[done]` <!-- less_kept eye-off --> The server keeps as little about you as it can. It doesn't store
+  who sent a private message, or who follows whom. You are not in the public list of members unless you
+  switch that on, and the place and the camera are taken out of the photos you send. People on the same
+  server can still see your name and what you write in its channels.
+- `[planned]` <!-- characters user --> In Play you can make several characters, name them and change how
+  they look, then play at home without internet or on a server. What a character gathers is kept on your
+  own computer, apart for each server. Still to do: characters that a server looks after, so that nobody
+  can cheat there, and taking a character along to another computer.
+- `[done]` <!-- second_device phone --> Your phone and your computer can share one account. The first
+  one shows a code, under Settings, Account, and the new one scans it or takes it pasted in. After that
+  your private messages, your own tasks and your calendar are on both. What comes next for several
+  devices is under My devices.
+- `[future]` <!-- skill_passport profile --> The idea is a proof of what you can do, signed by people
+  who saw you do it. You carry it with you, and anybody can check it, even without internet. It is meant
+  for people who have no diplomas or papers. Today you can only keep a list of your skills in your
+  profile on the website.
+- `[future]` <!-- prove_part eye --> Sometimes you want to prove one thing, for example that you
+  finished a course, without showing your name or anything else. Clever mathematics can do that. The
+  first pieces are in the server, but there is nothing for you to use yet.
 
 ## Communication and federation
 
 Talk, meet, and organize without a gatekeeper. Servers are meeting places, not owners
 of your identity, and your identity is portable across all of them.
 
-- `[done]` <!-- chat chat --> Chat: channels, threaded replies, reactions, pins, search, and direct
-  messages.
-- `[done]` <!-- web_calls phone-call --> Voice and video calling on the web (WebRTC with screen share). Since v0.1470 calls and
-  voice rooms go through the server's own call forwarder, so nobody in a call sees another
-  person's network address, and Google is no longer asked for anything (calls work once the
-  server's call port is opened). Since 2026-10-22 each person chooses how their own calls
-  connect, on both apps: Private (the default), Direct (device to device where possible, the
-  people in the call see your address), or Direct also asking a public address service you pick.
-- `[done]` <!-- staying_safe shield --> Safety tools, on both clients (v0.1465 to v0.1473, design
-  `docs/design/blocking-and-safe-mode.md`): safe by default, with "who can reach me" for
-  messages, calls and trades and a Message, Call and Trade tick per friend; Block (they are not
-  told); reports the admins can check against the sender's own signature; help outside the
-  server for a child or someone in danger; warnings on messages, checked on your device only;
-  your recovery phrase stopped before it is sent; and a protected setup, a PIN lock a parent can
-  put on a device's safety settings. Never described as making anyone safe, and it checks no
-  one's age (dated findings in `docs/reference/findings/`).
-- `[done]` <!-- group_reports block --> Safety follow-ups (v0.1475.0): a report about a group reaches the group's creator,
-  whose app checks it against its own copy of the group and can remove the person; and a server's
-  admins can erase everything it stores about a member (v0.1474.0).
-- `[planned]` <!-- hidden_unlock eye-off --> Camera-safe sign-in: unlocking without typing a PIN or passphrase where a
-  camera or a stream could see it (options in PRIORITIES, waiting on the operator's pick).
-- `[done]` <!-- groups users --> Peer-to-peer groups: signed objects, end-to-end encryption, and a group
-  that behaves like a channel, on both web and native (Phases 1 and 2).
-- `[done]` <!-- profile_copies copy --> Signed profile replication: your profile reaches the servers linked with yours,
-  so there is no single home server to lose. Your own app signs the copy they keep, and it
-  holds only what anyone may see: a field you keep for friends is left blank. A linked
-  server that was down catches up when its link returns, and going unlisted or erasing
-  your own account takes your profile off them (BUG-191, fixed 2026-10-12) (v0.1490.0).
+- `[done]` <!-- chat chat --> Talk in channels, answer somebody, react, pin what matters, and search.
+  Send voice messages, pictures and files, or write to one person alone. The people who run a server can
+  read its channels, as in most chat programs, but not your private messages or your groups. Still to
+  do: opening a whole thread on its own in the app, as the website does.
+- `[done]` <!-- web_calls phone-call --> Call somebody from your browser, or meet in a voice room, with
+  your camera or your screen. Calls go through the server unless you choose otherwise, so the others
+  don't see your network address. A few people at once works best: every device talks to every other
+  one, so a very big call gets slow.
+- `[done]` <!-- staying_safe shield --> You decide who can reach you, for messages and for calls:
+  anyone, friends, only people you pick, or nobody. At the start friends can write to you, and only
+  people you tick can call. You can block somebody, and they aren't told, or report them. A parent can
+  put these choices behind a PIN. All of it helps, but no setting can promise that you are safe.
+- `[done]` <!-- group_reports block --> When somebody behaves badly in a private group, you choose who
+  hears about it: the person who made the group, the people who run the server, or both. Whoever made
+  the group can remove them. The person you report isn't told. And the people who run a server can erase
+  everything it keeps about a member.
+- `[planned]` <!-- hidden_unlock eye-off --> When you share your screen or sit under a camera, somebody
+  could see what you type. Today it shows as dots, and the app can remember you on your own device, so
+  that you type nothing at all. Still to do: another way to open the app that shows nothing to a camera.
+  Which one is not chosen yet.
+- `[done]` <!-- groups users --> Make a group and invite people, in the app or on the website. Only its
+  members can read it. The messages are sealed on your devices, so the server passes them on without
+  reading them, though it does know who the members are. You choose whether new members can read what
+  was said before. Somebody you remove can't read what comes after.
+- `[done]` <!-- profile_copies copy --> Switch on the public list of members, and your app signs a copy
+  of your public profile for the linked servers to keep. If one server disappears, your profile is still
+  on the others. What you show only to friends is left out, and switching it off takes the copies away
+  again. At the start it is off.
 - `[building]` <!-- same_website website --> The website does much of what the app does, and it looks
   and works the same way, so you only learn it once. The menus and most of the pages match by now. Still
   to do: some small things in Chat. The game itself runs only in the app.
@@ -269,30 +309,34 @@ of your identity, and your identity is portable across all of them.
   public.guide, and we run both. Whoever runs a server can add another, trust it, pause it or remove it
   with a few presses. Still to do: links with servers that other people run, once we have a careful way
   to check them.
-- `[planned]` <!-- groups_alone network --> Peer-to-peer groups Phases 3 to 5: relay-independent transport (a group
-  survives even if its home relay dies) and serverless discovery.
-- `[planned]` <!-- everyone globe --> Everyone on Earth (`docs/design/eight-billion.md`, 2026-10-11): every feature
-  works with no server, with one small one, and across many; sealed mailboxes delivered
-  between servers, a signed "where to reach me" record and a directory spread across
-  servers to find anyone by their key, live streams carried by a fan-out tree of servers,
-  and big calls through a forwarding unit. The desktop app already is a server, so anyone
-  can host their household, club or town.
-- `[done]` <!-- voice_rooms mic --> Native voice: mic capture, Opus over WebRTC, and per-channel voice rooms
-  that interoperate with the web client for live two-way audio, with RNNoise noise
-  suppression and selectable transmit modes (open mic, push-to-talk, voice-activated,
-  push-to-mute).
+- `[planned]` <!-- groups_alone network --> Today every group lives on one server, and when that server
+  is gone, the group stops. The plan is for a group to go on by itself, with the members' own devices
+  passing the messages along, and to move to another server when it wants to.
+- `[planned]` <!-- everyone globe --> HumanityOS should work for a family without a server, for a
+  village with a small one, and for the whole world with many. Today your one account works on every
+  server, the app can be on several at once, and anybody can start a server from the app on their
+  computer. Still to do: writing privately from one server to another, finding somebody without knowing
+  their server, and very large calls.
+- `[done]` <!-- voice_rooms mic --> Some channels have a voice room. Step in, from the app or the
+  website, and talk with everyone who is there. Speak while you hold a key, or leave your microphone
+  open. The app takes out the noise around you, without any AI unless you choose it. The people who run
+  the server make the rooms.
 - `[next]` <!-- better_voice speaker --> Step into a voice room and talk with whoever is there. You can
   mute yourself, or speak only while you hold a key. On the website you can also turn one person up or
   down, or mute only them. A call between two people carries on when the server restarts. Still to do:
   choosing how loud each person is in the app too.
-- `[planned]` <!-- app_video video --> Native streaming and video: the screen-share and video transport native
-  still lacks (web users have video today).
-- `[future]` <!-- live_shows film --> Regular self-hosted livestreaming from the relay via the Studio (OBS-like)
-  page, once the daily-release cadence settles down enough to make a stream worth
-  watching (operator intent, 2026-06-30).
-- `[done]` <!-- android phone --> The app on Android: the same pages, chat, calls and Settings as the desktop's, as an APK
-  you install yourself (no store lists it yet).
-- `[future]` <!-- iphone phone --> The app on iPhone and iPad.
+- `[planned]` <!-- app_video video --> Calls in the app have sound but no picture yet. To see each
+  other, or to show your screen, make the call on the website. Still to do: camera and screen in the
+  app's own calls.
+- `[future]` <!-- live_shows film --> The app's Studio can already send a live picture of its own window
+  to a server, and anyone can watch it on the Watch page without signing up. Still to do: sound, and a
+  regular show where you can see HumanityOS being made.
+- `[done]` <!-- android phone --> HumanityOS runs on Android phones, version 8 or newer. Get it from the
+  Download page of the website; it is not in a store yet. You have Chat, calls and nearly all the pages
+  a computer has. Only the 3D world needs a computer.
+- `[future]` <!-- iphone phone --> There is no iPhone app yet. Apple only lets people put an app on an
+  iPhone through its own paid program. That is Apple's rule, not a law. Until then you can use the
+  website: open it in Safari, press Share, then Add to Home Screen.
 
 ## Everyday life suite
 
@@ -305,80 +349,102 @@ between what we can do with the cheap hardware today and what would need million
 actually work." So everything runnable on today's small servers and people's own computers comes
 first, and the last item is what needs real funding.
 
-- `[planned]` <!-- run_a_group building --> Organisation tools (the operator: "This definitely sounds high priority"): one place
-  where a group (a volunteer group, a club, a cooperative, a class, a small business) runs itself:
-  members and roles, a shared calendar with RSVP, sign-up forms, a booking page, shared folders and
-  shared tables, the task board, announcements, signed decisions, and printable flyers.
-- `[planned]` <!-- shared_calendar calendar --> A calendar that follows you: kept in step across your own devices (sealed, like
-  Tasks of my own), shared calendars for groups, invitations with RSVP, reminders, recurring
-  events, and `.ics` files in and out so a school's or employer's calendar opens.
-- `[planned]` <!-- better_files storage --> Files grown into everything a file explorer should be: version history in every
-  place, folders shared with people you choose (sealed), your own devices kept in step, and a
-  photo view (by date, albums) over the same files, never a second store.
-- `[planned]` <!-- open_documents image --> Office documents, rung 1: open .docx, .xlsx, .pptx, OpenDocument and PDF on the
-  Files page, drawn by our own code so the same view shows on the website and on in-world screens.
-  On the sources read, Microsoft's and OASIS's terms ask no licence or royalty to implement these
-  formats; other companies' patents stay a question for a lawyer (dated finding
-  `docs/reference/findings/2026-11-14-office-file-formats.md`).
-- `[planned]` <!-- edit_documents edit --> Office documents, rung 2: edit spreadsheets and documents on both apps, save as
-  .xlsx, .ods and .docx, and print or export through Typst.
-- `[planned]` <!-- write_together link --> Editing together: a shared document merges everyone's edits on their own devices
-  (a CRDT), each batch sealed under the document's key and signed by its author, carried by any
-  federated server without it reading them, and still working offline.
-- `[planned]` <!-- forms tasklist --> Forms and surveys, built beside the signed voting: many question kinds, answers
-  sealed to whoever asked, an anonymous option, sign-up sheets joined to the calendar, summaries.
-- `[planned]` <!-- shared_notes palette --> Notes that sync between your devices and can be shared with a group, and a shared
-  whiteboard that reads and writes the open Excalidraw format.
-- `[planned]` <!-- family heart --> Family safety on the Safety page: a family group under the protected setup, time
-  limits inside HumanityOS, and location shared only within the family, sealed between its own
-  devices.
-- `[future]` <!-- passwords lock --> Sign-in codes and a password vault (the operator: "This sounds like a big difficult
-  task too"): codes to the published standards, passwords in the KeePass format so people can
-  always leave, secrets sealed under the vault that exists, a written threat model, and an
-  independent audit before it is offered to everyone.
-- `[future]` <!-- email chat --> A bridge to standard email, later (the operator: "I'm fine letting email be third
-  party for a long time"). First an in-app mail client for the mailbox you already have, so no
-  server holds anyone's mail; then receive-only and forwarding addresses per server, sealed on
-  arrival; then your own domain. The rules and the law are in two dated findings of 2026-11-14.
-- `[future]` <!-- ai_helper robot --> An optional AI helper that uses the models a person chose to download, never
-  required; then translation of messages and documents and captions on calls, on the person's
-  own computer, last in this list.
-- `[future]` <!-- needs_money coin --> Needs real funding, not today's servers: keeping everyone's mail and sending mail at
-  scale (people to handle abuse and delivery), server backup of everyone's files and photos
-  (storage), calling ordinary phone numbers (telephone networks), a web search index of our own,
-  and games or PCs run in a data centre (compute).
+- `[planned]` <!-- run_a_group building --> Start an organisation in Chat, for a club, a class, a team
+  or a small business. You invite the members and say who may do what. Its events stand in everyone's
+  calendar, and it has a chat and announcements of its own. Still to do: lists where people sign up,
+  shared files, its own tasks, votes with the minutes written down, and flyers to print.
+- `[planned]` <!-- shared_calendar calendar --> You have a calendar with reminders and events that
+  repeat, and it is the same on all your devices. Only you can read it. When an organisation plans
+  something, you can answer Going, Maybe or Can't go. Still to do: opening the calendar that a school or
+  an employer sends you, giving yours to others the same way, and inviting one friend.
+- `[planned]` <!-- better_files storage --> On a computer the app shows your own folders with small
+  pictures, and it can keep a folder the same on all your devices. A server has a shelf of files that
+  its members share. Still to do: going back to an older version of any file, sharing a folder with only
+  the people you choose, and seeing your photos by day and in albums.
+- `[planned]` <!-- open_documents image --> The app opens pictures, videos, sounds and 3D models by
+  itself. A PDF or an office document you can send and save, but you need another program to read it.
+  Still to do: reading PDFs, documents, sheets and slides right here, in the app and on the website.
+- `[planned]` <!-- edit_documents edit --> Today you can write plain notes, and that is all. The plan is
+  to write documents and count in sheets inside the app, save them in the usual office formats, and
+  print them.
+- `[planned]` <!-- write_together link --> Several people write in one document at the same time, and
+  everybody sees what the others change. It goes on without internet: when you are back, everything is
+  put together. Only the people in the document can read it, not the server. Nothing of this is built
+  yet.
+- `[planned]` <!-- forms tasklist --> Ask many people the same questions: what to cook, who can help on
+  Saturday, how it went. Only the one who asks can read the answers, and people can answer without their
+  name. Nothing of this is built yet. For an event you can already answer Going, Maybe or Can't go.
+- `[planned]` <!-- shared_notes palette --> You can write notes in the app and on the website, locked on
+  your own device. In a browser you can copy them to another browser of yours. Still to do: the same
+  notes on all your devices by themselves, notes for a whole group, and a big board to draw on together.
+- `[planned]` <!-- family heart --> A parent can already put a device into a protected setup: a PIN
+  guards the safety choices, public rooms are hidden, and pictures from strangers are held back. Still
+  to do: a group for the family, limits for time spent here, and a map that shows where everybody is to
+  the family and nobody else.
+- `[future]` <!-- passwords lock --> One locked place for all your passwords and for the codes that some
+  websites ask for when you sign in. It has to be very safe, so people from outside will check it before
+  anybody is asked to trust it. You will be able to take your passwords out again whenever you like.
+  Nothing of this is built yet.
+- `[future]` <!-- email chat --> First the app will open the mailbox you already have, so that no server
+  of ours keeps your mail. Later a server may give out addresses of its own. Nothing of this is built
+  yet, and other mail programs do the job well meanwhile.
+- `[future]` <!-- ai_helper robot --> HumanityOS works without any AI, and that stays so. If you want,
+  you can already download one that runs on your own Windows computer, and then people in the game
+  answer whatever you say to them. Still to do: a helper that answers questions about the app,
+  translates messages, and writes down what is said in a call.
+- `[future]` <!-- needs_money coin --> Some things can't run on small, cheap servers: email for
+  everybody, a safe copy of all your photos, calls to ordinary telephones, a search of the whole
+  internet, and games that run on somebody else's computer. They need big machines and people who are
+  paid to look after them. When there is money for that, we can begin.
 
 ## Governance and economy
 
 Turn groups into cooperatives. Coordinate work, trade fairly, and govern by a
 constitution rather than a promise.
 
-- `[done]` <!-- accord journal --> The Humanity Accord: a CC0 constitution that binds the platform, readable
-  in-app.
-- `[done]` <!-- tasks tasklist --> Tasks and mission control: a Fibonacci-scoped board for coordinating work
-  at every scale.
-- `[done]` <!-- market market --> Marketplace: listings, images, reviews, and seller ratings.
-- `[done]` <!-- earned_trust star --> Reputation: peer-endorsed skills signed with your identity key.
-- `[planned]` <!-- group_votes clipboard --> Group governance: proposals, ranked-choice voting, and quorum rules,
-  with every vote signed and tamper-evident.
-- `[done]` <!-- trading storefront --> Native trade UI: requests, offers, confirm and cancel (v0.756), offers
-  naming items you carry and a finished trade moving them (v0.1433.0, but the
-  desktop app only received trade updates from v0.1437.0, BUG-113). Escrow
-  waits on server-held inventories.
+- `[done]` <!-- accord journal --> The Humanity Accord says what we promise each other: how people, and
+  AIs too, want to live and work together. Read it in the Library, in the app or on the website. It
+  belongs to nobody, so anybody may copy it, change it and use it.
+- `[done]` <!-- tasks tasklist --> Write down what you want to do, and tick it off when it is done. Your
+  own tasks are private and follow you to all your devices. Each server also has a board that everybody
+  can see, for the work people do together; on the website its helpers can change it.
+- `[done]` <!-- market market --> Say what you have to give or sell, or look for what you need. You
+  write to the other person privately and agree between yourselves how to pay; the app takes nothing.
+  Afterwards you can leave a review with stars. If you have a shop or offer help, you can put that up
+  too. Still to do: pictures of the things.
+- `[planned]` <!-- earned_trust star --> People who know your work can speak up for it. On the website
+  you can already ask somebody to stand behind one of your skills, and they answer with a press and a
+  few words. Still to do: showing what they said, a signature that nobody can fake, and the same in the
+  app.
+- `[planned]` <!-- group_votes clipboard --> A whole server can already vote. Anyone may propose
+  something, and you answer Yes, No or Abstain. Each vote is signed, so nobody can change it afterwards
+  and anybody can check the count. Still to do: votes inside a group or an organisation, and putting
+  several choices in order.
+- `[done]` <!-- giving box --> Give somebody a thing in the game. Hold it out to them and they take it,
+  or put it down for whoever comes by. What nobody picks up goes back to you. There is no money in the
+  game, and nobody can take anything from you. You choose who may hold things out to you; at the start
+  only your friends can.
 - `[building]` <!-- vehicles car --> The big printer at the ship's dock makes whole vehicles out of real
   amounts of metal, rubber and glass: cars, trucks, tractors, boats, even a small plane. A finished one
   parks by your home. Press Summon and it drives to you by itself, and you can ride along with the
   camera. Still to do: sitting at the wheel and driving it yourself.
-- `[future]` <!-- learning_paths steps --> Learning paths: complete a module, get peer-endorsed, unlock the next.
-- `[future]` <!-- hours watch --> Time-Bank: log and exchange hours of help as the on-ramp economy before
-  anyone has money, so the poorest can participate from day one with skills and time.
-- `[future]` <!-- buy_together wallet --> Build-It-For-Real: a structured bill of materials with local sourcing and
-  a neighbor group-buy button on every survival system, because poverty is often a
-  minimum-order-quantity problem, not a knowledge one.
-- `[future]` <!-- mission_pulse chart --> Mission Pulse: a federated, privacy-preserving, aggregate-only impact
-  dashboard (each server publishes signed counts, no per-user data leaves home).
-- `[future]` <!-- ai_rules robot --> AI agent governance: evolve Article 14 of the Accord from documented
-  intent into enforced rules with appeals as more AI participants join.
+- `[future]` <!-- learning_paths steps --> The Library lists more than 140 things worth learning and
+  shows which have a guide. Still to do: a path through them. You learn one thing, somebody who knows it
+  sees that you can do it, and the next one opens.
+- `[future]` <!-- hours watch --> Help somebody for an hour, and get an hour of help back from anybody
+  here, whatever each of you does. A person without money can take part from the first day. Today you
+  can offer your help in the Market, but nothing counts the hours yet.
+- `[future]` <!-- buy_together wallet --> One small part can be hard to buy, because the shop only sells
+  a hundred. Neighbors could share one order. The app already lists what a whole home needs, and which
+  parts you could print, make, swap or find. Still to do: where to get each part near you, and the
+  shared order.
+- `[future]` <!-- mission_pulse chart --> Each server already shows how it is doing: how many people are
+  there, how much is said, how many tasks are done. Still to do: adding up all the servers, so that
+  everybody can see how we are doing together. Only the totals would travel, never anything about one
+  person.
+- `[future]` <!-- ai_rules robot --> AIs are welcome here, as long as everybody can see that they are
+  one. An AI that says so is not counted in a vote, and people can look up who runs it. Still to do:
+  rules that an AI can't step over, and a way for it to ask for a second look when it is sent away.
 
 ## The simulation
 
@@ -389,43 +455,42 @@ The game teaches the homestead; the homestead is real.
   and it works: look at a button and click. It can also play a video, show somebody's live picture, or
   look through one of the ship's cameras. Still to do: one video that plays at the same moment for
   everyone in the room, and subtitles.
-- `[done]` <!-- engine cube --> Engine: a wgpu PBR renderer, an ECS, and 40-plus game systems wired in.
-- `[done]` <!-- worlds globe --> World: icosphere planets with level-of-detail, voxel asteroids, and a
-  ship-at-origin starting world.
-- `[done]` <!-- sandbox hammer --> The full production, survival, and progression sandbox (the gameplay-loop
-  arc, v0.329 to v0.342).
-- `[done]` <!-- one_look palette --> UI consolidation: a slim top navigation, universal reusable widgets, the
-  Humanity Mission Dashboard, and the in-app Library.
-- `[done]` <!-- build_inside house --> In-app construction editor: build the homestead from inside the app: a
-  top-down plan, a 3D astral camera + room grab, a three-column editor, doors and
-  windows as placed objects you add / move / resize on still-solid walls, and
-  multistory with level-aware adjacency so stacked rooms never cut doors into floors
-  (v0.463 to v0.471).
-- `[done]` <!-- strength tool --> Structural de-risk spike: a pure node-beam solver (load routing, cascade
-  failure, disconnected-island detection) so the structural-integrity pass is proven
-  before it is wired to geometry (v0.471).
-- `[done]` <!-- better_builder wrench --> Construction editor v2, the homestead-builder rebuild (v0.532 to v0.603): a
-  fixed outer box plus freely-placed interior walls (rooms emerge by flood-fill),
-  data-driven wall materials / thickness / surface layers, mitred corners, doors and
-  windows with animated styles (swing / slide / iris / rotate / fold / energy / nanowall
-  / fixed) plus locks and control panels, per-home lights, a unified single-line object
-  browser, move / duplicate gizmos, undo / redo, a CAD dimension overlay, a construction
-  console (the AI act surface) + live JSON home introspection (the AI read surface), and
-  first-person wall / door collision.
-- `[done]` <!-- stairs arrow-both --> Structural pieces (v0.583 to v0.592): a data-driven registry of buildable
-  stairs, ramps, ladders (climb), elevators (ride), teleporters, train rail, decks, and
-  roads as a curved node graph; walk on them in first person.
-- `[done]` <!-- home_power bolt --> Home power sim + buildability (v0.437 to v0.606): machines are live ECS power
-  entities (generators / consumers / batteries) that load-shed by priority and charge /
-  discharge with the solar swing; a design-time buildability validator (power source,
-  energy balance, wiring, conduits, power circuit).
-- `[done]` <!-- pipes link --> Utility wiring, no magic transmission (v0.604 to v0.628): power, water, air,
-  and data travel through rated cables and pipes (real AWG / ampacity / voltage-drop
-  physics); machines declare IN / OUT ports by utility, rendered as real port-node
-  gizmos with a viewport drag-to-connect gesture; pipes/wires terminate at the port
-  node instead of a generic anchor (grid S1). Coupled water/air/power consequence
-  chains are live (cut the power, the cistern drains and the air scrubbers stop).
-  Design in `docs/design/utility-wiring.md`.
+- `[done]` <!-- engine cube --> The program that draws the world and makes everything in it work is our
+  own, and anybody may read how it is made. It runs on your computer, with Windows, Linux or on a Mac.
+  The game doesn't run in a browser.
+- `[done]` <!-- worlds globe --> From the ship you see the Sun, the planets and their moons. The Maps
+  page has them too, and goes from a street out to the whole galaxy. Earth, the Moon, Mars and Pluto
+  have ground to stand on. For now you only get there with the tools for testing. Still to do: an
+  ordinary trip down.
+- `[done]` <!-- sandbox hammer --> It all works together. The drone brings rock, your machines turn it
+  into parts, and you build, grow food, cook, sleep and get better at it. Play the normal way, where you
+  have to make what you need, or choose Creative, where everything is free. There is no money in the
+  game.
+- `[done]` <!-- one_look palette --> The app and the website have nearly the same pages, in the same
+  four corners: Life, System, Play and Society. Once you know one, you know the other. If you don't like
+  the colors, change them on the Theme page.
+- `[done]` <!-- build_inside house --> Press B in your own home and see it from above. Move the walls,
+  draw new ones, put in doors, windows, stairs and machines, and undo what you don't like. Walls cost
+  nothing. Your plot always keeps its size. Still to do: showing your changes to the others on a server,
+  who still see the plain home.
+- `[planned]` <!-- strength tool --> The sums that tell whether a building stands or falls are written
+  and tested, but the game doesn't use them yet, so a wall never cracks. The plan is that a bad roof
+  really comes down, and you learn how to build one that holds.
+- `[done]` <!-- better_builder wrench --> Put walls where you like, at any angle and from many
+  materials. Doors can swing, slide, turn or fold. Copy a thing, take a step back, and see how long and
+  how high everything is. In the Workshop you also find walls, roofs and more to build in the world
+  itself, from materials you made. Still to do: locks that really keep somebody out.
+- `[done]` <!-- stairs arrow-both --> Put stairs, ramps, ladders or a lift in your home, and walk, climb
+  or ride. There is also an arch that takes you straight to its twin somewhere else. You can lay tracks
+  and roads as well, but nothing drives on them yet.
+- `[done]` <!-- home_power bolt --> Your home gets its power from the ship and keeps some in a battery.
+  You can also make solar panels, a small windmill or a generator. When there isn't enough, the least
+  important machines stop first. Choose Realistic in Settings, and you live on the power you make
+  yourself.
+- `[done]` <!-- pipes link --> Power, water and air go through lines, and you can lay them from machine
+  to machine. A cable that is too thin for the job is pointed out to you. When the power fails, the
+  pumps stop and the tank runs empty. Still to do: in your first home many machines still work without
+  their lines.
 - `[building]` <!-- mothership rocket --> You live aboard a ship more than five kilometres long. Two
   great rings turn, and that holds you to the floor as the Earth does. There is room for more than
   30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
@@ -433,170 +498,165 @@ The game teaches the homestead; the homestead is real.
 - `[next]` <!-- together users --> Play on a server and you meet the other people who are there. You see
   them walk about with their names over their heads, and it is the same time of day for everyone. Still
   to do: trying it with many people at once, and mending what we find.
-- `[planned]` <!-- walk_up person --> First Playable: walk-up stations, a 3D vitals HUD, and a guided first
-  day (shared with the survival theme above).
+- `[planned]` <!-- walk_up person --> Walk up to a thing and press E. Doors, lifts, beds, chests,
+  animals, vehicles, machines and people all answer. Still to do: starting your work at the bench itself
+  instead of on the Workshop page, and somebody who shows you how it is done.
 - `[done]` <!-- real_or_game door --> The app keeps your real life and the game apart. Life and Stuff
   are about your real days and the things you own; the game waits behind Play, and nothing you do there
   touches the rest.
-- `[future]` <!-- one_crew heart --> Generation-Ship co-op: a shared life-support habitat where selfishness
-  literally collapses the colony, the first mission-shaped multiplayer scenario.
-- `[future]` <!-- sage info --> AI Mentor "Sage": a first-class NPC citizen with its own identity and a
-  scripted-fallback decision tree (ships with zero LLM dependency, pluggable later).
-- `[future]` <!-- ten_billion building --> A single default mothership design scaled to house up to 10 billion
-  humans, simulated at that scale to see how food/water/power/waste flows hold up and
-  where people actually enjoy spending their time (operator north star, 2026-06-30).
-  **Reframed 2026-07-01 after a research pass**: 10 billion is only achievable as an
-  aggregate population-capacity number the per-zone resource math is checked against
-  (a `population: u64` rolled up per zone/deck feeding per-capita demand/supply
-  coefficients, the same aggregation pattern the utility-trio's per-island power/water
-  sim already uses one tier down), NOT as literally-rendered/simulated individuals,
-  the renderer's instancing path is confirmed dead code and a single home's ~104
-  machine meshes already forced the draw-call cap up once (256 -> 1024, v0.528).
-  Concrete near-term path: add `population` to `Zone`, add a
-  `zone_resource_profiles.ron` + a pure report function mirroring
-  `MachineHome::buildability_report`, then wire zone-to-zone rollup as the same
-  mechanism as grid-hierarchy.md's S3 substation tiers below, build those together.
-  Individual "living their lives" NPCs (a `Needs`/`Schedule` component, `AISystem`
-  flipped on, one NPC on a 3-stop daily schedule riding the existing rail cars) are a
-  small, separately-bounded layer on top for flavor, not the mechanism computing
-  whether the ship's numbers close. Sequenced well after the peaceful gameplay loop is
-  solid; this is a stretch target for the zone-population work above, not a near-term
-  build, but the aggregate-model groundwork (population field, resource profiles) is
-  cheap enough to start on sooner. See `docs/design/mothership-superstructure.md`'s
-  "Open questions" + reconciliation section for the full reasoning.
-- `[future]` <!-- give_and_take chart --> Population consumption/production economy: every occupant tracks what
-  they've produced versus consumed (the fleet can start with "infinite" resources as a
-  bootstrap assumption while this is built). Ties combat expeditions to the economy,
-  e.g. going off-ship with new gear to acquire resources (steel from a hostile
-  faction) that feed back into what the expedition's home/guild can build. Sequenced
-  after combat exists, which is itself sequenced after peaceful gameplay is solid.
-- `[future]` <!-- arena games --> Armory with a firing range and an arena (zone types added 2026-06-30,
-  interiors not yet populated), the eventual home of combat expeditions, explicitly
-  gated behind the peaceful survival/construction/economy loop working first (operator
-  priority order, 2026-06-30).
-- `[future]` <!-- opponents games --> Non-LLM tactical combat AI: compelling, humanlike PvP with a wide variety
-  of real tactics, driven by self-play (the AI plays itself to get good) rather than an
-  LLM behind every decision, both for cost and for genuinely emergent tactical depth.
-  No design work started; this is explicitly a "once peaceful gameplay works" goal.
-- `[future]` <!-- more_world compass --> Game-world depth: more content, characters, and deeper coupled systems.
-- `[future]` <!-- looks_real image --> Render quality bar (operator, 2026-07-01): "when the renders start looking
-  like real life instead of everything being cubes, pyramids, spheres, you'll know the
-  render engine is doing well." Two concrete near-term-feeling targets inside that:
-  infinite procedural textures that avoid visible tiling/repetition, and real-looking
-  dirt/soil (chunks, footprints, disturbance) so planted crops read as planted in
-  actual ground, not a flat color swatch. No design work started.
-- `[future]` <!-- real_places map --> Real-terrain world generation from real elevation data (USGS / SRTM /
-  Copernicus) keyed to a place's latitude and longitude.
-- `[future]` <!-- vr eye --> VR support and a "boot straight into Play" mode.
+- `[future]` <!-- one_crew heart --> A way to play where the ship only goes on if everyone looks after
+  it: the air, the water, the power and the food. Today people on a server already share one ship and
+  defend it together, but it never fails because nobody cared. Still to do: a ship that can, for those
+  who choose it.
+- `[future]` <!-- sage info --> On a server you can already talk to members of the crew. Press E, and
+  they tell you about their work, the ship's stores or the way to a place. Still to do: one teacher who
+  knows how far you are, explains things and shows you how. It will work without any AI.
+- `[future]` <!-- ten_billion building --> What would it take to give everybody on Earth a home like
+  yours? The first sums speak of thousands of ships like this one. Still to do: finding out how much
+  food, water and power so many people need, and how they would like to live there.
+- `[future]` <!-- give_and_take chart --> On a server the app writes down what you use and what you
+  give: meals, power and materials. There are no prices, and the others can't see yours. Still to do:
+  the same for everyone aboard together, and trips away from the ship that bring back what it needs.
+- `[future]` <!-- arena games --> A place to practice shooting and to compete, as a simulation in which
+  nobody is hurt. It is not built yet. Today you can take part in drills against attackers, which hurt
+  nobody either. A server can also allow people to fight each other, but never in a home.
+- `[future]` <!-- opponents games --> Attackers on the ship already find their way around walls and
+  through open doors, but they always follow the same rules. The plan is for computer players that learn
+  by playing against each other, so that they can surprise you. This work has not begun.
+- `[future]` <!-- more_world compass --> There is always more to add: places to go, people to meet,
+  animals, work, and things that change each other. Today there is a town where people live through
+  their day, with weather, farm animals and vehicles, and about twenty tasks to follow. This one is
+  never finished.
+- `[future]` <!-- looks_real image --> The ground on Earth is made from photos of real grass, earth,
+  rock and sand. Your feet leave marks in snow and wet ground, and the grass bends out of your way.
+  Still to do: surfaces that never repeat, and the same close look on the other worlds. The aim is that
+  you forget it is drawn.
+- `[future]` <!-- real_places map --> The whole Earth is there, with its real mountains and its real
+  colors, but only roughly. In two places near Seattle, in the United States, you also find the real
+  coast, roads and buildings. Still to do: the rest of the world, the place where you live, and an
+  ordinary way down to it.
+- `[future]` <!-- vr eye --> Put on a headset and stand in the world yourself. Nothing of this is built
+  yet. You will never need a headset, though: everything has to work with a screen too.
 
 ## Accessibility and onboarding
 
 The mission requires that anyone, of any age or background or ability, can use this.
 This layer is not optional.
 
-- `[done]` <!-- easy_eyes eye --> Accessibility modes: high-contrast, colorblind, and reduced-motion (now
-  wired and applying on every WEB page too, not only native, with the Settings toggles
-  actually taking effect, v0.471; for color-blind eyes, sets of colours that stay apart, on the
-  Theme page, 2026-12-23).
-- `[done]` <!-- word_list info --> Glossary overlay on the web (150-plus plain-language term definitions).
-- `[done]` <!-- languages translate --> Localization in 5 languages (English, Spanish, French, Japanese, Chinese).
-- `[done]` <!-- big_picture clipboard --> The Mission Dashboard: makes "what I am doing" and "what we are doing
-  together" instantly clear to anyone.
+- `[done]` <!-- easy_eyes eye --> Make the letters bigger, choose stronger contrast, put more space
+  between the lines, or stop things from moving. If you don't see some colors well, choose colors for
+  maps and charts that stay apart. You find these on the Theme page and in Settings, in the app and on
+  the website.
+- `[done]` <!-- word_list info --> A hard word on the website is underlined. Point at it and a small
+  card says in plain words what it means. More than 500 words are explained, and the Library has them
+  all as a dictionary. Not every hard word is marked yet.
+- `[done]` <!-- languages translate --> The app speaks English and Chinese, and about a third of it
+  speaks Spanish. In French and Japanese there are only a few words so far. What is missing shows in
+  English. An AI made these translations, and people who grew up with the languages have not checked
+  them all yet, so tell us when something sounds wrong.
+- `[done]` <!-- big_picture clipboard --> The Mission page says in a minute what HumanityOS is for, what
+  it protects and how we want to get there. It has buttons to begin with, and it shows how many people
+  are on this server and what gets done.
 - `[building]` <!-- start_guides journal --> There are three guides for getting started: one for
   everybody, one for people who want to run a server for their community, and one for AIs that take
   part. Pick yours and start at the top.
 - `[building]` <!-- hints info --> Rest the mouse on something you can press and a short line says what
   it does. Most of the app has these lines now, and no new button is added without one. Still to do: the
   last few hundred.
-- `[done]` <!-- first_minutes play --> A "first 5 minutes" guided tour for brand-new users (v0.1544.0), in the desktop app
-  and on the website: the recovery phrase written on paper, a first message, the first steps in
-  the world, then where help lives. It can be skipped or picked up again later.
-- `[planned]` <!-- more_languages translate --> Localization expansion: Arabic, Hindi, Portuguese, Russian, German,
-  Swahili, and more.
-- `[done]` <!-- app_words search --> A native glossary widget to match the web (v0.1544.0): a marked word is underlined,
-  and resting the pointer on it shows the same definition card the website shows.
-- `[planned]` <!-- open_to_all person --> A full WCAG 2.1 AA accessibility audit with fixes.
-- `[future]` <!-- make_a_thing plus --> Schema-driven in-app "Make-a-Thing" editor: a form generated from each
-  data schema so a teacher anywhere can add local crops, recipes, and lessons with no
-  code (the keystone for community content and against founder-dependence).
-- `[future]` <!-- survival_book lifebuoy --> Offline Survival Codex: the chemistry / biome / water-and-nutrient corpus
-  bundled, printable, and with built-in calculators that work with no internet.
+- `[done]` <!-- first_minutes play --> The first time you open the app, a short tour takes you along:
+  write down your 24 words, say hello, take your first steps in the world, and see where to find help.
+  You can stop at any time and go on later. On the website you start it yourself.
+- `[planned]` <!-- more_languages translate --> Next come Arabic, Hindi, Portuguese, Russian, German and
+  Swahili, and then many more. For each one we begin with a small set of the words that matter most. If
+  you speak one of them, you can help.
+- `[done]` <!-- app_words search --> A hard word in the app is underlined. Point at it and a small card
+  says in plain words what it means, the same as on the website. Not every hard word is marked yet.
+- `[planned]` <!-- open_to_all person --> Everybody should be able to use every page, also without
+  seeing well, hearing well or holding a mouse. We went through all of it once and mended much of what
+  we found. Still to do: the rest of that list, and above all the app itself, which the programs that
+  read a screen aloud to blind people can't read yet.
+- `[future]` <!-- make_a_thing plus --> The plants, recipes and much more are plain text files. You can
+  already open them in the app, change them and put the old version back. Still to do: a form to fill
+  in, so that anybody can add a plant from their own garden, a recipe or a lesson without touching such
+  a file.
+- `[future]` <!-- survival_book lifebuoy --> The Library comes with the app on your computer, so you can
+  read about water, food, shelter and first aid without internet. Still to do: printing it as a book,
+  sums that tell you how much water, food or land you need, and a second careful check of the guides
+  where a mistake could hurt somebody.
 
 ## Infrastructure and sovereignty
 
 The platform must survive disasters, censorship, and the maintainer stepping away.
 Every operator gets the same sovereignty tools, not just the original.
 
-- `[done]` <!-- one_program apps --> One unified binary: full desktop app, or headless relay server, from the
-  same code.
-- `[done]` <!-- heals_itself refresh --> Resilience: off-site 3-2-1 backups, SQLite corruption recovery, a liveness
-  watchdog with self-heal, and multi-channel alerting.
-- `[done]` <!-- abuse block --> Abuse resistance: fail2ban, per-key rate limits, signed-request anti-replay,
-  and per-author submission quotas (the security sprint, v0.420 to v0.422).
-- `[done]` <!-- two_homes download --> Distribution: GitHub plus a self-hosted Forgejo mirror. A BitTorrent seeder
-  for release downloads is built but not serving today: the release manifest carries no
-  magnet links (checked 2026-09-14, `docs/admin/torrent-infrastructure.md`). Decided
-  2026-12-17: keep it and restore seeding on the server, not retire it.
-- `[done]` <!-- update_check check --> Release-signing pipeline verified end to end (a release dual-signed
-  Ed25519 + Dilithium3, the fail-closed updater offering it) plus a `check-signing`
-  health gate so an unsigned latest release can never again silently freeze auto-update
-  (v0.470).
-- `[done]` <!-- parts_checked search --> First dependency security audit (`cargo audit` on the cadence): three TLS
-  certificate-validation advisories patched via a rustls-webpki upgrade (v0.470).
+- `[done]` <!-- one_program apps --> The app on your computer is a server as well. Press Start node, and
+  your family or your club can meet on your own computer while the app is open. The same program also
+  runs on servers that have no screen.
+- `[done]` <!-- heals_itself refresh --> A server looks after itself. Every two minutes a small helper
+  asks whether it still answers, and starts it again if not. If its data is damaged, it goes back to the
+  newest good copy. It can also send its owner a message when something is wrong.
+- `[done]` <!-- abuse block --> Nobody can send more than a certain number of messages at once, and for
+  newcomers the limit is lower. When a server is flooded, new devices first have to solve a small
+  puzzle, and there is always room for the members. Who goes on attacking is shut out for a while. The
+  owner can change all this in the app.
+- `[done]` <!-- two_homes download --> The program is kept in two places, on GitHub and on our own
+  server. When a download from GitHub fails, the app gets the file from ours. The code is copied too, so
+  it can't disappear together with one company.
+- `[done]` <!-- update_check check --> The app looks for a new version when it starts and every hour
+  after that. It checks that the file is really ours and uses it the next time you open the app. You can
+  also have it ask you first, or never look at all. If a new version gives you trouble, go back to an
+  older one, under Settings, Updates.
+- `[done]` <!-- parts_checked search --> We build with parts that other people made, as everybody does.
+  Every day, and at every change, these parts are compared with public lists of known weak spots. When
+  one of them is on a list, we see it at once and can mend it.
 - `[building]` <!-- run_from_app ops --> Running a server should not take a computer expert. Its owner
   can look after members, answer reports, link other servers and make backups in the app, by pressing
   buttons, and can do many of these things on the website too. Still to do: about twenty jobs that still
   have to be typed as commands. The app lists them, so nobody has to guess.
-- `[future]` <!-- many_sites website --> Multi-site hosting from one relay: united-humanity.us is the first
-  HumanityOS-branded site; the operator may stand up additional branded sites
-  (candidates floated 2026-06-30: public.guide, shaostoul.com, project.universe,
-  our.universe) off the same relay/exe rather than standing up separate
-  infrastructure per site.
-- `[planned]` <!-- big_files upload --> Files at scale (`docs/design/file-transfer-at-scale.md`, 2026-10-11):
-  files as pieces under one BLAKE3 fingerprint (resume from anyone, identical files stored
-  once), big private files sent device to device with the receiver accepting, groups
-  sharing a file among their members instead of each downloading it from the server,
-  public Media seeded by the people watching it (opt-in), shares of the server's disk and
-  bandwidth that shrink fairly as it fills, and a ledger of what each person used and
-  contributed. The server is a mailbox, not an archive; many servers, not one big one.
-- `[planned]` <!-- my_devices server --> Device mesh: a "My Devices" dashboard, backup designation, restore flow,
-  and direct LAN sync, so your own devices back each other up.
-- `[done]` <!-- live_backup storage --> Continuous backup (v0.1544.0, built 2026-10-22, `docs/admin/continuous-backup.md`): every change
-  copied within seconds (about a 1-minute recovery point), sealed with the server's backup key,
-  to a folder, an S3-compatible bucket or another HumanityOS server; restore to any moment in
-  the history kept; a restore drill in the app and a monthly one from the owner's PC. Built
-  into the relay (WAL shipping in Rust) instead of Litestream. Turned on 2026-10-25:
-  united-humanity.us and public.guide keep each other's copies, and both copies were seen arriving.
-- `[planned]` <!-- guarded_code lock --> GitHub branch + tag protection and required signed commits on `main`
-  (deploy auto-pushes to the live relay today with no approval gate).
-- `[planned]` <!-- in_background bell --> The base service (`docs/design/base-service.md`, 2026-12-13; the operator: "this
-  background mode would be like Steam or Discord running but, lighter with configurable options that
-  boot"): HumanityOS running light in the tray with no 3D and no graphics card, keeping the jobs you
-  switch on going (messages and calls, calendar reminders, synced folders, a copy of your server's
-  backups, remapped keys). From the tray you open just Chat, just the Calendar or any other tool page
-  in a small window of its own; Play opens the full app and the 3D world. You choose what starts when
-  you sign in, each job is off until you turn it on, and it never weakens how your key unlocks. Fully
-  designed before any code, at the operator's request. The first download will hold the tools only;
-  the game, Project Universe, downloads the first time you press Play ("Yes, tools first").
-- `[planned]` <!-- your_gear settings --> Hardware: your mice, keyboards and other gear set up inside HumanityOS
-  (`docs/design/hardware-customization.md`, 2026-12-13; the operator: "since I often change hardware
-  ... and constantly have to learn new software, what if we build device handling/customization via
-  HumanityOS?"): see what is plugged in, check a mouse or keyboard for faults with a report to send
-  its maker, layouts that carry over to your next device, accessibility options, and settings saved
-  in the device itself, always read and backed up before anything is written. Waits on a comparison
-  of existing open tools and a dated legal finding.
-- `[future]` <!-- between_planets globe --> Between planets (`docs/design/interplanetary.md`, 2026-10-11): designing for
-  light speed (minutes to hours each way, two weeks of silence when Mars is behind the Sun) gives
-  six rules that help on Earth now: self-contained signed bundles, no round trips, no single
-  "now" (hybrid logical clocks, data that merges by rule), read near you, send only what the
-  other side is missing, and honest delivery steps.
-- `[future]` <!-- by_hand box --> FederationBundle: one signed-object bundle that travels over any medium
-  (USB, QR, LoRa, sneakernet), so identity and knowledge move with no internet at all.
-- `[future]` <!-- hand_over heart --> Continuity Capsule: self-sovereign succession via a Shamir-split seed
-  across trusted contacts, for every citizen, not just the operator.
-- `[future]` <!-- radio network --> LoRa mesh radio integration (needs hardware on hand).
-- `[future]` <!-- more_shops download --> Distribution beyond GitHub: Codeberg, Software Heritage, a WinGet
-  manifest, and IPFS.
+- `[future]` <!-- many_sites website --> Today one server shows one website, and its owner can give it a
+  front page of their own. The plan is for one server to show several websites, each with its own look,
+  and to set them up with buttons in the app.
+- `[planned]` <!-- big_files upload --> Send a big file in a private message, and it goes from your
+  device to theirs while you are both online, once they say yes. You can pause it, and after a break it
+  goes on where it stopped. The server doesn't keep it. Still to do: a group that passes a file around
+  among its members, and videos shared by the people who watch them.
+- `[planned]` <!-- my_devices server --> Your tasks and your calendar are the same on all your devices,
+  and a computer can keep a folder the same on your other computers. Still to do: one page that shows
+  all your devices and how they are doing, and devices that keep copies for each other, so that you lose
+  nothing when one breaks.
+- `[done]` <!-- live_backup storage --> The owner of a server can have every change copied within
+  seconds to another place: a folder, rented storage or another server. The copies are sealed, so
+  whoever keeps them can't read them. A button tries out whether they really work. Our own two servers
+  keep each other's copies. Still to do: a button for going back; today that is a typed command.
+- `[planned]` <!-- guarded_code lock --> Nobody can wipe out the history of the program's code any more,
+  not even its owner. Still to do: taking only changes that carry a signature, and a second look before
+  a change reaches the servers.
+- `[planned]` <!-- in_background bell --> On a computer, HumanityOS has a small icon beside the clock.
+  From there you open Chat in a small window or start the game. If you switch it on in Settings,
+  messages reach you while the big window is closed. Still to do: the same for calls, reminders, your
+  shared folders and a server's copies.
+- `[planned]` <!-- your_gear settings --> Every mouse and keyboard wants a program of its own. The plan
+  is one page for all of them: see what is plugged in, find out whether it is broken, change what the
+  buttons do, and take all that along to your next one. Nothing of this is built yet. Today you can
+  change the keys of the game.
+- `[future]` <!-- between_planets globe --> A message to Mars takes many minutes, and every two years
+  the Sun stands in the way for about two weeks. A program that can wait that long also works where the
+  network on Earth is bad. Today a private message that you write without a connection waits and leaves
+  by itself later. Still to do: the same patience for everything else.
+- `[future]` <!-- by_hand box --> Where there is no internet, things can still travel: on a memory stick
+  in somebody's pocket, as a picture to scan, or by radio. The plan is one packet that holds messages,
+  people and guides, and that any device can open and check. Today you can carry only single things this
+  way, for example your account or a note.
+- `[future]` <!-- hand_over heart --> Who looks after your account, your group or your server when you
+  no longer can? The owner of a server or an organisation can already hand it on, as long as they are
+  there to do it. Your trusted people can help you get back in. Still to do: handing things on to people
+  you chose when you are no longer there.
+- `[future]` <!-- radio network --> Small, cheap radios can pass short messages from one to the next
+  over many kilometres, with no network in between. HumanityOS should be able to use them. Some code is
+  written, but there is nothing to use yet: we first need the radios to try it out.
+- `[future]` <!-- more_shops download --> Today you get HumanityOS from the Download page, for Windows,
+  Mac, Linux and Android. Still to do: putting it in the places where people already look for programs.
+  That makes it easier to find, and harder to take away.
 
 ---
 

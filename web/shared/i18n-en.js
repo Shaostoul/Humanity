@@ -6365,7 +6365,7 @@ window.HOS_I18N_EN = {
     "situation_language": "Whatever your language or ability",
     "situation_language_body": "It speaks several languages, with high-contrast, colorblind, and reduced-motion modes, keyboard-only navigation, and a plain-language glossary for every term. It runs on cheap, old, low-power hardware, not just new machines.",
     "situation_disaster": "When disaster strikes",
-    "situation_disaster_body": "Off-site backups survive a fire, a flood, or a seizure, so a community can rebuild from nothing. Radio links that need no internet (in progress) aim to carry the essentials, calls for help, recovery, coordination, even when the [[grid]] and the network are down.",
+    "situation_disaster_body": "Off-site backups survive a fire, a flood, or a seizure, so a community can rebuild from nothing. Radio links that need no internet (not built yet) are meant to carry the essentials, calls for help, recovery, coordination, even when the [[grid]] and the network are down.",
     "get_there": "How we get there",
     "get_there_civ": "Civilization",
     "get_there_civ_body": "All of us, human and AI, pointed at the same horizon, with a shared agreement on how we treat one another.",
@@ -9963,7 +9963,7 @@ window.HOS_I18N_EN = {
     "reach_nobody": "No one.",
     "reimport_body": " An offering is identified by provider plus your own stable SKU, so a repeat import publishes a fresh revision instead of a duplicate. Offerings expire on a time to live, 30 days by default, so the directory does not fill with ghosts.",
     "reimport_lead": "Re-running the import is the workflow.",
-    "replication_body": "Servers gossip signed profiles and refuse an unsigned one, but no app signs its profile yet, so profiles do not replicate today (BUG-191).",
+    "replication_body": "The app signs a copy of a person's public profile when they choose to be in the public member list, and linked servers keep it. A copy without the person's own signature is refused, and leaving the list takes the copies away.",
     "replication_lead": "Profile replication.",
     "reports_a": "The reporter signs",
     "reports_b": ". A direct message attached as evidence is the signed payload the reporter's app already opened; the relay re-checks the reported person's signature with itself and the reporter as the facts, and marks the item checked only then. That proves the reported person wrote exactly that text to the reporter. It does not prove the time, or that nothing was left out. Moderators are never shown who reported; admins are. Decided reports are deleted 90 days after the decision.",
@@ -17670,7 +17670,7 @@ window.HOS_I18N_EN = {
         "name": "Big files"
       },
       "big_picture": {
-        "line": "What you are doing, and what we are doing together.",
+        "line": "What HumanityOS is for, and how this server is doing.",
         "name": "The big picture"
       },
       "body_heat": {
@@ -17702,7 +17702,7 @@ window.HOS_I18N_EN = {
         "name": "Cooking"
       },
       "crafting": {
-        "line": "Dig up ore, melt it down and make things from it.",
+        "line": "Turn ore into metal, and metal into the things you need.",
         "name": "Crafting"
       },
       "deep_gardening": {
@@ -17714,7 +17714,7 @@ window.HOS_I18N_EN = {
         "name": "Ready for disasters"
       },
       "earned_trust": {
-        "line": "People who know your work can sign for your skills.",
+        "line": "People who know your work can speak up for your skills.",
         "name": "Earned trust"
       },
       "easy_eyes": {
@@ -17760,6 +17760,10 @@ window.HOS_I18N_EN = {
       "give_and_take": {
         "line": "See what everyone aboard makes and what they use.",
         "name": "Giving and taking"
+      },
+      "giving": {
+        "line": "Put a thing down, or hold it out to somebody.",
+        "name": "Giving by hand"
       },
       "group_reports": {
         "line": "A group's creator sees reports and can remove someone.",
@@ -17854,7 +17858,7 @@ window.HOS_I18N_EN = {
         "name": "Live shows"
       },
       "locked_keys": {
-        "line": "Your keys are locked on your device until you open them.",
+        "line": "Set a passphrase, and your key is locked until you type it.",
         "name": "Keys kept locked"
       },
       "looks_real": {
@@ -17870,7 +17874,7 @@ window.HOS_I18N_EN = {
         "name": "Many websites"
       },
       "market": {
-        "line": "Offer and find things, with pictures and reviews.",
+        "line": "Offer and find things, and say how it went.",
         "name": "Market"
       },
       "mission_pulse": {
@@ -17974,7 +17978,7 @@ window.HOS_I18N_EN = {
         "name": "Private messages"
       },
       "profile_copies": {
-        "line": "Linked servers each hold a copy, so you never depend on one.",
+        "line": "Linked servers can each keep a copy, so you never depend on one.",
         "name": "Your profile, kept"
       },
       "proof": {
@@ -18058,7 +18062,7 @@ window.HOS_I18N_EN = {
         "name": "Air and water"
       },
       "signed_updates": {
-        "line": "The app only takes updates that carry our signature.",
+        "line": "On a computer, the app only takes updates that carry our signature.",
         "name": "Safe updates"
       },
       "skill_passport": {
@@ -18105,10 +18109,6 @@ window.HOS_I18N_EN = {
         "line": "Meet other people in the same world.",
         "name": "Playing together"
       },
-      "trading": {
-        "line": "Offer something you carry, agree, and swap.",
-        "name": "Trading"
-      },
       "trusted_people": {
         "line": "A few friends you choose can help you get back in.",
         "name": "Trusted people"
@@ -18150,7 +18150,7 @@ window.HOS_I18N_EN = {
         "name": "Words explained"
       },
       "worlds": {
-        "line": "Whole worlds to see and visit from the ship.",
+        "line": "The Sun, the planets and their moons, seen from the ship.",
         "name": "Planets and asteroids"
       },
       "write_together": {
@@ -22204,7 +22204,7 @@ window.HOS_I18N_EN = {
     "paste": "The text",
     "paste_hint": "Paste the whole text someone sent you. Words around it are ignored.",
     "perm": {
-      "announce_post": "Post announcements (coming later)",
+      "announce_post": "Post announcements",
       "bookings_manage": "Run bookings (coming later)",
       "calendar_edit": "Edit the calendar",
       "directory_see_all": "See every member's name",

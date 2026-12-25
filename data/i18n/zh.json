@@ -18105,10 +18105,6 @@
         "line": "在同一个世界里遇见其他人。",
         "name": "一起玩"
       },
-      "trading": {
-        "line": "拿出你携带的东西，谈妥，然后交换。",
-        "name": "交换"
-      },
       "trusted_people": {
         "line": "你选的几位朋友，可以帮你重新进入账号。",
         "name": "信任的人"
@@ -45787,10 +45783,6 @@
         "together": {
           "line": "9fd8c9",
           "name": "eca369"
-        },
-        "trading": {
-          "line": "d52198",
-          "name": "4bae35"
         },
         "trusted_people": {
           "line": "3d1585",
