@@ -228,6 +228,17 @@
     "music": "Música",
     "music_hint": "Explora la música del juego: piezas sin fin de cada género; ajústalas, conserva las que más te gusten y guárdalas como archivos de audio."
   },
+  "colony": {
+    "air": "El aire de la nave",
+    "captain": "La capitanía",
+    "crew": "La tripulación",
+    "hangars": "Los hangares",
+    "market": "Lo que cuestan las cosas de verdad",
+    "planet": "El planeta",
+    "power": "La electricidad de la colonia",
+    "ways": "Encuentra tu camino",
+    "yard": "El astillero"
+  },
   "common": {
     "save": "Guardar",
     "aside": "{{words}} ({{aside}})",
@@ -529,7 +540,7 @@
       "key_lead": "Tu identidad es una llave criptográfica guardada en tu navegador:",
       "key_link": "más información",
       "link_code_placeholder": "Código para vincular (opcional)",
-      "locked": "Tu llave está bloqueada. Presiona Entrar para escribir su frase de contraseña, o restaura tu cuenta con su frase de recuperación.",
+      "locked": "Tu llave está bloqueada. Presiona Enter para escribir su frase de contraseña, o restaura tu cuenta con su frase de recuperación.",
       "name_not_used": "Ese nombre no se usó. {{why}}",
       "name_placeholder": "Elige un nombre",
       "or_recover": "o recuperar",
@@ -1230,7 +1241,7 @@
       "servers_section": "Servidores ({{count}})",
       "tag_all_shared": "(todo compartido)",
       "tag_current": "(actual)",
-      "unlock_first": "Primero desbloquea tu identidad (Configuración → Cuenta → Desbloquear llave, o Restaurar con la frase de recuperación). Si te conectas sin desbloquearla, ocuparías tu nombre sin tener una llave de cifrado.",
+      "unlock_first": "Primero desbloquea tu identidad (Configuración → Cuenta → Desbloquear llave, o Restaurar con la frase de recuperación). Si te conectas sin desbloquearla, ocupas tu nombre sin tener una llave de cifrado.",
       "unlock_hint": "Abre el cuadro donde escribes tu frase de contraseña o tu PIN para desbloquear tu identidad en este dispositivo. Hace falta para conectarte.",
       "view_profile": "Ver perfil",
       "view_profile_hint": "Abre la tarjeta de esta persona: su nombre, su llave, su estado y lo que puedes hacer desde ahí.",
@@ -3191,9 +3202,9 @@
       "display_name_hint": "El nombre que las demás personas ven junto a tus mensajes. Hasta 24 caracteres: letras de un solo alfabeto, el que sea, números, - y _; un espacio se convierte en guion. Presiona Enter o Guardar para pedirlo.",
       "display_name_save_hint": "Conserva el nombre que escribiste y se lo dice al servidor, para que las demás personas lo vean desde ahora.",
       "erase": "Borrar mi cuenta en este servidor",
-      "erase_confirm_hint": "Escribe aquí tu nombre visible, exactamente como es, y aparece el botón de borrar. Sirve para que no la borres por accidente.",
+      "erase_confirm_hint": "Escribe aquí tu nombre visible, exactamente como es, y aparece el botón de borrar. Así no borras tu cuenta por accidente.",
       "erase_confirm_placeholder": "escribe tu nombre para confirmar",
-      "erase_hint": "Borra ahora tu cuenta de este servidor y quita tu perfil de los servidores con los que está vinculado. No se puede deshacer. La cuenta de este dispositivo se queda.",
+      "erase_hint": "Este botón borra tu cuenta de este servidor en el acto y quita tu perfil de los servidores con los que está vinculado. No se puede deshacer. La cuenta de este dispositivo se queda.",
       "erase_key_stays": "Tu cuenta en sí, su llave y su frase de recuperación, se queda en este dispositivo. Para empezar una nueva, usa Reemplazar identidad en Configuración, en Cuenta.",
       "erase_note": "Borrar quita tu cuenta de este servidor: tus mensajes, archivos subidos, perfil, configuración sincronizada, buzón, reacciones, códigos y pertenencia al servidor, tu progreso en el mundo compartido, lo que construiste en el mundo compartido y la parcela de tu casa en la nave (pasa a la siguiente persona que juegue; si vuelves, recibes una parcela libre o un lugar de visita). Tu perfil también se quita de los servidores con los que este está vinculado. Escribe tu nombre visible exactamente para activar el botón.",
       "export": "Exportar mis datos",
@@ -3219,7 +3230,7 @@
       "keep_minutes_label": "minutos después de desbloquearla",
       "keep_unlocked": "Mantener mi identidad desbloqueada",
       "keep_unlocked_note": "Cuando la desbloqueas, HumanityOS mantiene tu [[identidad|identity]] abierta en segundo plano, para que los mensajes y las demás tareas que la necesitan sigan mientras haces otra cosa. Bloqueada, te lo vuelve a pedir antes de poder firmar algo por ti.",
-      "keep_until_sign_out": "Hasta que cierre sesión o reinicie la computadora",
+      "keep_until_sign_out": "Hasta que yo cierre la sesión o reinicie la computadora",
       "keep_until_sign_out_hint": "Lo predeterminado: sigue desbloqueada mientras HumanityOS esté funcionando, como un programa donde tu sesión queda iniciada.",
       "key_heading": "Cifrado de la llave",
       "key_locked": "Tu [[llave privada|private key]] está bloqueada. Desbloquéala para poder firmar y usar la billetera.",
@@ -3266,7 +3277,7 @@
       "replace_show_phrase_hint": "Muestra las 24 palabras que traen de vuelta esta cuenta. Anótalas en papel antes de reemplazarla.",
       "replace_web_note": "Pone una cuenta completamente nueva, con su propia frase de recuperación, en lugar de la que hay en este navegador. La anterior se queda en los servidores que usaste hasta que la borres allí, y solo su frase de recuperación la trae de vuelta: anótala primero.",
       "replace_yes": "Sí, crear una identidad nueva",
-      "replace_yes_hint": "Reemplaza ahora la cuenta de este dispositivo por una nueva. Si no anotaste la frase de recuperación anterior, la cuenta anterior no se puede recuperar.",
+      "replace_yes_hint": "Este botón reemplaza en el acto la cuenta de este dispositivo por una nueva. Si no anotaste la frase de recuperación anterior, la cuenta anterior no se puede recuperar.",
       "restore_box_hint": "Escribe o pega las 24 palabras en orden, con un espacio entre una y otra. No salen de este dispositivo.",
       "restore_cancel": "Cancelar la recuperación",
       "restore_enter": "Escribe tu frase de recuperación de 24 palabras:",
@@ -3285,14 +3296,14 @@
       "type": "Tipo",
       "type_address": "dirección",
       "type_address_hint": "Una dirección que la gente copia y a la que envía monedas.",
-      "type_hint": "Si esto es una dirección a la que se envían monedas o un enlace web que la gente abre.",
+      "type_hint": "Elige si esto es una dirección a la que se envían monedas o un enlace web que la gente abre.",
       "type_url": "url",
       "type_url_hint": "Un enlace web que la gente abre para dar una propina.",
       "unlock_first": "(Primero desbloquea con la frase de contraseña para activar esto.)",
       "unlock_heading": "Desbloquear al iniciar la app",
       "unlock_key": "Desbloquear la llave",
       "unlock_key_hint": "Pide tu frase de contraseña para desbloquear tu cuenta, para que puedas enviar mensajes firmados y usar la billetera.",
-      "unlock_note": "Evita escribir tu [[frase de contraseña|passphrase]] cada vez que abres la app. En todos los modos, tu frase de contraseña sigue siendo la forma de entrar si lo demás falla; estas opciones son solo atajos.",
+      "unlock_note": "Te ahorra escribir tu [[frase de contraseña|passphrase]] cada vez que abres la app. En todos los modos, tu frase de contraseña sigue siendo la forma de entrar si lo demás falla; estas opciones son solo atajos.",
       "up": "Subir",
       "up_hint": "Mueve esta dirección un lugar hacia arriba en la lista de la página Donar.",
       "value": "Valor",
@@ -3378,7 +3389,7 @@
       "help_heading": "Ayudar a alguien a volver a entrar",
       "help_not_signed_in": "Para ayudar a alguien, abre esto en el dispositivo donde usas tu cuenta.",
       "how_many": "Cuántas de ellas deben ayudar:",
-      "intro": "Si algún día pierdes tu dispositivo y también tu [[frase de recuperación|recovery phrase]], personas en las que confías pueden ayudarte a volver a entrar en tu cuenta. Eliges a algunas de tus amistades. Cada una guarda una parte de tu frase de recuperación, [[cifrada|encryption]] para que solo esa persona pueda abrirla. El [[servidor|server]] guarda las partes cifradas sin poder leerlas, y nunca se le dice quiénes son tus personas de confianza. Una sola parte no le sirve de nada a nadie: hacen falta tantas personas como elegiste, juntas, para volver a armar tu frase, y con ella vuelves a estar en la misma cuenta.",
+      "intro": "Si algún día pierdes tu dispositivo y también tu [[frase de recuperación|recovery phrase]], personas en las que confías pueden ayudarte a volver a entrar en tu cuenta. Eliges a algunas de tus amistades. Cada una guarda una parte de tu frase de recuperación, [[cifrada|encryption]] para que solo esa persona pueda abrirla. El [[servidor|server]] guarda las partes cifradas sin poder leerlas, y nunca se le dice quiénes son tus personas de confianza. Una sola parte no le sirve de nada a nadie: para volver a armar tu frase se tienen que juntar varias, tantas como tú hayas fijado, y con la frase vuelves a estar en la misma cuenta.",
       "is_asking": "{{name}} te pide ayuda para recuperar su cuenta.",
       "is_asking_since": "{{name}} te pide ayuda para recuperar su cuenta (desde el {{day}}).",
       "keep_for": "Guardas una parte para {{names}}.",
@@ -3416,7 +3427,7 @@
       "restore": "Restaurar mi cuenta en este dispositivo",
       "restore_hint": "Abre tu cuenta en este dispositivo igual que cuando se restaura con tu frase de recuperación. Una cuenta que ya esté abierta aquí se deja aparte, no se borra.",
       "restored": "Restaurada: este dispositivo vuelve a ser tu cuenta. Vuelve a anotar tu frase de recuperación (Identidad, más arriba).",
-      "scan": "En su lugar, alguien que esté contigo puede escanear esto: abre la página Recuperación del sitio web en su teléfono con el código ya puesto.",
+      "scan": "También puede escanear esto alguien que esté contigo: en su teléfono se abre la página Recuperación del sitio web, con el código ya puesto.",
       "send": "Enviar las partes",
       "send_hint": "Divide tu frase de recuperación en partes, cifra cada una para que solo esa amistad pueda abrirla y las pone en el servidor. Las partes que enviaste antes dejan de contar.",
       "send_piece": "Enviar mi parte",
@@ -3428,7 +3439,7 @@
       "stop_asking_hint": "Termina esta solicitud en el servidor. Las partes que ya llegaron se descartan, y pedir ayuda otra vez empieza de cero con un código nuevo.",
       "take_back": "Retirar todas las partes",
       "take_back_confirm": "Retirarlas todas",
-      "take_back_confirm_hint": "Quita ahora del servidor todas las partes de tu frase de recuperación. Nadie puede ayudarte a volver a entrar hasta que elijas otra vez personas de confianza.",
+      "take_back_confirm_hint": "Este botón quita del servidor en el acto todas las partes de tu frase de recuperación. Nadie puede ayudarte a volver a entrar hasta que elijas otra vez personas de confianza.",
       "take_back_hint": "Primero te pregunta: no se retira nada hasta que lo confirmas en la línea siguiente.",
       "take_back_warning": "Esto quita del servidor todas las partes, y nadie puede ayudarte a volver a entrar hasta que elijas otra vez personas de confianza. Una parte que alguien ya abrió podría seguir en sus manos; las partes de repartos distintos nunca encajan entre sí.",
       "title": "Recuperación con personas de confianza",
@@ -3453,7 +3464,7 @@
       "no_trusted": "Esta cuenta no tiene personas de confianza en este servidor, así que aquí no hay a quién pedirle ayuda.",
       "not_a_code": "Eso no es un código: son 16 letras y números, como ABCD-EFGH-JKMN-PQRS.",
       "note_unreadable": "alguien (no se pudo leer la nota de esta parte)",
-      "other_code": "El servidor archivó esta solicitud con otro código, así que no se usó.",
+      "other_code": "El servidor guardó esta solicitud con otro código, así que no se usó.",
       "piece_refused": "no se aceptó la parte {{n}} de {{total}} ({{why}}). Si tenías un reparto anterior, sigue valiendo.",
       "piece_sent": "Se envió al dispositivo nuevo de {{name}}. Necesita {{needed}} partes en total; han llegado {{arrived}}.",
       "sent": "Listo. Ahora cada una de estas personas guarda una parte: {{names}}. Díselo, para que sepan qué es si algún día las llamas.",
@@ -3464,7 +3475,7 @@
     "reduce_motion": "Reducir movimiento",
     "reduce_motion_hint": "Mantiene firme tu vista en primera persona, a la altura de tus ojos cuando estás de pie, en lugar de moverla con la cabeza de tu cuerpo al caminar, sentarte o trepar. Además, una lista que deslizas se detiene donde levantas el dedo, en lugar de seguir deslizándose. Ayuda si las vistas en movimiento te hacen sentir mal.",
     "reduce_motion_note": "Desactivado, tu vista sigue la cabeza de tu cuerpo, suavizada para que un paso no la sacuda. Activado, tu vista también baja cuando te sientas o te acuestas, con suavidad.",
-    "link_device_how": "Muestra un código que otro dispositivo tuyo puede escanear para pasar a ser esta misma cuenta: en un teléfono nuevo, la primera pantalla de la app HumanityOS tiene Escanear el código de mi otro dispositivo; en un navegador, lo escanea Vincular este dispositivo conmigo, en el chat del sitio web. El código lleva tu cuenta (de él se puede sacar su frase de recuperación), así que primero hay que desbloquear la identidad.",
+    "link_device_how": "Muestra un código que otro dispositivo tuyo puede escanear para pasar a ser esta misma cuenta: en un teléfono nuevo, la primera pantalla de la app HumanityOS tiene “Escanear el código de mi otro dispositivo”; en un navegador, se escanea con “Vincular este dispositivo conmigo”, en el chat del sitio web. El código lleva tu cuenta (de él se puede sacar su frase de recuperación), así que primero hay que desbloquear la identidad.",
     "media": {
       "browse": "Examinar",
       "browse_hint": "Abre un explorador de archivos para elegir el programa ffmpeg.",
@@ -3588,6 +3599,22 @@
     "none": "(ninguna)",
     "numpad_digit": "Teclado numérico {{n}}",
     "shift": "Shift"
+  },
+  "tasks": {
+    "status_in_progress": "En curso",
+    "status_done": "Hechas",
+    "suggested": "Sugeridas",
+    "suggested_add": "Agregar a mis tareas",
+    "kind_mine": "Mis tareas",
+    "kind_board": "El tablero de este servidor"
+  },
+  "quests": {
+    "title": "Misiones"
+  },
+  "market": {
+    "message_seller": "Escribir a quien vende",
+    "create_listing_button": "+ Crear anuncio",
+    "create_listing": "Crear anuncio"
   },
   "humanity": {
     "title": "Humanidad",
@@ -3713,6 +3740,11 @@
     "essay_line": "Todas las razones, en un solo ensayo:",
     "get_oriented_web_hint": "Abre Tareas, donde las primeras tarjetas son cadenas cortas de pasos hacia el agua limpia, los alimentos y la electricidad."
   },
+  "cheats": {
+    "attack_heading": "Ataques",
+    "spawn_attacker": "Que aparezca como atacante",
+    "travel_heading": "Viajar"
+  },
   "voice_note": {
     "accept": "Haz clic para aceptar este mensaje de voz. No se trae nada hasta que lo hagas.",
     "button": "Voz",
@@ -3770,6 +3802,9 @@
       "short": "contiene menos sonido del que dice",
       "too_long": "dura {{seconds}} s, más de lo que puede durar un mensaje de voz"
     }
+  },
+  "notes": {
+    "log": "Registro"
   },
   "glossary_card": {
     "more": "Más: {{link}}"
@@ -3977,6 +4012,11 @@
     "show_folder": "Mostrar la carpeta",
     "show_folder_hint": "Abre la carpeta donde está tu archivo de teclas."
   },
+  "crafting": {
+    "structures": "Estructuras",
+    "build": "Construir",
+    "craft": "Fabricar"
+  },
   "app_update": {
     "asking": "Android ya tiene {{version}}: confirma la actualización en la ventana de Android. Si la ventana se cerró, toca Instalar otra vez.",
     "charging_no_battery": "Esta computadora no indica que tenga batería, así que siempre cuenta como enchufada.",
@@ -4118,7 +4158,7 @@
     "went_back": "Volviste de {{version}} a esta versión, así que {{version}} no se vuelve a instalar sola. Todavía puedes elegirla en la lista de versiones. La copia de tus archivos y partidas guardadas de ese momento está en {{folder}}.",
     "went_back_by_hand": "La versión que tenías antes de {{version}} ya está otra vez en su lugar, así que {{version}} no se vuelve a instalar sola. Todavía puedes elegirla en la lista de versiones.",
     "whats_new": "Novedades",
-    "whats_new_close_hint": "Cierra las notas. Cerrar en la línea de abajo las oculta para siempre.",
+    "whats_new_close_hint": "Cierra las notas. En cambio, “Cerrar” en la línea de abajo las oculta para siempre.",
     "whats_new_hint": "Muestra lo que cambió en esta versión, con las palabras de la propia versión.",
     "whats_new_signed": "Estas notas están firmadas con la llave de publicación del proyecto, la misma llave que responde por el programa.",
     "whats_new_title": "Novedades de {{version}}",
@@ -4194,6 +4234,11 @@
       "version_not_found": "No se encontró la versión {{version}}"
     }
   },
+  "apps_shelf": {
+    "part_games": "Juegos",
+    "part_programs": "Otros programas",
+    "part_services": "Servicios"
+  },
   "attach_shrink": {
     "details_gone": "Con el tamaño para teléfono se hace una imagen nueva, así que ninguno de sus datos ocultos va con ella.",
     "original_too_big": "La original es de {{size}}, más que tu límite de {{limit}} aquí, así que solo se puede enviar con el tamaño para teléfono.",
@@ -4221,6 +4266,23 @@
     "window_bugs": "Errores - HumanityOS",
     "window_chat": "Chat - HumanityOS",
     "window_unlock": "Desbloquear - HumanityOS"
+  },
+  "books": {
+    "all_payments": "Todos los pagos ({{count}})",
+    "jump": "Ver lo que cuesta y lo que entra",
+    "kind_tips": "Propinas",
+    "now": "En un mes normal",
+    "title": "Dinero: lo que cuesta y lo que entra"
+  },
+  "books_admin": {
+    "add_book": "Agregar un libro de cuentas",
+    "add_cost": "Agregar un gasto regular",
+    "add_income": "Agregar un ingreso regular",
+    "add_paid": "Anotar un pago hecho",
+    "add_received": "Anotar dinero recibido",
+    "preview": "Ver como lo verán los demás",
+    "publish": "Publicar",
+    "title": "El libro de cuentas del servidor"
   },
   "glossary": {
     "learn_more": "Más información",
@@ -4383,6 +4445,12 @@
     "unchanged_toast": "Todos los archivos de datos están como el juego los leyó, así que no había nada que volver a leer.",
     "watching": "Vigilando {{count}} archivos y carpetas de datos por si guardas alguno."
   },
+  "dev": {
+    "ai": {
+      "engine": "Motor de IA"
+    },
+    "title": "Desarrollo"
+  },
   "passphrase": {
     "cancel": "Cancelar",
     "change_title": "Cambiar frase de contraseña",
@@ -4428,7 +4496,7 @@
     "pin_wrong": "El PIN no es correcto.",
     "reencrypt_failed": "No se pudo volver a cifrar: {{error}}",
     "remember_label": "Recordar en este dispositivo (llavero del sistema)",
-    "remember_note": "La próxima vez no se pide la frase de contraseña. La cifra tu cuenta del sistema operativo; bórrala desde Configuración → Cuenta.",
+    "remember_note": "La próxima vez no se pide la frase de contraseña. Queda cifrada con tu cuenta del sistema operativo; para borrar la frase guardada, ve a Configuración → Cuenta.",
     "set_new_intro": "Elige una frase de contraseña para cifrar tu llave privada. Se pedirá cada vez que inicies la app. Tu llave nunca volverá a guardarse como texto sin cifrar.",
     "set_new_title": "Cifrar tu llave privada",
     "skip_limited": "Omitir (modo limitado)",
@@ -4445,7 +4513,7 @@
   "people": {
     "asking": "Preguntando a {{server}}...",
     "builders_title": "Quiénes construyen HumanityOS",
-    "count_connected": "Con conexión ahora",
+    "count_connected": "Conexiones ahora",
     "count_connected_hint": "Cuántas apps y navegadores están conectados a este servidor en este momento.",
     "count_directory": "En el directorio de integrantes",
     "count_directory_hint": "Integrantes que eligieron aparecer en el directorio público. Quienes no lo eligieron también son integrantes, pero no se cuentan aquí.",
@@ -4455,7 +4523,7 @@
     "credits_open": "Créditos y agradecimientos",
     "credits_open_hint": "Abre los créditos completos en la Biblioteca: quién empezó HumanityOS, quiénes lo hacen posible, las IA que colaboran y las personas que lo prueban.",
     "directory_empty": "Aquí todavía nadie ha elegido aparecer en la lista.",
-    "directory_listing": "Tu lugar en la lista",
+    "directory_listing": "Aparecer en la lista",
     "directory_listing_hint": "Abre Configuración > Privacidad, donde “Mostrarme en el directorio público de integrantes” te pone en esta lista o te quita de ella.",
     "directory_more": "Se muestran {{shown}} de {{total}}. Busca por nombre para encontrar a alguien más abajo.",
     "directory_none_match": "En la lista no hay ningún nombre que contenga “{{search}}”.",
@@ -4473,7 +4541,7 @@
     "no_name": "(sin nombre)",
     "no_server": "No tienes conexión con ningún servidor, así que no hay a quién preguntar. Conéctate a uno en Configuración.",
     "old_server": "Este servidor es demasiado antiguo para responder a esto. Responderá cuando use un HumanityOS más nuevo.",
-    "runs_it": "Administra este servidor",
+    "runs_it": "Opera este servidor",
     "search": "Buscar",
     "search_button_hint": "Encuentra a las personas del directorio de integrantes cuyo nombre contiene lo que escribiste. Con el cuadro vacío, muestra a todas las personas de la lista.",
     "search_hint": "Escribe parte de un nombre y presiona Enter o Buscar para encontrar personas en el directorio de integrantes.",
@@ -4582,7 +4650,7 @@
       "edit_profile_note": "Nombre, biografía, avatar...",
       "file": "Archivo cifrado (lo más fácil en digital)",
       "file_apart": "Nunca guardes el archivo y la frase de contraseña en el mismo lugar.",
-      "file_body": "Ciframos las 24 palabras con una frase de contraseña que tú eliges, y después se descarga un archivo muy pequeño (~1 KB). Guarda ese archivo en tu nube (Google Drive, Dropbox, iCloud): sin la frase de contraseña no sirve de nada, así que guarda la frase de contraseña en tu memoria o en un administrador de contraseñas. {{warning}}",
+      "file_body": "Ciframos las 24 palabras con una frase de contraseña que tú eliges, y después se descarga un archivo muy pequeño (~1 KB). Guarda ese archivo en tu nube (Google Drive, Dropbox, iCloud): sin la frase de contraseña no sirve de nada, así que apréndetela de memoria o guárdala en un administrador de contraseñas. {{warning}}",
       "file_downloaded": "✓ Se descargó el archivo. Guárdalo en tu nube y guarda la frase de contraseña en otro lugar.",
       "file_passphrase": "Elige una frase de contraseña...",
       "go": "Vamos",
@@ -4658,7 +4726,7 @@
     "camera_raw": "El archivo sin procesar (RAW) de una cámara no se puede limpiar del todo: se quedan las notas de la propia cámara, porque sin ellas no se puede mostrar la imagen, y es posible que digan qué cámara la tomó. Guárdala como JPEG y envía ese archivo.",
     "changed": "Cuándo se cambió por última vez",
     "comment": "Un título, un pie de foto o un comentario",
-    "heif": "Todavía no se puede quitar de las fotos HEIC y AVIF el lugar donde se tomaron. Guárdala como JPEG y envía ese archivo.",
+    "heif": "Todavía no se puede quitar de las fotos HEIC y AVIF el lugar donde se tomaron. Guarda la foto como JPEG y envía ese archivo.",
     "lens": "Qué lente se usó",
     "misnamed": "Por su nombre, este es un archivo {{kind}}, pero sus primeros bytes no lo son, así que no se pudo comprobar: puede que todavía indique dónde se tomó.",
     "misnamed_video": "Por su nombre, este es un archivo de video, pero sus primeros bytes no lo son, así que no se pudo comprobar: puede que todavía indique dónde se tomó.",
@@ -4708,7 +4776,7 @@
     "amount_hint": "Cuánto. Arrastra hacia los lados para cambiarlo, o haz clic y escribe: un número de cosas o, para un material, un peso como 500 g, 3.5 kg o 2 t."
   },
   "wip": {
-    "line": "Programa sin terminar: puede equivocarse, fallar o hacerte perder tu trabajo. No dependas de él para la salud, la seguridad, los alimentos o el agua. Se entrega tal como está, sin [[garantía|warranty]].",
+    "line": "Programa sin terminar: puede equivocarse, fallar o hacerte perder lo que hiciste. No dependas de él para la salud, la seguridad, los alimentos o el agua. Se entrega tal como está, sin [[garantía|warranty]].",
     "more": "Qué significa esto",
     "more_hint": "Abre una página de la Biblioteca que explica qué significa aquí “sin terminar”, por qué está esta barra, qué no promete el programa y cómo reportar un problema.",
     "version": "Versión {{version}}",
@@ -4716,7 +4784,7 @@
     "more_setup_hint": "Abre una página que explica qué significa aquí “sin terminar”, por qué está esta barra, qué no promete el programa y cómo reportar un problema. Se abre encima de la configuración inicial, así que sigues donde estabas.",
     "badge": "WIP",
     "badge_heading": "WIP: trabajo en curso",
-    "badge_hint": "Programa sin terminar: puede equivocarse, fallar o hacerte perder tu trabajo. No dependas de él para la salud, la seguridad, los alimentos o el agua. Se entrega tal como está, sin garantía. Presiónalo para leer la advertencia y lo que significa.",
+    "badge_hint": "Programa sin terminar: puede equivocarse, fallar o hacerte perder lo que hiciste. No dependas de él para la salud, la seguridad, los alimentos o el agua. Se entrega tal como está, sin garantía. Presiónalo para leer la advertencia y lo que significa.",
     "details_close_hint": "Cierra esta página y vuelve a la configuración inicial.",
     "mute": "Silenciar",
     "mute_hint": "Oculta esta barra por un tiempo: por esta sesión, un día o una semana. Vuelve sola cuando se acaba el tiempo, y con cada versión nueva.",
@@ -4737,6 +4805,20 @@
     "settings_hint": "La línea ámbar al pie de todas las páginas, hasta la versión 1.0. Silenciarla la oculta por un tiempo; vuelve sola cuando se acaba el tiempo y con cada versión nueva, y la pantalla de inicio siempre la muestra.",
     "settings_web_hint": "La línea ámbar al pie de todas las páginas, hasta la versión 1.0. Silenciarla la oculta por un tiempo en este navegador; vuelve sola cuando se acaba el tiempo y con cada versión nueva, y la portada siempre la muestra.",
     "mute_unavailable": "No se pudieron cargar las opciones. Inténtalo otra vez en un momento."
+  },
+  "workshop": {
+    "col_benches": "Bancos de trabajo",
+    "col_making": "Fabricación",
+    "col_recipes": "Recetas",
+    "part_colony": "El laboratorio de la colonia",
+    "part_home": "Tu taller"
+  },
+  "your_home": {
+    "arrange": "Organizar",
+    "arrange_done": "Listo",
+    "arrange_title": "Organizar esta página",
+    "things": "Tus cosas",
+    "title": "Tu casa"
   },
   "notifications": {
     "device_heading": "En esta computadora",
@@ -4764,7 +4846,7 @@
     "test_body": "Así se ve un aviso de HumanityOS. No se envió nada.",
     "test_shown": "Se mostró un aviso de prueba. Si no apareció ninguno, revisa en la configuración de tu computadora que las notificaciones de HumanityOS estén permitidas.",
     "stay_connected": "Mantener la conexión con HumanityOS cerrado",
-    "stay_connected_desktop_hint": "Mientras HumanityOS funciona en segundo plano, mantiene la conexión con tus servidores, así que los mensajes directos y las menciones te siguen llegando como avisos. Al activarlo, HumanityOS también sigue funcionando en segundo plano. Usa un poco de memoria y casi nada de procesador. Mientras el juego está abierto, el juego mantiene las conexiones. Por ahora, las llamadas suenan solo mientras el juego está abierto. Está desactivado, a menos que lo actives.",
+    "stay_connected_desktop_hint": "Mientras HumanityOS funciona en segundo plano, mantiene la conexión con tus servidores, así que los mensajes directos y las menciones te siguen llegando como avisos. Al activarlo, HumanityOS también sigue funcionando en segundo plano. Usa un poco de memoria y casi nada de procesador. Mientras el juego está abierto, es el juego el que mantiene las conexiones. Por ahora, las llamadas suenan solo mientras el juego está abierto. Está desactivado, a menos que lo actives.",
     "stay_connected_hint": "Mantiene HumanityOS en marcha cuando pasas a otra app o apagas la pantalla, para que los mensajes y los avisos sigan llegando. Mientras está activado, Android muestra una notificación en la barra, y usa algo de batería. Si quitas HumanityOS de la lista de apps recientes, se cierra. Está desactivado, a menos que lo actives.",
     "stay_connected_refused": "Android no dejó que HumanityOS siguiera en marcha. Actívalo otra vez mientras HumanityOS está en la pantalla.",
     "synced_heading": "Qué te avisa",
@@ -4796,7 +4878,7 @@
     "kind_game_event": "Tu casa",
     "kind_game_event_hint": "Te avisa cuando algo en tu casa te necesita, como un cultivo listo para cosechar.",
     "quiet": "Horas de silencio",
-    "quiet_hint": "Entre estas horas nada te avisa y las llamadas no suenan, excepto lo que dejes pasar abajo. Las horas son las del reloj de tu computadora.",
+    "quiet_hint": "Entre estas horas nada te avisa y las llamadas no suenan, excepto lo que permitas más abajo. Las horas son las del reloj de tu computadora.",
     "quiet_from": "Desde",
     "quiet_from_hint": "La hora en que empiezan las horas de silencio.",
     "quiet_to": "Hasta",
@@ -4828,8 +4910,8 @@
     "mute_8h_hint": "Ningún aviso de aquí durante las próximas 8 horas.",
     "mute_until_unmuted": "Hasta que quite el silencio",
     "mute_until_unmuted_hint": "Ningún aviso de aquí hasta que quites el silencio.",
-    "unmute_server": "Quitar silencio al servidor",
-    "unmute_room": "Quitar silencio a la sala",
+    "unmute_server": "Quitar silencio",
+    "unmute_room": "Quitar silencio",
     "muted_mark_hint": "En silencio {{until}}. Sus avisos están desactivados; los puntos de lo no leído siguen apareciendo.",
     "muted_notice": "En silencio {{until}}.",
     "unmuted_notice": "Los avisos de aquí están activados otra vez.",
@@ -4880,7 +4962,7 @@
     "levels_heading": "Salas que cambiaste",
     "mute_person": "Silenciar conversación",
     "mute_person_hint": "Detiene por un tiempo los avisos de los mensajes directos y las solicitudes de contacto de esta persona. Sus mensajes siguen llegando.",
-    "unmute_person": "Quitar silencio a la conversación",
+    "unmute_person": "Quitar silencio",
     "muted_person": "Conversación con {{name}}",
     "dm_bell_hint": "Silencia por un tiempo los avisos de esta conversación, o les quita el silencio.",
     "room_bell_hint": "Silencia por un tiempo los avisos de esta sala, o elige cuánto te avisa.",
@@ -4908,7 +4990,7 @@
     "quiet_friends": "Dejar pasar mensajes de amistades",
     "quiet_friends_hint": "Durante las horas de silencio, un mensaje directo de una amistad (se siguen mutuamente) te avisa de todos modos. Sus llamadas sí esperan: para las llamadas, agrega a esa persona a tu lista de siempre permitidas. Está desactivado, a menos que lo actives. Lo decide tu dispositivo: tu servidor nunca se entera de quién te envía un mensaje directo.",
     "quiet_mentions": "Dejar pasar menciones y respuestas",
-    "quiet_mentions_hint": "Durante las horas de silencio, si alguien te menciona o responde a algo que escribiste, te avisa de todos modos. Está desactivado, a menos que lo actives.",
+    "quiet_mentions_hint": "Durante las horas de silencio, una mención de tu nombre o una respuesta a algo que escribiste te avisa de todos modos. Está desactivado, a menos que lo actives.",
     "mute_everything_web_hint": "Detiene por un tiempo todos los avisos en este navegador, incluidos los mensajes directos. Los puntos de lo no leído siguen apareciendo.",
     "quiet_web_note": "Una notificación a este navegador, cuando no hay ninguna pestaña del chat abierta, llega todavía a cualquier hora: tu servidor aún no conoce tu reloj.",
     "muted_web_note": "Los silencios y los niveles de las salas se guardan solo en este navegador.",
@@ -4988,7 +5070,7 @@
     "quiet_allow_remove_hint": "Quita a esta persona de la lista: sus llamadas y mensajes vuelven a esperar hasta que terminen las horas de silencio.",
     "allow_person": "Permitir siempre en horas de silencio",
     "allow_person_hint": "Sus llamadas suenan y sus mensajes te avisan incluso durante tus horas de silencio. Se guarda en tus propios dispositivos, nunca en un servidor.",
-    "unallow_person": "Dejar de permitir siempre",
+    "unallow_person": "Quitar de siempre permitidas",
     "unallow_person_hint": "Sus llamadas y mensajes vuelven a esperar hasta que terminen tus horas de silencio.",
     "allowed_person": "Siempre se permite en horas de silencio",
     "event_where_home": "tu casa",
@@ -5293,7 +5375,10 @@
     "scan_codes_desktop": "Escanear un código con una cámara se hace en la app para teléfono: la app de una computadora no tiene lector con cámara. Lo que funciona en su lugar: el enlace que contiene el código, enviado o copiado, pegado abajo. Se abre igual que con un escaneo.",
     "voice_calls": "Las llamadas necesitan el micrófono de este teléfono, y Android no volverá a preguntar porque no se permitió que HumanityOS lo usara. Para permitirlo: abre la configuración de Android, luego Apps, HumanityOS, Permisos, Micrófono, y permítelo mientras se usa la app. Hasta entonces, puedes llamar con el chat del sitio web en el navegador de este teléfono, en {{website}}.",
     "world_3d": "El mundo 3D todavía no está en los teléfonos. Primero necesita sus propios ajustes gráficos más ligeros y una prueba en el chip gráfico de un teléfono, y esta versión tiene solo las páginas de la app. Lo que funciona en su lugar: Chat, Configuración y las demás páginas funcionan aquí, y el mundo 3D funciona en la app de escritorio en Windows, macOS o Linux.",
-    "world_3d_graphics": "El mundo 3D necesita una tarjeta gráfica y su propio controlador, y los gráficos de esta computadora solo pudieron dibujar las páginas de la app (con un modo más ligero o por software). Lo que funciona en su lugar: Chat, Configuración y las demás páginas funcionan aquí, y es posible que el mundo 3D funcione si instalas el controlador propio del fabricante de la tarjeta gráfica."
+    "world_3d_graphics": "El mundo 3D necesita una tarjeta gráfica con su propio controlador, y los gráficos de esta computadora solo pudieron dibujar las páginas de la app (con un modo más ligero o por software). Lo que funciona en su lugar: Chat, Configuración y las demás páginas funcionan aquí, y es posible que el mundo 3D funcione si instalas el controlador propio del fabricante de la tarjeta gráfica."
+  },
+  "devlog": {
+    "more": "Cargar versiones anteriores"
   },
   "chat_box": {
     "button": "Chat",
@@ -5404,6 +5489,11 @@
     "reveals": "Esta página muestra solo su nombre y su llave pública, nunca sus mensajes. Agregar le envía una solicitud, y esa persona elige Aceptar o Ignorar.",
     "someone": "Alguien"
   },
+  "play_mode": {
+    "creative": "Creativo",
+    "dev": "Desarrollo",
+    "normal": "Normal"
+  },
   "privacy": {
     "title": "Privacidad",
     "intro": "Los mensajes directos tienen [[cifrado de extremo a extremo|e2ee]] elijas lo que elijas aquí, y el servidor no guarda ningún registro de a quién escribes. Un mensaje directo que envías lleva tu firma, así que la persona que lo recibe puede demostrar a otras que lo escribiste tú. Las opciones de abajo deciden qué pueden ver de ti las demás personas.",
@@ -5458,7 +5548,7 @@
       "confirm": "¿Borrar toda tu cuenta en este servidor (mensajes, archivos subidos, perfil, buzón, pertenencia al servidor, tu progreso en el mundo compartido, lo que construiste en el mundo compartido y la parcela de tu casa en la nave)? Es para siempre. Tu perfil también se quita de los servidores con los que este está vinculado. Los datos de tus propios dispositivos se quedan.",
       "confirm_remembered": "{{confirm}} {{remembered}}",
       "hold": "Mantén presionado para borrar la cuenta",
-      "last_warning": "Esto BORRA para siempre tu cuenta en este servidor: mensajes, archivos subidos, perfil, buzón, pertenencia al servidor, tu progreso en el mundo compartido, lo que construiste en el mundo compartido y la parcela de tu casa en la nave (pasa a la siguiente persona; si vuelves, recibes una parcela libre o un lugar de invitado). Tu perfil también se quita de los servidores con los que este está vinculado. Los datos de tus propios dispositivos se quedan.",
+      "last_warning": "Esto BORRA para siempre tu cuenta en este servidor: mensajes, archivos subidos, perfil, buzón, pertenencia al servidor, tu progreso en el mundo compartido, lo que construiste en el mundo compartido y la parcela de tu casa en la nave (pasa a la siguiente persona; si vuelves, recibes una parcela libre o un lugar de visita). Tu perfil también se quita de los servidores con los que este está vinculado. Los datos de tus propios dispositivos se quedan.",
       "not_sent": "La conexión cambió antes de que se enviara tu solicitud de borrado, así que no se borró nada. Inténtalo otra vez.",
       "remembered": {
         "one": "Después del borrado, este servidor recuerda durante {{n}} día como máximo que esta cuenta se borró, como una huella de un solo sentido que no es tu nombre ni tus datos, para que tus otros dispositivos no te vuelvan a registrar solos; después el registro se elimina aquí, y una copia de él en las copias de seguridad de este servidor dura hasta que se elimina esa copia de seguridad.",
@@ -5583,6 +5673,14 @@
     "picker": "Suelta para elegir estos",
     "refused": "Aquí no se pueden soltar archivos."
   },
+  "effects_row": {
+    "change_particles": "Cambiar estas partículas",
+    "on_me": "Probarlo en mí",
+    "put_back": "Descartar cambios",
+    "show": "Mostrar la fila de efectos",
+    "start_all": "Volver a empezar",
+    "title": "Fila de efectos"
+  },
   "emoji": {
     "credit": "Todos los emojis son diseño de {{openmoji}}, el proyecto de emojis e íconos de código abierto. Licencia: {{licence}}",
     "credit_licence": "CC BY-SA 4.0",
@@ -5602,7 +5700,7 @@
     "across": "Por fila",
     "across_hint": "Cuántas imágenes por fila: 1 muestra una a la vez, tan grande como la ventana.",
     "attach": "Adjuntar",
-    "choose_all": "Elegir todos los de aquí",
+    "choose_all": "Elegir todo aquí",
     "choose_all_hint": "Marca todos los archivos de esta carpeta.",
     "chosen": {
       "one": "Elegido: {{n}} archivo, {{size}}: {{names}}",
@@ -5640,6 +5738,20 @@
   "file_types": {
     "no_ending": "sin extensión"
   },
+  "files": {
+    "page": {
+      "add": "Agregar a Archivos",
+      "heading": "Archivos"
+    },
+    "places": {
+      "app_folder": "Carpeta de HumanityOS",
+      "your_folders": "Tus carpetas"
+    },
+    "takedown": {
+      "button": "Reportar un problema de derechos de autor",
+      "title": "Reportar un problema de derechos de autor"
+    }
+  },
   "home_reload": {
     "file_line": "{{file}}, línea {{line}}",
     "newer_data": "Si no editaste este archivo, es probable que sea más nuevo que esta copia de la app, y una actualización lo arreglará.",
@@ -5663,7 +5775,7 @@
     "give_new": "Dar uno nuevo",
     "give_offline": "Conéctate a un servidor para dar un permiso de hogar.",
     "give_permit": "Dar un permiso",
-    "give_question": "¿Dar a {{name}} un permiso de hogar para tu parcela {{plot}} hasta el {{date}}? {{name}} puede construir allí y quitar solo lo que construya {{name}}. Tú puedes quitar cualquier cosa de tu parcela. Puedes retirarlo en cualquier momento.",
+    "give_question": "¿Dar a {{name}} un permiso de hogar para tu parcela {{plot}} hasta el {{date}}? {{name}} puede construir allí y quitar solo lo que construya {{name}}. Tú puedes quitar cualquier cosa de tu parcela. Puedes retirar el permiso en cualquier momento.",
     "given_line": "{{name}} tiene un permiso para tu parcela {{plot}} hasta el {{date}}.",
     "guest": "No tienes parcela en esta nave (el servidor no tenía ninguna libre), así que no hay nada para lo que dar un permiso.",
     "held_plot": "La parcela {{plot}}, de {{name}}.",
@@ -5716,6 +5828,13 @@
     "your_plot": "Tu parcela",
     "your_plot_here": "Tu parcela en este servidor: {{plot}}."
   },
+  "how_it_works": {
+    "label": "Cómo funciona esta página"
+  },
+  "hud": {
+    "mode_creative": "CREATIVO",
+    "mode_dev": "DESARROLLO"
+  },
   "phrase_cover": {
     "code_hidden": "Código oculto",
     "code_warning": "Muestra este código solo cuando nadie pueda ver tu pantalla ni grabarla: cualquiera que lo escanee, incluso desde una grabación, obtiene tu cuenta.",
@@ -5726,7 +5845,7 @@
     "hold_missing": "Esta página no pudo cargar su botón de mantener presionado, así que no se muestra nada. Recarga la página.",
     "holding": "No lo sueltes...",
     "saved": "Ya guardé estas palabras",
-    "saved_hint": "Anota en este navegador que tu cuenta tiene copia de seguridad. Presiónalo solo cuando las 24 palabras estén en papel o en un administrador de contraseñas.",
+    "saved_hint": "Hace que este navegador recuerde que tu cuenta tiene copia de seguridad. Presiónalo solo cuando las 24 palabras estén en papel o en un administrador de contraseñas.",
     "saved_noted": "Anotado. Guárdalas en un lugar seguro: te devuelven tu cuenta en cualquier dispositivo.",
     "show": "Mantén presionado para ver las palabras",
     "show_code": "Mantén presionado para ver el código",
@@ -5738,7 +5857,16 @@
       "other": "{{n}} de {{total}} palabras"
     },
     "hint": "Cada palabra que escribiste, con su número, para compararla con tu papel. Pon un espacio entre las palabras.",
-    "unknown": "No es una palabra de la frase de recuperación: número {{list}}. Compara cómo está escrita en tu papel."
+    "unknown": "No es una palabra de la frase de recuperación: número {{list}}. Revisa en tu papel cómo se escribe."
+  },
+  "avatar": {
+    "choose": "Elegir quién y dónde",
+    "col_quests": "Misiones y la flota",
+    "col_skills": "Habilidades",
+    "collapse_all": "Contraer todo",
+    "enter": "Entrar al mundo",
+    "expand_all": "Expandir todo",
+    "start_collapsed": "Empezar contraído"
   },
   "help": {
     "button_hint": "Ayuda y atajos de esta página",
@@ -5770,7 +5898,7 @@
     "other_devices_note": "Dejar de seguir y Bloquear retiran los pases que dio este dispositivo. Tus otros dispositivos ({{devices}}) dieron sus propios pases, que siguen valiendo hasta que dejes de seguir a esa persona o la bloquees también en cada uno.",
     "quiet_allow": "Dejar pasar llamadas y mensajes en horas de silencio",
     "quiet_allow_hint": "Pone a esta persona en tu lista de siempre permitidas: sus llamadas suenan y sus mensajes te avisan durante tus horas de silencio.",
-    "quiet_allow_nothing": "Las notificaciones de esta persona están en Nada, así que no pasa nada.",
+    "quiet_allow_nothing": "Las notificaciones de esta persona están en Nada, así que no te llega ningún aviso suyo.",
     "files": "Archivos de {{name}}",
     "files_hint": "Qué archivos de esta persona se abren sin preguntar. Para las demás personas decide Archivos en los mensajes, en Configuración.",
     "files_mine": "Usar mi configuración",
@@ -5806,6 +5934,11 @@
     "you": "{{level}}  · tú",
     "you_hint": "{{level}} (estás en este nivel)"
   },
+  "library": {
+    "dictionary": "Diccionario",
+    "pane_reading": "Lectura",
+    "pane_shelves": "Estantes"
+  },
   "chat_video": {
     "play": "Reproducir",
     "play_hint": "Reproduce el video aquí, en su mensaje. El video se trae del servidor cuando presionas esto, nunca antes.",
@@ -5835,7 +5968,7 @@
     "playground_why": "Un control que no se puede usar aquí se queda en su lugar, en gris y con un candado, en vez de desaparecer. Señálalo, tócalo o llega a él con el teclado, y se abre para decir por qué y qué funciona en su lugar. Uno de ellos es Entrar al mundo, de la pantalla de inicio, en un teléfono."
   },
   "unlock": {
-    "forget_failed": "No se pudo olvidar algo que este dispositivo recordaba para desbloquear. Los detalles están en el registro de la app. Reintentar vuelve a olvidarlo, y HumanityOS también lo intenta cada vez que se inicia.",
+    "forget_failed": "No se pudo olvidar algo que este dispositivo recordaba para desbloquear. Los detalles están en el registro de la app. Reintentar intenta olvidarlo otra vez, y HumanityOS también lo intenta cada vez que se inicia.",
     "locked_rule_off": "La llave de este teléfono no lleva la regla de Android que la rechaza mientras el teléfono está bloqueado: la regla necesita Android 9 o posterior, y algunos teléfonos no la aceptan (uno sin bloqueo de pantalla, por ejemplo). La llave funciona siempre que HumanityOS esté en marcha.",
     "locked_rule_on": "Android también se niega a usar esta llave mientras el teléfono está bloqueado, siempre que el teléfono tenga un bloqueo de pantalla (un PIN, un patrón o una contraseña). Un teléfono que se abre con solo deslizar nunca cuenta como bloqueado, así que en él la llave funciona siempre que HumanityOS esté en marcha: pon un bloqueo de pantalla en la Configuración de Android para que esto valga.",
     "pin_android": "Tu PIN lo comprueba HumanityOS en este teléfono, no Android: abre una llave del dispositivo que el almacén de llaves de Android guarda cifrada aquí, y cada intento se hace lento a propósito. Es una pequeña barrera contra alguien que tome tu teléfono mientras está desbloqueado.",
@@ -5853,7 +5986,7 @@
   "unread_files": {
     "many": "El juego no pudo leer {{n}} de sus archivos de datos, así que usa sus propias copias: {{files}}.",
     "many_kept": "El juego no pudo usar {{n}} de sus archivos de datos, así que conserva lo que tenía: {{files}}.",
-    "many_mixed": "El juego no pudo leer {{n}} de sus archivos de datos: {{files}}. Usa su propia copia de cada uno que la tiene, y falta lo que contienen los demás.",
+    "many_mixed": "El juego no pudo leer {{n}} de sus archivos de datos: {{files}}. Usa su propia copia de los que la tienen, y falta lo que contienen los demás.",
     "many_no_copy": "El juego no pudo leer {{n}} de sus archivos de datos. No tiene copias propias, así que en el juego falta lo que contienen: {{files}}.",
     "more": "y {{n}} más",
     "one": "El juego no pudo leer {{file}}, así que usa su propia copia de ese archivo.",
@@ -5871,7 +6004,7 @@
     "dont_send_hint": "No se envía nada. El archivo se queda solo en tu dispositivo.",
     "question_video_server": "Este video es demasiado grande para comprobarlo en este dispositivo (sus datos ocultos pueden incluir dónde y cuándo se filmó), así que sale de tu dispositivo con ellos, y el servidor los quita cuando llega. ¿Enviarlo de todos modos o no enviarlo?",
     "send_anyway": "Enviar de todos modos",
-    "send_anyway_hint": "Envía el archivo exactamente como está, con sus datos ocultos. Tu app firma esta elección con tu propia llave, así que nada más puede hacerla por ti.",
+    "send_anyway_hint": "Envía el archivo exactamente como está, con sus datos ocultos. Tu app firma esta elección con tu propia llave, así que ningún otro programa puede hacerla por ti.",
     "not_sent": "El archivo no se envió.",
     "cannot_sign": "El archivo no se envió: tu llave no está desbloqueada en este dispositivo, así que no se pudo firmar tu elección de enviarlo con sus datos ocultos."
   },
@@ -5905,7 +6038,7 @@
         "chosen": "Solo pueden ofrecerte algo en el juego las amistades que marques en Darte algo en tu lista “Personas que elijo”.",
         "friends": "Tus amistades pueden ofrecerte algo en el juego.",
         "groups": "Pueden ofrecerte algo en el juego tus amistades y las personas que comparten un grupo contigo.",
-        "nobody": "Nadie puede ofrecerte algo en el juego."
+        "nobody": "Nadie puede ofrecerte nada en el juego."
       },
       "message": {
         "anyone": "Cualquiera de este servidor puede escribirte. Las personas que no son tus amistades tienen un pequeño límite diario.",
@@ -6065,8 +6198,11 @@
     },
     "received": "Reporte recibido. Lo revisarán los admins y quienes moderan este servidor. A la persona no se le dice quién la reportó."
   },
+  "roadmap": {
+    "now_title": "Ahora mismo"
+  },
   "rules": {
-    "appeal_after": "No hay un plazo fijo ni un límite para volver a preguntar. Si quien modera no puede explicar una decisión según una regla de esta página, la decisión está mal.",
+    "appeal_after": "No hay un plazo fijo, y puedes volver a preguntar las veces que haga falta. Si quien modera no puede explicar una decisión según una regla de esta página, la decisión está mal.",
     "appeal_banned": "no puedes conectarte de ninguna manera, así que ninguna vía dentro de la app puede funcionar. En ese caso, abre un issue (un reporte público) en GitHub. Que sea público tiene dos caras: una apelación no se puede ignorar en silencio, y no debes poner en ella datos privados:",
     "appeal_banned_lead": "Si te banearon",
     "appeal_connected": "(te silenciaron, te expulsaron o se quitó un mensaje): escribe directamente a una persona admin y pregunta. No necesitas permiso de nadie para enviar ese mensaje.",
@@ -6144,7 +6280,7 @@
     "notices_removal": "Un aviso que identifique material de abuso sexual infantil en este servidor se atiende dentro de las 24 horas siguientes a su llegada.",
     "notices_title": "Avisos legales a este servidor",
     "owner": "Ser titular del servidor",
-    "owner_does": "Cuenta como admin. Es la única persona que puede exportar una copia conservada, ponerla bajo retención legal, destruirla o restaurarla, y la única que puede pasar el puesto a otra persona integrante o nombrar a una sola persona sucesora (que no tiene poderes hasta que ocupa el puesto). Cada copia conservada se cifra para la tarjeta de llaves de la persona titular y para la de la sucesora. Nadie puede banear, silenciar, expulsar, degradar ni borrar a la persona titular.",
+    "owner_does": "La persona titular cuenta como admin. Es la única que puede exportar una copia conservada, ponerla bajo retención legal, destruirla o restaurarla, y la única que puede pasar el puesto a otra persona integrante o nombrar a una sola persona sucesora (que no tiene poderes hasta que ocupa el puesto). Cada copia conservada se cifra para la tarjeta de llaves de la persona titular y para la de la sucesora. Nadie puede banear, silenciar, expulsar, degradar ni borrar a la persona titular.",
     "owner_undo": "Sí, solo si la persona titular pasa el puesto",
     "owner_who": "Una sola persona: quien lo reclama con el código de un solo uso de la máquina del servidor, o a quien se lo pasa la persona titular",
     "powers_intro": "El Acuerdo exige que cada espacio declare quién puede moderarlo y qué poderes tiene. En este servidor es quien lo opera (admin) y las personas a las que quien lo opera les ha dado la moderación. Esta tabla es la lista real, tomada del código que la aplica, no un resumen de intenciones.",
@@ -6278,7 +6414,7 @@
   "identity": {
     "ai": "Persona o IA",
     "ai_no_operator": "Una IA que no nombra a ninguna persona que la opere: no cumple el Acuerdo.",
-    "ai_operator": "La opera",
+    "ai_operator": "Operada por",
     "ai_unbound": "No se nombra a nadie que la opere.",
     "asking": "Preguntando a {{server}}...",
     "backup": {
@@ -6287,7 +6423,7 @@
       "downloaded_notice": "🔑 Se descargó la copia de seguridad de tu identidad; guárdala en un lugar seguro.",
       "encrypting": "Cifrando...",
       "error": "Error: {{error}}",
-      "intro": "Elige una frase de contraseña para proteger tu copia de seguridad. Cualquiera que tenga el archivo Y la frase de contraseña puede usar tu identidad, así que guárdalos {{separate}} (el archivo en la nube; la frase de contraseña en tu memoria o en un administrador de contraseñas).",
+      "intro": "Elige una frase de contraseña para proteger tu copia de seguridad. Cualquiera que tenga el archivo Y la frase de contraseña puede usar tu identidad, así que guárdalos {{separate}} (el archivo en la nube; la frase de contraseña, de memoria o en un administrador de contraseñas).",
       "intro_separate": "por separado",
       "missing_notice": "⚠️ Tu identidad no tiene copia de seguridad. Si borras los datos del navegador, se pierde para siempre. Ve a Configuración → Seguridad de la cuenta para hacer una copia ahora.",
       "passphrase_confirm": "Confirmar frase de contraseña",
@@ -6314,7 +6450,7 @@
     "key_start": "Su llave empieza con",
     "last_seen": "Última vez",
     "link": {
-      "code": "Escribir un código para vincular",
+      "code": "Escribir código para vincular",
       "code_ask": "Código para vincular de tu otro dispositivo (escribe /link allí para obtener uno):",
       "code_good": "No hace falta frase de recuperación ni código QR.",
       "code_linking": "Vinculando este dispositivo como “{{name}}”...\nSi el código es válido, se volverá a conectar con ese nombre y con tus permisos.",
@@ -6380,7 +6516,7 @@
       "paper_note": "Sin conexión. No se puede hackear. En una caja a prueba de fuego o una caja fuerte.",
       "pick": "Elige al menos una forma de guardarla:",
       "title": "Frase de recuperación de la cuenta (24 palabras)",
-      "unavailable_why": "⚠️ La frase de recuperación no está disponible, {{error}}"
+      "unavailable_why": "⚠️ La frase de recuperación no está disponible: {{error}}"
     },
     "phrase_not_32": "Esta frase de recuperación no contiene una llave de 32 bytes.",
     "phrase_unreadable": "No se pudo leer esta frase de recuperación ({{why}}).",
@@ -6390,7 +6526,7 @@
       "confirm_passphrase": "Confirma la frase de contraseña...",
       "confirm_remove": "¿Quitar la protección con frase de contraseña? Tu llave privada volverá a guardarse en localStorage como texto sin cifrar.",
       "done": "Listo ✓",
-      "encrypted": "Ya hay una frase de contraseña. Desde ahora, este navegador guarda tu llave solo cifrada con ella. Anota también tu frase de recuperación: nadie puede devolverte una frase de contraseña olvidada.",
+      "encrypted": "La frase de contraseña quedó puesta. Desde ahora, este navegador guarda tu llave solo cifrada con ella. Anota también tu frase de recuperación: nadie puede devolverte una frase de contraseña olvidada.",
       "lock_now": "Bloquear ahora",
       "lock_now_hint": "Bloquea tu llave en todas las pestañas abiertas de este sitio. Después se vuelve a pedir su frase de contraseña.",
       "new_passphrase": "Nueva frase de contraseña",
@@ -6412,10 +6548,10 @@
       "decrypt_button": "Descifrar e importar",
       "decrypting": "Descifrando...",
       "enter_passphrase": "Escribe tu frase de contraseña.",
-      "file_box": "Archivo de copia de seguridad (.json)",
+      "file_box": "Archivo de copia (.json)",
       "file_encrypted": "{{file}} está cifrado. Escribe abajo su frase de contraseña.",
       "file_intro": "Elige el archivo de copia de seguridad de tu identidad. Si está cifrado, escribe la frase de contraseña que usaste al crearlo. {{warning}}",
-      "file_label": "Archivo de copia de seguridad (.json)",
+      "file_label": "Archivo de copia (.json)",
       "file_needed": "Elige un archivo de copia de seguridad.",
       "file_ready": "{{file}} está listo para importar.",
       "file_ready_as": "{{file}} está listo para importar como “{{name}}”.",
@@ -6469,7 +6605,7 @@
       "economic_stake": "Participación económica",
       "reputation": "Reputación anterior",
       "vcs": "Credenciales recibidas",
-      "vouching_graph": "Respaldo de personas variadas"
+      "vouching_graph": "Personas variadas que responden por ella"
     },
     "trust_parts": "Lo que cuenta: las credenciales recibidas, cuán variadas son las personas que responden por esta identidad, la actividad reciente, la antigüedad de la cuenta, la participación económica y la reputación anterior. El máximo es 0.95 para el peso de los votos.",
     "unlock": {
@@ -6516,7 +6652,7 @@
     "tab_playing": "Video en marcha",
     "tab_paused": "Video en pausa",
     "tab_hint": "Abre el video que se plegó en esta pestaña.",
-    "row_away": "Se está reproduciendo en el cuadro de video de arriba a la derecha. Vuelve a bajar hasta aquí, o presiona Ir al mensaje, para traerlo de vuelta.",
+    "row_away": "Se está reproduciendo en el cuadro de video de arriba a la derecha. Vuelve a desplazarte hasta aquí, o presiona Ir al mensaje, para traerlo de vuelta.",
     "pip": "Ventana flotante",
     "pip_hint": "Deja que el video flote también sobre otras ventanas, con la función de imagen dentro de imagen de tu navegador."
   },
@@ -6526,6 +6662,11 @@
     "show": "Mostrar",
     "sort": "Ordenar",
     "sort_hint": "Ordenar por esto"
+  },
+  "ship_gen": {
+    "lineup": {
+      "edit": "Cambiar"
+    }
   },
   "signin": {
     "lost_connection": "Se perdió la conexión con el servidor. Se intentará otra vez en {{n}} segundos.",
@@ -6555,7 +6696,7 @@
     "report_link_hint": "Abre la página Errores, donde puedes decir qué enlace te trajo aquí."
   },
   "outside_help": {
-    "child_lead": "Para reportar que se explota o se abusa sexualmente de un menor en internet:",
+    "child_lead": "Para reportar la explotación o el abuso sexual de un menor de edad en internet:",
     "date_line": "Números comprobados el {{date}}. Si uno está mal, avísanos.",
     "emergency": "Emergencia: {{number}}",
     "find_hotline": "Buscar la línea de ayuda de tu país",
@@ -6574,7 +6715,7 @@
     "card_none": "{{name}} todavía no tiene una tarjeta de llaves en este servidor. Llega la próxima vez que inicie sesión con la app o en el sitio web.",
     "card_ok": "La tarjeta de llaves de {{name}} pasa la comprobación: está firmada con su propia llave, creada {{when}}.",
     "check_accept": "Comprobar y aceptar",
-    "check_accept_hint": "Abre con tu llave solo tu propio lugar en el nuevo candado de cada copia, comprueba que corresponde a la copia conservada y luego firma tu aceptación. No se abre ninguna copia. Solo entonces ocurre el cambio.",
+    "check_accept_hint": "Con tu llave, este dispositivo abre solo tu propio lugar en el nuevo candado de cada copia, comprueba que corresponde a la copia conservada y luego firma tu aceptación. No se abre ninguna copia. Solo entonces ocurre el cambio.",
     "check_action_bad": "el cambio que envió el servidor no está firmado por la persona titular como dice, así que este dispositivo no lo comprobó",
     "check_answer_ok": "El servidor recibió tu respuesta. Si dijo algo más, sus palabras están en el chat, marcadas como del servidor.",
     "check_answer_refused": "El servidor no aceptó tu respuesta. Si dijo por qué, sus palabras están en el chat, marcadas como del servidor.",
@@ -6584,7 +6725,7 @@
     "check_handover": "{{owner}} te está traspasando la titularidad de este servidor. Nada cambia hasta que tu dispositivo haya comprobado que cada copia conservada ya está cifrada para ti.",
     "check_how": "Tu dispositivo abre con tu propia llave solo su lugar en el nuevo candado de cada copia, comprueba que corresponde a la copia que tiene el servidor y luego firma que lo hizo. No se abre ni se muestra ninguna copia, y el servidor conserva todos los originales hasta que todas las personas hayan aceptado.",
     "check_not_yours": "el cambio no cifra las copias para la llave de este dispositivo",
-    "check_other": "El cambio de {{owner}} espera a que este dispositivo compruebe que cada copia conservada está cifrada para él.",
+    "check_other": "El cambio de {{owner}} espera a que este dispositivo compruebe que cada copia conservada está cifrada para este mismo dispositivo.",
     "check_own": "Todas las copias tienen ya su candado nuevo. Este dispositivo está comprobando que cada uno se abre para ti.",
     "check_sent": "Todas las copias pasaron la comprobación en este dispositivo, y se envió tu aceptación.",
     "check_successor": "{{owner}} te nombró para la sucesión de este servidor. Nada cambia hasta que tu dispositivo haya comprobado que cada copia conservada ya está cifrada también para ti.",
@@ -6603,7 +6744,7 @@
     "claim_title": "Reclamar la titularidad",
     "claim_where": "El código para reclamar está en el propio registro del servidor o en el archivo data/owner-claim-code.txt de la máquina del servidor, así que solo puede reclamarlo alguien con acceso a esa máquina. Tu tarjeta de llaves también debe haber llegado al servidor: llega cuando inicias sesión.",
     "confirm": "Escribe su nombre exacto para confirmar",
-    "confirm_hint": "Escribe el nombre de la persona elegida exactamente como aparece arriba, para que el cambio llegue a la persona que quieres.",
+    "confirm_hint": "Escribe el nombre de la persona elegida exactamente como aparece arriba, para que el cambio llegue a la persona correcta.",
     "confirm_mismatch": "Escribe exactamente {{name}} para confirmar.",
     "declined": "Se rechazó. No se cambió nada.",
     "failed": "El cambio no terminó: {{why}}. No se cambió nada.",
@@ -6636,7 +6777,7 @@
     "my_fp_explain": "Cuando alguien te traspasa la titularidad de un servidor o te nombra para la sucesión, te pide que le leas algunos grupos de esta huella, contando desde la izquierda.",
     "my_fp_hint": "La huella de tu propia llave, calculada en este dispositivo a partir de tu propia llave. Cuando una persona titular te nombre, lee de aquí los grupos que te pida, y de ningún otro lugar.",
     "my_fp_label": "Huella",
-    "my_fp_only_here": "Tu huella solo se muestra aquí. Una huella que aparece en una línea del chat, un mensaje o un aviso nunca es la tuya para leer en voz alta.",
+    "my_fp_only_here": "Tu huella solo se muestra aquí. Nunca leas en voz alta una huella que aparezca en una línea del chat, un mensaje o un aviso: no es la tuya.",
     "name_refused": "Nombre rechazado (uno que un servidor honesto nunca muestra)",
     "name_refused_handover": "El servidor mostró a esta persona con un nombre que no debería permitir, así que aquí no se puede firmar nada para ella: no hay un nombre honesto que escribir. Un servidor que sigue sus propias reglas nunca muestra un nombre así.",
     "name_successor": "Nombrar para la sucesión",
@@ -6746,7 +6887,7 @@
     "picture_too_large": "Esta imagen es demasiado grande para comprobarla en este dispositivo, así que puede que todavía indique dónde se tomó.",
     "protected_always": "La configuración protegida siempre quita los datos de ubicación y de la cámara.",
     "protected_every_file": "La configuración protegida quita los datos de ubicación y de la cámara de todas las fotos y videos que se envían desde este dispositivo. Los demás archivos, como los documentos, se envían como están.",
-    "protected_refused": "Con la configuración protegida activada, no se envía una foto o un video que esta app no pudo comprobar.",
+    "protected_refused": "Con la configuración protegida activada, no se envía ninguna foto ni ningún video que esta app no haya podido comprobar.",
     "protected_unchecked": "Este archivo no se pudo leer por completo, así que puede que todavía indique dónde se tomó. La configuración protegida no envía un archivo así.",
     "send_anyway": "Este archivo no se pudo leer por completo, así que puede que todavía indique dónde se tomó. ¿Enviarlo de todos modos?",
     "send_anyway_heif": "Esta app todavía no puede quitar de las fotos HEIC y AVIF el lugar donde se tomaron, así que puede que esta todavía lo indique. ¿Enviarla de todos modos?",
@@ -6896,7 +7037,55 @@
   "lock_gate": {
     "lock": "Bloquear",
     "passphrase": "frase de contraseña",
-    "wrong": "La frase de contraseña no es correcta"
+    "wrong": "Frase de contraseña incorrecta"
+  },
+  "maps": {
+    "find": {
+      "box": "Buscar a bordo",
+      "directions": "Cómo llegar",
+      "from": "Desde",
+      "guide": "Guiarme",
+      "title": "Buscar"
+    },
+    "view_compare_ships": "Comparar naves",
+    "view_galaxy": "Galaxia",
+    "view_night_sky": "Cielo nocturno",
+    "view_planet": "Planeta",
+    "view_system": "Sistema Solar",
+    "view_ship": "Tu nave"
+  },
+  "graphics": {
+    "section_light": "Luz y cielo",
+    "mirror_reflections": "Espejos y portales",
+    "outlines": "Marcar lo que puedes usar",
+    "effects": "Efectos",
+    "effects_choice": {
+      "full": "Completos",
+      "light": "Ligeros"
+    },
+    "look": "Aspecto"
+  },
+  "gameplay": {
+    "level": {
+      "off": "Ninguno",
+      "forgiving": "Indulgente",
+      "realistic": "Realista",
+      "simplified": "Simplificado",
+      "few": "Pocos",
+      "normal": "Normal",
+      "drills": "Solo simulacros"
+    },
+    "attacks": "Ataques",
+    "drill_now": "Hacer un simulacro ahora",
+    "fighting": "Pelea",
+    "preset": {
+      "forgiving": "Indulgente",
+      "realistic": "Realista"
+    }
+  },
+  "inventory": {
+    "stash_to": "Guardar en",
+    "take_to_backpack": "Pasar a la mochila"
   },
   "profile_links": {
     "add": "Agregar",
@@ -6967,7 +7156,7 @@
     "change_pin": "Cambiar el PIN",
     "forgot": "¿Olvidaste el PIN?",
     "hide_rooms": "Ocultar salas públicas",
-    "none": "Ninguna.",
+    "none": "No hay.",
     "phrase_needs_pin": "Mientras la configuración protegida está activada, para mostrar la frase de recuperación o guardar una copia de seguridad de esta identidad hace falta el PIN. En el chat, abre Seguridad y elige Mostrar la frase de recuperación.",
     "phrase_wrong": "Esa no es la frase de recuperación de esta identidad.",
     "pictures": "Imágenes y archivos de personas que no son amistades",
@@ -6989,6 +7178,10 @@
     "open": "Leer qué está protegido",
     "open_hint": "Abre la página en la Biblioteca: qué está cifrado y qué no, qué puede ver un servidor, qué significan tus 24 palabras y qué no puede proteger nadie."
   },
+  "spec_sheet": {
+    "more": "Más cifras",
+    "open": "Ficha técnica"
+  },
   "storage_card": {
     "body": "Un navegador puede borrar los datos de un sitio para liberar espacio, o después de semanas sin visitarlo. Aquí esos datos son la llave de tu cuenta y los mensajes guardados en este navegador. Si se borran, solo tu frase de recuperación de 24 palabras te devuelve tu cuenta, así que tenla siempre anotada.",
     "dismiss": "Entendido",
@@ -6999,13 +7192,13 @@
   "storage_switch": {
     "cancel_hint": "Deja tus archivos donde están.",
     "confirm": "Sí, mover mis archivos",
-    "confirm_hint": "Empieza a copiar. Puedes seguir usando HumanityOS mientras copia; nada cambia de lugar hasta que se copian todos los archivos.",
+    "confirm_hint": "Empieza a copiar. Puedes seguir usando HumanityOS mientras copia; el cambio no se hace hasta que todos los archivos estén copiados.",
     "copied": {
       "one": "Se copió 1 archivo. La copia anterior se queda donde estaba, como copia de seguridad.",
       "other": "Se copiaron {{n}} archivos. Las copias anteriores se quedan donde estaban, como copia de seguridad."
     },
     "copying": "Copiando tus archivos: {{done}} de {{total}}",
-    "copying_hint": "La copia se hace en segundo plano, así que puedes seguir usando HumanityOS. Nada cambia de lugar hasta que se copian todos los archivos: si cierras la app antes, tus archivos se quedan donde están y puedes volver a intentarlo.",
+    "copying_hint": "La copia se hace en segundo plano, así que puedes seguir usando HumanityOS. El cambio no se hace hasta que todos los archivos estén copiados: si cierras la app antes, tus archivos se quedan donde están y puedes volver a intentarlo.",
     "failed": "No se cambió nada: {{why}}",
     "node_running": "Tu nodo está funcionando en esta computadora y escribe en su base de datos. Detenlo primero (Tus servidores, Alojar un nodo en esta PC), haz el cambio y vuelve a iniciarlo cuando HumanityOS se haya reiniciado.",
     "restart": "Reinicia HumanityOS para terminar de cambiar el lugar donde se guardan tus archivos.",
@@ -7014,6 +7207,31 @@
     "to_portable": "Guardar junto a la app (portátil)",
     "to_portable_hint": "Copia tus archivos (identidad, partidas guardadas, datos del juego, registros) junto a la app, para que la carpeta pueda ir de una computadora a otra. Tus archivos actuales se quedan donde están como copia de seguridad.",
     "worker_stopped": "la copia se detuvo antes de terminar"
+  },
+  "studio": {
+    "brb": "Ya vuelvo",
+    "cut": "Pasar a Programa",
+    "go_live": "Transmitir en vivo",
+    "overlay_max": "Mensajes como máximo",
+    "pane_preview": "Vista previa",
+    "preview_side": "VISTA PREVIA",
+    "preview_tag": "PRE",
+    "program": "Programa",
+    "program_side": "PROGRAMA",
+    "program_tag": "PGM"
+  },
+  "talk": {
+    "guide_clear": "Dejar de mostrar el camino"
+  },
+  "music_page": {
+    "t_like": "Me gusta",
+    "like": "Me gusta"
+  },
+  "dev_page": {
+    "tab_colours": "Colores",
+    "tab_files": "Archivos",
+    "tab_icons": "Íconos",
+    "tab_pieces": "Piezas comunes"
   },
   "profile_form": {
     "allergies": "Alergias",
@@ -7037,7 +7255,7 @@
     "city_hint": "La ciudad o la zona donde vives. No es la Ubicación de tu perfil de red. Se guarda solo en este dispositivo.",
     "clothing_measurements": "Medidas para la ropa",
     "copy_obs_hint": "Copia la dirección y la clave de cada sitio que marcaste, para el complemento multitransmisión de OBS. Contiene tus claves de transmisión: no la pegues en ningún otro lugar.",
-    "copy_obs_multistream_config": "Copiar configuración para OBS Multistream",
+    "copy_obs_multistream_config": "Copiar para OBS Multistream",
     "country": "País",
     "country_example": "p. ej., Estados Unidos",
     "country_hint": "El país donde vives. Se guarda solo en este dispositivo.",
@@ -7140,7 +7358,7 @@
     "private_notes_example": "Cualquier cosa que quieras recordar...",
     "private_notes_hint": "Cualquier cosa que quieras conservar. Se guarda sola un momento después de que dejas de escribir. Se guarda solo en este dispositivo.",
     "pronouns_example": "p. ej., él, ella, elle",
-    "pronouns_hint": "Cómo deben referirse a ti, como ella o elle. Marca Solo amistades para que lo vean solo tus amistades.",
+    "pronouns_hint": "Cómo deben referirse a ti, por ejemplo ella o elle. Marca Solo amistades para que tus pronombres los vean solo tus amistades.",
     "rtmp_server": "Servidor RTMP",
     "rtmp_server_hint": "La dirección a la que tu programa de transmisión envía el video para este sitio. Ya está puesta en los sitios cuya dirección es siempre la misma.",
     "rtmp_varies_example": "rtmp:// (varía según la región)",
@@ -7162,7 +7380,7 @@
     "stream_category": "Categoría / juego habitual",
     "stream_category_example": "p. ej., desarrollo de software y juegos",
     "stream_category_hint": "La categoría o el juego en que sueles transmitir. Se guarda solo en este dispositivo.",
-    "stream_enabled_hint": "Con la marca, este sitio va en la configuración que copias con Copiar configuración para OBS Multistream. No inicia una transmisión.",
+    "stream_enabled_hint": "Con la marca, este sitio va en la configuración que copias con Copiar para OBS Multistream. No inicia una transmisión.",
     "stream_key": "Clave de transmisión",
     "stream_key_hint": "El secreto que te da este sitio para transmitir. Cualquiera que lo tenga puede transmitir como si fuera tú: nunca lo muestres en pantalla. Se guarda solo en este dispositivo.",
     "stream_title": "Plantilla para el título",
@@ -7195,6 +7413,27 @@
     "x_key_where": "Obtén tu clave en X Media Studio → Producer → Broadcast.",
     "x_twitter": "X (Twitter)",
     "youtube_live": "YouTube en vivo"
+  },
+  "theme_page": {
+    "parts": {
+      "charts": "Mapas y gráficas",
+      "colors": "Colores",
+      "controls": "Botones y tamaños",
+      "corners": "Menú y esquinas",
+      "game": "En el juego",
+      "icons": "Íconos",
+      "lines": "Líneas y bordes",
+      "movement": "Movimiento",
+      "panels": "Paneles y fondos",
+      "text": "Texto",
+      "themes": "Temas"
+    },
+    "save": "Guardar tema",
+    "start": "Volver al original",
+    "undo": "Deshacer",
+    "movement": {
+      "camera_shake": "Sacudida de la cámara"
+    }
   },
   "looks": {
     "name": {
@@ -7449,6 +7688,17 @@
       "more_pages_hint": "1a4836",
       "music": "4a1d2c",
       "music_hint": "4a98ee"
+    },
+    "colony": {
+      "air": "8ac09d",
+      "captain": "d87a4f",
+      "crew": "9ff147",
+      "hangars": "4d29e9",
+      "market": "1b653a",
+      "planet": "79bd5d",
+      "power": "363b59",
+      "ways": "3b9da7",
+      "yard": "c3cdc9"
     },
     "common": {
       "save": "2d5d25",
@@ -10811,6 +11061,22 @@
       "numpad_digit": "843ace",
       "shift": "bd041e"
     },
+    "tasks": {
+      "status_in_progress": "36b806",
+      "status_done": "d3171c",
+      "suggested": "18fdd1",
+      "suggested_add": "f5cce5",
+      "kind_mine": "3a8898",
+      "kind_board": "0ebee6"
+    },
+    "quests": {
+      "title": "c9d1ed"
+    },
+    "market": {
+      "message_seller": "707e86",
+      "create_listing_button": "808de8",
+      "create_listing": "d526c4"
+    },
     "humanity": {
       "title": "48eb45",
       "page_title": "1f33d5",
@@ -10935,6 +11201,11 @@
       "essay_line": "b58e01",
       "get_oriented_web_hint": "7800ea"
     },
+    "cheats": {
+      "attack_heading": "5bf663",
+      "spawn_attacker": "ecb7ee",
+      "travel_heading": "74f135"
+    },
     "voice_note": {
       "accept": "e142c1",
       "button": "d1a4be",
@@ -10992,6 +11263,9 @@
         "short": "d6c618",
         "too_long": "347a58"
       }
+    },
+    "notes": {
+      "log": "dd7b50"
     },
     "glossary_card": {
       "more": "39677e"
@@ -11198,6 +11472,11 @@
       "reset_hint": "5c7a56",
       "show_folder": "6aa96f",
       "show_folder_hint": "a96e97"
+    },
+    "crafting": {
+      "structures": "7fbb37",
+      "build": "9675d6",
+      "craft": "f023a9"
     },
     "app_update": {
       "asking": "5b0ca3",
@@ -11416,6 +11695,11 @@
         "version_not_found": "b5f163"
       }
     },
+    "apps_shelf": {
+      "part_games": "f99d4f",
+      "part_programs": "2536b5",
+      "part_services": "b30036"
+    },
     "attach_shrink": {
       "details_gone": "b820df",
       "original_too_big": "4be045",
@@ -11443,6 +11727,23 @@
       "window_bugs": "d8f817",
       "window_chat": "693a8f",
       "window_unlock": "4c3048"
+    },
+    "books": {
+      "all_payments": "571f12",
+      "jump": "14bc89",
+      "kind_tips": "d82ef6",
+      "now": "0e0d42",
+      "title": "512194"
+    },
+    "books_admin": {
+      "add_book": "1ccc69",
+      "add_cost": "a23154",
+      "add_income": "bcdbf4",
+      "add_paid": "ca2019",
+      "add_received": "ec8abe",
+      "preview": "75d318",
+      "publish": "6229c4",
+      "title": "e1016a"
     },
     "glossary": {
       "learn_more": "17a6ef",
@@ -11604,6 +11905,12 @@
       "title": "cb0ded",
       "unchanged_toast": "8d9371",
       "watching": "fc9a45"
+    },
+    "dev": {
+      "ai": {
+        "engine": "798154"
+      },
+      "title": "5e9866"
     },
     "passphrase": {
       "cancel": "afca0e",
@@ -11959,6 +12266,20 @@
       "settings_hint": "400edc",
       "settings_web_hint": "12e126",
       "mute_unavailable": "781eea"
+    },
+    "workshop": {
+      "col_benches": "6cf989",
+      "col_making": "b12d72",
+      "col_recipes": "a5038a",
+      "part_colony": "55e859",
+      "part_home": "044f77"
+    },
+    "your_home": {
+      "arrange": "cf2143",
+      "arrange_done": "d3171c",
+      "arrange_title": "115436",
+      "things": "c8901b",
+      "title": "dacd28"
     },
     "notifications": {
       "device_heading": "238db9",
@@ -12517,6 +12838,9 @@
       "world_3d": "893191",
       "world_3d_graphics": "7dd9a4"
     },
+    "devlog": {
+      "more": "78e1cc"
+    },
     "chat_box": {
       "button": "79d8e9",
       "button_hint": "0a69da",
@@ -12625,6 +12949,11 @@
       "open_app_hint": "ac993d",
       "reveals": "677161",
       "someone": "acf970"
+    },
+    "play_mode": {
+      "creative": "952b21",
+      "dev": "5e9866",
+      "normal": "de272a"
     },
     "privacy": {
       "title": "fa870c",
@@ -12805,6 +13134,14 @@
       "picker": "44489d",
       "refused": "99de2f"
     },
+    "effects_row": {
+      "change_particles": "784976",
+      "on_me": "a5e2d6",
+      "put_back": "ff4717",
+      "show": "6d43e2",
+      "start_all": "7ec50a",
+      "title": "e61b7e"
+    },
     "emoji": {
       "credit": "dabffd",
       "credit_licence": "4bd354",
@@ -12861,6 +13198,20 @@
     },
     "file_types": {
       "no_ending": "1b186d"
+    },
+    "files": {
+      "page": {
+        "add": "5ff804",
+        "heading": "1d1bd7"
+      },
+      "places": {
+        "app_folder": "11f80b",
+        "your_folders": "6e2e10"
+      },
+      "takedown": {
+        "button": "90bcfb",
+        "title": "90bcfb"
+      }
     },
     "home_reload": {
       "file_line": "efc735",
@@ -12938,6 +13289,13 @@
       "your_plot": "2593d0",
       "your_plot_here": "b95cd8"
     },
+    "how_it_works": {
+      "label": "663997"
+    },
+    "hud": {
+      "mode_creative": "712623",
+      "mode_dev": "0f1886"
+    },
     "phrase_cover": {
       "code_hidden": "4e2a1b",
       "code_warning": "ea56de",
@@ -12961,6 +13319,15 @@
       },
       "hint": "f35536",
       "unknown": "659861"
+    },
+    "avatar": {
+      "choose": "82d6a5",
+      "col_quests": "48a509",
+      "col_skills": "6a5614",
+      "collapse_all": "f8f56b",
+      "enter": "5bcc10",
+      "expand_all": "c52e77",
+      "start_collapsed": "8a627b"
     },
     "help": {
       "button_hint": "36ad06",
@@ -13027,6 +13394,11 @@
       "whole_hint": "6350a6",
       "you": "3d14d0",
       "you_hint": "bb5280"
+    },
+    "library": {
+      "dictionary": "78b91e",
+      "pane_reading": "e733c5",
+      "pane_shelves": "ed14e4"
     },
     "chat_video": {
       "play": "ab6faa",
@@ -13286,6 +13658,9 @@
         "web_time_unknown": "79bc71"
       },
       "received": "3a6e30"
+    },
+    "roadmap": {
+      "now_title": "6bb48d"
     },
     "rules": {
       "appeal_after": "74c323",
@@ -13749,6 +14124,11 @@
       "sort": "59a775",
       "sort_hint": "97fc53"
     },
+    "ship_gen": {
+      "lineup": {
+        "edit": "de2f7c"
+      }
+    },
     "signin": {
       "lost_connection": "1e642c",
       "no_identity": "b8309e",
@@ -14120,6 +14500,54 @@
       "passphrase": "3fc8c1",
       "wrong": "65795b"
     },
+    "maps": {
+      "find": {
+        "box": "f91773",
+        "directions": "6772c6",
+        "from": "74358d",
+        "guide": "0a658b",
+        "title": "1cd144"
+      },
+      "view_compare_ships": "47481b",
+      "view_galaxy": "c2809a",
+      "view_night_sky": "7f3b2d",
+      "view_planet": "ec7162",
+      "view_system": "e65ddb",
+      "view_ship": "829d16"
+    },
+    "graphics": {
+      "section_light": "84fabb",
+      "mirror_reflections": "b5bd53",
+      "outlines": "bef2e8",
+      "effects": "2fdd5c",
+      "effects_choice": {
+        "full": "a5ff23",
+        "light": "d2f845"
+      },
+      "look": "960bdf"
+    },
+    "gameplay": {
+      "level": {
+        "off": "c6b4a7",
+        "forgiving": "7e721e",
+        "realistic": "57e9a3",
+        "simplified": "f7c302",
+        "few": "8d2d8d",
+        "normal": "de272a",
+        "drills": "ffcadb"
+      },
+      "attacks": "5bf663",
+      "drill_now": "083a4b",
+      "fighting": "9edbde",
+      "preset": {
+        "forgiving": "7e721e",
+        "realistic": "57e9a3"
+      }
+    },
+    "inventory": {
+      "stash_to": "2a39d9",
+      "take_to_backpack": "3eb016"
+    },
     "profile_links": {
       "add": "c3aa89",
       "add_heading": "b1901f",
@@ -14211,6 +14639,10 @@
       "open": "e56bdc",
       "open_hint": "c64dfa"
     },
+    "spec_sheet": {
+      "more": "6c03a1",
+      "open": "93d827"
+    },
     "storage_card": {
       "body": "c4633e",
       "dismiss": "891c26",
@@ -14236,6 +14668,31 @@
       "to_portable": "e66efc",
       "to_portable_hint": "ad2e3b",
       "worker_stopped": "6591d6"
+    },
+    "studio": {
+      "brb": "9c5f68",
+      "cut": "dbdd2d",
+      "go_live": "b429b4",
+      "overlay_max": "f80039",
+      "pane_preview": "da4c0a",
+      "preview_side": "2389eb",
+      "preview_tag": "3039c9",
+      "program": "253baf",
+      "program_side": "99e3f4",
+      "program_tag": "fc313d"
+    },
+    "talk": {
+      "guide_clear": "a06b99"
+    },
+    "music_page": {
+      "t_like": "141bda",
+      "like": "141bda"
+    },
+    "dev_page": {
+      "tab_colours": "29ff30",
+      "tab_files": "1d1bd7",
+      "tab_icons": "522c5f",
+      "tab_pieces": "2faefa"
     },
     "profile_form": {
       "allergies": "470f4e",
@@ -14417,6 +14874,27 @@
       "x_key_where": "7bb910",
       "x_twitter": "9c44a1",
       "youtube_live": "84bf9d"
+    },
+    "theme_page": {
+      "parts": {
+        "charts": "08496c",
+        "colors": "bb4ef4",
+        "controls": "569724",
+        "corners": "5b7b64",
+        "game": "72e519",
+        "icons": "522c5f",
+        "lines": "fc3ef9",
+        "movement": "7f8f9a",
+        "panels": "5ea3c2",
+        "text": "142d60",
+        "themes": "41968c"
+      },
+      "save": "c506ff",
+      "start": "36aa13",
+      "undo": "fd4abe",
+      "movement": {
+        "camera_shake": "e02d96"
+      }
     },
     "looks": {
       "name": {

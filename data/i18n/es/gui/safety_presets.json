@@ -31,7 +31,7 @@
     "presets/protected/labels/friends": "Amistades",
     "presets/protected/labels/groups": "Grupos",
     "presets/protected/labels/rooms": "Salas de voz",
-    "presets/protected/labels/none": "Ninguna.",
+    "presets/protected/labels/none": "No hay.",
     "presets/protected/labels/turn_off": "Desactivar la configuración protegida",
     "presets/protected/labels/change_pin": "Cambiar el PIN",
     "presets/protected/labels/show_rooms": "Mostrar salas públicas",

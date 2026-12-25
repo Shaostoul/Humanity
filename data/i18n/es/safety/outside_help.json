@@ -14,7 +14,7 @@
     "countries/6/also/0/for": "policía",
     "countries/7/name": "Francia",
     "countries/7/also/0/for": "policía",
-    "countries/7/also/1/for": "un niño o una niña en peligro",
+    "countries/7/also/1/for": "un menor en peligro",
     "countries/8/name": "España",
     "countries/9/name": "Italia",
     "countries/9/also/0/for": "fuerzas del orden (la fuente da el 112 o el 113)",
@@ -23,7 +23,7 @@
     "countries/12/name": "Brasil",
     "countries/12/also/0/for": "ambulancia (SAMU)",
     "countries/12/also/1/for": "bomberos",
-    "countries/12/also/2/for": "denunciar violaciones de los derechos de la infancia (Disque 100, no es una línea de emergencias)",
+    "countries/12/also/2/for": "denunciar que no se respetan los derechos de la infancia (Disque 100, no es una línea de emergencias)",
     "countries/13/name": "India",
     "countries/14/name": "Filipinas",
     "countries/15/name": "Japón",
@@ -39,9 +39,9 @@
     "countries/20/also/0/for": "ambulancia",
     "countries/20/also/1/for": "bomberos",
     "countries/21/name": "Singapur",
-    "countries/21/also/0/for": "ambulancia y bomberos, y alguien que está a punto de hacerse daño",
+    "countries/21/also/0/for": "ambulancia y bomberos, y también si alguien está a punto de hacerse daño a propósito",
     "countries/22/name": "Taiwán",
-    "countries/22/also/0/for": "ambulancia y bomberos, y alguien que está a punto de hacerse daño"
+    "countries/22/also/0/for": "ambulancia y bomberos, y también si alguien está a punto de hacerse daño a propósito"
   },
   "made_from": {
     "default/emergency_text": "8c0bef",

@@ -1,10 +1,10 @@
 {
   "words": {
-    "warnings/money/title": "Pide dinero",
+    "warnings/money/title": "Te pide dinero",
     "warnings/money/explain": "Las estafas casi siempre terminan pidiendo dinero: tarjetas de regalo, transferencias bancarias, criptomonedas o una inversión que no puede perder.",
-    "warnings/money/advice": "No envíes dinero ni códigos de tarjetas de regalo a alguien que no conoces en persona. Si te lo pide una amistad, compruébalo primero con ella por otro medio.",
-    "warnings/recovery_phrase/title": "Pide tu frase de recuperación o tus llaves",
-    "warnings/recovery_phrase/explain": "Tu frase de recuperación es tu identidad. Quien la tenga es dueño de tu cuenta y de todo lo que hay en ella.",
+    "warnings/money/advice": "No envíes dinero ni códigos de tarjetas de regalo a nadie que no conozcas en persona. Si te lo pide una amistad, compruébalo primero con ella por otro medio.",
+    "warnings/recovery_phrase/title": "Te pide tu frase de recuperación o tus llaves",
+    "warnings/recovery_phrase/explain": "Tu frase de recuperación es tu identidad. Quien la tenga se adueña de tu cuenta y de todo lo que hay en ella.",
     "warnings/recovery_phrase/advice": "Nadie de HumanityOS ni de ningún servidor te pedirá nunca tu frase de recuperación. Nunca la escribas en un mensaje.",
     "warnings/staff_claim/title": "Dice ser del personal",
     "warnings/staff_claim/explain": "Alguien que dice ser del personal o de la ayuda técnica de HumanityOS, o admin de un servidor, puede no serlo. Los roles reales de un servidor aparecen junto a los nombres en la lista de integrantes.",
