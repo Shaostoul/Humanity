@@ -29,7 +29,7 @@ pub(super) fn grouped(rooms: &[ChatChannel], shown: impl Fn(&ChatChannel) -> boo
 
 /// A heading in the reader's language while it is one we give, else as its admin wrote it.
 fn words(heading: &str) -> &str {
-    crate::relay::default_channels::heading_key(heading).map_or(heading, humanity_core::i18n::t_dyn)
+    crate::relay::default_channels::heading_key(heading).map_or(heading, |key| humanity_core::i18n::t_dyn(key))
 }
 
 /// Draw a heading, its words where the rooms' names start.
