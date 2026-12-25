@@ -37,6 +37,7 @@ fn the_scripts_and_the_app_agree_on_every_byte() {
     let shown: Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/move_rows.json"))).unwrap();
     let nums = |v: &Value| v.as_array().unwrap().iter().map(|n| n.as_f64().unwrap() as f32).collect::<Vec<f32>>();
     let hex = shown["hex"].as_str().unwrap();
+    // text-cut-ok: two hex digits at a time, all ASCII
     let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
     let round_m = shown["round_m"].as_f64().map(|r| r as f32);
     let mut paces = Vec::new();

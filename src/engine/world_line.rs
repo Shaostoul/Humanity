@@ -284,7 +284,7 @@ fn act(state: &mut EngineState, ask: Ask) {
             // The gate sends the join as soon as it can: at once in the world with the connection up.
             done(state);
             if state.world_loaded {
-                state.gui_state.shell.active_page = GuiPage::None;
+                state.gui_state.enter_world();
             }
         }
     }

@@ -1859,6 +1859,7 @@ function openShipPlan() {
       const size = home.size || shipPlan.plan.designs[home.design].size;
       shipPlan.view = { cx: home.origin[0] + size[0] / 2, cz: home.origin[2] + size[2] / 2, scale: 6 };
     }
+    if (shipPlan.plan.partly) document.getElementById('ship-plan-note').textContent = mapT('maps.ship_note') + ' ' + mapT('maps.ship_note_partly');
     drawShipPlan();
   };
   if (!shipFind.sf) HosShipFind.load().then((sf) => { shipFind.sf = sf; fillShipFindFrom(); listShipFinds(); }).catch(() => {});
