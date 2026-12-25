@@ -58,7 +58,8 @@ crowd (the waiting line, less traffic, a home freed after a month away when the 
 
 1. **The recovery program** (it starts before the game): green on GitHub, waits for its try on the operator's PC.
 2. **No money in the game:** credits, prices and the trade window go; the game's market will show designs with their build codes.
-3. **Security and privacy bugs:** BUG-437 (blocking on every device; the device cards come first).
+3. **Security and privacy bugs:** BUG-437: devices with one recovery phrase share one sealed block list
+   (2026-12-24); a device added with a link code is still open, a choice for the operator.
 4. **Homes for everybody:** 56 more homes by hand-made plans, eight town centres a ring, one list of towns with a code for each
    home and bunk, and a folder for each place (the Places page stands on it).
 5. **Pictures:** the townspeople, light, softer stones, chalk and graffiti, colored lines that show

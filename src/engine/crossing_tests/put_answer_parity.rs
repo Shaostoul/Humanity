@@ -340,6 +340,62 @@ fn a_parked_server_fetches_a_skipped_live_dm_and_never_reads_past_it() {
     tidy(&gs);
 }
 
+/// FOLLOWS AND PASSES ON A PARKED SERVER (BUG-753): friends made or lost there while the app is on
+/// another server count, and none of the notes is filed as a message.
+#[test]
+fn a_parked_server_takes_in_follows_and_passes() {
+    use crate::net::dm_pq::CTL_FRIEND_CERT;
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(236);
+    let (ben, cy) = (identity(237), identity(238));
+    let (mut gs, _active) = app(seed.secret(), &me, "parked-follow-active", &[]);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let url = crate::gui::pages::chat::norm_server_url(&format!("https://parked-follow-{nanos}.example"));
+    gs.chat.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), mailbox: MailboxFetch::already_read(), ..Default::default() });
+    let store = || DmStore::load(&seed, &me, &url);
+    let mut s = store();
+    s.set_following(&cy.1, true);
+    s.record_pass_sent(&cy.1, SentPass { serial: "c1".repeat(16), may: "invite,message".into(), at: 0 });
+    s.save();
+
+    let pass = |issuer: &(crate::net::keys::IdentityKeys, String), to: &str, serial: &str| {
+        humanity_protocol::pq_crypto::build_friend_cert(issuer.0.secret(), "relay.example", &issuer.1, to, &serial.repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap()
+    };
+    let mine = (identity(236).0, me.clone());
+    let mut id = 0u64;
+    let mut arrives = |gs: &mut GuiState, from: &(crate::net::keys::IdentityKeys, String), to: &str, text: &str, cert: Option<String>| {
+        id += 1;
+        let inner = crate::net::dm_pq::build_signed_inner_ext(&from.0, &from.1, to, BASE + id, text, cert.as_deref()).unwrap();
+        bg_dm_new(gs, 0, &json!({ "type": "dm_new", "id": id, "content": crate::net::dm_pq::seal_v2(&kyber(seed.secret()), &inner).unwrap() }));
+    };
+    arrives(&mut gs, &ben, &me, CTL_FOLLOW, None);
+    arrives(&mut gs, &ben, &me, CTL_FRIEND_CERT, Some(pass(&ben, &me, "b1")));
+    arrives(&mut gs, &mine, &ben.1, CTL_FOLLOW, None);
+    arrives(&mut gs, &mine, &ben.1, CTL_FRIEND_CERT, Some(pass(&mine, &ben.1, "b2")));
+    arrives(&mut gs, &mine, &cy.1, CTL_UNFOLLOW, None);
+
+    let s = store();
+    assert!(s.is_follower(&ben.1) && s.is_following(&ben.1), "friends there");
+    assert!(s.cert_for(&ben.1).is_some() && s.cert_sent_to(&ben.1), "with both passes");
+    assert!(!s.is_following(&cy.1) && !s.cert_sent_to(&cy.1), "and unfollowed there");
+    assert_eq!(s.pending_withdrawals(), ["c1".repeat(16)], "her pass is withdrawn once we are on that server");
+    assert!(s.conversation(&ben.1).is_empty() && s.conversation(&cy.1).is_empty() && gs.chat.connections[0].dms.is_empty(), "none of it is a message");
+
+    // Ben blocked, unblocked and followed again on my phone: the store there acts on the block before it
+    // takes in the follow, so the follow is not taken back for it once we are on that server.
+    crate::engine::block::block(&mut gs, &ben.1);
+    crate::engine::block::unblock(&mut gs, &ben.1);
+    let after = crate::engine::block::date_for(&gs, &ben.1) + 1;
+    let inner = crate::net::dm_pq::build_signed_inner(&mine.0, &me, &ben.1, after, CTL_FOLLOW).unwrap();
+    bg_dm_new(&mut gs, 0, &json!({ "type": "dm_new", "id": 99, "content": crate::net::dm_pq::seal_v2(&kyber(seed.secret()), &inner).unwrap() }));
+    let mut s = store();
+    assert!(!s.cert_sent_to(&ben.1), "what he was given there before the block is taken back");
+    crate::engine::block::catch_up(&gs, &mut s);
+    assert!(s.is_following(&ben.1), "and what came after it stays");
+    s.remove_file_for_test();
+    tidy(&gs);
+}
+
 /// BUG-466'S `resync` ON THE SERVER WE ARE ON: the relay told this socket it skipped frames (it fell
 /// behind the broadcast channel), so a live DM, the last one too, or a put's answer may be gone. A
 /// pass to Ben and a DM to Ben are on their way, neither answered. On `resync` the mailbox is
@@ -434,12 +490,13 @@ fn a_queued_unfollow_goes_only_while_it_still_holds() {
     for k in [&ben.1, &cy.1, &dee.1, &eve.1] {
         crate::engine::dm::set_follow(&mut a, k, false);
     }
-    let waiting = |a: &GuiState| a.chat.dm_store.as_ref().unwrap().pending_unfollows().iter().map(|u| u.peer.clone()).collect::<Vec<_>>();
+    let waiting = |a: &GuiState| a.chat.dm_store.as_ref().unwrap().pending_follows().iter().filter(|u| !u.on).map(|u| u.peer.clone()).collect::<Vec<_>>();
     assert_eq!(waiting(&a).len(), 4, "four Unfollows wait");
 
     crate::engine::dm::set_follow(&mut a, &ben.1, true);
     assert!(!waiting(&a).contains(&ben.1), "cleared by following again here");
-    let echo = DmInner { from: me.clone(), to: cy.1.clone(), ts: BASE, text: CTL_FOLLOW.into(), sig_b64: "my-follow-of-cy".into(), cert: None };
+    let later = a.chat.dm_store.as_ref().unwrap().pending_follows().iter().map(|u| u.at).max().unwrap() + 1;
+    let echo = DmInner { from: me.clone(), to: cy.1.clone(), ts: later, text: CTL_FOLLOW.into(), sig_b64: "my-follow-of-cy".into(), cert: None };
     crate::engine::dm::ingest_dm(&mut a, &echo);
     assert!(!waiting(&a).contains(&cy.1), "cleared by the echo of my own follow");
     crate::engine::block::block(&mut a, &dee.1);
@@ -479,9 +536,7 @@ fn block_drops_a_queued_choice_note() {
 
     desk.chat.ws_client = link;
     desk.chat.dm_fetch.done = false; // a new connection, its mailbox not read yet
-    let block_note = crate::net::block_list::BlockNote::Block(ben.1.clone()).text();
-    let blocked = parse_verify_inner(&build_signed_inner(&seed, &me, &me, BASE, &block_note).unwrap()).unwrap();
-    crate::engine::dm::ingest_dm(&mut desk, &blocked);
+    crate::engine::block::block(&mut desk, &ben.1);
     let store = desk.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.pending_choices().iter().map(|p| p.peer.clone()).collect::<Vec<_>>(), Vec::<String>::new(), "Ben's note is dropped (Cy's has gone already, O5)");
     assert_eq!(may_in(store, &ben.1).as_deref(), Some(CLEARED), "his choice is cleared");
@@ -512,7 +567,7 @@ fn waiting_choice_notes_go_before_any_withdrawal() {
     let (mut desk, sent) = app(seed.secret(), &me, "o5", &[ben.clone(), cy.clone(), dee.clone(), fay.clone()]);
     let default_may = crate::net::reach::intended_may_wire(FriendTicks::default());
     for (who, s) in [(&ben, "b5"), (&cy, "c5"), (&dee, "d5"), (&fay, "f5")] {
-        desk.chat.dm_store.as_mut().unwrap().record_pass_sent(&who.1, SentPass { serial: s.repeat(16), may: default_may.clone() });
+        desk.chat.dm_store.as_mut().unwrap().record_pass_sent(&who.1, SentPass { serial: s.repeat(16), may: default_may.clone(), at: 0 });
     }
 
     let link = desk.chat.ws_client.take();
@@ -521,7 +576,7 @@ fn waiting_choice_notes_go_before_any_withdrawal() {
     desk.chat.dm_fetch.done = false; // a new connection, its mailbox not read yet
     crate::engine::block::block(&mut desk, &cy.1);
     let out = order(&frames(&sent), &me, seed.secret());
-    assert_eq!(out, ["note", "withdraw", "withdraw", "ours"], "Ben's note goes before the withdrawals (then the block's own note)");
+    assert_eq!(out, ["note", "withdraw", "withdraw"], "Ben's note goes before the withdrawals");
 
     let link = desk.chat.ws_client.take();
     crate::engine::reach::set_tick(&mut desk, &dee.1, ReachKind::Give, false);
@@ -534,6 +589,46 @@ fn waiting_choice_notes_go_before_any_withdrawal() {
     assert_eq!(notes_in(&out, &me, seed.secret())[0].0.key, dee.1, "Dee's");
     assert!(revoked(&out).contains(&"f5".repeat(16)), "and Fay's pass is withdrawn after it");
     tidy(&desk);
+}
+
+/// WHAT IS GIVEN AFTER AN UNBLOCK COUNTS ON EVERY DEVICE (BUG-437). The desk, off since before Ben was
+/// blocked, unblocked, followed and allowed less on my phone, hears of the block first and of the rest in
+/// its mailbox: the phone's choice stands, not the defaults. Then a block by the phone whose clock now
+/// runs three minutes ahead, so it is dated later than anything the desk does: the desk's own follow and
+/// choice are dated after it, or my other devices would take them for older than the block.
+#[test]
+fn what_is_given_after_an_unblock_counts_on_every_device() {
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(239);
+    let ben = identity(240);
+    let (mut desk, sent) = app(seed.secret(), &me, "after-desk", &[ben.clone()]);
+    let (mut third, _sent) = app(seed.secret(), &me, "after-third", &[]);
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64;
+    let blocked_and_unblocked = |gs: &mut GuiState, at: u64| {
+        let list = gs.chat.block_list.as_mut().unwrap();
+        list.block(&ben.1, "Ben", at);
+        list.unblock(&crate::net::block_list::id_of(&ben.1), at + 1);
+        crate::engine::block::sweep(gs);
+    };
+    blocked_and_unblocked(&mut desk, now);
+    assert!(!desk.chat.dm_store.as_ref().unwrap().is_following(&ben.1), "set up: the desk's follow from before the block is gone");
+    crate::engine::dm::ingest_dm(&mut desk, &note(seed.secret(), &me, &ben.1, "give", now + 2));
+    assert_eq!(may_in(desk.chat.dm_store.as_ref().unwrap(), &ben.1).as_deref(), Some("give"), "the phone's choice stands");
+
+    blocked_and_unblocked(&mut desk, now + 180_000);
+    blocked_and_unblocked(&mut third, now + 180_000);
+    frames(&sent);
+    crate::engine::dm::set_follow(&mut desk, &ben.1, true);
+    crate::engine::reach::set_tick(&mut desk, &ben.1, ReachKind::Call, true);
+    for put in puts_to(&frames(&sent), &me) {
+        crate::engine::dm::ingest_dm(&mut third, &open(&put, seed.secret()));
+    }
+    let store = third.chat.dm_store.as_ref().unwrap();
+    assert!(store.is_following(&ben.1), "the desk's follow counts on the third device");
+    let chosen = crate::net::reach::intended_may_wire(FriendTicks { call: true, ..Default::default() });
+    assert_eq!(may_in(store, &ben.1), Some(chosen), "and so does its choice");
+    tidy(&desk);
+    tidy(&third);
 }
 
 // ── O7. A note about someone blocked is not remembered as seen ──────────────────────────────
@@ -551,7 +646,7 @@ fn a_note_about_someone_blocked_is_not_remembered_as_seen() {
     crate::engine::block::block(&mut a, &cy.1);
     let later = note(seed.secret(), &me, &cy.1, "call,give", 4_000_000_000_000);
     crate::engine::dm::ingest_dm(&mut a, &later);
-    assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some(CLEARED), "ignored while blocked");
+    assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1), None, "ignored while blocked");
     crate::engine::block::unblock(&mut a, &cy.1);
     crate::engine::dm::ingest_dm(&mut a, &later);
     assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some("call,give"), "after Unblock the same note, delivered again, applies");

@@ -97,9 +97,9 @@ signed, sealed v2 DM whose inner payload is from me to me (Dilithium3 signature 
 preimage), sealed to my own Kyber768 key, padded to the DM size buckets, deposited with `dm_put`
 in my own mailbox on every server the device is connected to. My other devices read it from the
 mailbox (`dm_fetch`, or live as `dm_new`) and open it with the same key, which every device of
-mine derives from the recovery phrase. The block list (`[[hum:block:v1]]`), the choice for each
+mine derives from the recovery phrase. The choice for each
 friend (`[[hum:choice:v1]]`) and the always-allow list (`[[hum:quiet-allow:v1]]`) already travel
-this way, so this plan adds one more marker and no new server code:
+this way (the block list did until 2026-12-24, blocking-and-safe-mode.md 10d), so this plan adds one more marker and no new server code:
 
 ```
 [[hum:task:v1]]{"tasks":[<record>, <record>, ...]}

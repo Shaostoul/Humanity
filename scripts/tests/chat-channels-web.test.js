@@ -91,7 +91,7 @@ function loadChat(federated) {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/events.js", "shared/roles.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/view/timestampPill.js", "chat/view/messageRow.js",
-    "shared/chat-access.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
+    "shared/chat-access.js", "shared/room-headings.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
     "chat/chat-groups-p2p.js", "shared/notify-rules.js", "chat/chat-notify.js", "chat/chat-ui.js"]) {
     run(rel);
   }
@@ -169,4 +169,28 @@ test("every room keeps the voice column, so a voice mark moves no name", async (
       assert.ok(!row.includes("data-voice-channel") && !row.includes("ch-mic"), `#${ch.name}'s column is empty and nothing clicks it`);
     }
   }
+});
+
+// THE HEADINGS (2026-12-24, docs/design/chat-channels.md section 10): rooms under one heading stand
+// together below the rooms without one, the heading drawn once over the first of them, and one of
+// ours in the reader's language; an admin's own as it was written, never as markup. The desktop
+// app's twin of this test: src/gui/pages/chat/headings_tests.rs.
+// Seen red 2026-12-24, one break of web/shared/room-headings.js or chat-ui.js at a time: the rooms left
+// in the server's order; the heading over each of its rooms; one over a room that is hidden; ours never
+// looked up ("ours, in the reader's language"); an admin's put into the page as markup.
+test("rooms stand together under their heading", () => {
+  const { ctx, list } = loadChat([]);
+  const room = (id, heading) => ({ id, name: id, read_level: "anyone", post_level: "members", heading });
+  ctx.rooms = [room("global", ""), room("ship", "The ship"), room("tea", "<b>Corner</b>"), room("town-1", "The ship"), room("feedback")];
+  vm.runInContext("channelList = rooms; activeChannel = 'global';", ctx);
+  const drawn = () => {
+    vm.runInContext("renderServerList", ctx)();
+    return [...list.innerHTML.matchAll(/class="room-heading">([^<]*)<|data-channel-id="([^"]*)"/g)].map((m) => (m[2] ? m[2] : `[${m[1]}]`));
+  };
+  assert.deepStrictEqual(drawn(), ["global", "feedback", "[The ship]", "ship", "town-1", "[&lt;b&gt;Corner&lt;/b&gt;]", "tea"]);
+  const t = ctx.i18n.t;
+  ctx.i18n.t = (key, vars) => (key === "chat.room_heading.ship" ? "飞船" : t(key, vars));
+  assert.ok(drawn().includes("[飞船]"), "ours, in the reader's language");
+  const { grouped } = ctx.HosRoomHeadings;
+  assert.strictEqual(JSON.stringify(grouped(ctx.rooms, (r) => r.id === "town-1").map((g) => [g.room.id, g.heading])), '[["town-1","The ship"]]', "a heading stands over the first room that is shown");
 });

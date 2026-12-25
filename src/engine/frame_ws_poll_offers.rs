@@ -130,7 +130,7 @@ mod dc_offer_tests {
     fn a_blocked_key_is_never_answered() {
         let mut gs = app();
         let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[71u8; 32]).unwrap(), "me", "dc-offer");
-        list.block("g1", 1);
+        list.block("g1", "", 1);
         gs.chat.block_list = Some(list);
         gs.chat.p2p_groups.push(crate::net::api_v2::P2pGroupInfo {
             group_id: "g".into(),

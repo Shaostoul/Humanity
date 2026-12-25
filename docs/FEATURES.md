@@ -168,6 +168,23 @@ Real-time text chat with channels, threads, and message history.
   `src/relay/default_channels.rs`). #local is an ordinary row under its server in both apps; a
   server's name folds its rooms; a room that is gone lands the app in #global. `just feedback`
   prints the newest #feedback lines from united-humanity.us (`scripts/feedback.js`).
+- **A text pinned at the top of every room (2026-12-24, docs/design/chat-channels.md section 8):** what
+  the room is for, above its messages, in both apps and the visitors' view; a press folds it to one
+  line. Written in Server Settings > Channels; the default channels come with theirs, in the reader's
+  language while an admin has not rewritten it (`src/relay/default_channels.rs`,
+  `src/gui/pages/chat/pinned_text.rs`, `web/chat/pinned-text.js`). A room without one shows its newest
+  pinned message there. A short conversation stands at the bottom, next to the text box.
+- **How long each room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9):** a time
+  for the whole server (one year unless changed) and one for any room, from a minute to ten years, or
+  forever, set in Server Settings in both apps (or `channels.keep`), which say what a shorter time
+  deletes before you save. Expired lines leave every screen as they leave the server; pinned ones stay
+  (`crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time.rs`,
+  `src/gui/widgets/keep_time.rs`, `web/shared/keep-time.js`).
+- **The ship's rooms, under a heading (2026-12-24, docs/design/chat-channels.md section 10):** #ship,
+  #ring-1, #ring-2 and #town-1 stand under "The ship" in the list, each server's own; #help and
+  #showcase on every server, and #ama where an admin makes it. A heading is a room's own setting, in
+  Server Settings > Channels in both apps (or `channels.heading`)
+  (`src/gui/pages/chat/headings.rs`, `web/shared/room-headings.js`).
 - **One room row for every server (2026-11-03, BUG-242, docs/design/chat-channels.md section 6):**
   the desktop draws a room under the active server and under every other one with one drawer,
   `src/gui/pages/chat/channel_row.rs` `draw_room_row`: the voice column (mic or speaker, or empty),
@@ -368,24 +385,14 @@ the P2P data mesh is unchanged. The voice-room JOIN registers with the relay
   or anything under it. Test: `src/gui/crossing_tests/webrtc_browser.rs`; browser: `scripts/browser-webrtc.js`,
   `scripts/browser-webrtc/`; how-to: `docs/ai/builds.md`, "The check against a real browser".
 
-### Screen Sharing / Streaming
-Share your screen or stream to a channel. Go Live (the Studio) and these older messages ask the
-same two settings, both on until an admin turns one off: the server-wide switch
-(`video_streaming_enabled`) and each role's `can_stream` (2026-12-23, BUG-702). No app sends
-the older messages any more. Verified end-to-end
-live against a local relay (2026-07-01 overnight-loop priority #2 sweep):
-start/stop, viewer join/leave, and stream chat send + persistence all work
-correctly. Found and fixed a real bug in the process (v0.645.0): the
-persisted `viewer_peak` was fed the LIVE viewer count at leave/stop time,
-which is only ever highest right at a join and decreases from there -- by
-the time a stream actually ends (viewers have often already left), the
-recorded peak was frequently 0 or far below the true maximum. `ActiveStream`
-now tracks a `peak_viewers` high-water mark, updated on every join, used
-instead of the live count when persisting. 4 regression tests
-(`src/relay/handlers/msg_handlers.rs::stream_tests`), proven to actually
-catch the bug via a revert-and-retest.
-- Web: `web/chat/chat-voice-streaming.js`
-- Server: `src/relay/storage/streams.rs`, `src/relay/handlers/msg_handlers.rs` (`handle_stream_start/stop/viewer_join/viewer_leave/chat`)
+### Live streaming (Go Live, Watch)
+Stream your screen or camera from the Studio, and anyone opens it on the Watch page. Two settings decide who
+may, both on until an admin turns one off: the server-wide switch (`video_streaming_enabled`) and each role's
+`can_stream` (2026-12-23, BUG-702). The server passes the picture on and keeps nothing: no record of who
+streamed or when. The first screen sharing, whose messages no app had sent for a long time, left the server on
+2026-12-25 with its two tables (docs/ai/storage.md, "Removed tables").
+- Web: `web/chat/chat-voice-streaming.js` (the picture inside a voice room)
+- Server: `src/relay/live.rs`
 
 ### Video Player Core (native, in-world screens rung 5, 2026-09-16)
 A purpose-built player core, no VLC and no ffmpeg at runtime: opens a
@@ -1762,7 +1769,7 @@ shared list (these entries). The Tasks page shows them side by side, one at a ti
 A person's own tasks, kept on each of their devices encrypted with a key from the recovery phrase
 (desktop: `<data>/tasks/<hash>.mine`, AES-256-GCM, written crash-safely; website: one record in
 the chat's own IndexedDB, AES-256-GCM), and carried between their devices as sealed notes to
-themselves in their own mailbox (`[[hum:task:v1]]`, the block list's own way): a server sees
+themselves in their own mailbox (`[[hum:task:v1]]`): a server sees
 padded sealed self-mail by day, never that it is a task. The merge is per task, the later change
 winning in any order. New task, Add to my tasks (one click on a suggested card), move, priority
 and Delete; the board's list never replaces them. A task note from anyone else is dropped, and
@@ -1991,8 +1998,10 @@ the notice in the conversation, with no button, says so and that the message sta
 Not sent (`src/engine/reach.rs` `ask_by_itself`, web `chat-privacy.js` `reachAskIfWanted`; 10c
 "Changed 2026-12-20"). **People I choose** (v0.1472): a Message, Call and Trade tick
 per friend, carried in the friendship pass (v2, never expires, withdrawn on Unfollow or Block).
-**Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told,
-synced to your own devices. **Reports the admins can check** (v0.1469): signed reports with the
+**Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told. Since
+2026-12-24 (BUG-437) every device with the same recovery phrase has the same block list, a new one
+included: each server keeps it sealed and cannot read it (a device added with a link code has a key
+of its own and is not reached). **Reports the admins can check** (v0.1469): signed reports with the
 reported person's own signed DMs as evidence, never a file; Reports page for admins and
 moderators; kept 90 days. **Help outside this server** (v0.1472): for a child or someone in
 danger, the report dialog shows the emergency number and child-report body for a country the
@@ -2095,12 +2104,12 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 - Native: `src/gui/pages/safety.rs`, `src/net/reach.rs`, `src/engine/reach.rs`,
   `src/engine/block.rs`, `src/engine/report.rs`, `src/net/report.rs`,
   `src/gui/pages/chat/report_dialog.rs`, `src/net/outside_help.rs`, `src/net/warnings.rs`,
-  `src/gui/pages/chat/warnings.rs`, `src/net/dm_store.rs` (passes, ticks, block list)
+  `src/gui/pages/chat/warnings.rs`, `src/net/dm_store.rs` (passes, ticks), `src/net/block_list.rs`
 - Web: `web/shared/reach.js`, `web/shared/block.js`, `web/shared/report.js`,
   `web/shared/warnings.js`, `web/shared/friend-pass.js`, `web/chat/chat-privacy.js` (Safety),
   `web/chat/chat-social.js`, `web/chat/chat-reports.js`, `web/chat/chat-warnings.js`
 - Server: `src/relay/handlers/reach.rs`, `src/relay/handlers/friend_passes.rs`,
-  `src/relay/handlers/reports.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
+  `src/relay/handlers/reports.rs`, `src/relay/handlers/block_lists.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
 - Data: `data/safety/` (warnings, report reasons, outside help), `data/gui/safety_presets.json`
   (the protected setup, step G, v0.1473: a PIN lock on this device's safety settings, a review of who can already reach it, public rooms and non-friends' pictures hidden, never synced; native `src/net/protected.rs`, `src/engine/protected.rs`, `src/gui/pages/safety_protected.rs`; web `web/shared/protected.js`, `web/chat/chat-protected.js`)
 

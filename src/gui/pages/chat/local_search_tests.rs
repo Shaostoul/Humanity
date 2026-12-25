@@ -115,7 +115,7 @@ fn a_blocked_persons_words_and_a_files_key_are_never_found() {
         store.set_following(&eve, true);
         store.set_follower(&eve, true);
     }
-    gs.chat.block_list.as_mut().unwrap().block(&dan, 5_000);
+    gs.chat.block_list.as_mut().unwrap().block(&dan, "Dan", 5_000);
     gs.chat.chat_local_search.scope = Scope::Private;
     search(&mut gs, "plans");
     let hits: Vec<(u64, String)> = gs.chat.chat_local_search.hits().iter().map(|h| (h.ts_ms, h.snippet.text.clone())).collect();

@@ -256,7 +256,7 @@ pub(crate) fn demo_state() -> GuiState {
         id: id.into(),
         name: name.into(),
         description: String::new(),
-        category: "Text".into(),
+        heading: String::new(),
         voice_joined: false,
         voice_enabled: voice,
         post_level: if ro { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members },
@@ -266,6 +266,8 @@ pub(crate) fn demo_state() -> GuiState {
         voice_participants: vec![],
         unread: false,
         max_chars: 0,
+        pinned_text: crate::relay::default_channels::get(id).map(|c| c.pinned_words()).unwrap_or_default(),
+        keep_minutes: None,
     };
     s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),
@@ -1462,7 +1464,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
                 store.set_following(key, true);
                 store.set_follower(key, true);
                 store.set_ticks(key, chosen);
-                store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given) });
+                store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given), at: 0 });
                 state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
             }
             state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -1477,7 +1479,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 }
 
 // Settings > Safety > Blocked people (step C of docs/design/blocking-and-safe-mode.md 10d,
-// 2026-10-09): two people blocked, one the member list names and one not on it right now, each
+// 2026-10-09): two people blocked, one whose name was known and one whose was not, each
 // with the date blocked and Unblock, then the line saying what blocking cannot do. The list is
 // built in memory and never saved, so nothing lands on disk.
 #[test]
@@ -1487,10 +1489,9 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
         if state.chat.block_list.is_none() {
             state.profile.profile_public_key = "me".to_string();
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "snapshot");
-            list.block("dana", 1_791_504_000_000); // 2026-10-09
-            list.block("e1f2a3b4c5d6", 1_790_726_400_000); // 2026-09-30
+            list.block("dana", "Dana Okafor", 1_791_504_000_000); // 2026-10-09
+            list.block("e1f2a3b4c5d6", "", 1_790_726_400_000); // 2026-09-30
             state.chat.block_list = Some(list);
-            state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety::draw_blocked_people(ui, theme, state, theme.info())
@@ -1517,7 +1518,7 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
     for (key, name) in [("ann", "Ann"), ("ben", "Ben")] {
         store.set_following(key, true);
         store.set_follower(key, true);
-        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "give,invite,message,voice_message".into(), at: 0 });
         state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
     }
     state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -2315,7 +2316,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 is_creator: true,
             }];
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), &me, "snapshot-group-reports");
-            list.block(&dee, 1_791_417_600_000);
+            list.block(&dee, "Dee", 1_791_417_600_000);
             state.chat.block_list = Some(list);
             let item = |n: u8, ts: u64, text: &str, found: bool| CheckedItem {
                 id: format!("{n:02x}").repeat(32),
@@ -5110,15 +5111,13 @@ fn snapshot_roadmap() {
 }
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
-/// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), on the
-/// operator's 2560 x 1440 screen: under the server the app is on, #announcements, #local (an
-/// ordinary row now, no longer the server's name), #global (the old #general) and #feedback, each
-/// with its level badge, and a room of the server's own with an unread mark; a second saved server
-/// below, folded, one line (the others start folded).
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_chat_channels() {
-    render_page_png("chat_channels", 2560, 1440, |ctx, theme, state| {
+/// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), from their own
+/// file, on the operator's 2560 x 1440 screen: under the server the app is on, the default rooms, each
+/// with its level badge, a room of the server's own with an unread mark, and the ship's rooms under
+/// their heading (section 10); a second saved server below, folded, one line (the others start folded).
+/// `open` is the room shown, with its pinned text on top (section 8) and `lines` of it by the box.
+fn chat_channels(name: &str, open: &'static str, lines: &'static [(&'static str, &'static str)]) {
+    render_page_png(name, 2560, 1440, move |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
         if state.chat.connections.is_empty() {
             use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -5132,14 +5131,23 @@ fn snapshot_chat_channels() {
                 voice_enabled: voice,
                 ..Default::default()
             };
-            state.chat.chat_channels = vec![
-                room("announcements", ReadLevel::Anyone, PostLevel::Mods, true, false, false),
-                room("local", ReadLevel::Members, PostLevel::Members, false, true, true),
-                room("global", ReadLevel::Anyone, PostLevel::Members, true, false, true),
-                room("feedback", ReadLevel::Anyone, PostLevel::Members, true, false, false),
-                room("garden", ReadLevel::Members, PostLevel::Members, false, false, true),
-            ];
-            state.chat.chat_channels[4].unread = true;
+            let mut defaults: Vec<_> = crate::relay::default_channels::all().iter().collect();
+            defaults.sort_by_key(|c| c.position);
+            state.chat.chat_channels = defaults
+                .into_iter()
+                .map(|c| ChatChannel {
+                    description: c.words(),
+                    pinned_text: c.pinned_words(),
+                    heading: c.heading.as_deref().map_or(String::new(), |key| crate::relay::default_channels::english(key).to_string()),
+                    ..room(&c.id, c.read(), c.post(), c.federated, c.local_only, c.voice)
+                })
+                .collect();
+            state.chat.chat_channels.push(ChatChannel { unread: true, ..room("garden", ReadLevel::Members, PostLevel::Members, false, false, true) });
+            state.chat.chat_messages = lines
+                .iter()
+                .enumerate()
+                .map(|(i, (who, words))| ChatMessage { sender_name: (*who).into(), content: (*words).into(), timestamp: format!("12:{}", 30 + 2 * i), channel: open.into(), ..Default::default() })
+                .collect();
             if let Some(s) = state.chat.chat_servers.first_mut() {
                 s.channels = state.chat.chat_channels.clone();
             }
@@ -5158,12 +5166,36 @@ fn snapshot_chat_channels() {
                 channels: vec![room("local", ReadLevel::Members, PostLevel::Members, false, true, true), room("lounge", ReadLevel::Members, PostLevel::Members, false, false, true)],
                 ..Default::default()
             });
-            state.chat.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = open.into();
             // Wide enough that each server's whole name shows.
             state.chat.chat_left_panel_width = 360.0;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_channels() {
+    chat_channels("chat_channels", "global", &[("Ada", "Good morning, everyone."), ("Rosa", "Good evening from here! The tomatoes are up.")]);
+}
+
+/// A town's own room.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_town_room() {
+    chat_channels("chat_town_room", "town-1", &[
+        ("Ada", "I'm planting beans along the square today. Come and help if you like."),
+        ("Rosa", "On my way. Shall I bring the watering cans?"),
+        ("Ada", "Yes please! Saturday 18:00 UTC we eat together under the trees."),
+    ]);
+}
+
+/// The room of questions, as an admin who answers there makes it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_ama_room() {
+    chat_channels("chat_ama_room", "ama", &[("Rosa", "What was the first thing you built?")]);
 }
 
 /// BUG-242: the chat sidebar with each of two servers active, the operator's two screenshots
@@ -5805,7 +5837,7 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
         let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), &me, "wss://snapshot-profile.invalid");
         store.set_following(&target, true);
         store.set_follower(&target, true);
-        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         state.chat.dm_store = Some(store);
     }
     state.prefs.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {

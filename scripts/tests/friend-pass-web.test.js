@@ -145,6 +145,7 @@ async function loadChat() {
   run("shared/i18n.js");
   run("shared/events.js");
   run("shared/friend-pass.js");
+  run("shared/block.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
   run("shared/key-store.js");
@@ -209,6 +210,9 @@ async function answerPuts(ctx, sock, type = "dm_put_ok", reason = "rate") {
   }
   await settle();
 }
+/** Passes on record, without their dates (block-web.test.js looks at those). */
+const undated = (passes) => passes.map(({ serial, may }) => ({ serial, may }));
+
 
 test("mutual follows get a pass on the member list, once; withdrawals resend until answered", async () => {
   const { ctx, sock, store } = await loadChat();
@@ -382,7 +386,7 @@ test("10l: a first pass is recorded only after dm_put_ok; refused or unanswered,
   const thirdSerial = fp.friendPassParse(third.cert).serial;
   await handle({ type: "dm_put_ok", ref: third.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: thirdSerial, may: "give,invite,message,voice_message" }], "given once the server took it");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: thirdSerial, may: "give,invite,message,voice_message" }], "given once the server took it");
   assert.equal(selfCopies(sock).length, 1, "and my other devices are told now");
   // The unanswered one may be standing on the server: Ann holds the new one, so it is withdrawn.
   // The refused one was never stored, so nothing is sent for it.

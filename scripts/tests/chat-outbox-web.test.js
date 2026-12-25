@@ -21,6 +21,7 @@ const WORDS = {
   'chat.line_not_sent_dm_reach': 'Not sent: this person takes messages only from people they chose.',
   'chat.line_not_sent_dm_rate': 'Not sent: too many.',
   'chat.line_not_sent_dm_size': 'Not sent: too big.',
+  'chat.line_not_sent_dm_blocked': 'Not sent: you blocked them.',
   'chat.sent_mark': 'Sent: the server has this message.',
   'chat.sent_mark_hint': 'The server has your message.',
 };
@@ -55,7 +56,7 @@ function page() {
   };
   const sent = [];
   const ctx = {
-    document, console, Map, Set, Array, Object, JSON, String, Number, Uint8Array, Promise,
+    document, console, Map, Set, Array, Object, JSON, String, Number, Uint8Array, Promise, TextEncoder,
     i18n: { t: (k) => WORDS[k] || k },
     crypto: require('crypto').webcrypto,
     myKey: 'ann',
@@ -66,6 +67,7 @@ function page() {
   ctx.window = ctx;
   ctx.globalThis = ctx;
   vm.createContext(ctx);
+  for (const file of ['blake3.js', 'block.js']) vm.runInContext(fs.readFileSync(path.join(WEB, 'shared', file), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, 'chat', 'chat-dm-store.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(WEB, 'chat', 'chat-outbox.js'), 'utf8'), ctx);
   // The store, ready, its IndexedDB stood in.
@@ -360,4 +362,40 @@ test('a burst of DMs written offline all arrive at the relay\'s pace', async () 
     for (let i = 1; i <= 13; i++) assert.strictEqual(p.out.state('ben', i * 1000), 'sent', `account ${age} s old: m${i} sent, not "Not sent"`);
     assert.strictEqual(p.store.outbox.length, 0, 'nothing left waiting');
   }
+});
+
+// NOTHING THAT WAITED GOES TO SOMEBODY I BLOCKED (BUG-437's fourth review, 2026-12-24; the desktop's
+// nothing_that_waited_goes_to_somebody_i_blocked), not even once I unblock them: it reads "Not sent: you
+// blocked them". What I write after the Unblock goes. One that was on its way when I blocked them, and
+// whose answer never came, does not go again.
+test('nothing that waited goes to somebody I blocked', async () => {
+  const p = page();
+  const BEN = '1b'.repeat(1952); // the list takes only a key
+  const { set, idOf } = p.ctx.HosBlockList;
+  // The marks are made by a clock that runs ahead, as another device's may.
+  const soon = Date.now() + 60000;
+  const mark = (on, at) => assert.ok(p.store.changeBlocks((marks) => set(marks, idOf(BEN), on, '', at)));
+  const words = () => p.sent.splice(0).filter((m) => m.to === 'ben').map((m) => Buffer.from(m.content.split(':')[1], 'base64').toString());
+  p.ctx.ws.readyState = 3; // closed
+  const before = p.row(1000);
+  await p.out.keepDm(BEN, built(1000, 'written before'));
+  mark(true, soon);
+  p.flush();
+  assert.strictEqual(status(before), 'Not sent: you blocked them.', 'said at once, with no connection');
+  mark(false, soon + 1);
+  const after = p.row(4000);
+  await p.out.keepDm(BEN, built(4000, 'written after'));
+  p.ctx.ws.readyState = 1;
+  p.flush();
+  assert.deepStrictEqual(words(), ['written after']);
+
+  mark(true, soon + 5000);
+  p.flush();
+  assert.strictEqual(status(after), 'Sending...', 'it went before the block');
+  mark(false, soon + 6000);
+  p.out.socketGone();
+  p.flush();
+  assert.deepStrictEqual(words(), [], 'and does not go again');
+  assert.strictEqual(status(after), 'Not sent: you blocked them.');
+  assert.deepStrictEqual([p.store.outbox.length, p.out.state(BEN, 4000).notSent], [0, 'blocked']);
 });

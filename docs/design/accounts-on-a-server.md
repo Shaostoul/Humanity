@@ -113,7 +113,8 @@ labelled sections, every row keyed by the person's key or name. Grouped:
   projects, market listings, reviews and trades, votes and proposals, bug reports, reports filed, the
   game's plots, progress and world pieces.
 - **Choices they asked the server to keep:** synced settings, notification choices and Web Push
-  addresses, who may reach them, an encrypted vault backup (`vault_blobs`, opaque to the server),
+  addresses, who may reach them, an encrypted vault backup (`vault_blobs`, opaque to the server), their sealed
+  block list for their other devices (`block_lists`, opaque too),
   recovery pieces they hold for friends.
 - **Sealed mail waiting for them** (`dm_mailbox`): ciphertext only, with no sender
   ([direct-messages.md](direct-messages.md)).
