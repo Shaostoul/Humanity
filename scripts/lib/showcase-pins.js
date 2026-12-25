@@ -97,6 +97,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   render_scale: "auto",
   // The look of the picture (2026-12-23, renderer/picture_look.rs): a look's id, "auto" is Settings.
   picture_look: "auto",
+  // The ship's glass roof by day (2026-12-25, data/ship/sunline.ron `roofs`): a row's id, "auto" is Settings.
+  ship_roof: "auto",
   // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.
   depth_of_field: "auto",
   motion_blur: "auto",

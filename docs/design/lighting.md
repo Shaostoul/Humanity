@@ -14,7 +14,7 @@ units (lamps in lumens, the Sun in lux), eyes that adapt, and a glow round brigh
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
 `src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`, `local_shadows.rs`,
-`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `eye_night.rs`, `eye_own.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
+`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `street_light.rs`, `exposure_curve.rs`, `eye_white.rs`, `eye_night.rs`, `eye_own.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
 `frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`, `data/lighting/exposure.ron`, `data/lighting/bloom.ron`,
 `data/gui/shadow_levels.json`, `data/gui/bounced_light_detail.json`, `data/gui/graphics_settings.ron`.
 **Related:** [atmosphere-and-sky.md](atmosphere-and-sky.md), [room-gi.md](room-gi.md),
@@ -236,7 +236,12 @@ goes through `tone_curve_inverse` instead and is not multiplied. What is kept fr
 **What the Sun lights keeps its face.** The Moon's ground is in full sun, so at an exposure that shows our
 ground by moonlight it would be a white hole, and so would the garden seen from a dim room. The sunlight on
 what is drawn is held to where a white surface is shown at `sunlit` (`sun_shown`, `80-fragment-shared.wgsl`),
-as an eye's few cells that look at something bright adapt by themselves. By day nothing is held back.
+as an eye's few cells that look at something bright adapt by themselves. Out of doors by day nothing is held back.
+At night that is 4 (7.24 is full white); for an eye used to a lit room, 30 nits or more, it is 2, or a pale street outside the
+window would be all but white (`Look::sunlit_at`, 2026-12-25). In a ring of the world ship the light in the shade,
+from the panes, the far side and the ground, comes from the same strip, so it is held back by as much (`RingShade::rows`):
+what is outside a window keeps the light and dark it has to somebody standing there. Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
 
 The present pass then mixes in **the glow** (`bloom.rs`, `bloom.wgsl`): 4 parts in 100 of every pixel's light
 lands round it, as in a lens and an eye (`data/lighting/bloom.ron`), with no threshold, so an evenly lit wall
@@ -275,8 +280,10 @@ camera set for daylight, wrong for anybody standing there. Each kind of cone in 
 light it gets, so paper looks white by the Sun and nearly white under a lamp with a third as much blue. The
 present pass now does the same to the picture (`eye_white.rs`), just before the tone curve:
 
-- **Von Kries' rule**: the picture's light is turned into the three cones' answers (CAT16's matrix), each is multiplied so
-  that the light's own white comes out as the screen's, and it is turned back. A white thing keeps its brightness.
+- **Von Kries' rule**: red, green and blue are each multiplied so that the light's own white comes out as the screen's. A white
+  thing keeps its brightness. Until 2026-12-25 it was done to the three cones' answers (CAT16's matrix) instead. The renderer lights a
+  paint channel by channel, so only the first gives every paint its own colour back: by calculation, the town hall's yellow under a
+  deep amber lamp came out grey and the red of its parasols purple.
 - **Part of the way** (`share`, 0.85): real eyes never quite get there. The white settled on lies between the
   lamp's and the screen's, on their geometric mean weighted by that share (Shen and Fairchild, 2023, PLoS ONE 18(8)
   e0290017). The number is CIECAM02's degree of adaptation: 0.83 in a street of one nit, 0.87 in a room of thirty, 0.99 on a
@@ -287,14 +294,21 @@ present pass now does the same to the picture (`eye_white.rs`), just before the 
 
 **The light, not the view.** It goes by the light that falls where you stand, so a forest stays green and a desert red. In
 a room that is its lamps and what its walls send back (one texel of the probes' picture); in the open the lamps
-near, the Sun, a ring's own light and the sky's; in a yard or a street with no roof, both. The compute pass that counts the brightness reads the sky's and the room's
+near, the Sun, a ring's own light and the sky's; in a yard or a street with no roof, both. In the open the lamps are counted over the
+ground before you as well, at fifteen places as far as 60 m ahead (`light_before` in `exposure.rs`): between two street lamps
+next to nothing of either falls on you, so until 2026-12-25 the ship's town square at midnight was seen by the ring's quarter of a lux of amber,
+and its yellow and red walls, which stand in the lamps' much whiter light, came out green and purple. A ring's 55,000 street lamps
+stand in no list, so the processor does the shader's own sum for them (`street_light.rs`, the copy of `pbr/87-street-lamps.wgsl`); and on a
+ring's deck the places are half a metre over the deck however high the eye is, so from a balcony the street's lamps still count. The compute pass that counts the brightness reads the sky's and the room's
 colour on its way, and the processor reads them with the counts. In next to no light it drifts back to white.
 
 **Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
 window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night
 was bright blue. Under amber light not even white paper sends back more than a little blue, so the test is how much a pixel holds of what the light
-lacks: up to a white page's share it is seen by that light and whitened in full, from four times that it has a lamp of its own and is
-left as it is, and between them it is part of the way. It must also lean from the page's colour toward white, but a little is
+lacks: up to twice a white page's share it is seen by that light and whitened in full, from eight times that it has a lamp of its own and is
+left as it is, and between them it is part of the way. A strong paint holds little blue in any light, so what is 128 times as bright
+as the page is taken to have a lamp of its own whatever its colour (from 32 times part of the way): the walls of a lit room
+seen from a dark street were pink (2026-12-25). It must also lean from the page's colour toward white, but a little is
 enough: what a warm street lamp lights is only a third of the way from the ring's amber night, and while that made it a third a lamp's
 own and two thirds the night's, every pool of lamplight was grey.
 

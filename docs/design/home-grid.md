@@ -1858,7 +1858,9 @@ working before many"):
    6 m apart (`hall_panel`), on the ship's power. The furniture is rows of `data/machines/ship.ron`; the
    trees are a garden plan like a plot's (`data/homes/gardens/town_square.ron`, whose `place` names
    the town centre), drawn near, far and as pictures by the same path, its soil raised to the
-   planters' rims (a ground area's `height`).
+   planters' rims (a ground area's `height`). The same plan lays its paving: pale slabs, and since 2026-12-25 bands
+   of a browner stone a slab wide between the planters and round each, so that the square shows its measure from
+   across it, where the joints are too fine to see.
    **The mall's first cell: built 2026-12-22** (`mall` in the same file, 68 x 55 m on pair +1, across
    the middle street from the square; the homes that stood there moved out by the generator's rule).
    A walk 8 m wide runs round the ring between two blocks, open at both ends, with five lemon trees

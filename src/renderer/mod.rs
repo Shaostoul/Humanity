@@ -106,6 +106,7 @@ pub mod soft_edges;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
+mod street_light;
 pub mod line;
 pub mod material_bind_groups;
 /// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).
@@ -2553,7 +2554,7 @@ impl Renderer {
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
         [u.true_sun, u.moonlight] = self.true_sun_rows();
         [u.ring_light, u.ring_key] = self.ring_light.rows;
-        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
+        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows(u.exposure));
         u.lamp_reach = self.lamp_reach;
         if !self.street_lamps_off {
             u.street_lamps = self.street_lamps;
@@ -2650,3 +2651,6 @@ impl Renderer {
 // split, 2026-10-31, docs/design/crate-split.md): src/renderer/crossing_tests.rs.
 #[cfg(test)]
 mod crossing_tests;
+// Every shader the game builds, through every step before a graphics driver sees it.
+#[cfg(all(test, feature = "native"))]
+mod all_shaders_tests;
