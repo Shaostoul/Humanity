@@ -65,12 +65,18 @@ impl Storage {
     }
 
     fn expire_rooms_up_to(&self, server: i64, longest: i64, folders: super::files::Folders) -> Result<Vec<Expired>, rusqlite::Error> {
-        // A room at a time, so each is one look in its own index; "" is every room without a time.
-        let mut times: Vec<(String, i64)> = self.with_read_conn(|conn| {
-            let mut stmt = conn.prepare("SELECT id, keep_minutes FROM channels WHERE keep_minutes IS NOT NULL")?;
+        let rooms: Vec<(String, Option<i64>)> = self.with_read_conn(|conn| {
+            let mut stmt = conn.prepare("SELECT id, keep_minutes FROM channels")?;
             let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
             rows.collect()
         })?;
+        // A default room that is gone keeps the time it comes with (default_channels.json): somebody
+        // deleted #announcements' row, and the front page still shows its posts by their room's name.
+        let gone = crate::relay::default_channels::all().iter().filter(|c| !rooms.iter().any(|(id, _)| *id == c.id));
+        let gone: Vec<(String, Option<i64>)> = gone.map(|c| (c.id.clone(), c.keep_minutes.and_then(keep_time::room_time))).collect();
+        // A room at a time, so each is one look in its own index; "" is every room without a time.
+        let mut times: Vec<(String, i64)> = rooms.into_iter().chain(gone).filter_map(|(id, own)| Some((id, own?))).collect();
+        let own = serde_json::json!(times.iter().map(|(id, _)| id).collect::<Vec<_>>()).to_string();
         times.push((String::new(), keep_time::server_time(server)));
         let now = super::now_millis();
         let mut taken = Vec::new();
@@ -79,7 +85,7 @@ impl Storage {
                 continue;
             }
             let before = now.saturating_sub(minutes as u64 * 60_000);
-            let removed = self.expire_room(&room, before, folders)?;
+            let removed = self.expire_room(&room, &own, before, folders)?;
             if removed > 0 {
                 taken.push(Expired { room, before, removed });
             }
@@ -88,15 +94,16 @@ impl Storage {
     }
 
     /// Delete the unpinned messages of `room` sent before `before`, and what goes with them (the
-    /// top of this file), in one transaction; their files after it. How many went.
-    fn expire_room(&self, room: &str, before: u64, folders: super::files::Folders) -> Result<usize, rusqlite::Error> {
+    /// top of this file), in one transaction; their files after it. How many went. An empty `room` is
+    /// every room but `own`, the ones with a time of their own (a JSON list).
+    fn expire_room(&self, room: &str, own: &str, before: u64, folders: super::files::Folders) -> Result<usize, rusqlite::Error> {
         let before = before as i64;
-        let at: &[&dyn rusqlite::ToSql] = &[&before, &room];
-        // The rooms without a time of their own, or the one named. `?2` is in both, so one list of
-        // values serves every statement.
+        let which = if room.is_empty() { own } else { room };
+        let at: &[&dyn rusqlite::ToSql] = &[&before, &which];
+        // `?2` is in both, so one list of values serves every statement.
         let in_room = |column: &str| {
             if room.is_empty() {
-                format!("COALESCE({column}, '') NOT IN (SELECT id FROM channels WHERE keep_minutes IS NOT NULL) AND ?2 = ''")
+                format!("COALESCE({column}, '') NOT IN (SELECT value FROM json_each(?2))")
             } else {
                 format!("{column} = ?2")
             }
@@ -108,8 +115,9 @@ impl Storage {
             in_room("messages.channel_id")
         );
         // The traces of copies removed here (federation_log.rs `fed_stamps_known`) go once they are
-        // older than the room keeps: filling in never copies what is older.
-        let traces = format!("stamp < ?1 AND {}", in_room("channel"));
+        // older than the room keeps: filling in never copies what is older. One from before traces
+        // named their room stays: it may be of a room that keeps everything.
+        let traces = format!("stamp < ?1 AND channel <> '' AND {}", in_room("channel"));
         let any: bool = self.with_read_conn(|conn| {
             conn.query_row(&format!("SELECT EXISTS (SELECT 1 FROM messages WHERE {due}) OR EXISTS (SELECT 1 FROM fed_removed WHERE {traces})"), at, |r| r.get(0))
         })?;

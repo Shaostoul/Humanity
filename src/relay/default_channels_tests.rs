@@ -153,6 +153,14 @@ fn the_pinned_texts_reach_every_server_and_an_admins_words_stay() {
     keep_pinned_text(&db, "global", "A better text.");
     assert_eq!(db.channel_pinned_text("global"), "Our own words.", "and one with its own words does not");
 
+    // #local deleted: made again at the next start, with its text; and #announcements made again by
+    // hand keeps its posts forever, as it came.
+    assert!(db.delete_channel("local").unwrap() && db.delete_channel("announcements").unwrap());
+    assert_eq!(make_missing(&db, true), ["local"]);
+    assert_eq!(db.channel_pinned_text("local"), words("local"));
+    db.create_channel("announcements", "announcements", None, "an admin", PostLevel::Mods).unwrap();
+    assert_eq!((db.channel_keep_minutes("announcements"), db.channel_keep_minutes("global")), (Some(0), None));
+
     let long = "ä".repeat(humanity_protocol::chat_access::PINNED_TEXT_CEILING + 50);
     db.set_channel_pinned_text("garden", &long).unwrap();
     assert_eq!(db.channel_pinned_text("garden").chars().count(), humanity_protocol::chat_access::PINNED_TEXT_CEILING, "cut between letters, never inside one");

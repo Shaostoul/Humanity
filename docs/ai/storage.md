@@ -25,7 +25,8 @@ messages       (id, msg_type, from_key, from_name, content, timestamp, signature
                 channel_id (alter), reply_to_from (alter), reply_to_timestamp (alter), origin_server (alter))
 channels       (id, name, description, created_by, created_at,
                 local_only (alter), position (alter), category_id (alter), federated (alter),
-                voice_enabled (alter), anyone_since (alter), read_level (alter), post_level (alter);
+                voice_enabled (alter), anyone_since (alter), read_level (alter), post_level (alter),
+                max_chars (alter), pinned_text (alter), keep_minutes (alter: NULL as the server, 0 forever);
                 read_only was moved into post_level and dropped, 2026-11-02, in one transaction:
                 docs/design/chat-access.md)
 profiles       (name, bio, socials, avatar_url (alter), banner_url (alter), pronouns (alter), location (alter),

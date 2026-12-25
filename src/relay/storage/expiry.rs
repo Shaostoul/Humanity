@@ -43,7 +43,15 @@ impl Storage {
     /// [`Self::run_expiry_sweeps`] with the Media folders named, so a test deletes files in
     /// folders of its own rather than in the checkout's data folder.
     pub fn run_expiry_sweeps_in(&self, folders: super::files::Folders) -> Vec<super::Expired> {
-        let s = self.get_server_settings().unwrap_or_default();
+        // A server whose settings cannot be read deletes nothing: the defaults may be shorter than
+        // what its owner chose. The next pass is six hours away.
+        let s = match self.get_server_settings() {
+            Ok(s) => s,
+            Err(e) => {
+                tracing::error!("Expiry: this server's settings could not be read, so nothing was cleaned: {e}");
+                return Vec::new();
+            }
+        };
         match self.mailbox_expire(s.dm_mailbox_ttl_days, s.org_mail_ttl_days) {
             Ok(0) => {}
             Ok(n) => tracing::info!("DM mailbox: expired {n} envelope(s) past the {}-day TTL (door notes {})", s.dm_mailbox_ttl_days, s.org_mail_ttl_days),

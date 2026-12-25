@@ -58,8 +58,8 @@ pub struct DefaultChannel {
     /// first-time visitor can send several paragraphs.
     #[serde(default)]
     pub max_chars: u32,
-    /// How long it keeps its messages, in minutes (chat-channels.md section 9); 0: for ever; left out:
-    /// as the server. #announcements is kept for ever: the front page and the Devlog read every
+    /// How long it keeps its messages, in minutes (chat-channels.md section 9); 0: forever; left out:
+    /// as the server. #announcements is kept forever: the front page and the Devlog read every
     /// release from it (front_door.rs).
     #[serde(default)]
     pub keep_minutes: Option<i64>,
@@ -179,16 +179,17 @@ fn pinned_state(id: &str) -> String {
 /// Give the default channel `id` the file's pinned text, `words`: a server that has the channel
 /// already gets it too, and one that has an older one of ours gets the newer. A text an admin
 /// wrote stays, and so does an empty one they emptied: what is there now is changed only when it
-/// is what this function last wrote.
+/// is what this function last wrote, or already the file's (then only the note of it is missing).
 fn keep_pinned_text(db: &Storage, id: &str, words: &str) {
     if !db.channel_exists(id).unwrap_or(false) {
         return;
     }
     let ours = db.get_state(&pinned_state(id)).ok().flatten().unwrap_or_default();
-    if ours == words || db.channel_pinned_text(id) != ours {
+    if ours == words {
         return;
     }
-    if db.set_channel_pinned_text(id, words).unwrap_or(false) {
+    let now = db.channel_pinned_text(id);
+    if now == words || (now == ours && db.set_channel_pinned_text(id, words).unwrap_or(false)) {
         let _ = db.set_state(&pinned_state(id), words);
     }
 }
@@ -203,7 +204,8 @@ fn make(db: &Storage, ch: &DefaultChannel) -> bool {
     let _ = db.set_channel_position(&ch.id, ch.position);
     let _ = db.set_channel_voice_enabled(&ch.id, ch.voice);
     let _ = db.set_channel_max_chars(&ch.id, ch.max_chars);
-    let _ = db.set_channel_keep_minutes(&ch.id, ch.keep_minutes.unwrap_or(humanity_protocol::keep_time::AS_SERVER));
+    // One made again (a #local deleted while the guarantee is on) has its text again too.
+    let _ = db.set_channel_pinned_text(&ch.id, &ch.pinned_words());
     if ch.local_only {
         let _ = db.set_channel_local_only(&ch.id, true);
     } else {

@@ -155,11 +155,16 @@ fn a_trace_goes_by_its_rooms_time() {
     db.expire_rooms_in(keep_time::YEAR, d.folders()).unwrap();
     let known = db.fed_stamps_known("origin", "always", 0, u64::MAX, 16).unwrap();
     assert_eq!(known, std::collections::HashSet::from([(old, "ann".to_string())]), "only the one removed from the room that keeps everything");
+    // One from before traces named their room may be of that very room: it stays too.
+    db.with_conn(|c| c.execute("UPDATE fed_removed SET channel = ''", [])).unwrap();
+    db.expire_rooms_in(keep_time::YEAR, d.folders()).unwrap();
+    assert_eq!(db.fed_stamps_known("origin", "always", 0, u64::MAX, 16).unwrap().len(), 1);
 }
 
-/// A SERVER FROM BEFORE KEEPS WHAT IT HAD: opened by this version, #announcements is kept for ever
+/// A SERVER FROM BEFORE KEEPS WHAT IT HAD: opened by this version, #announcements is kept forever
 /// (its posts are the front page's releases, and the first clean-up runs at that very start), every
-/// other room follows the server, and a trace written from then on says its room.
+/// other room follows the server, and a trace written from then on says its room. Its owner's own
+/// number of days carries over; a release from before that ran here in between changes nothing.
 #[test]
 fn a_server_from_before_keeps_its_announcements() {
     let path = humanity_core::test_temp::db("keep_from_before");
@@ -167,11 +172,19 @@ fn a_server_from_before_keeps_its_announcements() {
         let db = Storage::open(&path).expect("open");
         crate::relay::default_channels::make_missing(&db, true);
         room(&db, "garden", None);
+        say(&db, "bot", "an old release", now_millis() - 800 * DAY_MS, "announcements");
+        say(&db, "ann", "two years old", now_millis() - 730 * DAY_MS, "garden");
+        say(&db, "ann", "a year and a half old", now_millis() - 500 * DAY_MS, "garden");
+        let s = db.get_server_settings().unwrap();
+        db.set_server_settings(&s, "the owner").unwrap();
     }
     {
         let conn = rusqlite::Connection::open(&path).expect("raw open");
         conn.execute_batch(
-            "ALTER TABLE channels DROP COLUMN keep_minutes;
+            "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 365;
+             UPDATE server_settings SET message_retention_days = 600;
+             ALTER TABLE server_settings DROP COLUMN message_keep_minutes;
+             ALTER TABLE channels DROP COLUMN keep_minutes;
              DROP TRIGGER fed_copy_removed;
              ALTER TABLE fed_removed DROP COLUMN channel;",
         )
@@ -179,11 +192,36 @@ fn a_server_from_before_keeps_its_announcements() {
     }
     let db = Storage::open(&path).expect("the first start after the change");
     let own: Vec<Option<i64>> = ["announcements", "global", "garden"].iter().map(|id| db.channel_keep_minutes(id)).collect();
-    assert_eq!(own, [Some(0), None, None], "#announcements for ever, the others as the server");
+    assert_eq!(own, [Some(0), None, None], "#announcements forever, the others as the server");
+    let d = Dirs::new("keep_from_before");
+    db.run_expiry_sweeps_in(d.folders());
+    assert_eq!(left(&db), "an old release | a year and a half old", "the first clean-up goes by the owner's 600 days");
     db.store_federated_message("garden", "Ann", "origin", "hello", 5, r#"{"from_key":"ann"}"#, "origin").unwrap();
     assert!(db.delete_message("origin", 5).unwrap());
     let said: String = db.with_conn(|c| c.query_row("SELECT channel FROM fed_removed WHERE stamp = 5", [], |r| r.get(0))).unwrap();
     assert_eq!(said, "garden");
+    drop(db);
+    rusqlite::Connection::open(&path).unwrap().execute_batch("ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 365;").unwrap();
+    let db = Storage::open(&path).expect("back from the release before");
+    assert_eq!(db.get_server_settings().unwrap().message_keep_minutes, 600 * keep_time::DAY, "the owner's time stands");
+    assert!(db.with_conn(|c| c.prepare("SELECT message_retention_days FROM server_settings").is_err()), "and the old number is gone");
+}
+
+/// #ANNOUNCEMENTS WITHOUT ITS ROW KEEPS ITS POSTS: an admin deleted the channel, which takes only the
+/// row, and the front page goes on showing its releases by the room's name. A room that never came
+/// with a time of its own goes by the server's as it did.
+#[test]
+fn a_default_room_that_is_gone_keeps_its_time() {
+    let db = Storage::open_temp("keep_row_gone");
+    let d = Dirs::new("keep_row_gone");
+    crate::relay::default_channels::make_missing(&db, true);
+    room(&db, "garden", None);
+    let old = now_millis() - 400 * DAY_MS;
+    say(&db, "bot", "an old release", old, "announcements");
+    say(&db, "ann", "an old word", old + 1, "garden");
+    assert!(db.delete_channel("announcements").unwrap() && db.delete_channel("garden").unwrap());
+    db.run_expiry_sweeps_in(d.folders());
+    assert_eq!(left(&db), "an old release");
 }
 
 /// ONE YEAR, AND WHAT STAYS (BUG-469): on a new server's own settings, the pass deletes an

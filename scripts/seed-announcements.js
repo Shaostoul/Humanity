@@ -67,9 +67,9 @@ if (!ann) {
 const words = ann.description.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), JSON.parse(fs.readFileSync(WORDS, 'utf8')));
 out.push(
   "INSERT OR IGNORE INTO channels " +
-  "(id, name, description, created_by, created_at, read_level, post_level, anyone_since, position, voice_enabled, federated, local_only) " +
+  "(id, name, description, created_by, created_at, read_level, post_level, anyone_since, position, voice_enabled, federated, local_only, keep_minutes) " +
   "VALUES (" + [sql(ann.id), sql(ann.name), sql(typeof words === 'string' ? words : ann.description), sql('system'), 1772591873057,
-    sql(ann.read_level), sql(ann.post_level), 0, ann.position, ann.voice ? 1 : 0, ann.federated ? 1 : 0, ann.local_only ? 1 : 0].join(', ') + ");"
+    sql(ann.read_level), sql(ann.post_level), 0, ann.position, ann.voice ? 1 : 0, ann.federated ? 1 : 0, ann.local_only ? 1 : 0, Number.isInteger(ann.keep_minutes) ? ann.keep_minutes : 'NULL'].join(', ') + ");"
 );
 
 let n = 0;

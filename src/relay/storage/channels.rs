@@ -144,8 +144,10 @@ impl Storage {
                 .unwrap_or_default()
                 .as_millis() as i64;
             let rows = conn.execute(
-                "INSERT OR IGNORE INTO channels (id, name, description, created_by, created_at, read_level, post_level) VALUES (?1, ?2, ?3, ?4, ?5, 'members', ?6)",
-                params![id, name, description, created_by, now, post.as_str()],
+                "INSERT OR IGNORE INTO channels (id, name, description, created_by, created_at, read_level, post_level, keep_minutes) VALUES (?1, ?2, ?3, ?4, ?5, 'members', ?6, ?7)",
+                // A default channel comes with its keep time whoever makes it: #announcements made
+                // again by hand still keeps its posts.
+                params![id, name, description, created_by, now, post.as_str(), crate::relay::default_channels::get(id).and_then(|c| c.keep_minutes).and_then(humanity_protocol::keep_time::room_time)],
             )?;
             Ok(rows > 0)
         })

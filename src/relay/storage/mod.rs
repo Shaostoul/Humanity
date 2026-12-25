@@ -1643,17 +1643,20 @@ impl Storage {
         // Guarded ALTER (how long rooms keep their messages, in minutes, 2026-12-24): one year unless
         // the owner says otherwise (BUG-469). 0 = keep forever. A server from before kept it in days
         // (`message_retention_days`, 2026-08-24): its owner's number carries over, and the days go.
+        let days = conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_ok();
         if conn.prepare("SELECT message_keep_minutes FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
                 "ALTER TABLE server_settings ADD COLUMN message_keep_minutes INTEGER NOT NULL DEFAULT 525600;"
             )?;
-            if conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_ok() {
-                conn.execute_batch(
-                    "UPDATE server_settings SET message_keep_minutes = message_retention_days * 1440;
-                     ALTER TABLE server_settings DROP COLUMN message_retention_days;"
-                )?;
+            if days {
+                conn.execute_batch("UPDATE server_settings SET message_keep_minutes = message_retention_days * 1440;")?;
             }
             info!("Migration: added message_keep_minutes (server_settings)");
+        }
+        // Also when both are there: a release from before ran on this database in between and put its
+        // own back at one year, which is nobody's choice.
+        if days {
+            conn.execute_batch("ALTER TABLE server_settings DROP COLUMN message_retention_days;")?;
         }
         // After the ALTER, so the column is there on a table of any age (BUG-046): a server that
         // still kept its room messages for ever keeps them one year from now on, once (BUG-469).
