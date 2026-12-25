@@ -3,8 +3,8 @@
 > Design settled 2026-08-12 with the operator. This is the "infinite retailers
 > federate their catalogs" vision, scoped so it ships on ONE server first and
 > inherits federation later. Read `docs/design/two-realities.md` alongside it:
-> the Market is the Real-side twin of the game's item/trade system, and they
-> share a spine on purpose.
+> the Market is real life's, and shares the names of things with the game's
+> items on purpose. The game itself has no market and no money (2026-12-24).
 
 **Status (2026-12-11):** steps 1 to 3 of the increment ladder are built: the schemas
 (`schemas/provider.toml`, `schemas/offering.toml`, 2026-08-11), the validating bulk importer
@@ -90,8 +90,8 @@ NO schema migration:
    money-transmitter line; do not cross it without legal review. `dispute_v1`
    objects already exist to build on.
 
-The operator's frame: directory is CORE (and doubles as the game's trade
-system), wallet-pay and marketplace are ADDONS layered on top, not rewrites.
+The operator's frame: directory is CORE (the game had a trade system on it
+until 2026-12-24, and has none now), wallet-pay and marketplace are ADDONS layered on top, not rewrites.
 
 ## The shared-taxonomy spine (the load-bearing decision)
 

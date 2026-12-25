@@ -31,7 +31,7 @@
         { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
         { "id": "wallet", "label": "nav.wallet", "hint": "nav.wallet_hint", "icon": "coin", "page": "wallet", "web": "/wallet" },
         { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
-          "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it, under the two-realities rule (on Colony since 2026-12-24)." }
+          "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it, under the two-realities rule, and on 2026-12-24 it left the game: nothing in the game is bought or sold." }
       ]
     },
     {

@@ -2,8 +2,8 @@
 //! shows, and the small conversions that build them.
 //!
 //! These are not `GuiState` and they are not the pages. They are the vocabulary
-//! in between: an item slot, a task, a listing, a review, a trade, a crop, a
-//! quest, a chat message, a channel, a server connection, a studio scene, a
+//! in between: an item slot, a task, a listing, a review, a crop, a quest,
+//! a chat message, a channel, a server connection, a studio scene, a
 //! construction room, a toast. Something upstream (the ECS bridge, a relay
 //! reply, a data file) produces one, `GuiState` holds it, and a page draws it.
 //!
@@ -44,9 +44,6 @@
 //! actually exempts something. That is the same note, moved one line, and it is
 //! the last colour literal either file had. (`GuiGuild` and its colour parser
 //! left on 2026-11-15, when Guilds retired into Organisations.)
-
-#[cfg(test)]
-use super::*;
 
 // The Garden panel's types (crops, pests, soil pH, pollination), in
 // state_types/garden.rs since 2026-09-26 (file-size ratchet).
@@ -191,7 +188,7 @@ pub struct GuiListing {
     pub id: String,
     pub title: String,
     pub description: String,
-    /// Free-text price, matching web ("5 SOL", "20 CR negotiable", "").
+    /// Free-text price, matching web ("5 SOL", "$20 or best offer", "").
     pub price: String,
     pub seller_key: String,
     pub seller_name: String,
@@ -278,7 +275,6 @@ pub struct GuiCivStats {
     pub total_messages: u32,
     pub messages_today: u32,
     pub active_listings: u32,
-    pub total_trades: u32,
     pub total_reviews: u32,
     pub total_tasks: u32,
     pub tasks_completed: u32,
@@ -312,7 +308,6 @@ impl GuiCivStats {
             total_messages: n(&["infrastructure", "total_messages"]),
             messages_today: n(&["infrastructure", "messages_today"]),
             active_listings: n(&["economy", "active_listings"]),
-            total_trades: n(&["economy", "total_trades"]),
             total_reviews: n(&["economy", "total_reviews"]),
             total_tasks: n(&["resources", "total_tasks"]),
             tasks_completed: n(&["resources", "tasks_completed"]),
@@ -447,60 +442,6 @@ mod listing_mapping_tests {
         );
     }
 
-    /// Wire pin for the v0.756 trade flow: the relay's REAL `__trade_data__:`
-    /// wrapper (a serialized TradeData frame behind the prefix) parses into a
-    /// GuiTrade. The wrapper reaches the client inside a `system` frame (the
-    /// relay turns every targeted Private into one), and
-    /// `gui::pages::trading::route_trade_frame` takes it there (2026-10-02; this
-    /// used to say lib.rs's private-message arm, which never receives it).
-    #[test]
-    fn relay_trade_wrapper_round_trips_to_gui() {
-        use super::GuiTrade;
-
-        let frame = crate::relay::relay::RelayMessage::TradeData {
-            trade: crate::relay::relay::TradeDataPayload {
-                id: "trade-9".into(),
-                initiator_key: "alicekey".into(),
-                recipient_key: "bobkey".into(),
-                status: "active".into(),
-                initiator_items: vec![crate::relay::relay::TradeItem {
-                    item_type: "item".into(),
-                    name: "Iron Beads".into(),
-                    quantity: 10,
-                    description: String::new(),
-                    reference_id: Some("iron_beads_g".into()),
-                    wear: Some(3),
-                    quality: Some(2),
-                }],
-                recipient_items: vec![],
-                offers: "5e1f".into(),
-                initiator_confirmed: true,
-                recipient_confirmed: false,
-                created_at: 1_720_000_000_000,
-                completed_at: None,
-                message: Some("swap for wheat?".into()),
-            },
-        };
-        // The relay wraps the serialized frame behind the prefix.
-        let wire = format!("__trade_data__:{}", serde_json::to_string(&frame).unwrap());
-
-        // ... and the trade bridge slices + parses it.
-        let payload = wire.strip_prefix("__trade_data__:").unwrap();
-        let val: serde_json::Value = serde_json::from_str(payload).unwrap();
-        let t = GuiTrade::from_relay_json(val.get("trade").unwrap());
-        assert_eq!(t.id, "trade-9");
-        assert_eq!(t.status, "active");
-        assert_eq!(t.initiator_items.len(), 1);
-        assert_eq!(t.initiator_items[0].name, "Iron Beads");
-        assert_eq!(t.initiator_items[0].quantity, 10);
-        // The id, wear and grade a finished trade moves survive the wire (2026-09-29).
-        let i = &t.initiator_items[0];
-        assert_eq!((i.reference_id.as_deref(), i.wear, i.quality), (Some("iron_beads_g"), 3, 2));
-        assert!(t.initiator_confirmed);
-        assert!(!t.recipient_confirmed);
-        assert_eq!((t.message.as_str(), t.offers.as_str()), ("swap for wheat?", "5e1f"));
-    }
-
     /// Wire pin for the v0.757 civilization stats: the REAL nested shape the
     /// relay serializes (CivilizationStats in storage/civilization.rs)
     /// flattens into the dashboard row; missing sections read as zero.
@@ -512,7 +453,7 @@ mod listing_mapping_tests {
             r#"{
                 "population": {"total_members": 12, "online_now": 3, "new_this_week": 2, "roles": {"member": 11, "admin": 1}},
                 "infrastructure": {"channels": 6, "voice_channels": 2, "projects": 4, "total_messages": 2375, "messages_today": 15},
-                "economy": {"active_listings": 5, "total_trades": 1, "total_reviews": 2},
+                "economy": {"active_listings": 5, "total_reviews": 2},
                 "resources": {"total_tasks": 30, "tasks_completed": 21, "tasks_in_progress": 4, "tasks_open": 5},
                 "social": {"total_dms": 9},
                 "activity": {"most_active_channel": "global", "messages_today": 15, "peak_online": 4}
@@ -649,25 +590,6 @@ pub struct GuiRecipe {
     /// What the list's search looks through, in lower case: its name, its kind and its thing's ("weapon",
     /// "body armor"), its station, its skill, and what goes in and comes out (`gui::follow_recipes`).
     pub find: String,
-}
-
-/// One vendor-tradeable good for GUI display (v0.747, ladder rung 3).
-#[cfg(feature = "native")]
-#[derive(Debug, Clone)]
-pub struct GuiTradeGood {
-    pub id: String,
-    pub name: String,
-    pub category: String,
-    /// What the PLAYER PAYS to buy one (vendor sell price, 1.25x base).
-    pub buy_price: i64,
-    /// What the PLAYER RECEIVES selling one ungraded or standard (vendor buy
-    /// price, 0.5x base).
-    pub sell_price: i64,
-    /// What one costs to make from goods the vendor sells, its parts and the work, which caps
-    /// what a better grade fetches (BUG-146, `TradeGoodsRegistry::parts_price`); None when
-    /// nothing the vendor sells can be made into it. The Sell tab prices each grade
-    /// with `economy::parts::graded_pay`, the function a sale settles with.
-    pub making: Option<humanity_systems::economy::parts::Making>,
 }
 
 /// A buildable structure blueprint for GUI display (v0.746, ladder rung 2):

@@ -95,7 +95,7 @@
 //     audience failed "the lines above the list" and the page test; the old call-row sentence
 //     failed the same two.
 //  chat-social.js: setFriendTick adding or dropping only the kind's own word (the old call
-//     tick's way) failed "a tick re-issues" ('call,invite,trade,voice_message' for 'call,trade');
+//     tick's way) failed "a tick re-issues" ('call,give,invite,voice_message' for 'call,give');
 //     Unfollow without withdrawPassesTo failed "Unfollow and Block clear the choice".
 //  chat-privacy.js: blockLocally without withdrawPassesTo failed "Unfollow and Block clear the
 //     choice"; the tick boxes not wired, and the model reading every friend as the defaults,
@@ -418,7 +418,7 @@ function chose(store, peer, may, at = 1) {
   assert.ok(store.applyChoiceNote(peer, may, at) || store.choiceMay(peer) === may, `the choice for ${peer.slice(0, 4)} is ${may}`);
 }
 // A pass `issuer` gave `grantee` at the server address `aud` (the stand-in signature is the signed words).
-function passFrom(issuer, grantee = ME, aud = AUD, serial = "0123456789abcdef0123456789abcdef", may = "invite,message,trade,voice_message") {
+function passFrom(issuer, grantee = ME, aud = AUD, serial = "0123456789abcdef0123456789abcdef", may = "give,invite,message,voice_message") {
   return fp.friendPassJson(aud, serial, may, b64(fp.friendPassPreimage(aud, issuer, grantee, serial, may)));
 }
 // The same pass with its server address changed after it was signed.
@@ -476,7 +476,7 @@ test("the buckets match and a request is the marker and a pass", async () => {
   const table = [
     ["nobody", who("call,message", true), false],
     ["chosen", who(null, true), false],
-    ["chosen", who("invite,message,trade,voice_message", false), false], // a pass without call
+    ["chosen", who("give,invite,message,voice_message", false), false], // a pass without call
     ["chosen", who("call,invite,message", false), true],
     ["friends", who(null, true), false],
     ["friends", who("invite,message", false), true],
@@ -489,8 +489,8 @@ test("the buckets match and a request is the marker and a pass", async () => {
   for (const [audience, w, want] of table) {
     assert.equal(reach.reachAllows(audience, "call", w), want, `${audience} ${JSON.stringify(w)}`);
   }
-  assert.deepEqual(reach.reachSettingsFrom(null), { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" }, "the safe defaults");
-  assert.deepEqual(reach.reachSettingsFrom({ message: "anyone", call: "sometimes" }), { message: "anyone", voice_message: "friends", call: "chosen", trade: "friends" });
+  assert.deepEqual(reach.reachSettingsFrom(null), { message: "friends", voice_message: "friends", call: "chosen", give: "friends" }, "the safe defaults");
+  assert.deepEqual(reach.reachSettingsFrom({ message: "anyone", call: "sometimes" }), { message: "anyone", voice_message: "friends", call: "chosen", give: "friends" });
   assert.ok(reach.reachSetFrame({ voice_message: "anyone" }), "voice messages are a kind the relay takes");
   assert.equal(reach.reachSetFrame({ message: "anyone", bogus: "friends" }), null, "an unknown kind refuses the whole set");
   assert.equal(reach.reachSetFrame({ message: "everyone" }), null, "an unknown audience refuses the whole set");
@@ -506,15 +506,15 @@ test("reach_settings drives what the Safety page shows", async () => {
   assert.equal(m.known, false);
   assert.deepEqual(m.rows.map((r) => [r.kind, r.label, r.audience, r.disabled]), [
     ["message", "Messages", "friends", true], ["voice_message", "Voice messages", "friends", true], ["call", "Calls", "chosen", true],
-    ["trade", "Trades", "friends", true],
+    ["give", "Gifts", "friends", true],
   ], "before the relay speaks: the safe defaults, not changeable, voice messages the second row (2026-12-08)");
   assert.ok(html(m).includes("Waiting for this server"), "and the page says why");
 
-  await handle({ type: "reach_settings", settings: { message: "anyone", voice_message: "groups", call: "friends", trade: "nobody" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", voice_message: "groups", call: "friends", give: "nobody" } });
   m = model();
   assert.equal(m.known, true);
   assert.deepEqual(m.rows.map((r) => [r.kind, r.audience, r.disabled]), [
-    ["message", "anyone", false], ["voice_message", "groups", false], ["call", "friends", false], ["trade", "nobody", false],
+    ["message", "anyone", false], ["voice_message", "groups", false], ["call", "friends", false], ["give", "nobody", false],
   ], "the relay's word is what the rows show");
   for (const r of m.rows) {
     assert.equal(r.explain, reach.reachExplain(r.kind, r.audience), "each row explains its choice");
@@ -526,15 +526,15 @@ test("reach_settings drives what the Safety page shows", async () => {
   assert.ok(rowHtml("message").includes('<option value="anyone" selected>'), "Messages shows Anyone");
   assert.ok(rowHtml("voice_message").includes('<option value="groups" selected>'), "Voice messages shows Friends and people in my groups");
   assert.ok(rowHtml("call").includes('<option value="friends" selected>'), "Calls shows Friends");
-  assert.ok(rowHtml("trade").includes('<option value="nobody" selected>'), "Trades shows Nobody");
+  assert.ok(rowHtml("give").includes('<option value="nobody" selected>'), "Gifts shows Nobody");
   assert.ok(!rowHtml("message").includes(" disabled"), "and they can be changed");
   assert.ok(page.includes(reach.REACH_TICKS_UNUSED), "the People I choose list says no row uses it");
 
   // The list is the friends I gave a pass, each with my choice for them (10n): Ann's includes
   // call, Ben has the defaults (no choice made).
-  chose(store, ANN, "call,invite,message,trade,voice_message");
-  store.recordPassSent(ANN, "aa".repeat(16), "call,invite,message,trade,voice_message");
-  store.recordPassSent(BEN, "bb".repeat(16), "invite,message,trade,voice_message");
+  chose(store, ANN, "call,give,invite,message,voice_message");
+  store.recordPassSent(ANN, "aa".repeat(16), "call,give,invite,message,voice_message");
+  store.recordPassSent(BEN, "bb".repeat(16), "give,invite,message,voice_message");
   m = model();
   assert.deepEqual(m.chosen.map((c) => [c.name, c.ticks.call]), [["Ann", true], ["Ben", false]]);
   assert.ok(/data-tick-key="[0-9a-f]+" data-tick-kind="call"[^>]* checked/.test(html(m)), "a ticked Call is drawn ticked");
@@ -546,13 +546,13 @@ test("a changed row sends reach_set with only that kind, and shows the answer", 
   assert.equal(choose("call", "friends"), false, "nothing is sent before the relay has said what the settings are");
   assert.equal(sock.sent.length, 0);
 
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   assert.equal(choose("call", "friends"), true);
   assert.deepEqual(sock.sent, [{ type: "reach_set", settings: { call: "friends" } }], "the exact 10c frame, one kind");
   let row = fn("safetyModel")().rows.find((r) => r.kind === "call");
   assert.deepEqual([row.audience, row.saving], ["friends", true], "the row shows the choice while it is saved");
 
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "friends", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "friends", give: "friends" } });
   row = fn("safetyModel")().rows.find((r) => r.kind === "call");
   assert.deepEqual([row.audience, row.saving], ["friends", false], "then the relay's answer");
 
@@ -719,8 +719,6 @@ test("the notice holds no button, in any state", async () => {
   const voice = appended.filter((el) => textOf(el).includes(word("voice_note.refused")));
   assert.equal(voice.length, 1, "a refused voice message has its own line");
   assert.equal(buttonsIn(voice[0]), 0, "with no button either");
-  await handle({ type: "reach_refused", kind: "trade", to: ANN });
-  assert.ok(appended.some((el) => textOf(el).includes(reach.REACH_REFUSED_TRADE)), "a refused trade says so");
 });
 
 // A refused contact request (only "Nobody" refuses one; the relay marks it `request: true`,
@@ -770,7 +768,7 @@ test("a contact request goes out as a signed DM, flagged, carrying my name and m
   assert.equal(req.name, "Me_1", "my registered name");
   const pass = fp.friendPassParse(req.pass);
   assert.ok(pass, "and a v2 pass");
-  assert.equal(pass.may, "invite,message,trade,voice_message", "with the default may: no calls");
+  assert.equal(pass.may, "give,invite,message,voice_message", "with the default may: no calls");
   assert.equal(unb64(pass.sig), fp.friendPassPreimage(AUD, ME, ANN, pass.serial, pass.may), "given by me to them for the address this page opened");
 
   assert.deepEqual(store.certsSent[ANN], [{ serial: pass.serial, may: pass.may }], "they now hold my pass, so their reply gets in");
@@ -780,8 +778,8 @@ test("a contact request goes out as a signed DM, flagged, carrying my name and m
 test("receiving a request; a DM my settings refuse; Accept and Ignore", async () => {
   const { ctx, sock, store, appended, notified, handle, fn } = await loadChat();
   assert.equal(ctx.peerData && ctx.peerData[BEN] && ctx.peerData[BEN].display_name, "Ben", "window.peerData is the member list app.js keeps");
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
-  store.recordPassSent(ANN, "aa".repeat(16), "invite,message,trade,voice_message"); // Ann is a friend
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
+  store.recordPassSent(ANN, "aa".repeat(16), "give,invite,message,voice_message"); // Ann is a friend
   const everything = () => [...appended.map(textOf), ...notified.map((a) => a.join(" ")), JSON.stringify(store.contactRequests), fn("contactRequestsSidebarHtml")(), fn("safetyPanelHtml")(fn("safetyModel")())].join("\n");
 
   // A refused DM: listed by name, its text nowhere.
@@ -844,13 +842,13 @@ test("receiving a request; a DM my settings refuse; Accept and Ignore", async ()
   })) });
   await handle({ type: "dm_new", id: 8, content: echo });
   await settle();
-  assert.deepEqual(store.certsSent[CY], [{ serial: "fedcba9876543210fedcba9876543210", may: "invite,message,trade,voice_message" }]);
+  assert.deepEqual(store.certsSent[CY], [{ serial: "fedcba9876543210fedcba9876543210", may: "give,invite,message,voice_message" }]);
   assert.ok(store.following.has(CY));
   assert.deepEqual(store.contactRequestList(), [], "and it is not a request to me");
 
   // "Nobody": not even a request.
   const DAN = "f6".repeat(32);
-  await handle({ type: "reach_settings", settings: { message: "nobody", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "nobody", call: "chosen", give: "friends" } });
   await handle({ type: "dm_new", id: 9, content: requestEnvelope(DAN, "Dan", passFrom(DAN)) });
   await handle({ type: "dm_new", id: 10, content: dmEnvelope(DAN, "again") });
   await settle();
@@ -861,7 +859,7 @@ test("receiving a request; a DM my settings refuse; Accept and Ignore", async ()
   // shares a group as far as this page is concerned, even when this page's own list of groups,
   // loaded on connect, does not show it yet (they joined since). This used to check that list and
   // turn the DM into a request with its text dropped.
-  await handle({ type: "reach_settings", settings: { message: "groups", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "groups", call: "chosen", give: "friends" } });
   ctx._p2pGroups = [{ group_id: "g1", members: [ME, ANN] }];
   await handle({ type: "dm_new", id: 11, content: dmEnvelope(DAN, "I joined your group this morning") });
   await settle();
@@ -870,24 +868,24 @@ test("receiving a request; a DM my settings refuse; Accept and Ignore", async ()
 
   // "Anyone": a stranger's DM is a message.
   const EVE = "a7".repeat(32);
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   await handle({ type: "dm_new", id: 13, content: dmEnvelope(EVE, "hello from Eve") });
   await settle();
   assert.equal(store.conversation(EVE).length, 1, "anyone lets it through");
 });
 
-// ── 10c-ii: a tick per friend for Messages, Calls and Trades ─────────────
+// ── 10c-ii: a tick per friend for Messages, Calls and Gifts ─────────────
 
-// Every mix of ticks, as {message, call, trade}.
+// Every mix of ticks, as {message, call, give}.
 const TICK_MIXES = [];
-for (const message of [false, true]) for (const call of [false, true]) for (const trade of [false, true]) TICK_MIXES.push({ message, call, trade });
+for (const message of [false, true]) for (const call of [false, true]) for (const give of [false, true]) TICK_MIXES.push({ message, call, give });
 const minus = (a, b) => a.filter((w) => !b.includes(w)).sort();
 
 test("10c-ii: the ticks and the pass they give", () => {
-  // A friend with no saved choice: Message and Trade, not Call, the same as a new pass (step A).
-  assert.deepEqual(reach.REACH_TICK_DEFAULTS, { message: true, call: false, trade: true });
+  // A friend with no saved choice: Message and Give, not Call, the same as a new pass (step A).
+  assert.deepEqual(reach.REACH_TICK_DEFAULTS, { message: true, call: false, give: true });
   for (const none of [null, undefined, ""]) {
-    assert.deepEqual(reach.reachTicksFromMay(none), { message: true, call: false, trade: true }, "no pass: the defaults");
+    assert.deepEqual(reach.reachTicksFromMay(none), { message: true, call: false, give: true }, "no pass: the defaults");
   }
   assert.deepEqual(reach.reachMayFromTicks(reach.REACH_TICK_DEFAULTS), fp.FRIEND_PASS_DEFAULT_MAY, "the defaults give the default may");
   assert.deepEqual(reach.reachMayFromTicks({}), fp.FRIEND_PASS_DEFAULT_MAY, "and so does no choice at all");
@@ -901,57 +899,57 @@ test("10c-ii: the ticks and the pass they give", () => {
   }
 
   // Unticking Message drops message, invite and voice_message and nothing else.
-  for (const t of TICK_MIXES.filter((x) => x.message && (x.call || x.trade))) {
+  for (const t of TICK_MIXES.filter((x) => x.message && (x.call || x.give))) {
     const before = reach.reachMayFromTicks(t);
     const after = reach.reachMayFromTicks({ ...t, message: false });
     assert.deepEqual(minus(before, after), ["invite", "message", "voice_message"], `${JSON.stringify(t)}: unticking Message drops exactly those`);
     assert.deepEqual(minus(after, before), [], "and adds nothing");
   }
   // Ticking Call adds call and nothing else.
-  for (const t of TICK_MIXES.filter((x) => !x.call && (x.message || x.trade))) {
+  for (const t of TICK_MIXES.filter((x) => !x.call && (x.message || x.give))) {
     const before = reach.reachMayFromTicks(t);
     const after = reach.reachMayFromTicks({ ...t, call: true });
     assert.deepEqual(minus(after, before), ["call"], `${JSON.stringify(t)}: ticking Call adds only call`);
     assert.deepEqual(minus(before, after), [], "and takes nothing away");
   }
-  assert.deepEqual(reach.reachMayFromTicks({ message: true, call: true, trade: true }), ["call", "invite", "message", "trade", "voice_message"]);
+  assert.deepEqual(reach.reachMayFromTicks({ message: true, call: true, give: true }), ["call", "give", "invite", "message", "voice_message"]);
 
   // All three unticked: still a valid pass, `invite` alone (the format refuses an empty may).
-  const none = reach.reachMayFromTicks({ message: false, call: false, trade: false });
+  const none = reach.reachMayFromTicks({ message: false, call: false, give: false });
   assert.deepEqual(none, ["invite"], "invite alone");
   assert.equal(fp.friendPassMay(none), "invite", "which the pass format accepts");
   assert.equal(fp.friendPassMay([]), null, "(an empty may it refuses)");
-  assert.deepEqual(reach.reachTicksFromMay("invite"), { message: false, call: false, trade: false }, "and it reads back as nothing ticked");
+  assert.deepEqual(reach.reachTicksFromMay("invite"), { message: false, call: false, give: false }, "and it reads back as nothing ticked");
   // The edges of the filler: it is there only when nothing else is.
-  assert.deepEqual(reach.reachMayFromTicks({ message: false, call: true, trade: false }), ["call"]);
-  assert.deepEqual(reach.reachMayFromTicks({ message: false, call: false, trade: true }), ["trade"]);
+  assert.deepEqual(reach.reachMayFromTicks({ message: false, call: true, give: false }), ["call"]);
+  assert.deepEqual(reach.reachMayFromTicks({ message: false, call: false, give: true }), ["give"]);
 });
 
 test("10c-ii: the lines above the list, and each row's help sentence", () => {
   assert.equal(reach.REACH_TICKS_NOTE, "These ticks count for a row set to People I choose.");
   const use = reach.reachTicksInUse;
   // The four rows (voice messages since 2026-12-08): the desktop app's own cases in src/net/reach.rs.
-  const S = (message, voice_message, call, trade) => ({ message, voice_message, call, trade });
+  const S = (message, voice_message, call, give) => ({ message, voice_message, call, give });
   // None set to People I choose.
   assert.equal(use(S("friends", "friends", "friends", "friends")), "Not in use now: no row is set to People I choose.");
   assert.equal(use(S("nobody", "nobody", "anyone", "groups")), "Not in use now: no row is set to People I choose.");
   // One: the spec's own example, which is also the safe defaults.
   assert.equal(use(S("friends", "friends", "chosen", "friends")),
-    "In use now: Calls. Messages, Voice messages and Trades are set to Friends, so every friend gets through for those.");
+    "In use now: Calls. Messages, Voice messages and Gifts are set to Friends, so every friend gets through for those.");
   assert.equal(use(null), use(S("friends", "friends", "chosen", "friends")), "the defaults read as the spec's example");
   assert.equal(use(S("anyone", "friends", "chosen", "friends")),
-    "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Voice messages and Trades are set to Friends, so every friend gets through for those.");
+    "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Voice messages and Gifts are set to Friends, so every friend gets through for those.");
   assert.equal(use(S("groups", "groups", "chosen", "groups")),
-    "In use now: Calls. Messages, Voice messages and Trades are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.");
+    "In use now: Calls. Messages, Voice messages and Gifts are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.");
   assert.equal(use(S("nobody", "friends", "chosen", "anyone")),
-    "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Voice messages are set to Friends, so every friend gets through for those. Trades are set to Anyone, so anyone gets through for those.");
+    "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Voice messages are set to Friends, so every friend gets through for those. Gifts are set to Anyone, so anyone gets through for those.");
   // Two and three.
   assert.equal(use(S("chosen", "nobody", "nobody", "chosen")),
-    "In use now: Messages and Trades. Voice messages and Calls are set to Nobody, so no one gets through for those.");
+    "In use now: Messages and Gifts. Voice messages and Calls are set to Nobody, so no one gets through for those.");
   assert.equal(use(S("chosen", "chosen", "chosen", "friends")),
-    "In use now: Messages, Voice messages and Calls. Trades are set to Friends, so every friend gets through for those.");
+    "In use now: Messages, Voice messages and Calls. Gifts are set to Friends, so every friend gets through for those.");
   // All four.
-  assert.equal(use(S("chosen", "chosen", "chosen", "chosen")), "In use now: Messages, Voice messages, Calls and Trades.");
+  assert.equal(use(S("chosen", "chosen", "chosen", "chosen")), "In use now: Messages, Voice messages, Calls and Gifts.");
 
   // Every one of the 625 mixes: each row named once, a chosen one under "In use now", any
   // other beside its audience's name. ("Voice messages" holds "messages", never "Messages".)
@@ -977,7 +975,7 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
 
   // The rows' help under People I choose names the new list, for all three kinds.
   assert.equal(reach.reachExplain("call", "chosen"), 'Only the friends you tick for Call on your "People I choose" list can call you.');
-  assert.equal(reach.reachExplain("trade", "chosen"), 'Only the friends you tick for Trade on your "People I choose" list can send you trade requests.');
+  assert.equal(reach.reachExplain("give", "chosen"), 'Only the friends you tick for Give on your "People I choose" list can hold something out to you in the game.');
   assert.equal(reach.reachExplain("message", "chosen"),
     'Only the friends you tick for Message on your "People I choose" list can message you. Anyone else can send a contact request that shows you only their name.');
   for (const k of reach.REACH_KINDS) for (const a of reach.REACH_AUDIENCES) {
@@ -988,8 +986,8 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
 test("10c-ii: a tick re-issues the pass with the new may, then withdraws the old serial", async () => {
   const { sock, store, handle, fn } = await loadChat();
   const OLD = "00112233445566778899aabbccddeeff";
-  store.recordPassSent(ANN, OLD, "invite,message,trade,voice_message");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, trade: true }, "a new friend: the defaults");
+  store.recordPassSent(ANN, OLD, "give,invite,message,voice_message");
+  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, give: true }, "a new friend: the defaults");
   const sentPass = () => {
     const put = sock.sent.find((m) => m.type === "dm_put" && m.to === ANN);
     assert.ok(put, "a new pass goes to Ann");
@@ -1008,28 +1006,28 @@ test("10c-ii: a tick re-issues the pass with the new may, then withdraws the old
   // Call ticked: everything she had, plus call; the old serial withdrawn after the new pass went.
   assert.equal(await tick("call", true), true);
   const first = sentPass();
-  assert.equal(first.pass.may, "call,invite,message,trade,voice_message");
+  assert.equal(first.pass.may, "call,give,invite,message,voice_message");
   assert.notEqual(first.pass.serial, OLD, "a new serial");
   const revoked = sock.sent.findIndex((m) => m.type === "cert_revoke" && m.serial === OLD);
   assert.ok(revoked > first.at, "the old serial is withdrawn, after the new pass went");
   assert.deepEqual(store.certsSent[ANN], [{ serial: first.pass.serial, may: first.pass.may }], "the new pass is the record");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, trade: true });
+  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, give: true });
 
   // Message unticked: message, invite and voice_message go, nothing else.
   assert.equal(await tick("message", false), true);
   const second = sentPass();
-  assert.equal(second.pass.may, "call,trade");
+  assert.equal(second.pass.may, "call,give");
   assert.deepEqual(minus(first.pass.may.split(","), second.pass.may.split(",")), ["invite", "message", "voice_message"]);
   assert.ok(sock.sent.some((m) => m.type === "cert_revoke" && m.serial === first.pass.serial));
 
   // Down to nothing ticked: a valid pass that carries invite alone.
-  assert.equal(await tick("trade", false), true);
+  assert.equal(await tick("give", false), true);
   assert.equal(sentPass().pass.may, "call");
   assert.equal(await tick("call", false), true);
   const empty = sentPass();
   assert.ok(empty.pass, "still a pass the format accepts");
   assert.equal(empty.pass.may, "invite");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: false, call: false, trade: false });
+  assert.deepEqual(fn("friendTicks")(ANN), { message: false, call: false, give: false });
   assert.ok(store.certSentTo(ANN), "unticking does not end the friendship");
 
   // A tick that already stands sends nothing; nothing for someone with no pass, or an unknown kind.
@@ -1060,14 +1058,14 @@ test("10c-ii: Unfollow and Block clear the choice; a friendship begun again star
     await answer();
     assert.equal(await fn("setFriendTick")(ANN, "call", true), true);
     await answer();
-    assert.equal(await fn("setFriendTick")(ANN, "trade", false), true);
+    assert.equal(await fn("setFriendTick")(ANN, "give", false), true);
     await answer();
-    assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, trade: false }, "a choice of my own");
+    assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, give: false }, "a choice of my own");
   };
 
   // Unfollow.
   befriend(ANN);
-  store.recordPassSent(ANN, "aa".repeat(16), "invite,message,trade,voice_message");
+  store.recordPassSent(ANN, "aa".repeat(16), "give,invite,message,voice_message");
   await custom();
   const chosenSerial = store.certsSent[ANN][0].serial;
   sock.sent.length = 0;
@@ -1080,8 +1078,8 @@ test("10c-ii: Unfollow and Block clear the choice; a friendship begun again star
   sock.sent.length = 0;
   await fn("setFollowLocal")(ANN, true);
   await settle();
-  assert.equal(passTo(ANN).may, "invite,message,trade,voice_message", "a friendship begun again starts from the defaults");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, trade: true });
+  assert.equal(passTo(ANN).may, "give,invite,message,voice_message", "a friendship begun again starts from the defaults");
+  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, give: true });
 
   // Block.
   await custom();
@@ -1099,7 +1097,7 @@ test("10c-ii: Unfollow and Block clear the choice; a friendship begun again star
   sock.sent.length = 0;
   await fn("setFollowLocal")(ANN, true);
   await settle();
-  assert.equal(passTo(ANN).may, "invite,message,trade,voice_message", "following again after Unblock starts from the defaults");
+  assert.equal(passTo(ANN).may, "give,invite,message,voice_message", "following again after Unblock starts from the defaults");
 });
 
 test("10c-ii: Settings > Safety > People I choose, each friend once with three ticks", async () => {
@@ -1123,19 +1121,19 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   });
   const box = (key, kind) => card.boxes.find((b) => b.dataset.tickKey === key && b.dataset.tickKind === kind);
 
-  await handle({ type: "reach_settings", settings: { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" } });
-  chose(store, ANN, "call,invite,message,trade,voice_message");
+  await handle({ type: "reach_settings", settings: { message: "friends", voice_message: "friends", call: "chosen", give: "friends" } });
+  chose(store, ANN, "call,give,invite,message,voice_message");
   chose(store, CY, "invite");
-  store.recordPassSent(ANN, "aa".repeat(16), "call,invite,message,trade,voice_message");
-  store.recordPassSent(BEN, "bb".repeat(16), "invite,message,trade,voice_message");
+  store.recordPassSent(ANN, "aa".repeat(16), "call,give,invite,message,voice_message");
+  store.recordPassSent(BEN, "bb".repeat(16), "give,invite,message,voice_message");
   store.recordPassSent(CY, "cc".repeat(16), "invite");
   const m = fn("safetyModel")();
   assert.deepEqual(m.chosen.map((c) => [c.name, c.ticks]), [
-    ["Ann", { message: true, call: true, trade: true }],
-    ["Ben", { message: true, call: false, trade: true }],
-    ["Cy", { message: false, call: false, trade: false }],
+    ["Ann", { message: true, call: true, give: true }],
+    ["Ben", { message: true, call: false, give: true }],
+    ["Cy", { message: false, call: false, give: false }],
   ], "each friend I gave a pass, by name, with the ticks I chose (the defaults for Ben, who has no choice)");
-  assert.equal(m.ticksInUse, "In use now: Calls. Messages, Voice messages and Trades are set to Friends, so every friend gets through for those.");
+  assert.equal(m.ticksInUse, "In use now: Calls. Messages, Voice messages and Gifts are set to Friends, so every friend gets through for those.");
 
   fn("renderSafetyPanel")();
   const page = card.innerHTML;
@@ -1147,12 +1145,12 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   assert.ok(note >= 0 && inUse > note && firstFriend > inUse, "the line about the ticks, then which rows use them, then the friends");
   for (const key of [ANN, BEN, CY]) {
     assert.equal(page.split(`data-chosen-key="${key}"`).length - 1, 1, "each friend once");
-    assert.deepEqual(card.boxes.filter((b) => b.dataset.tickKey === key).map((b) => b.dataset.tickKind), ["message", "call", "trade"],
+    assert.deepEqual(card.boxes.filter((b) => b.dataset.tickKey === key).map((b) => b.dataset.tickKind), ["message", "call", "give"],
       "with three ticks (no voice tick: the Message tick carries voice messages, as on the desktop)");
   }
-  assert.ok(page.includes(`aria-label="Ben: Message"`) && page.includes("<span>Call</span>") && page.includes("<span>Trade</span>"), "labelled Message, Call and Trade");
-  assert.deepEqual([box(BEN, "message").checked, box(BEN, "call").checked, box(BEN, "trade").checked], [true, false, true], "drawn as the pass has them");
-  assert.deepEqual([box(CY, "message").checked, box(CY, "call").checked, box(CY, "trade").checked], [false, false, false]);
+  assert.ok(page.includes(`aria-label="Ben: Message"`) && page.includes("<span>Call</span>") && page.includes("<span>Give</span>"), "labelled Message, Call and Give");
+  assert.deepEqual([box(BEN, "message").checked, box(BEN, "call").checked, box(BEN, "give").checked], [true, false, true], "drawn as the pass has them");
+  assert.deepEqual([box(CY, "message").checked, box(CY, "call").checked, box(CY, "give").checked], [false, false, false]);
 
   // Ticking Call for Ben, through the page's own box.
   const benCall = box(BEN, "call");
@@ -1161,11 +1159,11 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   benCall.checked = true;
   benCall.onchange();
   assert.ok(card.innerHTML.includes("(updating their pass)"), "while his pass is minted the page says so");
-  assert.ok(box(BEN, "message").disabled && box(BEN, "trade").disabled && !box(ANN, "call").disabled, "and holds his ticks still, only his");
+  assert.ok(box(BEN, "message").disabled && box(BEN, "give").disabled && !box(ANN, "call").disabled, "and holds his ticks still, only his");
   await settle();
   const put = sock.sent.find((x) => x.type === "dm_put" && x.to === BEN);
   assert.ok(put, "a new pass goes to Ben");
-  assert.equal(fp.friendPassParse(JSON.parse(opened(put).plain).cert).may, "call,invite,message,trade,voice_message");
+  assert.equal(fp.friendPassParse(JSON.parse(opened(put).plain).cert).may, "call,give,invite,message,voice_message");
   // Until the server answers, his pass is still being updated (10l).
   assert.ok(card.innerHTML.includes("(updating their pass)"), "still updating until the server answers");
   await answerPuts({ sock, handle });
@@ -1174,9 +1172,9 @@ test("10c-ii: Settings > Safety > People I choose, each friend once with three t
   assert.ok(!card.innerHTML.includes("(updating their pass)"));
 
   // The line follows the rows.
-  await handle({ type: "reach_settings", settings: { message: "chosen", voice_message: "chosen", call: "chosen", trade: "nobody" } });
-  assert.ok(card.innerHTML.includes("In use now: Messages, Voice messages and Calls. Trades are set to Nobody, so no one gets through for those."));
-  await handle({ type: "reach_settings", settings: { message: "friends", voice_message: "friends", call: "anyone", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "chosen", voice_message: "chosen", call: "chosen", give: "nobody" } });
+  assert.ok(card.innerHTML.includes("In use now: Messages, Voice messages and Calls. Gifts are set to Nobody, so no one gets through for those."));
+  await handle({ type: "reach_settings", settings: { message: "friends", voice_message: "friends", call: "anyone", give: "friends" } });
   assert.ok(card.innerHTML.includes(reach.REACH_TICKS_UNUSED));
 
   // No friends yet.
@@ -1244,13 +1242,13 @@ test("10n N4: an echo of my own pass is only a pass: it stands unless beyond my 
   const revoked = () => sock.sent.filter((m) => m.type === "cert_revoke").map((m) => m.serial);
   store.recordPassSent(ANN, OLD, DEFAULT_MAY); // no choice made: the choice is the defaults
 
-  // My other device's pass taking Trade away, echoed here without its note: within the choice.
+  // My other device's pass taking Give away, echoed here without its note: within the choice.
   sock.sent.length = 0;
   await handle({ type: "dm_new", id: 81, content: selfEnvelope(ANN, CTL_FRIEND_CERT, certOf(LESS, "invite,message,voice_message")) });
   await settle();
   assert.deepEqual(store.certsSent[ANN].map((p) => p.serial).sort(), [OLD, LESS].sort(), "an echo within my choice stands beside the pass already there");
   assert.deepEqual(revoked(), [], "and withdraws no other pass");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, trade: true }, "nor changes the choice (the defaults)");
+  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, give: true }, "nor changes the choice (the defaults)");
 
   // One allowing calls, which my choice does not: withdrawn at once, and only it.
   sock.sent.length = 0;
@@ -1258,7 +1256,7 @@ test("10n N4: an echo of my own pass is only a pass: it stands unless beyond my 
   await settle();
   assert.deepEqual(revoked(), [MORE], "an echo beyond my choice is withdrawn at once, and nothing else");
   assert.ok(!store.certsSent[ANN].some((p) => p.serial === MORE), "and never stands");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, trade: true }, "the choice is still the defaults");
+  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: false, give: true }, "the choice is still the defaults");
 
   // My own earlier pass, echoing back after this device took it back (10m R5): not standing again.
   store.withdrawPassesWhere(ANN, (p) => p.serial === OLD);
@@ -1285,8 +1283,8 @@ const passOf = (put) => fp.friendPassParse(JSON.parse(opened(put).plain).cert);
 const toMe = (sock) => sock.sent.filter((m) => m.type === "dm_put" && m.to === ME);
 const selfCopiesOf = (sock) => toMe(sock).filter((m) => !fp.isChoiceNoteText(JSON.parse(opened(m).plain).text));
 const choiceNotesOf = (sock) => toMe(sock).filter((m) => fp.isChoiceNoteText(JSON.parse(opened(m).plain).text));
-const DEFAULT_MAY = "invite,message,trade,voice_message";
-const WITH_CALL = "call,invite,message,trade,voice_message";
+const DEFAULT_MAY = "give,invite,message,voice_message";
+const WITH_CALL = "call,give,invite,message,voice_message";
 
 test("10l: a re-issued pass is recorded, and the old one withdrawn, only after dm_put_ok", async () => {
   const { sock, store, handle, fn } = await loadChat();
@@ -1302,7 +1300,7 @@ test("10l: a re-issued pass is recorded, and the old one withdrawn, only after d
   assert.ok(!sock.sent.some((m) => m.type === "cert_revoke"), "and the old one is not withdrawn yet");
   assert.equal(selfCopiesOf(sock).length, 0, "nor are my other devices told");
   assert.ok(typeof put.ref === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(put.ref), "the put carries a ref");
-  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, trade: true }, "the ticks show my choice meanwhile");
+  assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, give: true }, "the ticks show my choice meanwhile");
   assert.equal(fn("friendPassUpdating")(ANN), true, "and the page holds them still");
 
   await handle({ type: "dm_put_ok", ref: put.ref });
@@ -1330,7 +1328,7 @@ test("10l: refused or unanswered, nothing is recorded or withdrawn, the ticks st
     assert.deepEqual(store.certsSent[ANN], [{ serial: OLD, may: DEFAULT_MAY }], `${why}: nothing is recorded`);
     assert.ok(!sock.sent.some((m) => m.type === "cert_revoke"), `${why}: nothing is withdrawn`);
     assert.equal(selfCopiesOf(sock).length, 0, `${why}: my other devices are told nothing`);
-    assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, trade: true }, `${why}: the ticks stay as I chose`);
+    assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, give: true }, `${why}: the ticks stay as I chose`);
     const row = fn("safetyModel")().chosen.find((c) => c.key === ANN);
     assert.ok(row && row.ticks.call === true && row.updating === false, `${why}: the Safety page draws Call ticked, not held`);
   };
@@ -1423,7 +1421,7 @@ test("10l: a contact request's pass, and the follow, count only once the server 
   assert.equal(selfCopiesOf(sock).length, 1);
   // But the server may have stored it, and then Cy holds my pass: a message from Cy that the relay
   // let through on it is not dropped as a stranger's (Messages: Friends).
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   await handle({ type: "dm_new", id: 91, content: dmEnvelope(CY, "yes, let us talk") });
   await settle();
   assert.equal(store.conversation(CY).length, 1, "Cy's reply on the pass I may have given is kept");
@@ -1507,7 +1505,7 @@ function controlEnvelope(from, text, cert, ts = 1760000006000) {
   const inner = JSON.stringify({ v: 2, from, to: ME, ts, text, sig, cert });
   return JSON.stringify({ v: 2, ek_ct_b64: b64(MY_KYBER), nonce_b64: "AAAA", ct_b64: b64(inner) });
 }
-const NO_TICKS = { message: false, call: false, trade: false };
+const NO_TICKS = { message: false, call: false, give: false };
 
 // 10n N5 (2026-10-10) withdrew 10m R2, which sent an untick's self-copy at once: the choice
 // travels in its own note now, and the early self-copy was how my other devices came to record
@@ -1571,14 +1569,14 @@ test("10m R3: a pass my other device withdrew is not replaced with the defaults"
   const putsToBen = () => sock.sent.filter((m) => m.type === "dm_put" && m.to === BEN && JSON.parse(opened(m).plain).text === CTL_FRIEND_CERT);
   const row = () => fn("safetyModel")().chosen.find((c) => c.key === BEN);
 
-  // The review's case: the desktop app unticks Trade for Ben, withdrawing this pass at once; its
+  // The review's case: the desktop app unticks Give for Ben, withdrawing this pass at once; its
   // new pass is refused, so all this tab hears is the relay confirming the withdrawal.
   await handle({ type: "cert_revoked", to: ME, serial: OLD });
   await settle();
   assert.equal(store.certSentTo(BEN), false, "the withdrawn pass leaves the record");
   await handle(membersTold(ctx, memberUsers()));
   await settle();
-  assert.deepEqual(putsToBen(), [], "this tab sends Ben no pass: not one with trade, not one at all");
+  assert.deepEqual(putsToBen(), [], "this tab sends Ben no pass: not one with give, not one at all");
   assert.ok(store.passChangedOnOtherDevice(BEN), "Ben is marked: changed on my other device");
   // His follow arriving again sends none either.
   await handle({ type: "dm_new", id: 70, content: dmEnvelope(BEN, CTL_FOLLOW, 1760000001000) });
@@ -1605,7 +1603,7 @@ test("10m R3: a pass my other device withdrew is not replaced with the defaults"
   await handle({ type: "dm_new", id: 74, content: selfEnvelope(ME, fp.choiceNoteText(BEN, may), undefined, 1760000005000) });
   await settle();
   assert.equal(store.passChangedOnOtherDevice(BEN), false, "its choice note clears the mark");
-  assert.deepEqual(fn("friendTicks")(BEN), { message: true, call: false, trade: false }, "Trade stays away");
+  assert.deepEqual(fn("friendTicks")(BEN), { message: true, call: false, give: false }, "Give stays away");
   assert.equal(row().updating, false);
   // Its pass, echoed: it carries the choice, so it stands, and nothing more is owed.
   const NEW = "ffeeddccbbaa99887766554433221100";
@@ -1636,7 +1634,7 @@ test("10m R3: the mark clears when the person ticks, follows or accepts on this 
   await withdrawnElsewhere(CY, "c1".repeat(16));
   assert.equal(await fn("setFriendTick")(CY, "message", true), true, "a tick for a marked friend sends a pass");
   await settle();
-  assert.equal(passTo(CY) && passTo(CY).may, "invite,message,voice_message", "Message only: not the defaults' Trade");
+  assert.equal(passTo(CY) && passTo(CY).may, "invite,message,voice_message", "Message only: not the defaults' Give");
   assert.equal(store.passChangedOnOtherDevice(CY), false, "and clears the mark");
 
   // A follow made here.
@@ -1731,8 +1729,8 @@ test("10m R7: a pass refused for reach is not sent again by itself; the notice s
 //  R2 (withdrawn since by 10n N5, its tests replaced): "its self-copy goes at once, with the
 //    pass" (it was held until dm_put_ok); "my own echo of a pass the server refused is not
 //    counted as given" (adoptEchoedPass took it, and the sweep stopped sending her the pass).
-//  R3: "this tab sends Ben no pass: not one with trade, not one at all" (the sweep gave him the
-//    defaults, Trade included); "a tick for a marked friend sends a pass" (he had left the list).
+//  R3: "this tab sends Ben no pass: not one with give, not one at all" (the sweep gave him the
+//    defaults, Give included); "a tick for a marked friend sends a pass" (he had left the list).
 //  R7: "it is not sent again by itself" (every member list sent it, and the offer came back).
 //  R8: "a DM the server let through under Groups is kept, whatever this page's group list says"
 //    (in the receiving test above; the page's stale group list turned it into a request).
@@ -1788,7 +1786,7 @@ test("10: a permit note is never stored, listed, notified or made a contact requ
   assert.equal(marker, m[1], "the web's permit marker is not the desktop app's");
   assert.equal(marker, "[[hum:permit:v1]]");
 
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   store.recordPassSent(ANN, "aa".repeat(16), DEFAULT_MAY); // Ann is a friend
   const dmList = () => vm.runInContext("dmConversations", ctx);
   const everything = () => [
@@ -1856,10 +1854,10 @@ test("10: a permit note is never stored, listed, notified or made a contact requ
 test("voice messages meet their own row; a refused voice message has its own notice", async () => {
   const { sock, store, appended, handle, fn } = await loadChat();
   assert.equal(typeof word("voice_note.refused"), "string", "the refused words are in data/i18n/en.json");
-  store.recordPassSent(ANN, "aa".repeat(16), "invite,message,trade,voice_message"); // Ann is a friend
+  store.recordPassSent(ANN, "aa".repeat(16), "give,invite,message,voice_message"); // Ann is a friend
   const voice = fn("pqBuildVoiceMarker")({ url: "/uploads/v.bin", k: "k", n: "n", size: 4000 }, 2500);
   assert.equal(fn("pqFileMarkerVoiceMs")(voice), 2500, "the marker is a voice message's");
-  const set = (message, voice_message) => handle({ type: "reach_settings", settings: { message, call: "chosen", trade: "friends", voice_message } });
+  const set = (message, voice_message) => handle({ type: "reach_settings", settings: { message, call: "chosen", give: "friends", voice_message } });
   let id = 900;
   const arrive = async (from, text) => {
     id += 1;

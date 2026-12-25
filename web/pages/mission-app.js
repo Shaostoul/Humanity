@@ -29,7 +29,6 @@
       total_messages: num(j, 'infrastructure', 'total_messages'),
       messages_today: num(j, 'infrastructure', 'messages_today'),
       active_listings: num(j, 'economy', 'active_listings'),
-      total_trades: num(j, 'economy', 'total_trades'),
       total_reviews: num(j, 'economy', 'total_reviews'),
       total_tasks: num(j, 'resources', 'total_tasks'),
       tasks_completed: num(j, 'resources', 'tasks_completed'),
@@ -51,7 +50,6 @@
       [t('civilization.channels'), t('civilization.channels_value', { n: s.channels, voice: s.voice_channels }), '', 0],
       [t('civilization.projects'), String(s.projects), '', 0],
       [t('civilization.market_listings'), String(s.active_listings), '', 0],
-      [t('civilization.trades_completed'), String(s.total_trades), '', 0],
       [t('civilization.tasks_done'), t('civilization.tasks_done_value', { done: s.tasks_completed, total: s.total_tasks }), '', progress]
     ];
   }

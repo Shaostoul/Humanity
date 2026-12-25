@@ -95,9 +95,9 @@ fn every_weapon_and_piece_of_armor_is_made_at_home() {
 
 /// EVERYTHING HAS A RECIPE, OR ITS CARD SAYS WHY NOT (the Orchestrator's brief of 2026-12-22: "If something truly
 /// can't be made at home, list it with the reason instead of leaving it out quietly"). A way of making marked
-/// `not_made` has no recipe, and every other has one or comes off another's (whey off cheese). What such a card says the trading post sells, it sells.
+/// `not_made` has no recipe, and every other has one or comes off another's (whey off cheese). What such a card says the ship's stores keep, they keep.
 /// Seen red 2026-12-22 with no line for the toaster ("1 things have no recipe, and nothing says why"), and with
-/// toothpaste off the trading post's list.
+/// toothpaste off the trading post's list (as the stores were then).
 #[test]
 fn everything_has_a_recipe_or_says_why_not() {
     // Realistic, where the mill and the printers list the forms and the parts as well.
@@ -117,16 +117,16 @@ fn everything_has_a_recipe_or_says_why_not() {
     assert!(both.is_empty(), "the card says nobody makes these, and a recipe does: {both:?}");
 
     let words: serde_json::Value = serde_json::from_slice(&std::fs::read(data_dir().join("i18n/en.json")).unwrap()).unwrap();
-    let goods = std::fs::read_to_string(data_dir().join("trade_goods.ron")).unwrap();
-    let mut sold = 0;
+    let stores = crate::stores::Stores::load(&data_dir()).unwrap();
+    let mut kept = 0;
     for i in items(&data).items.values() {
         let (group, key) = made.way_of(i).unwrap().words.split_once('.').unwrap();
-        if words[group][key].as_str().unwrap().contains("The trading post sells it") {
-            sold += 1;
-            assert!(goods.contains(&format!("id: \"{}\"", i.id)), "the card of {} says the trading post sells it", i.id);
+        if words[group][key].as_str().unwrap().contains("The ship's stores keep it") {
+            kept += 1;
+            assert!(stores.keep(&i.id), "the card of {} says the ship's stores keep it", i.id);
         }
     }
-    assert!(sold > 10, "{sold} things only the post has");
+    assert!(kept > 10, "{kept} things only the stores have");
 }
 
 /// A thing is made on the machine that really makes it, and teaches that machine's skill: a coat at the

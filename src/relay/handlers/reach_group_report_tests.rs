@@ -149,7 +149,7 @@ fn nobody_refuses_a_group_report() {
     group(&st, &creator, &[&reporter], "Choir");
     set(&st, &creator.key, Kind::Message, Audience::Nobody);
     assert_eq!(report(&st, &reporter.key, &creator.key, None), (false, refusal(&creator)), "under nobody");
-    let everything = pass(&st, &creator, &reporter.key, &["call", "invite", "message", "trade", "voice_message"]);
+    let everything = pass(&st, &creator, &reporter.key, &["call", "give", "invite", "message", "voice_message"]);
     assert_eq!(
         report(&st, &reporter.key, &creator.key, Some(&everything)),
         (false, refusal(&creator)),

@@ -8,8 +8,6 @@
 // key starts it, and it goes on by itself until it is done, the key is pressed again or the person
 // steps away. Nobody has to hold a key down.
 //
-//   helped_pays   what the ship pays, once an attack is over, to a person who did anything about it:
-//                 the same whether that was a job or a blow.
 //   hurt_most     the most of the crew who are hurt when a door gives: one for each attacker that got to
 //                 it, up to this many. Nobody dies of it, however long they wait.
 //   medic_min     minutes played until the ship's medics have seen to the first of them, and to each one
@@ -39,7 +37,6 @@
 //     did             words for the thanks at the end, with {{n}} for how many. Leave it out for a
 //                     step of mending or treating: those have their own thanks.
 //     practice        what it teaches: an id in data/skills/practice.json.
-//     pays            credits, when it is done. Pay a mended door or a treated person on the last step.
 //     sound           what is heard: hammer, plate or none.
 //     sparks          does it throw sparks?
 //     plate           does it put a steel plate on the torn frame? It is there from then on, until the
@@ -51,7 +48,6 @@
 // a jam are the United States' rule for working on machines that could start (29 CFR 1910.147). Keep it that way:
 // somebody may do in life what they learned here.
 (
-    helped_pays: 25,
     hurt_most: 3,
     medic_min: 15.0,
     hurts: [
@@ -125,7 +121,6 @@
             what: "attack.job.patch",
             why: "attack.job.patch_why",
             practice: "door_work.weld",
-            pays: 15,
             sound: none,
             sparks: true,
             plate: true,
@@ -167,7 +162,6 @@
             what: "attack.job.test",
             why: "attack.job.test_why",
             practice: "door_work.test",
-            pays: 15,
             sound: plate,
         ),
         (
@@ -177,7 +171,6 @@
             what: "attack.job.first_aid",
             why: "attack.job.first_aid_why",
             practice: "care_work.first_aid",
-            pays: 5,
             sound: none,
         ),
         // Bleeding hard: press, dress, warm.
@@ -206,7 +199,6 @@
             what: "attack.job.warm",
             why: "attack.job.warm_why",
             practice: "care_work.first_aid",
-            pays: 5,
             sound: none,
         ),
         // Bitten: wash, cover.
@@ -226,7 +218,6 @@
             what: "attack.job.cover",
             why: "attack.job.cover_why",
             practice: "care_work.first_aid",
-            pays: 5,
             sound: none,
         ),
         // An arm that may be broken: still, splint, check.
@@ -255,7 +246,6 @@
             what: "attack.job.check",
             why: "attack.job.check_why",
             practice: "care_work.first_aid",
-            pays: 5,
             sound: none,
         ),
     ],

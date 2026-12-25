@@ -1312,7 +1312,7 @@ impl System for FoodSystem {
         // heat model. (Until then a `cold_resist` stat scaled the freezing
         // damage, which did nothing to keep anyone warm.)
         let equipment = data
-            .get::<crate::economy::EquipmentRegistry>("equipment_registry");
+            .get::<crate::equipment::EquipmentRegistry>("equipment_registry");
         let mut heat_seen: Vec<hecs::Entity> = Vec::new();
         // Settings > Gameplay "Vitals drain" slider (v0.791): scales how fast
         // hunger/thirst/energy fall. 1.0 = normal, 0.0 = paused survival needs.
@@ -1862,7 +1862,7 @@ mod nutrition_tests {
         use humanity_core::ecs::components::{EnvironmentContext, Outfit};
         let mut sys = FoodSystem::new(data_dir());
         let mut data = make_store();
-        let equip = crate::economy::EquipmentRegistry::from_csv(include_bytes!(
+        let equip = crate::equipment::EquipmentRegistry::from_csv(include_bytes!(
             concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv")
         ))
         .expect("equipment.csv");

@@ -10,7 +10,7 @@
         "message": "friends",
         "voice_message": "friends",
         "call": "chosen",
-        "trade": "friends"
+        "give": "friends"
       },
       "warnings_on_friends": true,
       "pictures_from_non_friends": "never",

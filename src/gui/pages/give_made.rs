@@ -14,7 +14,7 @@
 //! the Bugs page. What changed, and why:
 //! - It lives on the Donate page ("Support HumanityOS", in the Humanity chapter of the title screen),
 //!   beside giving money. The Bugs page is in the Dev chapter, where a newcomer never looks.
-//! - "Give", not "offer": "offer" is the Market's word (offering things, trade offers).
+//! - "Give", not "offer": "offer" is the Market's word (offering things).
 //! - Five numbered steps, each a plain question, with what is still needed said by the Send button.
 //! - A file OR A FOLDER, chosen or dropped on the window: a folder is packed by the app (give_pack.rs),
 //!   leaving out build leftovers and files that usually hold passwords, each named back. Before, the

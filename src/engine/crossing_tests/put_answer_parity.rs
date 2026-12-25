@@ -103,9 +103,9 @@ fn a_device_counts_only_its_own_mailbox_pages() {
     a.chat.dm_fetch = MailboxFetch::default(); // new connections: nothing fetched yet
     b.chat.dm_fetch = MailboxFetch::default();
     let rows = [
-        note_row(3, seed.secret(), &me, &dee.1, "call,trade", BASE + 1),
-        note_row(5, seed.secret(), &me, &cy.1, "trade", BASE + 2),
-        note_row(8, seed.secret(), &me, &ben.1, "trade", BASE + 3), // past the first page
+        note_row(3, seed.secret(), &me, &dee.1, "call,give", BASE + 1),
+        note_row(5, seed.secret(), &me, &cy.1, "give", BASE + 2),
+        note_row(8, seed.secret(), &me, &ben.1, "give", BASE + 3), // past the first page
         note_row(12, seed.secret(), &me, &cy.1, "message", BASE + 4), // also delivered live during the fetch
     ];
     let water = |d: &GuiState| d.chat.dm_store.as_ref().unwrap().high_water();
@@ -134,7 +134,7 @@ fn a_device_counts_only_its_own_mailbox_pages() {
     assert_eq!(water(&a), 0, "a live note does not move A's read position while its fetch is unfinished");
 
     on_batch(&mut a, &page(&a_fetch[0].1, &rows[..2], false));
-    assert_eq!(may(&a, &dee.1).as_deref(), Some("call,trade"), "A's own page is taken in");
+    assert_eq!(may(&a, &dee.1).as_deref(), Some("call,give"), "A's own page is taken in");
     assert_eq!(water(&a), 5, "and moves the read position to its last id");
     let next = fetches(&frames(&a_sent));
     assert_eq!(next.len(), 1, "the next page is asked for");
@@ -144,11 +144,11 @@ fn a_device_counts_only_its_own_mailbox_pages() {
 
     a.chat.pass_pacer = Default::default();
     on_batch(&mut a, &page(&next[0].1, &rows[2..], true));
-    assert_eq!(may(&a, &ben.1).as_deref(), Some("trade"), "no row was skipped: Ben's choice is read");
+    assert_eq!(may(&a, &ben.1).as_deref(), Some("give"), "no row was skipped: Ben's choice is read");
     assert_eq!(may(&a, &cy.1).as_deref(), Some("message"), "and the live note, fetched again, is applied once");
     assert_eq!(water(&a), 12);
     assert!(crate::engine::dm::mailbox_read(&a), "A's own last page counts its mailbox read");
-    assert_eq!(pass_in(&puts_to(&frames(&a_sent), &ben.1)[0], ben.0.secret()).may, "trade", "and only now the sweep gives Ben a pass, carrying the choice it read");
+    assert_eq!(pass_in(&puts_to(&frames(&a_sent), &ben.1)[0], ben.0.secret()).may, "give", "and only now the sweep gives Ben a pass, carrying the choice it read");
     tidy(&a);
     tidy(&b);
 }
@@ -173,9 +173,9 @@ fn a_parked_server_counts_only_its_own_mailbox_pages() {
     gs.chat.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), ws: Some(ws), ..Default::default() });
     let store = || DmStore::load(&seed, &me, &url);
     let rows = [
-        note_row(3, seed.secret(), &me, &dee.1, "call,trade", BASE + 1),
+        note_row(3, seed.secret(), &me, &dee.1, "call,give", BASE + 1),
         note_row(5, seed.secret(), &me, &ben.1, "call", BASE + 2),
-        note_row(8, seed.secret(), &me, &ben.1, "trade", BASE + 3),
+        note_row(8, seed.secret(), &me, &ben.1, "give", BASE + 3),
         note_row(12, seed.secret(), &me, &dee.1, "message", BASE + 4),
     ];
 
@@ -197,7 +197,7 @@ fn a_parked_server_counts_only_its_own_mailbox_pages() {
     assert_eq!(next[0].0, 5, "its next page from the last id of its own page");
     bg_dm_batch(&mut gs, 0, &page(&next[0].1, &rows[2..], true));
     let parked = store();
-    assert_eq!((may_in(&parked, &ben.1).as_deref(), may_in(&parked, &dee.1).as_deref()), (Some("trade"), Some("message")), "no row skipped, none applied twice");
+    assert_eq!((may_in(&parked, &ben.1).as_deref(), may_in(&parked, &dee.1).as_deref()), (Some("give"), Some("message")), "no row skipped, none applied twice");
     assert_eq!(parked.high_water(), 12);
     assert!(gs.chat.connections[0].mailbox.is_read(), "its own last page counts it read");
     parked.remove_file_for_test();
@@ -499,7 +499,7 @@ fn block_drops_a_queued_choice_note() {
 /// so my other devices hear the new choice before they hear an old pass was withdrawn. The desk,
 /// offline, unticks Message for Ben (his default pass is taken back at once, and the note waits).
 /// On a new connection, before its mailbox was read: blocking Cy sends Ben's note BEFORE the
-/// withdrawals. Offline again, another untick (Cy is gone; Dee loses Trade), then a note from my
+/// withdrawals. Offline again, another untick (Cy is gone; Dee loses Give), then a note from my
 /// other device about Fay arrives on the new connection, withdrawing her pass: again the waiting
 /// note goes first.
 /// Seen red 2026-10-10 with `send_pending_withdrawals` not flushing the notes: "Ben's note goes
@@ -524,9 +524,9 @@ fn waiting_choice_notes_go_before_any_withdrawal() {
     assert_eq!(out, ["note", "withdraw", "withdraw", "ours"], "Ben's note goes before the withdrawals (then the block's own note)");
 
     let link = desk.chat.ws_client.take();
-    crate::engine::reach::set_tick(&mut desk, &dee.1, ReachKind::Trade, false);
+    crate::engine::reach::set_tick(&mut desk, &dee.1, ReachKind::Give, false);
     desk.chat.ws_client = link;
-    crate::engine::dm::ingest_dm(&mut desk, &note(seed.secret(), &me, &fay.1, "trade", BASE));
+    crate::engine::dm::ingest_dm(&mut desk, &note(seed.secret(), &me, &fay.1, "give", BASE));
     let out = frames(&sent);
     let kinds = order(&out, &me, seed.secret());
     // The withdrawals not yet confirmed by the relay (Ben's and Cy's, with Dee's and Fay's) all go.
@@ -549,11 +549,11 @@ fn a_note_about_someone_blocked_is_not_remembered_as_seen() {
     let cy = identity(208);
     let (mut a, _sent) = app(seed.secret(), &me, "o7", &[]);
     crate::engine::block::block(&mut a, &cy.1);
-    let later = note(seed.secret(), &me, &cy.1, "call,trade", 4_000_000_000_000);
+    let later = note(seed.secret(), &me, &cy.1, "call,give", 4_000_000_000_000);
     crate::engine::dm::ingest_dm(&mut a, &later);
     assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some(CLEARED), "ignored while blocked");
     crate::engine::block::unblock(&mut a, &cy.1);
     crate::engine::dm::ingest_dm(&mut a, &later);
-    assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some("call,trade"), "after Unblock the same note, delivered again, applies");
+    assert_eq!(may_in(a.chat.dm_store.as_ref().unwrap(), &cy.1).as_deref(), Some("call,give"), "after Unblock the same note, delivered again, applies");
     tidy(&a);
 }

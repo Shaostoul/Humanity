@@ -1,18 +1,17 @@
-//! THE MARKETPLACE's HTTP surface: what is for sale, what it looks like, what
-//! people said about the seller, and the standing buy and sell orders.
+//! THE MARKETPLACE's HTTP surface (real things, between people): what is for sale,
+//! what it looks like and what people said about the seller. The game has no money and
+//! no trading (2026-12-24, docs/design/ship-stores.md), so it has no part here.
 //!
 //! Extracted VERBATIM from `relay/api.rs` (2026-09-19) under the file-size
 //! ratchet, which api.rs had outgrown at 4,480 lines against a 4,200 budget.
 //!
 //! WHY THIS IS THE CLUSTER. api.rs is one route table's worth of handlers for
 //! about twenty unrelated features, and it grew the way such files do: a new
-//! endpoint arrives under a new banner comment at the bottom. Trading is three
-//! of those banners (Marketplace, Reviews, Order Book) that are plainly ONE
-//! feature - a listing has images, a listing has reviews, a seller's rating
-//! summarises those reviews, and the order book is the same goods offered
-//! standing rather than one at a time. Nothing outside trading calls in, and
-//! the wire types (`ListingEntry`, `ReviewEntry`, `OrderEntry`, ...) are used
-//! nowhere else.
+//! endpoint arrives under a new banner comment at the bottom. The market is two
+//! of those banners (Marketplace, Reviews) that are plainly ONE feature - a
+//! listing has images, a listing has reviews, a seller's rating summarises those
+//! reviews. Nothing outside it calls in, and the wire types (`ListingEntry`,
+//! `ReviewEntry`, ...) are used nowhere else.
 //!
 //! THE ONE THING TO KNOW BEFORE EDITING THE REVIEWS: they are IDENTITY-SIGNED,
 //! not session-trusted. A review carries a Dilithium3 signature over
@@ -26,7 +25,7 @@
 //!
 //! Declared as a `#[path]` CHILD of `api`, so one `use super::*` brings in the
 //! axum extractors, `RelayState` and the auth helpers, and the parent's
-//! `pub use` keeps every `api::get_listings` / `api::create_trade_order` in
+//! `pub use` keeps every `api::get_listings` / `api::create_listing` in
 //! the router (`relay/mod.rs`) resolving unchanged. Not one route line moved.
 
 use super::*;
@@ -391,154 +390,6 @@ pub async fn get_seller_rating(
     }))
 }
 
-// ── Order Book API ──
-
-#[derive(Debug, Deserialize)]
-pub struct OrderBookQuery {
-    pub item_type: Option<String>,
-}
-
-/// GET /api/trade/orders?item_type=wood — get open sell orders for an item type.
-pub async fn get_trade_orders(
-    State(state): State<Arc<RelayState>>,
-    Query(query): Query<OrderBookQuery>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let item_type = query.item_type.unwrap_or_default();
-    if item_type.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "item_type is required.".into()));
-    }
-    match state.db.get_open_orders(&item_type) {
-        Ok(orders) => {
-            let market_price = state.db.get_market_price(&item_type).unwrap_or(None);
-            Ok(Json(serde_json::json!({
-                "item_type": item_type,
-                "orders": orders,
-                "market_price": market_price,
-            })))
-        }
-        Err(e) => Err((StatusCode::INTERNAL_SERVER_ERROR, format!("DB error: {e}"))),
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub struct CreateTradeOrderRequest {
-    pub public_key: String,
-    pub timestamp: u64,
-    pub signature: String,
-    pub item_type: String,
-    pub item_id: Option<String>,
-    pub quantity: i64,
-    pub price_per_unit: f64,
-    pub currency: Option<String>,
-}
-
-/// POST /api/trade/orders — create a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs).
-pub async fn create_trade_order(
-    State(state): State<Arc<RelayState>>,
-    Json(body): Json<CreateTradeOrderRequest>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
-    let sig_content = trade_order_purpose(&body);
-    crate::relay::signed_request::check(&state, &body.public_key, body.timestamp, &body.signature, &sig_content, "trade_order").await?;
-    taken_from(&state, &body.public_key)?;
-
-    if body.quantity <= 0 {
-        return Err((StatusCode::BAD_REQUEST, "Quantity must be positive.".into()));
-    }
-    if body.price_per_unit <= 0.0 {
-        return Err((StatusCode::BAD_REQUEST, "Price must be positive.".into()));
-    }
-    if body.item_type.is_empty() || body.item_type.len() > 100 {
-        return Err((StatusCode::BAD_REQUEST, "Invalid item_type.".into()));
-    }
-
-    let currency = body.currency.as_deref().unwrap_or("credits");
-    if currency != "credits" && currency != "SOL" {
-        return Err((StatusCode::BAD_REQUEST, "Currency must be 'credits' or 'SOL'.".into()));
-    }
-
-    let item_id = body.item_id.as_deref().unwrap_or("");
-    match state.db.create_trade_order(
-        &body.public_key,
-        &body.item_type,
-        item_id,
-        body.quantity,
-        body.price_per_unit,
-        currency,
-    ) {
-        Ok(id) => Ok(Json(serde_json::json!({ "id": id, "status": "open" }))),
-        Err(e) => Err((StatusCode::INTERNAL_SERVER_ERROR, format!("DB error: {e}"))),
-    }
-}
-
-/// DELETE /api/trade/orders/{id} — cancel a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs).
-/// The signed fields ride in a JSON body (`SignedBody`), never the query string (BUG-518).
-pub async fn cancel_trade_order(
-    State(state): State<Arc<RelayState>>,
-    axum::extract::Path(order_id): axum::extract::Path<i64>,
-    Json(q): Json<SignedBody>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
-    let sig_content = format!("cancel_order\n{}", order_id);
-    crate::relay::signed_request::check(&state, &q.key, q.timestamp, &q.sig, &sig_content, "cancel_order").await?;
-
-    match state.db.cancel_trade_order(order_id, &q.key) {
-        Ok(true) => Ok(Json(serde_json::json!({ "status": "cancelled" }))),
-        Ok(false) => Err((StatusCode::NOT_FOUND, "Order not found or not yours.".into())),
-        Err(e) => Err((StatusCode::INTERNAL_SERVER_ERROR, format!("DB error: {e}"))),
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub struct FillOrderRequest {
-    pub public_key: String,
-    pub timestamp: u64,
-    pub signature: String,
-    pub quantity: i64,
-}
-
-/// POST /api/trade/orders/{id}/fill — record a purchase from a sell order (a signed request: Dilithium3 over `hum/request/v2`, relay/signed_request.rs). Only the record: no items and no money move (storage/trading.rs).
-pub async fn fill_trade_order(
-    State(state): State<Arc<RelayState>>,
-    axum::extract::Path(order_id): axum::extract::Path<i64>,
-    Json(body): Json<FillOrderRequest>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    // Fresh, signed as a request (never a chat line's shape), used once (signed_request.rs).
-    let sig_content = format!("fill_order\n{}\n{}", order_id, body.quantity);
-    crate::relay::signed_request::check(&state, &body.public_key, body.timestamp, &body.signature, &sig_content, "fill_order").await?;
-    taken_from(&state, &body.public_key)?;
-
-    match state.db.fill_trade_order(order_id, &body.public_key, body.quantity) {
-        Ok(history_id) => Ok(Json(serde_json::json!({
-            "status": "filled",
-            "history_id": history_id,
-        }))),
-        Err(e) => Err((StatusCode::BAD_REQUEST, e)),
-    }
-}
-
-#[derive(Debug, Deserialize)]
-pub struct TradeHistoryQuery {
-    pub key: Option<String>,
-    pub limit: Option<usize>,
-}
-
-/// GET /api/trade/history?key=...&limit=50 — get trade history for a user.
-pub async fn get_trade_history(
-    State(state): State<Arc<RelayState>>,
-    Query(query): Query<TradeHistoryQuery>,
-) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    let key = query.key.unwrap_or_default();
-    if key.is_empty() {
-        return Err((StatusCode::BAD_REQUEST, "key is required.".into()));
-    }
-    let limit = query.limit.unwrap_or(50);
-    match state.db.get_trade_history(&key, limit) {
-        Ok(history) => Ok(Json(serde_json::json!(history))),
-        Err(e) => Err((StatusCode::INTERNAL_SERVER_ERROR, format!("DB error: {e}"))),
-    }
-}
-
 /// GET /api/federation/servers — list federated servers (public).
 pub async fn list_federation_servers(
     State(state): State<Arc<RelayState>>,
@@ -625,18 +476,4 @@ pub async fn search_messages(
 /// rating or other words on the same listing (it named the listing alone).
 pub fn review_purpose(listing_id: &str, rating: i32, comment: &str) -> String {
     format!("review\n{listing_id}\n{rating}\n{}", crate::relay::signed_request::body_hash(comment.as_bytes()))
-}
-
-/// What a trade order is signed over (2026-11-21, D5): every field the order carries, the item,
-/// its id (blank when none), the quantity, the price and the currency (blank when none), so a
-/// signature is for exactly this order (the id and the currency were left out).
-pub fn trade_order_purpose(body: &CreateTradeOrderRequest) -> String {
-    format!(
-        "trade_order\n{}\n{}\n{}\n{}\n{}",
-        body.item_type,
-        body.item_id.as_deref().unwrap_or(""),
-        body.quantity,
-        body.price_per_unit,
-        body.currency.as_deref().unwrap_or("")
-    )
 }

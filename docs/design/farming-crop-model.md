@@ -409,7 +409,7 @@ so they need a restart. There is no live file watch.
 
 ### 3.1 data/plants.csv
 
-One row per species, 189 rows and 35 columns (counted 2026-12-11), unquoted CSV with `#` comments;
+One row per species, 189 rows and 33 columns (two price columns went on 2026-12-24), unquoted CSV with `#` comments;
 the schema is `schemas/plant.toml` and the modder's guide [plant.md](../user/creating/plant.md).
 `PlantRegistry::from_csv` (mod.rs:252) reads **27** of the columns into `PlantDef`:
 
@@ -433,8 +433,7 @@ the schema is `schemas/plant.toml` and the modder's guide [plant.md](../user/cre
 | `dli_target` | mol/m2/day | how much grow light a plot needs |
 | `dli_min`, `dli_saturation` | mol/m2/day | the crop card's words only (not growth) |
 
-Not read by the crop model: `description`, `type`, `seed_value`, `harvest_value`,
-`skill_required`, `seed_source`, `companion_plants`, `adverse_plants`. A blank numeric cell reads
+Not read by the crop model: `description`, `type`, `skill_required`, `seed_source`, `companion_plants`, `adverse_plants`. A blank numeric cell reads
 0, a blank text-parsed one reads "not sourced" (and a blank `needs_light` reads as needing light),
 so a row is never silently dropped; the test
 `shipped_plants_csv_parses_with_zero_dropped_rows` fails if one is.

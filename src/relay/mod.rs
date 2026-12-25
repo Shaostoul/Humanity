@@ -1607,11 +1607,6 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/listings/{id}/reviews", get(api::get_listing_reviews).post(api::create_listing_review))
         .route("/api/listings/{id}/reviews/{review_id}", delete(api::delete_listing_review))
         .route("/api/sellers/{key}/rating", get(api::get_seller_rating))
-        // Order-book trading
-        .route("/api/trade/orders", get(api::get_trade_orders).post(api::create_trade_order))
-        .route("/api/trade/orders/{id}", delete(api::cancel_trade_order))
-        .route("/api/trade/orders/{id}/fill", post(api::fill_trade_order))
-        .route("/api/trade/history", get(api::get_trade_history))
         // No guild routes: guilds retired into organisations on 2026-11-15, and an organisation
         // lives on its members' devices, never on a server (docs/design/organisations.md).
         // Bug reports

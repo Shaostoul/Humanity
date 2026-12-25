@@ -52,7 +52,7 @@ fn a_muted_person_puts_no_words_before_others() {
     assert!(refused(&state, "loud", &json!({ "type": "chat" })), "a mute from before v0.246 is a role");
 }
 
-/// A muted person may call and trade with the people who can lift the mute, and with nobody else. They
+/// A muted person may call the people who can lift the mute, and with nobody else. They
 /// may still answer a call someone else makes to them.
 ///
 /// Seen red 2026-12-22 with calls not asked about ("Loud rang quiet"), and with staff not told apart
@@ -63,11 +63,8 @@ fn a_muted_person_reaches_only_the_admins_and_moderators() {
     for to in ["quiet", "ada", "mo", "loud"] {
         let open = to != "quiet";
         let ring = json!({ "type": "voice_call", "action": "ring", "to": to });
-        let trade = json!({ "type": "trade_request", "target_key": to });
-        for (what, raw) in [("rang", ring), ("sent a trade to", trade)] {
-            assert_eq!(!refused(&state, "loud", &raw), open, "Loud {what} {to} (true: went through; staff are the way to ask about the mute)");
-            assert!(!refused(&state, "quiet", &raw), "nobody else is stopped");
-        }
+        assert_eq!(!refused(&state, "loud", &ring), open, "Loud rang {to} (true: went through; staff are the way to ask about the mute)");
+        assert!(!refused(&state, "quiet", &ring), "nobody else is stopped");
         for action in ["accept", "reject", "hangup"] {
             assert!(!refused(&state, "loud", &json!({ "type": "voice_call", "action": action, "to": to })), "{action} answers a call");
         }
@@ -87,7 +84,7 @@ fn a_muted_person_reaches_only_the_admins_and_moderators() {
 #[test]
 fn every_type_in_the_list_is_one_the_server_reads() {
     let relay = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("src/relay/relay.rs")).unwrap();
-    for kind in POSTS.iter().chain(&["voice_call", "trade_request"]) {
+    for kind in POSTS.iter().chain(&["voice_call"]) {
         assert!(relay.contains(&format!("rename = \"{kind}\"")) || relay.contains(&format!("Some(\"{kind}\")")), "no message is of type {kind}");
     }
 }

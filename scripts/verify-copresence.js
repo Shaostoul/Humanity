@@ -222,7 +222,7 @@
 // counter, the meal's good, read when the run is made and kept in the manifest): MARKED OFFLINE
 // (the Dev stock fills its backpack, OFFLINE_MARK); THE WALKER joins asking for a cabin, gets the
 // first cabin plot and hears what is free; THE GAME CHOOSES A CABIN on the server and pairs with
-// it: FRESH there (the Cabin's kit, no skills, a new character's credits, the Cabin's opening,
+// it: FRESH there (the Cabin's kit, no skills, the Cabin's opening,
 // nothing of OFFLINE_MARK) with the same look, ITS CABIN on the next cabin plot; TO THE MESS HALL
 // through the doors, never corrected; EATS (a meal on the fleet ledger, then "not yet") and FILLS
 // ITS BOTTLES, the walker eats too; THE OPENING FOLLOWS; HOME AGAIN to OFFLINE_MARK untouched,
@@ -5168,7 +5168,7 @@ async function mainHousehold() {
 //                   Each home verb's result is the probe's `home_session.last_verb`, and only the
 //                   LAST is kept, so the rig sends `choose_start` and `pairing` as two requests.
 //   the probe's     home_session (ipc.rs home_session_core): which save is live, its start, the
-//   done JSON       home it built, the backpack, skills, credits, quests, look, vitals, the
+//   done JSON       home it built, the backpack, skills, quests, look, vitals, the
 //                   counter's sentence, the fleet ledger's meals, the server's game_home answer,
 //                   both save files on disk, and last_verb; beside game_joined, welcomed,
 //                   last_welcome, home_plot, moves and camera_end, which the other modes read too.

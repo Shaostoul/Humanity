@@ -62,7 +62,7 @@
       "who": "a player or a learner, looking something up",
       "mood": "The ordinary name a shop, a farmer or a textbook in that language uses, never the English name spelt out. A description is a short, dry fact.",
       "keys": ["kinds", "things", "finishes", "instrument_packs", "music.gm", "music.instrument", "ship_zones", "ship_rooms", "model_packs.model", "garment_textures", "sound_names", "earth_market.good", "market.words", "keys"],
-      "texts": ["items.csv", "recipes.csv", "plants.csv", "creatures.csv", "abilities.csv", "status_effects.csv", "trade_goods.ron", "food_system.ron", "equipment.csv", "attachments.csv", "mount_kinds.csv", "components.csv", "materials.csv", "enchantments.csv", "chemistry", "things", "cosmetics", "manufacturing.ron", "entities", "vehicles", "garden", "towers", "machines", "blueprints", "piping", "rooms.ron", "printing", "feedstock", "lighting", "showroom", "asteroids", "maps", "constellations.json", "planets", "star_systems", "solar-system.json"],
+      "texts": ["items.csv", "recipes.csv", "plants.csv", "creatures.csv", "abilities.csv", "status_effects.csv", "food_system.ron", "equipment.csv", "attachments.csv", "mount_kinds.csv", "components.csv", "materials.csv", "enchantments.csv", "chemistry", "things", "cosmetics", "manufacturing.ron", "entities", "vehicles", "garden", "towers", "machines", "blueprints", "piping", "rooms.ron", "printing", "feedstock", "lighting", "showroom", "asteroids", "maps", "constellations.json", "planets", "star_systems", "solar-system.json"],
       "files": []
     },
     {

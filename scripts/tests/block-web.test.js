@@ -192,7 +192,7 @@ const CTL_FOLLOW = "[[hum:follow]]";
 const CTL_FRIEND_CERT = "[[hum:friend-cert]]";
 const MY_KYBER = "my-kyber";
 const kyberOf = (k) => "kyber-" + k.slice(0, 4);
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 
 // The page's real asynchronous work is WebCrypto (the store hashes and encrypts every record) and
 // the stand-in IndexedDB; the rest settles in microtasks. Counting the WebCrypto calls in flight lets
@@ -482,7 +482,7 @@ test("Block withdraws the passes, unfollows, and tells only my own devices", asy
 test("a blocked key's DM is not stored or notified", async () => {
   const { ctx, sock, store, appended, notified, handle, fn } = await loadChat();
   // "Anyone" may message me, so the only thing that stops Ben is the block.
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   await fn("blockKey")(BEN);
   sock.sent.length = 0;
   appended.length = 0;
@@ -519,7 +519,7 @@ test("a blocked key's DM is not stored or notified", async () => {
 // "over a direct channel: not stored" failed.
 test("a household permit note over a direct channel is dropped unread", async () => {
   const { store, appended, notified, handle, fn } = await loadChat();
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   const permit = fn("CTL_PERMIT") + JSON.stringify({ issuer: BEN, server: "did:hum:srv", plot: "p1", grantee: "did:hum:me", serial: "77".repeat(16), expiry: 1, sig: "x" });
   await fn("onDCMessage")({ data: JSON.stringify({ type: "p2p_dm", env: dmEnvelope(BEN, permit, 9) }) }, BEN);
   await settle();
@@ -614,7 +614,7 @@ test("a blocked key's channel post is hidden, and so is the rest of what they do
 test("a ring from a blocked key sends nothing back, and their direct offer is not answered", async () => {
   const { ctx, sock, state, swNotes, chimes, handle, fn } = await loadChat();
   // Calls from anyone, so only the block keeps Ben out (the call setting has its own test below).
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "anyone", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "anyone", give: "friends" } });
   await fn("blockKey")(BEN);
   sock.sent.length = 0;
   const ring = (from) => ({ type: "voice_call", from, from_name: "x", to: ME, action: "ring" });
@@ -846,8 +846,8 @@ test("a ring my call setting refuses shows nothing and sends nothing back; one i
   const idle = () => vm.runInContext("callState = 'idle'; callPeerKey = null", ctx);
   state.hidden = true;
   sock.sent.length = 0;
-  store.recordPassSent(ANN, "11".repeat(16), "invite,message,trade,voice_message");
-  store.recordPassSent(BEN, "22".repeat(16), "call,invite,message,trade,voice_message");
+  store.recordPassSent(ANN, "11".repeat(16), "give,invite,message,voice_message");
+  store.recordPassSent(BEN, "22".repeat(16), "call,give,invite,message,voice_message");
 
   await handle(ring(CY));
   assert.equal(vm.runInContext("callState", ctx), "idle", "a stranger's ring shows no incoming-call screen under the defaults");
@@ -860,7 +860,7 @@ test("a ring my call setting refuses shows nothing and sends nothing back; one i
   await handle(ring(BEN));
   assert.equal(vm.runInContext("callState", ctx), "ringing-in", "a friend whose pass names calls rings");
   idle();
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "anyone", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "anyone", give: "friends" } });
   await handle(ring(CY));
   assert.equal(vm.runInContext("callState", ctx), "ringing-in", "under Anyone a stranger rings");
 });
@@ -891,7 +891,7 @@ test("BUG-456: a ring to someone offline ends at once and says so", async () => 
 test("10m R8: under Groups, a ring the server let through rings whatever this page's group list says", async () => {
   const { ctx, sock, handle } = await loadChat();
   const ring = (from) => ({ type: "voice_call", from, from_name: "x", to: ME, action: "ring" });
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "groups", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "groups", give: "friends" } });
   // This page loaded its groups before Cy joined one of them.
   ctx._p2pGroups = [{ group_id: "g1", name: "Hikers", members: [ME, ANN] }];
   sock.sent.length = 0;
@@ -899,7 +899,7 @@ test("10m R8: under Groups, a ring the server let through rings whatever this pa
   assert.equal(vm.runInContext("callState", ctx), "ringing-in", "a ring from someone who joined my group since rings");
   vm.runInContext("callState = 'idle'; callPeerKey = null", ctx);
   // Under People I choose, groups are not looked at: a stranger's ring stays quiet.
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   await handle(ring(CY));
   assert.equal(vm.runInContext("callState", ctx), "idle", "under People I choose a stranger's ring shows nothing");
 });

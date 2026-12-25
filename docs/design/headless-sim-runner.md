@@ -64,7 +64,7 @@ The whole frame is one match arm, `WindowEvent::RedrawRequested` (lib.rs 3258 to
 | 6882-6945 | Refunds, autosave (wall clock) | sim |
 | 6946-7384 | Showroom, construction editor (edits sim state, rebuilds GPU meshes) | tool, mixed |
 | 7390-11800 | Draw-list assembly; door simulation lives here (`render_door_panels` advances every door's open fraction; the next frame's walk collides against it), only when the home is drawn | sim inside view |
-| 11951-14264 | ECS-to-GUI mirror with game-rule settles inside (livestock collect, melee, loot, `build_place::frame`, vendor, abilities, equip, respawn) | sim inside view |
+| 11951-14264 | ECS-to-GUI mirror with game-rule settles inside (livestock collect, melee, loot, `build_place::frame`, ship's stores, abilities, equip, respawn) | sim inside view |
 | 14266-14320 | Dev IPC polls | rig input |
 | 14409-14700 | Networking | networking |
 | 14708-14710 | `load_world` from the GUI page state | sim and GPU |

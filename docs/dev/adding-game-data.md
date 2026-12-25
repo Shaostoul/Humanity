@@ -1,7 +1,7 @@
 # Adding Game Data (Items, Recipes, Plants, Machines, Quests)
 
-**Checked against the code 2026-12-11:** plant rows have 35 columns, not 26; the worked example
-now adds kohlrabi (quinoa already ships, `data/plants.csv:272`); data loads through
+**Checked against the code 2026-12-11:** plant rows have 33 columns, not 26; the worked example
+now adds kohlrabi (quinoa already ships, `data/plants.csv:270`); data loads through
 `load_data_or_embedded`, not `AssetManager::load_csv`; the watcher moved to
 `crates/humanity-core/src/hot_reload/` and live reloads are a short list in
 `src/engine/hot_reload_gates.rs` (most files need a restart); `just validate-data` needs a source
@@ -114,17 +114,16 @@ per-column rules and sourcing notes are in `schemas/plant.toml`). The game teach
 an unsourced number is a bug.
 
 1. **The agronomy row.** Add a line to `data/plants.csv` following its header legend. The header
-   row (`data/plants.csv:137`) has **35 columns**: id, name, description, type, growth_days,
+   row (`data/plants.csv:135`) has **33 columns**: id, name, description, type, growth_days,
    water_liters_per_day, nutrient_n/p/k, ph_min/max, temp_min/max_c, humidity_min/max,
-   yield_min/max, growth_stages (colon-separated), seasons, seed_value, harvest_value,
-   skill_required, seed_source, companion_plants, adverse_plants, harvest_item, needs_light,
+   yield_min/max, growth_stages (colon-separated), seasons, skill_required, seed_source, companion_plants, adverse_plants, harvest_item, needs_light,
    n_fixed_pct, removal_n/p2o5/k2o_g_per_kg, area_per_plant_m2, dli_min, dli_target,
    dli_saturation. The last nine may be left blank: the loader treats a blank as "not sourced" and
    falls back (`PlantRow` and the `parse_*` helpers in `crates/humanity-systems/src/farming/mod.rs`).
    No commas inside a cell, since the file is plain comma-separated.
 
    ```
-   kohlrabi,Kohlrabi,Swollen-stem brassica eaten raw or cooked - a quick cool-season crop,vegetable,55,0.2,0.12,0.05,0.10,6.0,7.5,7,24,0.50,0.80,1,1,seed:sprout:leaf_growth:stem_swell:mature,spring:fall,3,8,1,store:trade,,,vegetable_kohlrabi_0,true,,,,,,,,
+   kohlrabi,Kohlrabi,Swollen-stem brassica eaten raw or cooked - a quick cool-season crop,vegetable,55,0.2,0.12,0.05,0.10,6.0,7.5,7,24,0.50,0.80,1,1,seed:sprout:leaf_growth:stem_swell:mature,spring:fall,1,store:seed_swap,,,vegetable_kohlrabi_0,true,,,,,,,,
    ```
 
    `yield_min` and `yield_max` count items of `harvest_item` per plant (here one stem each), not

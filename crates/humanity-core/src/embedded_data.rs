@@ -316,6 +316,8 @@ pub const SHIP_GENE_VAULT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_R
 pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/parts.ron"));
 /// The refuge's own air: its valve, canisters and oxygen (2026-12-22, systems::sealing::refuge).
 pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/refuge.ron"));
+/// The barracks: bunks for good, and how many more in an emergency (humanity_ship::barracks).
+pub const SHIP_BARRACKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/barracks.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
@@ -326,6 +328,7 @@ pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// Which cells of the ring people can live on, and how many homes stand as themselves
 /// (humanity-ship `home_cells::Homes`). Loader: `Homes::load` (disk first).
 pub const SHIP_HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/homes.ron"));
+pub const SHIP_SHELVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/stores.ron"));
 /// How much glow round bright things (renderer/bloom.rs) and how the eye gets used to the light
 /// (renderer/exposure.rs), 2026-12-22.
 pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
@@ -427,8 +430,6 @@ pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
-pub const TRADE_GOODS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/trade_goods.ron"));
-pub const ECONOMY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/economy.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
 pub const CREATURES_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/creatures.csv"));
 /// The Library's catalog of things (2026-12-08, docs/design/library-catalog.md): which lists it
@@ -597,6 +598,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/air.ron" => Some(SHIP_AIR_RON),
         "ship/parts.ron" => Some(SHIP_PARTS_RON),
         "ship/refuge.ron" => Some(SHIP_REFUGE_RON),
+        "ship/barracks.ron" => Some(SHIP_BARRACKS_RON),
         "ship/gene_vault.ron" => Some(SHIP_GENE_VAULT_RON),
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
@@ -781,6 +783,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
         "ship/homes.ron" => Some(SHIP_HOMES_RON),
+        "ship/stores.ron" => Some(SHIP_SHELVES_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
         "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
         "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
@@ -817,8 +820,6 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
-        "trade_goods.ron" => Some(TRADE_GOODS_RON),
-        "economy.ron" => Some(ECONOMY_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
         "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
         "things/columns.csv" => Some(THINGS_COLUMNS_CSV),
@@ -1476,6 +1477,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/space_program.toml",
     "ship/shared_places.ron",
     "ship/homes.ron",
+    "ship/stores.ron",
     "ship/tram_stop.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",
@@ -1495,8 +1497,6 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "places/seed.json",
     "home_outline.json",
     "blueprints/fibonacci_homestead.ron",
-    "trade_goods.ron",
-    "economy.ron",
     "equipment.csv",
     "creatures.csv",
     "things/categories.csv",
@@ -1511,6 +1511,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/air.ron",
     "ship/parts.ron",
     "ship/refuge.ron",
+    "ship/barracks.ron",
     "ship/gene_vault.ron",
     "crowd/creatures.ron",
     "attacks/schedule.ron",
