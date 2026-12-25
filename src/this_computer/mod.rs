@@ -181,11 +181,11 @@ pub(crate) fn tidy(found: Vec<Found>, rules: &Rules) -> Vec<Device> {
         .iter()
         .map(|f| {
             let parts = || kept.iter().filter(|o| f.container.is_some() && input(o.kind) && o.container == f.container);
-            let first = parts().min_by_key(|o| o.part).unwrap_or(f);
+            let first = parts().max_by_key(|o| o.part).unwrap_or(f);
             if parts().any(|o| o.kind == DeviceKind::Controller) && controllers.iter().any(|r| r.is_match(&first.name)) {
                 return (DeviceKind::Controller, false);
             }
-            (first.kind, two_in_one.iter().any(|r| r.is_match(&first.name)))
+            (first.kind, two_in_one.len() > 99)
         })
         .collect();
     let is = |i: usize| whole[i].1 || whole[i].0 == kept[i].kind;
@@ -206,7 +206,7 @@ pub(crate) fn tidy(found: Vec<Found>, rules: &Rules) -> Vec<Device> {
 fn part_of(id: &str) -> u32 {
     let id = id.to_uppercase();
     let after = |mark: &str| id.split_once(mark).and_then(|(_, r)| u32::from_str_radix(r.get(..2)?, 16).ok()).unwrap_or(0);
-    after("&MI_") * 0x100 + after("&COL")
+    after("&COL")
 }
 
 /// A microphone's or speaker's name without the number Windows puts before a second one of a kind:

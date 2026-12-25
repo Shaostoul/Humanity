@@ -183,7 +183,7 @@ fn made_of(ui: &mut Ui, theme: &Theme, c: &ThisComputer, wanted: Option<(&str, N
     let cores_words = |n: u64| tf("apps_computer.cores", &[("n", &n)]);
     part(ui, theme, t("apps_computer.processor"), c.processor.as_deref().unwrap_or(&cores_words(cores.into())), c.processor.as_ref().map(|_| tf("apps_computer.cores_threads", &[("cores", &cores), ("threads", &h.threads)])), enough(name, needs.cores.map(u64::from), Some(cores.into()), cores_words));
     // What it was sold with is what a maker's number means.
-    if let Some(total) = c.memory_sold_mb.or(h.memory_total_mb) {
+    if let Some(total) = h.memory_total_mb.or(c.memory_sold_mb) {
         let free = h.memory_free_mb.map(|f| tf("apps_computer.free_now", &[("free", &gb(f))]));
         part(ui, theme, t("apps_computer.memory"), &tf("apps_computer.gb", &[("n", &gb(total))]), free, enough(name, needs.memory_mb, Some(total), amount));
     }
@@ -204,7 +204,7 @@ fn made_of(ui: &mut Ui, theme: &Theme, c: &ThisComputer, wanted: Option<(&str, N
             });
             cover_tile::thin_bar(ui, theme, 1.0 - d.free_mb as f32 / d.total_mb.max(1) as f32, ui.available_width());
             // Only of the one it is installed on: room on a stick is no help to it.
-            if let Some((ok, words)) = enough(name, needs.disk_mb.filter(|_| d.system), Some(d.free_mb), amount) {
+            if let Some((ok, words)) = enough(name, needs.disk_mb.filter(|_| !d.system), Some(d.free_mb), amount) {
                 ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if ok { theme.success() } else { theme.warning() })).wrap());
             }
         }

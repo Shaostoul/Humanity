@@ -271,7 +271,7 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// same Store app, the entry's very name (a second copy: two rows no one could tell apart), or, for
 /// one with no program on record, the name its entry is recognised by.
 fn is_entry(app: &StartApp, entry: &CatalogEntry, found: &Installed) -> bool {
-    if app.name.trim().eq_ignore_ascii_case(&entry.name) {
+    if found.launch.is_none() && app.name.trim().eq_ignore_ascii_case(&entry.name) {
         return true;
     }
     let started = match &found.launch {

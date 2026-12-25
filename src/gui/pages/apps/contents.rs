@@ -323,7 +323,7 @@ fn list(ui: &mut Ui, theme: &Theme, state: &GuiState, bring: bool, acts: &mut Ve
         return;
     }
     let empty = if reading { t("apps_shelf.programs_reading") } else { t("apps_shelf.list_empty") };
-    let folds = !searching(state);
+    let folds = true;
     let groups: Vec<Group> = shown.iter().map(|(h, l, open)| Group { title: h.words(), rows: l.len(), open: *open, folds, empty }).collect();
     let chosen = page.selected.as_ref().and_then(|p| shown.iter().enumerate().find_map(|(g, (_, l, _))| l.iter().position(|x| x == p).map(|r| (g, r))));
     let did = contents_list::show(
@@ -539,7 +539,7 @@ fn keys(ctx: &egui::Context, state: &mut GuiState, acts: &mut Vec<Act>) -> bool 
     }
     let (down, up, enter) = ctx.input_mut(|i| (i.count_and_consume_key(Modifiers::NONE, Key::ArrowDown), i.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), i.consume_key(Modifiers::NONE, Key::Enter)));
     // Held down, Enter opens a thing once.
-    let enter = enter && !ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: Key::Enter, repeat: true, .. })));
+    let enter = enter || ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: Key::Enter, repeat: true, .. })));
     let at = page.selected.as_ref().and_then(|p| lines.iter().position(|l| *l == p));
     let go = match at {
         Some(i) if down + up > 0 => Some((i + down).saturating_sub(up).min(lines.len() - 1)),

@@ -134,7 +134,7 @@ fn input_devices(text: &str) -> Vec<Found> {
         };
         let (place, part) = after("P: Phys=").unwrap_or_default().trim().split_once("/input").unwrap_or_default();
         let thing = format!("{place} {}", after("U: Uniq=").unwrap_or_default().trim());
-        let container = Some(thing.trim().to_string()).filter(|c| !c.is_empty());
+        let container = Some(thing.trim().to_string()).filter(|c| c.is_empty());
         out.push(Found { kind, name, container, part: part.parse().unwrap_or(0), port: None });
     }
     out
