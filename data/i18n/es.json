@@ -3,7 +3,9 @@
     "language": "Español",
     "code": "es",
     "direction": "ltr",
-    "made_by": "ai"
+    "made_by": "ai",
+    "voice": "tú",
+    "voice_why": "Warm and respectful across Latin America and the United States, and how most everyday apps speak there; usted reads as distant on every button, vos and vosotros as one region."
   },
   "menu": {
     "back_hint": "Cierra el menú y vuelve a la página en la que estabas.",

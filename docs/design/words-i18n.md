@@ -208,9 +208,9 @@ local helper named like a UI call has its string arguments counted (ui-system.md
   English), the name of a room in a home already built, a room or bin a person named, what the server
   says itself (a crew member's lines, a start it offers, the fleet's ledger), a cause of death kept
   in a save, and the pages section 7 names.
-- **Three translations are nearly empty.** Spanish, French and Japanese have 39 lines each;
-  everything else shows in English. Languages with more than two plural forms will need more keys and a
-  change to `tn` and `i18n.tn` (the module's own note).
+- **Two translations are nearly empty.** French and Japanese have 39 lines each; everything else shows
+  in English. Spanish has what somebody new sees (2026-12-25). Languages that count otherwise than
+  English need section 12's plural forms first.
 - **No live reload of words** on the desktop: the catalog is built once per run.
 - **Help topics keep their English in their own file**, `data/help/topics.json` (with inline HTML for
   the web), outside the ratchets; they translate as a longer text (section 10).
@@ -516,3 +516,96 @@ translated. The proposal, in order:
 4. **Left in English:** project history, research findings, design and contributor documents (they
    change daily and their readers work in English), the guides about Silverdale's own land and
    weather, and the United States Constitution.
+
+## 11. Making a translation cheaper (2026-12-25)
+
+The app, the website and their longer texts hold about 530,000 words of English. The operator asked:
+"Is there any way we can condense the translation process reliably?" What is done, and what each saves:
+
+**A starter set comes first, the same for every language** (`data/i18n/translating/starter.json`,
+about 73,000 words): what somebody meets in their first hours, and the guides on first aid and safe
+water. Its part marked `smallest` (about 15,000 words: chat, groups and organisations, voting, the
+market) is what one place needs to use the app together. Everything else shows in English until it
+follows. `node scripts/i18n-translate.js starter [code]` counts it, `batch <code> --starter "<part>"`
+writes one part, and `scripts/tests/translation-help.test.js` holds it under 90,000 words, because
+every language pays for each word in it.
+
+**A translator reads one page.** `batch` puts `<name>.sheet.md` beside each file: the language's rules,
+only those terms of its word list whose English stands in that batch, and ten lines already
+translated that show how it should sound. Before, a helper read the whole word list and three guides
+for every batch, which cost more than the lines did.
+
+**What was said before is offered.** A line whose English is translated elsewhere shows that
+translation under it; the answer `12|=` takes it. One English line that stands twice in a batch is
+answered once. A sentence known from another text is shown with its translation. Nothing is taken by
+itself: "Open" is a button here and a state there, so whoever translates says yes.
+
+**A script reads what a script can.** After `merge`, and for a whole language with `doubts <code>`, it
+names lines whose numbers changed, that are still English, that are long for a button, and that break
+the language's own `checks` (in its terms file): words to avoid (`usted`, a comma inside a number) and
+words that must be there (when the English says never, the translation says it too). These are hints
+to look, never a refusal, so the second reader's attention goes to the meaning.
+
+**English that says the same keeps its translations.** Shortening a hint or mending a comma made every
+translation of it outdated. `node scripts/i18n-add.js <fragment> --replace --same-meaning` marks them as
+made from the new words. It is for changes where no fact, condition or warning came or went. A
+translation that no longer fits (a placeholder is gone) goes stale as before, and the lines in
+`careful.json` are refused: danger, medicine, money, consent and keys are translated again.
+
+**Who drafts.** A smaller model may draft lines that are not careful (`batch --not-careful`), and then
+someone reads every one against the English. Careful lines are drafted by the strongest there is, and
+get section 9's second check.
+
+## 12. One plan for every language: voice, dialects, plurals, right to left (planned 2026-12-25)
+
+The base set, one at a time: Spanish, Hindi, French, Portuguese (Brazil), Indonesian, Bengali,
+Russian, Arabic, Urdu, Japanese, German, Filipino, Ilocano. The laws of the United States are
+translated into Spanish only.
+
+**One voice a language.** Warm and respectful, the form of address that good everyday apps use there.
+It is written with its reason into the language file's `meta` (`voice`, `voice_why`), decided once, before
+the first line. There is no switch between formal and informal: it would double the sentences to keep
+right.
+
+**A dialect is a small file with only the lines that differ.** `data/i18n/es-MX.json` says
+`"falls_back_to": "es"` in its `meta` and holds a line only where Mexico says it otherwise. A word is
+looked up in the dialect, then in the main language, then in English, and in each file only while it
+was made from today's English (section 9). The rules:
+
+- The main version uses words everybody understands and avoids a word that is rude or dangerous
+  somewhere (`lejía` is bleach in one country and lye in another, so neither is called that). Most
+  differences never need a dialect.
+- A dialect is begun when people who speak it ask for one, never on a guess.
+- `check` refuses a dialect's line that is the same as the main language's, so the file stays small and
+  a correction to the main language reaches everybody.
+- The language choice shows a dialect under its language, never as a language of its own.
+- `match_language` already walks from `es-MX` to `es`; what is missing is `falls_back_to` in `Lang`
+  (`i18n.rs`), in `load` (`i18n.js`, which would fetch two files) and in the longer texts.
+
+**Counting.** English has two forms (1 file, 2 files), and `tn` knows only those. Others differ, and
+Unicode's plural rules (which browsers carry as `Intl.PluralRules`) say how:
+
+| Language | Forms | What to know |
+|---|---|---|
+| Spanish, German, Urdu | one, other | As in English |
+| Hindi, French, Portuguese, Bengali | one, other | Nought counts as one: "0 fichier" |
+| Indonesian, Japanese, Chinese | other | One form |
+| Filipino | one, other | "Other" is for numbers ending in 4, 6 or 9 |
+| Russian | one, few, many | 1, 21, 31; 2 to 4, 22 to 24; the rest |
+| Arabic | zero, one, two, few, many, other | All six |
+| Ilocano | not in the browser's list | Ask a speaker |
+
+The plan: a translation may hold `key.zero`, `.two`, `.few` and `.many` beside the two English has;
+`data/i18n/plurals.json` says for each language which number takes which form; `tn` and `i18n.tn` read
+it, and a test compares it with `Intl.PluralRules` for 0 to 1,000; `check` asks for exactly the forms
+the language has. Needed before French, the third language, and required for Russian.
+
+**Right to left.** Text in Arabic letters is already shaped and ordered on both apps. The pages are
+not: Arabic and Urdu need the whole interface laid out from the right (menus, lists, arrows, progress
+bars, chat bubbles), with numbers, keys and English names kept in their own direction. The website
+can do most of it with `dir="rtl"` and logical margins; the desktop app needs its layouts mirrored in
+one place in `src/gui/widgets/`. Those two languages wait for it.
+
+**Say when nobody has checked it.** `made_by: "ai"` puts that line beside the language choice. The first
+aid guides carry it at their top as well, in every language, until a person who speaks it has read
+them and the note is taken off that guide.

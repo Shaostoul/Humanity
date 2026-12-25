@@ -4,7 +4,9 @@
     "code": "zh",
     "tag": "zh-Hans",
     "direction": "ltr",
-    "made_by": "ai"
+    "made_by": "ai",
+    "voice": "你",
+    "voice_why": "How everyday apps speak on the mainland; 您 on every line reads as a shop talking to a customer."
   },
   "medbay": {
     "away_line": "这种病医疗舱能治：综合服务厅里就有一个。",
