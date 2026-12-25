@@ -7860,7 +7860,7 @@ fn snapshot_quests_can_it() {
 /// The Calendar (organisations rung 3a) for an unlocked identity: June 2026 with the 21st picked, my
 /// own events on it (one timed with a place and details, one repeating weekly, one called off, one
 /// of three days) and the form ready for a new one.
-fn calendar_sample(state: &mut GuiState) {
+pub(crate) fn calendar_sample(state: &mut GuiState) {
     use humanity_protocol::calendar::{Event, Repeat};
     // Organisations' events (rung 3d): my own Cart crew (I organise it: Edit and Cancel event) with
     // its route on the 21st, and the Community garden (I am a member: read-only) with its work party.
@@ -8551,7 +8551,7 @@ fn snapshot_calculator_pulleys() {
 /// dB down and the texture muted, the visualizer mid-beat, two favourites (one the music for
 /// tension), three pieces heard, the piano roll showing 16 bars with its overview, and on the Written
 /// music tab Für Elise's details. The piece is the real one, written down by the composer run dry.
-fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab) {
+pub(crate) fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab) {
     use humanity_music::favourite::{Favourite, Favourites, SavedTune};
     use std::sync::Arc;
     if state.tools.music_page.fav_loaded {

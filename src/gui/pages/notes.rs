@@ -216,10 +216,16 @@ fn draw_page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         // Title editor
                         // Emoji as the pack's pictures (docs/design/emoji.md rung 5).
                         let title_font = egui::FontId::proportional(theme.font_size_heading);
+                        // As wide as the page, less the word that says whether it is saved: 300
+                        // points cut the title "Greenhouse day, Saturday" (BUG-760).
+                        let small = egui::FontId::proportional(theme.font_size_small);
+                        let word_w = |ui: &egui::Ui, key| ui.fonts_mut(|f| f.layout_no_wrap(t(key).to_string(), small.clone(), theme.text_muted()).size().x);
+                        let word = word_w(ui, "notes.unsaved").max(word_w(ui, "notes.saved"));
+                        let title_w = (ui.available_width() - word - ui.spacing().item_spacing.x).max(120.0);
                         let title_resp = widgets::emoji::text_box::show(
                             egui::TextEdit::singleline(&mut note.title)
                                 .font(title_font.clone())
-                                .desired_width(300.0)
+                                .desired_width(title_w)
                                 .hint_text(t("notes.title_placeholder"))
                                 .layouter(&mut widgets::emoji::text_box::in_font(title_font, false)),
                             ui,

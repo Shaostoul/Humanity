@@ -1037,7 +1037,9 @@ fn where_you_start(state: &GuiState) -> &'static str {
 ///   table of contents with the words slanted; its groups follow A to Z as
 ///   sub-headings over a thin line in its colour, each with its pages A to Z, as the Menu page lists
 ///   them. Enter World, Quit and the version stay where they are. The two rows and the one-row bar keep
-///   the categories (a phone never has the corners: `corners::on`).
+///   the categories (a phone never has the corners: `corners::on`). On a screen too low for it all
+///   (his TV with the text at 200%: 720 points), the same page stands closer together, with Quit
+///   beside Enter World, so all four are on it at once (`corners_height`, 2026-12-25).
 /// - **The bottom:** Quit and the version.
 ///
 /// Every word by key; one scroll, which a flick keeps going unless Reduce motion is on.
@@ -1070,17 +1072,24 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.set_invisible();
         }
         let room = ui.available_height();
+        let gap = theme.spacing_xl;
+        let (cols, col_w) = toc_columns(ui.available_width(), gap, theme.sidebar_width, theme.modal_width, menu.file.menu.title_columns);
+        // With the corners: the realms two a side where two columns fit, each realm's groups across
+        // its side's share of the columns (13.20); the columns used set the width either way.
+        let (sides, per_side) = if realms { corner_split(cols) } else { (cols, 1) };
+        // The four corners' lists where the screen is too low for them: closer together.
+        let close = realms && sides == CORNER_SIDES && corners_height(ui, theme, &menu.realms, per_side) > room;
+        let closer = close.then(|| Theme { spacing_xl: theme.spacing_xs * 2.0, spacing_md: theme.spacing_xs * 2.0, spacing_sm: theme.spacing_xs, ..theme.clone() });
+        let theme = closer.as_ref().unwrap_or(theme);
         let area = egui::ScrollArea::vertical().auto_shrink([false, false]);
         crate::gui::widgets::fling::vertical(ui, "title_hub_scroll", reduce, area, |ui| {
+            if close {
+                ui.spacing_mut().item_spacing.y = 0.0;
+            }
             if let Some(h) = last_height {
                 ui.add_space(((room - h) * 0.5).max(0.0));
             }
             let avail = ui.available_width();
-            let gap = theme.spacing_xl;
-            let (cols, col_w) = toc_columns(avail, gap, theme.sidebar_width, theme.modal_width, menu.file.menu.title_columns);
-            // With the corners: the realms two a side where two columns fit, each realm's groups across
-            // its side's share of the columns (13.20); the columns used set the width either way.
-            let (sides, per_side) = if realms { corner_split(cols) } else { (cols, 1) };
             let used = sides * per_side;
             let w = col_w * used as f32 + gap * used.saturating_sub(1) as f32;
             let side_w = col_w * per_side as f32 + gap * per_side.saturating_sub(1) as f32;
@@ -1096,11 +1105,11 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     let status = if server_connected { t("title.online") } else { t("title.offline") };
                     ui.label(RichText::new(status).size(theme.font_size_small).color(theme.text_muted()));
                 });
-                ui.add_space(theme.spacing_lg);
+                ui.add_space(if close { theme.spacing_md } else { theme.spacing_lg });
                 // Enter World goes in with the home the start loaded, not Play's pairing (the "three
                 // doors into the world" of docs/design/top-menu-and-game-pages.md section 3), so it
                 // keeps its own words and hint rather than Play's "Enter the world".
-                centred(ui, w, block, |ui| {
+                let mut enter_world = |ui: &mut egui::Ui| {
                     if world {
                         // Centred, so the button's words sit in its middle.
                         ui.vertical_centered(|ui| {
@@ -1110,7 +1119,20 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let reason = t(device::notice_key(Capability::World3d));
                         widgets::unavailable::show(ui, theme, "title_enter_world", t("title.enter_world"), reason, theme.font_size_heading, widgets::unavailable::Look::Button);
                     }
-                });
+                };
+                let mut quit_button = |ui: &mut egui::Ui| {
+                    ui.vertical_centered(|ui| {
+                        quit = widgets::Button::danger(t("title.quit")).size(widgets::ButtonSize::Large).full_width().hint("title.quit_hint").show(ui, theme);
+                    });
+                };
+                if close {
+                    centred(ui, w, (2.0 * block).min(w), |ui| ui.columns(2, |c| {
+                        enter_world(&mut c[0]);
+                        quit_button(&mut c[1]);
+                    }));
+                } else {
+                    centred(ui, w, block, &mut enter_world);
+                }
                 ui.add_space(theme.spacing_xl);
                 if realms {
                     // A row per pair of corners, top then bottom (one realm a row in one column), each
@@ -1151,13 +1173,11 @@ fn draw_hub(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         }
                     });
                 }
-                ui.add_space(theme.spacing_md);
-                centred(ui, w, block, |ui| {
-                    ui.vertical_centered(|ui| {
-                        quit = widgets::Button::danger(t("title.quit")).size(widgets::ButtonSize::Large).full_width().hint("title.quit_hint").show(ui, theme);
-                    });
-                });
-                ui.add_space(theme.spacing_md);
+                if !close {
+                    ui.add_space(theme.spacing_md);
+                    centred(ui, w, block, &mut quit_button);
+                    ui.add_space(theme.spacing_md);
+                }
                 ui.vertical_centered(|ui| {
                     ui.label(RichText::new(format!("v{}", shown_version())).size(theme.font_size_small).color(theme.text_muted()));
                 });
@@ -1208,6 +1228,27 @@ fn corner_split(cols: usize) -> (usize, usize) {
 /// two columns put each where its corner is and one column reads them in the same order.
 fn by_corner(realms: &[crate::gui::navigation::NavRealm]) -> Vec<&crate::gui::navigation::NavRealm> {
     crate::gui::navigation::Corner::ALL.iter().filter_map(|c| realms.iter().find(|r| r.corner == *c)).collect()
+}
+
+/// How tall the title is with the four corners' realms two a side, `per_side` columns of groups each, at
+/// the theme's own spacing: whether that fits the screen is known before anything is drawn, so the page
+/// opens the way it stays. Names on one line, as the shipped ones are (a wrapped one only makes the page
+/// scroll a line sooner).
+fn corners_height(ui: &egui::Ui, theme: &Theme, realms: &[crate::gui::navigation::NavRealm], per_side: usize) -> f32 {
+    let line = |size: f32| ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(size)));
+    let (between, body, small, heading) = (ui.spacing().item_spacing.y, line(theme.font_size_body), line(theme.font_size_small), line(theme.font_size_heading));
+    let (sm, md, lg, xl) = (theme.spacing_sm, theme.spacing_md, theme.spacing_lg, theme.spacing_xl);
+    let row = body + 2.0 * sm + between;
+    let group = md + body + sm + between;
+    let realm = |r: &crate::gui::navigation::NavRealm| {
+        let weights: Vec<usize> = crate::gui::pages::menu::corners::sorted(r).iter().map(|(_, items)| items.len() + 1).collect();
+        let columns = split_columns(&weights, per_side).into_iter().map(|c| c.len() as f32 * group + (weights[c.clone()].iter().sum::<usize>() - c.len()) as f32 * row);
+        heading + 2.0 * sm + between + columns.fold(0.0, f32::max) + between + lg
+    };
+    let rows: f32 = by_corner(realms).chunks(CORNER_SIDES).map(|pair| pair.iter().map(|r| realm(r)).fold(0.0, f32::max) + between).sum();
+    let button = heading + 2.0 * sm + between;
+    let top = xl + line(theme.font_size_title) + sm + body + sm + small + 3.0 * between + lg + button + xl;
+    top + rows + md + button + md + small + between + xl
 }
 
 /// One realm's block of the title's table of contents (13.20): its heading across the block, the

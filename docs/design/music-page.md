@@ -799,6 +799,14 @@ smaller than the small size):
 +--------------------------------------------------------------------------------------------------+
 ```
 
+**A wide window that is not tall enough** (2026-12-25, BUG-759: his screen with the text at 200% is
+1280 by 720 points). The roll and the parts row stay docked over the transport bar only while at least
+240 points are left above them for the area itself (`music/mod.rs` `docks`, `TAB_LEAST`; the roll
+counts 240 more, `ROLL_LEAST`, the parts row `parts::ROW_H`). Where they are not docked, Now playing
+holds them at the end of what scrolls, as a phone does, and the other areas have the room to
+themselves. The roll is docked only while a piece plays: with none, Now playing says so in one line
+and the other areas leave it out (it kept half the page empty). Checked against the code 2026-12-25.
+
 **A phone** (about 412 points wide): one column. The transport bar stays docked at the bottom in rows:
 what plays (one line), the seek bar with its times, then the buttons (shuffle, previous, play, next,
 repeat, like, Up next), then the volume. The parts row **wraps into two rows of four parts**, each

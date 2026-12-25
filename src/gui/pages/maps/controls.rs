@@ -1,7 +1,6 @@
 //! The Maps camera's controls (Maps increment 1): the mouse and the Home key,
-//! the follow row over the canvas (Back to me, Stop following, Open where I
-//! left it), and the per-frame advance of a flight and of the page's own
-//! clock when it is off Live.
+//! and the per-frame advance of a flight and of the page's own clock when it is
+//! off Live. The follow row over the canvas: `follow_row.rs`.
 //!
 //! Order matters, and it is why these run at the END of the System view's
 //! draw: the engine renders the world layer before the page draws
@@ -10,11 +9,8 @@
 //! frame's input, so the symbols and the world under them always come from
 //! one pose and input shows up in both on the next frame.
 
-use egui::{Pos2, Rect, RichText, Vec2};
-use humanity_core::i18n::t;
+use egui::{Pos2, Rect};
 
-use crate::gui::theme::Theme;
-use crate::gui::widgets;
 use crate::gui::GuiState;
 
 use super::camera::{MapAnchor, MapScene};
@@ -50,33 +46,6 @@ pub(super) fn handle_input(ui: &egui::Ui, response: &egui::Response, rect: Rect,
     // Not while a box takes the keys (Find aboard): there Home moves the cursor.
     if !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(egui::Key::Home)) {
         super::ship_view::back_to_me(&mut state.tools.maps); // to you on the level shown, or your ship
-    }
-}
-
-/// The follow row in the canvas's top-left corner.
-pub(super) fn draw_follow_row(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, rect: Rect) {
-    let row = Rect::from_min_size(rect.min + Vec2::new(8.0, 8.0), Vec2::new((rect.width() - 300.0).max(200.0), 24.0));
-    let mut ui = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    let me = state.tools.maps.me.clone();
-    let scene = MapScene::new(me.as_ref(), state.tools.maps.sim_time_seconds, state.tools.maps.live).with_diagram(state.tools.maps.diagram);
-    if me.is_some() {
-        if state.tools.maps.camera.follows_me() {
-            ui.label(RichText::new(t("maps.follow.on")).size(theme.font_size_small).color(theme.accent()).strong());
-            if widgets::Button::secondary(t("maps.follow.stop"))
-                .tooltip(t("maps.follow.stop_hint"))
-                .show(&mut ui, theme)
-            {
-                state.tools.maps.camera.unfollow(&scene);
-            }
-        } else if widgets::Button::primary(t("maps.follow.back"))
-            .tooltip(t("maps.follow.back_hint"))
-            .show(&mut ui, theme)
-        {
-            super::ship_view::back_to_me(&mut state.tools.maps);
-        }
-    }
-    if widgets::toggle(&mut ui, theme, t("maps.follow.open_where_left"), &mut state.prefs.settings.maps_open_where_left) {
-        state.prefs.settings_dirty = true;
     }
 }
 

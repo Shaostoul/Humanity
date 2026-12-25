@@ -432,34 +432,43 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, cals: &[Ca
 
 /// Back a month, the month's name, forward a month, Today.
 fn draw_header(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    ui.horizontal_wrapped(|ui| {
-        if widgets::Button::secondary("<").called(t("calendar.prev_month")).hint("calendar.prev_month_hint").show(ui, theme) {
-            if state.tools.cal_month == 1 {
-                state.tools.cal_month = 12;
-                state.tools.cal_year -= 1;
-            } else {
-                state.tools.cal_month -= 1;
+    // The row is as tall as the month's name from the start (a row starts one control tall, and the
+    // buttons in it keep a control's height): "<" came before the tall name and stood higher than
+    // ">" (BUG-760).
+    let name_h = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_title)));
+    ui.scope(|ui| {
+        let control_h = ui.spacing().interact_size.y;
+        ui.spacing_mut().interact_size.y = control_h.max(name_h);
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().interact_size.y = control_h;
+            if widgets::Button::secondary("<").called(t("calendar.prev_month")).hint("calendar.prev_month_hint").show(ui, theme) {
+                if state.tools.cal_month == 1 {
+                    state.tools.cal_month = 12;
+                    state.tools.cal_year -= 1;
+                } else {
+                    state.tools.cal_month -= 1;
+                }
+                state.tools.cal_selected_day = 1;
             }
-            state.tools.cal_selected_day = 1;
-        }
-        ui.label(
-            RichText::new(tf("calendar.month_year", &[("month", &month_name(state.tools.cal_month)), ("year", &state.tools.cal_year)]))
-                .size(theme.font_size_title)
-                .color(theme.text_primary()),
-        );
-        if widgets::Button::secondary(">").called(t("calendar.next_month")).hint("calendar.next_month_hint").show(ui, theme) {
-            if state.tools.cal_month == 12 {
-                state.tools.cal_month = 1;
-                state.tools.cal_year += 1;
-            } else {
-                state.tools.cal_month += 1;
+            ui.label(
+                RichText::new(tf("calendar.month_year", &[("month", &month_name(state.tools.cal_month)), ("year", &state.tools.cal_year)]))
+                    .size(theme.font_size_title)
+                    .color(theme.text_primary()),
+            );
+            if widgets::Button::secondary(">").called(t("calendar.next_month")).hint("calendar.next_month_hint").show(ui, theme) {
+                if state.tools.cal_month == 12 {
+                    state.tools.cal_month = 1;
+                    state.tools.cal_year += 1;
+                } else {
+                    state.tools.cal_month += 1;
+                }
+                state.tools.cal_selected_day = 1;
             }
-            state.tools.cal_selected_day = 1;
-        }
-        ui.add_space(theme.spacing_sm);
-        if widgets::Button::primary(t("calendar.today")).hint("calendar.today_hint").show(ui, theme) {
-            show_today(state);
-        }
+            ui.add_space(theme.spacing_sm);
+            if widgets::Button::primary(t("calendar.today")).hint("calendar.today_hint").show(ui, theme) {
+                show_today(state);
+            }
+        });
     });
 }
 
