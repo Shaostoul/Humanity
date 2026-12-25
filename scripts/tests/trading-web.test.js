@@ -432,7 +432,8 @@ test("colony.html loads what the page needs, in order, with Trade with someone h
   const html = fs.readFileSync(path.join(WEB, "pages", "colony.html"), "utf8");
   const scriptsOf = (h) => [...h.matchAll(/<script[^>]*\bsrc="?([^"\s>]+)/g)].map((m) => m[1].replace(/\?.*$/, ""));
   const srcs = scriptsOf(html);
-  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/shared/market-session.js", "/shared/amount.js", "/pages/trading.js"];
+  const need = ["/chat/pq.js", "/shared/pq-relay-auth.js", "/shared/relay-session.js", "/shared/reach.js", "/chat/chat-dm-store.js", "/shared/market-session.js", "/pages/trading.js"];
+  assert.ok(srcs.includes("/shared/amount.js") && srcs.indexOf("/shared/amount.js") < srcs.indexOf("/pages/trading.js"), "amounts before the trades that show them");
   const at = need.map((s) => srcs.indexOf(s));
   assert.ok(at.every((i) => i >= 0), "colony.html loads " + need.join(", ") + "; it loads " + srcs.join(", "));
   assert.deepEqual([...at].sort((a, b) => a - b), at, "in that order, the page last");
