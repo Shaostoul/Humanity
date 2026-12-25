@@ -528,6 +528,9 @@ impl System for WeatherSystem {
             || new_env.has_atmosphere != self.env.has_atmosphere
             || new_env.has_water != self.env.has_water;
         self.env = new_env;
+        // The clock's season is the northern half's: south of the equator the year stands the other
+        // way round (Layer 1 below turns its own cycle round by itself).
+        let season = if self.env.latitude_deg < 0.0 { season.south() } else { season };
         let hour = clock.as_ref().map_or(12.0, |gt| {
             local_solar_hour(gt, &self.env, crate::time::home_longitude_deg(data))
         });

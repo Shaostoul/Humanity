@@ -11871,7 +11871,7 @@ outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale.
 but an eye judged them, and the eye that did passed them too.
 
 **Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
-(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_site`).
 Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
 and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
 Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
@@ -11915,3 +11915,15 @@ for the room below. Rooms were wrong the same way at night: at the other end the
 
 **Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
 `85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
+
+## BUG-NEW-7: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** none that anyone reported. A field crop that `data/plants.csv` says grows in autumn (90 rows: kale, garlic, spinach and
+others) grew at a quarter of its pace through the game's autumn, as it does out of season.
+
+**Cause:** the file named the season "fall" and the game's own season is `Autumn`. The farm compared the two words, and a word that is no
+season was never said anywhere.
+
+**Fix:** one word everywhere, "autumn" (the file, and the two places the words of the app name it). The seasons are read into the
+game's own `Season` when the file is loaded, and a word that is none is said in the log. Test:
+`every_season_in_the_shipped_plants_is_one`.

@@ -123,7 +123,8 @@ impl Session {
     /// frame (the windowed recorder records in frame_dev_ipc, after the step), then the held keys'
     /// release (the file drop's poll, after that).
     fn step(&mut self) {
-        self.state.clock.advance_by(STEP_S);
+        let sky = humanity_systems::time::sky_seconds(&self.state.data_store);
+        self.state.clock.advance_by(STEP_S, sky);
         crate::engine::frame_step::run(&mut self.state, &mut self.frame);
         if let Some(rec) = self.rec.as_mut().filter(|r| !r.done) {
             rec.clock += f64::from(STEP_S);
