@@ -173,9 +173,9 @@ fn coming_near_and_going_far_change_nothing_one_can_see() {
     let mut last = None;
     let mut speeds = Vec::new();
     let mut next = 0.0;
-    for n in 0..(30.0 / FRAME) as usize {
+    for n in 0..(38.0 / FRAME) as usize {
         let t = n as f64 * FRAME;
-        let pace: f64 = if (12.0..20.0).contains(&t) { 0.0 } else if (8.0..22.0).contains(&t) { 0.133 } else { 0.6 };
+        let pace: f64 = if (12.0..28.0).contains(&t) { 0.0 } else if (8.0..30.0).contains(&t) { 0.133 } else { 0.6 };
         if t >= next {
             next = t + pace.max(1.0 / 15.0);
             sys.queue_messages(vec![NetMessage::PositionUpdate {
@@ -190,11 +190,11 @@ fn coming_near_and_going_far_change_nothing_one_can_see() {
         }
     }
     for (t, speed) in &speeds {
-        assert!((WALK * 0.74..WALK * 1.11).contains(speed), "at {t:.2} s they were drawn at {speed} m/s");
+        assert!((WALK * 0.74..WALK * 1.08).contains(speed), "at {t:.2} s they were drawn at {speed} m/s");
     }
     let behind = |from: f64, to: f64| speeds.iter().filter(|(t, _)| (from..to).contains(t)).map(|(_, s)| f64::from(WALK - s) * FRAME).sum::<f64>() / f64::from(WALK);
-    assert!((behind(8.0, 20.0) + 0.6).abs() < 0.03, "near, they are drawn as near to now as anybody: {} s", behind(8.0, 20.0));
-    assert!((behind(20.0, 29.0) - 0.6).abs() < 0.03, "and far, that much later again: {} s", behind(20.0, 29.0));
+    assert!((behind(8.0, 28.0) + 0.6).abs() < 0.03, "near, they are drawn as near to now as anybody: {} s", behind(8.0, 28.0));
+    assert!((behind(28.0, 37.0) - 0.6).abs() < 0.03, "and far, that much later again: {} s", behind(28.0, 37.0));
 }
 
 /// NOTHING IS SENT ABOUT SOMEBODY WHO STANDS, so the first word after ten quiet seconds is that they walk: they are

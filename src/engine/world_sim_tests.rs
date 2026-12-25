@@ -334,7 +334,7 @@ fn a_guest_s_hens_go_with_the_home_that_is_put_away_and_come_back_with_it() {
     let on_its_plot = home.gui.build.ship_structure.clone().expect("the ship");
     let rooms = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir());
     // What `move_home` does, without the pictures.
-    let mut stand = |home: &mut crate::engine::sim_home::Homestead, ship: humanity_ship::ship_structure::ShipStructure| {
+    let stand = |home: &mut crate::engine::sim_home::Homestead, ship: humanity_ship::ship_structure::ShipStructure| {
         let before = Anchors::of(&home.gui);
         home.gui.world.room_bounds = rooms.room_bounds(&ship.generate_meshes().room_info);
         home.gui.build.ship_structure = Some(ship);
