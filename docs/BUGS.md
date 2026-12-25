@@ -8085,7 +8085,7 @@ he noticed the "2+ hour task".
 - **Held by**: `the_owner_counts_as_an_admin_for_listings_reviews_and_projects` and `the_owner_lists_for_sale_and_runs_voice_channels_as_an_admin_does` (src/relay/handlers/msg_handlers_mod_action_tests.rs; seen red against the old checks: "the owner edits another seller's listing", the title stayed "Lamp"; "the owner lists something for sale", then with the listing gate fixed "the owner makes a voice channel"). The listing gate and the voice channels were found while merging (2026-11-20), after the first fix had claimed the whole file.
 - **Swept (2026-11-20, with the owner set in the app)**: every other role check now asks the helpers. The relay: relay.rs (each admin and moderator slash command, /help, /edit and the edit arm's limit, channel_update, pin_request, delete and delete_by_id of another person's line, the staff auto-unlock and auto-lockdown checks), api.rs (admin stats, the federation admin route, now given the caller's real role, bug details and status, another person's shared file or asset), api_market.rs (another seller's listing images, another person's review), api_v2_agents.rs, chat_gate.rs, chat_rate.rs, reach.rs and stream.rs; storage/roles.rs role_def reads the owner as the Admin row (the owner read as Unverified: no uploads, no stream, 280 characters); channels.rs and pins.rs rank the owner first in the user list (the owner showed with no role). The checks that already counted the owner by hand ask the helpers too. The website: web/shared/roles.js (HosRoles), asked by every chat, Market and Files gate (the owner could not open Reports, where Held copies is, nor see the moderator and admin palette sections). The desktop app: src/net/roles.rs, asked by the chat and Files gates. tests/role_gate_lint.rs fails on any new role name compared on its own in the Rust sources; scripts/tests/roles-web.test.js does the same for the pages.
 - **Held by** (sweep): src/relay/owner_sweep_tests.rs (storage, ten REST routes, the send limiter and DM gate, and a real relay where the owner runs every changed slash command and message arm, a member refused as the control), stream.rs's owner test, roles-web.test.js and report-web.test.js's owner case, net/roles.rs, line_limit.rs and shared_files.rs owner tests, and the lint; each seen red against the old checks.
-- **Still open**: display only. The owner has no badge of its own in either app's member list or the relay's /users (the badges know admin and mod), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
+- **Still open**: display only. The owner has no badge of its own in the relay's /users (the badges know admin and mod; both apps' member lists have one since BUG-766), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
 
 ## BUG-333: the headless routine soak gave different results for the same inputs (FIXED 2026-11-20, found 2026-11-20)
 
@@ -8887,6 +8887,8 @@ he noticed the "2+ hour task".
   `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
   months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
   back what it gave them itself.
+- **Blocks made before 2026-12-24 are not on the new list** and have to be made once more. The list itself says so in
+  both apps since 2026-12-25 (`safety.blocked_afresh`), where a person would miss somebody.
 - **Open for the second kind**: what a device added with a link code gave stays until the person blocks
   there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
 - **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
@@ -12027,3 +12029,121 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
   unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
   there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
+
+## BUG-759: with the text at 200%, Classifieds, Music and the title screen ran off the page or over themselves (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of forty pages at 2560 by 1440 with Font Size 200% and the four corners, taken to introduce the app.
+- **What a person met**: in the Market's Classifieds the right-hand cards ran under the right side, the price cut and View out of reach.
+  On the Music page the piano roll's room took half the page while nothing played, and on Now playing the sliders and texts were drawn
+  over each other. On the title screen Play and Society were cut off at the bottom.
+- **Cause**: each was laid out for a set size. Classifieds put three cards in a row whatever the width; the Music page docked the piano
+  roll and the parts row whatever the height; the title kept its spacing whatever the height.
+- **Fix**: Classifieds stand in as many columns as fit, a card 320 points wide at least (`src/gui/pages/market.rs`, `cards::Grid`). The roll
+  and the parts row are docked only where the page keeps a readable height above them, the roll only while a piece plays
+  (`src/gui/pages/music/mod.rs` `docks`). The title draws the same words closer together where they do not fit
+  (`src/gui/pages/title.rs` `corners_height`).
+- **Held by**: `src/gui/pages/large_text_tests.rs`, which draws the pages at that size with the corners and reads back what was painted.
+
+## BUG-760: at large text, buttons in one row stood at two heights, and a title and a tile's name were cut (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures at 2560 by 1440 with Font Size 200%.
+- **What a person met**: the Calendar's "<" stood higher than its ">"; Governance's "Open" and "All" stood lower than the filters before
+  them; the last letter of a note's title was cut in its box; the last tile of Your home read "How your home closes its lo...".
+- **Cause**: egui places an item in the middle of the row as tall as the row is by then, so what comes before the tall thing stands higher,
+  and a row inside a row starts one line tall and grows downward. The title's box was 300 points wide whatever the page's width. A tile's
+  name had one line.
+- **Fix**: the Calendar's row is as tall as the month's name from the start; a bar of tabs inside a page's own row draws its tabs as that
+  row's items (`widgets::tab_bar`); the note's title takes the page's width; a tile's long name takes two lines a size down
+  (`src/gui/widgets/stat_tile.rs`).
+- **Held by**: `what_is_in_one_row_stands_level` and `a_notes_title_and_a_tiles_name_are_whole` in `src/gui/pages/large_text_tests.rs`.
+
+## BUG-761: the Maps page's night sky had long lines across the whole sky, and most constellations were missing (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: in Maps, Night Sky, a few straight lines crossed the map from edge to edge. 48 constellations had no lines at
+  all and 37 only some of theirs: 97 of 602 lines were drawn. The level lines of the grid were missing too.
+- **Cause**: the map is the whole sky unrolled, so its left and right edges are the same place. A line between a star near one edge and
+  one near the other (in Pegasus and Grus) was drawn from end to end across the map. The missing ones: the lines name 451 stars that
+  the short list the map read (`data/stars-catalog.json`) does not have. The grid: 24 hours was folded back to 0, so each level line
+  ran from the left edge to the left edge.
+- **Fix**: `src/gui/pages/maps/night_figures.rs` looks the stars up in the catalog the 3D sky draws, with its own lookup, and draws each
+  line in short steps along the sky; a step over the edge goes on from the other one. The map now also shows every star to magnitude 5.5.
+- **Held by**: `gui::pages::maps::night_figures::tests`.
+
+## BUG-762: on the Solar System map "Open where I left it" ran over the buttons under it at large text (FIXED 2026-12-25, found 2026-12-25)
+
+- **Cause**: the map's top row left 300 points free on its right for a readout that is no longer there, so at Font Size 200% its words
+  went to two lines, over Orbits and Names.
+- **Fix**: the row has the map's whole width, and says how much taller than usual it came out; what lies under it moves down by that
+  (`src/gui/pages/maps/follow_row.rs`). The Find box, which stood on the edge of the Orbits button there, is as wide as the buttons
+  leave room for, or stands under them (`search::place`).
+- **Held by**: `the_maps_rows_stand_clear_of_each_other` in `src/gui/pages/large_text_tests.rs` and
+  `the_find_box_stands_clear_of_the_layers_buttons` in `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-763: the app's guides lost every ">" sign (FIXED 2026-12-25, found 2026-12-24)
+
+- **What a person met**: a guide that says where a button is, such as "Settings > Export / Import > Export JSON", read "Settings  Export /
+  Import  Export JSON" in the app: in the page guides, the Menu page and the help panel. The website showed it right.
+- **Cause**: `strip_html` (`src/gui/widgets/help_modal.rs`) took every ">" for the end of a tag, inside one or not. A "<" would have taken
+  the rest of the paragraph with it.
+- **Fix**: it takes out `<strong>` and nothing else, the one tag the topics have (`scripts/tests/help-topics.test.js` holds them to it).
+- **Held by**: `gui::widgets::help_modal::tests::a_topic_keeps_its_arrows_and_loses_its_bold`.
+
+## BUG-764: Developer mode off did not shorten the menu (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: Settings > Basics > Developer mode says "turn it off for a shorter menu", and the four corners, the title
+  screen, the Menu page and the one row listed the Dev pages all the same.
+- **Cause**: the switch was asked where the old Dev row was drawn. The menus drawn since read their pages from `navigation::menu()`, which
+  did not know it.
+- **Fix**: the menu file marks the developer's pages and `navigation::menu()` leaves them out while the switch is off
+  (`src/gui/navigation/developer.rs`). Bugs and Cheats stay, and every page still opens by its address.
+- **Held by**: `gui::navigation::developer::tests`.
+
+## BUG-765: a quick reconnect could leave a person signed in and on nobody's list (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: GitHub's check of main failed once in the test of two linked servers, "B never had Ann's public location"
+  (tests/federation_two_relays.rs), on a commit that had passed the same test an hour before. In the server's log the
+  person's first connection ends 45 ms after their second one signed in, and what they signed on the second was never kept.
+- **What a person met**: seldom, after loading a page again or a short loss of the connection, they were connected and
+  could read, but others saw them as gone, their messages carried the name "Anonymous", and a status or a profile they
+  saved was not kept: without a word, or with "You must have a registered name to set a profile", which was not the
+  reason. It lasted until they reconnected.
+- **Cause**: when a person's last connection closes, the server takes them off the list of who is here
+  (`RelayState::peers`). It looked whether a newer connection had taken over, then read the person's role from the
+  database, and then took the entry off, whosever it was by then. A sign-in that landed in between was undone.
+- **Fix**: `live_conns::take_off_the_list` looks and takes off under one lock. The same clean-up ended the person's game and
+  voice places without asking whether their next connection held them already; it asks now.
+- **Since**: 2026-10-02, when the server learned that one person can have several connections (BUG-112).
+- **Tests**: `a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list` (src/relay/features.rs) holds
+  that moment open; seen red with the old order put back ("back, and taken off the list by the old socket's
+  teardown"). `the_next_sockets_place_in_voice_is_kept` (src/relay/handlers/live_conns.rs), seen red without its question.
+- **That this was the cause**: the moment is under a tenth of a millisecond long, and the two-server test did not fail in
+  600 runs of the old code. With the server made to wait 90 ms in that moment, the old code failed five times of five with
+  the words above at the same line, and its log shows the first connection taking the second one's entry off. The fixed code passes
+  with the same waits (35 runs), and with waits before and after it (70 runs).
+
+## BUG-766: the server's owner had a grey "?" beside their name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Desktop pages session, in its picture of the app's Chat page.
+- **What a person met**: in the app's member list the owner's badge was a grey "?", and so was that of anyone whose role
+  the server had made itself, or who was muted. On the website the owner had no badge, and the menu on their name said
+  USER. In the app no letter said what it stood for. The same admin was orange in the member list and red on their card.
+- **Cause**: four lists of letters, one in each place that draws a badge, each knowing admin, moderator, verified and donor
+  and none the owner; two of them took the server's own colours and names (docs/design/roles-system.md, "Badges"), two
+  did not.
+- **Fix**: one badge in the app (src/gui/widgets/role_badge.rs) and one on the website (`roleBadgeOf`, web/chat/chat-ui.js),
+  the same rule in both: the first letter of the role's name in the server's colour for it, and what the role is under the
+  pointer. The owner has an O in a colour of its own (`badge_owner`, on the Theme page too). Whoever has no role has no
+  badge. The website's Chat asks for the server's roles when it signs in, as the app does.
+- **Tests**: `every_role_says_what_it_is`, `the_owner_and_a_role_of_the_servers_own_have_a_badge` (the member list and the
+  card, drawn), and "the owner and a role the server made itself have a badge that says what it is"
+  (scripts/tests/member-list-web.test.js).
+
+## BUG-767: the tick on your own message lay over the last letter of your name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the bug lane, in the same picture: "Robin" with a tick through the n.
+- **What a person met**: in the app's chat, the tick that says the server has your message was drawn on top of the end of
+  your name.
+- **Cause**: it was drawn to the left of the message's time, where the line keeps two spaces after the name; it needs more.
+- **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
+  its way, so the words do not move when the server answers.
+- **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).

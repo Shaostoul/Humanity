@@ -44,6 +44,9 @@ use serde::Deserialize;
 use crate::gui::theme::{RealmShades, Theme};
 use crate::gui::GuiPage;
 
+mod developer;
+pub use developer::show_developer;
+
 /// The file, under the data folder.
 pub const FILE: &str = "gui/navigation.json";
 
@@ -77,6 +80,9 @@ pub struct Category {
     /// Menu page lists it dimmed with "In the desktop app", opening /download.
     #[serde(default)]
     pub desktop_only: bool,
+    /// Its own page is the developer's: listed in Developer mode only (navigation/developer.rs).
+    #[serde(default)]
+    pub developer: bool,
     /// Its other pages; none is fine (Cheats has no row).
     #[serde(default)]
     pub items: Vec<Item>,
@@ -107,6 +113,9 @@ pub struct Item {
     /// A page the design adds and has not built yet.
     #[serde(default)]
     pub new: bool,
+    /// The developer's page: listed in Developer mode only (navigation/developer.rs).
+    #[serde(default)]
+    pub developer: bool,
     #[serde(default, rename = "_note")]
     pub note: Option<String>,
 }
@@ -575,9 +584,17 @@ pub struct Menu {
     pub outside: Vec<NavButton>,
     /// The four corners' realms, in the file's order (the operator's).
     pub realms: Vec<NavRealm>,
+    /// With Developer mode off, the menu this one leaves pages out of; None in the whole menu itself.
+    pub whole: Option<Arc<Menu>>,
 }
 
 impl Menu {
+    /// The menu with every page in it, whatever Developer mode says: where a page on screen belongs is
+    /// asked of this one, since a page the menus leave out can still be open.
+    pub fn whole(&self) -> &Menu {
+        self.whole.as_deref().unwrap_or(self)
+    }
+
     /// Where the page on screen sits in the rows: its category, and the item when it is not the
     /// category's own page. `dev_section` is the Dev page's open part (`GuiState.shell.active_dev_section`):
     /// the Dev page's parts are items of the Dev row, and any other part is the Dev page itself.
@@ -606,7 +623,7 @@ impl Menu {
     pub fn realm_button(&self, page: GuiPage, dev_section: &str) -> Option<(usize, &NavButton)> {
         let section = (page == GuiPage::Dev).then_some(dev_section);
         let find = |part: Option<&str>| {
-            self.realms.iter().enumerate().find_map(|(ri, r)| {
+            self.whole().realms.iter().enumerate().find_map(|(ri, r)| {
                 r.items.iter().find(|b| b.opens(page, part)).map(|b| (ri, b))
             })
         };
@@ -676,6 +693,7 @@ pub fn parse(text: &str) -> Result<Menu, String> {
     check(&file)?;
     check_breadcrumb_and_chapters(&file)?;
     check_realms(&file)?;
+    developer::check(&file)?;
     let desktop = desktop_rows(&file)?;
     let realms = desktop_realms(&file)?;
     let mut outside = Vec::new();
@@ -685,7 +703,7 @@ pub fn parse(text: &str) -> Result<Menu, String> {
         let icon = o.icon.clone().unwrap_or_default();
         outside.push(NavButton { id: o.id.clone(), label: label.to_string(), hint: hint.to_string(), icon, page, section: o.section.clone(), parts: Vec::new() });
     }
-    Ok(Menu { file, desktop, outside, realms })
+    Ok(Menu { file, desktop, outside, realms, whole: None })
 }
 
 /// The four corners' rules (13.8): each realm's id once and a corner of its own, its words keys, its
@@ -1041,8 +1059,16 @@ fn desktop_rows(file: &File) -> Result<Vec<NavCategory>, String> {
     Ok(out)
 }
 
-/// The menu read, shared by every frame until [`reload`] replaces it.
-static MENU: RwLock<Option<Arc<Menu>>> = RwLock::new(None);
+/// The menu read, whole and as Developer mode off lists it, shared by every frame until [`reload`]
+/// replaces both.
+static MENU: RwLock<Option<[Arc<Menu>; 2]>> = RwLock::new(None);
+
+/// A menu just read, with its shorter one beside it.
+fn both(menu: Menu) -> [Arc<Menu>; 2] {
+    let whole = Arc::new(menu);
+    let short = Arc::new(developer::without(&whole));
+    [whole, short]
+}
 
 // A test's own menu, on its own thread (realm_buttons.rs `play_holding`): a realm shaped as the
 // test needs, whatever the shipped file holds today, without touching the process's menu the other
@@ -1059,22 +1085,19 @@ pub(crate) fn set_menu_here(m: Option<Arc<Menu>>) {
 }
 
 /// The menu: read from the data folder the first time it is asked for, then the same until the
-/// file is saved again ([`reload`]).
+/// file is saved again ([`reload`]). With Developer mode off, without the developer's pages
+/// ([`show_developer`]).
 pub fn menu() -> Arc<Menu> {
     #[cfg(test)]
     if let Some(m) = MENU_HERE.with(|c| c.borrow().clone()) {
         return m;
     }
+    let listed = |[whole, short]: &[Arc<Menu>; 2]| if developer::shown() { whole.clone() } else { short.clone() };
     if let Some(m) = MENU.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        return m.clone();
+        return listed(m);
     }
     let mut slot = MENU.write().unwrap_or_else(|e| e.into_inner());
-    if let Some(m) = slot.as_ref() {
-        return m.clone();
-    }
-    let m = Arc::new(load(&humanity_core::storage::data_dir()));
-    *slot = Some(m.clone());
-    m
+    listed(slot.get_or_insert_with(|| both(load(&humanity_core::storage::data_dir()))))
 }
 
 /// The menu from the data folder `data_dir`: its copy when this version can read all of it,
@@ -1093,7 +1116,7 @@ pub fn reload(data_dir: &Path) {
     let path = data_dir.join(FILE);
     match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|text| parse(&text)) {
         Ok(m) => {
-            *MENU.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(m));
+            *MENU.write().unwrap_or_else(|e| e.into_inner()) = Some(both(m));
             log::info!("data/{FILE} was saved: the top menu was read again");
         }
         Err(e) => log::error!("data/{FILE} was saved but cannot be read ({e}): the top menu keeps what it had"),

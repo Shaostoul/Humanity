@@ -288,7 +288,7 @@ pub(crate) fn demo_state() -> GuiState {
         ChatMessage { sender_name: "Shaostoul".into(), content: "Here's the tick loop:\n```rust\nfor sys in systems {\n    sys.tick(dt);\n}\n```\nLooks good to me.".into(), timestamp: "12:37".into(), channel: "global".into(), ..Default::default() },
     ];
     s.chat.chat_users = vec![
-        ChatUser { name: "Shaostoul".into(), public_key: "dlth3:9a41c2abc".into(), role: "admin".into(), status: "online".into() },
+        ChatUser { name: "Shaostoul".into(), public_key: "dlth3:9a41c2abc".into(), role: "owner".into(), status: "online".into() },
         ChatUser { name: "Ada".into(), public_key: "dlth3:5f77e0def".into(), role: "member".into(), status: "online".into() },
     ];
     s.chat.chat_dms = vec![ChatDm { user_name: "Ada".into(), user_key: "ed25519:def".into(), last_message: "See you at the build".into(), timestamp: "11:02".into(), unread: true }];
@@ -7860,7 +7860,7 @@ fn snapshot_quests_can_it() {
 /// The Calendar (organisations rung 3a) for an unlocked identity: June 2026 with the 21st picked, my
 /// own events on it (one timed with a place and details, one repeating weekly, one called off, one
 /// of three days) and the form ready for a new one.
-fn calendar_sample(state: &mut GuiState) {
+pub(crate) fn calendar_sample(state: &mut GuiState) {
     use humanity_protocol::calendar::{Event, Repeat};
     // Organisations' events (rung 3d): my own Cart crew (I organise it: Edit and Cancel event) with
     // its route on the 21st, and the Community garden (I am a member: read-only) with its work party.
@@ -8551,7 +8551,7 @@ fn snapshot_calculator_pulleys() {
 /// dB down and the texture muted, the visualizer mid-beat, two favourites (one the music for
 /// tension), three pieces heard, the piano roll showing 16 bars with its overview, and on the Written
 /// music tab Für Elise's details. The piece is the real one, written down by the composer run dry.
-fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab) {
+pub(crate) fn music_snapshot_state(state: &mut GuiState, tab: crate::gui::pages::music::Tab) {
     use humanity_music::favourite::{Favourite, Favourites, SavedTune};
     use std::sync::Arc;
     if state.tools.music_page.fav_loaded {

@@ -21,7 +21,7 @@
 //!   left and the selected body's details on the right.
 //! - `planet_view.rs`: the 2D OpenStreetMap region view.
 //! - `galaxy_view.rs`: the top-down star map from `data/stars-map.bin`.
-//! - `night_sky.rs`: the RA/Dec sky with constellation lines.
+//! - `night_sky.rs`: the RA/Dec sky with constellation lines, and `night_figures.rs`, where they stand.
 //! - `sky_events.rs`: conjunctions and eclipses now, the forward scan for the
 //!   next ones, and where on Earth an eclipse is overhead.
 //! - `time_bar.rs`: the page's clock (the date, play, speed, the scrubber).
@@ -49,6 +49,8 @@ pub mod directions;
 mod galaxy_view;
 mod labels;
 pub mod lineup_view;
+mod follow_row;
+mod night_figures;
 mod night_sky;
 mod numbers;
 use numbers::{body_name, body_type_word, format_km, format_with_commas};

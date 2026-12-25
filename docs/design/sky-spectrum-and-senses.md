@@ -139,8 +139,10 @@ says that record "needs correcting whatever is decided").
   uses a second function, `spectral_color`, from the spectral letter; the web Maps page writes hex
   colours by hand. Three colour rules for one physical fact.
 - **The Maps page's Night Sky view** (`src/gui/pages/maps/night_sky.rs`): an RA/Dec canvas with the
-  bright stars of `data/stars-catalog.json`, the figures of `data/constellations.json`, and on hover
-  the myth, season, key stars and notable objects.
+  stars to magnitude 5.5 and the figures of `data/constellations.json`, both from the catalog the 3D
+  sky draws (`night_figures.rs`, `StarCatalog`, since 2026-12-25), and on hover the myth, season, key
+  stars and notable objects. A star's name on hover still comes from `data/stars-catalog.json`.
+  Checked against the code 2026-12-25.
 - **`data/constellations.json`**: 88 constellations, 602 segments between named stars, a myth and a
   season on all 88, key stars on 27, objects on 34 and a fun fact on 14, all the project's own work
   (the provenance finding). Famous objects exist only as text inside it ("Orion Nebula (M42),
@@ -776,7 +778,8 @@ shows what real instruments saw, with no implant fiction:
 - **Tonight from where I am** (a later rung): the horizon and the sky now for a place the person
   chooses; the location stays on the device and is never sent anywhere (safe by default). A light
   pollution layer needs its own licence finding first.
-- **Debts it retires**: the Night Sky reads `data/stars-catalog.json` while the game reads HYG;
+- **Debts it retires**: the Night Sky takes a star's name on hover from `data/stars-catalog.json`
+  while its stars and figures, and the game's, come from HYG (2026-12-25; until then all of it did);
   both should read one catalogue.
 
 ---

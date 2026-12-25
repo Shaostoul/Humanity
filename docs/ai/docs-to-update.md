@@ -40,6 +40,15 @@ six words. Updated in the commit: `navigation-redesign.md` (13.31 to 13.34), `na
 guide that says to press the Files, Market, Maps, Colony, Roadmap, Theme, Wallet or Governance icon in a corner, or that
 names a group such as Belongings or Talk.
 
+### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
+
+What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System
+map fit the screen. Maps > Night Sky draws all of every constellation (before, 48 had no lines and long lines crossed the sky). A page's
+guide shows its arrows again ("Settings > Export"). Settings > Basics > Developer mode, turned off, now takes the developer's pages (Dev,
+Testing, Performance, Planet Tuner, Claude, Journal, AI) out of every menu; Bugs and Cheats stay, and a developer's page still opens by its
+address. Updated in the commit: navigation-redesign.md 13.35, music-page.md, FEATURES.md. Left: any guide that says where the Dev pages are
+should say that they are listed with Developer mode on, which it is from the start.
+
 ### 2026-12-24, a key that saves a picture of the game (docs/design/camera-blur.md section 5)
 
 F12 saves a picture of the screen (the debug console moved from F12 to F7), named by the date, the time and the place, to a folder the person chooses on
