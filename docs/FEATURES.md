@@ -6235,7 +6235,7 @@ plot in the same step; each household permit still running is given again for th
 in the house is stood on the street by its old door. Which homes are lived in is told to everyone anew once
 a minute, all changes together, as a map of the ring in one letter a plot (`RingMap`), and never who lives
 there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
-- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
+- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the rig's verb `{"move_house":"r0-33-0"}` (`engine/ipc.rs`); the map: `crates/humanity-ship/src/home_cells.rs`
 - Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they

@@ -1591,6 +1591,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(id) = grab("move_into") {
         state.gui_state.homes.move_into = Some(id);
     }
+    // {"move_house":"r0-33-0"} (2026-12-25): moving house to that address, as a press on the map of homes asks for
+    // it (engine/home_address.rs, its one way in). Permanent dev tooling.
+    if let Some(plot) = grab("move_house") {
+        state.gui_state.homes.move_house = Some(plot);
+    }
     // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
     // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.
     if let Some(which) = grab("dev_home") {
