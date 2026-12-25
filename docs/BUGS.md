@@ -11956,3 +11956,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   owed or a withdrawal, waits in that server's store until the app is on it (`ingest_control_parked`).
 - **The website** has one server open at a time and is not touched by it.
 - **Held by**: `a_parked_server_takes_in_follows_and_passes` (src/engine/crossing_tests/put_answer_parity.rs).
+
+## BUG-755: a profile's bio was cut at a "<" (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: "I <3 cats" was saved as "I ", and nothing said so.
+- **Cause**: the server took tags out of a bio by dropping everything from a "<" to the next ">", also where no tag was and where no
+  ">" came (`src/relay/handlers/profile.rs`).
+- **Fix**: every word is kept. A "<" that could start a tag, one with a letter, "/", "!" or "?" right after it, gets a space after it, so
+  no page can take it for one (`no_tags`).
+- **Held by**: `a_bio_keeps_every_word_and_holds_no_tag` (src/relay/handlers/profile_tests.rs).
