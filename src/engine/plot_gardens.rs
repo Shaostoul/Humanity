@@ -1178,6 +1178,10 @@ pub(crate) fn picture_look(crop: &str, t: f32, visuals: &PlantVisualRegistry, ha
     if crowned(visuals, crop) {
         return Some((format!("{crop}^{}", garden_tree_stage(t)), true));
     }
+    // Built from its parts, it has no stage model to look for (`plant_pass::stand_crop`).
+    if visuals.crop(crop).is_some() {
+        return Some((picture_key(crop, t), false));
+    }
     let name = crate::engine::plant_pass::stage_model_name(crop, t, visuals);
     Some(if has_model(&name)? { (name, true) } else { (picture_key(crop, t), false) })
 }
@@ -1496,7 +1500,7 @@ mod tests {
             let crop = b.crop.as_deref().expect("the plan sows every bed");
             let set = visuals.stage_model_for(crop);
             let modelled = models.join(format!("{set}_4")).is_dir();
-            assert!(visuals.get(crop).is_some() || modelled, "{crop} is drawn as the generic herb: no recipe in data/plants_visual.ron and no stage model {set}_1..4");
+            assert!(visuals.crop(crop).is_some() || visuals.get(crop).is_some() || modelled, "{crop} is drawn as the generic herb: no recipe in data/plants_visual.ron and no stage model {set}_1..4");
         }
         let scratch = humanity_core::test_temp::dir("plot_garden_no_plans");
         assert!(plan_beds(&scratch, KITCHEN, &media).is_empty(), "with no plans, a kind has no garden");

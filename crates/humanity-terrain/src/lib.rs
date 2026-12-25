@@ -46,6 +46,9 @@ pub mod tree_registry;
 /// Procedural plant geometry (crops, fungi, grass tillers, the trees' builder): plain
 /// `Vec<Vertex>`, here since the crate split's rung 0 (it was `renderer::plant_mesh`).
 pub mod plant_mesh;
+/// A bed's crop grown from its parts (`crops` in data/plants_visual.ron): curved leaves, stems, runners,
+/// flowers and fruit, by `plant_mesh`'s builder (2026-12-25).
+pub mod crop_mesh;
 /// The near-tree harvest's re-run gate (moved / LOD changed / density
 /// changed, the change terms rate-limited), pure so it is testable without
 /// a planet and so the frame loop's `[NearTree] recompute` log can name

@@ -1,0 +1,150 @@
+use super::*;
+use crate::plant_mesh::PlantVisualRegistry;
+
+const HEALTHY: Growing = Growing { t: 1.0, wilt: 0.0, fine: true, soil: OPEN_GROUND };
+
+fn shipped() -> Vec<(String, CropLook)> {
+    let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron");
+    let all = PlantVisualRegistry::from_ron(&std::fs::read_to_string(path).expect("data/plants_visual.ron")).expect("it parses");
+    let mut crops: Vec<_> = all.crops.into_iter().collect();
+    crops.sort_by(|a, b| a.0.cmp(&b.0));
+    assert!(crops.len() >= 20, "the beds' crops: {}", crops.len());
+    crops
+}
+
+fn built(look: &CropLook, growing: Growing, seed: u64) -> PlantMeshBuilder {
+    let mut b = PlantMeshBuilder::new();
+    build_crop(&mut b, look, growing, seed);
+    b
+}
+
+fn organ(b: &PlantMeshBuilder, i: u32) -> u32 {
+    (b.vertices[i as usize].uv[0].round() as u32) >> 19 & 7
+}
+
+/// EVERY CROP CAN BE DRAWN AT EVERY AGE: sick or well, whole or plain, its corners are there, of finite places and of
+/// length-one normals; a face's three corners are of one colour (the packed colour is a whole number, and one between
+/// two others is none of them); and a face is lit from the side it is seen from.
+#[test]
+fn every_crop_is_drawn_at_every_age() {
+    for (id, look) in shipped() {
+        for t in [0.05, 0.3, 0.6, 0.8, 1.0] {
+            for (fine, wilt) in [(true, 0.0), (false, 0.0), (true, 1.0)] {
+                let b = built(&look, Growing { t, wilt, fine, ..HEALTHY }, 11);
+                assert!(b.indices.len() >= 30, "{id} at {t}: {} corners of faces", b.indices.len());
+                for v in &b.vertices {
+                    assert!(v.position.iter().chain(&v.normal).all(|x| x.is_finite()), "{id} at {t}: {v:?}");
+                    assert!((Vec3::from(v.normal).length() - 1.0).abs() < 1.0e-3, "{id} at {t}: {v:?}");
+                }
+                let (mut wrong, mut faces) = (0, 0);
+                for f in b.indices.chunks(3) {
+                    let c: [_; 3] = std::array::from_fn(|i| b.vertices[f[i] as usize]);
+                    assert!(c.iter().all(|v| v.uv == c[0].uv), "{id} at {t}: a face of two colours");
+                    let [p, q, r] = c.map(|v| Vec3::from(v.position));
+                    let square = (q - p).cross(r - p);
+                    if square.length() > 1.0e-8 {
+                        faces += 1;
+                        wrong += usize::from(square.dot(c.iter().map(|v| Vec3::from(v.normal)).sum()) < 0.0);
+                    }
+                }
+                // A ruffled leaf may fold over itself at an edge.
+                assert!(wrong * 50 <= faces, "{id} at {t}: {wrong} of {faces} faces are lit from behind");
+            }
+        }
+    }
+}
+
+/// A CROP IS AS LARGE AS THE PLANT AND STAYS IN ITS BED. This is what was wrong: a lettuce a metre across, and a carrot whose root
+/// came out of the bed's side. Full grown, each is between a hand and a little over a person high and no wider than its vines reach;
+/// nothing goes further than 5 cm into the soil; and what lies on the ground lies on the soil it has, also where its foot is near the
+/// edge.
+#[test]
+fn a_crop_is_as_large_as_the_plant_and_stays_in_its_bed() {
+    for (id, look) in shipped() {
+        for seed in 0..12 {
+            // A plot of 1 m, the plant 20 cm from two of its edges.
+            let soil = ([-0.2, -0.2], [0.8, 0.8]);
+            let b = built(&look, Growing { soil, ..HEALTHY }, seed);
+            let (lo, hi) = b.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), v| (lo.min(v.position.into()), hi.max(v.position.into())));
+            assert!((0.08..=2.3).contains(&hi.y), "{id} is {} m tall", hi.y);
+            // Past the edge of its bed a leaf hangs down.
+            let on = |v: &[f32; 3]| (soil.0[0]..soil.1[0]).contains(&v[0]) && (soil.0[1]..soil.1[1]).contains(&v[2]);
+            for v in b.vertices.iter().map(|v| v.position).filter(on) {
+                assert!(v[1] > -0.05, "{id} goes {} m into the soil", -v[1]);
+            }
+            let wide = (hi.x - lo.x).max(hi.z - lo.z);
+            assert!(wide < if look.runner.is_some() { 2.0 } else { 1.9 }, "{id} is {wide} m wide");
+            if look.runner.is_some() {
+                // Its fruit, and its vines where they lie on the ground.
+                for (i, v) in b.vertices.iter().enumerate() {
+                    let on_the_ground = organ(&b, i as u32) == 2 || organ(&b, i as u32) == 4 && v.position[1] < 0.02;
+                    let out = |x: f32| (soil.0[0] - x).max(x - soil.1[0]).max(0.0);
+                    let off = out(v.position[0]).max(out(v.position[2]));
+                    assert!(!on_the_ground || off < 0.06, "{id}, seed {seed}: {off} m off its soil at {:?}", v.position);
+                }
+            }
+        }
+    }
+    let of = |name: &str| shipped().into_iter().find(|(id, _)| id == name).expect("it has its look").1;
+    let wide = |look: &CropLook| {
+        let b = built(look, HEALTHY, 3);
+        b.vertices.iter().map(|v| Vec3::new(v.position[0], 0.0, v.position[2]).length()).fold(0.0, f32::max) * 2.0
+    };
+    let lettuce = wide(&of("lettuce"));
+    assert!((0.25..0.5).contains(&lettuce), "a head of lettuce is {lettuce} m across");
+}
+
+/// IT GROWS: older, a crop is taller and has more of everything; its fruit shows only once it bears and turns from green to ripe; and a
+/// dead one hangs lower than it stood and is browner.
+#[test]
+fn a_crop_grows_bears_and_wilts() {
+    let tall = |b: &PlantMeshBuilder| b.vertices.iter().map(|v| v.position[1]).fold(0.0, f32::max);
+    for (id, look) in shipped() {
+        let at = |t: f32| built(&look, Growing { t, ..HEALTHY }, 5);
+        let (young, half, old) = (at(0.1), at(0.5), at(1.0));
+        let stake = look.stake.map_or(0.0, |s| s.0);
+        assert!(stake > 0.0 || tall(&young) < tall(&half) && tall(&half) < tall(&old) * 1.05, "{id}: {} {} {} m", tall(&young), tall(&half), tall(&old));
+        assert!(young.indices.len() < old.indices.len(), "{id} has as much of everything at a tenth of its age");
+        let fruit = |b: &PlantMeshBuilder| b.indices.iter().filter(|i| organ(b, **i) == 2).count();
+        // A garlic's bulb is there from the start.
+        if let Some(from) = look.fruit.iter().map(|f| f.from).reduce(f32::min).filter(|from| *from > 0.02) {
+            assert_eq!(fruit(&at(from - 0.02)), 0, "{id} bears before its time");
+            assert!(fruit(&old) > 0, "{id} bears nothing");
+        }
+    }
+    let tomato = shipped().into_iter().find(|(id, _)| id == "tomato").expect("a tomato").1;
+    let red = |t: f32, wilt: f32, what: u32| {
+        let b = built(&tomato, Growing { t, wilt, ..HEALTHY }, 5);
+        let of: Vec<f32> = (0..b.vertices.len() as u32)
+            .filter(|i| organ(&b, *i) == what)
+            .map(|i| {
+                let c = crate::planet_surface::unpack_uv_to_color(b.vertices[i as usize].uv).0;
+                c[0] / (c[1] + 1.0e-3)
+            })
+            .collect();
+        of.iter().sum::<f32>() / of.len() as f32
+    };
+    assert!(red(0.65, 0.0, 2) < 1.5 && red(1.0, 0.0, 2) > 3.0, "green, then red: {} and {}", red(0.65, 0.0, 2), red(1.0, 0.0, 2));
+    assert!(red(1.0, 1.0, 1) > 2.0 * red(1.0, 0.0, 1), "a dead tomato's leaves are brown");
+}
+
+/// NO TWO ARE ALIKE, AND ONE STAYS THE SAME: the same seed gives the same plant to the last bit; another gives another.
+#[test]
+fn the_same_seed_gives_the_same_crop() {
+    let places = |look: &CropLook, seed: u64| built(look, HEALTHY, seed).vertices.iter().map(|v| v.position).collect::<Vec<_>>();
+    for (id, look) in shipped() {
+        assert_eq!(places(&look, 4), places(&look, 4), "{id}");
+        assert_ne!(places(&look, 4), places(&look, 5), "{id}");
+    }
+}
+
+/// FARTHER OFF IT COSTS LESS: built plain, a crop has at most two thirds of its corners, and stands as tall as it does.
+#[test]
+fn a_plain_crop_costs_less() {
+    for (id, look) in shipped() {
+        let (fine, plain) = (built(&look, HEALTHY, 9), built(&look, Growing { fine: false, ..HEALTHY }, 9));
+        assert!(plain.vertices.len() * 3 <= fine.vertices.len() * 2, "{id}: {} corners plain, {} whole", plain.vertices.len(), fine.vertices.len());
+        let tall = |b: &PlantMeshBuilder| b.vertices.iter().map(|v| v.position[1]).fold(0.0, f32::max);
+        assert!((tall(&plain) / tall(&fine) - 1.0).abs() < 0.3, "{id}: {} m plain, {} m whole", tall(&plain), tall(&fine));
+    }
+}

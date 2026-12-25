@@ -12240,3 +12240,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
 - **Left**: a lamp that a player places outdoors still hangs in the air.
 - **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+
+## BUG-NEW-26: the crops in the garden beds were grey lumps, and roots stuck out of the beds' sides (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of the kitchen garden, close to its beds.
+- **Cause**: the beds drew a pack of low-polygon stage models at the size they were made. The lettuce is a head 1.04 m across, on
+  a bed where fourteen stand to the square metre, so the bed was one grey lump; the carrot's and the beet's models have their
+  roots under them, 0.61 and 0.32 m deep, deeper than the bed they stand in.
+- **Fix**: the 23 crops of the beds are built from their parts at a garden plant's own size (`crops` in data/plants_visual.ron,
+  crates/humanity-terrain/src/crop_mesh.rs). Nothing goes further than 5 cm into the soil.
+- **Left**: about a hundred crops that no garden is planned with still have a general form, and wheat, rice, oats and millet
+  their stage models.
+- **Test**: `a_crop_is_as_large_as_the_plant_and_stays_in_its_bed` (crates/humanity-terrain/src/crop_mesh_tests.rs).

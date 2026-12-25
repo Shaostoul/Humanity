@@ -1658,8 +1658,19 @@ Hence all the plants and art and animals."
   3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare.
-- **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
+- **Left**: a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
+- **The crops in the beds have real leaves** (`crates/humanity-terrain/src/crop_mesh.rs`, `crops` in `data/plants_visual.ron`).
+  The kitchen garden's beds were drawn with low-polygon models, a lettuce a metre across. Each of the 23 crops that the
+  gardens are planned with is now built out of its parts, at a garden plant's own size: stems, vines over the soil,
+  leaves that are curved blades or leaflets along a stalk, flowers, fruit. Each plant of a bed is its own, turned and
+  grown a little otherwise than the next, and what lies on the ground stays on the soil of its bed.
+  - *What it may cost*: the same budget as before, 65,536 corners a plot. A lettuce is about 1,400 corners where its
+    model had 2,900, and stands fourteen to the square metre; a tomato 5,200, two to the square metre. A garden farther
+    off is built plain, with fewer and broader leaves and a quarter of the plants. The time a frame takes is not
+    measured yet.
+  - *Left*: about a hundred crops no garden is planned with still have one of three general forms, and the cereals their
+    models; both could be entries of the same list.
 
 **The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
 the orchestrator's note on the Commons at noon: "thin small trees". Now:
