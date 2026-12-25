@@ -486,6 +486,44 @@ fn what_has_its_own_lamp_keeps_its_colour() {
     assert!(dim[2] >= want(light[4])[2] - 1.0 && dim[2] <= want(shown.to * light[4])[2] + 1.0, "{dim:?}");
 }
 
+/// A PAINTED ROOM ACROSS A DARK STREET (2026-12-25, renderer/eye_white.rs) on a real device: its red and its yellow wall are
+/// red and yellow to an eye used to an amber night, though they hold next to no blue; the same walls out in that night are
+/// seen by its light.
+#[cfg(feature = "native")]
+#[test]
+fn a_painted_room_across_a_dark_street_keeps_its_paints() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the painted room across the street");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let numbers = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads").white;
+    let night = glam::Vec3::new(1.0, 0.312, 0.033) * 1.0e-3;
+    let mut eye = super::super::exposure::white::White::default();
+    eye.step(night, 0.0, &numbers, true);
+    let shown = eye.shown(&numbers, 1.0);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    present.set_seen(queue, Seen { white: shown, ..Seen::PLAIN });
+    let (red, yellow) = (glam::Vec3::new(0.61, 0.071, 0.026), glam::Vec3::new(0.73, 0.40, 0.013));
+    let room = glam::Vec3::new(1.0, 0.8, 0.55) * 0.8;
+    let light = [red * room, yellow * room, red * night * 20.0, yellow * night * 20.0];
+    let scene = SceneTarget::new(device, &present, 4, 1);
+    upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 4, 1);
+    let got = present_and_read(device, queue, &present, &scene, format);
+    let want = |c: glam::Vec3| c.to_array().map(|v| super::super::tone_curve::tone_curve(v.max(0.0)) * 255.0);
+    for (i, what, want) in [
+        (0, "the room's red wall", want(light[0])),
+        (1, "its yellow wall", want(light[1])),
+        (2, "a red wall in the night", want(shown.to * light[2])),
+        (3, "a yellow one", want(shown.to * light[3])),
+    ] {
+        let seen = [0, 1, 2].map(|k| f32::from(got[i * 4 + k]));
+        assert!((0..3).all(|k| (seen[k] - want[k]).abs() <= 2.1), "{what}: {seen:?}, not {want:?}");
+    }
+}
+
 /// A LIT ROOM ACROSS A DARK STREET (2026-12-23, renderer/eye_own.rs) on a real device: its walls and its lamp are shown
 /// one brighter than the other and in their own colour, where a camera set for the street makes them all white; the street itself is the same to the bit.
 /// Seen red with `own_share` always one.
