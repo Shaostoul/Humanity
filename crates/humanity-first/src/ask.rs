@@ -44,9 +44,12 @@ pub fn showing<T: Send>(text: &str, work: impl FnOnce() -> T + Send) -> T {
     // window is this thread's own, and it is gone before this returns. (The font goes with this short program.)
     let open = || unsafe {
         let (w, h) = (GetSystemMetrics(0), GetSystemMetrics(1));
+        // One size for the letters and the window around them, so the line fits on a squarer screen and one on its side too.
+        let size = h.min(w * 3 / 4);
+        let (wide, high) = (size * 3 / 5, size / 10);
         // WS_POPUP | WS_VISIBLE | WS_BORDER | SS_CENTERIMAGE | SS_CENTER; WS_EX_TOPMOST | WS_EX_NOACTIVATE.
-        let window = CreateWindowExW(0x0800_0008, class.as_ptr(), text.as_ptr(), 0x9080_0201, w / 3, h * 9 / 20, w / 3, h / 10, nothing, nothing, nothing, nothing);
-        SendMessageW(window, 0x30, CreateFontW(-h / 54, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr()) as usize, 1); // WM_SETFONT
+        let window = CreateWindowExW(0x0800_0008, class.as_ptr(), text.as_ptr(), 0x9080_0201, (w - wide) / 2, (h - high) / 2, wide, high, nothing, nothing, nothing, nothing);
+        SendMessageW(window, 0x30, CreateFontW(-size / 54, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 5, 0, face.as_ptr()) as usize, 1); // WM_SETFONT
         window
     };
     std::thread::scope(|threads| {

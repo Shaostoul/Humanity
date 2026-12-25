@@ -30,7 +30,7 @@ happens to the code.
 | [humanity-animation](humanity-animation.md) | 6,695 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |
 | [humanity-ai-protocol](humanity-ai-protocol.md) | 453 | nothing | The messages HumanityOS and its AI engine speak to each other. | 0 |
 | [humanity-dm](humanity-dm.md) | 868 | nothing | Direct messages with forward secrecy: DM sessions v3 (docs/design/dm-forward-secrecy.md). | 0 |
-| [humanity-first](humanity-first.md) | 2,282 | core | The small program that starts first. | 0 |
+| [humanity-first](humanity-first.md) | 2,285 | core | The small program that starts first. | 0 |
 | [humanity-ai-engine](humanity-ai-engine.md) | 1,849 | ai-protocol | The AI engine, `humanity-ai.exe`: the one separate program that will run every AI model a person chooses, never part of the app. | 0 |
 | [humanity-relay](humanity-relay.md) | 150,958 | core, protocol, ship, systems | The server: the relay the VPS runs as `HumanityOS --headless`. | 0 |
 | [humanity-net](humanity-net.md) | 43,469 | core, protocol | The app's side of the network: the WebSocket client to a server (`ws_client`, `client`), the shared world's state as it arrives (`sync`, `protocol`), sealed direct messages and their history on this device (`dm_pq`, `dm_store`), P2P groups (`group_e2ee`), voice and calls (`voice`, `webrtc`, `call_relay`), device-to-device files (`file_link`, `file_offer`, `file_transfer`), the live stream and the live weather, and the recovery-phrase identity (`identity`). | 0 |

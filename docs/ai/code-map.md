@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2496 Rust files (1,124,788 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,994 lines) under `web/`.
+2496 Rust files (1,124,791 lines) under `src/` and `crates/*/src/`; 245 JavaScript files (145,994 lines) under `web/`.
 
 ## Folders
 
@@ -297,7 +297,7 @@
 
 ## crates/humanity-first/src/
 
-- `ask.rs` (116): A QUESTION IN THE SYSTEM'S OWN PLAIN WINDOW: no graphics card, no font, nothing of HumanityOS's own that a fault could have taken along. Main items: ask, showing, ask, ask, ask.
+- `ask.rs` (119): A QUESTION IN THE SYSTEM'S OWN PLAIN WINDOW: no graphics card, no font, nothing of HumanityOS's own that a fault could have taken along. Main items: ask, showing, ask, ask, ask.
 - `first.rs` (358): WHAT HUMANITYOS.EXE DOES AT A START, on Windows (lib.rs says why): it settles which big part runs ([`ready`]), counts the start (way_back.rs), loads the part into this process and hands over. Main items: main.
 - `lib.rs` (38): THE SMALL PROGRAM THAT STARTS FIRST, and what it shares with the rest of HumanityOS (2026-12-23, docs/design/updater.md, "Two parts on Windows"; docs/crates/humanity-first.md). Main items: RUNS_HERE, AFTER_ENV.
 - `main.rs` (11): HumanityOS.exe's own few lines (src/first.rs has the rest).
