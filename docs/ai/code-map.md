@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2659 Rust files (1,173,846 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,704 lines) under `web/`.
+2659 Rust files (1,173,921 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,705 lines) under `web/`.
 
 ## Folders
 
@@ -963,7 +963,7 @@
 - `frame_lists_world.rs` (459): The world's draw lists (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: deployed vehicles, the barn's visible storage, and the game time and weather b... Main items: run.
 - `frame_load_screens.rs` (164): The network, loading and the in-world screens (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as they were: the network pump (`engine::frame_net`), the page ope... Main items: run.
 - `frame_lock.rs` (970): The camera's frame lock to a planet: its altitude bands (surface walking below 10 km, co-rotation to 100 km, inertial flight by 1,000 km) and the sun, cloud and god-ray numbers that follow from it. Main items: surface_band_ceiling_m, in_surface_band, ground_radius_m, current_planet_spin, sun_azimuth, ground_anchor, cloud_ground_params, godray_scale (+15 more).
-- `frame_look_env.rs` (298): What the player looks at (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the camera kept in the ship's own coordinates, and the walk-up targets (anim... Main items: run.
+- `frame_look_env.rs` (301): What the player looks at (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the camera kept in the ship's own coordinates, and the walk-up targets (anim... Main items: run.
 - `frame_mirrors_world.rs` (215): The GUI's mirrors of the world (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the Garden data, asteroids and mining drones, and the mining drone doc... Main items: run.
 - `frame_mirrors.rs` (180): The GUI's mirrors of the player (the file-size split, step 1, 2026-11-14), moved out of `window_event` in src/lib.rs as it was: the inventory, skills and quests bridged from the player entity for t... Main items: run.
 - `frame_mouse.rs` (293): The frame's mouse input (the file-size split, step 1, 2026-11-14): the window's mouse button and wheel events, moved out of `window_event` in src/lib.rs as they were. Main items: button, wheel.
@@ -1025,7 +1025,7 @@
 - `household_world.rs` (287): The household permits in the running world (ship homes increment 5b, lane 2A, 2026-10-12): the plots this game may walk into, opened on the live ship every frame, and what the dev IPC reports of th... Main items: open_for, set_open, apply_open, probe_json, probe_core.
 - `household.rs` (1266): Household permits travel between devices (ship homes increment 5b, lane 1A, 2026-10-12; docs/design/ship-homes-increment-5b-plan.md sections 3.1 to 3.4 and 3.6, with the orchestrator's amendments i... Main items: Dropped, Arrived, Standing, FriendRow, HeldRow, PlotPermit, locked, not_connected (+49 more).
 - `input.rs` (389): Key rules for the F10 Cloud dev sidebar, extracted from lib.rs's raw winit keyboard arm (2026-09-18) so that the key, the headless tests and the dev IPC (`debug/ui_request.json`, see `engine::ipc`)... Main items: toggle_cloud_dev_panel, escape_closes_cloud_dev, cursor_want_free, cursor_free_for, mouse_look_allowed, apply_game_action, cloud_dev_flag.
-- `interact.rs` (829): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
+- `interact.rs` (848): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
 - `ipc.rs` (7459): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
@@ -1113,7 +1113,7 @@
 - `shared_room.rs` (111): A ROOM SHARED WITH THE HOME BEHIND (2026-12-25, docs/design/joined-homes.md, rung 2): the Home page's "Build a room between the two houses" and "Take it down", done. Main items: poll.
 - `ship_air_events.rs` (188): What has failed in the shared world's air, into the game (2026-12-22; docs/design/ship-life-support.md 12.11). Main items: on_welcome, on_game_message, forget.
 - `shore_probe.rs` (241): THE SHORE PROBE: the ground along a transect across a coast, read out for the rig (whole-Earth maps, rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 5.5). Main items: parse_ends, transect, report, write_report, REPORT_PATH, STEP_M_DEFAULT.
-- `shown_home.rs` (425): THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to everybody, the copy its owner's app sent is fetched from the server, its... Main items: ShownHomes, Grown, step, number, grown, push_render_objects, footprints, show (+1 more).
+- `shown_home.rs` (471): THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to everybody, the copy its owner's app sent is fetched from the server, its... Main items: ShownHomes, Grown, step, furniture, look, number, grown, push_render_objects (+3 more).
 - `sim_boot.rs` (674): The world's simulation, built without the GPU (headless sim runner increment 1, 2026-11-15, docs/design/headless-sim-runner.md section 5). Main items: SimBootOptions, SimBoot, boot, starter_vehicles, park_arrivals, seed_home_storage, apply_home_save.
 - `sim_home.rs` (402): The homestead's simulation with no GPU, entered and stepped (the headless sim runner's increment 2, 2026-11-15; docs/design/headless-sim-runner.md). Main items: Homestead, Reading, Observable, enter, OBSERVABLES.
 - `sim_routine.rs` (669): A person's daily routine for the soak (the headless sim runner's increment 3, 2026-11-15; docs/design/headless-sim-runner.md). Main items: ActKind, Act, Routine, RoutineLog, PracticeTry, RoutineRun, practice_since, local_hours (+5 more).
@@ -1293,7 +1293,7 @@
 - `calls.rs` (146): Calls and voice: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: CallsArea.
 - `chat.rs` (566): Chat, messages, groups and organisations: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: ChatArea.
 - `governance.rs` (181): Governance, laws, civilization and donations: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: GovernanceArea.
-- `homes.rs` (244): Homes, gardens, farming, mining and vehicles: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: HomesArea.
+- `homes.rs` (247): Homes, gardens, farming, mining and vehicles: one area of `GuiState`, the game's (docs/design/base-service.md, prep B). Main items: HomesArea.
 - `identity.rs` (187): Identity, unlocking and keys: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: IdentityArea.
 - `market.rs` (78): Market, listings and wallet: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B). Main items: MarketArea.
 - `mod.rs` (23): `GuiState`'s areas, one struct per area, each the base service's, the game's or shared (docs/design/base-service.md, prep B: "so a tool window can hold only what its page needs").
@@ -1407,7 +1407,7 @@
 - `hud_look.rs` (110): What the game's screen is made of, drawn by the theme's look for it (gui/theme/game_look.rs): the crosshair, a bar, a card's ground, and words with an edge round them. Main items: crosshair, bar, need, feed_ground, health, card, edge, words.
 - `hud_markers.rs` (275): THE HUD'S MARKERS: a ring, a name and a distance on what you track (a station, a place picked on the Map) and on where the game guides you ("Guide me" on the Map, a crew member's "Show me the way":... Main items: MarkerPlacement, room, marker_placement, marker_distance, TARGET_MARKER_MARGIN.
 - `hud_planet_card.rs` (36): The planet card: the name, resources and status of the body a hologram pin is aimed at, centred above the bottom of the screen while the crosshair is on the pin (engine/frame_ui_run.rs, which reads... Main items: draw, ID.
-- `hud.rs` (3228): In-game HUD: health bar, hotbar, crosshair, compass, FPS, weather, day/night. Main items: VitalRow, hotbar_top, death_screen_lines, draw_death_screen, draw, room_at, room_here, room_card_at (+20 more).
+- `hud.rs` (3232): In-game HUD: health bar, hotbar, crosshair, compass, FPS, weather, day/night. Main items: VitalRow, hotbar_top, death_screen_lines, draw_death_screen, draw, room_at, room_here, room_card_at (+20 more).
 - `humanity.rs` (137): Humanity: what the **H** button opens, the Humanity row's hub (2026-12-17). Main items: Card, Cards, Opens, opens, cards, draw.
 - `identity_lookup.rs` (237): LOOK SOMEONE UP, ON THE PEOPLE PAGE (BUG-435, 2026-12-17; the Identity page's until it moved into People on 2026-12-19, pages/people/look_up.rs): what the server you are on knows of a DID, asked in... Main items: Part, Resolution, Trust, AiStatus, Credential, Found, Lookup, Got (+8 more).
 - `inventory.rs` (3725): The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and 10): what you carry and wear and the fleet on the Avatar page (its layout file, `data/gui/avatar.ron`,... Main items: GardenActions, Acts, Trees, Side, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit (+16 more).
@@ -2729,7 +2729,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (27700): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (27701): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

@@ -45,7 +45,7 @@ because animation never reaches the server: the relay build never compiles it (t
 - **Size:** 9,942 lines in 24 files, 727 of them in 3 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 33.
-- **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 171.
+- **May be used by** (the plan): engine, app, big-part. **Used today by:** engine 172.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 38 tests, and this runs exactly them, checked against every test's name:
 
@@ -73,7 +73,7 @@ just test-lib --crate humanity-animation
 | `interact::ContactPart` | 4 | engine 4 |
 | `Limbs` | 3 | engine 3 |
 
-And 52 more items, 72 references (`node scripts/crate-cards.js --interface humanity-animation` lists them all).
+And 53 more items, 73 references (`node scripts/crate-cards.js --interface humanity-animation` lists them all).
 <!-- end generated -->
 
 ## Rules

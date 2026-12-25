@@ -26,6 +26,8 @@ pub struct HomesArea {
     /// Index into machine_labels of the machine the player is currently looking at
     /// within interact range (walk-up interaction, v0.431). Recomputed each frame.
     pub targeted_machine: Option<usize>,
+    /// The crosshair prompt for a seat in somebody else's open home (engine/shown_home.rs). Empty: none is looked at.
+    pub seat_prompt: String,
     /// Crosshair prompt for the vehicle the player faces ("[E] drive Rover") or
     /// "[E] exit vehicle" while driving. Precomputed in lib.rs like the door prompt.
     pub vehicle_prompt: String,
@@ -188,6 +190,7 @@ impl Default for HomesArea {
             trees_start_collapsed: true,
             mine_tasks: None,
             targeted_machine: None,
+            seat_prompt: String::new(),
             vehicle_prompt: String::new(),
             home_view: None,
             home_tiles: Vec::new(),

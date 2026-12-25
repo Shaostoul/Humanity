@@ -665,6 +665,10 @@ pub fn draw(
                     }
                 }
             }
+            // A seat in somebody else's open home (engine/shown_home.rs).
+            if !state.homes.seat_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_taken {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.seat_prompt, 13.0, theme.accent());
+            }
             // A built piece in hand (2026-09-27, engine/build_place.rs): what
             // it is, how it is turned, and its keys. Placing owns E, so the
             // bed / chest prompt below is empty meanwhile.

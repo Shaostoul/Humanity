@@ -48,6 +48,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let blockers = &mut state.gui_state.world.sight_blockers;
         // Between the eye and the labels there are: a wall anywhere else hides nothing.
         let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
+        let machines = machines.chain(crate::engine::shown_home::furniture(state).iter().map(|f| f.placed.label_at()));
         let labels = machines.chain(crew.iter().copied()).chain([eye]);
         blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
         if let Some(ship) = state.gui_state.build.ship_zones() {
@@ -90,6 +91,8 @@ pub(crate) fn run(state: &mut EngineState) {
             |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p, foot)),
         );
     }
+    // Or a seat in the open home you are in.
+    crate::engine::shown_home::look(state);
 
     // Walk-up to a VEHICLE (Stage 3 take-over, v0.690): the nearest
     // Vehicle entity within reach inside the look cone. Drives the

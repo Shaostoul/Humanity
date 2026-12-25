@@ -15,12 +15,14 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use glam::{Quat, Vec3};
+use humanity_animation::interact::AnchorKind;
 use humanity_ship::crowd_nav::Footprint;
 use humanity_ship::shown_home::{Shown, ShownHome};
 use humanity_systems::grow_machines::GrowMedium;
 use humanity_systems::home_copy::{HomeCopy, ShownCrop};
 
 use crate::engine::home_meshes::{grow_spot, machine_body_mesh, new_slot, park_slot, plot_m2, Slot};
+use crate::engine::interact::{ObjectRef, Placed};
 use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::gui::TowerConfig;
@@ -43,6 +45,8 @@ pub(crate) struct ShownHomes {
     made: Option<Made>,
     /// The mesh and material slots its furniture is drawn with: the next home's takes them over.
     slots: Vec<Slot>,
+    /// The seat in it that the use key sits you on now (`look`).
+    seat: Option<Placed>,
     /// Dev tooling: a copy that stands on a plot in place of what a server has of it (`show`).
     given: Option<(String, HomeCopy)>,
 }
@@ -105,6 +109,10 @@ impl ShownHomes {
     pub(crate) fn ready(&self) -> Option<Arc<ShownHome>> {
         let near = self.near.as_ref().filter(|n| matches!(n.stage, Stage::Making))?;
         self.made.as_ref().filter(|m| m.done() && m.home.plot == near.plot).map(|m| m.home.clone())
+    }
+
+    pub(crate) fn seat(&self) -> Option<Placed> {
+        self.seat
     }
 
     /// One is being made ready: a picture asked for now waits for it (engine/ipc.rs).
@@ -332,6 +340,44 @@ fn bodies(state: &mut EngineState, made: &mut Made, piece: &Shown) -> Vec<Body> 
 fn standing(state: &EngineState) -> Option<&Made> {
     let shown = state.gui_state.build.ship_structure.as_ref()?.shown.as_ref()?;
     state.shown_homes.made.as_ref().filter(|m| m.home.n == shown.n)
+}
+
+/// Its furniture, where it stands.
+pub(crate) fn furniture(state: &EngineState) -> &[Shown] {
+    standing(state).map_or(&[], |m| &m.home.furniture)
+}
+
+/// The seat in it that you look at and can reach, for the use key and its line at the crosshair. Asked once a frame, after which machine
+/// of your own you look at (engine/frame_look_env.rs): that one comes first.
+pub(crate) fn look(state: &mut EngineState) {
+    let seat = seat_looked_at(state);
+    state.gui_state.homes.seat_prompt = seat.as_ref().map_or_else(String::new, |(name, _)| humanity_core::i18n::tf("hud.use_sit", &[("name", name)]));
+    state.shown_homes.seat = seat.map(|(_, placed)| placed);
+}
+
+fn seat_looked_at(state: &EngineState) -> Option<(String, Placed)> {
+    let theirs = furniture(state);
+    let gs = &state.gui_state;
+    if theirs.is_empty() || gs.homes.targeted_machine.is_some() || gs.homes.targeted_control_panel.is_some() || state.interact.me.is_some() || gs.build.construction_active {
+        return None;
+    }
+    let (lib, home) = (state.animation.library()?, gs.homes.home_machines.as_ref()?);
+    let seats: Vec<(&Shown, usize)> = theirs
+        .iter()
+        .filter_map(|f| {
+            let anchors = home.catalog.get(&f.kind)?.anchors.iter().filter_map(|id| lib.anchors.index(id));
+            Some((f, anchors.into_iter().find(|&a| lib.anchors.anchors[a].kind == AnchorKind::Sit)?))
+        })
+        .collect();
+    let (frame, eye) = (state.home_frame(), state.eye_home());
+    let feet = eye - Vec3::Y * state.controller.eye_height();
+    let ahead = frame.turn_at(eye.z).inverse() * state.camera.forward();
+    let at = seats.iter().map(|(f, _)| (f.placed.label_at(), f.placed.pos.1));
+    let (f, anchor) = seats[humanity_ship::sight::walk_up_target(eye, feet.y, ahead, at, &gs.world.sight_blockers, |_, _| None)?];
+    let placed = Placed { anchor, origin: f.placed.pos.into(), yaw: f.placed.anchor_yaw_deg().to_radians(), object: ObjectRef::Shown };
+    let def = &lib.anchors.anchors[anchor];
+    let to = placed.approach(def) - feet;
+    (Vec3::new(to.x, 0.0, to.z).length() <= def.reach_m).then(|| (f.placed.label.clone(), placed))
 }
 
 /// Which home stands as its owner built it, as a number no other in this run has.

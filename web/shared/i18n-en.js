@@ -16501,6 +16501,7 @@ window.HOS_I18N_EN = {
     "use_door": "[E] open or shut the door in the {{name}}",
     "use_fuel": "[E] put fuel on the {{name}}",
     "use_open": "[E] open the {{name}}",
+    "use_sit": "[E] sit on the {{name}}",
     "use_sleep": "[E] sleep in the {{name}}",
     "vessel_broken": "BROKEN (spilled)",
     "vessel_clean": "Clean",
