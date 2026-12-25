@@ -13,11 +13,18 @@
 //! the first piece clears what the one pass cleared, and the others go on where the last one stopped. `just same-picture` proves
 //! it in the game (src/engine/same_picture.rs). Nothing is kept from one picture to the next.
 //!
+//! ONLY WHAT IS SEEN IS LIT (2026-12-25, `hold_first`; a trial until it is measured). The scene's shading is most of the card's time, and what is
+//! painted over later, or was hidden already, is shaded for nothing. Two steps. A surface that leaves no dot out is drawn by a pipeline
+//! that cannot (`pipeline::SOLID`), so that the card knows its hidden dots before they are lit. And the solid things can be drawn once
+//! for their depth alone, a hair farther off than they are (`pipeline::SOLID_DEPTH`), before the first is lit: whatever lies behind
+//! another thing is then never lit, in whatever order they come. The second drawing writes its own depth and colour as ever, so the
+//! picture stays the same to the byte. It costs every solid thing's corners twice.
+//!
 //! WITH ONE HAND (`cores::hands`: one core only, a computer with two cores, a web page) or with little to draw it is one pass,
 //! recorded and finished here, as it was before.
 
 use std::ops::Range;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use humanity_core::cores;
@@ -35,17 +42,54 @@ pub(crate) fn hold_fault(on: bool) {
     LOSE_ONE.store(on, Ordering::Relaxed);
 }
 
+/// Which solid things are drawn for their depth first (`hold_first`), and the check's own fault: what is cut out by a picture too.
+static FIRST: AtomicU8 = AtomicU8::new(NONE_FIRST);
+static CUT_OUTS_TOO: AtomicBool = AtomicBool::new(false);
+pub(crate) const NONE_FIRST: u8 = 0;
+pub(crate) const ALL_FIRST: u8 = 1;
+pub(crate) const LARGE_FIRST: u8 = 2;
+/// Nobody's depth first, but the solid pipeline for what is solid.
+pub(crate) const SOLID_ALONE: u8 = 3;
+/// A large thing: this much from its middle to its farthest corner, metres.
+const LARGE_M: f32 = 1.0;
+
+/// Whose depth is drawn first: nobody's, every solid thing's, or the large ones' alone; and with the last three, whatever is solid is lit
+/// by the pipeline that leaves no dot out.
+#[cfg(feature = "native")]
+pub(crate) fn hold_first(which: u8, cut_outs_too: bool) {
+    FIRST.store(which, Ordering::Relaxed);
+    CUT_OUTS_TOO.store(cut_outs_too, Ordering::Relaxed);
+}
+
+#[cfg(feature = "native")]
+pub(crate) fn first() -> u8 {
+    FIRST.load(Ordering::Relaxed)
+}
+
+/// Whether a thing of this size is drawn for its depth first; `solid`: no dot of it is ever left out.
+fn goes_first(which: u8, solid: bool, radius_m: f32) -> bool {
+    solid && match which {
+        NONE_FIRST | SOLID_ALONE => false,
+        LARGE_FIRST => !(radius_m < LARGE_M),
+        _ => true,
+    }
+}
+
 /// One thing of a list, with all its draw needs, so that any thread can draw it.
+#[derive(Clone, Copy)]
 pub(super) struct Thing<'a> {
     /// Its place in the list, which is its place in the object buffer.
     slot: u32,
-    class: ShaderClass,
+    /// Its class, and whether the solid pipeline lights it.
+    kind: (ShaderClass, bool),
     pipeline: &'a wgpu::RenderPipeline,
     material: usize,
     /// Its material's own numbers (group 2) and pictures (group 3).
     groups: [&'a wgpu::BindGroup; 2],
     mesh: usize,
     shape: &'a Mesh,
+    /// Drawn for its depth before anything is lit.
+    first: bool,
 }
 
 /// What every draw of a scene pass shares.
@@ -66,11 +110,16 @@ impl Shared<'_> {
 
     /// Draw `things`, one after another. What the pass had bound before is not relied on, but for group 0.
     pub(super) fn draw(&self, pass: &mut wgpu::RenderPass<'_>, things: &[Thing<'_>]) {
-        let (mut class, mut material, mut mesh) = (None, usize::MAX, usize::MAX);
+        self.draw_with(pass, things, None);
+    }
+
+    /// The same, all through one pipeline where one is given.
+    fn draw_with(&self, pass: &mut wgpu::RenderPass<'_>, things: &[Thing<'_>], one: Option<&wgpu::RenderPipeline>) {
+        let (mut kind, mut material, mut mesh) = (None, usize::MAX, usize::MAX);
         for t in things {
-            if class != Some(t.class) {
-                class = Some(t.class);
-                pass.set_pipeline(t.pipeline);
+            if kind != Some(t.kind) {
+                kind = Some(t.kind);
+                pass.set_pipeline(one.unwrap_or(t.pipeline));
                 pass.set_vertex_buffer(1, self.still.slice(..));
                 material = usize::MAX;
             }
@@ -94,12 +143,20 @@ impl Shared<'_> {
 /// One part of the scene's pass.
 #[derive(Debug, Clone, PartialEq)]
 enum Part {
+    /// These of the solid things, for their depth alone, before all others.
+    First(Range<usize>),
     /// These of the things, in their order.
     Things(Range<usize>),
     /// The homes on the far plots, one mesh at many places (renderer/copies.rs).
     Copies,
     /// The bodies in the middle distance (renderer/skinning.rs).
     Bodies,
+}
+
+/// The solid things' depth, cut up for `hands` threads.
+fn first_parts(solid: usize, hands: usize) -> Vec<Part> {
+    let pieces = (solid / LEAST).clamp(1, hands.max(1));
+    (0..pieces).map(|k| solid * k / pieces..solid * (k + 1) / pieces).filter(|r| !r.is_empty()).map(Part::First).collect()
 }
 
 /// The pass in its order, cut up for `hands` threads: `things` of them, the copies after the first so many (None: there are none)
@@ -139,11 +196,16 @@ struct Targets<'a, const N: usize> {
 }
 
 impl<const N: usize> Targets<'_, N> {
-    fn begin<'e>(&self, encoder: &'e mut wgpu::CommandEncoder, first: bool, timer: Option<wgpu::RenderPassTimestampWrites<'_>>) -> wgpu::RenderPass<'e> {
+    /// `colour`: None for a pass of depths alone, else whether it is the first with colour; `first`: whether it is the first of all.
+    fn begin<'e>(&self, encoder: &'e mut wgpu::CommandEncoder, colour: Option<bool>, first: bool, timer: Option<wgpu::RenderPassTimestampWrites<'_>>) -> wgpu::RenderPass<'e> {
         encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Scene Overlay Pass"),
             timestamp_writes: timer,
-            color_attachments: if first { &self.first } else { &self.then },
+            color_attachments: match colour {
+                None => &[],
+                Some(true) => &self.first,
+                Some(false) => &self.then,
+            },
             depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                 view: self.depth,
                 depth_ops: Some(wgpu::Operations {
@@ -177,6 +239,7 @@ impl Renderer {
     /// its type, so it looks plainly wrong and is never silently missing.
     pub(super) fn things_in_order(&self, objects: &[RenderObject], draws: impl Fn(usize) -> bool, site: &str) -> Vec<Thing<'_>> {
         let mut by_class: [Vec<Thing<'_>>; ShaderClass::ALL.len()] = std::array::from_fn(|_| Vec::new());
+        let (first, cut_outs_too) = (FIRST.load(Ordering::Relaxed), CUT_OUTS_TOO.load(Ordering::Relaxed));
         for (slot, o) in objects.iter().enumerate().take(MAX_OBJECTS).filter(|(i, _)| draws(*i)) {
             let (Some(shape), Some(material)) = (self.meshes.get(o.mesh), self.materials.get(o.material)) else { continue };
             let class = pipeline::shader_class(material.material_type);
@@ -185,16 +248,20 @@ impl Renderer {
                 "{site}: a {class:?}-class material is in an OPAQUE draw list; shells, clouds and water must be pushed to the \
                  transparent list (lib.rs celestial_transparent)"
             );
+            // Whether no dot of it is ever left out: not while it comes or goes, nor by what it shows.
+            let whole = cut_outs_too || (o.fade == 0.0 && !material.casts_cutout_shadow());
+            let solid = first != NONE_FIRST && whole && class == ShaderClass::Surface && (cut_outs_too || pipeline::solid_surface(material.material_type));
             by_class[class as usize].push(Thing {
                 slot: slot as u32,
-                class,
-                pipeline: self.pipeline.opaque_for(class),
+                kind: (class, solid),
+                pipeline: if solid { &self.pipeline.solid_render_pipeline } else { self.pipeline.opaque_for(class) },
                 material: o.material,
                 // Group 3 (v0.811): the material's own picture where it has one, else the 1x1 white one: the shared layout wants
                 // something there.
                 groups: [&material.bind_group, material.albedo_group().unwrap_or(&self.default_texture_bind_group)],
                 mesh: o.mesh,
                 shape,
+                first: goes_first(first, solid || (whole && class != ShaderClass::Surface), shape.bounds[3] * o.scale.abs().max_element()),
             });
         }
         let stray = ShaderClass::ALL.iter().copied().filter(|c| !c.draws_opaque());
@@ -226,32 +293,44 @@ impl Renderer {
         let [motion_then, near_then] = self.motion_attachments(taa::MotionLoad::Load);
         let targets = Targets { first: [colour(), motion, near], then: [colour(), motion_then, near_then], depth: &self.depth_view };
         let shared = self.shared_by_draws();
+        let solid: Vec<Thing<'_>> = things.iter().copied().filter(|t| t.first).collect();
         let copies_slot = copies.map_or(0, |c| c.1);
         // The copies and the bodies read the renderer's own books, which are one thread's.
         let ours = |pass: &mut wgpu::RenderPass<'_>, part: &Part| match part {
+            Part::First(which) => shared.draw_with(pass, &solid[which.clone()], Some(&self.pipeline.solid_depth_pipeline)),
             Part::Things(which) => shared.draw(pass, &things[which.clone()]),
             Part::Copies => self.draw_copies(pass, copies_slot, false),
             Part::Bodies => self.draw_skinned_middle(pass),
         };
         let hands = cores::hands();
-        let parts = parts(things.len(), copies.map(|c| c.0), self.has_skinned_middle(), hands);
+        let mut row = first_parts(solid.len(), hands);
+        let depths = row.len();
+        row.append(&mut parts(things.len(), copies.map(|c| c.0), self.has_skinned_middle(), hands));
+        let parts = row;
         // This frame's near bodies, posed ahead of the pass that draws them (renderer/skinning.rs): once a frame, in the
         // first encoder, so no submit of its own.
         let mut encoder = new_encoder(&self.device);
         self.encode_skinning(&mut encoder);
-        // Too little for two pieces: one pass for all of it, the copies and the bodies too.
+        // Too little for two pieces: one pass for all of it, the copies and the bodies too, after the one of the solid things' depth.
         if hands == 1 || things.len() < 2 * LEAST {
-            {
-                let mut pass = targets.begin(&mut encoder, true, self.pass_timer(gpu_id));
+            let [mut whole, mut end] = [self.pass_timer(gpu_id), None];
+            if depths > 0 {
+                [whole, end] = self.pass_timer_over(gpu_id);
+                let mut pass = targets.begin(&mut encoder, None, true, whole.take());
                 shared.begin(&mut pass);
-                parts.iter().for_each(|part| ours(&mut pass, part));
+                parts[..depths].iter().for_each(|part| ours(&mut pass, part));
+            }
+            {
+                let mut pass = targets.begin(&mut encoder, Some(true), depths == 0, whole.or(end));
+                shared.begin(&mut pass);
+                parts[depths..].iter().for_each(|part| ours(&mut pass, part));
             }
             self.queue.hand_in(encoder);
             return;
         }
         // A web page has one hand, and its graphics handles stay with the thread that made them.
         #[cfg(not(target_arch = "wasm32"))]
-        self.hand_over_in_pieces(&targets, &shared, things, &parts, encoder, &ours, gpu_id);
+        self.hand_over_in_pieces(&targets, &shared, [&solid, things], &parts, encoder, &ours, gpu_id);
     }
 
     /// The parts, each in an encoder of its own (the first in `first`), written down and finished by whoever is free, and handed in as one.
@@ -262,7 +341,7 @@ impl Renderer {
         &self,
         targets: &Targets<'_, N>,
         shared: &Shared<'_>,
-        things: &[Thing<'_>],
+        [solid, things]: [&[Thing<'_>]; 2],
         parts: &[Part],
         first: wgpu::CommandEncoder,
         ours: &dyn Fn(&mut wgpu::RenderPass<'_>, &Part),
@@ -271,9 +350,11 @@ impl Renderer {
         // One timer over all of them: it starts with the first and stops with the last.
         let timer = self.pass_timer_over(gpu_id);
         let last = parts.len() - 1;
+        let depths = parts.iter().take_while(|p| matches!(p, Part::First(_))).count();
+        let depth_alone = &self.pipeline.solid_depth_pipeline;
         let begin = |encoder: &mut wgpu::CommandEncoder, i: usize, draw: &dyn Fn(&mut wgpu::RenderPass<'_>)| {
             let timer = if i == 0 { timer[0].clone() } else if i == last { timer[1].clone() } else { None };
-            let mut pass = targets.begin(encoder, i == 0, timer);
+            let mut pass = targets.begin(encoder, (i >= depths).then_some(i == depths), i == 0, timer);
             shared.begin(&mut pass);
             draw(&mut pass);
         };
@@ -283,7 +364,7 @@ impl Renderer {
             .iter()
             .enumerate()
             .map(|(i, part)| {
-                let here = !matches!(part, Part::Things(_));
+                let here = !matches!(part, Part::Things(_) | Part::First(_));
                 let encoder = if i == 0 { first.take() } else { here.then(|| new_encoder(&self.device)) };
                 Mutex::new(encoder.map(|mut encoder| {
                     if here {
@@ -299,9 +380,14 @@ impl Renderer {
         cores::share(parts.len(), cores::hands(), &|i| {
             let taken = begun[i].lock().unwrap_or_else(|e| e.into_inner()).take();
             let (mut encoder, written) = taken.unwrap_or_else(|| (new_encoder(device), false));
-            if let (Part::Things(which), false) = (&parts[i], written) {
-                let to = which.end - usize::from(lose_one && !which.is_empty());
-                begin(&mut encoder, i, &|pass| shared.draw(pass, &things[which.start..to]));
+            match &parts[i] {
+                _ if written => {}
+                Part::First(which) => begin(&mut encoder, i, &|pass| shared.draw_with(pass, &solid[which.clone()], Some(depth_alone))),
+                Part::Things(which) => {
+                    let to = which.end - usize::from(lose_one && !which.is_empty());
+                    begin(&mut encoder, i, &|pass| shared.draw(pass, &things[which.start..to]));
+                }
+                Part::Copies | Part::Bodies => {}
             }
             let _ = finished[i].set(encoder.finish());
         });
@@ -347,6 +433,30 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    /// THE DEPTHS FIRST: every solid thing's, once and in order, in no more pieces than hands and in none where nothing is solid.
+    #[test]
+    fn the_depths_are_drawn_once_each() {
+        for solid in [0, 1, 99, 100, 250, 1000, 3181] {
+            for hands in [0, 1, 2, 5] {
+                let cut = first_parts(solid, hands);
+                let each: Vec<usize> = cut.iter().flat_map(|p| if let Part::First(r) = p { r.clone() } else { 0..0 }).collect();
+                assert_eq!(each, (0..solid).collect::<Vec<_>>(), "{solid} things, {hands} hands: {cut:?}");
+                assert!(cut.len() <= hands.max(1) && cut.iter().all(|p| !matches!(p, Part::First(r) if r.is_empty())), "{cut:?}");
+            }
+        }
+    }
+
+    /// What has a hole somewhere never goes first, whatever its size: behind the hole there would be nothing. Of the solid things
+    /// all go, or only the large ones, and one of unknown size (a radius that is no number, or none given) counts as large.
+    #[test]
+    fn only_what_is_solid_goes_first() {
+        for radius in [0.1, 0.99, 1.0, 50.0, f32::NAN] {
+            assert!([NONE_FIRST, ALL_FIRST, LARGE_FIRST, SOLID_ALONE].iter().all(|w| !goes_first(*w, false, radius)), "cut out, {radius} m");
+            assert!(!goes_first(NONE_FIRST, true, radius) && !goes_first(SOLID_ALONE, true, radius) && goes_first(ALL_FIRST, true, radius));
+            assert_eq!(goes_first(LARGE_FIRST, true, radius), !(radius < 1.0), "{radius} m");
         }
     }
 

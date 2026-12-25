@@ -175,6 +175,8 @@ label, and an unregistered label panics at start. The 18 rows:
 | PBR-lite Vegetation Render | Vegetation | `fs_vegetation` | opaque | same |
 | PBR-lite Grass Render | Grass | `fs_grass` | opaque | same |
 | PBR-lite Grass Depth | none | `fs_grass_depth` | opaque, every colour write off, a hair farther off (`GRASS_BIAS`): the lawns' blades for their depth, before they are lit | same |
+| PBR-lite Solid Render | Surface | `fs_surface`, `HAS_HOLES` off | opaque: a surface that leaves no dot out (`solid_surface`), so the card leaves out what is hidden before it is lit (a trial, off) | same |
+| PBR-lite Solid Depth | none | none (depth only) | opaque, in a pass without colours, a hair farther off: any solid thing, before anything is lit (`src/renderer/scene_share.rs`; a trial, off) | same |
 | PBR-lite Water Transparent | Water | `fs_water` | transparent (the sea from orbit) | same |
 | PBR-lite Water Overlay | Water | `fs_water` | overlay (the sea while `water_depth_write` holds) | same |
 | PBR-lite Shell Transparent | Shell | `fs_shell` | premultiplied blend | same |
