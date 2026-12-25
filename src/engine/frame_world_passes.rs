@@ -118,7 +118,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         // same function the off-screen views use.
                         star_r.render_pass(&mut pass, daylight);
                     }
-                    gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+                    gpu!(state).renderer.queue.hand_in(encoder);
                 }
 
                 // Update point lights (up to 8 nearest to camera)

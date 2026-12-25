@@ -28,6 +28,7 @@ pub mod night;
 #[path = "eye_own.rs"]
 pub mod own;
 
+use super::hand_in::TakesWork;
 use curve::{Look, BINS, LOG2_NITS, LUX_PER_UNIT};
 use super::camera::Camera;
 use super::scene_target::SceneTarget;
@@ -97,7 +98,7 @@ impl MeterPass {
     /// Count `scene` (light at `eye`'s exposure, with the view's own `motion` target) into a free reading
     /// of `eye`'s, under `sun` units of sunlight, with the Sun's `glare` in the lens (its uniform and the share of the disc in sight),
     /// and read the light round it from the sky's picture and the rooms' (`light`, and the texel of the eye's room); nothing when all are still on their way. Call [`Eye::sent`] once the encoder is submitted.
-    pub fn encode(&self, device: &wgpu::Device, queue: &wgpu::Queue, encoder: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, motion: &wgpu::TextureView, size: (u32, u32), eye: &Eye, look: &Look, sun: f32, glare: (&wgpu::Buffer, &wgpu::TextureView), light: (&wgpu::TextureView, &wgpu::TextureView, Option<[u32; 2]>), timer: Option<wgpu::ComputePassTimestampWrites<'_>>) -> bool {
+    pub fn encode(&self, device: &wgpu::Device, queue: &impl TakesWork, encoder: &mut wgpu::CommandEncoder, scene: &wgpu::TextureView, motion: &wgpu::TextureView, size: (u32, u32), eye: &Eye, look: &Look, sun: f32, glare: (&wgpu::Buffer, &wgpu::TextureView), light: (&wgpu::TextureView, &wgpu::TextureView, Option<[u32; 2]>), timer: Option<wgpu::ComputePassTimestampWrites<'_>>) -> bool {
         let (read, state) = &eye.ring[eye.next.get()];
         if state.load(Ordering::Acquire) != FREE {
             return false;
@@ -169,12 +170,12 @@ impl Eye {
         self.snap == 0
     }
 
-    /// The encoder [`MeterPass::encode`] wrote into was submitted: ask for its reading.
-    pub fn sent(&self) {
+    /// Ask for the reading of what [`MeterPass::encode`] wrote into `encoder`, as soon as that is sent.
+    pub fn ask(&self, encoder: &wgpu::CommandEncoder) {
         let (read, state) = &self.ring[self.next.get()];
         state.store(SENT, Ordering::Release);
         let state = state.clone();
-        read.slice(..).map_async(wgpu::MapMode::Read, move |r| state.store(if r.is_ok() { READY } else { FREE }, Ordering::Release));
+        encoder.map_buffer_on_submit(read, wgpu::MapMode::Read, .., move |r| state.store(if r.is_ok() { READY } else { FREE }, Ordering::Release));
         self.next.set((self.next.get() + 1) % RING);
     }
 
@@ -493,9 +494,9 @@ impl Renderer {
         // How much of the Sun the finished world leaves in sight, for the glare the eye counts.
         self.encode_sun_vis_scene(&mut encoder);
         let counted = self.encode_meter(&mut encoder, &self.scene, self.eyes.window());
-        self.queue.submit(std::iter::once(encoder.finish()));
         if counted {
-            self.eyes.window().sent();
+            self.eyes.window().ask(&encoder);
         }
+        self.queue.hand_in(encoder);
     }
 }

@@ -51,7 +51,7 @@ inside `cpu.span.sky_bodies`; `cpu.film_blur` is inside `cpu.transparent`; every
 | Step | What it is | How it is proved | State |
 |---|---|---|---|
 | **1. The main scene from every core** | what is certainly outside the view is not sent; the rest is cut into pieces, written down and finished side by side, handed in as one | every draw once and in order, for any list and any number of hands (tests, no card needed); one moment drawn seven ways within one frame, byte for byte (`just same-picture`) | built 2026-12-25; not run in the game yet, gain not measured |
-| **2. The shadow and glass passes** | each pass is finished on another core while the main thread writes down the next; the numbers a pass reads travel with it | the same random row of writes and passes through the old way and the new gives the same bytes; the same picture | next |
+| **2. The shadow and glass passes** | each pass is finished on another core while the main thread writes down the next; the numbers a pass reads travel with it | the same random row of writes and passes through the old way and the new gives the same bytes; the same picture | written 2026-12-25 (`src/renderer/hand_in.rs`); not run in the game yet, gain not measured |
 | **3. Far trees, homes, lamp posts** | the lists worked out in pieces, straight into the memory the card copies from (`renderer/rows.rs`) | the same bytes wherever it is cut and however many write it | far trees written 2026-12-25, not run yet; homes and lamp posts after them |
 | **4. Terrain never waited for** | patches chosen and built ahead, taken up next frame | the same patches a frame later | later |
 | **5. The card decides what to draw** | one buffer of objects, the card leaves out what is hidden, a few indirect draws | the picture; the shadow pass's own tests as the pattern | later, large |
@@ -92,6 +92,20 @@ how some seventy places hand in their work, for less.
 - **Switches**, Dev > Performance: "Use one core only" (`one_core` for a rig, or `HUMANITY_ONE_CORE=1`) and "Draw what is out of view
   too" (`draw_unseen`), with a line that says how many things were sent, of how many. Nothing is kept between pictures, so
   "Turn off all reuse" has nothing to turn off here.
+
+### Step 2 in detail
+
+- `src/renderer/hand_in.rs`: the renderer's queue keeps the order things come in. The numbers written since the last pass travel as
+  copies just ahead of the pass they were meant for, so each pass still reads its own camera, though all go to the card in one
+  submit. A helper finishes a pass while the main thread writes down the next.
+- **Nothing can get ahead of it by mistake.** Whatever asks for the bare queue (a texture, a page, a picture read back, the present)
+  makes it send all that waits first. So a pass nobody has moved over is as right as before; it only costs the main thread the
+  wait. `RUST_LOG=humanity_engine::renderer::hand_in=trace` names each such place: the list of what to move over next.
+- **A pass that reads its own answer back** (the eye, the light of the screens, the lens) asks in its encoder
+  (`map_buffer_on_submit`), because the submit comes later than the asking.
+- **Rows several cores write** (step 3) go into a buffer of their own and are copied to their place in the same order.
+- The switch is step 1's: with one core, every write and every pass goes to the card as it comes.
+- The proof without a card: 300 made-up frames on wgpu's own device that draws nothing (`src/renderer/hand_in_tests.rs`).
 
 ## What already runs on other threads
 

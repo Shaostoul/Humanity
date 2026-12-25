@@ -27,6 +27,7 @@
 //! Every queue write here lands before the submit that reads it: each pass
 //! submits its own encoder, in frame order, and the views never interleave.
 
+use super::hand_in::TakesWork;
 use super::camera::Camera;
 use super::Renderer;
 use humanity_core::frame_costs;
@@ -227,7 +228,7 @@ impl SunVisPass {
     pub(super) fn encode(
         &self,
         device: &wgpu::Device,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         depth_view: &wgpu::TextureView,
         target: &wgpu::TextureView,
@@ -402,7 +403,7 @@ impl Renderer {
             // claimed for a pass that then skips reads as a frozen cost).
             self.pass_timer("gpu.sun_vis"),
         );
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         self.sun_vis_disc.set(Some(disc));
     }
 

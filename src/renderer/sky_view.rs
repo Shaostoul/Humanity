@@ -12,6 +12,7 @@
 //! While the Moon leads (`key_lights::leading_moon`) the sky and its sums are drawn again as the Moon
 //! lights the air, under the first ([`MOON_ROW`]).
 
+use super::hand_in::TakesWork;
 use super::atmo_luts::{AirParams, MS_LUT_H, MS_LUT_W};
 
 /// Uniform block matching `SkyViewUniform` in sky_view_lut.wgsl.
@@ -249,7 +250,7 @@ impl SkyViewPass {
     /// is a number on the Performance page. `None` = untimed.
     pub fn encode(
         &self,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         encoder: &mut wgpu::CommandEncoder,
         uniform: &SkyViewUniform,
         moon: Option<f32>,

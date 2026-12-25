@@ -12,13 +12,16 @@
 //! takes pieces like every helper does. A piece nobody has begun is done by whoever comes next, which with every helper busy
 //! (a bark bake) is the main thread. So the worst a frame can be is as slow as without helpers, and one piece.
 //!
+//! `hand_out` gives one piece away while the main thread goes on to the next, and `Job::take` asks for its result by the same
+//! rule: a piece nobody has begun is done by the one who asks.
+//!
 //! "USE ONE CORE ONLY" (Dev > Performance; `HUMANITY_ONE_CORE=1` for a rig): every piece is done in place, in order. A bug that
 //! is still there with it on is not the threads' doing.
 
 use std::any::Any;
 use std::panic::{catch_unwind, resume_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, OnceLock};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
 
 /// The most threads one frame's work is shared between, the main one among them. More would gain little: what cannot be cut
 /// up is by then the larger part.
@@ -173,6 +176,82 @@ pub fn share(pieces: usize, hands: usize, work: &(dyn Fn(usize) + Sync)) {
     }
 }
 
+/// Where a piece of work stands that was handed out alone.
+enum Stands<T> {
+    /// Nobody has begun it.
+    Waiting(Box<dyn FnOnce() -> T + Send>),
+    /// Somebody is doing it.
+    Begun,
+    /// Its result, or the panic it ended in.
+    Done(std::thread::Result<T>),
+}
+
+struct Slot<T> {
+    stands: Mutex<Stands<T>>,
+    done: Condvar,
+}
+
+impl<T> Slot<T> {
+    /// No code of the work runs under the lock, so a panic cannot leave the slot half written.
+    fn lock(&self) -> MutexGuard<'_, Stands<T>> {
+        self.stands.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Do the work, unless somebody has begun it.
+    fn run(&self) {
+        let work = {
+            let mut stands = self.lock();
+            match std::mem::replace(&mut *stands, Stands::Begun) {
+                Stands::Waiting(work) => work,
+                begun => {
+                    *stands = begun;
+                    return;
+                }
+            }
+        };
+        let result = catch_unwind(AssertUnwindSafe(work));
+        *self.lock() = Stands::Done(result);
+        self.done.notify_all();
+    }
+}
+
+/// A piece of work handed out, and the promise of its result.
+pub struct Job<T>(Arc<Slot<T>>);
+
+/// Hand one piece of work to the helpers and go on: it owns all it needs. With one core only it is done here, before this
+/// returns.
+pub fn hand_out<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Job<T> {
+    let job = Job(Arc::new(Slot { stands: Mutex::new(Stands::Waiting(Box::new(work))), done: Condvar::new() }));
+    if hands() == 1 {
+        job.0.run();
+    } else {
+        let slot = job.0.clone();
+        rayon::spawn(move || slot.run());
+    }
+    job
+}
+
+impl<T> Job<T> {
+    /// The result: done here if no helper has begun it, waited for if one has. A panic in the work goes on here.
+    pub fn take(self) -> T {
+        self.0.run();
+        let mut stands = self.0.lock();
+        loop {
+            match std::mem::replace(&mut *stands, Stands::Begun) {
+                Stands::Done(Ok(result)) => return result,
+                Stands::Done(Err(panic)) => {
+                    drop(stands);
+                    resume_unwind(panic)
+                }
+                begun => {
+                    *stands = begun;
+                    stands = self.0.done.wait(stands).unwrap_or_else(|e| e.into_inner());
+                }
+            }
+        }
+    }
+}
+
 /// Where to cut a row of groups of these sizes into at most `pieces` pieces of about the same size, never inside a group: the
 /// group each piece starts with, and the row's end.
 pub fn cuts(sizes: &[usize], pieces: usize) -> Vec<usize> {
@@ -269,6 +348,32 @@ mod tests {
         assert_eq!(caught.downcast_ref::<&str>(), Some(&"piece eleven went wrong"));
         assert_eq!(others.load(Ordering::Relaxed), 29, "the others were done all the same");
         share(8, 4, &|_| ());
+    }
+
+    /// Every piece handed out is done once and gives its own result back, in whatever order they are asked for; a panic in one
+    /// goes on where its result is asked for, and nowhere else.
+    #[test]
+    fn a_piece_handed_out_gives_back_its_own_result() {
+        start(None);
+        let begun = Arc::new(AtomicUsize::new(0));
+        let mut jobs: Vec<(usize, Job<usize>)> = (0..300)
+            .map(|i| {
+                let begun = begun.clone();
+                (i, hand_out(move || {
+                    begun.fetch_add(1, Ordering::Relaxed);
+                    assert!(i != 77, "piece seventy-seven went wrong");
+                    i * i
+                }))
+            })
+            .collect();
+        jobs.rotate_left(123);
+        for (i, job) in jobs {
+            match catch_unwind(AssertUnwindSafe(|| job.take())) {
+                Ok(got) => assert_eq!((got, i != 77), (i * i, true), "piece {i}"),
+                Err(panic) => assert_eq!((i, panic.downcast_ref::<&str>()), (77, Some(&"piece seventy-seven went wrong"))),
+            }
+        }
+        assert_eq!(begun.load(Ordering::Relaxed), 300, "each done once");
     }
 
     /// The pieces hold every group once, in order, none is much larger than the others, and there are no more than were asked for.

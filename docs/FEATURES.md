@@ -5262,7 +5262,7 @@ Since 2026-09-05 the panel is a LEFT SIDEBAR (resizable egui SidePanel, default 
 
 ### The picture is got ready on several cores, and only what is in view is sent (2026-12-25)
 The solid things of the 3D world were handed to the graphics card one by one by the main thread, seen or not. Now each view leaves out what is certainly outside it, and the rest is shared between up to five processor cores, in the order it was always drawn. One whole core stays free for your other programs; a computer with two cores does it all on one, as before. Not measured in the game yet.
-- Native: `crates/humanity-core/src/cores.rs` (the helper threads, how many, the switch), `src/renderer/scene_share.rs` (the row of things, its pieces, one submit), `src/renderer/in_view.rs` (what a view sees), `src/engine/same_picture.rs` (the check)
+- Native: `crates/humanity-core/src/cores.rs` (the helper threads, how many, the switch), `src/renderer/scene_share.rs` (the row of things, its pieces, one submit), `src/renderer/in_view.rs` (what a view sees), `src/renderer/hand_in.rs` (every pass finished on another core, all sent together, in order), `src/renderer/rows.rs` (the far homes' trees written by several cores), `src/engine/same_picture.rs` (the check)
 - Dev > Performance: **Use one core only** and **Draw what is out of view too**, with how many things were sent, of how many. Showcase: `one_core` and `draw_unseen` ("1" is the twin); `HUMANITY_ONE_CORE=1`
 - Proof: `just same-picture` (one moment drawn seven ways within one frame, byte for byte, two of them with a fault put in on purpose that must be found); tests that every draw comes once and in order for any number of things and cores
 - Web: none (a browser page has one thread here)

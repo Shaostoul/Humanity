@@ -48,6 +48,7 @@
 //! writes no slab row and leaves the light buffer as `set_point_lights` wrote
 //! it, so nothing changes for it.
 
+use super::hand_in::TakesWork;
 use glam::Vec3;
 
 use super::bounced_light_detail::{mb_words, probe_memory_bytes};
@@ -677,7 +678,7 @@ impl RoomGi {
     }
 
     /// Write this frame's windows and doorways, each moved as its room is (`shift`, `update_room_gi`'s).
-    fn write_openings(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, shift: &dyn Fn(Vec3) -> Vec3) {
+    fn write_openings(&mut self, device: &wgpu::Device, queue: &impl TakesWork, shift: &dyn Fn(Vec3) -> Vec3) {
         let none = Vec::new();
         let rows = super::room_openings::pack_openings(if self.openings_off { &none } else { &self.openings }, self.rooms.len(), |i| shift((self.rooms[i].min + self.rooms[i].max) * 0.5));
         if rows.len() > self.openings_cap {
@@ -1242,7 +1243,7 @@ impl Renderer {
         // pass writes would be read back as a stale sample (particles_gpu's
         // note).
         gi.encode(&mut enc, bgs, work, self.compute_pass_timer("gpu.room_probes"));
-        self.queue.submit(std::iter::once(enc.finish()));
+        self.queue.hand_in(enc);
     }
 }
 
