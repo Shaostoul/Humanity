@@ -106,12 +106,15 @@ The rule of the house stays: no server keeps a list of who your friends are.
 
 They should stand in your real home. So your app makes a **copy to show**: the walls, the finishes, the furniture, the machines, the plants
 and the animals, as they are. It is the same copy the home showcase needs ("Walk through" on a card in #showcase, the Your home lane),
-made in one place for both.
+made in one place for both: `HomeCopy` (planned), written by that lane on 2026-12-25 and not on main yet. It holds the house, its machines and
+its plants; shut rooms are built, the animals are still to come.
 
 - **It is built from a list of what may go in**, never by taking things out of a save, so a thing added to the save later stays out by itself.
   Not in it: your name, your key, your home's number, what is in your cupboards, what your screens show, words you typed on a sign, your
   health, your skills, your backpack.
 - **A shut room is not in it at all.** Its door is there, and behind the door there is nothing to find.
+- **An open house comes first.** Everybody may see it, so its parcel needs no key: the smallest thing that is worth having, and what home
+  number 1 needs. Friends' homes follow, sealed.
 - **For friends it is sealed.** The server keeps a parcel it cannot open, and the key comes with the permit. Take a permit back and the next
   copy has a new key. For an open house the parcel is open, since everybody may see it.
 - **How big**: a furnished homestead's file is 172 KB as text and packs to a tenth of that or so; 256 KB at most. Sent again when you changed
@@ -174,7 +177,21 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
    empty home and at one whose person said no look the same to the visitor, by a test that reads what was sent. In the real game: `just
    verify-open-house` (`scripts/verify-copresence.js --open-house`; one game, one scripted neighbour): a shut gate stops the game, an open one
    lets it into the house, and a home shut again puts it on the street a minute later.
-3. **Your real rooms**, with the home showcase's copy. Proof: a home with a marker word in every private place, copied, and the bytes searched for
+3. **Your real rooms**, with the home showcase's copy, an open house first and friends' homes after it. How, from the code as it stands on
+   2026-12-25:
+   - **Sending.** The owner's app makes the copy with an empty name and sends it, packed, a minute after the last change and when the home opens
+     to everybody. The server reads it by the copy's own rules and keeps what it read, written anew, beside the home's row; it goes
+     when the home is shut or let go. Anybody aboard may ask for it by plot, and the answer names nobody.
+   - **The walls.** `neighbours.rs` draws every neighbour from its kind's shipped design (`home_variety::design_of`). For the one plot whose copy is
+     here it takes the copy's design, if that fits the plot, and the colliders, doors and placed lights follow, for they are read from the
+     same view. The copy joins what the view is made again for (`NeighbourKey`).
+   - **The things in it** are a second list of machines beside your own: drawn, walked against, sat on, and never given to the world's systems
+     (no `spawn_home_machine_entity`), so nothing in them runs, holds or gives, by how it is built and not by a rule. Its plants
+     are drawn as yours are, from the copy, and grow no further.
+   - **At the gate**: asked for within 30 m, read and built off the frame's thread, handed to the card a few pieces a frame. Until it is there the
+     home stands as it does today.
+
+   Proof: a home with a marker word in every private place, copied, and the bytes searched for
    the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
    street and through every room but the shut ones, with the frame rate read outside, at the gate and inside.
 4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign at the gate and your own count of visitors
