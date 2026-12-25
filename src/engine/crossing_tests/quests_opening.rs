@@ -249,9 +249,9 @@ impl Game {
         data.insert("home_stock", Mutex::new(stored_in(storage)));
         data.insert("placed_machine_types", Mutex::new(placed_in(home_file)));
         *data.get::<Mutex<bool>>("creative_mode").unwrap().lock().unwrap() = dev;
-        // The game publishes the front door and the ship's places every frame
-        // (engine::quest_hooks).
+        // The game publishes the front door and the ship's places (engine::quest_hooks).
         publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
         data.insert("camera_position", ship.home_spawn_world().unwrap());
         // The asteroid the drone goes to first (data/asteroids/belt.ron).
         world.spawn((AsteroidBody {
@@ -658,7 +658,7 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
     assert!(file.plots.len() >= 2, "the ship has more than one plot");
     let mut opens_on = Vec::new();
     for plot in &file.plots {
-        let design = HomeDesign::built_in(&plot.kind).unwrap_or_else(|| panic!("the {} design is built in", plot.kind));
+        let design = HomeDesign::built_in_on(&plot.kind, plot).unwrap_or_else(|| panic!("the {} design is built in", plot.kind));
         let ship = ship_on(&plot.id);
         let door = front_door_of(&ship).unwrap_or_else(|| panic!("plot {} has a front door", plot.id));
         let expected = (plot.origin.0 + design.door.0, plot.origin.2 + design.door.1);
@@ -673,10 +673,10 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         // The way out leads toward that zone.
         let to_zone = (zone.origin.0 + zone.body.width * 0.5 - door.door.0, zone.origin.2 + zone.body.depth * 0.5 - door.door.1);
         assert!(door.outward.0 * to_zone.0 + door.outward.1 * to_zone.1 > 0.0, "plot {}: out of the door is toward {}", plot.id, zone.label);
-        // Each home a start offers opens on a street of its own; the parks across Main Street
+        // Each home a start offers opens on its own side of its part of a street; the parks across Main Street
         // (2026-12-20, nobody's home) all open on Main Street.
         if Starts::load(&data_dir()).for_plot_kind(&plot.kind).is_some() {
-            opens_on.push(format!("{} ({})", door.opens_on, plot.door.zone));
+            opens_on.push(format!("{} ({}), the {} side", door.opens_on, plot.door.zone, if plot.half_turn() { "aft" } else { "fore" }));
         }
         // A draft for developers (`Start::dev`, 2026-11-13; none ships since the room program's
         // six were deleted on 2026-12-11) has no opening yet: its door is checked above, its quest
@@ -702,8 +702,8 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         assert_eq!(game.step(), steps, "on plot {}, standing on its own doorstep finishes the step", plot.id);
     }
     let streets: std::collections::BTreeSet<&String> = opens_on.iter().collect();
-    // Two homes face each other over Main Street on one street, each on its own part of it.
-    assert_eq!(streets.len(), opens_on.len(), "each home opens on a street's part of its own: {opens_on:?}");
+    // Two homes face each other over a street, and a street goes on past Main Street in another part.
+    assert_eq!(streets.len(), opens_on.len(), "each home has its own side of its part of a street: {opens_on:?}");
     assert!(opens_on.len() >= 12, "the ring's homes: {opens_on:?}");
 
     // A guest: the home put away, no door aboard, the step stays.
@@ -1101,7 +1101,9 @@ fn the_mess_hall_is_the_nearest_one() {
     let mut served: HashMap<String, String> = HashMap::new(); // plot -> the mess hall's id
     for plot in &file.plots {
         let mut data = DataStore::new();
-        publish_front_door(&mut data, Some(&ship_on(&plot.id)));
+        let ship = ship_on(&plot.id);
+        publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
         let door = data.get::<FrontDoor>(FRONT_DOOR_KEY).unwrap_or_else(|| panic!("{} has a front door", plot.id)).door;
         let got = mess_hall.volume(Aboard::of(&data), Vec3::new(0.0, 1.7, 0.0)).unwrap_or_else(|| panic!("a mess hall resolves from {}'s door", plot.id));
         let want = halls.iter().min_by(|a, b| far(a, door).total_cmp(&far(b, door))).unwrap();
@@ -1142,7 +1144,9 @@ fn every_step_of_every_shipped_quest_fits_the_hud_line() {
     let mut doors: Vec<(String, DataStore)> = vec![("no plot".to_string(), DataStore::new())];
     for plot in &file.plots {
         let mut data = DataStore::new();
-        publish_front_door(&mut data, Some(&ship_on(&plot.id)));
+        let ship = ship_on(&plot.id);
+        publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
         doors.push((format!("plot {}", plot.id), data));
     }
     let mut checked = 0;
@@ -1243,7 +1247,9 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
             .filter(|p| p.kind == start.plot_kind)
             .map(|p| {
                 let mut data = DataStore::new();
-                publish_front_door(&mut data, Some(&ship_on(&p.id)));
+                let ship = ship_on(&p.id);
+                publish_front_door(&mut data, Some(&ship));
+                publish_ship_places(&mut data, Some(&ship));
                 (p.id.clone(), data)
             })
             .collect();

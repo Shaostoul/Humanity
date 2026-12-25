@@ -61,16 +61,31 @@
   const edgeSeconds = (sf, e) => (e.length > 5 ? e[5] : e[2] / sf.walk_mps);
 
   /** The quickest way from node `from` to node `target` (or to any node of `place`, when it is not
-   *  null): Dijkstra over the seconds, as route.rs `Ways::route`. Returns {from_place, length_m: the metres
+   *  null): Dijkstra over the seconds, as route.rs `Ways::route`. On an open floor every node is joined
+   *  to every other by a straight line, which no edge of the file says. Returns {from_place, length_m: the metres
    *  on foot, time_s, rides, legs: [{by, place, floor, up, m, s}, ...], line: [[x, z, level], ...]} or
    *  null. */
   function quickest(sf, from, target, place) {
     const n = sf.nodes.length;
     const adj = Array.from({ length: n }, () => []);
-    sf.edges.forEach((e, i) => { adj[e[0]].push(i); adj[e[1]].push(i); });
+    sf.edges.forEach((e) => { adj[e[0]].push(e); adj[e[1]].push(e); });
+    // The nodes on each open floor, by place and floor.
+    const spot = (k) => sf.nodes[k][3] + ':' + sf.nodes[k][4];
+    const open = new Map();
+    for (let k = 0; k < n; k++) {
+      if (!sf.places[sf.nodes[k][3]].floors[sf.nodes[k][4]].open) continue;
+      if (!open.has(spot(k))) open.set(spot(k), []);
+      open.get(spot(k)).push(k);
+    }
+    const straight = (a, b) => {
+      const [p, q] = [sf.nodes[a], sf.nodes[b]];
+      return [a, b, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), BY.across, [p[0], p[2], q[0], q[2]]];
+    };
     const done = (k) => (place === null ? k === target : sf.nodes[k][3] === place);
     const dist = new Array(n).fill(Infinity);
-    const came = new Array(n).fill(-1);
+    // The edge each was reached by, and whether that was straight across an open floor.
+    const came = new Array(n).fill(null);
+    const crossed = new Array(n).fill(false);
     const closed = new Array(n).fill(false);
     dist[from] = 0;
     let end = -1;
@@ -80,18 +95,19 @@
       if (k < 0) break;
       if (done(k)) { end = k; break; }
       closed[k] = true;
-      for (const i of adj[k]) {
-        const e = sf.edges[i];
-        const next = e[0] === k ? e[1] : e[0];
+      const reach = (next, e, across) => {
         const nd = dist[k] + edgeSeconds(sf, e);
-        if (nd < dist[next]) { dist[next] = nd; came[next] = i; }
-      }
+        if (nd < dist[next]) { dist[next] = nd; came[next] = e; crossed[next] = across; }
+      };
+      for (const e of adj[k]) reach(e[0] === k ? e[1] : e[0], e, false);
+      // From a node that was itself reached straight across, none on that floor is any nearer.
+      if (!crossed[k]) for (const next of open.get(spot(k)) || []) if (next !== k) reach(next, straight(k, next), true);
     }
     if (end < 0) return null;
     const path = [];
-    for (let at = end; came[at] >= 0;) {
-      const e = sf.edges[came[at]];
-      path.push(came[at]);
+    for (let at = end; came[at];) {
+      const e = came[at];
+      path.push(e);
       at = e[0] === at ? e[1] : e[0];
     }
     path.reverse();
@@ -100,8 +116,7 @@
     const legs = [];
     let length_m = 0;
     let cursor = from;
-    for (const i of path) {
-      const e = sf.edges[i];
+    for (const e of path) {
       const forward = e[0] === cursor;
       const pts = [];
       for (let j = 0; j < e[4].length; j += 2) pts.push([e[4][j], e[4][j + 1]]);

@@ -33,10 +33,10 @@
 // 2026-12-15: "Like 1 per drum or one per 500 homesteads or whatever. ... I figure we want to make
 // sure every home could be operating at 100% with all machines running, in case of catastrophe or
 // war time." So the ship carries one for every `homes_a_reactor` homes, ring by ring: the steel
-// ship's 17,055 homes a ring have 35, and its two rings 70, 21,140 MW. A homestead with every machine
-// on draws about 33 kW and the ship's own machines about 8 kW a home by day, so 3 of a ring's 35
+// ship's 16,577 homes a ring have 34, and its two rings 68, 20,536 MW. A homestead with every machine
+// on draws about 33 kW and the ship's own machines about 8 kW a home by day, so 3 of a ring's 34
 // carry every home at once. The rest is for the light: between two stars, lamps as bright as the
-// game's day over a whole ring take 28 of them. An ordinary day near a star takes about 93 MW a
+// game's day over a whole ring take 28 of them. An ordinary day near a star takes about 91 MW a
 // ring, a third of one. Raise `homes_a_reactor` for fewer reactors (at 1,000 they no longer light
 // the whole floor). Their weight, room, fuel and heat: the master plan's sections 1.24 and 1.25.
 //

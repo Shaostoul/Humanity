@@ -56,7 +56,8 @@ fn frames_of_the_shipped_ship() {
     // The homesteads, then the commons and parks across Main Street (2026-12-20): plots too, each a frame
     // nobody holds (nobody claims one), so nobody builds in one yet.
     let homes = plots.iter().take_while(|id| humanity_ship::home_cells::PlotKey::of(id).is_some()).count();
-    assert_eq!((homes, plots[0], plots[1]), (56, "r0-32-0", "r0-32-1"), "the homesteads, from the ring's middle out: {plots:?}");
+    assert!(homes >= 112, "{homes} homes");
+    assert_eq!((plots[0], plots[1]), ("r0-32-0", "r0-35-1"), "the homesteads, home 1 and then from the ring's middle out: {plots:?}");
     assert_eq!(plots[homes..], ["commons-r7", "commons-r15", "park-r23", "park-r31", "park-r39", "park-r47"], "then the commons and the parks");
     assert_eq!(ids[0], "zone:commons", "the Commons first, where a guest arrives");
     for zone in ["zone:town-centre", "zone:commons-2", "zone:spine"] {
@@ -93,7 +94,7 @@ fn frames_of_the_shipped_ship() {
     let street = frames.get(&format!("zone:{}", plot1.door.zone)).expect("r0-32-0's street is a frame");
     assert_eq!(at(street.origin + street.size * 0.5), Some(street.id.as_str()), "r0-32-0's street");
     assert_eq!(at(Vec3::new(p1.origin.x - 0.5, 0.0, plot1.door.lat)), None, "r0-32-0's front walk is no frame");
-    assert_eq!(at(p1.origin + Vec3::new(p1.size.x + 10.0, 0.0, 17.0)), None, "nor the empty row behind r0-32-0");
+    assert_eq!(at(p1.origin + Vec3::new(p1.size.x + 10.0, 0.0, 17.0)), Some("plot:r0-33-0"), "the home behind r0-32-0, back to back with it");
     assert_eq!(at(Vec3::new(-5000.0, 0.0, -5000.0)), None, "nor off the ship");
 
     // Frame ids.

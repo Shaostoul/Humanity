@@ -69,6 +69,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_particles", View, "ambient particles"),
     ("frame_copresence", Input, "the shared world: the network's players, our position sent"),
     ("frame_save_editor", Input, "the showroom and the construction editor, tools that edit the world"),
+    ("photo_mode", Input, "photo mode: where the picture is taken from, and the picture saved"),
     ("frame_lists_home", View, "the home's draw lists"),
     ("frame_build_ghosts", View, "the build ghost drawn"),
     ("frame_build_gizmos", View, "the editor's gizmos drawn"),
@@ -82,6 +83,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_env_publish", View, "the environment published to the pages and the renderer"),
     ("frame_cards", Input, "the machine cards' buttons (their requests join frame_sim_requests.rs later, as the tank card's did)"),
     ("frame_dev_ipc", Input, "the dev IPC's requests"),
+    ("frame_floor", View, "the home's draw lists laid out on the ring's floor"),
     ("frame_load_screens", View, "the loading screens"),
     ("attack_guns", View, "the picture from a guard gun's camera while somebody aims it, and their own eye put back"),
     ("frame_world_passes", View, "the scene passes"),
@@ -100,7 +102,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
 /// (Increment 5, 2026-11-20, took the probe hold's wall-clock grace out: it is timed on
 /// `state.clock` now, and so are a rig's held keys, engine/rig_walk.rs.)
 const STEP_READS: &[(&str, &str, usize, &str)] = &[
-    ("frame_planet_walk", "state.gpu", 3, "the sky pass's fill scale (set when there is a view) and the sea's crest height (the renderer's default without one); increment 6 (the planet's ground owned by the sim)"),
+    ("frame_planet_walk", "state.gpu", 1, "the sea's crest height (the renderer's default without one); increment 6 (the planet's ground owned by the sim)"),
     ("frame_planet_walk", "state.start_time", 1, "the sea's waves as the shader draws them; increment 6"),
     ("frame_planet_walk", ".elapsed()", 1, "the same read: the shader's clock since the app started; increment 6"),
     ("frame_planet_walk", "state.planet_chunk_states", 1, "the ground the renderer drew last frame, walked on; increment 6"),

@@ -108,6 +108,11 @@ pub mod friend_code;
 pub mod editor;
 pub mod frame_lock;
 pub mod geom;
+pub mod held_light;
+pub mod marks;
+pub(crate) mod tread;
+pub mod air;
+pub mod lightning;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.
@@ -235,6 +240,7 @@ pub mod home_probe;
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
 pub(crate) mod moving_house;
+pub(crate) mod photo_mode;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;
@@ -258,6 +264,8 @@ pub mod medbay;
 /// Waking at a respawner (game-setting-and-intro.md 5.6, rung 2): where the dead player may wake,
 /// the death screen's list, the respawn's spot, the relay join's `wake`, E at a pod.
 pub mod wake;
+/// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
+pub(crate) mod world_line;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;
@@ -370,6 +378,8 @@ pub mod frame_vars;
 pub mod frame_keys;
 pub mod frame_mouse;
 pub mod frame_clock;
+/// Which plate of the ring's floor the camera's numbers are on (ship-generator.md section 11).
+pub(crate) mod eye_plate;
 pub mod frame_station;
 pub mod frame_move_setup;
 pub mod frame_walk_aboard;
@@ -405,8 +415,10 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
-/// The walls under the edges of the flat places on the ring's curved deck, and the verges between them.
-pub mod ring_edges;
+/// The homes round you stand whole, wherever you walk (ship-generator.md section 11, rung F3).
+pub(crate) mod surroundings;
+/// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
+pub mod pasture;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;
@@ -414,7 +426,10 @@ pub mod frame_people;
 pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
+pub(crate) mod frame_ground_cover;
 pub mod frame_sky_light;
+/// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
+pub(crate) mod sky_downloads;
 pub mod frame_hud_voice;
 pub mod frame_settles;
 pub mod frame_mirrors;
@@ -434,6 +449,7 @@ pub mod frame_lists_world;
 pub mod frame_env_publish;
 pub mod frame_cards;
 pub mod frame_dev_ipc;
+pub mod frame_floor;
 pub mod frame_load_screens;
 pub mod frame_world_passes;
 pub mod frame_ui_run;
@@ -442,16 +458,20 @@ pub mod frame_ui_paint;
 pub mod frame_tail;
 /// The whole-Earth map packs in the world (rung 2): the ground published into the one formula,
 /// tile residency riding the patches, and the OSM districts standing on it (was region_meshes).
+pub mod map_lakes;
 pub mod map_meshes;
 /// Room GI rung 1 (2026-09-27): the ship's rooms into probe boxes, and the
 /// per-frame hook before the scene pass. The probes live in renderer::room_probes*.
 pub mod room_gi;
+pub mod sea;
 /// Neighbours' rooms lit in your game (2026-11-14, Row Street's open green): the rooms and lamps of
 /// the neighbours near the eye into the room GI as ambient-only rooms.
 pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The dry-stone walls' stones, drawn one by one round the eye.
+pub mod stones;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

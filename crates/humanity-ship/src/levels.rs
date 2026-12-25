@@ -35,9 +35,8 @@
 
 use glam::Vec3;
 
-use crate::fibonacci::HomesteadMeshes;
 use crate::home_structure::{storey_index, HomeStructure, STOREY_EPS};
-use crate::ship_structure::ShipStructure;
+use crate::ship_structure::{ShipMeshes, ShipStructure};
 use crate::storey_edits::CutAway;
 use humanity_core::words;
 
@@ -179,10 +178,10 @@ pub fn cuts_of(bodies: &[(Vec3, &HomeStructure)], level: &ShipLevel) -> Vec<CutA
 }
 
 /// The ship's shell drawn at `level`: every zone cut at its storey on that level
-/// (`HomeStructure::cut_away`) and every neighbour's home the same (`generate_meshes_at`). None
+/// (`HomeStructure::cut_away`) and every neighbour's home the same (`meshes_in_two`). None
 /// when nothing is cut (`level_cuts` empty): the whole ship is drawn. The rooms in it are the cut
 /// ship's; a caller that keeps rooms keeps the whole ship's (engine/home_meshes.rs).
-pub fn level_meshes(ship: &ShipStructure, level: &ShipLevel) -> Option<HomesteadMeshes> {
+pub fn level_meshes(ship: &ShipStructure, level: &ShipLevel) -> Option<ShipMeshes> {
     if level_cuts(ship, level).is_empty() {
         return None;
     }
@@ -192,7 +191,7 @@ pub fn level_meshes(ship: &ShipStructure, level: &ShipLevel) -> Option<Homestead
             z.body = body;
         }
     }
-    Some(cut.generate_meshes_at(Some(level.floor)))
+    Some(cut.meshes_in_two(Some(level.floor)))
 }
 
 #[cfg(test)]

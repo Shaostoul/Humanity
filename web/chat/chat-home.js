@@ -13,7 +13,7 @@
 //
 // Nobody is told who lives where (plan 3.11): the server answers about the asker's own plot and
 // gives counts, and this window reads only those fields of the answer (`plot`, `starts`, `chose`,
-// `refused`, `message`), so nothing else an answer carried could reach the screen.
+// `refused`, `message`, `away_days`, `went`), so nothing else an answer carried could reach the screen.
 //
 // Transport: the chat's own signed-in socket, as chat-fleet.js. Sends `game_home_request` (where do I
 // live, what is free) and `game_choose_home` {start} (give me a home of this kind, while I hold none);
@@ -60,13 +60,14 @@
 
   // ── The answer, read ────────────────────────────────────────────────────────
 
-  // The last answer shown ({plot, starts, chose, refused, message}), and what is being asked:
+  // The last answer shown ({plot, starts, chose, refused, message, away_days, went}), and what is being asked:
   // null, 'request', or the id of the start being chosen.
   var shown = null;
   var asking = null;
   var waitTimer = null;
 
   function text(v) { return typeof v === 'string' ? v : ''; }
+  function whole(v) { return Number.isInteger(v) && v > 0 ? v : 0; }
 
   // Only the fields of crates/humanity-ship/src/starts.rs HomeAnswer are read, each checked; anything else the
   // answer carried is dropped here.
@@ -94,7 +95,9 @@
       starts: starts,
       chose: game.chose === true,
       refused: text(game.refused),
-      message: text(game.message)
+      message: text(game.message),
+      away_days: whole(game.away_days),
+      went: game.went && typeof game.went === 'object' ? { days: whole(game.went.days), kept: whole(game.went.kept) } : null
     };
   }
 
@@ -117,7 +120,7 @@
   // was shown before, so the choices do not vanish under its sentence.
   function merged(answer, before) {
     if (answer.refused && !answer.plot && !answer.starts.length && before) {
-      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message };
+      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, away_days: before.away_days, went: before.went };
     }
     return answer;
   }
@@ -265,6 +268,8 @@
     body.textContent = '';
     var status = '';
     if (shown) {
+      // What became of their home while they were away and the ship was full (the desktop's `went_words`).
+      if (shown.went) body.appendChild(el('p', '', T('where_you_live.' + (!shown.plot ? 'went_none' : shown.went.kept ? 'went_new_kept' : 'went_new'), { days: shown.went.days })));
       if (shown.plot) {
         var held = heldName(shown);
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: addressOf(shown.plot.id) })));
@@ -280,6 +285,7 @@
           body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.none_offered')));
         }
       }
+      if (shown.away_days) body.appendChild(el('p', 'gameadmin-hint', T('where_you_live.away_rule', { days: shown.away_days })));
       if (shown.refused) status = (i18n.getLanguage() === 'en' && shown.message) || T('where_you_live.refused_' + shown.refused);
       else if (shown.chose && shown.plot) status = T('where_you_live.chosen');
     }

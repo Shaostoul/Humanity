@@ -1,0 +1,61 @@
+// HumanityOS THE STREETS' LAMPS (ship generator rung 3g, 2026-12-23; docs/design/ship-generator.md
+// section 9): the lamp posts along every street and every Main Street of the ship's rings, so a person
+// can walk home at night. Read by crates/humanity-ship/src/street_lamps.rs; the running game reads it
+// again when it changes, so a new number here shows on the street at once.
+//
+// THE RULE THEY KEEP (master plan 3.13): street lights are shielded and warm. Shielded: the head is a
+// flat shade with the light under it, so nothing shines up or in at an upstairs window. Warm: 2,700 K.
+//
+// They burn from the sunline's evening to its dawn (data/ship/sunline.ron), and come up over its
+// `ramp_h` as the day goes.
+(
+    light: (
+        // Linear RGB, the brightest channel 1: 2,700 K, the evening's own (sunline.ron).
+        colour: (1.0, 0.85, 0.6),
+        // How much light one gives, lumens (data/lighting/light_types.ron's "post_lamp" is this lamp: 4,800
+        // and 16 m). RAISE THIS ONE NUMBER for brighter streets.
+        lumens: 4800.0,
+        // Past this many metres a lamp gives nothing. At most the distance between two of a row's lamps.
+        reach_m: 16.0,
+    ),
+    post: (
+        // The lamp's height over the ground. Lower lamps light a smaller, brighter pool; the darkest spot
+        // of a path wants a fifth of its average at least (EN 13201-2's classes for walkways), which 4 m
+        // gives at the spacing below.
+        height_m: 4.0,
+        // The post is an eight-sided pole this wide; the shade is a flat round one this wide and this deep.
+        pole_m: 0.12,
+        shade_m: (0.62, 0.10),
+        // The pole's and the shade's paint, a row of data/ship/looks.ron.
+        look: "dark_bronze_steel",
+        // How brightly the light under the shade glows when you look at it.
+        glow: 3.0,
+        // How far off a post is still drawn, metres (its light has no such end).
+        drawn_m: 260.0,
+    ),
+    // ROWS OF LAMPS. Each row runs the whole length of its street: at most two rows to each kind.
+    // Changing one? The tests say when a post would stand in a berth, a gate's walk, a front walk or a
+    // roof column (crates/humanity-ship/src/street_lamps.rs).
+    //
+    // The streets that run round the ring, between two rows of homes.
+    //   across_m  from the street's fore edge (0 to 6). The paving is 1 to 5, with a grass verge on each side.
+    //   first_m   metres round from the start of each block of four homes to its first lamp
+    //   count     lamps to a block and its cross path (228 m), evenly apart: 8 is one every 28.5 m
+    streets: [
+        // The first stands at the edge of the Commons' front walk, 1.5 m either side of 6 m along the street.
+        // Nearer the middle of the gap between the other row's lamps would be more even, but there the homes' berths
+        // and gates are.
+        (across_m: 5.5, first_m: 4.33, count: 8),
+        (across_m: 0.12, first_m: 16.15, count: 8),
+    ],
+    // The Main Streets that run along the ring, between two blocks.
+    //   across_m  metres round from the street's start (0 to 8). The verge is 0 to 1, the paving the rest.
+    //   first_m   metres along from each street that crosses it to its first lamp
+    //   count     lamps to a pair of rows and its street (74 m): 4 is one every 18.5 m
+    main_streets: [
+        (across_m: 0.5, first_m: 8.25, count: 4),
+        // Beside the public places: clear of the town centre's walks (43, 59.5 and 71 m along) and of the
+        // greens' paved way in (38.6 to 51).
+        (across_m: 7.87, first_m: 17.5, count: 4),
+    ],
+)

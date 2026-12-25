@@ -37,8 +37,11 @@
 //! metres is good to that tenth of a millimetre, and the relay keeps it exact in the frame's.
 
 use humanity_core::ecs::components::Transform;
+use humanity_core::round_the_ring::counted_both_ways;
 use crate::ring_plots::pod_plot;
-use crate::ship_structure::{ShipStructure, HOME_ZONE_ID};
+use crate::ship_structure::{Plot, ShipStructure, ShipZone, HOME_ZONE_ID};
+use crate::zone_finder::Near;
+use std::collections::HashMap;
 use humanity_core::ecs::components::world_aabb;
 use glam::Vec3;
 use serde::Serialize;
@@ -131,6 +134,38 @@ pub struct BuildFrame {
     pub size: Vec3,
 }
 
+impl From<&ShipZone> for BuildFrame {
+    fn from(z: &ShipZone) -> Self {
+        Self { id: zone_frame_id(&z.id), kind: FrameKind::Zone, origin: z.origin_vec(), size: Vec3::new(z.body.width, z.body.height, z.body.depth) }
+    }
+}
+
+impl From<&Plot> for BuildFrame {
+    fn from(p: &Plot) -> Self {
+        Self { id: plot_frame_id(&p.id), kind: FrameKind::Plot, origin: Vec3::from(p.origin), size: Vec3::from(p.size) }
+    }
+}
+
+/// The zones of `ship` that are a frame: every one but `home` and its pod (see the top of this file).
+fn shared_zones(ship: &ShipStructure) -> impl Iterator<Item = &ShipZone> {
+    ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && pod_plot(&z.id).is_none())
+}
+
+/// The one frame of `ship` that holds the ship point `p`, as [`BuildFrames::frame_at`] of its whole list finds it: for the game,
+/// which asks once in a while and keeps no list.
+pub fn frame_at(ship: &ShipStructure, p: Vec3) -> Option<BuildFrame> {
+    let zone = shared_zones(ship).find(|z| box_holds(z.origin_vec(), Vec3::new(z.body.width, z.body.height, z.body.depth), p));
+    zone.map(BuildFrame::from).or_else(|| ship.plots.iter().find(|q| box_holds(Vec3::from(q.origin), Vec3::from(q.size), p)).map(BuildFrame::from))
+}
+
+/// The frame `id` of `ship`, likewise.
+pub fn frame_of(ship: &ShipStructure, id: &str) -> Option<BuildFrame> {
+    match parse_frame_id(id)? {
+        (FrameKind::Zone, place) => shared_zones(ship).find(|z| z.id == place).map(BuildFrame::from),
+        (FrameKind::Plot, place) => ship.plots.iter().find(|p| p.id == place).map(BuildFrame::from),
+    }
+}
+
 impl BuildFrame {
     /// The place's own id, without the prefix: `r0-38-0` for `plot:r0-38-0`.
     pub fn place_id(&self) -> &str {
@@ -193,30 +228,51 @@ impl BuildFrame {
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct BuildFrames {
     pub frames: Vec<BuildFrame>,
+    /// Which stand where, and each one's place in the list by its id.
+    #[serde(skip)]
+    near: Near,
+    #[serde(skip)]
+    by_id: HashMap<String, usize>,
+    /// How far it is right round the ship's floor (`moves::floor_distance`).
+    #[serde(skip)]
+    round_m: Option<f32>,
 }
 
 impl BuildFrames {
     /// The frames of `ship`: every zone but `home` and its pod (see the top of this file), then every plot.
     /// The same list from the relay's ship file and from any game's assembled ship. Pure.
     pub fn of_ship(ship: &ShipStructure) -> BuildFrames {
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && pod_plot(&z.id).is_none()).map(|z| BuildFrame {
-            id: zone_frame_id(&z.id),
-            kind: FrameKind::Zone,
-            origin: z.origin_vec(),
-            size: Vec3::new(z.body.width, z.body.height, z.body.depth),
-        });
-        let plots = ship.plots.iter().map(|p| BuildFrame {
-            id: plot_frame_id(&p.id),
-            kind: FrameKind::Plot,
-            origin: Vec3::new(p.origin.0, p.origin.1, p.origin.2),
-            size: Vec3::new(p.size.0, p.size.1, p.size.2),
-        });
-        BuildFrames { frames: zones.chain(plots).collect() }
+        let frames: Vec<BuildFrame> = shared_zones(ship).map(BuildFrame::from).chain(ship.plots.iter().map(BuildFrame::from)).collect();
+        let near = Near::of(frames.iter().map(|f| [f.origin.x, f.origin.z, f.origin.x + f.size.x, f.origin.z + f.size.z]));
+        let mut by_id = HashMap::with_capacity(frames.len());
+        for (i, f) in frames.iter().enumerate() {
+            by_id.entry(f.id.clone()).or_insert(i);
+        }
+        BuildFrames { frames, near, by_id, round_m: ship.round_m() }
+    }
+
+    /// A frame's place in the list, by its id.
+    pub fn index_of(&self, id: &str) -> Option<usize> {
+        self.by_id.get(id).copied()
     }
 
     /// A frame by id (`"plot:p3"`).
     pub fn get(&self, id: &str) -> Option<&BuildFrame> {
-        self.frames.iter().find(|f| f.id == id)
+        self.index_of(id).map(|i| &self.frames[i])
+    }
+
+    /// The frames that may stand within `m` metres of the ship point `p`, across the floor, by their places in the list and in its
+    /// order: each has still to be looked at.
+    pub fn around(&self, p: Vec3, m: f32) -> Vec<usize> {
+        let mut out: Vec<usize> = counted_both_ways(p, m, self.round_m).flat_map(|p| self.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// `BuildFrame::floor_distance`, the shorter way round the ring.
+    pub fn floor_distance(&self, frame: &BuildFrame, p: Vec3) -> f32 {
+        counted_both_ways(p, f32::MAX, self.round_m).map(|p| frame.floor_distance(p)).fold(f32::MAX, f32::min)
     }
 
     /// The frame whose box holds the ship point `p` (a piece's position, which is the middle
@@ -226,7 +282,7 @@ impl BuildFrames {
     /// point, unless two frames share an edge and `p` lies on it, when the first in the list
     /// does.
     pub fn frame_at(&self, p: Vec3) -> Option<&BuildFrame> {
-        self.frames.iter().find(|f| f.holds_point(p))
+        self.around(p, 0.0).into_iter().map(|i| &self.frames[i]).find(|f| f.holds_point(p))
     }
 }
 
@@ -238,11 +294,35 @@ mod tests {
         std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
     }
 
+    /// WHAT IS NEAR HALF WAY ROUND THE RING, where its numbers start again: with two plots 10 m off that line, one on each side of
+    /// it, someone on the line is 10 m from both, and 60 m of looking finds both from either side's numbers.
+    #[test]
+    fn the_frames_across_the_line_half_way_round_are_near() {
+        let mut ship = ShipStructure::load_ship_file(&data_dir()).unwrap();
+        let round = ship.floor.expect("the shipped ship has a floor").round_m() as f32;
+        ship.plots.truncate(2);
+        ship.plots[0].origin.2 = round / 2.0 - 10.0 - ship.plots[0].size.2;
+        ship.plots[1].origin = (ship.plots[0].origin.0, 0.0, 10.0 - round / 2.0);
+        let (x, frames) = (ship.plots[0].origin.0 + 1.0, BuildFrames::of_ship(&ship));
+        for z in [round / 2.0 - 0.1, 0.1 - round / 2.0] {
+            let at = Vec3::new(x, 1.7, z);
+            let near = frames.around(at, 60.0);
+            for p in &ship.plots {
+                let i = frames.index_of(&format!("plot:{}", p.id)).unwrap();
+                assert!(near.contains(&i), "{} from {z}", p.id);
+                let d = frames.floor_distance(&frames.frames[i], Vec3::new(p.origin.0 + 1.0, 1.7, z));
+                assert!((d - 10.0).abs() < 0.2, "{} is {d:.1} m from {z}", p.id);
+            }
+        }
+    }
+
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): a frame holds a point
     /// over its floor plan only from a metre under its floor up to its top. Over r0-32-0, a 6 m
     /// homestead plot on the ring at the world's origin (21 x 34 m, 2026-12-18), a point at 6.5 m
     /// is on no frame, one at 5.9 m (a person jumping on a roof) and one at its floor are r0-32-0's;
-    /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer.
+    /// 1.5 m under a floor is on none. Every point inside the boxes keeps its answer. And every home's plot is whole metres
+    /// both ways, so a home turned half round (half_turn.rs), whose own corner is the far one, stands on the same metre grid as
+    /// the one laid from the plot's corner here.
     ///
     /// Seen red 2026-10-20 with the rule before storeys (across the floor only): "a point 6.5 m
     /// over p1 is on Some(\"plot:r0-32-0\")".
@@ -257,6 +337,14 @@ mod tests {
         assert_eq!(at(10.0, 6.0, 17.0).as_deref(), Some("plot:r0-32-0"), "its top is its own");
         assert_eq!(at(10.0, 0.0, 17.0).as_deref(), Some("plot:r0-32-0"), "its floor");
         assert_eq!(at(10.0, -1.5, 17.0), None, "under its floor");
+        // One question on its own answers as the list does.
+        let ship = ShipStructure::ship_for_relay(&data_dir()).unwrap();
+        for f in &frames.frames {
+            assert!(f.kind != FrameKind::Plot || (f.size.x.fract() == 0.0 && f.size.z.fract() == 0.0), "{} is {} m", f.id, f.size);
+            let mid = f.origin + f.size * 0.5;
+            assert_eq!((frame_at(&ship, mid).as_ref(), frame_of(&ship, &f.id).as_ref()), (frames.frame_at(mid), frames.get(&f.id)), "{}", f.id);
+        }
+        assert_eq!((frame_of(&ship, "plot:nowhere"), frame_at(&ship, Vec3::new(1.0e7, 0.0, 0.0))), (None, None));
         assert!(box_holds(Vec3::ZERO, Vec3::new(21.0, 6.0, 34.0), Vec3::new(21.0, 6.0, 34.0)), "the box's far corner is inside it");
     }
 

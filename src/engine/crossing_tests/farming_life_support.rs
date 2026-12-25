@@ -43,10 +43,10 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     // in the rooms' frame because the home stands on r0-32-0, at the origin.
     let hz = &ship.zones[ship.home_zone_index()];
     assert_eq!(hz.origin, (0.0, 0.0, 0.0), "the shipped home stands at the ship's origin");
-    let at: HashMap<String, glam::Vec3> = home
+    let at: HashMap<String, (glam::Vec3, f32)> = home
         .placements(&HashMap::new(), Some(&ship.zone_rects()))
         .into_iter()
-        .map(|p| (p.id.clone(), glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2)))
+        .map(|p| (p.id.clone(), (glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2), p.rotation)))
         .collect();
     let room_types = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir);
     let rooms = room_types.room_bounds(&ship.generate_meshes().room_info);
@@ -65,7 +65,7 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
         plots.push(GrowPlot {
             id: inst.id.clone(),
             aliases: Vec::new(),
-            pos: at[&inst.id].to_array(),
+            pos: at[&inst.id].0.to_array(),
             footprint_m2: footprint,
             cups,
             outdoors: is_field_area(&inst.machine) || is_field_area(&inst.id),
@@ -113,8 +113,8 @@ const CELL_HOUSEHOLD: &str = "home_cell.ron";
 /// homestead's (`CELL_HOUSEHOLD`) on r0-32-0 of the generated world ship (`ShipStructure::load_ship_file`),
 /// the homestead design built in (the shipped one, never this checkout's own home, which a Save
 /// can change), its air the volume the game gives it (`own_home_air_m3`); the acre's two households
-/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (r0-32-0's corner
-/// is `home_at`, (0, 0, 0), in data/ship/drums.ron), which `shipped_home` checks.
+/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (r0-32-0's corner),
+/// which `shipped_home` checks.
 fn home_ship(file: &str, data_dir: &std::path::Path) -> (humanity_ship::ship_structure::ShipStructure, f32) {
     use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
     if file == CELL_HOUSEHOLD {

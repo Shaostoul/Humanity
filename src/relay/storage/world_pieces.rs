@@ -27,6 +27,9 @@
 //!   to the wire, tells a player only whether the piece is theirs.
 //! - `placed_at` is when the relay accepted the piece, Unix MILLISECONDS on the relay's clock
 //!   (the unit every time in this database is kept in); the wire carries it as seconds.
+//! - `packed_for` (2026-12-24, homes_away.rs) is set while a piece waits for somebody whose home went to
+//!   somebody else while they were away: it stands nowhere, no statement here finds it, and `frame` says
+//!   where it stood.
 //! - `state_json` is room for a piece's own state later (wear, a door left open), `{}` today:
 //!   nothing writes it and nothing reads it yet.
 //!
@@ -122,6 +125,40 @@ fn row_id(piece_id: u64) -> Option<i64> {
     i64::try_from(piece_id).ok()
 }
 
+/// The pieces that fit `which` (a WHERE with `params`), oldest first. A row that cannot be read is left out with an
+/// error in the log, so one damaged row never hides the rest.
+pub(super) fn read_pieces(conn: &rusqlite::Connection, which: &str, params: impl rusqlite::Params) -> Result<Vec<StoredPiece>, rusqlite::Error> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT piece_id, world_id, frame, blueprint_id,
+                pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, rot_w, scale_x, scale_y, scale_z,
+                owner_did, placed_at
+         FROM world_pieces WHERE {which} ORDER BY piece_id ASC"
+    ))?;
+    let rows = stmt.query_map(params, |r| {
+        let f = |i: usize| -> Result<f32, rusqlite::Error> { Ok(r.get::<_, f64>(i)? as f32) };
+        Ok(StoredPiece {
+            piece_id: r.get::<_, i64>(0)? as u64,
+            world_id: r.get(1)?,
+            frame: r.get(2)?,
+            blueprint_id: r.get(3)?,
+            position: [f(4)?, f(5)?, f(6)?],
+            rotation: [f(7)?, f(8)?, f(9)?, f(10)?],
+            scale: [f(11)?, f(12)?, f(13)?],
+            owner_did: r.get(14)?,
+            placed_at_ms: r.get(15)?,
+        })
+    })?;
+    Ok(rows
+        .filter_map(|row| match row {
+            Ok(piece) => Some(piece),
+            Err(e) => {
+                tracing::error!("world_pieces: a piece could not be read, left out: {e}");
+                None
+            }
+        })
+        .collect())
+}
+
 impl Storage {
     /// Keep a new piece. Returns its number, never given to another piece (AUTOINCREMENT).
     pub fn insert_world_piece(&self, p: &NewPiece) -> Result<u64, rusqlite::Error> {
@@ -168,45 +205,15 @@ impl Storage {
     /// it and keeps the row, so putting the frame back brings it back). A row that cannot be
     /// read is left out with an error in the log, so one damaged row never hides the rest.
     pub fn load_world_pieces(&self, world: &str) -> Result<Vec<StoredPiece>, rusqlite::Error> {
-        self.with_read_conn(|conn| {
-            let mut stmt = conn.prepare(
-                "SELECT piece_id, world_id, frame, blueprint_id,
-                        pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, rot_w, scale_x, scale_y, scale_z,
-                        owner_did, placed_at
-                 FROM world_pieces WHERE world_id = ?1 ORDER BY piece_id ASC",
-            )?;
-            let rows = stmt.query_map(params![world], |r| {
-                let f = |i: usize| -> Result<f32, rusqlite::Error> { Ok(r.get::<_, f64>(i)? as f32) };
-                Ok(StoredPiece {
-                    piece_id: r.get::<_, i64>(0)? as u64,
-                    world_id: r.get(1)?,
-                    frame: r.get(2)?,
-                    blueprint_id: r.get(3)?,
-                    position: [f(4)?, f(5)?, f(6)?],
-                    rotation: [f(7)?, f(8)?, f(9)?, f(10)?],
-                    scale: [f(11)?, f(12)?, f(13)?],
-                    owner_did: r.get(14)?,
-                    placed_at_ms: r.get(15)?,
-                })
-            })?;
-            Ok(rows
-                .filter_map(|row| match row {
-                    Ok(piece) => Some(piece),
-                    Err(e) => {
-                        tracing::error!("world_pieces: a piece of {world} could not be read, left out: {e}");
-                        None
-                    }
-                })
-                .collect())
-        })
+        self.with_read_conn(|conn| read_pieces(conn, "world_id = ?1 AND packed_for IS NULL", params![world]))
     }
 
     /// Take down every piece in frame `frame` of `world`: how many went. For a plot given back
     /// (an admin's release, a home that does not fit, an erased account): its pieces come down
     /// with it, so the next household never moves in among a stranger's walls (decision 2 of
-    /// the increment 5 plan).
+    /// the increment 5 plan). What stood there before and is packed for somebody (homes_away.rs) stays theirs.
     pub fn delete_world_pieces_in_frame(&self, world: &str, frame: &str) -> Result<usize, rusqlite::Error> {
-        self.with_conn(|conn| conn.execute("DELETE FROM world_pieces WHERE world_id = ?1 AND frame = ?2", params![world, frame]))
+        self.with_conn(|conn| conn.execute("DELETE FROM world_pieces WHERE world_id = ?1 AND frame = ?2 AND packed_for IS NULL", params![world, frame]))
     }
 
     /// Take down every piece `owner_did` built, on every ship: how many went. An account's erase

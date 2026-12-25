@@ -57,7 +57,7 @@ pub mod ui;
 pub mod waves;
 
 #[cfg(test)]
-mod install_tests;
+pub(crate) mod install_tests;
 #[cfg(test)]
 mod library_tests;
 #[cfg(test)]

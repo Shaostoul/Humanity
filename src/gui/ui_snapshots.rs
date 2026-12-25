@@ -1350,6 +1350,23 @@ fn snapshot_settings_privacy() {
     });
 }
 
+/// Settings > Graphics with everything at its best chosen, the clouds held back, and the packs that are not here
+/// yet listed under the switch (2026-12-23, graphics_presets.rs, gui/new_packs.rs).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_settings_graphics_best() {
+    let data = humanity_core::storage::data_dir();
+    crate::instrument_packs::ui::shared().reload(&data);
+    crate::model_packs::ui::shared().reload(&data);
+    crate::gui::garment_textures::ensure_read(&data);
+    render_page_png("settings_graphics_best", 1100, 1700, |ctx, theme, state| {
+        if !state.prefs.settings.best.on {
+            crate::config::change_settings(state, &serde_json::json!({ "graphics_best": true, "graphics_held": ["cloud_quality"], "cloud_quality": "high" }));
+        }
+        settings_panel(ctx, theme, state, crate::gui::pages::settings::graphics::draw_graphics_content);
+    });
+}
+
 /// Theme > Movement mid attack alert (BUG-569, gui/attack_alert.rs): the whole frame as the
 /// app draws it on a page (the top menu, the strip, the page), with its test button, with the alert's strokes set first and its glow last, as
 /// engine/frame_ui_run.rs does, at `time` on the pulse's clock (0 is halfway between bright and
@@ -2619,7 +2636,7 @@ fn snapshot_garment_textures_2k() {
             let line = crate::gui::garment_textures::compressed_line(Some(&card));
             let hint = state.prefs.settings.hint_display;
             let pack = crate::gui::garment_textures::packs::catalog().packs.first().map(|p| (p.id.clone(), p.bytes)).unwrap_or_default();
-            let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading };
+            let progress = crate::instrument_packs::install::Progress { done: 40 << 20, total: pack.1, stage: crate::instrument_packs::install::Stage::Downloading, stop: false };
             let partial = Default::default();
             let view = crate::gui::pages::settings::garments::View { plan: Some(&plan), meshes: Some(&meshes), line: line.as_deref(), notice: None, card: Some(&card), installed: &[], download: Some((pack.0, progress)), partial: &partial, read_error: None, remove_error: None };
             crate::gui::pages::settings::garments::draw_with(ui, theme, state, hint, theme.accent(), &view);
@@ -5840,6 +5857,8 @@ fn snapshot_relay_control_health() {
             disk_avail_bytes: Some(31_000_000_000),
             backup_age_secs: Some(1800),
             backup_count: Some(20),
+            queue: Some([2, 256, 0]),
+            world_unread: Some(("left_out".into(), 2)),
         });
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });
@@ -6210,6 +6229,8 @@ fn snapshot_planet_tuner() {
                 atmosphere_color: Some((0.75, 0.45, 0.25, 0.12)),
                 atmosphere_scale: 0.012,
                 scale_height_m: Some(11100.0),
+                ozone: 0.0,
+                haze: 0.01,
                 sea_level: 0.0,
                 surface_relief: 0.006,
             )"#,
@@ -7082,10 +7103,10 @@ fn snapshot_avatar_skills() {
 }
 
 /// A ring's air as it stands with nothing wrong, by docs/design/ship-life-support.md section 12.3's
-/// balance for the steel ship's 17,055 homes.
+/// balance for the steel ship's 16,577 homes.
 fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
     use humanity_systems::ship_air::{words, AirFlow, ShipAirStatus};
-    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 17_055.0 };
+    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 16_577.0 };
     ShipAirStatus {
         ring: 1,
         state: words::GOOD,
@@ -7115,7 +7136,7 @@ fn snapshot_colony() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
             state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).ok();
         }
-        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 17_055.0, 2));
+        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 16_577.0, 2));
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
         state.world.ship_air = Some(steady_air());
         state.world.yard = Some(humanity_systems::yard::Shown {
@@ -8096,8 +8117,8 @@ fn seed_performance_costs() {
     for _ in 0..40 {
         for (id, us) in [
             ("cpu.celestial", 2600_u64), ("cpu.scene", 700), ("cpu.transparent", 200),
-            ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.water_upload", 300),
-            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.ssao", 80),
+            ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.sea_waves", 300),
+            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.near_shade", 80),
         ] {
             fc::record_cpu(id, std::time::Duration::from_micros(us));
         }

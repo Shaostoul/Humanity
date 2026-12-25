@@ -30,6 +30,7 @@
 use crate::home_structure::STOREY_EPS;
 use crate::ship_structure::{CorridorAxis, CorridorGeom, HomeDesign, ShipStructure, HOME_ZONE_ID, SPAWN_EYE_HEIGHT_M};
 use crate::wall_collision::EYE_HEIGHT_M;
+use crate::zone_finder::ZoneIndex;
 use glam::Vec3;
 use serde::Serialize;
 
@@ -51,7 +52,7 @@ pub struct RoutePlace {
     pub max: [f32; 3],
     /// A plot's door: where its holder arrives, at eye height in ship metres, with the home drawn
     /// there (this player's own on their own plot, the kind's default on a neighbour's), and the
-    /// same point in plot-local metres (x, z), which is what a game names in its `game_join`.
+    /// same point in the metres of the home's own file (x, z), which is what a game names in its `game_join`.
     pub door: Option<[f32; 3]>,
     pub door_local: Option<[f32; 2]>,
     /// True for the plot this game's home stands on.
@@ -130,9 +131,11 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             own: false,
         });
     }
+    let index = ZoneIndex::of(ship);
+    let finder = index.on(ship);
     // Ship corridors between shared zones (the home's own corridor is its plot's door, below).
     for c in ship.corridors.iter().filter(|c| !ship.is_plot_door(c)) {
-        if let Ok(g) = ship.corridor_geometry(c) {
+        if let Ok(g) = ship.corridor_geometry_by(&finder, c) {
             doors.push(door_of(format!("zone:{}", c.from_zone), format!("zone:{}", c.to_zone), &g));
         }
     }
@@ -141,7 +144,7 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
     // whose two mouths are the middle of the joined stretch and whose steps are a metre into each.
     // The home's join to the green is its own yard's back line, not a shared place's door.
     for (zi, z) in ship.zones.iter().enumerate().filter(|(_, z)| z.id != HOME_ZONE_ID) {
-        for (zj, cut) in ship.open_span_joins(zi) {
+        for (zj, cut) in ship.open_span_joins_by(&finder, zi) {
             if zj <= zi || ship.zones[zj].id == HOME_ZONE_ID {
                 continue;
             }
@@ -176,14 +179,27 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
         }
     }
     let own_plot = ship.home_plot().map(|p| p.id.clone());
+    let own_design = ship.home_design();
+    // The storeys of each kind's own design, asked once a kind.
+    let mut storeys_of: std::collections::HashMap<&str, Vec<f32>> = std::collections::HashMap::new();
     for p in &ship.plots {
         let own = own_plot.as_deref() == Some(p.id.as_str());
         // The home drawn on it: this player's own design on their plot, else the kind's default.
-        let design: Option<HomeDesign> = if own { ship.home_design() } else { HomeDesign::built_in(&p.kind) };
+        let design: Option<&HomeDesign> = if own { own_design.as_ref() } else { HomeDesign::built_in_ref(&p.kind) };
         let (lo, hi) = p.aabb();
-        let door = design.as_ref().map(|d| ShipStructure::plot_spawn(p, d));
-        if let Some(d) = design.as_ref() {
-            floors.extend(d.body.storeys().iter().map(|s| p.origin.1 + s.floor));
+        let door = design.map(|d| ShipStructure::plot_spawn(p, d));
+        if let Some(d) = design {
+            let storeys = || d.body.storeys().iter().map(|s| s.floor).collect::<Vec<f32>>();
+            if own {
+                floors.extend(storeys().iter().map(|f| p.origin.1 + f));
+            } else {
+                let here = storeys_of.entry(p.kind.as_str()).or_insert_with(storeys).iter().map(|f| p.origin.1 + f);
+                // Most plots stand on the floor the last one did.
+                let same = here.clone().all(|f| floors.iter().rev().take(8).any(|k| *k == f));
+                if !same {
+                    floors.extend(here);
+                }
+            }
         }
         places.push(RoutePlace {
             id: format!("plot:{}", p.id),
@@ -192,10 +208,10 @@ pub fn door_points(ship: &ShipStructure) -> DoorPoints {
             min: lo.to_array(),
             max: hi.to_array(),
             door: door.map(|d| d.to_array()),
-            door_local: door.map(|d| [d.x - p.origin.0, d.z - p.origin.2]),
+            door_local: door.map(|d| p.ship_to_home(d)).map(|d| [d.x, d.z]),
             own,
         });
-        if let Ok(g) = ship.plot_door_tube(p, design.as_ref()) {
+        if let Ok(g) = ship.plot_door_tube_by(&finder, p, design) {
             doors.push(door_of(format!("plot:{}", p.id), format!("zone:{}", p.door.zone), &g));
         }
     }
@@ -299,19 +315,17 @@ mod tests {
         }
     }
 
-    /// The rig's own tests (scripts/tests/copresence-judge.test.js) route on a copy of this report
-    /// for the shipped ship from r0-32-0 (scripts/tests/fixtures/door-points-r0-32-0.json); it must be what the
-    /// game really reports, or those tests prove routes on a ship that does not exist. Everything but
-    /// the hash, which the routes never read. When the ship file changes this fails: write the
-    /// report it prints into the fixture. Seen red 2026-10-04 with the steps taken a metre outward
+    /// The co-presence rig plans where everyone stands on a copy of this report for the shipped ship
+    /// from r0-32-0 (scripts/tests/fixtures/door-points-r0-32-0.json) before it boots anything, and its tests
+    /// plan every stage on it (scripts/tests/copresence-stage.test.js); it must be what the
+    /// game really reports, or they prove stages on a ship that does not exist. Everything but
+    /// the hash, which the routes never read. When the ship changes this fails: rewrite the fixture
+    /// with `write_the_rigs_fixture` (below), then run that test file, which says whether the changed
+    /// ship still has a stage. Seen red 2026-10-04 with the steps taken a metre outward
     /// (the red check above): "the report differs from the rig's fixture; the report is: ...".
-    ///
-    /// PARKED 2026-12-18 (the ship generator's goal 3): the fixture is the seed ship's report, kept
-    /// for the judge's own tests, whose routes and points are that ship's; the copresence rig is
-    /// parked until it is staged on the ring. Re-staging it: `write_the_rigs_fixture`, then the
-    /// judge tests' points (scripts/tests/copresence-judge.test.js) from the new report.
+    /// (Parked from 2026-12-18 to 2026-12-23, while the fixture was the deleted seed ship's; that
+    /// report is kept as door-points-seed-ship.json, for the judge's own routing tests.)
     #[test]
-    #[ignore = "PARKED 2026-12-18: the rig's fixture is the seed ship's until the copresence rig is staged on the ring"]
     fn the_rigs_fixture_is_what_the_game_reports() {
         let ours = serde_json::to_value(door_points(&on("r0-32-0"))).unwrap();
         // Through text, so f32 values compare as the decimals they print as.

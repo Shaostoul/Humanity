@@ -83,7 +83,7 @@ pub(crate) fn note_frame(state: &crate::engine::state::EngineState) {
     let room = if w.next_room.map_or(true, |t| at >= t) {
         w.next_room = Some(at + ROOM_EVERY);
         let eye = state.camera.position;
-        Some(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_structure.as_ref(), &gs.prefs.keybinds, eye).map(|r| if r.display_name.is_empty() { r.id.clone() } else { r.display_name.clone() }))
+        Some(crate::gui::pages::hud::room_card_at(&gs.world.room_bounds, gs.build.ship_zones(), &gs.prefs.keybinds, eye).map(|r| if r.display_name.is_empty() { r.id.clone() } else { r.display_name.clone() }))
     } else {
         None
     };

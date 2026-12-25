@@ -460,7 +460,8 @@ fn a_frame_comes_into_view_at_250_m_and_leaves_past_300() {
     // there and their streets' parts since 2026-12-23) passes within view of a walk along the row at distances of
     // its own: this walk is about r0-40-0, so it is left out of what the walk compares.
     let this_side = |ids: Vec<String>| -> Vec<String> {
-        let across = |p: &str| humanity_ship::home_cells::PlotKey::of(p).is_none_or(|k| k.out != 0);
+        // Nor are the odd rows', back to back with this row's.
+        let across = |p: &str| humanity_ship::home_cells::PlotKey::of(p).is_none_or(|k| k.out != 0 || k.row % 2 == 1);
         ids.into_iter().filter(|f| !f.strip_prefix("plot:").is_some_and(across) && !f.contains("-part-")).collect()
     };
     let want: Vec<String> =
@@ -569,6 +570,30 @@ fn one_piece_to_a_box() {
     assert_eq!(db.load_world_pieces(&world.ship_plots.ship_id).unwrap().len(), 4, "and four rows");
 }
 
+/// A CROWD'S CHECK IS ONE MESSAGE IN THE RELAY'S QUEUE, each player's own in it (2026-12-23,
+/// game_interest.rs `send_all`): every socket reads that queue and skips what it missed past 256
+/// messages, so a message a player made all of a crowd of 300 skip, every 5 seconds.
+///
+/// Seen red 2026-12-23 with a message a player: "the checks are not one message".
+#[tokio::test]
+async fn a_crowds_check_is_one_message_in_the_relays_queue() {
+    let st = Arc::new(RelayState::new(Storage::open_temp("sb_crowd")));
+    let keys: Vec<String> = (0..300).map(|n| format!("k{n:03}")).collect();
+    {
+        let mut world = st.game_world.write().await;
+        for key in &keys {
+            let id = world.spawn_player(key, [60.0, 1.7, 60.0]);
+            world.pieces.views.insert(id, Viewer::new(key));
+        }
+    }
+    let mut rx = st.broadcast_tx.subscribe();
+    send_checks(&st).await;
+    let Ok(crate::relay::relay::RelayMessage::GameEach(each)) = rx.try_recv() else { panic!("the checks are not one message") };
+    assert!(rx.try_recv().is_err(), "and nothing more");
+    let own = |k: &String| matches!(each.for_key(&crate::relay::flood::key_id(k)), [frame] if frame.to_text().unwrap().contains("game_pieces_check"));
+    assert!(keys.iter().all(own), "each player finds their own");
+}
+
 /// THE CHECK GOES OUT WITH THE TIME SYNC (the review of increment 5, findings 1 and 5): the loop in
 /// relay/mod.rs that sends `game_time_sync` every `shared::CHECK_INTERVAL_S` seconds also sends
 /// every player their check (`send_checks`). The end-to-end test calls `send_checks` itself, so
@@ -643,4 +668,33 @@ fn a_permit_is_taken_only_for_this_relays_own_names() {
     assert_eq!(judge(&bo_afar, &made_for("elsewhere.example")), Err(Why::PermitBad), "made out at another server");
     assert_eq!(judge(&bo_afar, &made_for("127.0.0.1:3210")), Err(Why::PermitBad), "this relay's loopback name, from afar");
     assert_eq!(judge(&bo_here, &made_for("127.0.0.1:3210")), Ok(()), "this relay's loopback name, from this computer");
+}
+
+/// WHAT WAS PACKED STANDS ON ANOTHER PLOT AS IT STOOD (2026-12-24, homes_away.rs): the same metres from the plot's corner,
+/// and on an odd row, where the home stands turned half round, turned with it, a wall's own turn too; turned back it is as
+/// it was. What reaches past the plot, stands where something stands, or has no blueprint any more stays packed.
+#[test]
+fn what_was_packed_stands_on_another_plot_as_it_stood() {
+    let (mut world, _db) = ship("that_fit", &[]);
+    let homes: Vec<String> = world.plot_ids_of_kind("homestead").into_iter().map(str::to_string).collect();
+    let (even, odd): (Vec<&String>, Vec<&String>) = homes.iter().partition(|p| !humanity_ship::half_turn::turns(p));
+    let [here, there, turned] = [even[0], even[1], odd[0]].map(|p| plot_frame_id(p));
+    let size = world.pieces.frames.get(&here).expect("a frame of the ship").size;
+    let old = |id: u64, x: f32| stored(id, &here, "wood_foundation", [x, 0.0, 20.0], "did:hum:ann");
+    let fit = |world: &GameWorld, frame: &str, pieces: &[StoredPiece]| that_fit(world, frame, pieces).iter().map(|p| (p.piece_id, p.position)).collect::<Vec<_>>();
+
+    assert_eq!(fit(&world, &there, &[old(1, 6.0), old(2, 10.0)]), [(1, [6.0, 0.0, 20.0]), (2, [10.0, 0.0, 20.0])]);
+    let round = that_fit(&world, &turned, &[old(1, 6.0)]);
+    assert_eq!(round[0].position, [size.x - 6.0, 0.0, size.z - 20.0], "with the home, which is turned there");
+    let facing = |p: &StoredPiece| (Quat::from_array(p.rotation) * Vec3::X).x.round();
+    assert_eq!((facing(&old(1, 6.0)), facing(&round[0])), (1.0, -1.0), "and it faces the other way");
+    let back = that_fit(&world, &here, &round);
+    assert_eq!((back[0].position, facing(&back[0])), ([6.0, 0.0, 20.0], 1.0), "turned twice it is as it was");
+
+    assert_eq!(fit(&world, &there, &[old(1, 6.0), old(2, size.x + 3.0)]).len(), 1, "what reaches past the plot stays packed");
+    assert_eq!(fit(&world, &there, &[old(1, 6.0), old(2, 6.0)]).len(), 1, "one box, one piece");
+    assert!(fit(&world, &there, &[stored(1, &here, "no_such_piece", [6.0, 0.0, 20.0], "did:hum:ann")]).is_empty());
+    let first = that_fit(&world, &there, &[old(1, 6.0)]).remove(0);
+    put(&mut world, first);
+    assert_eq!(fit(&world, &there, &[old(3, 6.0), old(4, 10.0)]).iter().map(|(id, _)| *id).collect::<Vec<_>>(), [4], "beside what stands there, not in it");
 }

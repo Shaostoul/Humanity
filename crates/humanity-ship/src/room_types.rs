@@ -277,6 +277,9 @@ pub fn zone_words(id: &str, label: &str) -> String {
         if let Some(n) = crate::ring_plots::street_number(id) {
             return humanity_core::i18n::tf("ship_zones.street_n", &[("n", &n)]);
         }
+        if let Some(n) = crate::ring_plots::avenue_number(id) {
+            return humanity_core::i18n::tf("ship_zones.avenue_n", &[("n", &n)]);
+        }
         if crate::ring_plots::pod_plot(id).is_some() {
             return humanity_core::i18n::t("ship_zones.home_pod").to_string();
         }

@@ -1,0 +1,23 @@
+// HumanityOS LAKES, PONDS AND RIVERS: how clear they are, and their colour (docs/design/water-rendering.md
+// section 2.8). Read by src/engine/map_lakes.rs; a running game reads it again when it is saved.
+(
+    // How deep a white disc can be seen from over the water, metres: the Secchi depth, which lake watchers all
+    // over the world measure. Half a metre is a muddy pond, 3 an ordinary lake, 10 a very clear one, and the
+    // clearest on Earth reach 30 and more. This is for every lake the list below does not name.
+    seen_m: 3.0,
+    // The same for rivers, which carry soil.
+    river_seen_m: 1.5,
+    // A river's breadth, metres, for the size of its waves: wind has only that much water to work on.
+    river_across_m: 40.0,
+    // The wind the waves' length is worked out for, metres a second. How high they lean follows the wind that
+    // blows now; their length stays, so that the pattern does not jump.
+    wind_mps: 5.0,
+    // The light deep lake water sends back, as a share of the daylight that falls on it: red, green, blue.
+    sends: (0.012, 0.034, 0.026),
+    // Lakes that have been measured, by the name the map gives them.
+    named: [
+        // King County's report on the state of its lakes, 2003: a mean of 4.6 m, 3.5 to 5.6 m in summer
+        // (your.kingcounty.gov/dnrp/library/2003/kcr1479.pdf).
+        (name: "Lake Washington", seen_m: 4.6),
+    ],
+)

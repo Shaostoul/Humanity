@@ -49,7 +49,7 @@ fn vantages(text: &str) -> Vec<Vantage> {
 /// What is wrong with each row against the design and its furniture.
 fn problems(rows: &[Vantage], design: &HomeDesign, home: &MachineHome) -> Vec<String> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame(), half_turn: false }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
     let pieces: Vec<_> = home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect();
     let mut out = Vec::new();

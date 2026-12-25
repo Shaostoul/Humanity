@@ -138,7 +138,7 @@ fn shipped_homes() -> Vec<Home> {
 /// `placed`: the home's zone at the design's origin, so the 0.3 m clamp applies as in the game).
 fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame(), half_turn: false }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == "home").map(|i| i.id).collect();
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect()
 }

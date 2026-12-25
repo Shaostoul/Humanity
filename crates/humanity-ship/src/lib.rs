@@ -48,10 +48,16 @@ pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
 pub mod greenhouse;
+pub mod half_turn;
 pub mod home_cells;
 pub mod home_exterior;
+pub mod home_frame;
 /// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
 pub mod home_fence;
+/// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
+pub mod stones;
+/// A dry-stone wall laid of them, stone by stone.
+pub mod stone_wall;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
@@ -129,6 +135,10 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
+pub mod street_lamps;
+/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
+pub mod pasture_fence;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;
@@ -138,8 +148,12 @@ pub mod ship_lamps;
 /// How much of the far side's light reaches a spot of a ring's deck through its roofs, for the light
 /// in the shade there (ship generator rung 3f).
 pub mod ring_shade;
+/// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
+pub mod roof_lines;
 pub mod ring_ground;
-pub mod edge_walls;
+/// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
+/// docs/design/ship-generator.md section 11).
+pub mod floor;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;
@@ -187,6 +201,7 @@ pub mod machines;
 pub mod station;
 /// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
 pub mod tram;
+pub mod zone_finder;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.

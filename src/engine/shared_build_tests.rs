@@ -2,6 +2,7 @@
 //! before it passed; the failure is in its comment.
 
 use super::*;
+use humanity_ship::build_frames::BuildFrames;
 use humanity_systems::construction::placement;
 use humanity_systems::inventory::{placed::PlacedItem, Inventory, ItemRegistry, TransferOp};
 use glam::Quat;
@@ -231,8 +232,14 @@ fn the_gate_in_and_out_of_the_shared_world() {
         Row { what, joined, dev, ship, bp, at, planet: false, ranks, want }
     }
     let xz = |v: Vec3| (v.x, v.z);
-    let (yard, commons, their_plot, corridor) = (xz(in_plot("r0-32-0", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("r0-30-0", 10.0, 10.0)), xz(in_plot("r0-32-0", 40.0, 17.0)));
-    assert!(BuildFrames::of_ship(&p1).frame_at(Vec3::new(corridor.0, 0.0, corridor.1)).is_none(), "the empty row beside r0-32-0 is in no frame");
+    let (yard, commons, their_plot) = (xz(in_plot("r0-32-0", 10.0, 10.0)), xz(in_commons(16.0, 30.0)), xz(in_plot("r0-30-0", 10.0, 10.0)));
+    // A spot in nobody's plot and no place: the first empty cell along the ring (the herds' grass), its middle.
+    let frames = BuildFrames::of_ship(&p1);
+    let corridor = (-16..=19)
+        .map(|pair| in_plot("r0-32-0", 74.0 * pair as f32 + 17.0, 27.0))
+        .find(|at| frames.frame_at(*at).is_none())
+        .map(xz)
+        .expect("a cell with nothing on it");
     let mut rows = vec![
         row("offline, your yard", false, false, &p1, "wood_wall", yard, none, Gate::Private),
         row("offline, the Commons", false, false, &p1, "wood_wall", commons, none, plot_rule(false)),
@@ -368,7 +375,7 @@ fn a_snapshot_replaces_one_frame_and_leaves_the_others() {
 /// (news the list already holds) does not go up; 10 taken down at seq 5 comes down; piece 12 built
 /// at seq 8 (three ahead: two messages lost) goes up AND the next frame asks for r0-30-0's whole list,
 /// once; and news about r0-44-0, whose list this game does not hold, waits for that list (which it
-/// asks for: `news_about_a_frame_with_no_list_asks_for_its_list`).
+/// asks for, but for the first news of a frame, which is all there is to know of it: `news_about_a_frame_with_no_list_asks_for_its_list`).
 ///
 /// Seen red 2026-10-05 with the seq compare removed from `SharedBuild::step`: "a game_built at a seq
 /// the list already holds drew piece 11: [(10, \"plot:r0-30-0\", true), (11, \"plot:r0-30-0\", true)]".
@@ -396,7 +403,7 @@ fn a_duplicate_is_ignored_and_a_gap_asks_for_that_frame_again() {
     g.frame(0.016);
     g.frame(0.016);
     assert_eq!(g.sent(), vec![serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-30-0" })], "and r0-30-0's whole list asked for, once");
-    g.hear(&built("plot:r0-44-0", 1, p(13), None));
+    g.hear(&built("plot:r0-44-0", 2, p(13), None));
     assert_eq!(g.pieces().len(), 1, "news about a frame with no list waits for its list");
     let seqs: Vec<(String, u64)> = g.sb.frame_seqs().map(|(f, s)| (f.clone(), *s)).collect();
     assert_eq!(seqs, vec![("plot:r0-30-0".to_string(), 8)]);
@@ -419,7 +426,7 @@ fn out_of_view_takes_only_that_frames_pieces_down() {
     g.hear(&list("plot:r0-32-0", 4, vec![p(1), p(2)]));
     g.hear(&list("zone:commons", 2, vec![p(3)]));
     assert_eq!(g.pieces().len(), 3);
-    g.hear(&FromRelay::FrameOutOfView { frame: "plot:r0-32-0".into() });
+    g.hear(&FromRelay::View { gone: vec!["plot:r0-32-0".into()] });
     let now = g.pieces();
     assert_eq!(now, vec![(3, "zone:commons".to_string(), true)], "the Commons' piece went with r0-32-0: left: {now:?}");
     g.hear(&built("plot:r0-32-0", 5, p(4), None));
@@ -854,6 +861,9 @@ fn a_list_whose_last_part_was_lost_is_asked_for_again() {
 /// frame asks for r0-32-0's list, and the list draws the wall, ours. Someone else's piece on First
 /// Street, whose list was lost too, asks for First Street's list a second later.
 ///
+/// THE FIRST PIECE ANYBODY BUILDS SOMEWHERE NEEDS NO LIST (2026-12-24): the relay says nothing of a frame nobody has built
+/// in, so its first news, at 1, is drawn at once and asks for nothing, and the next follows on from it.
+///
 /// Seen red 2026-10-05 on inc5-integration (d6c327c62): "news about p1, which has no list, never
 /// asked for it: left: []", left: `[]`, right: `[Object {"frame": String("plot:p1"), "type":
 /// String("game_pieces_request")}]`.
@@ -867,17 +877,24 @@ fn news_about_a_frame_with_no_list_asks_for_its_list() {
     let sent = g.sent();
     assert_eq!(sent.len(), 1, "{sent:?}");
     let req = sent[0]["req_id"].as_u64().map(|r| r as u32);
-    g.hear(&built("plot:r0-32-0", 1, piece(21, "wood_wall", [30.0, 0.0, 20.0], T, true), req));
+    g.hear(&built("plot:r0-32-0", 5, piece(21, "wood_wall", [30.0, 0.0, 20.0], T, true), req));
     assert_eq!(g.sb.counts(), (0, 0, 0), "the answer settles the build");
     assert!(g.ops().is_empty(), "kept: nothing comes back");
     g.frame(0.016);
     let sent = g.sent();
     assert_eq!(sent, vec![asks_for("plot:r0-32-0")], "news about r0-32-0, which has no list, never asked for it: left: {sent:?}");
-    g.hear(&list("plot:r0-32-0", 1, vec![piece(21, "wood_wall", [30.0, 0.0, 20.0], T, true)]));
+    g.hear(&list("plot:r0-32-0", 5, vec![piece(21, "wood_wall", [30.0, 0.0, 20.0], T, true)]));
     assert_eq!(g.pieces(), vec![(21, "plot:r0-32-0".to_string(), false)], "our wall, drawn at last: a scaffold, growing");
     g.hear(&built("zone:street-1", 3, piece(30, "wood_wall", [10.0, 0.0, 10.0], T, false), None));
     g.frame(1.1);
     assert_eq!(g.sent(), vec![asks_for("zone:street-1")], "someone else's news on First Street, whose list was lost too");
+
+    for (seq, id) in [(1, 40), (2, 41)] {
+        g.hear(&built("plot:r0-30-0", seq, piece(id, "wood_wall", [10.0 + id as f32 / 4.0, 0.0, 10.0], T, false), None));
+        assert!(g.pieces().iter().any(|p| p.0 == id), "piece {id}, r0-30-0's change {seq}, is drawn");
+    }
+    g.frame(1.1);
+    assert!(g.sent().is_empty(), "and no list is asked for");
 }
 
 /// A TAKE-DOWN THE RELAY DID GIVES BACK ONCE, ACROSS A RESPAWN AND A LOST ANSWER (review of

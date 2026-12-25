@@ -16,6 +16,8 @@
     // Shell tops out ~54 km up (~4.9 scale heights); the e^-4.9 edge
     // truncation is invisible at Mars' density.
     atmosphere_scale: 0.008,
+    // Its dust is in `atmosphere_color` above; this is only the grey haze on top.
+    haze: 0.01,
     // Real Martian density scale height (~11.1 km: thin air + low gravity
     // make it taller than Earth's 8.5 km despite the colder temperatures).
     scale_height_m: Some(11100.0),

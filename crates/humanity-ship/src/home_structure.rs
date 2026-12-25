@@ -974,11 +974,11 @@ pub struct PlacedLight {
     /// Switched on? A light can be placed but off.
     #[serde(default = "default_true")]
     pub on: bool,
-    /// Optional overrides of the type's colour / intensity / range (None = inherit the preset).
+    /// Optional overrides of the type's colour / lumens / range (None = inherit the preset).
     #[serde(default)]
     pub color: Option<(f32, f32, f32)>,
     #[serde(default)]
-    pub intensity: Option<f32>,
+    pub lumens: Option<f32>,
     #[serde(default)]
     pub range: Option<f32>,
     /// STRIP path (v0.781, Bar lights only): additional home-local points the
@@ -1392,6 +1392,10 @@ impl HomeStructure {
                     Some(sp) if sp.height > 1e-3 => (sp.height.min(h), sp.drawn_thickness(), sp.material, sp.part),
                     Some(_) => continue,
                 };
+                // A board fence stands just inside its own plot's line, so where two homes stand back to back
+                // and both have one, they stand side by side and not in the same place.
+                let inside = if part == ShellPart::Fence { Vec3::new(-u.z, 0.0, u.x) * (thick / 2.0) } else { Vec3::ZERO };
+                let (pa, pb) = (pa + inside, pb + inside);
                 let g = groups.entry((mat, part)).or_default();
                 // The cuts on this piece, measured from its own start. On an open span, a cut over
                 // the whole piece is the walk's join to a shared zone open there too
@@ -1560,10 +1564,11 @@ impl HomeStructure {
                 merge(by_mat.entry(material).or_default(), kept);
             }
         }
-        if let Some((f, _)) = finish {
+        if let Some((f, _)) = &finish {
             trims.extend(f.own_outside(self, shell_cuts));
         }
-        self.meshes_around(by_mat, open, trims)
+        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts));
+        HomesteadMeshes { fences, ..self.meshes_around(by_mat, open, trims) }
     }
 
     /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,
@@ -1829,6 +1834,7 @@ impl HomeStructure {
             ceilings_opaque: (Vec::new(), Vec::new()),
             roof_frame,
             room_info: self.detect_rooms(),
+            fences: Vec::new(),
         }
     }
 
@@ -3794,8 +3800,8 @@ mod tests {
     fn placed_lights_round_trip_through_save() {
         let mut h = box_only();
         h.lights = vec![
-            PlacedLight { type_id: "ceiling_panel".into(), pos: (27.5, 2.7, 44.5), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: Some(12.0), range: None, path: vec![(30.0, 2.7, 44.5), (30.0, 2.7, 48.0)], subdivision: 8 },
-            PlacedLight { type_id: "warm_lamp".into(), pos: (5.0, 1.0, 5.0), dir: (0.0, 0.0, 0.0), on: false, color: Some((1.0, 0.5, 0.2)), intensity: None, range: Some(3.0), path: Vec::new(), subdivision: 0 },
+            PlacedLight { type_id: "ceiling_panel".into(), pos: (27.5, 2.7, 44.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: Some(1200.0), range: None, path: vec![(30.0, 2.7, 44.5), (30.0, 2.7, 48.0)], subdivision: 8 },
+            PlacedLight { type_id: "warm_lamp".into(), pos: (5.0, 1.0, 5.0), dir: (0.0, 0.0, 0.0), on: false, color: Some((1.0, 0.5, 0.2)), lumens: None, range: Some(3.0), path: Vec::new(), subdivision: 0 },
         ];
         let tmp = std::env::temp_dir().join(format!("humanity_lights_rt_{}.ron", std::process::id()));
         h.save(&tmp).expect("save");
@@ -3803,7 +3809,7 @@ mod tests {
         assert_eq!(back.lights.len(), 2);
         assert_eq!(back.lights[0].type_id, "ceiling_panel");
         assert!((back.lights[0].pos.1 - 2.7).abs() < 1e-4);
-        assert_eq!(back.lights[0].intensity, Some(12.0));
+        assert_eq!(back.lights[0].lumens, Some(1200.0));
         assert_eq!(back.lights[0].subdivision, 8, "corner subdivision survives the round trip");
         assert!(!back.lights[1].on, "a placed-but-off light survives");
         assert_eq!(back.lights[1].color, Some((1.0, 0.5, 0.2)));

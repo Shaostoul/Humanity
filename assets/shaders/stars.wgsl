@@ -6,13 +6,13 @@
 //
 // PACKED VERTEX (2026-07-11, 12 B/star; keeps the 25M-star ultra tier at
 // ~300 MB of GPU vertex memory instead of ~700 MB):
-//   location(0) Snorm16x4: quantized unit direction; w is zero padding
-//     (wgpu has no Snorm16x3). Renormalized below; max angular error
+//   location(0) Snorm16x4: quantized unit direction; w is 1 for a
+//     constellation's line, 0 for a star. Renormalized below; max angular error
 //     ~0.0015 degrees, far below a pixel (error math: StarVertex in
 //     src/renderer/stars.rs).
-//   location(1) Unorm8x4: rgb = linear star color; a = sqrt(brightness),
-//     decoded a*a here (gamma-2: linear u8 would band the faint stars that
-//     dominate the big catalogs through the sRGB framebuffer curve).
+//   location(1) Unorm8x4: rgb = linear star color; a = the logarithm of its
+//     light (FLUX_* below), 1 being a star of magnitude 6.5, the faintest an
+//     eye sees. Even steps of a magnitude from Sirius to the 14th.
 // Compiled behind pbr/07-tone-curve.wgsl (renderer/tone_curve.rs `with_curve`).
 
 // Must match the Rust-side CameraUniforms struct exactly (672 bytes, v0.639).
@@ -33,16 +33,21 @@ struct CameraUniforms {
     // Directional lights (unused by stars, but must match buffer layout)
     sun_direction: vec4<f32>,
     sun_color: vec4<f32>,
-    fill_direction: vec4<f32>,
-    fill_color: vec4<f32>,
+    true_sun: vec4<f32>,
+    moonlight: vec4<f32>,
 };
 @group(0) @binding(0)
 var<uniform> camera: CameraUniforms;
 
+// The logarithm (base ten) of the least light a vertex holds, and how much further the most goes. Twins of
+// FLUX_LEAST and FLUX_SPAN in src/renderer/stars.rs.
+const FLUX_LEAST: f32 = -3.0;
+const FLUX_SPAN: f32 = 6.4;
+
 struct StarInput {
-    // Packed direction (Snorm16x4; w = pad). GPU hands us floats in [-1,1].
+    // Packed direction (Snorm16x4; w = 1 for a line). GPU hands us floats in [-1,1].
     @location(0) direction: vec4<f32>,
-    // Packed color (Unorm8x4): rgb linear, a = sqrt(brightness).
+    // Packed color (Unorm8x4): rgb linear, a = the logarithm of the light.
     @location(1) color_brightness: vec4<f32>,
 };
 
@@ -50,6 +55,7 @@ struct StarOutput {
     @builtin(position) clip_position: vec4<f32>,
     @location(0) color: vec3<f32>,
     @location(1) brightness: f32,
+    @location(2) line: f32,
 };
 
 @vertex
@@ -65,22 +71,26 @@ fn vs_main(input: StarInput) -> StarOutput {
     out.clip_position = camera.view_proj * vec4<f32>(world_pos, 1.0);
 
     out.color = input.color_brightness.rgb;
-    // Gamma-2 decode of the sqrt-encoded brightness.
-    let s = input.color_brightness.a;
-    out.brightness = s * s;
+    out.brightness = exp2((FLUX_LEAST + FLUX_SPAN * input.color_brightness.a) * 3.3219281);
+    out.line = input.direction.w;
 
     return out;
 }
 
 @fragment
 fn fs_main(input: StarOutput) -> @location(0) vec4<f32> {
-    // Brightness modulates alpha and intensity. camera.sun_color.x is what
-    // twilight leaves of the star field (sky_frame::twilight_fades; 1 at
-    // night and in space); the constellation figures share this entry.
-    let intensity = input.brightness * camera.sun_color.x;
+    // camera.sun_color.x is what twilight leaves of a constellation's lines
+    // (sky_frame::twilight_fades); a star has its own light to be judged by, below.
+    let intensity = min(input.brightness, 1.0) * select(1.0, camera.sun_color.x, input.line > 0.5);
     // The catalogue's brightnesses were chosen by how a star shows on a black sky, which under this
     // pass's straight alpha blend is color * intensity^2: turned back into light, and divided by
     // the alpha the blend multiplies in.
-    let shown = input.color * (intensity * intensity);
-    return vec4<f32>(tone_curve_inverse(shown) / max(intensity, 1.0e-6), intensity);
+    var light = tone_curve_inverse(input.color * (intensity * intensity));
+    // Under a planet's air no star shows more light than it really sends (camera.true_sun.x: what one of
+    // magnitude 6.5 gives a pixel, stars::star_light), so a moonlit sky, a dusk or a lamp near by hides the
+    // faint ones and leaves the bright. In space it is so large that the line above decides.
+    if (input.line < 0.5) {
+        light = min(light, input.color * input.brightness * camera.true_sun.x);
+    }
+    return vec4<f32>(light / max(intensity, 1.0e-6), intensity);
 }

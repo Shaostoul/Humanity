@@ -1,0 +1,19 @@
+// HumanityOS PHOTO MODE (P in the world, or Settings > Graphics > Image). docs/design/camera-blur.md, section 4.
+// Read by src/engine/photo_mode.rs each time photo mode is opened.
+(
+    // How far from you the camera may go, metres. It passes through things, so a longer leash would let one player
+    // look into another's home.
+    leash_m: 8.0,
+    // How fast it flies, metres a second, and how many times faster with the sprint key held.
+    speed_mps: 1.5,
+    fast: 4.0,
+    // The lenses, millimetres on a full-frame camera: 24 sees wide, 50 about as you do, 135 is for a face far off.
+    widest_mm: 14.0,
+    longest_mm: 200.0,
+    // Where the lens starts: as open as a good portrait lens.
+    f_number: 2.0,
+    // How far it may lean to one side, degrees.
+    most_tilt_deg: 45.0,
+    // The folder the pictures go to, inside your Pictures folder.
+    folder: "HumanityOS",
+)

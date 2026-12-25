@@ -1,0 +1,7 @@
+// MARKS THAT ARE PART OF A PLACE (2026-12-23, docs/design/surface-marks.md): the wear of a home and a ship
+// that people live in. `at` and `up` are metres and a direction in the home's own frame, the numbers
+// data/homes/homestead.ron uses; `turn_deg` turns the mark about `up`. Save this file and it shows at once.
+[
+    ( kind: "coffee", at: (33.1, 0.0, 37.6), turn_deg: 20.0 ),
+    ( kind: "scuff", at: (31.2, 0.0, 33.9), turn_deg: 80.0 ),
+]

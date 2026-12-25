@@ -57,6 +57,8 @@
     // Engineered nitrogen-oxygen air, Earth-calibrated scattering with a
     // touch more green (the sky reads subtly, wrongly familiar).
     atmosphere_color: Some((0.18, 0.44, 1.0, 0.55)),
+    // A clear day's haze (see earth.ron).
+    haze: 0.065,
     // The drawn shell's floor (the renderer clamps lower values to 0.005):
     // 255 km of shell, about 45 scale heights, room for all the air.
     atmosphere_scale: 0.005,

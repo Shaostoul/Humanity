@@ -33,6 +33,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         if state.vehicle_mats.is_none() {
             // theme-exempt: placeholder vehicle paint/glass/rubber, not UI colors.
             let paint = gpu!(state).renderer.add_material_typed([0.68, 0.24, 0.16, 1.0], 0.35, 0.45, 0.0);
+            // Under a clear coat (renderer/surface_finishes.rs).
+            let coat = gpu!(state).renderer.surface_finishes.number("paint");
+            gpu!(state).renderer.set_finish(paint, coat, [1.0; 3]);
             let glass = gpu!(state).renderer.add_material_typed([0.45, 0.62, 0.72, 1.0], 0.85, 0.15, 0.0);
             let rubber = gpu!(state).renderer.add_material_typed([0.10, 0.10, 0.11, 1.0], 0.05, 0.85, 0.0);
             state.vehicle_mats = Some([paint, glass, rubber]);

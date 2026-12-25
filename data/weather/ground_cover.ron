@@ -1,0 +1,21 @@
+// WHAT RAIN AND SNOW LEAVE ON THE GROUND (2026-12-22). How fast the ground gets wet, floods, dries, turns
+// white and thaws where you stand on a planet. Only the look: fields and lakes keep their own water.
+// Read by crates/humanity-systems/src/ground_cover.rs; edit and save, the game picks it up.
+(
+    // Water that falls in an hour in the hardest rain, mm, and in the hardest snowfall (mm of water; the
+    // snow is ten times as deep, see snow_kg_m3).
+    rain_mm_h: 20.0,
+    snow_mm_h: 4.0,
+    // A surface is wet all over once this much lies on it, mm.
+    film_mm: 0.4,
+    // The most that stays, mm, the hollows full; the rest runs off. EPA's stormwater manual (SWMM) gives
+    // paved ground 0.05 to 0.10 inches: 1.3 to 2.5 mm.
+    hollows_mm: 2.5,
+    // How heavy settled snow is, kg a cubic metre (water is 1000).
+    snow_kg_m3: 100.0,
+    // Snow that melts in a day for each degree over freezing, mm of water. US Army Corps of Engineers,
+    // EM 1110-2-1406, chapter 6: 1.8 to 3.7 with no rain.
+    melt_mm_per_c_day: 3.0,
+    // The share of the Sun's heat that goes into drying (the rest is thrown back or warms the ground).
+    sun_share: 0.6,
+)

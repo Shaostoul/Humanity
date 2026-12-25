@@ -1480,7 +1480,7 @@ pub struct RoomGeom {
 /// increment A): the zone id, its world origin (box min corner; y = deck height), its box size
 /// (width, depth, height), and the point its machines are measured from. Built from
 /// `ShipStructure::zone_rects`; plain tuples so this module stays renderer-free + testable.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ZoneRect {
     pub id: String,
     pub origin: (f32, f32, f32),
@@ -1490,6 +1490,34 @@ pub struct ZoneRect {
     /// ship's lines enter, so a home's machines are laid out around the one point every line
     /// comes from; (0, 0, 0), the corner, for every other zone and for a home with no trunk.
     pub frame: (f32, f32, f32),
+    /// The home stands turned half round (half_turn.rs), and its rows with it: an offset is measured the other
+    /// way along both x and z, and a machine's own turn is half round from its row's.
+    pub half_turn: bool,
+}
+
+impl ZoneRect {
+    /// A row's turn, degrees, as its machine stands in this zone.
+    pub fn yaw(&self, row: f32) -> f32 {
+        if self.half_turn { crate::half_turn::yaw(row) } else { row }
+    }
+
+    /// An offset or a step written in this zone's rows as it is in ship metres, and back again: a half turn undoes
+    /// itself.
+    pub fn laid(&self, (x, y, z): (f32, f32, f32)) -> (f32, f32, f32) {
+        if self.half_turn { (0.0 - x, y, 0.0 - z) } else { (x, y, z) }
+    }
+
+    /// Where a row's offset is, ship metres, wherever that comes out (`zone_world_pos` keeps a machine inside).
+    pub fn to_ship(&self, offset: (f32, f32, f32)) -> (f32, f32, f32) {
+        let (o, f, l) = (self.origin, self.frame, self.laid(offset));
+        (o.0 + f.0 + l.0, o.1 + f.1 + l.1, o.2 + f.2 + l.2)
+    }
+
+    /// The offset a row has for a machine at `at`, ship metres: `to_ship`'s way back.
+    pub fn offset_of(&self, at: (f32, f32, f32)) -> (f32, f32, f32) {
+        let (o, f) = (self.origin, self.frame);
+        self.laid((at.0 - o.0 - f.0, at.1 - o.1 - f.1, at.2 - o.2 - f.2))
+    }
 }
 
 /// The zone a machine clamps into: its named zone, else "home", else the first zone -- a
@@ -1501,6 +1529,28 @@ pub fn resolve_zone_rect<'a>(zones: &'a [ZoneRect], id: &str) -> Option<&'a Zone
         .find(|z| z.id == id)
         .or_else(|| zones.iter().find(|z| z.id == "home"))
         .or_else(|| zones.first())
+}
+
+/// The zones of a ship to place many rows in: [`ZoneRects::resolve`] answers as [`resolve_zone_rect`] does without going past every
+/// zone for each row (a ship with every column of homes open has 9,000).
+pub struct ZoneRects<'a> {
+    by_id: std::collections::HashMap<&'a str, &'a ZoneRect>,
+    or_else: Option<&'a ZoneRect>,
+}
+
+impl<'a> ZoneRects<'a> {
+    pub fn of(zones: &'a [ZoneRect]) -> Self {
+        let mut by_id = std::collections::HashMap::with_capacity(zones.len());
+        for z in zones {
+            by_id.entry(z.id.as_str()).or_insert(z);
+        }
+        let or_else = by_id.get("home").copied().or(zones.first());
+        Self { by_id, or_else }
+    }
+
+    pub fn resolve(&self, id: &str) -> Option<&'a ZoneRect> {
+        self.by_id.get(id).copied().or(self.or_else)
+    }
 }
 
 /// Where a machine stands in SHIP metres: its offset from the zone's `frame` (a home's trunk,
@@ -1520,6 +1570,7 @@ pub fn zone_world_pos(zr: &ZoneRect, offset: (f32, f32, f32), half: (f32, f32)) 
     let (ox, oy, oz) = zr.origin;
     let (fx, fy, fz) = zr.frame;
     let (w, d, _h) = zr.size;
+    let offset = zr.laid(offset);
     let x = (fx + offset.0).clamp(half.0, (w - half.0).max(half.0));
     let z = (fz + offset.2).clamp(half.1, (d - half.1).max(half.1));
     (ox + x, oy + fy + offset.1, oz + z)
@@ -2683,9 +2734,9 @@ impl MachineHome {
     /// (`zone_world_pos` in its zone) when the ship's zones are known, else its offset as written.
     /// Since increment 1a offsets are zone-local, so subtracting two offsets in different zones
     /// measured the home's battery to the Commons at 10 m instead of the real 75 m.
-    fn run_pos(inst: &MachineInstance, zones: Option<&[ZoneRect]>) -> (f32, f32, f32) {
+    fn run_pos(inst: &MachineInstance, zones: Option<&ZoneRects>) -> (f32, f32, f32) {
         // Its centre kept inside the zone: a run's length needs no footprint (`zone_world_pos`).
-        match zones.and_then(|z| resolve_zone_rect(z, &inst.zone)) {
+        match zones.and_then(|z| z.resolve(&inst.zone)) {
             Some(zr) => zone_world_pos(zr, inst.offset, (0.0, 0.0)),
             None => inst.offset,
         }
@@ -2698,13 +2749,15 @@ impl MachineHome {
         let all = self.all_instances();
         let a = all.iter().find(|i| i.id == from)?;
         let b = all.iter().find(|i| i.id == to)?;
-        let (p, q) = (Self::run_pos(a, zones), Self::run_pos(b, zones));
+        let zones = zones.map(ZoneRects::of);
+        let (p, q) = (Self::run_pos(a, zones.as_ref()), Self::run_pos(b, zones.as_ref()));
         Some((crate::det_math::powi(p.0 - q.0, 2) + crate::det_math::powi(p.1 - q.1, 2) + crate::det_math::powi(p.2 - q.2, 2)).sqrt().max(1.0))
     }
 
     /// `buildability_report` with the ship's zones (`ShipStructure::zone_rects`), so the run
     /// lengths it sizes cables and data links by are measured in ship metres (`run_pos`).
     pub fn buildability_report_in(&self, sun_hours: f32, basis: MeterBasis, zones: Option<&[ZoneRect]>) -> BuildabilityReport {
+        let zones = zones.map(ZoneRects::of);
         // The HOUSEHOLD'S design (2026-11-21, `owner`): its own machines and its own wires. The
         // ship's rows merged in are the ship's, on the ship's supply, so the power circuit no
         // longer asks the Commons' loads to reach this household's panels (merging the ship's
@@ -2886,7 +2939,7 @@ impl MachineHome {
                 if load <= 0.0 {
                     continue; // no real electrical load on this run -- nothing to size
                 }
-                let len = dist(Self::run_pos(from, zones), Self::run_pos(to, zones)).max(1.0);
+                let len = dist(Self::run_pos(from, zones.as_ref()), Self::run_pos(to, zones.as_ref())).max(1.0);
                 match &c.spec {
                     // An explicitly pinned cable: validate it against the load.
                     Some(id) => match conduit_type(id) {
@@ -2961,7 +3014,7 @@ impl MachineHome {
                 if demand <= 0.0 {
                     continue; // nothing demands data on this run
                 }
-                let len = dist(Self::run_pos(from, zones), Self::run_pos(to, zones)).max(1.0);
+                let len = dist(Self::run_pos(from, zones.as_ref()), Self::run_pos(to, zones.as_ref())).max(1.0);
                 let medium = match &c.spec {
                     Some(id) => data_medium(id),
                     None => cheapest_data_link_for(demand, len),
@@ -3212,74 +3265,82 @@ impl MachineHome {
         rooms: &std::collections::HashMap<String, RoomGeom>,
         zones: Option<&[ZoneRect]>,
     ) -> Vec<PlacedMachine> {
-        let mut out = Vec::new();
-        for inst in self.all_instances() {
-            let Some(def) = self.catalog.get(&inst.machine) else { continue };
-            let (x, y, z, floor_y, ceiling_y) = if let Some(zones) = zones {
-                // Zone-local x/z, its footprint kept inside the machine's zone, placed at that
-                // zone's origin; y from that zone's floor (`zone_world_pos`).
-                let Some(zr) = resolve_zone_rect(zones, &inst.zone) else { continue };
-                let half = plan_half_extents(&def.shape, drawn_size(def, &inst), inst.rotation);
-                let (x, y, z) = zone_world_pos(zr, inst.offset, half);
-                let (_, oy, _) = zr.origin;
-                (x, y, z, oy, oy + zr.size.2)
-            } else {
-                let Some(g) = rooms.get(&inst.room) else { continue };
-                (
-                    g.center_x + inst.offset.0,
-                    g.floor_y + inst.offset.1,
-                    g.center_z + inst.offset.2,
-                    g.floor_y,
-                    g.ceiling_y,
-                )
-            };
-            // A screen resized in the build editor (in-world screens, any size, 2026-11-06): its
-            // body follows its picture and its surface's pixels follow the picture's shape, so
-            // everything downstream (the body mesh, the pick volume, the quad, the surface) reads
-            // one size from here.
-            let (size, screen_def) = match (&def.screen, inst.screen_size_m) {
-                (Some(sd), Some(display)) => {
-                    let mut s = sd.clone();
-                    s.px = screen_px_for_shape(sd.px, display);
-                    (body_size_for_display(def.size, &sd.face, sd.bezel_m, display), Some(s))
+        let zones = zones.map(ZoneRects::of);
+        let place = |inst: MachineInstance| match &zones {
+            Some(z) => self.place(&inst, None, Some(z.resolve(&inst.zone)?)),
+            None => self.place(&inst, Some(rooms.get(&inst.room)?), None),
+        };
+        self.all_instances().into_iter().filter_map(place).collect()
+    }
+
+    /// The one machine `inst`, placed as [`placements`](Self::placements) places it: in the zone `zone`, or without one in the room
+    /// `room` of a layout of rooms. None for a machine the catalog does not have.
+    pub fn place(&self, inst: &MachineInstance, room: Option<&RoomGeom>, zone: Option<&ZoneRect>) -> Option<PlacedMachine> {
+        let def = self.catalog.get(&inst.machine)?;
+        let mut rotation = inst.rotation;
+        let (x, y, z, floor_y, ceiling_y) = if let Some(zr) = zone {
+            // Zone-local x/z, its footprint kept inside the machine's zone, placed at that
+            // zone's origin; y from that zone's floor (`zone_world_pos`).
+            let half = plan_half_extents(&def.shape, drawn_size(def, inst), inst.rotation);
+            let (x, y, z) = zone_world_pos(zr, inst.offset, half);
+            let (_, oy, _) = zr.origin;
+            rotation = zr.yaw(rotation);
+            (x, y, z, oy, oy + zr.size.2)
+        } else {
+            let g = room?;
+            (
+                g.center_x + inst.offset.0,
+                g.floor_y + inst.offset.1,
+                g.center_z + inst.offset.2,
+                g.floor_y,
+                g.ceiling_y,
+            )
+        };
+        // A screen resized in the build editor (in-world screens, any size, 2026-11-06): its
+        // body follows its picture and its surface's pixels follow the picture's shape, so
+        // everything downstream (the body mesh, the pick volume, the quad, the surface) reads
+        // one size from here.
+        let (size, screen_def) = match (&def.screen, inst.screen_size_m) {
+            (Some(sd), Some(display)) => {
+                let mut s = sd.clone();
+                s.px = screen_px_for_shape(sd.px, display);
+                (body_size_for_display(def.size, &sd.face, sd.bezel_m, display), Some(s))
+            }
+            _ => (def.size, def.screen.clone()),
+        };
+        // A sphere is center-origin; lift it by its radius so it rests on the floor.
+        let (pos, top_y) = if def.shape == "sphere" {
+            ((x, y + size.0, z), y + 2.0 * size.0)
+        } else {
+            ((x, y, z), y + size.1)
+        };
+        Some(PlacedMachine {
+            id: inst.id.clone(),
+            room: inst.room.clone(),
+            pos,
+            top_y,
+            floor_y,
+            ceiling_y,
+            shape: def.shape.clone(),
+            size,
+            color: def.color,
+            label: if def.label.is_empty() { inst.machine.clone() } else { def.label.clone() },
+            stats: self.stats_for(&inst.machine),
+            rotation,
+            model: def.model.clone(),
+            model_yaw: def.model_yaw,
+            // The instance's own page wins over the def's default, so two
+            // wall screens of one catalog type can show different pages.
+            screen: screen_def.map(|mut s| {
+                if let Some(source) = &inst.screen_source {
+                    s.source = source.clone();
                 }
-                _ => (def.size, def.screen.clone()),
-            };
-            // A sphere is center-origin; lift it by its radius so it rests on the floor.
-            let (pos, top_y) = if def.shape == "sphere" {
-                ((x, y + size.0, z), y + 2.0 * size.0)
-            } else {
-                ((x, y, z), y + size.1)
-            };
-            out.push(PlacedMachine {
-                id: inst.id.clone(),
-                room: inst.room.clone(),
-                pos,
-                top_y,
-                floor_y,
-                ceiling_y,
-                shape: def.shape.clone(),
-                size,
-                color: def.color,
-                label: if def.label.is_empty() { inst.machine.clone() } else { def.label.clone() },
-                stats: self.stats_for(&inst.machine),
-                rotation: inst.rotation,
-                model: def.model.clone(),
-                model_yaw: def.model_yaw,
-                // The instance's own page wins over the def's default, so two
-                // wall screens of one catalog type can show different pages.
-                screen: screen_def.map(|mut s| {
-                    if let Some(source) = &inst.screen_source {
-                        s.source = source.clone();
-                    }
-                    s
-                }),
-                camera: def.camera,
-                camera_px: def.camera_px,
-                mirror: def.mirror.clone(),
-            });
-        }
-        out
+                s
+            }),
+            camera: def.camera,
+            camera_px: def.camera_px,
+            mirror: def.mirror.clone(),
+        })
     }
 
     /// All placed machines: the explicit `instances` plus every `arrays` grid expanded
@@ -5038,7 +5099,7 @@ mod tests {
     /// A single "home" zone at the world origin -- the pre-v0.754 single-box world, expressed in
     /// the new per-zone form, so the legacy box-mode tests keep asserting the same behavior.
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0), half_turn: false }]
     }
 
     /// v0.754 (ship-superstructure increment A): a machine whose `zone` names a second zone stays
@@ -5057,8 +5118,8 @@ mod tests {
             MachineInstance { id: "lost".into(), machine: "box".into(), room: "g".into(), offset: (75.0, 0.0, 10.0), rotation: 0.0, zone: "deleted_zone".into(), screen_source: None, screen_size_m: None },
         ];
         let zones = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0) },
-            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
+            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0), half_turn: false },
         ];
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         let shop = placed.iter().find(|p| p.id == "shop").unwrap();
@@ -5088,7 +5149,7 @@ mod tests {
             MachineInstance { id: "past".into(), machine: "box".into(), room: "g".into(), offset: (-10.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
         ];
         let at = |frame: (f32, f32, f32)| {
-            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame }];
+            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame, half_turn: false }];
             home.placements(&std::collections::HashMap::new(), Some(&zones))
         };
         let placed = at((3.0, 0.0, 6.0));
@@ -5328,8 +5389,8 @@ mod tests {
         );
         let conduits = |r: BuildabilityReport| r.checks.into_iter().find(|c| c.name == "Conduits").expect("a Conduits check");
         let near = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
-            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
+            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
         ];
         assert_eq!(conduits(home.buildability_report_in(4.5, MeterBasis::default(), Some(&near))).status, CheckStatus::Pass, "2 m apart in one zone");
         home.instances[1].zone = "far".into();
@@ -6251,7 +6312,7 @@ mod screen_size_tests {
     use super::*;
 
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0), half_turn: false }]
     }
 
     /// A screen resized in the build editor saves its picture size in the home file and loads it

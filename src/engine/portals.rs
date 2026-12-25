@@ -86,8 +86,8 @@ fn of_the_row(state: &EngineState) -> Vec<Opening> {
 /// Every way through there is.
 pub(crate) fn openings(state: &EngineState) -> Vec<Opening> {
     let mut out = of_the_row(state);
-    if let Some(ship) = &state.gui_state.build.ship_structure {
-        out.extend(ship.transit_links().into_iter().map(|l| Opening { id: format!("{}/{}", l.zone, l.from), foot: l.from_at, yaw: l.from_yaw, to: l.to_at, size: size() }));
+    if let Some(ship) = state.gui_state.build.ship_zones() {
+        out.extend(humanity_ship::transit::links_of(ship).into_iter().map(|l| Opening { id: format!("{}/{}", l.zone, l.from), foot: l.from_at, yaw: l.from_yaw, to: l.to_at, size: size() }));
     }
     out
 }

@@ -14,7 +14,7 @@
 
 use glam::Vec3;
 use humanity_ship::lifts::ways_up;
-use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::zone_finder::Zones;
 use humanity_ship::tram::{platform_id, station_id};
 
 use crate::engine::state::EngineState;
@@ -29,17 +29,20 @@ pub(crate) struct ClosedRooms(Vec<(Vec3, Vec3)>);
 
 impl ClosedRooms {
     /// The closed space the point `eye` is in; None in the open, and in a well that comes up in the open.
-    pub fn around(ship: &ShipStructure, eye: Vec3) -> Option<Self> {
+    pub fn around<'a>(ship: impl Into<Zones<'a>>, eye: Vec3) -> Option<Self> {
+        let zones: Zones = ship.into();
+        let ship = zones.ship;
         let within = |(lo, hi): &(Vec3, Vec3)| eye.cmpge(*lo).all() && eye.cmple(*hi).all();
         ship.tram_tracks().iter().find_map(|t| {
             let ids: Vec<String> = t.line.calls_at.iter().flat_map(|s| [platform_id(s), station_id(s)]).collect();
-            let rooms = ship.zones.iter().filter(|z| ids.contains(&z.id)).map(|z| {
+            let rooms = ids.iter().filter_map(|id| zones.index_of(id)).map(|zi| {
+                let z = &ship.zones[zi];
                 let lo = z.origin_vec();
                 (lo, lo + Vec3::new(z.body.width, z.body.height, z.body.depth))
             });
             let (lo, hi) = t.bounds();
             let boxes: Vec<(Vec3, Vec3)> = std::iter::once((lo - TUNNEL_ROUND_M, hi + TUNNEL_ROUND_M * Vec3::new(1.0, 1.0, 0.0))).chain(rooms).collect();
-            let in_a_well = || ways_up(ship).any(|w| ids.contains(&ship.zones[w.zone].id) && w.over(eye.x, eye.z));
+            let in_a_well = || ways_up(zones).any(|w| ids.contains(&ship.zones[w.zone].id) && w.over(eye.x, eye.z));
             (boxes.iter().any(within) && !in_a_well()).then_some(Self(boxes))
         })
     }
@@ -52,7 +55,7 @@ impl ClosedRooms {
 
 /// The closed space the camera is in, aboard.
 pub(crate) fn around_the_eye(state: &EngineState) -> Option<ClosedRooms> {
-    let ship = state.gui_state.build.ship_structure.as_ref().filter(|_| state.aboard_station && !state.closed_rooms_off)?;
+    let ship = state.gui_state.build.ship_zones().filter(|_| state.aboard_station && !state.closed_rooms_off)?;
     ClosedRooms::around(ship, state.camera.effective_position())
 }
 

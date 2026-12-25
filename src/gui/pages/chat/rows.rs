@@ -4,6 +4,7 @@
 //! never drift: each view only gives the rows a scroll area to stand in.
 
 use super::*;
+use crate::engine::member_rows;
 
 /// The messages `active_channel` shows, oldest first, before the blocked are taken out: the
 /// active server's lines in it, or for a Commons room every linked carrier's copy merged.
@@ -209,7 +210,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     let mut deferred_avatars: Vec<crate::gui::widgets::row::DeferredAvatar> = Vec::new();
 
     // The people a line can call on, by folded name; filled at the first line with an `@`.
-    let mut people: Option<std::collections::HashMap<String, &crate::gui::ChatUser>> = None;
+    let mut people: Option<std::collections::HashMap<String, member_rows::Row>> = None;
+    let mut pending_person: Option<member_rows::Row> = None; // a click on one of them
     for msg in &filtered {
         // The app's own voice (origin set only by local code): its mark, no name, none of a member's
         // row (widgets/app_line.rs; the owner branch's seventh review, H1 (a)). Any other row is
@@ -382,15 +384,18 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // request 2026-05-15), read as every part of the app and the server reads them (core
             // `names::mentions`). Ranges are char-indexed into display_text.
             let mut mention_ranges: Vec<(usize, usize)> = Vec::new();
-            let mut mention_targets: Vec<(String, String)> = Vec::new();
+            let mut mention_targets: Vec<member_rows::Row> = Vec::new();
             if display_text.contains('@') {
                 use humanity_protocol::names::{folded, mentions};
-                // A bot's name may hold spaces; a mention writes each as `-`.
-                let people = people.get_or_insert_with(|| state.chat.chat_users.iter().map(|u| (folded(&u.name.replace(' ', "-")), u)).collect());
-                for (at, name) in mentions(&display_text, |n| people.contains_key(n)) {
-                    let Some(u) = people.get(&folded(name)) else { continue };
+                // Of all the server's members: one this app has not come across is asked about, and lights
+                // up a moment later (engine/member_rows.rs). Not in a private conversation: the server never
+                // learns a word of one.
+                let ask = !is_private_channel(&msg.channel);
+                let people = people.get_or_insert_with(|| member_rows::by_name(state));
+                for (at, name) in mentions(&display_text, |n| member_rows::called(state, people, n, ask).is_some()) {
+                    let Some(person) = member_rows::called(state, people, &folded(name), ask) else { continue };
                     mention_ranges.push((display_text[..at.start].chars().count(), 1 + name.chars().count()));
-                    mention_targets.push((u.name.clone(), u.public_key.clone()));
+                    mention_targets.push(person);
                 }
             }
 
@@ -412,13 +417,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // Click on a highlighted @mention → open that user's
             // modal (same as clicking them in the user list).
             if let Some(idx) = row_resp.clicked_mention {
-                if let Some((nm, key)) = mention_targets.get(idx) {
-                    // Field by field (the message list holds a borrow of `state`), as
-                    // modals.rs `open_profile` sets them.
-                    state.chat.chat_user_modal_open = true;
-                    state.chat.chat_user_modal_name = nm.clone();
-                    state.chat.chat_user_modal_key = key.clone();
-                }
+                pending_person = mention_targets.get(idx).cloned();
             }
             // Click on a link → OS default browser (same pattern
             // as the Websites page's bookmarks). v0.702.
@@ -467,8 +466,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             let is_own = msg.sender_key == state.profile.profile_public_key;
             // v0.281.0: derive my role from the populated user list.
             // chat_users is the authoritative client-side mirror of
-            // server-known roles (driven by relay's user_list /
-            // peer_joined events); looking up my own pubkey there
+            // server-known roles (engine/member_rows.rs); looking up my own pubkey there
             // gives the server-visible role without a roundtrip.
             // Falls back to "" when not yet populated (pre-list
             // frames) — the Delete entry just won't render those
@@ -961,6 +959,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     }
     if let Some(inv) = pending_join.take() {
         super::people::group_invite::join(ui.ctx(), state, &inv);
+    }
+    if let Some(person) = pending_person.take() {
+        member_rows::open(state, &person, member_rows::For::Card);
     }
 
     // Apply pending reply selection (set chat composing context).

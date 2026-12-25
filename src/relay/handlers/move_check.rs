@@ -63,6 +63,10 @@ pub fn relay_unix_s() -> f64 {
 /// long has nearly always been given up.
 const RIDE_LATE_S: f64 = 30.0;
 
+/// How far past half way round the ring, where its numbers start again, a game may still count on, metres: the plate that lies on
+/// that line, and a little.
+const PAST_HALF_WAY_M: f32 = 60.0;
+
 /// One player's allowance and corrections (kept by entity id on `GameWorld::moves`, never
 /// saved: a restart reaps every player, and their next join starts afresh).
 #[derive(Debug, Clone, PartialEq)]
@@ -118,6 +122,8 @@ pub struct MoveContext<'a> {
     pub links: &'a [TransitLink],
     /// The declared vehicle's speed, metres a second, when data/vehicles/kits.ron has it.
     pub vehicle_mps: Option<f32>,
+    /// How far it is right round the ring's floor, metres, whose numbers start again half way round.
+    pub round_m: Option<f32>,
     /// The ship's tram tracks (the relay's ship file), and the moment by the clock their cars run by
     /// (`relay_unix_s`).
     pub tracks: &'a [humanity_ship::tram::KeptTrack],
@@ -243,6 +249,11 @@ impl MoveState {
         self.bank_v = (self.bank_v + r.vertical_mps * (1.0 + r.jitter_margin) * dt).min(cap_v);
         self.jumps = (self.jumps + dt / r.jump_every_s).min(r.jump_burst);
 
+        // No place on the ring has a number much past half way round. Counted the shorter way round, a huge one would be no
+        // distance from anywhere, and whoever sent two of them could be at any home of the ring.
+        if !ctx.to.is_finite() || ctx.round_m.is_some_and(|r| ctx.to.z.abs() > r / 2.0 + PAST_HALF_WAY_M) {
+            return self.correct(now_s, r.correction_gap_s, "too_fast");
+        }
         let up_down = (ctx.to.y - ctx.held.y).abs();
         // A declared jump (a teleporter, shutting the build editor) needs one in reserve: the relay
         // cannot see a teleporter in anyone's home or an editor being open, so it limits how often
@@ -286,11 +297,11 @@ impl MoveState {
                 // on two floors, and passes as any link does (the up-and-down allowance covers the
                 // 3 m between them).
                 let through = if at_pad_height(ctx.held, a) && at_pad_height(ctx.to, b) {
-                    (floor_distance(ctx.held, a) + floor_distance(b, ctx.to) - 2.0 * reach).max(0.0)
+                    (floor_distance(ctx.held, a, ctx.round_m) + floor_distance(b, ctx.to, ctx.round_m) - 2.0 * reach).max(0.0)
                 } else {
                     f32::INFINITY
                 };
-                through.min(floor_distance(ctx.held, ctx.to))
+                through.min(floor_distance(ctx.held, ctx.to, ctx.round_m))
             }
             Some(MoveDecl::Editor) => {
                 // The build spot: on the player's own plot, at most `FAR_FROM_HELD_M` from where
@@ -300,7 +311,7 @@ impl MoveState {
                 // `on_a_floor_of`). The jump
                 // itself is free; the up-and-down check below still applies (M5: the editor's
                 // declaration used to skip it, and a close 500 m up was taken).
-                let far = floor_distance(ctx.held, ctx.to);
+                let far = floor_distance(ctx.held, ctx.to, ctx.round_m);
                 match &ctx.own_plot {
                     Some(b) if !on_plot(b, ctx.to) => return self.correct(now_s, r.correction_gap_s, "editor_off_plot"),
                     None => return self.correct(now_s, r.correction_gap_s, "editor_off_plot"),
@@ -312,12 +323,12 @@ impl MoveState {
             Some(MoveDecl::OffTheTrack) => {
                 // Free from the track to the platform nearest there; anywhere else it is a walk.
                 let spot = ctx.tracks.iter().find_map(|t| t.track().spot_for(feet(ctx.held)));
-                if spot.is_some_and(|s| floor_distance(s, ctx.to) <= r.slack_m) { 0.0 } else { floor_distance(ctx.held, ctx.to) }
+                if spot.is_some_and(|s| floor_distance(s, ctx.to, ctx.round_m) <= r.slack_m) { 0.0 } else { floor_distance(ctx.held, ctx.to, ctx.round_m) }
             }
             // A tram's rider walks none of the ride. Their updates come late or after a gap (a connection that
             // stood still for seconds) and the car has gone farther meanwhile than anyone may walk.
             _ if ctx.tracks.iter().any(|t| t.track().rode(feet(ctx.held), feet(ctx.to), ctx.unix_s, RIDE_LATE_S)) => 0.0,
-            _ => floor_distance(ctx.held, ctx.to),
+            _ => floor_distance(ctx.held, ctx.to, ctx.round_m),
         };
         // What this update may cover across the floor: the allowance, or a reconnect's grant when
         // that is more, never the two together (the review of increment 4, M4: after 3 s away a
@@ -441,7 +452,7 @@ impl super::game_state::GameWorld {
         let now = relay_now_s();
         let rules = self.rules.moving.clone();
         let links = std::mem::take(&mut self.transit);
-        let ctx = MoveContext { tracks: &self.tracks, unix_s: relay_unix_s(), rules: &rules, held, to: Vec3::from(to), declared: declared.as_ref(), applied, own_plot, links: &links, vehicle_mps };
+        let ctx = MoveContext { tracks: &self.tracks, unix_s: relay_unix_s(), rules: &rules, held, to: Vec3::from(to), declared: declared.as_ref(), applied, own_plot, links: &links, vehicle_mps, round_m: self.round_m };
         let state = self.moves.entry(player_id).or_insert_with(|| MoveState::fresh(now, &rules));
         let verdict = state.check(now, &ctx);
         let (seq, last_reason) = (state.seq, state.last_reason);
@@ -492,7 +503,7 @@ mod tests {
     }
 
     fn ctx<'a>(r: &'a MovingRules, held: Vec3, to: Vec3) -> MoveContext<'a> {
-        MoveContext { tracks: &[], unix_s: 0.0, rules: r, held, to, declared: None, applied: 0, own_plot: None, links: &[], vehicle_mps: None }
+        MoveContext { tracks: &[], unix_s: 0.0, rules: r, held, to, declared: None, applied: 0, round_m: None, own_plot: None, links: &[], vehicle_mps: None }
     }
 
     fn trams() -> Vec<humanity_ship::tram::KeptTrack> {
@@ -558,7 +569,7 @@ mod tests {
         let eye = Vec3::Y * 1.7;
         let on = t.from + Vec3::X * 700.0 + eye;
         let spot = t.spot_for(on - eye).expect("that is on the track") + eye;
-        assert!(floor_distance(on, spot) > 200.0, "a long way: {:.0} m", floor_distance(on, spot));
+        assert!(floor_distance(on, spot, None) > 200.0, "a long way: {:.0} m", floor_distance(on, spot, None));
         assert_eq!(judge(on, spot), Verdict::Accept);
         assert!(matches!(judge(on, spot + Vec3::X * 60.0), Verdict::Correct { .. }), "to somewhere that is no platform");
         for s in t.stops_m.iter().map(|s| t.from.x + *s as f32).filter(|x| (x - spot.x).abs() > 1.0) {
@@ -624,6 +635,41 @@ mod tests {
         assert_eq!(fall, Verdict::Accept, "a fall from 8 m in one update after a pause");
     }
 
+    /// WALKING RIGHT ROUND THE SHIP IS WALKING (F2, 2026-12-23): half way round, the numbers go on from the
+    /// other side, 14 km from the last ones, and it is one step. A jump of 60 m over the same place is still too far.
+    #[test]
+    fn a_step_over_the_far_side_is_a_step() {
+        let r = rules();
+        let step = |from: f32, to: f32| {
+            let c = MoveContext { round_m: Some(14_364.0), ..ctx(&r, Vec3::new(3.0, 1.7, from), Vec3::new(3.0, 1.7, to)) };
+            MoveState::fresh(0.0, &r).check(0.0, &c)
+        };
+        assert_eq!((step(7_181.5, -7_181.5), step(-7_181.9, 7_181.9)), (Verdict::Accept, Verdict::Accept), "a metre on, either way");
+        assert_ne!(step(7_150.0, -7_150.0), Verdict::Accept, "64 m across it");
+        assert_ne!(step(0.0, 7_000.0), Verdict::Accept);
+        // On the plate that lies on the line, counted on past it.
+        assert_eq!((step(7_181.0, 7_190.0), step(-7_181.0, -7_190.0)), (Verdict::Accept, Verdict::Accept));
+    }
+
+    /// NO NUMBER IS NOWHERE (2026-12-24, found by reading): a place whose number is huge is no distance from anywhere when it is counted
+    /// the shorter way round, so somebody could go there, and from there to any home of the ring, in two messages; an
+    /// infinite one passed as a step through a teleporter of one's own. Both are answered as any jump is.
+    #[test]
+    fn a_place_past_every_number_of_the_ring_is_refused() {
+        let r = rules();
+        let home = p1();
+        let pad = home.0 + Vec3::new(3.0, 0.0, 3.0);
+        let link = MoveDecl::Link { zone: humanity_ship::ship_structure::HOME_ZONE_ID.into(), from: "a".into(), to: "b".into(), from_at: pad, to_at: pad + Vec3::X * 2.0 };
+        let held = pad + Vec3::Y * 1.7;
+        for z in [14_364.0 + held.z, 1e15, -1e20, 1e30, 3e33, f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
+            for declared in [None, Some(&link)] {
+                let c = MoveContext { round_m: Some(14_364.0), own_plot: Some(home), declared, ..ctx(&r, held, Vec3::new(held.x, held.y, z)) };
+                let v = MoveState::fresh(0.0, &r).check(0.0, &c);
+                assert!(matches!(v, Verdict::Correct { .. }), "to z {z}, by a teleporter {}: {v:?}", declared.is_some());
+            }
+        }
+    }
+
     /// AN OVERSIZED JUMP IS CORRECTED, NEVER LEFT FROZEN: 60 m in one update (past the 46.9 m a
     /// player can bank) is answered with a correction; the updates already on their way from
     /// there are dropped quietly; the correction is sent again when the game has still not
@@ -683,7 +729,7 @@ mod tests {
         let judge = |held: Vec3, to: Vec3, d: &MoveDecl, plot: Option<Aabb>, bank: f32| {
             let mut s = MoveState::fresh(0.0, &r);
             s.bank_h = bank;
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, own_plot: plot, links: &links, vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, round_m: None, own_plot: plot, links: &links, vehicle_mps: None })
         };
         let v = judge(held, landed, &decl, None, 0.0);
         assert_eq!(v, Verdict::Accept, "a {:.1} m jump through the Commons' teleporter was corrected: {v:?}", held.distance(landed));
@@ -708,7 +754,7 @@ mod tests {
         let judge = |held: Vec3, to: Vec3| {
             let mut s = MoveState::fresh(0.0, &r);
             s.bank_h = 0.0;
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(p1()), links: &[], vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(&MoveDecl::Editor), applied: 0, round_m: None, own_plot: Some(p1()), links: &[], vehicle_mps: None })
         };
         let corridor = Vec3::new(60.0, 1.7, 45.0);
         let door = Vec3::new(53.5, 1.7, 40.5);
@@ -734,7 +780,7 @@ mod tests {
             let mut verdicts = Vec::new();
             for i in 1..=150 {
                 let to = held + Vec3::new(0.0, 0.0, 40.0 / 15.0);
-                let v = s.check(f64::from(i) / 15.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared, applied: 0, own_plot: None, links: &[], vehicle_mps: mps });
+                let v = s.check(f64::from(i) / 15.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared, applied: 0, round_m: None, own_plot: None, links: &[], vehicle_mps: mps });
                 if v == Verdict::Accept {
                     held = to;
                 }
@@ -787,14 +833,14 @@ mod tests {
         let step = Vec3::new(90.2, 1.7, 70.1);
         let mut s = MoveState::fresh(0.0, &r);
         s.bank_h = 0.0;
-        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_b, to: step, declared: Some(&link.declaration()), applied: 0, own_plot: None, links: &links, vehicle_mps: None });
+        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_b, to: step, declared: Some(&link.declaration()), applied: 0, round_m: None, own_plot: None, links: &links, vehicle_mps: None });
         assert_eq!(v, Verdict::Accept, "a {:.2} m step on pad B declared as the A to B jump it followed was corrected: {v:?}", at_b.distance(step));
         // The same in the player's own home.
         let home = MoveDecl::Link { zone: "home".into(), from: "teleporter-1".into(), to: "teleporter-2".into(), from_at: Vec3::new(22.5, 0.0, 20.0), to_at: Vec3::new(31.0, 0.0, 80.0) };
         let at_east = Vec3::new(31.0, 1.7, 80.0);
         let mut s = MoveState::fresh(0.0, &r);
         s.bank_h = 0.0;
-        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_east, to: at_east + Vec3::new(0.1, 0.0, 0.0), declared: Some(&home), applied: 0, own_plot: Some(p1()), links: &[], vehicle_mps: None });
+        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_east, to: at_east + Vec3::new(0.1, 0.0, 0.0), declared: Some(&home), applied: 0, round_m: None, own_plot: Some(p1()), links: &[], vehicle_mps: None });
         assert_eq!(v, Verdict::Accept, "a step on the home's east pad declared as the jump it followed was corrected: {v:?}");
     }
 
@@ -836,7 +882,7 @@ mod tests {
     fn declared_jumps_land_on_the_floor_no_faster_than_a_person() {
         let r = rules();
         let door = Vec3::new(53.5, 1.7, 40.5);
-        let judge = |s: &mut MoveState, now: f64, held: Vec3, to: Vec3, d: &MoveDecl| s.check(now, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, own_plot: Some(p1()), links: &[], vehicle_mps: None });
+        let judge = |s: &mut MoveState, now: f64, held: Vec3, to: Vec3, d: &MoveDecl| s.check(now, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, round_m: None, own_plot: Some(p1()), links: &[], vehicle_mps: None });
         let mut s = MoveState::fresh(0.0, &r);
         let v = judge(&mut s, 0.0, door, Vec3::new(door.x, 500.0, door.z), &MoveDecl::Editor);
         assert!(matches!(v, Verdict::Correct { .. }), "an editor close 500 m up on the plot was {v:?}");
@@ -952,7 +998,7 @@ mod tests {
         let r = rules();
         let judge = |plot: Aabb, to: Vec3| {
             let mut s = MoveState::fresh(0.0, &r);
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.1.x - 1.5, 1.7, plot.0.z + 40.5), to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(plot), links: &[], vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.1.x - 1.5, 1.7, plot.0.z + 40.5), to, declared: Some(&MoveDecl::Editor), applied: 0, round_m: None, own_plot: Some(plot), links: &[], vehicle_mps: None })
         };
         let p1 = p1();
         assert_eq!(p1.1.y - p1.0.y, 6.0, "r0-32-0 is a two-storey plot");
@@ -992,7 +1038,7 @@ mod tests {
         let r = rules();
         let judge = |plot: Aabb, to: Vec3| {
             let mut s = MoveState::fresh(0.0, &r);
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.0.x + 5.0, plot.0.y + 1.7, plot.0.z + 5.0), to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(plot), links: &[], vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.0.x + 5.0, plot.0.y + 1.7, plot.0.z + 5.0), to, declared: Some(&MoveDecl::Editor), applied: 0, round_m: None, own_plot: Some(plot), links: &[], vehicle_mps: None })
         };
         // A plot 5.0 m tall: a home of two storeys of 2.5 m.
         let short: Aabb = (Vec3::new(100.0, 0.0, 0.0), Vec3::new(120.0, 5.0, 20.0));
@@ -1021,7 +1067,7 @@ mod tests {
         let judge = |held: Vec3, to: Vec3, d: &MoveDecl, links: &[TransitLink]| {
             let mut s = MoveState::fresh(0.0, &r);
             s.bank_h = 0.0;
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, own_plot: Some(p1()), links, vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, round_m: None, own_plot: Some(p1()), links, vehicle_mps: None })
         };
         let link = |from_at: Vec3, to_at: Vec3| MoveDecl::Link { zone: "home".into(), from: "teleporter-1".into(), to: "teleporter-2".into(), from_at, to_at };
         let (ground, upper) = (Vec3::new(22.5, 0.0, 20.0), Vec3::new(31.0, 3.0, 80.0));

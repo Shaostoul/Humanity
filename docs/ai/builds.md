@@ -190,8 +190,8 @@ the same numbers two and three times in one afternoon. The full rules are at the
 - **The guards**: a `git push` by hand from a Claude session gets a warning first when its commits
   still hold a placeholder (`scripts/hook-push-guard.js`). `node scripts/bug-numbers.js --check` (in
   `just lints` and GitHub's Verify) fails when main holds a placeholder or when `docs/BUGS.md` heads
-  two entries with one number; your own unpushed placeholders never fail it, and a pull request may
-  carry them. Tests: `scripts/tests/bug-numbers.test.js`.
+  two entries with one number; your own unpushed placeholders never fail it, and a pull request, or a
+  branch whose Verify you start by hand before it lands, may carry them. Tests: `scripts/tests/bug-numbers.test.js`.
 <!-- bug-numbers:on -->
 
 ## The build slot: compiles of our crate take turns for memory

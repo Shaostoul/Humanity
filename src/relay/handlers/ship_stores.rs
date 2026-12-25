@@ -232,7 +232,7 @@ impl GameWorld {
     /// home).
     pub(crate) fn spawn_stores(&mut self) {
         for def in self.provisions.stores.clone() {
-            let Some(room) = self.rooms.iter().find(|r| r.id == def.place).cloned() else {
+            let Some(room) = self.room(&def.place).cloned() else {
                 tracing::warn!("Store '{}' names unknown place '{}'; left out", def.id, def.place);
                 continue;
             };

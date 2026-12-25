@@ -1,0 +1,19 @@
+/* What the blockchain says about a coin (web/shared/coin-facts.js): theme tokens only. No colour here
+   stands for good or bad, and none may: the words say all there is to say. The desktop's twin is
+   src/gui/widgets/coin_facts.rs (2026-12-22). */
+.coin-facts{font-size:var(--text-base);line-height:1.5;color:var(--text);overflow-wrap:anywhere}
+.coin-facts p{margin:0 0 var(--space-sm)}
+.coin-facts h3{margin:0 0 var(--space-lg);font-size:var(--text-lg);color:var(--text)}
+.coin-facts h4{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);margin:0 0 var(--space-sm);font-size:var(--text-base);font-weight:700;color:var(--text)}
+.coin-facts section{border-top:var(--line);padding:var(--space-lg) 0}
+.coin-facts label{display:block;margin-bottom:var(--space-sm)}
+.coin-facts ul{margin:0 0 var(--space-sm);padding-left:var(--space-xl)}
+.coin-facts li{margin-bottom:var(--space-xs)}
+.coin-facts .means{color:var(--text-secondary)}
+.coin-facts .coin-facts-notice{border:var(--line);border-radius:var(--radius-lg);background:var(--bg-secondary);padding:var(--space-lg);margin-bottom:var(--space-xl)}
+.coin-facts .coin-facts-ticker{margin:0;font-size:var(--text-xl);font-weight:700}
+.coin-facts-known{font-weight:400;font-size:var(--text-sm);color:var(--text-secondary);border:var(--line);border-radius:var(--pill-radius);padding:0 var(--space-md)}
+/* A notice of two paragraphs is one text with an empty line in it. */
+.coin-facts .coin-facts-notice{white-space:pre-line}
+.coin-facts .coin-facts-address{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-sm);margin-bottom:var(--space-sm)}
+.coin-facts-limits{border-top:var(--line);padding-top:var(--space-lg)}

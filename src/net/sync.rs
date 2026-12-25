@@ -11,7 +11,9 @@ use std::collections::VecDeque;
 use humanity_core::ecs::components::{Name, OtherPerson, Transform};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::round_the_ring::counted_near;
 use glam::{Quat, Vec3};
+use humanity_core::stance::{Doing, Posture};
 use super::protocol::NetMessage;
 
 /// Component marking an entity as a remote player (not locally controlled).
@@ -92,7 +94,12 @@ pub struct RemoteNpc {
     /// once the figure stands still.
     pub heading: f32,
     pub interpolation_t: f32,
+    /// How long the way from `last_position` to `target_position` takes, seconds.
+    pub step_s: f32,
 }
+
+/// How long a crew figure takes from where it is drawn to where an update says it stands, seconds.
+pub(crate) const CREW_STEP_S: f32 = 0.5;
 
 /// The shortest step a crew figure is drawn across that counts as walking somewhere to face, m:
 /// an update that moves it less (one that repeats where it stands) leaves its facing alone.
@@ -204,6 +211,19 @@ pub fn pick_greeting(lines: &[String], seed: u64) -> Option<&str> {
 // clock it cannot tell a late update from an unevenly sent one, which is why
 // the review of that round measured 2.4 to 6.8 m/s for a 5 m/s walk.
 //
+// SOMEBODY FAR OFF, OR IN A CROWD (2026-12-23, docs/design/flood-defense.md section 16). The relay
+// sends the people nearest to you as often as they send, and the others a few times a second or
+// less, so that a crowd costs a server and your line little. Each update says how long until the
+// next one at the most (`expect_next`), and:
+//   7. The figure is drawn that much further in the past (`behind`), so it is still always between
+//      two real updates. When somebody comes near, the drawing catches up a twentieth faster than they
+//      walk; when they go far, it falls back as gently as in step 2.
+//   8. Between two updates that far apart it goes on a curve that leaves the first and reaches the
+//      second at the speed and in the direction they really had there (a cubic Hermite curve), so
+//      a turn is a turn and not a corner.
+//   9. Nothing is sent about somebody who does not move, so an update after a silence means they
+//      stood where they were until just before it (`stood`).
+//
 // The crew NPC loop further down keeps its own simpler smoothing: the relay
 // moves crew about 2 times a second (and on chore changes), so a buffer like
 // this would need a delay near a full second, and crew walk slowly between
@@ -276,6 +296,17 @@ const OFFSET_SETTLE_S: f64 = 1.0;
 /// The most the drawing may run fast or slow while it follows, as a share of
 /// real time.
 const OFFSET_MAX_RATE: f64 = 0.25;
+/// How much faster than they move somebody is drawn while the drawing catches up because they came
+/// nearer (step 7), as a share of real time: a walk of 1.4 m/s at 1.47. Well below the tenth that
+/// scripts/verify-copresence.js allows a steady walk, as single frames measure up to 0.04 m/s
+/// more: the real game drew up to 1.56 at a tenth and 1.547 at 0.08 (2026-12-24).
+const CATCH_UP_RATE: f64 = 0.05;
+/// Updates farther apart than this, seconds, are joined by a curve instead of a straight line
+/// (step 8). A desktop's own are at most 0.1 apart.
+const CURVE_FROM_S: f64 = 0.105;
+/// How many of somebody's updates the clock difference is learned from at the least (step 2), when
+/// they come less often than `OFFSET_WINDOW_S` would hold.
+const OFFSET_UPDATES: f64 = 8.0;
 /// A learned clock difference this much SMALLER than the one drawn with,
 /// seconds, is taken at once instead of eased toward. It means the figure is
 /// drawn far further behind than it needs to be (the first update after a
@@ -414,6 +445,13 @@ pub struct SnapshotBuffer {
     learned_at: f64,
     /// What the latest drawn frame was doing.
     pub phase: MotionPhase,
+    /// How long until their next update at the most, seconds (`expect_next`), and how much further in
+    /// the past than `INTERP_DELAY_S` they are drawn for it (step 7): the second follows the first.
+    next_in: f64,
+    behind: f64,
+    /// What came with the updates beside the place, each at its moment of the sender's clock: how
+    /// fast they went, how they stood and what they did (`said`).
+    said: VecDeque<(f64, Vec3, Posture, Doing)>,
 }
 
 impl SnapshotBuffer {
@@ -441,7 +479,45 @@ impl SnapshotBuffer {
             drawn: false,
             learned_at: arrival,
             phase: MotionPhase::Waiting,
+            next_in: 0.0,
+            behind: 0.0,
+            said: VecDeque::new(),
         }
+    }
+
+    /// Their next update is at most this far away, seconds; 0: as often as they send. Said with each
+    /// update, before it is pushed.
+    pub(crate) fn expect_next(&mut self, next_in_s: f32) {
+        self.next_in = f64::from(next_in_s).clamp(0.0, RESYNC_GAP_S);
+        if !self.drawn {
+            self.behind = self.next_in;
+        }
+    }
+
+    /// What came with the newest update beside the place.
+    fn say(&mut self, vel: Vec3, stance: Posture, doing: Doing) {
+        if let Some(newest) = self.snaps.back() {
+            self.said.push_back((newest.s, vel, stance, doing));
+        }
+        if self.said.len() > MAX_SNAPSHOTS {
+            self.said.pop_front();
+        }
+    }
+
+    /// The newest of it that holds by now: at once for somebody whose every update comes, and for
+    /// others as much later as they are drawn, so nobody crouches or stops walking before they do.
+    fn said(&mut self, render_time: f64) -> Option<(Vec3, Posture, Doing)> {
+        let at = self.moment(render_time) + INTERP_DELAY_S + OFFSET_DEADBAND_S;
+        let mut now = None;
+        while self.said.front().is_some_and(|(s, ..)| *s <= at) {
+            now = self.said.pop_front().map(|(_, vel, stance, doing)| (vel, stance, doing));
+        }
+        now
+    }
+
+    /// The last place it was told of.
+    fn newest(&self) -> Vec3 {
+        self.snaps.back().map_or(Vec3::ZERO, |s| s.pos)
     }
 
     /// Take in an update that arrived at `arrival` (sync clock seconds) and
@@ -459,6 +535,7 @@ impl SnapshotBuffer {
         let before = self.ideal(render_time);
         let s = self.place(arrival, sender_time);
         let snap = Snapshot { s, pos, rot, vel };
+        self.stood(&snap);
 
         // A teleport: a jump no one could walk, run or fly in the time
         // between the two updates. Snap now, and forget the old path.
@@ -488,6 +565,25 @@ impl SnapshotBuffer {
         let after = self.ideal(render_time);
         self.pos_error += before.pos - after.pos;
         self.rot_error = (self.rot_error * before.rot * after.rot.inverse()).normalize();
+    }
+
+    /// Step 9: whoever stood still at the newest update kept, and has moved by `next`, stood there until as long before
+    /// `next` as they needed for the way at the speed they have now.
+    fn stood(&mut self, next: &Snapshot) {
+        let Some(last) = self.snaps.back().copied().filter(|l| l.vel == Vec3::ZERO) else { return };
+        let gap = next.s - last.s;
+        let speed = next.vel.length() as f64;
+        let needed = if speed > 0.0 {
+            next.pos.distance(last.pos) as f64 / speed
+        } else if gap > self.next_in + CURVE_FROM_S {
+            0.0 // it would have been sent before
+        } else {
+            gap
+        };
+        let needed = needed.max(EXPECTED_SEND_INTERVAL_S);
+        if gap > needed {
+            self.snaps.push_back(Snapshot { s: next.s - needed, ..last });
+        }
     }
 
     /// File an update that arrived at `arrival` (sync clock) under the moment
@@ -520,6 +616,7 @@ impl SnapshotBuffer {
             // the old updates where they were on the local timeline, and
             // drop any that would now come after it.
             self.rebase(x);
+            self.behind = self.next_in;
             self.clocked = true;
             self.learned_at = arrival;
             self.samples.clear();
@@ -530,7 +627,8 @@ impl SnapshotBuffer {
             return sender_time;
         }
         self.samples.push_back((arrival, x));
-        while self.samples.len() > 1 && self.samples[0].0 < arrival - OFFSET_WINDOW_S {
+        let window = OFFSET_WINDOW_S.max(OFFSET_UPDATES * self.next_in);
+        while self.samples.len() > 1 && self.samples[0].0 < arrival - window {
             self.samples.pop_front();
         }
         let target = self.offset_target();
@@ -564,6 +662,9 @@ impl SnapshotBuffer {
         let shift = self.offset - offset;
         for snap in self.snaps.iter_mut() {
             snap.s += shift;
+        }
+        for said in self.said.iter_mut() {
+            said.0 += shift;
         }
         self.offset = offset;
     }
@@ -614,12 +715,16 @@ impl SnapshotBuffer {
                 self.offset += err.signum() * (rate * dt as f64).min(excess);
             }
         }
+        // And the time they are drawn behind, toward how long the next update takes (step 7).
+        let to_go = self.next_in - self.behind;
+        let rate = if to_go > 0.0 { OFFSET_MAX_RATE } else { CATCH_UP_RATE };
+        self.behind += to_go.signum() * (rate * dt as f64).min(to_go.abs());
         let keep = (-dt / BLEND_BACK_S).exp();
         self.pos_error *= keep;
         self.rot_error = Quat::IDENTITY.slerp(self.rot_error, keep).normalize();
         // Keep the update the drawn moment is walking away from (the start of
         // its step) and everything after it.
-        let at = render_time - self.offset;
+        let at = self.moment(render_time);
         while self.snaps.len() >= 2 && self.snaps[1].s <= at {
             self.snaps.pop_front();
         }
@@ -637,7 +742,7 @@ impl SnapshotBuffer {
 
     /// Which moment of the sender's own clock is shown at `render_time` (sync clock), seconds.
     pub(crate) fn moment(&self, render_time: f64) -> f64 {
-        render_time - self.offset
+        render_time - self.offset - self.behind
     }
 
     /// Where the buffer says the figure is at `render_time` (sync clock): at
@@ -646,7 +751,7 @@ impl SnapshotBuffer {
     /// velocity (capped).
     fn ideal(&self, render_time: f64) -> Ideal {
         // The drawn moment on the sender's clock.
-        let at = render_time - self.offset;
+        let at = self.moment(render_time);
         let first = self.snaps[0];
         if at <= first.s {
             return Ideal {
@@ -661,10 +766,11 @@ impl SnapshotBuffer {
         for (a, b) in self.snaps.iter().zip(self.snaps.iter().skip(1)) {
             if at < b.s {
                 // Straight line at constant speed: plain linear interpolation,
-                // no easing curve (that easing was the old stop-go).
+                // no easing curve (that easing was the old stop-go). A curve only
+                // between updates far apart (step 8).
                 let f = ((at - a.s) / (b.s - a.s)).clamp(0.0, 1.0) as f32;
                 return Ideal {
-                    pos: a.pos.lerp(b.pos, f),
+                    pos: between(a, b, f),
                     rot: a.rot.slerp(b.rot, f),
                     phase: MotionPhase::Interpolating,
                     from: (a.pos, a.rot),
@@ -690,6 +796,21 @@ impl SnapshotBuffer {
             fraction: 1.0,
         }
     }
+}
+
+/// Where somebody is between two updates, `f` of the way in time (step 8 of the note).
+fn between(a: &Snapshot, b: &Snapshot, f: f32) -> Vec3 {
+    let gap = b.s - a.s;
+    // With no speed at either end there is nothing to curve by.
+    if gap <= CURVE_FROM_S || (a.vel == Vec3::ZERO && b.vel == Vec3::ZERO) {
+        return a.pos.lerp(b.pos, f);
+    }
+    // Never so fast that the curve would swing past either end (three times the straight way: Fritsch and Carlson's
+    // bound for a curve that does not turn back): somebody who ran against a wall did not go through it.
+    let most = 3.0 * a.pos.distance(b.pos);
+    let (leaves, arrives) = ((a.vel * gap as f32).clamp_length_max(most), (b.vel * gap as f32).clamp_length_max(most));
+    let (f2, f3) = (f * f, f * f * f);
+    a.pos * (2.0 * f3 - 3.0 * f2 + 1.0) + leaves * (f3 - 2.0 * f2 + f) + b.pos * (3.0 * f2 - 2.0 * f3) + arrives * (f3 - f2)
 }
 
 /// A received rotation, unit length, or None if it is broken (NaN or zero).
@@ -770,8 +891,11 @@ pub struct OutgoingPosition {
 /// then looked late to the receivers, and a player in a heavy scene on slow
 /// hardware (steady 131 ms frames, measured in a real forest) stop-goed on
 /// everyone else's screen for good, a slower one froze for seconds after each
-/// hitch. Our VELOCITY is still measured on the movement's own capped step
-/// (`move_clock`), because that is the speed we really walk at.
+/// hitch. Our VELOCITY is measured on the same clock (2026-12-24; until then
+/// on the movement's capped step): receivers draw a curve that leaves and
+/// reaches each update at the speed it states, over the time between the
+/// stamps, so a slow computer that states a faster walk than it covers was
+/// drawn surging, at up to 4.8 m/s on a 3.8 m/s walk.
 /// Receivers use only differences between our stamps, so the start does not
 /// matter (`SENDER_CLOCK_START_S`; never 0, which means "no clock").
 ///
@@ -785,14 +909,11 @@ pub struct OutgoingPosition {
 pub struct PositionSender {
     /// Our steady clock, seconds: real time (see above).
     clock: f64,
-    /// The movement's clock, seconds: the sum of the capped steps our
-    /// movement used. Velocity is measured on this one.
-    move_clock: f64,
-    /// Measures our velocity on the movement's clock.
+    /// Measures our velocity on it.
     meter: VelocityMeter,
-    /// The latest frame in the world: where we stood, our facing, and both
-    /// clocks then. Taken, and sent standing still, on the frame we leave.
-    in_world: Option<(Vec3, f32, f64, f64)>,
+    /// The latest frame in the world: where we stood, our facing, and the
+    /// clock then. Taken, and sent standing still, on the frame we leave.
+    in_world: Option<(Vec3, f32, f64)>,
     /// The stamp of the newest update sent.
     last_sent: f64,
 }
@@ -801,7 +922,6 @@ impl Default for PositionSender {
     fn default() -> Self {
         Self {
             clock: SENDER_CLOCK_START_S,
-            move_clock: 0.0,
             meter: VelocityMeter::default(),
             in_world: None,
             last_sent: f64::NEG_INFINITY,
@@ -810,8 +930,7 @@ impl Default for PositionSender {
 }
 
 impl PositionSender {
-    /// One frame while we are joined to the shared world: `dt` is the frame's
-    /// time step as movement used it (capped), `real_dt` how long the frame
+    /// One frame while we are joined to the shared world: `real_dt` is how long the frame
     /// really took (uncapped; the movie's step while recording), `in_world`
     /// whether we are in the world view (no page, showroom or construction
     /// screen open), `position` and `yaw` where we are and face, and `timer`
@@ -819,37 +938,35 @@ impl PositionSender {
     /// it on joining). Returns the update to send this frame, if any.
     pub fn frame(
         &mut self,
-        dt: f32,
         real_dt: f32,
         in_world: bool,
         position: Vec3,
         yaw: f32,
         timer: &mut f32,
     ) -> Option<OutgoingPosition> {
-        let (dt, real_dt) = (dt.max(0.0), real_dt.max(0.0));
+        let real_dt = real_dt.max(0.0);
         self.clock += real_dt as f64;
-        self.move_clock += dt as f64;
         if in_world {
-            self.in_world = Some((position, yaw, self.clock, self.move_clock));
+            self.in_world = Some((position, yaw, self.clock));
             *timer += real_dt;
             if *timer >= SEND_INTERVAL_S {
                 *timer = 0.0;
-                return Some(self.send(position, yaw, self.clock, self.move_clock, false));
+                return Some(self.send(position, yaw, self.clock, false));
             }
             return None;
         }
         // Out of the world view: one standing-still update on the frame we
         // leave it, then nothing until we are back.
-        let (at, face, then, then_moved) = self.in_world.take()?;
+        let (at, face, then) = self.in_world.take()?;
         // Stamped when we were last there, unless an update already went out
         // with that stamp (stamps must keep rising: a repeat would read as a
         // restarted clock), in which case now.
-        let (stamp, moved) = if then > self.last_sent { (then, then_moved) } else { (self.clock, self.move_clock) };
-        Some(self.send(at, face, stamp, moved, true))
+        let stamp = if then > self.last_sent { then } else { self.clock };
+        Some(self.send(at, face, stamp, true))
     }
 
-    fn send(&mut self, position: Vec3, yaw: f32, timestamp: f64, moved: f64, standing: bool) -> OutgoingPosition {
-        let measured = self.meter.sample(position, moved);
+    fn send(&mut self, position: Vec3, yaw: f32, timestamp: f64, standing: bool) -> OutgoingPosition {
+        let measured = self.meter.sample(position, timestamp);
         self.last_sent = timestamp;
         let velocity = if standing { Vec3::ZERO } else { measured };
         OutgoingPosition { position, yaw, velocity, timestamp, stance: Default::default(), doing: Default::default() }
@@ -870,6 +987,9 @@ pub struct NetSyncSystem {
     /// capped step the System trait passes (2026-10-03, same reason as the
     /// sender's stamps). Taken by the tick; without it the tick's dt is used.
     clock_step: Option<f32>,
+    /// Where this person stands, ship metres, and how far it is right round the ring they stand on (`stand_at`): everybody else is
+    /// placed the way round that is nearest to them.
+    here: (Vec3, Option<f32>),
     /// Local player ID assigned by server.
     local_player_id: Option<u32>,
     /// Pending messages to process (queued by engine/net_route.rs from the game frames that arrive on
@@ -880,7 +1000,14 @@ pub struct NetSyncSystem {
     /// never lazy-spawned, until something brings it back (its join, `game_in_view`, which
     /// arrives as PlayerJoined or NpcProfile, or a welcome). Ship homes increment 4 review, P4.
     gone: std::collections::HashSet<u64>,
+    /// Reads the movement of the people around us (engine/net_route.rs `moves_from`).
+    pub(crate) moves: humanity_core::move_row::Reader,
+    /// Our own newest update as it went out, but its time, and when (`worth_saying`).
+    said: Option<(serde_json::Value, f64)>,
 }
+
+/// How often our own place goes out again while nothing about it changes, seconds.
+const SAY_AGAIN_S: f64 = 1.0;
 
 impl NetSyncSystem {
     pub fn new() -> Self {
@@ -888,10 +1015,28 @@ impl NetSyncSystem {
             clock: 0.0,
             sender: PositionSender::default(),
             clock_step: None,
+            here: (Vec3::ZERO, None),
             local_player_id: None,
             pending_messages: Vec::new(),
             gone: std::collections::HashSet::new(),
+            moves: Default::default(),
+            said: None,
         }
+    }
+
+    /// Whether our own update `msg` is worth sending: it says something else than the one before, or that one is a
+    /// second old. Nobody is told more than that of somebody who stands still (the relay's game_moves.rs).
+    pub(crate) fn worth_saying(&mut self, msg: &serde_json::Value) -> bool {
+        let mut words = msg.clone();
+        if let Some(o) = words.as_object_mut() {
+            o.remove("timestamp");
+        }
+        let now = self.sender.clock;
+        if self.said.as_ref().is_some_and(|(before, at)| *before == words && (0.0..SAY_AGAIN_S).contains(&(now - at))) {
+            return false;
+        }
+        self.said = Some((words, now));
+        true
     }
 
     /// One frame of our own position sending while joined to the shared world
@@ -899,14 +1044,13 @@ impl NetSyncSystem {
     /// for the arguments). Returns the update to send this frame, if any.
     pub fn position_to_send(
         &mut self,
-        dt: f32,
         real_dt: f32,
         in_world: bool,
         position: Vec3,
         yaw: f32,
         timer: &mut f32,
     ) -> Option<OutgoingPosition> {
-        self.sender.frame(dt, real_dt, in_world, position, yaw, timer)
+        self.sender.frame(real_dt, in_world, position, yaw, timer)
     }
 
     /// How long the coming tick really lasts, seconds (uncapped; the movie's
@@ -914,6 +1058,13 @@ impl NetSyncSystem {
     /// players are drawn on real time even after a frame over 100 ms.
     pub fn set_clock_step(&mut self, real_dt: f32) {
         self.clock_step = Some(real_dt);
+    }
+
+    /// Where this person stands in the coming tick, ship metres, and how far it is right round their ring
+    /// (`ShipStructure::round_m`), whose numbers start again half way round: a friend a step past that line then
+    /// stands a step away for everything that asks (the doors, the names, a blow), and not a whole ring away.
+    pub fn stand_at(&mut self, here: Vec3, round_m: Option<f32>) {
+        self.here = (here, round_m);
     }
 
     /// Queue messages for processing on next tick.
@@ -1077,6 +1228,7 @@ impl System for NetSyncSystem {
                     timestamp,
                     stance,
                     doing,
+                    next_in_s,
                 } => {
                     // Never track ourselves (the relay echoes our own updates back), nor one the
                     // relay took off our screen and has not brought back (`gone`).
@@ -1110,11 +1262,11 @@ impl System for NetSyncSystem {
                         if let Ok((remote, buffer)) =
                             world.query_one_mut::<(&mut RemotePlayer, &mut SnapshotBuffer)>(e)
                         {
-                            buffer.push(pos, rot, vel, now, timestamp);
-                            remote.velocity = clean_velocity(vel);
+                            buffer.expect_next(next_in_s);
+                            // Counted on from their last place, so walking over the line half way round is a walk.
+                            buffer.push(counted_near(pos, buffer.newest(), self.here.1), rot, vel, now, timestamp);
+                            buffer.say(clean_velocity(vel), stance, doing);
                             remote.last_update_time = now;
-                            remote.posture = stance;
-                            remote.doing = doing;
                         }
                         continue;
                     }
@@ -1123,6 +1275,8 @@ impl System for NetSyncSystem {
                     // is where we first learn of them. Spawn them so co-presence is join-order
                     // independent.
                     let rot = clean_rotation(rot).unwrap_or(Quat::IDENTITY);
+                    let mut buffer = SnapshotBuffer::new(pos, rot, vel, now, timestamp);
+                    buffer.expect_next(next_in_s);
                     world.spawn((
                         Transform { position: pos, rotation: rot, scale: Vec3::ONE },
                         RemotePlayer {
@@ -1140,20 +1294,21 @@ impl System for NetSyncSystem {
                             posture: stance,
                             doing,
                         },
-                        SnapshotBuffer::new(pos, rot, vel, now, timestamp),
+                        buffer,
                         OtherPerson(player_id.into()),
                         Name(format!("Player {player_id}")),
                     ));
                 }
 
-                NetMessage::NpcUpdate { entity_id, name, position, activity, working } => {
+                NetMessage::NpcUpdate { entity_id, name, position, activity, working, walks } => {
                     // Taken off our screen and not brought back (`gone`): nothing to update.
                     if self.gone.contains(&entity_id) {
                         continue;
                     }
-                    // Update-or-spawn the crew NPC. Updates arrive at ~2 Hz
-                    // while traveling (plus on every chore state change), so
-                    // interpolation below smooths movement between them.
+                    // Update-or-spawn the crew NPC. An update comes when it sets
+                    // off for a chore (with where to and how fast: `walks`),
+                    // when it is there, and when it is done; the walk between is
+                    // drawn from the first alone.
                     //
                     // GROUND the Y to the local floor (v0.681, operator screenshot
                     // 2026-07-03): the relay simulates chores on ITS multi-deck ship
@@ -1166,6 +1321,15 @@ impl System for NetSyncSystem {
                     // y 0), so X/Z and this Y agree; the override stays until the
                     // ship has a second deck.
                     let pos = Vec3::new(position[0], NPC_LOCAL_STANDING_Y, position[2]);
+                    // Where it goes from here, and when it is there by the server's reckoning.
+                    let (goal, step_s) = match walks {
+                        Some((to, speed)) if speed > 0.0 => {
+                            // (Over the line half way round the ring the numbers start again.)
+                            let to = counted_near(Vec3::new(to[0], NPC_LOCAL_STANDING_Y, to[2]), pos, self.here.1);
+                            (to, (to.distance(pos) / speed).max(CREW_STEP_S))
+                        }
+                        _ => (pos, CREW_STEP_S),
+                    };
                     let mut found = false;
                     for (transform, npc) in
                         world.query_mut::<(&mut Transform, &mut RemoteNpc)>()
@@ -1174,8 +1338,9 @@ impl System for NetSyncSystem {
                             // Where it is drawn now to where the relay has it: the step it is
                             // drawn across next. Its facing follows that motion each frame (the
                             // crew loop at the end of `tick`, BUG-166).
-                            npc.last_position = transform.position;
-                            npc.target_position = pos;
+                            npc.last_position = counted_near(transform.position, pos, self.here.1);
+                            npc.target_position = goal;
+                            npc.step_s = step_s;
                             npc.activity = activity.clone();
                             npc.working = working;
                             npc.interpolation_t = 0.0;
@@ -1198,11 +1363,12 @@ impl System for NetSyncSystem {
                                 dialog: Vec::new(),
                                 greetings: Vec::new(),
                                 last_position: pos,
-                                target_position: pos,
+                                target_position: goal,
                                 // Facing +z, the transform's identity, until it walks somewhere.
                                 facing: humanity_core::turning::Turn::default(),
                                 heading: 0.0,
-                                interpolation_t: 1.0,
+                                interpolation_t: if goal == pos { 1.0 } else { 0.0 },
+                                step_s,
                             },
                         ));
                         log::info!("Crew NPC {} ({}) appeared: {}", name, entity_id, activity);
@@ -1260,6 +1426,7 @@ impl System for NetSyncSystem {
                                 facing: humanity_core::turning::Turn::default(),
                                 heading: 0.0,
                                 interpolation_t: 1.0,
+                                step_s: CREW_STEP_S,
                             },
                         ));
                         log::info!(
@@ -1306,15 +1473,20 @@ impl System for NetSyncSystem {
         // INTERP_DELAY_S ago (snapshot interpolation, see the note above
         // INTERP_DELAY_S), and mirror the step being drawn into RemotePlayer.
         let render_time = now - INTERP_DELAY_S;
+        let (here, round_m) = self.here;
         for (transform, remote, buffer) in
             world.query_mut::<(&mut Transform, &mut RemotePlayer, &mut SnapshotBuffer)>()
         {
             let (pos, rot, ideal) = buffer.advance(render_time, dt);
-            transform.position = pos;
+            transform.position = counted_near(pos, here, round_m);
             transform.rotation = rot;
-            remote.last_position = ideal.from.0;
+            if let Some((velocity, posture, doing)) = buffer.said(render_time) {
+                (remote.velocity, remote.posture, remote.doing) = (velocity, posture, doing);
+            }
+            let on = transform.position - pos;
+            remote.last_position = ideal.from.0 + on;
             remote.last_rotation = ideal.from.1;
-            remote.target_position = ideal.to.0;
+            remote.target_position = ideal.to.0 + on;
             remote.target_rotation = ideal.to.1;
             remote.interpolation_t = ideal.fraction;
         }
@@ -1322,12 +1494,13 @@ impl System for NetSyncSystem {
         // Whatever else the server says the place of, by the same buffer (its attackers: engine/attackers.rs).
         for (transform, buffer) in world.query_mut::<hecs::Without<(&mut Transform, &mut SnapshotBuffer), &RemotePlayer>>() {
             (transform.position, transform.rotation) = buffer.drawn(render_time, step);
+            transform.position = counted_near(transform.position, here, round_m);
         }
 
-        // Interpolate crew NPC positions. Updates arrive at ~2 Hz (see
-        // NPC_POSITION_BROADCAST_INTERVAL relay-side), so complete the lerp
-        // in 0.5s. No dead reckoning: crew walk slowly and stop at chore
-        // sites, so holding the last target beats drifting past it.
+        // Walk the crew: a chore's way at the crew's own even pace, and in half a
+        // second to where an update has them standing (`CREW_STEP_S`), easing in
+        // and out. They stop where they were going: the relay says when they are
+        // there.
         //
         // And turn each figure to face the way it is drawn walking (BUG-166): while it is
         // drawn across a step, that step's way across the floor is its heading, and its facing
@@ -1345,11 +1518,12 @@ impl System for NetSyncSystem {
                 if way.x.hypot(way.z) > CREW_WALKING_STEP_M {
                     npc.heading = way.x.atan2(way.z);
                 }
-                npc.interpolation_t += dt * 2.0;
+                npc.interpolation_t += dt / npc.step_s;
                 npc.interpolation_t = npc.interpolation_t.min(1.0);
-                let t = smooth_step(npc.interpolation_t);
+                let t = if npc.step_s > CREW_STEP_S { npc.interpolation_t } else { smooth_step(npc.interpolation_t) };
                 transform.position = npc.last_position.lerp(npc.target_position, t);
             }
+            transform.position = counted_near(transform.position, here, round_m);
             npc.facing.toward(npc.heading, dt, humanity_core::turning::BODY);
             transform.rotation = Quat::from_rotation_y(npc.facing.angle);
         }
@@ -1362,6 +1536,10 @@ impl System for NetSyncSystem {
 fn smooth_step(t: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
+
+#[cfg(test)]
+#[path = "sync_pace_tests.rs"]
+mod pace_tests;
 
 #[cfg(test)]
 pub(crate) mod tests {
@@ -1388,6 +1566,7 @@ pub(crate) mod tests {
                 timestamp: 0.0,
                 stance: Default::default(),
                 doing: Default::default(),
+                next_in_s: 0.0,
             },
         ]);
         sys.tick(&mut world, 0.016, &data);
@@ -1432,6 +1611,69 @@ pub(crate) mod tests {
         sys.tick(&mut world, 0.016, &data);
         let b = world.query_mut::<&RemotePlayer>().into_iter().find(|r| r.player_id == 43).map(|r| r.look.clone());
         assert_eq!(b, Some(Some(look)), "a fresh join spawns with its look");
+    }
+
+    /// HALF WAY ROUND THE RING a friend walks past you over the line where its numbers start again: from either side's numbers
+    /// they are drawn beside you on every frame, going on at a walk, and not from one end of the numbers to the other.
+    #[test]
+    fn a_friend_walks_past_you_over_the_line_half_way_round() {
+        let round_m = 14_364.0_f32;
+        let half = round_m / 2.0;
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
+        for me in [half - 1.0, 1.0 - half] {
+            let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+            sys.stand_at(Vec3::new(0.0, 1.7, me), Some(round_m));
+            sys.queue_messages(vec![NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() }]);
+            let mut was: Option<f32> = None;
+            for frame in 0..120 {
+                // 5 m/s for two seconds, from 5 m before the line to 5 m past it, told four frames apart.
+                if frame % 4 == 0 {
+                    let t = frame as f32 / 60.0;
+                    let along = half - 5.0 + 5.0 * t;
+                    sys.queue_messages(vec![NetMessage::PositionUpdate {
+                        player_id: 42,
+                        position: [2.0, 1.7, if along < half { along } else { along - round_m }],
+                        rotation: [0.0, 0.0, 0.0, 1.0],
+                        velocity: [0.0, 0.0, 5.0],
+                        timestamp: 100.0 + f64::from(t),
+                        next_in_s: 0.0,
+                        stance: Default::default(),
+                        doing: Default::default(),
+                    }]);
+                }
+                sys.tick(&mut world, 1.0 / 60.0, &data);
+                let (at, step) = world.query_mut::<(&Transform, &RemotePlayer)>().into_iter().map(|(t, r)| (t.position, r.last_position - r.target_position)).next().expect("the friend is here");
+                assert!((at.z - me).abs() < 7.0 && step.length() < 1.0, "frame {frame}: at {} beside {me}, a step of {step}", at.z);
+                assert!(was.is_none_or(|w| (-0.02..0.4).contains(&(at.z - w))), "frame {frame}: from {was:?} to {}", at.z);
+                was = Some(at.z);
+            }
+        }
+    }
+
+    /// A CREW MEMBER'S WAY GOES OVER THAT LINE TOO: told once where they go and how fast, and when they are there, they
+    /// walk past you at that pace, and are not drawn running right round the ring.
+    #[test]
+    fn a_crew_member_walks_past_you_over_the_line_half_way_round() {
+        let round_m = 14_364.0_f32;
+        let half = round_m / 2.0;
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
+        for me in [half - 1.0, 1.0 - half] {
+            let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+            sys.stand_at(Vec3::new(0.0, 1.7, me), Some(round_m));
+            let told = |z: f32, walks| NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [2.0, 1.7, z], activity: "Cooking".to_string(), working: false, walks };
+            sys.queue_messages(vec![NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() }, told(half - 3.0, Some(([2.0, 1.7, 3.0 - half], 1.5)))]);
+            let mut was: Option<f32> = None;
+            for frame in 0..300 {
+                if frame == 250 {
+                    sys.queue_messages(vec![told(3.0 - half, None)]);
+                }
+                sys.tick(&mut world, 1.0 / 60.0, &data);
+                let z = world.query_mut::<(&Transform, &RemoteNpc)>().into_iter().map(|(t, _)| t.position.z).next().expect("she is here");
+                assert!((z - me).abs() < 7.0, "frame {frame}: at {z} beside {me}");
+                assert!(was.is_none_or(|w| (-0.02..0.05).contains(&(z - w))), "frame {frame}: from {was:?} to {z}");
+                was = Some(z);
+            }
+        }
     }
 
     // ── Smooth movement for other players (snapshot interpolation, 2026-10-02) ──
@@ -1523,7 +1765,7 @@ pub(crate) mod tests {
             real += dt as f64;
             pos.x += WALK * dt;
             since += 1;
-            if let Some(u) = sender.frame(dt, dt, true, pos, 0.0, &mut timer) {
+            if let Some(u) = sender.frame(dt, true, pos, 0.0, &mut timer) {
                 let arrival = real + 0.05 + JITTER[out.len() % JITTER.len()];
                 out.push(Delivery { arrival, stamp: u.timestamp, pos: u.position, vel: u.velocity });
                 spacing.push(since);
@@ -1564,6 +1806,7 @@ pub(crate) mod tests {
                     timestamp: d.stamp,
                     stance: Default::default(),
                     doing: Default::default(),
+                    next_in_s: 0.0,
                 });
                 next += 1;
             }
@@ -1706,7 +1949,7 @@ pub(crate) mod tests {
     /// (2026-10-02, round two). The relay sends position updates to every
     /// socket, and before round two net_route queued them even while we sat
     /// on a menu, not yet joined, so the first tick after joining took the
-    /// whole lot in at once (net_route::position_update_from now drops them;
+    /// whole lot in at once (net_route::moves_from now drops them;
     /// its own test covers that). This is the buffer's half of the fix: ten
     /// seconds of a walker's updates handed over in ONE tick, then the live
     /// stream. The figure starts where the walker was a moment ago, not ten
@@ -1781,7 +2024,7 @@ pub(crate) mod tests {
             if in_world {
                 pos.x += WALK * FRAME_DT;
             }
-            if let Some(u) = sender.frame(FRAME_DT, FRAME_DT, in_world, pos, 0.3, &mut timer) {
+            if let Some(u) = sender.frame(FRAME_DT, in_world, pos, 0.3, &mut timer) {
                 sent.push((real, u));
             }
         }
@@ -1813,18 +2056,18 @@ pub(crate) mod tests {
         assert!(walking.velocity.x > 0.99 * WALK, "the update before it was still walking: {:?}", walking.velocity);
         assert!(standing.timestamp > walking.timestamp, "its stamp comes after: {} vs {}", standing.timestamp, walking.timestamp);
         // And back in the world, sending resumes.
-        let resumed = (0..30).filter(|_| sender.frame(FRAME_DT, FRAME_DT, true, pos, 0.3, &mut timer).is_some()).count();
+        let resumed = (0..30).filter(|_| sender.frame(FRAME_DT, true, pos, 0.3, &mut timer).is_some()).count();
         assert!(resumed >= 6, "sending resumes in the world: {resumed} in half a second");
     }
 
-    /// OUR STAMPS RUN ON REAL TIME, OUR VELOCITY ON THE MOVEMENT'S STEP
-    /// (2026-10-03, the round-two review). lib.rs caps a frame's step at a
+    /// OUR STAMPS AND OUR VELOCITY RUN ON REAL TIME (2026-10-03, the round-two
+    /// review; the velocity since 2026-12-24). lib.rs caps a frame's step at a
     /// tenth of a second, so after a 250 ms frame we moved a tenth of a
     /// second's worth. The stamp must still count the real 250 ms (receivers
-    /// place updates by it against real time), and the velocity must still
-    /// say 5 m/s (it is the speed we walk at). A walker at 60 frames a second
-    /// hits one such frame: every stamp is the sum of the REAL frame times,
-    /// and every update after the first says 5 m/s.
+    /// place updates by it against real time), and the velocity must be the
+    /// way we went by those stamps (they draw a curve by both). A walker at 60
+    /// frames a second hits one such frame: every stamp is the sum of the REAL
+    /// frame times, and every velocity is the way since the last over them.
     ///
     /// Red check, run 2026-10-03: stamping on the capped step (round two's
     /// contract) FAILS with "update 5 stamped 1.4333333522081375, not real
@@ -1838,23 +2081,25 @@ pub(crate) mod tests {
     /// zero, and `leaving_the_world_view...` FAILS with "the update before it
     /// was still walking: Vec3(0.0, 0.0, 0.0)".
     #[test]
-    fn our_stamps_run_on_real_time_and_velocity_on_the_movement_step() {
+    fn our_stamps_and_velocity_run_on_real_time() {
         let mut sender = PositionSender::default();
         let mut timer = 0.0_f32;
         let mut pos = Vec3::new(2.0, 1.7, -3.0);
         let mut real = SENDER_CLOCK_START_S;
         let mut sends = 0;
+        let mut before = (pos, real);
         let frame_steps = std::iter::repeat(FRAME_DT).take(20).chain([0.25]).chain(std::iter::repeat(FRAME_DT).take(20));
         for real_dt in frame_steps {
             let dt = real_dt.min(0.1); // lib.rs's cap
             pos.x += WALK * dt;
             real += real_dt as f64;
-            if let Some(u) = sender.frame(dt, real_dt, true, pos, 0.0, &mut timer) {
+            if let Some(u) = sender.frame(real_dt, true, pos, 0.0, &mut timer) {
                 if sends > 0 {
-                    let v = u.velocity;
-                    assert!((v - Vec3::new(WALK, 0.0, 0.0)).length() < 1e-3, "update {sends} says {v:?}, not walking +X at 5 m/s");
+                    let (v, went) = (u.velocity, (pos - before.0) / (real - before.1) as f32);
+                    assert!((v - went).length() < 1e-3, "update {sends} says {v:?}, and they went {went:?}");
                 }
                 assert!((u.timestamp - real).abs() < 1e-6, "update {sends} stamped {}, not real time {real}", u.timestamp);
+                before = (pos, real);
                 sends += 1;
             }
         }
@@ -1886,7 +2131,7 @@ pub(crate) mod tests {
             let (real_dt, dt) = (0.131_f32, 0.1_f32);
             real += real_dt as f64;
             pos.x += WALK * dt;
-            if let Some(u) = sender.frame(dt, real_dt, true, pos, 0.0, &mut timer) {
+            if let Some(u) = sender.frame(real_dt, true, pos, 0.0, &mut timer) {
                 let arrival = real + 0.05 + JITTER[stream.len() % JITTER.len()];
                 stream.push(Delivery { arrival, stamp: u.timestamp, pos: u.position, vel: u.velocity });
             }
@@ -1941,6 +2186,7 @@ pub(crate) mod tests {
                     timestamp: d.stamp,
                     stance: Default::default(),
                     doing: Default::default(),
+                    next_in_s: 0.0,
                 });
                 next += 1;
             }
@@ -2218,6 +2464,7 @@ pub(crate) mod tests {
             position: [5.0, 7.0, 2.0],
             activity: "Walking to hydroponics".to_string(),
             working: false,
+            walks: None,
         };
         let data = humanity_core::hot_reload::data_store::DataStore::new();
 
@@ -2264,8 +2511,8 @@ pub(crate) mod tests {
         let data = humanity_core::hot_reload::data_store::DataStore::new();
         let mut sys = NetSyncSystem::new();
         let mut world = hecs::World::new();
-        let update = |p: [f32; 3]| NetMessage::PositionUpdate { player_id: 5, position: p, rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default() };
-        let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true };
+        let update = |p: [f32; 3]| NetMessage::PositionUpdate { player_id: 5, position: p, rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 };
+        let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true, walks: None };
         sys.queue_messages(vec![
             NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() },
             NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, key: None },
@@ -2289,7 +2536,7 @@ pub(crate) mod tests {
         assert_eq!(crew(&mut world), vec![9], "the crew member back in view");
         // A player never seen before still appears from its first update (join-order
         // independence, `a_late_join_message_fixes_a_lazy_spawned_placeholder_name`).
-        sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default() }]);
+        sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 }]);
         sys.tick(&mut world, 0.016, &data);
         assert!(players(&mut world).iter().any(|(id, _)| *id == 6), "a player never seen before appears from its first update");
     }
