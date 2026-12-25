@@ -7,6 +7,7 @@
 
 use std::sync::Arc;
 
+use humanity_ship::home_cells::RingMap;
 use humanity_ship::house_sign::Signs;
 use humanity_ship::plot_copies::{fading_at, Cells};
 
@@ -26,16 +27,27 @@ pub(crate) struct Drawn {
     glow: f32,
     /// This frame's copies a mesh, the memory kept.
     groups: Vec<Vec<CopyInstance>>,
+    // reuse: site: each ring's numbers, with what they were counted on: counted again when the ship's map is another, and on
+    // every frame with the switch off (two sorts of 16,000 homes).
+    counted: Vec<(((f64, f64), String), Vec<u32>)>,
 }
 
 impl Drawn {
     /// Add the signs near the eye to the frame's copies: how many there are, and their triangles. `lit`: how far the streets'
-    /// lamps are up, 0 to 1. `written`: a ring's numbers as the server wrote them down, where it told of them.
-    pub(crate) fn place(&mut self, renderer: &mut Renderer, signs: &Arc<Signs>, rings: &[(Cells, f64)], seen: &Seen, lit: f32, written: Option<(usize, &[u32])>, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
+    /// lamps are up, 0 to 1. `maps`: the ship's rings, whose homes' numbers the signs say. `written`: a ring's numbers as the
+    /// server wrote them down, where it told of them.
+    pub(crate) fn place(&mut self, renderer: &mut Renderer, signs: &Arc<Signs>, rings: &[(Cells, f64)], maps: &[RingMap], seen: &Seen, lit: f32, written: Option<(usize, &[u32])>, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
         self.groups.iter_mut().for_each(Vec::clear);
         self.groups.resize_with(signs.meshes.len(), Vec::new);
-        for (n, (cells, _)) in rings.iter().enumerate() {
-            signs.near(n, cells, seen.eye, written.filter(|(ring, _)| *ring == n).map(|(_, w)| w), |s| {
+        let reuse = humanity_core::reuse::enabled();
+        self.counted.resize_with(maps.len(), Default::default);
+        for (n, ((cells, _), map)) in rings.iter().zip(maps).enumerate() {
+            let ((hall, kinds), numbers) = &mut self.counted[n];
+            if !reuse || *hall != map.hall_m || *kinds != map.kinds {
+                (*hall, *kinds, *numbers) = (map.hall_m, map.kinds.clone(), map.numbers());
+            }
+            let numbers = written.filter(|(ring, w)| *ring == n && w.len() == numbers.len()).map_or(numbers.as_slice(), |(_, w)| w);
+            signs.near(n as u64, cells, seen.eye, numbers, |s| {
                 let Some(fade) = fading_at(s.from_eye_m, signs.sign.drawn_m).filter(|_| seen.view.sphere_visible(s.foot, f64::from(signs.sign.post_m.1) + 0.5)) else { return };
                 let (at, turned) = seen.placed(s.foot, s.turn);
                 self.groups[0].push(CopyInstance::new(at, turned, [1.0; 3], fade));

@@ -682,7 +682,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     let door = humanity_ship::ship_structure::HomeDesign::built_in_ref(humanity_ship::ring_plots::PLOT_KIND).map(|d| d.door);
     let signs = HouseSign::load(data_dir).and_then(|s| {
         let door = door.ok_or("no home's design to stand them by")?;
-        Ok(Arc::new(Signs::new(s, &plan, &data.rules, door, |l| far_plots::from_afar(looks.of(l)))))
+        Ok(Arc::new(Signs::new(s, &data.rules, door, |l| far_plots::from_afar(looks.of(l)))))
     });
     if let Err(why) = &signs {
         log::warn!("zone view: no house has its number by the gate: {why}");

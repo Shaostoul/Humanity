@@ -5,8 +5,8 @@ use crate::drums::Drums;
 use crate::floor::Floor;
 use crate::home_variety::Recipe;
 use crate::plot_floor::{Deal, PlotFloor};
-use crate::ring_plots::{cell_designs, world_plan, PLOT_KIND};
-use crate::ship_gen::GenData;
+use crate::ring_plots::{cell_designs, world_plan, world_ship, PLOT_KIND};
+use crate::ship_gen::{GenData, ShipPlan};
 use crate::ship_looks::ShipLooks;
 use crate::ship_structure::HomeDesign;
 use crate::street_lamps::StreetLamps;
@@ -20,8 +20,8 @@ fn shipped() -> HouseSign {
     HouseSign::load(&data_dir()).expect("data/ship/house_sign.ron parses")
 }
 
-/// The shipped ship's first ring, its homes' cells and its signs.
-fn ring() -> (ShipPlan, GenData, Floor, Cells, Signs) {
+/// The shipped ship's first ring, its homes' cells, its signs and its homes' numbers.
+fn ring() -> (ShipPlan, GenData, Floor, Cells, Signs, Vec<u32>) {
     let dir = data_dir();
     let (plan, data, floor) = world_plan(&dir).expect("the world ship generates");
     let (streets, looks) = (Streets::load(&dir).expect("streets.ron"), ShipLooks::load(&dir).expect("looks.ron"));
@@ -39,11 +39,12 @@ fn ring() -> (ShipPlan, GenData, Floor, Cells, Signs) {
     };
     let cells = Cells::new(ring, &data.rules, &PlotFloor::new(&ring.grid, ring.x0, &deal, &mut Vec::new()));
     let door = HomeDesign::built_in_ref(PLOT_KIND).expect("the homestead").door;
-    let signs = Signs::new(shipped(), &plan, &data.rules, door, |l| {
+    let signs = Signs::new(shipped(), &data.rules, door, |l| {
         assert_eq!(looks.of(l).material, l, "{l} is a row of looks.ron");
         ([0.5; 3], 0.5)
     });
-    (plan, data, floor, cells, signs)
+    let numbers = world_ship(&dir).expect("the world ship reads").rings[0].numbers();
+    (plan, data, floor, cells, signs, numbers)
 }
 
 /// The words a sign's letters spell, line by line from the top.
@@ -106,15 +107,15 @@ fn house_sign_letters_face_the_street() {
 
 /// THE SIGN SAYS WHAT THE MAP SAYS (the Orchestrator, 2026-12-24: the number shows "as a house number by the front door beside
 /// the address"): home number 1 stands at 2 Street 18, every home round it has its own number and its own address, a longer
-/// number stays on the board, and a number the server wrote down goes before the one counted here.
+/// number stays on the board, and other numbers, as the server wrote them down, are said as they are.
 #[test]
 fn house_sign_says_the_homes_number_and_address() {
-    let (_, _, floor, cells, signs) = ring();
+    let (_, _, floor, cells, signs, counted) = ring();
     let at = |id: &str| PlotKey::of(id).unwrap();
     // From the street in front of home number 1.
     let eye = floor.to_plan(DVec3::new(37.0, 1.6, 30.0));
     let mut seen = BTreeMap::new();
-    signs.near(0, &cells, eye, None, |s| {
+    signs.near(0, &cells, eye, &counted, |s| {
         assert!(s.from_eye_m < signs.sign.drawn_m);
         assert!(seen.insert(s.plot, s.number).is_none(), "{} has two signs", s.plot);
     });
@@ -130,20 +131,19 @@ fn house_sign_says_the_homes_number_and_address() {
         let width = if s.mesh == 0 { 0.0 } else { signs.sign.letters.values().nth(s.mesh - 1).unwrap().0 * s.times * LETTER_M };
         assert!(s.at.z >= -half && s.at.z + width <= half && s.at.x < -signs.sign.board_m.2, "{s:?} leaves the board");
     }
-    let (cols, counted) = &signs.rings[0];
-    assert_eq!((*cols, counted.iter().max()), (256, Some(&16005)));
+    assert_eq!((cells.around(), counted.iter().max()), (256, Some(&16005)));
     let written: Vec<u32> = counted.iter().map(|n| if *n > 0 { n + 7 } else { 0 }).collect();
     let mut first = None;
-    signs.near(0, &cells, eye, Some(&written), |s| if s.plot == at("r0-33-0") { first = Some(s.number) });
+    signs.near(0, &cells, eye, &written, |s| if s.plot == at("r0-33-0") { first = Some(s.number) });
     assert_eq!(first, Some(8));
-    signs.near(0, &cells, eye, Some(&[1, 2]), |s| assert_eq!(seen.get(&s.plot), Some(&s.number), "a list for another ship is not read"));
+    signs.near(0, &cells, eye, &[], |s| panic!("{s:?} stands with no number"));
 }
 
 /// NO SIGN STANDS IN ANYBODY'S WAY: each is in the grass between its plot and the street's lane, clear of the front walk, of the
 /// home's parking space and of every lamp post, which would hide it.
 #[test]
 fn house_sign_stands_clear_of_walks_and_lamps() {
-    let (plan, data, floor, cells, signs) = ring();
+    let (plan, data, floor, cells, signs, numbers) = ring();
     let sign = &signs.sign;
     let half = sign.board_m.0 / 2.0;
     assert!(sign.out_m - sign.post_m.0 > 0.05 && sign.out_m + sign.board_m.2 < crate::ring_plots::VERGE_M, "the grass is {} m wide", crate::ring_plots::VERGE_M);
@@ -159,7 +159,7 @@ fn house_sign_stands_clear_of_walks_and_lamps() {
     let mut looked = 0;
     let mut far = signs.clone();
     far.sign.drawn_m = 200.0;
-    far.near(0, &cells, eye, None, |s| {
+    far.near(0, &cells, eye, &numbers, |s| {
         let near = posts.iter().map(|p| p.distance(s.foot)).fold(f64::MAX, f64::min);
         assert!(near > f64::from(half) + 0.5, "the sign of {} has a lamp post {near:.2} m from it", s.plot);
         looked += 1;

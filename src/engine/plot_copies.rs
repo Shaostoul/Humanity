@@ -421,10 +421,10 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         (report.panels, report.triangles) = c.fence.place(renderer, &fence, &seen, &mut placed, &mut draws);
     }
     // The house numbers, as the server wrote them down where it told of them.
-    if let Some(signs) = signs {
+    if let (Some(signs), Some(ship)) = (signs, state.gui_state.build.ship_structure.as_ref()) {
         let written = state.gui_state.homes.home_map.written();
         let triangles;
-        (report.signs, triangles) = c.signs.place(renderer, &signs, &c.rings, &seen, lit, written, &mut placed, &mut draws);
+        (report.signs, triangles) = c.signs.place(renderer, &signs, &c.rings, &ship.rings, &seen, lit, written, &mut placed, &mut draws);
         report.triangles += triangles;
     }
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by

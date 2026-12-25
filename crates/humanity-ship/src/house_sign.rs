@@ -16,9 +16,9 @@ use humanity_core::vertex::Vertex;
 use serde::{Deserialize, Serialize};
 
 use crate::det_math;
-use crate::home_cells::{PlotKey, RingMap};
+use crate::home_cells::PlotKey;
 use crate::plot_copies::Cells;
-use crate::ship_gen::{GenRules, ShipPlan};
+use crate::ship_gen::GenRules;
 
 pub const HOUSE_SIGN_FILE: &str = "ship/house_sign.ron";
 
@@ -221,7 +221,7 @@ pub struct Set {
     pub times: f32,
 }
 
-/// The signs of a whole ship: what they are made of, and every home's number.
+/// The signs of a ship's homes: what they are made of and where each stands.
 #[derive(Debug, Clone)]
 pub struct Signs {
     pub sign: HouseSign,
@@ -231,28 +231,24 @@ pub struct Signs {
     pub paints: [([f32; 3], f32); 2],
     /// A post's foot from the middle of its plot's edge along the street, before the home is turned.
     foot: DVec3,
-    /// Each ring's columns, and its homes' numbers, row by row (`RingMap::numbers`).
-    rings: Vec<(u64, Vec<u32>)>,
 }
 
 impl Signs {
-    /// The signs of the homes of `plan`, whose front walks end at `door` of a home's own plan (`HomeDesign::door`).
-    pub fn new(sign: HouseSign, plan: &ShipPlan, rules: &GenRules, door: (f32, f32), paint: impl Fn(&str) -> ([f32; 3], f32)) -> Signs {
+    /// The signs of the homes on the plots of `rules`, whose front walks end at `door` of a home's own plan (`HomeDesign::door`).
+    pub fn new(sign: HouseSign, rules: &GenRules, door: (f32, f32), paint: impl Fn(&str) -> ([f32; 3], f32)) -> Signs {
         let letters = sign.letters.values().map(|l| sign.letter_mesh(l));
         Signs {
             meshes: std::iter::once(sign.board_mesh()).chain(letters).collect(),
             paints: [paint(&sign.board_look), paint(&sign.letters_look)],
             foot: DVec3::new(f64::from(door.0 - sign.out_m), 0.0, f64::from(door.1 + sign.beside_m) - rules.grid.cell_around_m / 2.0),
-            rings: plan.rings.iter().zip(0..).map(|(r, n)| (r.grid.cells_around, RingMap::of(rules, &r.grid, n, Vec::new(), |_| true).numbers())).collect(),
             sign,
         }
     }
 
-    /// Every sign near enough to `eye` to be drawn, on ring `ring` whose homes are `cells`. `written`: the numbers as the
-    /// server wrote them down, where it told of them.
-    pub fn near(&self, ring: usize, cells: &Cells, eye: DVec3, written: Option<&[u32]>, mut take: impl FnMut(Standing)) {
-        let Some((cols, counted)) = self.rings.get(ring) else { return };
-        let numbers = written.filter(|w| w.len() == counted.len()).unwrap_or(counted);
+    /// Every sign near enough to `eye` to be drawn, on ring `ring` whose homes are `cells` and have `numbers`, row by row (0: no
+    /// home, so no sign).
+    pub fn near(&self, ring: u64, cells: &Cells, eye: DVec3, numbers: &[u32], mut take: impl FnMut(Standing)) {
+        let cols = cells.around();
         // A home is told by its middle, at most this far from its sign.
         const FROM_THE_MIDDLE_M: f64 = 40.0;
         cells.near(eye, self.sign.drawn_m + FROM_THE_MIDDLE_M, |home| {
@@ -261,7 +257,7 @@ impl Signs {
             let foot = home.foot + home.turn * self.foot;
             let from_eye_m = foot.distance(eye);
             if from_eye_m < self.sign.drawn_m {
-                take(Standing { foot, turn: home.turn, from_eye_m, number, plot: PlotKey::at(ring as u64, row, col, *cols) });
+                take(Standing { foot, turn: home.turn, from_eye_m, number, plot: PlotKey::at(ring, row, col, cols) });
             }
         });
     }
