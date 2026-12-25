@@ -1161,6 +1161,11 @@ const row = (host, name) => partsOf(host).querySelectorAll(".contents-row").find
 const heading = (host, id) => partsOf(host).querySelector('[data-heading="' + id + '"]');
 const picked = (host) => host.querySelector("#apps-details-title").textContent;
 
+// Seen red 2026-12-24, each break made in a copy of web/ (HOS_WEB_DIR): the websites open at first
+// (13a); a search leaving a folded heading folded (13b, "[]"); Enter on the one shown only showing it
+// again (13c, "Enter on the one shown opens its page"); a browser's 8 GB taken as all there is (13d, "a
+// browser that stops at 8 GB never makes a computer short"); an iPad taken for the Mac it says it is
+// (13e, "macOS"); every column called the list on a phone (13f).
 test("13a. a first visit shows the List: ours, on this computer, other programs, websites last; A to Z; what the page cannot see is said", async () => {
   const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
   assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_ours"], EN["apps_shelf.list_here"], EN["apps_shelf.part_programs"], EN["apps_shelf.list_websites"]]);

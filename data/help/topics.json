@@ -253,8 +253,10 @@
     "apps": {
       "title": "Apps",
       "body": [
-        "Every program in one place, in six coloured parts, each with its name as well as its colour: <strong>Games</strong> installed on this computer, HumanityOS's own <strong>tools</strong>, <strong>Other programs</strong> (free programs from their makers), <strong>Help</strong> and <strong>Services</strong> (real-world help, such as emergency, health, legal, food and housing services), and what you <strong>added</strong> yourself.",
-        "The toolbar searches, sorts, switches between a grid and a list, and narrows the page to one part or to what is on this computer.",
+        "Every program in one list, A to Z: <strong>HumanityOS</strong>'s own apps, what is <strong>on this computer</strong>, free programs <strong>not installed yet</strong>, and <strong>websites, help and services</strong> (real-world help, such as emergency, health, legal, food and housing services). Press a heading to fold it away or bring it back.",
+        "Pick one to see what it is, and press its button to start it. The arrow keys move through the list, and Enter starts the one you picked.",
+        "<strong>This computer</strong> shows what the computer is made of and what is plugged in, and whether it is enough for the program you picked. Only you see it: it is never sent anywhere. On the website it shows the little a browser says, and the website cannot see or start what is installed.",
+        "The search box finds a program by any word. <strong>Grid</strong> shows the same things as covers, in coloured parts, and can sort them another way.",
         "Nothing is installed or started by itself: you choose each step. How this page works, by the heading, explains where the lists come from and why.",
         "In danger? Call your local emergency number first."
       ]
