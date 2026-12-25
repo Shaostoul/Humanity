@@ -102,6 +102,7 @@ pub mod clear_water;
 pub mod clear_vessels;
 mod scene_copy;
 pub mod surface_relief;
+pub mod soft_edges;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
@@ -326,7 +327,7 @@ pub struct Material {
     /// What the shader's `material.finish` holds (renderer/surface_finishes.rs).
     finish: surface_finishes::Packed,
     /// What the shader's `material.relief` holds (renderer/surface_relief.rs).
-    relief: [f32; 4],
+    relief: surface_relief::Rows,
     buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     /// Group-3 texture bind groups for materials that carry real imagery

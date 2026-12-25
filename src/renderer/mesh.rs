@@ -259,6 +259,12 @@ impl Mesh {
         }
     }
 
+    /// The same, with its hard edges soft where the light meets them (renderer/soft_edges.rs).
+    pub fn soft_edged(device: &wgpu::Device, vertices: &[Vertex], indices: &[u32]) -> Self {
+        let (told, turned) = super::soft_edges::mark(vertices, indices);
+        Self::from_vertices(device, &told, &turned)
+    }
+
     /// Unit cube centered at origin (side length 1).
     pub fn cube(device: &wgpu::Device) -> Self {
         let (v, idx) = Self::cube_data();

@@ -42,8 +42,8 @@ pub struct MaterialUniforms {
     pub params2: [f32; 4],
     /// How it takes light past its colour and gloss (renderer/surface_finishes.rs); zero = no finish.
     pub finish: super::surface_finishes::Packed,
-    /// How raised it is, metres (renderer/surface_relief.rs); zero = flat.
-    pub relief: [f32; 4],
+    /// How raised it is, metres, and how fine up close (renderer/surface_relief.rs); zero = flat.
+    pub relief: super::surface_relief::Rows,
 }
 
 /// PBR-lite render pipeline with three bind group layouts.

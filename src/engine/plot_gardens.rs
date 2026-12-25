@@ -850,6 +850,8 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
     let own_plan = ship.home_plot().and_then(|p| plans.get(&p.id)?.first());
     let own_zone = own_plan.and_then(|(own, _)| all.iter().find(|(id, _)| id == own)).map(|(_, plan)| plan.zone.clone());
     let made = |(look, (v, i)): (String, (Vec<Vertex>, Vec<u32>))| {
+        // Its hard edges are told before it is cut (`make_shell`).
+        let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
     let (ground, looks) = (ground_meshes(ship, &all, &plans), ShipLooks::load(data_dir));

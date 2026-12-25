@@ -39,6 +39,12 @@
 //   uneven_mm  how much one end of a plate lies higher than the other, each its own way
 //   grain_mm   how high its grain is (plaster, stone, soil, straw): bumps 25 times as wide as they are
 //              high, and half of those on them. All four left out: 0, flat. The depths are judged by eye.
+//   edge_mm    how wide its hard edges are rounded where the light meets them, millimetres. Left out: 1.5,
+//              a machined part's.
+//   detail     bumps on bumps, down to what the screen can show: high_mm and widest_mm the widest of them, falls
+//              how high each next size is beside the last (it is 2.17 times narrower, so 0.46 keeps them all as
+//              steep; more is rougher), worn how much smoother the tops are than the hollows, colour how much
+//              lighter, gloss how much glossier. Left out: none. Judged by eye.
 //   variation  0 to 1: how much the colour and roughness wander plate to plate, patch to patch
 //   alpha      0 to 1: how much of the light behind it a plate or pane stops, straight on; below
 //              1 it is see-through (glass) and its lines (the frames) solid. Left out: 1, solid.
@@ -211,7 +217,8 @@
         // What shows between a hedge's leaves a step away: twigs and leaves in the hedge's own shade
         // (crates/humanity-ship/src/hedge_leaves.rs, 2026-12-24).
         (material: "hedge_inside", pattern: Mottle, colour: (30, 42, 20), second: Some((44, 52, 26)), roughness: 0.95, size_m: (0.1, 0.0), variation: 0.4),
-        (material: "field_stone", pattern: Mottle, colour: (152, 148, 138), second: Some((104, 102, 94)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.5),
+        (material: "field_stone", pattern: Mottle, colour: (152, 148, 138), second: Some((104, 102, 94)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.5, edge_mm: 12.0,
+            detail: Some((high_mm: 12.0, widest_mm: 160.0, falls: 0.5, worn: 0.4, colour: 0.45, gloss: 0.1))),
         // The dark in the joints of a dry-stone wall (crates/humanity-ship/src/stone_wall.rs, 2026-12-24).
         (material: "stone_inside", pattern: Mottle, colour: (44, 41, 35), second: Some((60, 55, 46)), roughness: 1.0, size_m: (0.1, 0.0), variation: 0.4),
     ],

@@ -106,6 +106,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   clear_water: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.
   surface_relief: "auto",
+  // Its two parts up close (2026-12-24, renderer/soft_edges.rs): "0" is the red twin of each.
+  soft_edges: "auto",
+  fine_detail: "auto",
   // The sea a wind raises (2026-12-23, src/engine/sea.rs): "0" is the simple sea.
   real_waves: "auto",
   // The water in clear tanks (2026-12-24, src/engine/clear_vessels.rs): "0" is solid walls.
