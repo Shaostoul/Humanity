@@ -82,8 +82,9 @@ x 2.4 m of one greenhouse a plot. No glass is lost otherwise, and one person's f
 become either of the others later: a bedroom more or less is a change of that number.
 
 **With couples it holds more**: the four bedrooms of layout 2 are for one each. The same 18 m beside the court are three
-bedrooms for two (section 5), and each of the two houses that touch the shared room may be shared too. So layout 2 has
-room for six to ten people in the middle, by who shares with whom.
+bedrooms for two (section 5): eight sleep in the middle and two in houses on the glass street, and the way from bed to table
+is 12 to 52 m, 33 on average, as short as in layout 3 without its second court. Each of the two houses that touch the
+shared room may be shared too. So layout 2 has room for six to ten people in the middle, by who shares with whom.
 
 **Which ten plots.** They need not be five pairs in a row. Layouts 2 and 3 need three pairs back to back in one block, with
 no cross path between them; the other four plots may stand beside those or straight across the street, each whole, with its
@@ -104,9 +105,9 @@ what they are to each other: a couple, sisters, a parent and a child, somebody a
 |---|---|---|
 | Wide and deep, with its bath | 4.5 x 6.5 m | 6 x 6.5 m |
 | Without the bath | 17.6 m2 | 23.4 m2; England's standard for a new home asks 11.5 m2 of a double bedroom ([space standard](https://assets.publishing.service.gov.uk/media/6123c60e8fa8f53dd1f9b04d/160519_Nationally_Described_Space_Standard.pdf)), and 13.5 m2 of a wheelchair user's |
-| The bed | 1.2 m wide | the homes' own, 1.73 m wide, or two single ones of 0.9 m |
-| Clear beside it | 1 m on both sides | 1.5 m on both sides, so a wheelchair turns at either; beside two single beds 1.2 m each |
-| Wardrobe and lamp | one | one each, so that one can read while the other sleeps |
+| The bed | 1.2 m wide | the homes' own, 1.73 m wide, or two single ones of 0.9 m with 1 m between them |
+| Clear beside it, from the bed to the wall | 1.5 m on both sides, so a wheelchair turns at either | 2 m on both sides; beside two single beds 1.5 m each |
+| Wardrobe and lamp | one, in the corner beside the window, out of the way | one each, so that one can read while the other sleeps |
 | The hoist's rail | over the bed, into the bath | over both sides of it |
 
 A court's side is 18 m long: four bedrooms for one, or three for two, or two for two and one for one.
@@ -211,4 +212,5 @@ greenhouse's glass is.
 
 ## 11. Open question
 
-**Which layout is the first?** *Recommended: 2*, four bedrooms in the middle and six houses beside them.
+**Which layout is the first?** *Recommended: 2*, its four bedrooms for one in the middle, or three for two in the same place.
+The orchestrator, 2026-12-25: go on with layout 2, with rooms for two; the operator has the drawings and can change it later.
