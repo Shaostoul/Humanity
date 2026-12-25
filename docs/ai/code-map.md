@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2588 Rust files (1,149,228 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,033 lines) under `web/`.
+2588 Rust files (1,149,228 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,101 lines) under `web/`.
 
 ## Folders
 
@@ -2486,7 +2486,7 @@
 - `chat-game-admin.js` (573): Game Admin overlay (web mirror of the native Game Admin page, v0.477.x). Main items: gameAdminAmAdmin, buildOverlay, T, Tn, buildRulesControls, rulesPreset, rulesApart, rulesLevel (+30 more).
 - `chat-groups-p2p.js` (1254): chat-groups-p2p.js, P2P groups create / invite / join (Phase 1). Main items: mods, hexToBytes, pqReady, groupRead, authorPub, signer, notReady, postObject (+43 more).
 - `chat-held.js` (614): chat-held.js: hide and keep in the website's chat (2026-11-20, docs/design/hide-and-keep.md rung 5), Main items: mods, t, hint, say, make, button, myRole, amAdmin (+30 more).
-- `chat-home.js` (315): Where you live (ship homes increment 6, lane 1F, 2026-10-12): the website's mirror of the game's Main items: T, aOrAn, freeText, addressOf, text, whole, readAnswer, inThisLanguage (+14 more).
+- `chat-home.js` (383): Where you live (ship homes increment 6, lane 1F, 2026-10-12): the website's mirror of the game's Main items: T, aOrAn, freeText, addressOf, text, whole, readAnswer, inThisLanguage (+16 more).
 - `chat-keep-time.js` (61): ── chat-keep-time.js ───────────────────────────────────────────────────── Main items: takeOffExpired, takeName.
 - `chat-key-cards.js` (315): ── chat-key-cards.js ─────────────────────────────────────────────────────
 - `chat-local-search.js` (449): ── chat-local-search.js ────────────────────────────────────────────────── Main items: TF, searchDue, sameTag, linkHolder, wordsOf, readsStore, readsList, tagOf (+25 more).

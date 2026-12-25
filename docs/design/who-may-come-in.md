@@ -169,8 +169,8 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
    relay's check, the server keeping whoever has none at the gate. Its tests are of the parts and of one real relay with two
    connections; the walk in the real game is `just verify-open-house`, written 2026-12-25 and not run yet. Proof: two players, one permit of each kind; the one who may only come in is refused
    every piece, and the same visitor with an app that ignores walls is put back at the gate.
-2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app; and knocking. The website's card says
-   nothing of either yet). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
+2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app and the website's
+   Where you live window; and knocking, which only the app shows, for only it has a world to walk in). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
    empty home and at one whose person said no look the same to the visitor, by a test that reads what was sent. In the real game: `just
    verify-open-house` (`scripts/verify-copresence.js --open-house`; one game, one scripted neighbour): a shut gate stops the game, an open one
    lets it into the house, and a home shut again puts it on the street a minute later.
