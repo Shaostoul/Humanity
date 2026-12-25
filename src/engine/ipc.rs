@@ -5830,6 +5830,7 @@ pub(crate) fn home_session_core(
     let word = |s: &SaveSlot| match s {
         SaveSlot::Offline => "offline",
         SaveSlot::Server { .. } => "server",
+        SaveSlot::Shown { .. } => "shown",
     };
     let active = humanity_systems::persistence::live_save::active_home();
     // The character as the live world holds it, as a save would write it.

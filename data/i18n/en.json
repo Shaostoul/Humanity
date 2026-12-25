@@ -8138,6 +8138,8 @@
       "font_smaller_hint": "Makes everything in the app smaller.",
       "free_cursor": "Free the mouse (hold)",
       "free_cursor_hint": "While held in the world, frees the mouse pointer so you can click buttons.",
+      "go_back_home": "Go back from a copy of a home",
+      "go_back_home_hint": "Takes you out of a copy of a home you're looking around, back to where you stood.",
       "held_light": "Light on / off",
       "held_light_hint": "Turns on the best light you carry: a headlamp, a flashlight or a lantern. With none in your pack you still get a small flashlight.",
       "history_back": "Back a page",
@@ -26585,6 +26587,28 @@
       "width_full": "Full",
       "width_hint": "The widest a page's words and boxes run, in pixels. 0 lets them fill the window"
     }
+  },
+  "home_look": {
+    "back": "Go back",
+    "back_hint": "Takes you back to where you stood.",
+    "broken": "it's damaged, or it isn't a home this game knows.",
+    "does_not_fit": "its house doesn't fit on a plot of this ship.",
+    "example": "Walk through the example home",
+    "example_hint": "Puts you at the door of a furnished homestead with every room, the garage and the garden open.",
+    "example_name": "The example home",
+    "intro": "Walk through a copy of your home the way a visitor would see it: the house, the machines and what grows, with every door open. A copy never holds your name, where you live, what you keep or anything you typed. It stays on this computer, because sending one to others isn't built yet.",
+    "key_back": "This is a copy, so nothing you do here is kept. Press {{key}} to go back.",
+    "looking": "Looking around: {{name}}",
+    "mine": "Walk through a copy of my home",
+    "mine_hint": "Makes a copy of your home as it is now and puts you at its door. Your own home is saved first and stays as it is.",
+    "mine_name": "A copy of your home",
+    "no_home": "there's no home to copy right now.",
+    "not_now": "go aboard the ship and close the build editor first.",
+    "not_opened": "The copy didn't open: {{why}}",
+    "nothing_kept": "This is a copy. Nothing you do in it is kept, and your own home waits as you left it.",
+    "play_first": "Press Play first. You walk through a copy inside the world.",
+    "title": "Show your home",
+    "too_large": "it's larger than a home may be."
   },
   "home_map": {
     "address": "{{number}} Street {{street}}",

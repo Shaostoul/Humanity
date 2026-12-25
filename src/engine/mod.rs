@@ -270,6 +270,8 @@ pub mod medbay;
 pub mod wake;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
+/// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).
+pub(crate) mod home_look;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;

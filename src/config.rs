@@ -226,9 +226,11 @@ pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
 }
 
 /// Whether the home everyone starts with is the one to stand on the plot, to be built on there: the
-/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`).
+/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`), and never while a copy of a home is
+/// looked round (engine/home_look.rs): what is built there is nobody's.
 pub fn stands_the_default_home(gui: &crate::gui::GuiState) -> bool {
-    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home
+    let copy = matches!(gui.player.save_slot, humanity_systems::persistence::SaveSlot::Shown { .. });
+    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home && !copy
 }
 
 /// Whether build edits are written to the shared data files (the Dev mode) or kept in the character's

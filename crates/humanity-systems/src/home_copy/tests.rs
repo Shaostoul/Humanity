@@ -83,7 +83,15 @@ fn a_copy_of_the_homestead_is_the_whole_homestead_with_every_door_open() {
     };
     assert_eq!(count(&copy.home()), count(&home), "something of the home was left out");
     assert!(count(&home).0.iter().take(5).all(|n| *n > 0) && !home.machines.instances.is_empty(), "the example is a furnished home");
-    assert!(!crops.is_empty() && copy.planted().len() == crops.len(), "{} of {} plants", copy.crops.len(), crops.len());
+    let plants = crate::grow_machines::GrowFoodModel::load(&data()).expect("the plants load");
+    let planted = copy.planted(plants.plants());
+    assert!(!crops.is_empty() && planted.len() == crops.len(), "{} of {} plants", planted.len(), crops.len());
+    // Each is as far along in the copy's world as it was: the farm reads its stage from when it was planted.
+    for c in &planted {
+        let def = plants.plants().get(&c.crop_def_id).unwrap();
+        let grown = -c.planted_at / (f64::from(def.growth_days) * crate::time::EARTH_DAY_S);
+        assert_eq!(crate::farming::stage_from_progress(grown as f32, &def.stages()), c.growth_stage, "{}", c.crop_def_id);
+    }
 
     let ids = |h: &SavedHome| h.machines.instances.iter().map(|i| i.id.clone()).collect::<Vec<_>>();
     assert_eq!(ids(&copy.home()), ids(&home), "the game's own names stay");

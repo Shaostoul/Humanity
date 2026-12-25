@@ -379,6 +379,8 @@ pub enum SaveSlot {
         /// The identity's public key, hex.
         identity: String,
     },
+    /// A copy of a home being looked round (engine/home_look.rs): never written to disk. `n` tells one look from the next.
+    Shown { n: u64 },
 }
 
 /// Your own home's save file, in the saves folder.
@@ -390,11 +392,12 @@ pub const SERVER_SAVES_DIR: &str = "servers";
 /// The file of a save slot under `saves_dir`. A server save's name is the first 16 hex digits of
 /// the BLAKE3 hash of the server's address, then the first 16 hex digits of the identity: one
 /// file per server and identity, and no address in a file name (a file list says nothing about
-/// where you play). Native only: only the game names its own save files.
+/// where you play). Native only: only the game names its own save files. A copy looked round has a name and no file.
 #[cfg(feature = "native")]
 pub fn slot_path(saves_dir: &Path, slot: &SaveSlot) -> PathBuf {
     match slot {
         SaveSlot::Offline => saves_dir.join(OFFLINE_SAVE_FILE),
+        SaveSlot::Shown { n } => saves_dir.join("shown").join(format!("{n}.json")),
         SaveSlot::Server { server, identity } => {
             let server_tag = blake3::hash(server.as_bytes()).to_hex();
             let who: String = identity.chars().filter(|c| c.is_ascii_hexdigit()).take(16).collect::<String>().to_ascii_lowercase();

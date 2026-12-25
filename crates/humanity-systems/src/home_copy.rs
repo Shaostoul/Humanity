@@ -25,6 +25,7 @@ use humanity_ship::ship_structure::HomeDesign;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::farming::{progress_at, PlantRegistry};
 use crate::persistence::SavedHome;
 
 mod words;
@@ -119,14 +120,16 @@ impl HomeCopy {
         SavedHome { design: self.design.clone(), machines: self.machines.clone() }
     }
 
-    /// What grows there, well watered and healthy.
-    pub fn planted(&self) -> Vec<CropInstance> {
-        self.crops
-            .iter()
-            .map(|c| CropInstance {
+    /// What grows there, well watered and healthy, for a world whose clock starts now (`first_planting::sown` the same). A
+    /// plant we have not got, or a dead one, is left out.
+    pub fn planted(&self, plants: &PlantRegistry) -> Vec<CropInstance> {
+        let planted = |c: &ShownCrop| {
+            let def = plants.get(&c.crop)?;
+            let grown = progress_at(&c.stage, &def.stages())?;
+            Some(CropInstance {
                 crop_def_id: c.crop.clone(),
                 growth_stage: c.stage.clone(),
-                planted_at: 0.0,
+                planted_at: -(f64::from(def.growth_days) * crate::time::EARTH_DAY_S * f64::from(grown)),
                 water_level: 1.0,
                 health: 100.0,
                 tower_id: Some(c.at.clone()),
@@ -134,11 +137,13 @@ impl HomeCopy {
                 health_seconds: 0.0,
                 growing_seconds: 0.0,
             })
-            .collect()
+        };
+        self.crops.iter().filter_map(planted).collect()
     }
 
     /// Take out whatever is a person's own or not the game's, and open every door.
     fn tidy(&mut self) {
+        // One line of letters.
         self.name = self.name.split_whitespace().collect::<Vec<_>>().join(" ").chars().filter(|c| !c.is_control()).take(LONGEST_NAME).collect();
         self.tidy_house();
         self.tidy_machines();

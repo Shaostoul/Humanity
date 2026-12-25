@@ -156,6 +156,8 @@ pub struct HomesArea {
     pub household: crate::net::household::Household,
     /// Where the dead player may wake and which they chose (gui/wake_view.rs, engine/wake.rs).
     pub wake: crate::gui::wake_view::WakeView,
+    /// The copy of a home looked round, and the way back (gui/home_look.rs, engine/home_look.rs). Never saved.
+    pub look: crate::gui::home_look::HomeLook,
 }
 
 impl Default for HomesArea {
@@ -211,6 +213,7 @@ impl Default for HomesArea {
             fleet: Default::default(),
             household: Default::default(),
             wake: Default::default(),
+            look: Default::default(),
         }
     }
 }

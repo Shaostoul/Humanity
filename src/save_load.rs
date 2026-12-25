@@ -994,6 +994,10 @@ pub fn save_active_home(
     // from the default home", which every caller passes as `keep_progress`, is about your own
     // home, and a server save written character-only would leave nothing of your home there.
     let active = active_home();
+    // Nothing done in a copy of a home is kept (engine/home_look.rs).
+    if matches!(active.slot, persistence::SaveSlot::Shown { .. }) {
+        return;
+    }
     save_home_at(&active.path, world, placed, data, keep_progress || active.is_server(), own_home);
 }
 
@@ -1032,6 +1036,28 @@ pub(crate) fn save_home_at(
         }
         return;
     }
+    let save = whole_save(path, world, placed, data, own_home);
+    let _write = humanity_core::frame_costs::stage("cpu.save.write");
+    if let Err(e) = persistence::save_world(path, &save) {
+        log::error!("save_active_home failed: {e}");
+    } else {
+        log::info!(
+            "Saved offline home: {} item stacks, {} skills",
+            save.inventory.len(),
+            save.skills.len()
+        );
+    }
+}
+
+/// The world as it stands, with everything a save of it holds: what `save_home_at` writes at `path`, whose file gives the
+/// two things the running game may not have counted this session (the mess hall's meter, where the character wakes).
+pub(crate) fn whole_save(
+    path: &std::path::Path,
+    world: &hecs::World,
+    placed: &[humanity_systems::inventory::placed::PlacedItem],
+    data: &humanity_core::hot_reload::data_store::DataStore,
+    own_home: Option<&humanity_systems::persistence::SavedHome>,
+) -> WorldSave {
     let extract = humanity_core::frame_costs::stage("cpu.save.extract");
     let mut save = extract_world_save(world);
     drop(extract);
@@ -1100,16 +1126,7 @@ pub(crate) fn save_home_at(
         save.herd_care = humanity_systems::animal_care::pending_care(data).unwrap_or_default();
     }
     save.herd_lost = humanity_systems::animal_care::lost(data);
-    let _write = humanity_core::frame_costs::stage("cpu.save.write");
-    if let Err(e) = persistence::save_world(path, &save) {
-        log::error!("save_active_home failed: {e}");
-    } else {
-        log::info!(
-            "Saved offline home: {} item stacks, {} skills",
-            save.inventory.len(),
-            save.skills.len()
-        );
-    }
+    save
 }
 
 /// The save to load into the running world now, taken once: the live save a snapshot restore just
