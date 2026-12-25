@@ -243,8 +243,6 @@ pub struct RelayState {
     /// Never set in the product (`perception_now`).
     #[cfg(test)]
     pub(crate) perception_clock: std::sync::OnceLock<Arc<humanity_core::test_clock::ManualClock>>,
-    /// Active stream (only one at a time for MVP).
-    pub active_stream: RwLock<Option<ActiveStream>>,
     /// Active federation connections (server_id → FederatedConnection).
     pub federation_connections: RwLock<HashMap<String, FederatedConnection>>,
     /// When this server last asked each key to sign its profile's copy for other servers (BUG-191,
@@ -495,7 +493,6 @@ impl RelayState {
             last_perception_times: std::sync::Mutex::new(HashMap::new()),
             #[cfg(test)]
             perception_clock: std::sync::OnceLock::new(),
-            active_stream: RwLock::new(None),
             federation_connections: RwLock::new(HashMap::new()),
             profile_sign_asks: std::sync::Mutex::new(HashMap::new()),
             federation_rate: std::sync::Mutex::new(HashMap::new()),
@@ -2409,134 +2406,6 @@ pub enum RelayMessage {
         /// Base64-encoded 3309-byte Dilithium3 signature.
         signature_b64: String,
     },
-
-    // ── Streaming messages ──
-
-    /// Admin starts a stream session.
-    #[serde(rename = "stream_start")]
-    StreamStart {
-        title: String,
-        #[serde(default)]
-        category: String,
-    },
-
-    /// Stop the active stream.
-    #[serde(rename = "stream_stop")]
-    StreamStop {},
-
-    /// WebRTC signaling: streamer sends offer to relay/viewer.
-    #[serde(rename = "stream_offer")]
-    StreamOffer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: viewer sends answer back.
-    #[serde(rename = "stream_answer")]
-    StreamAnswer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: ICE candidate exchange.
-    #[serde(rename = "stream_ice")]
-    StreamIce {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// Viewer joins a stream.
-    #[serde(rename = "stream_viewer_join")]
-    StreamViewerJoin {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Viewer leaves a stream.
-    #[serde(rename = "stream_viewer_leave")]
-    StreamViewerLeave {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Stream chat message (unified: Humanity + external platforms).
-    #[serde(rename = "stream_chat")]
-    StreamChat {
-        content: String,
-        #[serde(default = "default_stream_source")]
-        source: String,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        source_user: Option<String>,
-        /// Populated server-side.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from_name: Option<String>,
-        #[serde(default)]
-        timestamp: u64,
-    },
-
-    /// Server broadcasts current stream info to all clients.
-    #[serde(rename = "stream_info")]
-    StreamInfo {
-        active: bool,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_name: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_key: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        title: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        category: Option<String>,
-        #[serde(default)]
-        viewer_count: u32,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        started_at: Option<u64>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        external_urls: Option<Vec<StreamExternalUrl>>,
-    },
-
-    /// Client requests current stream info.
-    #[serde(rename = "stream_info_request")]
-    StreamInfoRequest {},
-
-    /// Set external stream URLs (admin can add Twitch/YouTube/Rumble links).
-    #[serde(rename = "stream_set_external")]
-    StreamSetExternal {
-        urls: Vec<StreamExternalUrl>,
-    },
-
-}
-
-fn default_stream_source() -> String { "humanity".to_string() }
-
-/// External stream URL (e.g. Twitch/YouTube/Rumble embed links).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StreamExternalUrl {
-    pub platform: String,
-    pub url: String,
-}
-
-/// Active stream state tracked in memory.
-pub struct ActiveStream {
-    pub streamer_key: String,
-    pub streamer_name: String,
-    pub title: String,
-    pub category: String,
-    pub started_at: u64,
-    pub viewer_keys: HashSet<String>,
-    /// High-water mark of `viewer_keys.len()` across the stream's lifetime so
-    /// far (v0.645). `viewer_keys.len()` alone is only ever the CURRENT count
-    /// -- it's highest right at a join and only ever decreases from there, so
-    /// reading it at "leave" or "stop" time (as the persisted `viewer_peak`
-    /// column wants) systematically undercounts the real peak. Updated on
-    /// every join in `handle_stream_viewer_join`.
-    pub peak_viewers: usize,
-    pub external_urls: Vec<StreamExternalUrl>,
-    pub db_id: Option<i64>,
 }
 
 /// Federation server connection status (sent to clients).
@@ -3749,19 +3618,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     continue;
                 }
             }
-
-            // Stream signaling: only deliver to the target peer.
-            if let RelayMessage::StreamOffer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamAnswer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamIce { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-
-
 
             // FriendCodeResponse: only deliver to the target client.
             if let RelayMessage::FriendCodeResponse { ref target, .. } = msg {
@@ -5893,38 +5749,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // fake federated chat could be injected. Removed
                             // 2026-08-13 (federation repair); the variants
                             // fall through to the unhandled-type log below.
-                            // ── Streaming ──
-                            RelayMessage::StreamStart { title, category } => {
-                                handle_stream_start(&state_clone, &my_key_for_recv, title, category).await;
-                            }
-                            RelayMessage::StreamStop {} => {
-                                handle_stream_stop(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamOffer { to, data, .. } => {
-                                handle_stream_offer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamAnswer { to, data, .. } => {
-                                handle_stream_answer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamIce { to, data, .. } => {
-                                handle_stream_ice(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamViewerJoin { .. } => {
-                                handle_stream_viewer_join(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamViewerLeave { .. } => {
-                                handle_stream_viewer_leave(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamChat { content, source, source_user, .. } => {
-                                handle_stream_chat(&state_clone, &my_key_for_recv, content, source, source_user).await;
-                            }
-                            RelayMessage::StreamInfoRequest {} => {
-                                handle_stream_info_request(&state_clone).await;
-                            }
-                            RelayMessage::StreamSetExternal { urls } => {
-                                handle_stream_set_external(&state_clone, &my_key_for_recv, urls).await;
-                            }
-
                             _ => {
                                 // Ignore other message types from clients.
                             }

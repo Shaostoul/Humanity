@@ -1197,6 +1197,15 @@ impl Storage {
             info!("Migration: dropped the game's trades, sell orders and sales");
         }
 
+        // The old screen sharing's tables, gone 2026-12-25 on the operator's word: who streamed and when, and
+        // what was said beside it. No app had sent its messages for a long time, and today's streams (live.rs)
+        // keep nothing. The rows go out of the file too. Do not add them again.
+        if ["stream_chat", "streams"].iter().any(|t| conn.prepare(&format!("SELECT 1 FROM {t} LIMIT 0")).is_ok()) {
+            conn.execute_batch("DROP TABLE IF EXISTS stream_chat; DROP TABLE IF EXISTS streams;")?;
+            scrub_wal = true;
+            info!("Migration: dropped the old screen sharing's tables (who streamed and when, and its chat)");
+        }
+
         // Migration (the mailbox kept by mailbox, 2026-11-06, BUG-259): a `dm_mailbox` that is
         // `id INTEGER PRIMARY KEY AUTOINCREMENT` numbers and stores rows in arrival order, which
         // paired a message with its sender's own copy (storage/dms.rs). A table with a rowid is that
@@ -2659,35 +2668,6 @@ impl Storage {
             CREATE INDEX IF NOT EXISTS idx_assets_file_type ON assets(file_type);"
         )?;
 
-        // Streams tables for live streaming history and chat.
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS streams (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                streamer_key TEXT NOT NULL,
-                title        TEXT NOT NULL DEFAULT '',
-                category     TEXT NOT NULL DEFAULT '',
-                started_at   INTEGER NOT NULL,
-                ended_at     INTEGER,
-                viewer_peak  INTEGER NOT NULL DEFAULT 0
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_streams_started
-                ON streams(started_at);
-
-            CREATE TABLE IF NOT EXISTS stream_chat (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                stream_id  INTEGER NOT NULL,
-                content    TEXT NOT NULL,
-                from_name  TEXT NOT NULL DEFAULT '',
-                source     TEXT NOT NULL DEFAULT 'humanity',
-                timestamp  INTEGER NOT NULL,
-                FOREIGN KEY (stream_id) REFERENCES streams(id) ON DELETE CASCADE
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_stream_chat_stream
-                ON stream_chat(stream_id, timestamp);"
-        )?;
-
         // Skill DNA tables
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS user_skills (
@@ -3471,7 +3451,6 @@ mod push;
 mod reactions;
 mod skill_dna;
 mod social;
-mod streams;
 mod system;
 mod uploads;
 mod reviews;

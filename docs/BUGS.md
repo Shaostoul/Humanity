@@ -11296,7 +11296,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
   sends any more.
 - **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
-  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  already going (`src/relay/live.rs` `stream_refusal`, asked by its `kept_off`). Whoever is
   refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
@@ -11966,3 +11966,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: every word is kept. A "<" that could start a tag, one with a letter, "/", "!" or "?" right after it, gets a space after it, so
   no page can take it for one (`no_tags`).
 - **Held by**: `a_bio_keeps_every_word_and_holds_no_tag` (src/relay/handlers/profile_tests.rs).
+
+## BUG-756: the server kept a record of who streamed and when, from a screen sharing no app uses any more (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading what still asks for the Stream switches after BUG-702. The operator, asked whether the
+  old messages and the stream history should be permanently deleted from the server: "Yes, delete them".
+- **What it was**: the first screen sharing (one stream at a time for a whole server) left eleven messages in the server's code,
+  and two tables: `streams` (whose key, the title, when it started and ended) and `stream_chat` (what was said beside it,
+  under a name). Neither app had sent the messages for a long time, but the server still answered anyone who did, and
+  whoever had streamed that way stayed on record.
+- **And in the log**: today's live streams keep nothing in the database, but the server wrote "live: '<name>' went live" and
+  "ended after" in its log, which nothing deletes. The check that keeps names out of that log knew the
+  word `streamer_name`, not that a stream's id is its streamer's name.
+- **Fix**: the messages, their code and the two tables are gone. A server that still has the tables drops them when it
+  starts, and the rows leave its file too (docs/ai/storage.md, "Removed tables"). A stream's start and end are logged
+  without a name. Go Live, Watch and `/api/live` never read any of it; the one function they shared with it, whether a role
+  may stream (`stream_refusal`), lives in `src/relay/live.rs` now. A muted person still cannot go live (`kept_off`).
+- **Tests**: `a_server_sheds_the_old_screen_sharings_tables` (the database of an older server with a stream and its chat in
+  it), `organisations_leave_no_trace_on_the_relay` (a fresh one never makes them), `the_scanner_finds_what_it_looks_for` and
+  `the_relay_log_names_nobody_at_routine_events` for the log.

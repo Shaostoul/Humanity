@@ -385,24 +385,14 @@ the P2P data mesh is unchanged. The voice-room JOIN registers with the relay
   or anything under it. Test: `src/gui/crossing_tests/webrtc_browser.rs`; browser: `scripts/browser-webrtc.js`,
   `scripts/browser-webrtc/`; how-to: `docs/ai/builds.md`, "The check against a real browser".
 
-### Screen Sharing / Streaming
-Share your screen or stream to a channel. Go Live (the Studio) and these older messages ask the
-same two settings, both on until an admin turns one off: the server-wide switch
-(`video_streaming_enabled`) and each role's `can_stream` (2026-12-23, BUG-702). No app sends
-the older messages any more. Verified end-to-end
-live against a local relay (2026-07-01 overnight-loop priority #2 sweep):
-start/stop, viewer join/leave, and stream chat send + persistence all work
-correctly. Found and fixed a real bug in the process (v0.645.0): the
-persisted `viewer_peak` was fed the LIVE viewer count at leave/stop time,
-which is only ever highest right at a join and decreases from there -- by
-the time a stream actually ends (viewers have often already left), the
-recorded peak was frequently 0 or far below the true maximum. `ActiveStream`
-now tracks a `peak_viewers` high-water mark, updated on every join, used
-instead of the live count when persisting. 4 regression tests
-(`src/relay/handlers/msg_handlers.rs::stream_tests`), proven to actually
-catch the bug via a revert-and-retest.
-- Web: `web/chat/chat-voice-streaming.js`
-- Server: `src/relay/storage/streams.rs`, `src/relay/handlers/msg_handlers.rs` (`handle_stream_start/stop/viewer_join/viewer_leave/chat`)
+### Live streaming (Go Live, Watch)
+Stream your screen or camera from the Studio, and anyone opens it on the Watch page. Two settings decide who
+may, both on until an admin turns one off: the server-wide switch (`video_streaming_enabled`) and each role's
+`can_stream` (2026-12-23, BUG-702). The server passes the picture on and keeps nothing: no record of who
+streamed or when. The first screen sharing, whose messages no app had sent for a long time, left the server on
+2026-12-25 with its two tables (docs/ai/storage.md, "Removed tables").
+- Web: `web/chat/chat-voice-streaming.js` (the picture inside a voice room)
+- Server: `src/relay/live.rs`
 
 ### Video Player Core (native, in-world screens rung 5, 2026-09-16)
 A purpose-built player core, no VLC and no ffmpeg at runtime: opens a

@@ -102,7 +102,9 @@ social graph, 2026-08-24), and `guilds`/`guild_members`/`guild_invites` (a
 member list in the clear, dropped at start when guilds retired into
 organisations, 2026-11-15; organisations live on members' devices,
 docs/design/organisations.md), and `trades`/`trade_orders`/`trade_history` (who traded with
-whom in the game, dropped at start since 2026-12-24, when money left the game: docs/design/ship-stores.md). Marketplace contact rides sealed-sender DMs; groups
+whom in the game, dropped at start since 2026-12-24, when money left the game: docs/design/ship-stores.md), and
+`streams`/`stream_chat` (the old screen sharing's record of who streamed and when, and what was said beside it,
+dropped at start since 2026-12-25 on the operator's word; a live stream, `src/relay/live.rs`, keeps nothing). Marketplace contact rides sealed-sender DMs; groups
 are the E2EE P2P signed-object system; following/friendship are client-side
 (sealed control DMs + client-held Dilithium friendship certificates verified
 statelessly). If a feature seems to need a server-side social edge, the

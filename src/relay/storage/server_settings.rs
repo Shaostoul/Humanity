@@ -76,7 +76,7 @@ pub struct ServerSettings {
     pub max_upload_mb_admin: i64,
     /// Whether voice channels can be created/used (server-wide).
     pub voice_channels_enabled: bool,
-    /// Whether anyone may stream live video here (Go Live; handlers/stream.rs `stream_refusal`): on until
+    /// Whether anyone may stream live video here (Go Live; live.rs `stream_refusal`): on until
     /// an admin turns it off, which also ends a stream already going.
     pub video_streaming_enabled: bool,
     /// Comma-separated list of allowed file extensions, lowercase, no
