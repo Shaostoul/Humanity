@@ -166,7 +166,7 @@ fn ship_on(plot: &str) -> ShipStructure {
 fn home_on(file: &ShipStructure, plot: &str) -> ShipStructure {
     let kind = file.plots.iter().find(|p| p.id == plot).unwrap_or_else(|| panic!("the ship has no plot {plot}")).kind.clone();
     let design = HomeDesign::built_in(&kind).unwrap_or_else(|| panic!("no {kind} design is built in"));
-    file.assemble(design, plot).unwrap_or_else(|e| panic!("the home assembles on {plot}: {e}"))
+    file.clone().assemble(design, plot).unwrap_or_else(|e| panic!("the home assembles on {plot}: {e}"))
 }
 
 /// The world lib.rs spawns for a new player: the starting kit, fresh vitals,
