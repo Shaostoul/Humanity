@@ -15,7 +15,7 @@
 //! window (rung 2) takes its surface from the same instance and device
 //! (`renderer::surface::kept_instance`), so the tool windows share one device.
 //!
-//! SETTINGS (rung 1 piece 1b): a setting changed here (the Font Size, a choice on the page) is saved
+//! SETTINGS (rung 1 piece 1b): a setting changed here (the size of everything, a choice on the page) is saved
 //! through the settings store, which hands it to the base service's one writer (settings.rs); a
 //! change the game or another window made comes back through [`ToolWindow::take_settings`].
 //!
@@ -255,7 +255,7 @@ impl ToolWindow {
             None => &mut self.state,
         };
         let mut input = self.egui_state.take_egui_input(&self.window);
-        // The person's Font Size, as the app applies it before every pass.
+        // The person's size of everything, as the app applies it before every pass.
         if crate::gui::font_size::before_frame(&self.ctx, &mut input, &mut state.prefs.settings.font_size, &state.prefs.keybinds) {
             state.prefs.settings_dirty = true;
         }

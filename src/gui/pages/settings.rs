@@ -87,6 +87,8 @@ use updates::draw_updates_content;
 pub(crate) mod release_hold;
 #[cfg(test)]
 mod identity_tests;
+/// "Find a setting", over the sections (2026-12-24): type a word, press the setting, be there.
+pub mod find;
 
 // Full-PQ: the web "import ECDH key" flow is gone. DMs are pure Kyber768
 // derived from the BIP39 seed — identical on web and native with no manual
@@ -171,6 +173,8 @@ fn draw_sections_narrow(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                     state.go_to(crate::gui::history::Place::settings(cat), crate::gui::How::Beside);
                 }
             });
+            // Under it, and what it means at most half the window, so a setting gone to still shows.
+            find::show(ui, theme, state, ctx.content_rect().height() * 0.5);
         }));
 }
 
@@ -197,6 +201,10 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             .stroke(Stroke::new(1.0_f32, theme.border())))
         .show_collapsible(root, &mut wide, |ui| {
             ui.label(RichText::new(humanity_core::i18n::t("settings.sections_title")).size(theme.font_size_heading).color(theme.text_primary()));
+            ui.add_space(theme.spacing_sm);
+            if find::show(ui, theme, state, f32::INFINITY) {
+                return;
+            }
             ui.add_space(theme.spacing_md);
 
             let categories = SECTIONS;
@@ -258,26 +266,14 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
             crate::gui::widgets::fling::vertical(ui, "settings_scroll", reduce, ScrollArea::vertical(), |ui| {
                     let visible_top = ui.clip_rect().top();
                     let mut section_rects: Vec<(SettingsCategory, egui::Rect)> = Vec::new();
-                    let categories_order = [
-                        SettingsCategory::Account,
-                        SettingsCategory::Basics,
-                        SettingsCategory::Notifications,
-                        SettingsCategory::Wallet,
-                        SettingsCategory::Audio,
-                        SettingsCategory::Music,
-                        SettingsCategory::Graphics,
-                        SettingsCategory::Gameplay,
-                        SettingsCategory::Controls,
-                        SettingsCategory::Privacy,
-                        SettingsCategory::Safety,
-                        SettingsCategory::Media,
-                        SettingsCategory::Ai,
-                        SettingsCategory::Data,
-                        SettingsCategory::Updates,
-                    ];
 
                     theme_link(ui, theme, state);
-                    for (i, cat) in categories_order.iter().enumerate() {
+                    // Every row the sections draw is heard, for "Find a setting".
+                    widgets::named_rows::listen(ui.ctx());
+                    let mut rows = Vec::new();
+                    // The sidebar's own list, so a section listed there is always here (BUG-792:
+                    // it was a second list, and Credits was not in it).
+                    for (i, (_, cat)) in SECTIONS.iter().enumerate() {
                         if i > 0 {
                             ui.add_space(theme.section_gap);
                         }
@@ -330,7 +326,11 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                                 }
                             });
                         section_rects.push((*cat, heading_rect));
+                        rows.extend(widgets::named_rows::take(ui.ctx()).into_iter().map(|r| (*cat, r)));
                     }
+                    widgets::named_rows::stop(ui.ctx());
+                    state.prefs.settings.find.rows = rows;
+                    find::mark(ui, theme, state);
 
                     // Handle scroll-to-section: held at the top while the page settles (BUG-450).
                     jump_to_section(ui, state, &section_rects);
@@ -371,27 +371,33 @@ const SECTION_HOLD_FRAMES: u8 = 30;
 /// before, landed on Data; made once on a pass that is shown, on Media. So the section asked for is
 /// put at the top on every frame for [`SECTION_HOLD_FRAMES`] (instantly, no glide while the page
 /// moves under it), with a frame asked for each time so a phone drawing only on change keeps
-/// drawing, and the person's first touch or scroll lets go of it at once.
+/// drawing, and the person's first touch or scroll lets go of it at once. A setting pressed in "Find a
+/// setting" is held the same way, by its own row.
 fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(SettingsCategory, egui::Rect)]) {
+    /// The section, the setting in it when one was asked for, and the frames left.
+    type Hold = (SettingsCategory, Option<String>, u8);
     let id = egui::Id::unique("settings_section_hold");
     let fresh = if ui.ctx().will_discard() { None } else { state.prefs.settings.scroll_to_section.take() };
     if let Some(target) = fresh {
-        ui.ctx().data_mut(|d| d.insert_temp(id, (target, SECTION_HOLD_FRAMES)));
+        let setting = state.prefs.settings.find.jump_begins(target, ui.input(|i| i.time));
+        ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, SECTION_HOLD_FRAMES)));
     }
-    let Some((target, left)) = ui.ctx().data(|d| d.get_temp::<(SettingsCategory, u8)>(id)) else { return };
+    let Some((target, setting, left)) = ui.ctx().data(|d| d.get_temp::<Hold>(id)) else { return };
     // Not on the frame the jump is asked for: the tap that chose a section (the narrow section box,
     // whose press and release a phone can hand over in one frame) is not the person scrolling away.
     let person = fresh.is_none()
         && ui.input(|i| i.pointer.any_pressed() || i.events.iter().any(|e| matches!(e, egui::Event::MouseWheel { .. })));
     if person || left == 0 {
-        ui.ctx().data_mut(|d| d.remove::<(SettingsCategory, u8)>(id));
+        ui.ctx().data_mut(|d| d.remove::<Hold>(id));
         return;
     }
-    if let Some((_, rect)) = section_rects.iter().find(|(c, _)| *c == target) {
-        ui.scroll_to_rect_animation(*rect, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
+    let title = section_rects.iter().find(|(c, _)| *c == target).map(|(_, r)| *r);
+    let row = setting.as_deref().and_then(|name| state.prefs.settings.find.place_of(target, name));
+    if let Some(rect) = row.or(title) {
+        ui.scroll_to_rect_animation(rect, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
     }
     ui.ctx().request_repaint();
-    ui.ctx().data_mut(|d| d.insert_temp(id, (target, left - 1)));
+    ui.ctx().data_mut(|d| d.insert_temp::<Hold>(id, (target, setting, left - 1)));
 }
 
 /// Build a scannable QR texture for a device-link payload (widgets/qr.rs, which My code's QR shares).

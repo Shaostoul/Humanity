@@ -293,7 +293,7 @@ function buildCss(tokens) {
   v('modal-width');
   // The widest a single-column page's column stands, in the middle of the page (theme.css
   // .hos-page.column; widgets/single_column.rs). In rem, so larger text gets a wider column, as it
-  // does in the app, where Font Size grows every point.
+  // does in the app, where size of everything grows every point.
   v('column-width');
   v('row-height');
   v('row-accent-width');

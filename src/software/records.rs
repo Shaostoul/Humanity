@@ -83,6 +83,8 @@ pub struct Records {
     pub shortcuts: Vec<super::shortcuts::Shortcut>,
     /// This person's Microsoft Store apps of the families the catalog names (store.rs).
     pub store: Vec<StorePackage>,
+    /// Every app Windows' own Start menu lists (start_menu.rs, 2026-12-24).
+    pub start_apps: Vec<super::start_menu::StartApp>,
 }
 
 /// A path as an installer wrote it: quotes taken off, a trailing ",0" (an icon's index) taken off,
@@ -140,6 +142,7 @@ pub fn this_computer(store_families: &[String]) -> Records {
         let mut records = windows_read::read();
         records.shortcuts = super::shortcuts::list(&super::shortcuts::start_menu_folders());
         records.store = super::store::this_computer(store_families);
+        records.start_apps = super::start_menu::read();
         records
     }
     #[cfg(not(windows))]

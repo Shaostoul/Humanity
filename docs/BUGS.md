@@ -12417,6 +12417,32 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Left**: a lamp that a player places outdoors still hangs in the air.
 - **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
 
+## BUG-792: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
+
+- **What a person met**: Credits in the list of sections did nothing when pressed, and scrolling to the end of Settings never
+  reached it: HumanityOS's licences, the notices of the packages it is built from and the credits it owes could not be read in the app.
+- **Cause**: `src/gui/pages/settings.rs` had two lists, `SECTIONS` for the sidebar and one in the scroll, and Credits was added
+  to the first alone (2026-08-26). Written down on 2026-12-11 by the settings page's design doc.
+- **Fix**: the scroll draws `SECTIONS`.
+- **Held by**: `gui::pages::settings::find::tests::every_section_listed_is_on_the_page`.
+
+## BUG-793: visitors saw the ship's rooms without the heading they stand under (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website, minutes after the rooms went up: `/chat/read` listed #ship, #ring-1, #ring-2 and #town-1 in one row
+  with the others, with no "The ship" before them. The chat itself had it.
+- **Cause**: `GET /api/channels` (`src/relay/chat_access.rs`), the visitors' own list, was given each room's text and not its heading,
+  and the page's test answers with a list of its own.
+- **Fix**: the list says the heading.
+- **Held by**: `relay::chat_access::tests::a_visitor_reads_an_anyone_channel_since_it_opened_without_keys`, which asks a running relay.
+
+## BUG-794: at 200% the Apps page's pictures were read at half their size and stretched (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: looking at the page drawn at 2560 x 1440 with everything twice the size.
+- **Cause**: `src/gui/widgets/thumbnails.rs` reads a picture for a number of pixels, and the page gave it points, which are two
+  pixels each at 200%. Only the file picker counted the pixels itself.
+- **Fix**: the loader is told points and works out the pixels, for every page alike.
+- **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
 ## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".

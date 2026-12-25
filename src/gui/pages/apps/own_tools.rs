@@ -4,12 +4,16 @@
 //!
 //! The list is DATA, data/gui/humanityos_tools.json (Infinite-of-X: a new tool is a new entry
 //! there, never code): each entry's name, its page (the id gui/dispatch.rs gives it) and one plain
-//! line. Dev-only pages (Testing, Dev, the planet tuner) are left out of it. Loaded once at
+//! line. THE GAME ITSELF is one of them and stands first (2026-12-24; the operator: "Let's add Project
+//! Universe as the game into the HOS apps section. At the top of the list so it's always easy to
+//! find."): its page is the 3D world, so its button is Play (apps/own_game.rs draws its details).
+//! Dev-only pages (Testing, Dev, the planet tuner) are left out of it. Loaded once at
 //! startup (lib.rs); an entry whose page id is not a page shows no Open, and the test below keeps
 //! the shipped file free of such entries.
 
 use serde::Deserialize;
 
+use crate::gui::widgets::icons;
 use crate::gui::GuiPage;
 
 /// The data file, under the data folder.
@@ -23,12 +27,40 @@ pub struct OwnTool {
     pub page: String,
     /// One plain line about it.
     pub line: String,
+    /// Stands above the others, whatever the order.
+    #[serde(default)]
+    pub first: bool,
+    /// A file of data/gui/icons/ (its name alone), in place of its page's icon.
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// A file of data/gui/pictures/, shown large in its details and as its tile.
+    #[serde(default)]
+    pub picture: Option<String>,
+    /// The pages that get a button of their own in its details, by id.
+    #[serde(default)]
+    pub pages: Vec<String>,
 }
 
 impl OwnTool {
     /// The page it opens, when its id is one.
     pub fn gui_page(&self) -> Option<GuiPage> {
         crate::gui::dispatch::page_from_id(&self.page)
+    }
+
+    /// Whether it is the game: what it opens is the 3D world, not a page.
+    pub fn is_the_game(&self) -> bool {
+        self.gui_page() == Some(GuiPage::None)
+    }
+
+    /// Its icon: its own, else its page's in the menu.
+    pub fn mark(&self) -> Option<icons::Icon> {
+        self.icon.as_deref().and_then(icons::named).or_else(|| self.gui_page().and_then(icons::nav_icon))
+    }
+
+    /// Where its picture is; none for a name that would leave the pictures' folder.
+    pub fn picture_path(&self) -> Option<std::path::PathBuf> {
+        let name = self.picture.as_deref().filter(|n| !n.is_empty() && !n.contains(['/', '\\', ':']) && *n != "..")?;
+        Some(humanity_core::storage::data_dir().join("gui").join("pictures").join(name))
     }
 }
 
@@ -62,7 +94,7 @@ pub(crate) fn shipped() -> Vec<OwnTool> {
 }
 
 /// The order they are shown in: those whose name or line holds every word of `search` (letters'
-/// case ignored), by name.
+/// case ignored), by name, after the ones that stand first.
 pub fn order_of(tools: &[OwnTool], search: &str) -> Vec<usize> {
     let words: Vec<String> = search.split_whitespace().map(str::to_lowercase).collect();
     let mut out: Vec<usize> = tools
@@ -74,7 +106,7 @@ pub fn order_of(tools: &[OwnTool], search: &str) -> Vec<usize> {
         })
         .map(|(i, _)| i)
         .collect();
-    out.sort_by(|&a, &b| tools[a].name.to_lowercase().cmp(&tools[b].name.to_lowercase()).then(a.cmp(&b)));
+    out.sort_by_cached_key(|&i| (!tools[i].first, tools[i].name.to_lowercase(), i));
     out
 }
 
@@ -83,9 +115,10 @@ mod tests {
     use super::*;
 
     /// THE SHIPPED LIST OPENS REAL PAGES, NONE OF THEM DEV-ONLY: every entry of
-    /// data/gui/humanityos_tools.json names a page the app draws (not the in-game view, not the Apps
-    /// page itself, not Testing or the Dev tab's developer tools), has a name and a line, and
-    /// is listed once; the ones the operator named are there.
+    /// data/gui/humanityos_tools.json names a page the app draws (not the Apps page itself, not
+    /// Testing or the Dev tab's developer tools), has a name and a line, and is listed once; the ones
+    /// the operator named are there. One of them is the game: the 3D world, first of all, with an icon
+    /// and a picture that are there and pages that open.
     ///
     /// Seen red 2026-10-19 with "maps" written "map" in the file: "Maps opens a page" failed (no
     /// page has the id "map").
@@ -98,7 +131,7 @@ mod tests {
             let page = t.gui_page();
             assert!(page.is_some(), "{} opens a page (its id {:?})", t.name, t.page);
             let page = page.unwrap();
-            assert!(!crate::gui::dispatch::ENGINE_BOUND_PAGES.contains(&page), "{} is a page, not the game", t.name);
+            assert!(t.is_the_game() || !crate::gui::dispatch::ENGINE_BOUND_PAGES.contains(&page), "{} is a page", t.name);
             assert!(![GuiPage::Apps, GuiPage::Testing, GuiPage::Dev, GuiPage::Settings].contains(&page), "{} is not this page or a dev or settings page", t.name);
             assert!(!t.name.trim().is_empty() && !t.line.trim().is_empty(), "{} has a name and a line", t.page);
             assert!(seen.insert(t.page.clone()), "{} is listed once", t.page);
@@ -106,20 +139,43 @@ mod tests {
         for name in ["Maps", "Tasks", "Library", "Studio", "Watch", "Files", "Avatar"] {
             assert!(tools.iter().any(|t| t.name == name), "{name} is listed");
         }
+        let game: Vec<&OwnTool> = tools.iter().filter(|t| t.is_the_game()).collect();
+        assert_eq!(game.len(), 1, "one of them is the game");
+        assert_eq!((game[0].name.as_str(), game[0].first), (humanity_core::i18n::t("base.game_title"), true));
+        assert!(game[0].icon.as_deref().and_then(icons::named).is_some(), "its icon is a file of data/gui/icons/");
+        assert!(game[0].picture_path().is_some_and(|p| p.is_file()), "its picture is there: {:?}", game[0].picture_path());
+        assert!(game[0].pages.len() >= 3 && game[0].pages.iter().all(|p| crate::gui::dispatch::page_from_id(p).is_some()), "{:?}", game[0].pages);
+        for id in &game[0].pages {
+            assert!(humanity_core::i18n::has(&format!("nav.{id}")) && humanity_core::i18n::has(&format!("nav.{id}_hint")), "{id}: its button has its words and its hint");
+        }
     }
 
-    /// THE SEARCH AND THE ORDER: by name, and only those whose name or line holds every word typed.
+    /// THE SEARCH AND THE ORDER: the game, then the others by name, and only those whose name or line
+    /// holds every word typed.
     ///
     /// Seen red 2026-10-19 with the line left out of the search (`t.name` alone): "by its line"
-    /// got [].
+    /// got []; and 2026-12-25 with `first` left out of the order: "the game is on top", left "Avatar".
     #[test]
     fn the_search_and_the_order() {
         let tools = shipped();
         let names = |s: &str| order_of(&tools, s).into_iter().map(|i| tools[i].name.clone()).collect::<Vec<_>>();
         let all = names("");
-        assert!(all.windows(2).all(|w| w[0].to_lowercase() <= w[1].to_lowercase()), "by name: {all:?}");
+        assert_eq!(all[0], "Project Universe", "the game is on top");
+        assert!(all[1..].windows(2).all(|w| w[0].to_lowercase() <= w[1].to_lowercase()), "the others by name: {all:?}");
+        assert_eq!(names("universe"), vec!["Project Universe"]);
         assert_eq!(names("THIS COMPUTER"), vec!["Studio"], "by its line");
         assert_eq!(names("maps"), vec!["Maps"]);
+    }
+
+    /// A PICTURE'S NAME STAYS IN ITS FOLDER, whatever a mod writes there. Seen red 2026-12-25 with only
+    /// ".." refused: "../a.jpg" gave data/gui/pictures/../a.jpg.
+    #[test]
+    fn a_pictures_name_stays_in_its_folder() {
+        let of = |name: &str| OwnTool { name: String::new(), page: String::new(), line: String::new(), first: false, icon: None, picture: Some(name.into()), pages: Vec::new() }.picture_path();
+        assert!(of("ship.jpg").is_some_and(|p| p.ends_with("gui/pictures/ship.jpg")));
+        for bad in ["", "..", "../a.jpg", "a/b.jpg", "a\\b.jpg", "C:a.jpg"] {
+            assert_eq!(of(bad), None, "{bad:?}");
+        }
     }
 
     /// The names in the first "Dev-only pages (...)" of `text`, "the" taken off each.

@@ -1,11 +1,10 @@
 # The Settings page: every personal choice, in one scrolling page, saved and reloaded
 
-**Status (2026-12-11):** built on both apps. The desktop page has 18 sections in its sidebar
-(`SECTIONS`, src/gui/pages/settings.rs:186-205); the website's has 16, named differently (section
-2.7). Built pieces carry their own dates in the code (Graphics with its costs 2026-11-10,
+**Status (2026-12-24):** built on both apps, each with "Find a setting" over its sections (2.1b). The
+desktop page has 16 sections in its sidebar (`SECTIONS`, src/gui/pages/settings.rs); the website's has
+16, named differently (section 2.7). Built pieces carry their own dates in the code (Graphics with its costs 2026-11-10,
 Notifications 2026-10-30, AI 2026-11-09, Credits 2026-08-26, Updates moved here 2026-11-27, the
-narrow-screen picker 2026-11-27, Synced folders 2026-12-10). Known gaps: the Credits section is in
-the sidebar but not drawn (section 6). Dark Mode, which changed nothing, was removed 2026-12-17 (BUG-234).
+narrow-screen picker 2026-11-27, Synced folders 2026-12-10). Dark Mode, which changed nothing, was removed 2026-12-17 (BUG-234).
 **Code:** `src/gui/pages/settings.rs` and `src/gui/pages/settings/` (27 files), the sections in
 other files (`settings_controls.rs`, `settings_gameplay.rs`, `settings_garden.rs`,
 `settings_music.rs`, `settings_time.rs`, `privacy.rs`, `safety.rs`, `files/in_messages.rs`),
@@ -48,6 +47,23 @@ drop-down across the top (`draw_sections_narrow`, 2026-11-27), so each section g
 width. The scroll keeps going after a finger's flick unless Reduce motion is on
 (`widgets/fling.rs`).
 
+### 2.1b Find a setting (2026-12-24)
+
+Checked against the code 2026-12-24. A box over the sections (`settings/find.rs`; the website's
+`web/pages/settings-find.js`). The operator, 2026-12-24: "Where's the GUI scale slider? I want to see if
+the menu feels better if I increase my scale." It was there, called "Font Size", which hid that it
+sizes everything. So the setting is **Size of everything** now, on both apps, and a word typed in the
+box lists what it means in place of the sections, each setting with its section under it.
+
+- **What there is to find is read off the page**: every row drawn with `settings_row`, `toggle` or
+  `labeled_slider` says its name and place while Settings listens (`widgets/named_rows.rs`). There is
+  no list of settings to keep in step, and a setting that is not showing is not offered.
+- **What else people call it is data**: `data/gui/settings_find.json` gives a setting or a section the
+  key of its other words in `data/i18n` ("scale, GUI scale, UI scale, zoom, font, text size"), so each
+  language adds its own. Words for how the app looks lead to the Theme page.
+- **A press goes there**: the section's own jump (a step of Back and Forward), stopping at the
+  setting's row, which stays ringed for five seconds. Enter goes to the first one found.
+
 ### 2.2 The sections
 
 `SECTIONS` (settings.rs:186) is the sidebar's list and also what a How-to's step may open, by
@@ -56,7 +72,7 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 | Section | Drawn by | What it holds |
 |---|---|---|
 | Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), addresses for tips; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
-| Basics | `draw_basics_content` | Font Size, Reduce motion, how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
+| Basics | `draw_basics_content` | Size of everything, Reduce motion, how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
 | Notifications | `settings/notifications.rs` | This device's choices, synced switches, quiet hours, the muted list |
 | Wallet | `draw_wallet_content` (2840) | The Solana address derived from the key |
 | Audio | `draw_audio_content` (2931) | Volumes, voice, videos; `settings/sound_levels.rs` (each shipped sound's level), `settings/instruments.rs` (instrument packs) |
@@ -162,6 +178,7 @@ for each is not yet written (section 7).
 | `data/gui/theme.ron` | data folder | RON | Every colour and size token; the theme editor writes it |
 | `data/gui/graphics_settings.ron` | data folder | RON | The Graphics section's controls, their words and costs |
 | `data/credits.ron` | data folder | RON | The attributions the Credits section lists |
+| `data/gui/settings_find.json` | data folder | JSON | Which other words find a setting or a section; the words themselves are in `data/i18n` |
 
 The section list itself (`SECTIONS`) and each section's controls are code.
 
@@ -199,14 +216,11 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_basics_1
 
 ## 6. Limits and known gaps
 
-- **The Credits section is never drawn in the scroll** (found while writing this, by reading the
-  code, not by running it). `SECTIONS` lists Credits, so the sidebar shows it, and the `match`
-  handles it, but the scroll's own list `categories_order` (settings.rs:323-341) has 17 entries
-  and stops at Updates. A press on Credits finds no heading to jump to. Credits was added to the
-  sidebar and the match on 2026-08-26 (commit 9e382ffe7) without being added to that list. Its
-  content is still rendered by the snapshot rig (`ui_snapshots.rs` calls `draw_credits_content`).
-  Suggestion: one list, so the sidebar and the scroll cannot disagree.
-- **The header comment of settings.rs** lists 10 categories; there are 18.
+- **The Credits section was listed and never drawn** from 2026-08-26 to 2026-12-24 (BUG-792): the scroll
+  had a second list of its own. It draws `SECTIONS` now, and
+  `every_section_listed_is_on_the_page` holds it.
+- **Find a setting knows the rows, not every button**: a button or a line of words that is no
+  setting row (Look for updates, the recovery phrase) is found by its section's other words.
 - **The website's sections differ** from the desktop's (2.7), with no written reason per section.
 
 ## 7. What is next
@@ -215,8 +229,7 @@ Written plans: BUG-234's decision (a light palette in `theme.ron`, or the toggle
 written plan names the Settings page as a whole; its sections follow their systems' own design docs
 (graphics-settings.md, notifications.md, embeddable-ai.md, synced-folders.md).
 
-Suggestions (not written plans): build the scroll from `SECTIONS` so Credits and any future section
-appear in both; write the desktop-to-website section map with a reason for each difference.
+Suggestions (not written plans): write the desktop-to-website section map with a reason for each difference.
 
 ## 8. Where to look
 
@@ -224,6 +237,7 @@ appear in both; write the desktop-to-website section map with a reason for each 
   theme editor, `restore_from_phrase`.
 - `src/gui/pages/settings/`: sections in their own files (account pieces, graphics, notifications,
   audio packs, data and storage, updates, credits).
+- `src/gui/pages/settings/find.rs`, `src/gui/widgets/named_rows.rs`: Find a setting.
 - `src/gui/settings_state.rs`: `SettingsState`, `SettingsCategory`.
 - `src/config.rs`: `AppConfig`, `config_path`, `from_gui_state`, `apply_to_gui_state`, `save_soon`.
 - `src/config/identity_file.rs`, `keybinds_file.rs`: the identity and the keys, in their own files.

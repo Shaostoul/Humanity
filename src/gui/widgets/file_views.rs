@@ -300,7 +300,6 @@ pub fn pictures(ui: &mut egui::Ui, theme: &Theme, entries: &[FsEntry], look: &Lo
 /// One cell of the Pictures view.
 fn cell(ui: &mut egui::Ui, theme: &Theme, e: &FsEntry, look: &Look, width: f32, name_h: f32, alone: bool) -> Option<Act> {
     let ctx = ui.ctx().clone();
-    let px = width * ctx.pixels_per_point();
     let picture = !e.is_dir && super::thumbnails::is_previewable(&e.name);
     // The preview's height: square, or, one across, the picture's own shape (a little shorter while
     // it is read).
@@ -309,7 +308,7 @@ fn cell(ui: &mut egui::Ui, theme: &Theme, e: &FsEntry, look: &Look, width: f32, 
     // Only a cell on screen is read (the space above it decides; a guess, refined next frame).
     let guess = Rect::from_min_size(ui.cursor().min, Vec2::new(width, preview_h + name_h));
     if picture && ui.is_rect_visible(guess) {
-        ready = super::thumbnails::get(&ctx, &e.path, px);
+        ready = super::thumbnails::get(&ctx, &e.path, width);
         if let (true, Some((_, size))) = (alone, ready) {
             preview_h = (width * size.y / size.x.max(1.0)).min(width * 1.5);
         }

@@ -29,7 +29,7 @@
 //! HOW BIG: [`SHARE`] of the room's width, between [`MIN_WIDTH`] and [`MAX_WIDTH`] points and never
 //! wider than the room; the picture at the video's shape; the parts round it measured (kept for the
 //! next frame in egui's memory). A picture under [`MIN_PICTURE`] points tall in the room (a small
-//! window, Font Size 200% on 1280x720) starts it as the tab. Points throughout, so the Font Size
+//! window, size 200% on 1280x720) starts it as the tab. Points throughout, so the size of everything
 //! scales it like everything else. Theme tokens only, words and hints by key (`chat_video_dock.*`).
 //!
 //! COST: nothing while no video is docked (a comparison and egui's memory note of the page). Docked,

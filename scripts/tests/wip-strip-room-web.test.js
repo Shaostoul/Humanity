@@ -63,6 +63,7 @@ const EXEMPT = {
   '#hos-space-bg': 'the starfield painted behind every page (z-index -1)',
   ':root[data-ground]::before': 'the pattern or picture painted behind every page (z-index -1; the Theme page)',
   '.files-edit-foot': 'sticky to the foot of the Files page\'s own scrolling pane, not the window; the pane is page content, which the strip\'s spacer clears',
+  '.contents-list .contents-head': 'the Apps page\'s headings, sticky to the foot of its list\'s own scrolling pane, not the window (on a phone, where the page scrolls, their own rule clears the strip)',
   // The four corners (2026-12-17): with them the strip is hidden and the WIP badge on System's
   // corner says it, the bottom bar stands where the strip stood (--hos-wip-h is its height then, so
   // the footer and the page's end stand on it), and the bars' ground and the tint are paint under
