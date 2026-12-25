@@ -140,6 +140,8 @@ pub mod ship_air_events;
 pub mod attack_events;
 /// People's blows on each other in a server's shared world, into the game.
 pub mod people_blows;
+pub mod giving;
+pub mod lending;
 /// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
 pub mod attackers;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in

@@ -77,6 +77,45 @@ pub struct JobView {
     pub aiming: bool,
 }
 
+/// Putting a thing down, picking one up and holding one out (engine/giving.rs).
+#[derive(Debug, Clone, Default)]
+pub struct GivingView {
+    /// What the Use key does at one in reach or at a person, in words; empty when there is neither.
+    pub prompt: String,
+    /// What somebody holds out to this person, and what they can do about it; empty when nobody does.
+    pub offer: String,
+    /// The card of the person they turned to (gui/pages/person_card.rs).
+    pub person: Option<PersonCard>,
+    /// How far the key that puts down what is in the hand is, 0 to 1, while it is held.
+    pub held: Option<f32>,
+    /// From the backpack's page or a person's card: put this down, or hold it out.
+    pub ask: Option<PutDownAsk>,
+}
+
+/// Where a thing that is put down is now.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Source {
+    /// In this hand, or in the first that holds anything (`humanity_systems::giving::HANDS`).
+    Hand(Option<&'static str>),
+    Pack(humanity_systems::giving::Goods),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PutDownAsk {
+    pub from: Source,
+    /// The key and the name of whoever it is held out to. None: it is put down for anybody.
+    pub to: Option<(String, String)>,
+}
+
+/// The card of a person one has turned to.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PersonCard {
+    pub key: String,
+    pub name: String,
+    /// How many of the backpack's stack in this slot are to be given, where that is not all of them.
+    pub amounts: std::collections::BTreeMap<usize, u32>,
+}
+
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
 /// the world ship the home stands on, alone or with every size of ship beside it, whole or cut open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -182,6 +221,7 @@ pub struct WorldArea {
     pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
+    pub giving: GivingView,
     /// Where the hits of this moment came from (2026-12-23).
     pub hit_marks: Vec<HitMark>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
@@ -457,6 +497,7 @@ impl Default for WorldArea {
             attack: None,
             drill_can: false,
             attack_job: None,
+            giving: Default::default(),
             hit_marks: Vec::new(),
             #[cfg(feature = "native")]
             guide: None,

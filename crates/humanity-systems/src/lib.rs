@@ -154,6 +154,8 @@ pub mod sleep;
 /// What dying costs: Simplified loses nothing, Realistic leaves the backpack's contents in a
 /// pack where the player fell, to go back for (2026-10-04, the operator's decision).
 pub mod death_pack;
+/// Putting a thing down so that somebody else can have it, and picking one up (2026-12-23).
+pub mod giving;
 /// Fluids are litres: tap water for recipes, vessels filled at a tank.
 pub mod fluids;
 /// The words a person reads, by key, in the app's build and the server's (2026-12-22).

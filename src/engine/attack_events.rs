@@ -124,11 +124,13 @@ pub(crate) fn tell(state: &mut EngineState) {
         Some(strike_message(&Strike { body: body as u16, with, at_ms }))
     }));
     words.extend(at_people.into_iter().map(|(whom, with)| people_blows::strike_message(&people::Strike { whom, with })));
-    let said = &mut state.attack_said;
     let down = state.gui_state.world.player_death_cause.is_some();
+    let hands = if down && !state.attack_said.down { crate::engine::lending::hands_word(state) } else { Value::Null };
+    let said = &mut state.attack_said;
     // Nobody there goes for the dead, and no blow of anybody's lands on them.
     if down != said.down {
-        words.push(json!({ "type": "game_attack_down", "down": down }));
+        // And what they had in their hands can be borrowed meanwhile, on a server where people can be hurt (engine/lending.rs).
+        words.push(json!({ "type": "game_attack_down", "down": down, "hands": hands }));
         said.down = down;
     }
     said.aim_in_s -= state.clock.dt;

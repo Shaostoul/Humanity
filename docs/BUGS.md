@@ -12191,3 +12191,45 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: they are.
 - **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
   whether the site gets the file.
+
+## BUG-774: "Drop" on the backpack's page did nothing (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, reading what the button does before building the key that puts a thing down.
+- **What a person met**: they chose a stack, pressed Drop, and it stayed in the backpack.
+- **Cause**: the button emptied the page's own copy of the slot, which is filled again from the real backpack every frame
+  (`src/engine/frame_mirrors.rs`). There was no such thing as a dropped thing for it to make.
+- **Fix**: the stack is put down in the world in front of the person, where anybody can pick it up (`src/engine/giving.rs`).
+- **Held by**: `only_what_is_free_leaves_the_backpack` (`src/engine/giving_tests.rs`). The press on the page itself is not in a test.
+
+## BUG-775: a worn tool was new again once it had been in the hand (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, asking what a tool that is put down would be like for whoever picks it up.
+- **What a person met**: take a hammer with a few blows left into the hand and put it back: it was as good as new, and a well-made
+  one had lost its grade.
+- **Cause**: what is worn and held was kept by its name alone, so its wear and its grade were gone the moment it left the backpack.
+- **Fix**: `Outfit` keeps both for each slot (`crates/humanity-core/src/ecs/components.rs`), and they go back with it
+  (`put_away` in `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `a_thing_is_as_it_was_when_it_is_picked_up` and `what_has_no_room_stays_where_it_is`
+  (`crates/humanity-systems/src/giving_tests.rs`).
+- **Not covered**: a tool that is in the hand does not wear by being used, as before; only the one in the backpack does.
+
+## BUG-776: what one held or wore at home was there on every server too (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by a review of putting things down, asking how a changed or an unchanged game could make one thing into two.
+- **What a person met**: a tool in the hand at home was also in the hand in a server's world, a copy of it, and whatever they had
+  held there was gone. Looking at a character on the Characters page while on a server did the same.
+- **Cause**: the look that crosses into every world (`Look`, `src/engine/save_slot.rs`) carried the whole outfit, and an outfit
+  holds looks from the Wardrobe and real things alike.
+- **Fix**: only looks cross, and every real thing stays in the world it is in (`change_looks`,
+  `crates/humanity-core/src/cosmetics.rs`). The Wardrobe says when a thing is worn where a look would go.
+- **Held by**: `a_look_goes_along_and_a_thing_stays`, `a_fresh_server_save_carries_only_the_look`, `the_look_crosses_at_every_entry`.
+- **Not covered**: that Enter on the Characters page keeps what is worn is not in a test.
+
+## BUG-773: taking a fresh tool in the hand could give back the worn one (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the same review.
+- **What a person met**: with a worn hammer in the hand and a fresh one in the backpack, Equip could put the worn one straight back.
+- **Cause**: the worn one went into the backpack first, and the one to hold was then looked for from the end of it.
+- **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
+  `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
