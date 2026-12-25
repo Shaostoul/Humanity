@@ -1,10 +1,10 @@
 # Surface relief: stones, bark, bricks and boards that stand out
 
-Code: `src/renderer/surface_relief.rs`, `assets/shaders/pbr/89-surface-relief.wgsl`; asked by `ground_detail`
+Code: `src/renderer/surface_relief.rs`, `src/renderer/soft_edges.rs`, `assets/shaders/pbr/89-surface-relief.wgsl`; asked by `ground_detail`
 (`20-surface-detail.wgsl`), and by the home's patterns, the ship's looks (type 29) and bark (type 22) in
 `90-fragment-main.wgsl`. Data: `data/materials/surface_relief.ron` (reloads live), and `joint_mm`, `round_mm`,
-`uneven_mm` and `grain_mm` in `data/ship/looks.ron`.
-Checked against the code: 2026-12-23.
+`uneven_mm`, `grain_mm`, `edge_mm` and `detail` in `data/ship/looks.ron`.
+Checked against the code: 2026-12-24.
 
 A photograph of gravel laid on flat ground looks right from above and wrong from everywhere else: the stones do
 not hide what is behind them, and no sunlight catches their sides. The same goes for the joints of a brick wall.
@@ -34,11 +34,31 @@ own way. And rain fills what is low first, so stones stand out of a puddle and s
 The relief flattens out from 9 metres to 15, and wherever a pixel is as wide as it is deep, so nothing pops in.
 Away from a joint a wall costs one look at how far the joint is.
 
+## Soft edges
+
+Nothing made or broken has an edge as sharp as paper: a sawn board is rounded by a millimetre or two, a field stone by a
+centimetre, and that thin round is what catches the light and tells an eye how large and how solid a thing is. A game's box has
+none, so it looks like folded card.
+
+When a mesh of flat faces goes to the graphics card, each corner of a face is told how far it lies from that face's hard
+edges (`soft_edges.rs` `mark`). A distance runs evenly over a flat face, so every pixel has its own, exactly, and within
+`edge_mm` of an edge its direction leans round by half the edge's angle (`edge_lean`). No more triangles, and no more memory: the
+direction and the distances share the direction's own three numbers. An edge thinner than a pixel keeps its share of that pixel's
+light, so it neither shimmers nor goes out. An inner edge, a shelf on its wall, stays sharp. The outline stays straight.
+
+## Detail at every size
+
+Stone, plaster and rust have bumps, smaller bumps on them, and so on down. A surface with a `detail` has as many
+sizes, each 2.17 times narrower than the last, as the pixels can show (`detail_at`: simplex noise, Perlin 2001). It is worked
+out at the pixel from the place on the thing itself, so it never repeats, needs no picture, and stays put when the thing moves; of two
+copies of one stone each has its own. A size fades out before it is as small as a pixel. The one height leans the light, lightens the
+tops and polishes them, since a real top is worn where its hollow is not.
+
 ## Settings and modes
 
 Settings > Graphics > Surface relief: Full (8 to 32 steps down, 8 back out to the Sun), Simplified (4 to 8, no
-shade between the stones) and Off (flat pictures, as before). The dev request `{"surface_relief":"off"}` is the red
-twin. It needs no memory: the heights were there.
+shade between the stones) and Off (flat pictures, as before). Soft edges and detail come with Full. The dev request `{"surface_relief":"off"}` is the red
+twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them. It needs no memory: the heights were there.
 
 ## Checks
 
@@ -50,7 +70,12 @@ surface. Each was seen failing with a fault put in.
 **Cost** on the RTX 4070 at 2560 x 1440, on and off in one running game: 0.1 to 0.2 ms on the front promenade, in a room at
 night and in a forest.
 
+Soft edges and detail: SOFT_MEASURED.
+
 ## Limits
+
+- A part that is stretched when it is drawn (one box used at many sizes: stock piles, blocks being built) has sharp edges
+  still, since its edges would be stretched with it.
 
 - The surface's shape does not change, so its outline is flat: a brick wall's corner is a straight edge, and a
   cobble at the crest of a hill does not break the skyline. Stones big enough for that are to be real shapes

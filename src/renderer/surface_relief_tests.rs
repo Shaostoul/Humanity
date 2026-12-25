@@ -27,6 +27,10 @@ fn the_shipped_file_reads_and_names_every_ground_and_kind() {
     assert_eq!(full[0], [32.0, 8.0, 15.0, 8.0]);
     let dirt = grounds.iter().position(|g| g == "dirt").expect("there is dirt");
     assert!((full[1 + dirt / 4][dirt % 4] - 0.022).abs() < 1e-6, "dirt goes 22 mm down: {full:?}");
+    assert_eq!(full[2][2..], [1.0, 8.0], "soft edges, and eight sizes");
+    for id in ["off", "simplified"] {
+        assert_eq!(r.rows(r.level(id), &grounds)[2][2..], [0.0; 2], "{id} has neither");
+    }
     assert_eq!(r.rows(r.level("off"), &grounds), [[0.0; 4]; 3], "off sends nothing");
 }
 
@@ -43,6 +47,8 @@ fn a_file_that_cannot_be_drawn_is_refused_with_the_reason() {
     assert!(with("\"grass\": 18.0", "\"grass\": -1.0").contains("grass"));
     assert!(with("\"leather\":", "\"lether\":").contains("lether"));
     assert!(with("grain_mm: 0.5", "grain_mm: -0.5").contains("concrete"));
+    assert!(with("sizes: 8", "sizes: 80").contains("full"));
+    assert!(with("    edge_mm: 1.5,", "    edge_mm: -1.5,").contains("edge_mm"));
 }
 
 /// The shader's own functions with only what they ask of the rest of the surface shader, and `body` run once:
@@ -53,6 +59,7 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
     let gpu = test_gpu::open(test_gpu::Ask::new("surface relief test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl")).replace('\r', "");
+    let vertex = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")).replace('\r', "");
     let from = |start: &str, end: &str| {
         let at = patterns.find(start).unwrap_or_else(|| panic!("10-lighting-patterns.wgsl has {start}"));
         patterns[at..at + patterns[at..].find(end).expect("it ends") + end.len()].to_owned()
@@ -66,7 +73,7 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
          var<private> GROUND_TILE_M: array<f32, 2> = array<f32, 2>(1.0, 1.0);\nvar<private> GROUND_COLOR_LAYER: array<i32, 2> = array<i32, 2>(0, 0);\n\
          fn taa_hashed() -> bool {{ return false; }}\nfn taa_hash_threshold(p: vec2<f32>) -> f32 {{ return 0.5; }}\n\
          fn body_sun_dir() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\nfn true_sun() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n\
-         fn is_sky_body() -> bool {{ return false; }}\n{constants}\n{}\n{}\n{SHADER}\n\
+         fn is_sky_body() -> bool {{ return false; }}\nstruct Stuff {{ relief: array<vec4<f32>, 3> }}\nvar<private> material: Stuff;\n{constants}\n{}\n{}\n{}\n{SHADER}\n\
          // An eye 1 m off, `slant` metres sideways for every metre up; the light the same way round.\n\
          fn from_side(slant: f32, light: f32) -> Sight {{\n\
              return Sight(vec3<f32>(0.0, 1.0, 0.0), normalize(vec3<f32>(slant, 1.0, 0.0)), normalize(vec3<f32>(light, 1.0, 0.0)), 1.0, 0.0001, 0.5);\n}}\n\
@@ -75,6 +82,7 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
          @compute @workgroup_size(1) fn ask() {{\n_ = camera.view_pos;\n_ = ground_tex;\n_ = ground_samp;\n_ = albedo_texture;\n_ = albedo_sampler;\n{body}\n}}\n",
         from("fn lattice_hash(", "\n}\n"),
         from("fn value_noise(", "\n}\n"),
+        &vertex[vertex.find("struct Corner {").expect("00-bindings-vertex.wgsl has it")..vertex.find("// The jitter (renderer/taa.rs)").expect("and what follows it")],
     );
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("surface relief test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -222,4 +230,92 @@ fn the_ground_and_bark_are_met_at_their_own_heights() {
     near(a[6][1], 0.5, 1e-3, "and so is one the other way");
     assert!(a[6][2].abs() < 1e-4 && a[6][3].abs() < 1e-4, "and neither moves the other: {:?}", a[6]);
     near(a[7][0], 0.23, 0.001, "bark 40 mm down is seen 40 mm on, 0.02 of a picture 2 m round");
+}
+
+/// A metre of a flat face seen straight down, each pixel 0.1 mm wide, at 0, a half and one radius from its hard edge: the
+/// surface leans as a rounded edge of that radius does, by half the two faces' angle at the edge and not at all at
+/// the radius. An inner edge stays as it is, and one narrower than a pixel keeps its share.
+#[test]
+fn an_edge_is_round_where_the_light_meets_it() {
+    let Some(got) = ask(
+        "let up = vec3<f32>(0.0, 1.0, 0.0);
+         let dx = vec3<f32>(0.0001, 0.0, 0.0);
+         let dy = vec3<f32>(0.0, 0.0, 0.0001);
+         let far = vec3<f32>(1000.0);
+         // The edge of a box runs along z: a distance grows by 2 for each metre along x.
+         let grow = vec4<f32>(0.0002, 0.0, 0.0, 0.0);
+         let still = vec4<f32>(0.0);
+         answers[0] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow, still, up, dx, dy, 0.01), 0.0);
+         answers[1] = vec4<f32>(edge_lean(vec4<f32>(0.01, far), grow, still, up, dx, dy, 0.01), 0.0);
+         answers[2] = vec4<f32>(edge_lean(vec4<f32>(0.0201, far), grow, still, up, dx, dy, 0.01), 0.0);
+         answers[3] = vec4<f32>(edge_lean(vec4<f32>(-0.0000001, far), -grow, still, up, dx, dy, 0.01), 0.0);
+         answers[4] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow * 400.0, still, up, dx * 400.0, dy * 400.0, 0.01), 0.0);",
+        5,
+    ) else { return };
+    let near = |a: [f32; 4], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 0.002);
+    assert!(near(got[0], [-1.0, 0.0, 0.0]), "at the edge of a box it looks 45 degrees out: {:?}", got[0]);
+    assert!(near(got[1], [-0.5, 0.0, 0.0]), "half a radius in, half as far: {:?}", got[1]);
+    assert!(near(got[2], [0.0; 3]), "a radius in, flat: {:?}", got[2]);
+    assert!(near(got[3], [0.0; 3]), "an inner edge is as it was: {:?}", got[3]);
+    assert!(near(got[4], [-0.25, 0.0, 0.0]), "a 10 mm edge in a pixel of 40 is a quarter of it: {:?}", got[4]);
+}
+
+/// The bumps' slope is their height's, a size narrower than a pixel is gone, and the finest that is seen is worked out.
+#[test]
+fn detail_fades_before_it_is_smaller_than_a_pixel() {
+    let Some(got) = ask(
+        "// The slope against the height a hair to each side, over 64 places: the worst of them.
+         var worst = 0.0;
+         var most = 0.0;
+         for (var i = 0; i < 64; i = i + 1) {
+             let p = vec3<f32>(f32(i) * 0.737, f32(i) * 0.311 - 9.0, 4.0 - f32(i) * 0.171);
+             let here = simplex_slope(p);
+             let e = 0.01;
+             let by = vec3<f32>(
+                 simplex_slope(p + vec3<f32>(e, 0.0, 0.0)).w - simplex_slope(p - vec3<f32>(e, 0.0, 0.0)).w,
+                 simplex_slope(p + vec3<f32>(0.0, e, 0.0)).w - simplex_slope(p - vec3<f32>(0.0, e, 0.0)).w,
+                 simplex_slope(p + vec3<f32>(0.0, 0.0, e)).w - simplex_slope(p - vec3<f32>(0.0, 0.0, e)).w) / (2.0 * e);
+             worst = max(worst, length(by - here.xyz));
+             most = max(most, abs(here.w));
+         }
+         answers[0] = vec4<f32>(worst, most, 0.0, 0.0);
+         let p = vec3<f32>(0.31, 1.27, -0.4);
+         let near = detail_at(p, 0.012, 0.16, 0.5, 0.0, 8, 0.0001);
+         let one = detail_at(p, 0.012, 0.16, 0.5, 0.0, 1, 0.0001);
+         let off = detail_at(p, 0.012, 0.16, 0.5, 0.0, 8, 0.1);
+         let few = detail_at(p, 0.012, 0.16, 0.5, 0.0, 8, 0.05);
+         let wide = detail_at(p, 0.012, 0.16, 0.5, 0.0, 1, 0.05);
+         answers[1] = vec4<f32>(near.lean, near.high);
+         answers[2] = vec4<f32>(one.lean, one.high);
+         answers[3] = vec4<f32>(off.lean, off.high);
+         answers[4] = vec4<f32>(few.lean, few.high);
+         answers[5] = vec4<f32>(wide.lean, wide.high);",
+        6,
+    ) else { return };
+    assert!(got[0][0] < 0.05 && got[0][1] > 0.4 && got[0][1] <= 1.01, "slope and height go together: {:?}", got[0]);
+    assert!(got[1][..3] != got[2][..3], "eight sizes are more than one: {:?}", got[1]);
+    assert_eq!(got[3], [0.0; 4], "from where a pixel is 10 cm wide, nothing");
+    assert!(got[4] == got[5] && got[4] != [0.0; 4], "from where a pixel is 5 cm, the widest alone: {:?}, {:?}", got[4], got[5]);
+}
+
+/// The vertex step reads a corner back as renderer/soft_edges.rs packed it, and one that was told nothing as it is.
+#[test]
+fn the_card_reads_a_corner_as_it_was_told() {
+    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    let way = glam::Vec3::new(-0.36, -0.48, -0.8);
+    let told = [pack_normal(way), pack_two(0.0123, -2.5), pack_two(1000.0, 0.0001)].map(f32::to_bits);
+    let body = format!(
+        "let c = corner_of(vec3<f32>(bitcast<f32>({}u), bitcast<f32>({}u), bitcast<f32>({}u)));
+         answers[0] = vec4<f32>(c.way, 0.0);
+         answers[1] = c.edges;
+         let plain = corner_of(vec3<f32>(1.0, 0.0, 0.0));
+         answers[2] = vec4<f32>(plain.way, plain.edges.x);",
+        told[0], told[1], told[2]
+    );
+    let Some(got) = ask(&body, 3) else { return };
+    assert!((0..3).all(|k| (got[0][k] - way[k]).abs() < 0.0005), "its direction: {:?}, not {way}", got[0]);
+    for (g, w) in got[1].iter().zip([0.0123, -2.5, 1000.0, 0.0001f32]) {
+        assert!((g - w).abs() <= w.abs() * 0.001, "{g}, not {w}");
+    }
+    assert_eq!(got[2], [1.0, 0.0, 0.0, 0.0], "a plain direction is a plain direction");
 }

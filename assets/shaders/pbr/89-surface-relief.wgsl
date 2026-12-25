@@ -5,8 +5,9 @@
 // a stone shades the hollow beside it. The surface's shape does not change, so its outline stays flat.
 //
 // camera.relief[0] = the most steps down (0: no relief), the least, how far off it reaches in metres, the steps
-// of its shade; rows 1 and 2 = how deep each ground material goes, metres.
-// material.relief = how deep a joint is (below 0 the lines stand out), how wide an edge rounds, how unevenly
+// of its shade; row 1 and half of row 2 = how deep each ground material goes, metres; relief[2].z = 1 where hard
+// edges are soft, relief[2].w = the most sizes of bumps.
+// material.relief[0] = how deep a joint is (below 0 the lines stand out), how wide an edge rounds, how unevenly
 // the plates lie, how high the grain is: all metres.
 
 // How much of the key light the heights round this place let down to it (frag_tail).
@@ -383,4 +384,184 @@ fn axis_ways(n: vec3<f32>) -> Ways {
         return Ways(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 0.0, 1.0));
     }
     return Ways(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0));
+}
+
+// ── SOFT EDGES (2026-12-24, renderer/soft_edges.rs) ──
+// Each corner of a flat face brings how far it lies from the face's hard edges, so this pixel has its own
+// distances, and how fast one grows across the face says how sharp that edge is. Within `soft_m` of an edge the
+// surface leans round it, by half the edge's angle at the edge itself, as a real rounded edge does. An edge
+// narrower than a pixel keeps its share of the pixel's light. Below 0 is an inner edge, which stays sharp.
+fn edge_lean(told: vec4<f32>, told_dx: vec4<f32>, told_dy: vec4<f32>, n: vec3<f32>, p_dx: vec3<f32>, p_dy: vec3<f32>, soft_m: f32) -> vec3<f32> {
+    let a = cross(p_dy, n);
+    let b = cross(n, p_dx);
+    let area = dot(p_dx, a);
+    var lean = vec3<f32>(0.0);
+    if (abs(area) < 1.0e-20) {
+        return lean;
+    }
+    let reach = max(soft_m, max(length(p_dx), length(p_dy)));
+    for (var i = 0; i < 4; i = i + 1) {
+        if (told[i] <= 0.0 || told[i] > 400.0) {
+            continue;
+        }
+        let grows = (a * told_dx[i] + b * told_dy[i]) / area;
+        let fast = max(length(grows), 1.0);
+        let near = 1.0 - told[i] / (fast * reach);
+        if (near > 0.0) {
+            lean = lean - grows * ((fast - 1.0) / fast * near);
+        }
+    }
+    return lean * (soft_m / reach);
+}
+
+// ── DETAIL AT EVERY SIZE (2026-12-24) ──
+// Bumps, smaller bumps on them, and so on, worked out at the pixel: no picture, so nothing repeats. A size fades
+// out before it is as small as a pixel, so nothing shimmers. One height drives the lean, the colour and the gloss.
+
+// Smooth noise in space (Perlin 2001, "Noise hardware": simplex noise), about -1 to 1, and which way it grows.
+// Its corners are whole numbers, as `lattice_hash`'s are (10-lighting-patterns.wgsl, BUG-103).
+struct Simplex {
+    // From each of the four corners of the tetrahedron it lies in to this place, and each corner's hash.
+    x0: vec3<f32>,
+    x1: vec3<f32>,
+    x2: vec3<f32>,
+    x3: vec3<f32>,
+    h: vec4<u32>,
+};
+fn simplex_at(p: vec3<f32>) -> Simplex {
+    let cell = floor(p + dot(p, vec3<f32>(1.0 / 3.0)));
+    let x0 = p - cell + dot(cell, vec3<f32>(1.0 / 6.0));
+    // Which of the six tetrahedra: the largest of the three first.
+    // Three alike: x first, then y, or two of the corners would be wrong.
+    let xy = x0.x >= x0.y;
+    let yz = x0.y >= x0.z;
+    let xz = x0.x >= x0.z;
+    let first = vec3<bool>(xy && xz, !xy && yz, !xz && !yz);
+    let last = vec3<bool>(!xy && !xz, xy && !yz, xz && yz);
+    let i1 = select(vec3<f32>(0.0), vec3<f32>(1.0), first);
+    let i2 = select(vec3<f32>(1.0), vec3<f32>(0.0), last);
+    // A const: as a let, naga writes it twice once the switches are filled in, and no pipeline is made (validate_wgsl).
+    const k = vec3<u32>(0x27D4EB2Du, 0x165667B1u, 0x9E3779B1u);
+    // A whole number under four million, added to this, stands in a float's lowest bits.
+    let c = bitcast<vec3<u32>>(cell + 12582912.0) * k;
+    let base = c.x + c.y + c.z;
+    // The far corner: all three of k added up.
+    let far = base + 0xDC62CC8Fu;
+    let h1 = base + select(select(k.z, k.y, first.y), k.x, first.x);
+    let h2 = far - select(select(k.z, k.y, last.y), k.x, last.x);
+    var h = vec4<u32>(base, h1, h2, far);
+    h = (h ^ (h >> vec4<u32>(15u))) * 0x7FEB352Du;
+    return Simplex(x0, x0 - i1 + vec3<f32>(1.0 / 6.0), x0 - i2 + vec3<f32>(1.0 / 3.0), x0 - vec3<f32>(0.5), h);
+}
+fn simplex_slope(p: vec3<f32>) -> vec4<f32> {
+    let s = simplex_at(p);
+    // Written out: a loop over the four costs more than what it does.
+    return SIMPLEX_TIMES * (simplex_corner(s.h.x, s.x0) + simplex_corner(s.h.y, s.x1) + simplex_corner(s.h.z, s.x2) + simplex_corner(s.h.w, s.x3));
+}
+// The noise alone, for half of what its slope costs beside it.
+fn simplex(p: vec3<f32>) -> f32 {
+    let s = simplex_at(p);
+    let t = max(vec4<f32>(0.5) - vec4<f32>(dot(s.x0, s.x0), dot(s.x1, s.x1), dot(s.x2, s.x2), dot(s.x3, s.x3)), vec4<f32>(0.0));
+    let along = vec4<f32>(dot(way_of(s.h.x), s.x0), dot(way_of(s.h.y), s.x1), dot(way_of(s.h.z), s.x2), dot(way_of(s.h.w), s.x3));
+    let t2 = t * t;
+    return SIMPLEX_TIMES * dot(t2 * t2, along);
+}
+// Three numbers from 0 to 1 out of one hash, ten bits each: put straight into a float's own bits, since a graphics card
+// turns whole numbers into floats at a quarter of its speed.
+fn three_of(h: u32) -> vec3<f32> {
+    return bitcast<vec3<f32>>(((vec3<u32>(h, h >> 10u, h >> 20u) & vec3<u32>(1023u)) << vec3<u32>(13u)) | vec3<u32>(0x3F800000u)) - 1.0;
+}
+// The way a corner of the noise leans: three numbers from -1 to 1. The bits below each one's first nine are the next
+// one's too, which nobody can see.
+fn way_of(h: u32) -> vec3<f32> {
+    return bitcast<vec3<f32>>((vec3<u32>(h >> 9u, h, h << 9u) & vec3<u32>(0x007FFFFFu)) | vec3<u32>(0x40000000u)) - 3.0;
+}
+fn simplex_corner(h: u32, x: vec3<f32>) -> vec4<f32> {
+    let t = max(0.5 - dot(x, x), 0.0);
+    let way = way_of(h);
+    let t2 = t * t;
+    let along = dot(way, x);
+    return vec4<f32>(way * (t2 * t2) - x * (8.0 * t2 * t * along), t2 * t2 * along);
+}
+// What brings it to 1 at its highest (soft_edges_tests.rs holds it).
+const SIMPLEX_TIMES: f32 = 66.0;
+// The next size is this much smaller: not a whole number, so the sizes never line up.
+const FINER: f32 = 2.17;
+
+struct Fine {
+    // How the surface leans, metres up a metre along; how high this place is, -1 to 1.
+    lean: vec3<f32>,
+    high: f32,
+};
+
+// `high` metres is the largest bumps' height, `widest` metres their width, `falls` how high the next size is beside
+// it, `worn` how much smoother the tops are than the hollows. `sizes` is the most of them, `wide` a pixel's width.
+fn detail_at(p: vec3<f32>, high: f32, widest: f32, falls: f32, worn: f32, sizes: i32, wide: f32) -> Fine {
+    var size = widest;
+    var tall = 1.0;
+    var all = 0.0;
+    var sum = 0.0;
+    var lean = vec3<f32>(0.0);
+    var rough = 1.0;
+    for (var o = 0; o < sizes; o = o + 1) {
+        let seen = 1.0 - smoothstep(0.2, 0.6, wide / size);
+        if (seen <= 0.0) {
+            break;
+        }
+        let here = simplex_slope(p / size + vec3<f32>(17.3, 31.7, 47.1) * f32(o));
+        let much = tall * seen * rough;
+        sum = sum + here.w * much;
+        lean = lean + here.xyz * (much / size);
+        all = all + tall;
+        rough = rough * clamp(1.0 - worn * (0.5 + 0.7 * here.w), 0.0, 1.0);
+        size = size / FINER;
+        tall = tall * falls;
+    }
+    return Fine(lean * high, clamp(sum / max(all, 1.0) * 1.6, -1.0, 1.0));
+}
+
+// A pixel's own place on its mesh and its distances to the face's hard edges, each with its change to the next pixel
+// across and down, and the pixel's own size in the world the same way.
+struct Near {
+    edges: vec4<f32>,
+    edges_dx: vec4<f32>,
+    edges_dy: vec4<f32>,
+    own: vec3<f32>,
+    own_dx: vec3<f32>,
+    own_dy: vec3<f32>,
+    p_dx: vec3<f32>,
+    p_dy: vec3<f32>,
+};
+
+struct NearLook {
+    normal: vec3<f32>,
+    albedo: vec3<f32>,
+    roughness: f32,
+};
+
+fn near_on() -> bool {
+    return (material.relief[1].x > 0.0 && camera.relief[2].z > 0.5) || (material.relief[1].y > 0.0 && camera.relief[2].w > 0.5);
+}
+
+// `flat_n` is the mesh's own direction here, `normal` the one its pattern has given it.
+fn near_look(at: Near, flat_n: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, roughness: f32) -> NearLook {
+    var out = NearLook(normal, albedo, roughness);
+    let how = material.relief[1];
+    if (how.x > 0.0 && camera.relief[2].z > 0.5) {
+        out.normal = normalize(out.normal + edge_lean(at.edges, at.edges_dx, at.edges_dy, flat_n, at.p_dx, at.p_dy, how.x));
+    }
+    if (how.y > 0.0 && camera.relief[2].w > 0.5) {
+        let more = material.relief[2];
+        let f = detail_at(at.own, how.y, how.z, how.w, more.x, i32(camera.relief[2].w), max(length(at.own_dx), length(at.own_dy)));
+        // The slope, turned from the mesh's own ways to the world's: how much it rises to the next pixels.
+        let a = cross(at.p_dy, flat_n);
+        let b = cross(flat_n, at.p_dx);
+        let area = dot(at.p_dx, a);
+        if (abs(area) > 1.0e-20) {
+            out.normal = normalize(out.normal - (a * dot(f.lean, at.own_dx) + b * dot(f.lean, at.own_dy)) / area);
+        }
+        out.albedo = out.albedo * clamp(1.0 + more.y * f.high, 0.3, 1.8);
+        out.roughness = clamp(out.roughness - more.z * f.high, 0.05, 1.0);
+    }
+    return out;
 }
