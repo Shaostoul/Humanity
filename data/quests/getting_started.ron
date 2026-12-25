@@ -74,7 +74,7 @@
                 // hold plants), and it sows one seed from the backpack per cup whose
                 // plant the player has a seed for (lettuce, tomato, carrot and bean
                 // in the starting kit; data/world/player.ron).
-                description: "Plant: I > Your home > Garden > Variety Greens and Beans",
+                description: "Plant: I > Home and colony > Garden > Variety Greens and Beans",
                 objective: Plant(quantity: 1),
             ),
             (
@@ -86,7 +86,7 @@
             (
                 // The drone's own trip: M-12 is nine tenths iron (data/asteroids/rock.ron), and
                 // one load is 85 kg. The rock lands in the home's storage.
-                description: "Get rock: I > Your home > Mining > M-12 > Launch drone",
+                description: "Get rock: I > Home and colony > Mining > M-12 > Launch drone",
                 objective: Gather(item_id: "rock_metal_g", quantity: 5000), // grams: one batch
             ),
             (

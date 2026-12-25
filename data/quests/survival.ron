@@ -105,8 +105,8 @@
         steps: [
             // Any crop: Food First's reward is lettuce and radish seeds, and the tower's radish
             // cup is empty after the opening.
-            (description: "Plant a crop: I > Your home > Garden, then Plant", objective: Plant(crop_id: None, quantity: 1)),
-            (description: "Harvest a lettuce you grew: I > Your home > Garden", objective: Harvest(crop_id: "lettuce", quantity: 1)),
+            (description: "Plant a crop: I > Home and colony > Garden, then Plant", objective: Plant(crop_id: None, quantity: 1)),
+            (description: "Harvest a lettuce you grew: I > Home and colony > Garden", objective: Harvest(crop_id: "lettuce", quantity: 1)),
             (description: "Eat the lettuce (rinse real produce under running water)", objective: Eat(item_id: Some("vegetable_lettuce_0"), quantity: 1)),
         ],
         rewards: [],

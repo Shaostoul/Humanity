@@ -2131,9 +2131,9 @@
     "steps": [
       "Check your vitals: press I, see Avatar > Status",
       "Eat something: press I, click a Basic Ration, then Eat",
-      "Plant: I > Your home > Garden > Variety Greens and Beans",
+      "Plant: I > Home and colony > Garden > Variety Greens and Beans",
       "Craft a tool: I > Workshop > Carve Fishing Rod > Craft",
-      "Get rock: I > Your home > Mining > M-12 > Launch drone",
+      "Get rock: I > Home and colony > Mining > M-12 > Launch drone",
       "Get iron: Workshop > Refine Metallic Rock, or just wait",
       "Build a chest: Workshop > Structures > Build, aim, then E",
       "Step out your front door and look out on {front_door_opens_on}"

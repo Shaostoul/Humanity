@@ -1231,9 +1231,9 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
     // the Workshop is one of Play's pages beside it.
     let menu: serde_json::Value = serde_json::from_slice(&read("gui/navigation.json")).expect("the menu reads");
     let play = menu["realms"]["list"].as_array().unwrap().iter().find(|r| r["id"] == "play").expect("the Play corner");
-    let shows = |page: &str| play["groups"].as_array().unwrap().iter().flat_map(|g| g["items"].as_array().unwrap()).any(|i| i == page || i["id"] == page);
+    let shows = |page: &str| play["items"].as_array().unwrap().iter().any(|i| i == page || i["id"] == page);
     assert!(shows("workshop") && shows("your_home"), "Play's pages: {play}");
-    assert_eq!((humanity_core::i18n::t("nav.workshop"), humanity_core::i18n::t("nav.your_home")), ("Workshop", "Your home"), "the words the steps name");
+    assert_eq!((humanity_core::i18n::t("nav.workshop"), humanity_core::i18n::t("realm.home_and_colony")), ("Workshop", "Home and colony"), "the words the steps name");
     let starts = Starts::load(&data_dir());
     let mut read_openings = Vec::new();
     for start in starts.offered() {
@@ -1301,7 +1301,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     }
                 }
                 QuestObjective::Plant { .. } => {
-                    has(t, "I > Your home > Garden", "the key, the page and the section");
+                    has(t, "I > Home and colony > Garden", "the key, the menu's button and the section");
                     assert!(inventory.contains("t(\"inventory.garden_plant_tower\")"), "a tower design's button plants it");
                     let tower = towers.iter().find(|tw| t.contains(&tw.name)).unwrap_or_else(|| panic!("the opening's line {t:?} names a tower design"));
                     assert!(
@@ -1318,7 +1318,7 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
                     assert!(!named.is_empty(), "the opening's line {t:?} names none of the recipes that make {item_id}");
                 }
                 QuestObjective::Gather { .. } => {
-                    has(t, "I > Your home > Mining", "the key, the page and the section");
+                    has(t, "I > Home and colony > Mining", "the key, the menu's button and the section");
                     has(t, humanity_core::i18n::t("inventory.launch_drone"), "the button that sends the drone");
                     // The asteroid it names is one a new world has, by the short of its name.
                     let belt = String::from_utf8(read("asteroids/belt.ron")).unwrap();
@@ -1382,11 +1382,12 @@ fn every_quest_step_names_the_page_its_section_is_on() {
     let home = your_home::layout::parse(&text("gui/your_home.ron")).expect("your_home.ron reads");
     let at_home: Vec<&str> = home.things.iter().map(|s| humanity_core::i18n::t_dyn(&format!("inventory.{s}"))).collect();
     assert!(on_avatar.contains(&"Status") && at_home.contains(&"Garden") && at_home.contains(&"Mining"), "{on_avatar:?} {at_home:?}");
-    let page = humanity_core::i18n::t("your_home.title");
+    // The menu's button for the page, since a step says where to press.
+    let page = humanity_core::i18n::t("realm.home_and_colony");
     let reg = QuestRegistry::from_ron_dir(&data_dir().join("quests"));
     let (mut wrong, mut named) = (Vec::new(), 0);
     for s in reg.quests.values().flat_map(|q| &q.steps) {
-        // The way a step says it: "I > Your home > Mining > M-12", "press I, Avatar > Status".
+        // The way a step says it: "I > Home and colony > Mining > M-12", "press I, Avatar > Status".
         let way: Vec<&str> = s.description.split([':', '>', ',']).map(str::trim).collect();
         for (i, w) in way.iter().enumerate() {
             let before = i.checked_sub(1).map_or("", |j| way[j]);
