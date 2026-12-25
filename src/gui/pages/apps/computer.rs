@@ -105,11 +105,16 @@ fn amount(mb: u64) -> String {
     }
 }
 
-/// What the picked program needs, with its name: only when its maker says so in numbers.
-fn wanted<'a>(state: &'a GuiState) -> Option<(&'a str, &'a Needs)> {
+/// What the picked program needs, with its name: only when its maker says so in numbers. One that is
+/// here already has its room on the disk.
+fn wanted(state: &GuiState) -> Option<(&str, Needs)> {
     let Some(Picked::Entry(i)) = &state.tools.apps.selected else { return None };
     let e = state.tools.external_catalog.get(*i)?;
-    e.needs.as_ref().map(|n| (e.name.as_str(), n))
+    let mut needs = e.needs.clone()?;
+    if state.tools.apps.programs.installed(*i).is_some() {
+        needs.disk_mb = None;
+    }
+    Some((e.name.as_str(), needs))
 }
 
 /// The column: its heading and Close, what this computer is made of, what is plugged in, and that
@@ -164,20 +169,21 @@ fn part(ui: &mut Ui, theme: &Theme, name: &str, what: &str, line: Option<String>
 /// Whether `have` covers `need`, in words, when the maker gave that number and we know ours.
 fn enough(name: &str, need: Option<u64>, have: Option<u64>, words: impl Fn(u64) -> String) -> Option<(bool, String)> {
     let (need, have) = (need?, have?);
-    // Windows keeps a little of the memory a computer is sold with, so 16 GB reads as 15.9.
+    // A graphics card keeps a little of its own memory back, so 8 GB reads as 7.9.
     let ok = have as f64 >= need as f64 * 0.97;
     let key = if ok { "apps_computer.enough" } else { "apps_computer.short" };
     Some((ok, tf(key, &[("name", &name), ("need", &words(need))])))
 }
 
-fn made_of(ui: &mut Ui, theme: &Theme, c: &ThisComputer, wanted: Option<(&str, &Needs)>) {
+fn made_of(ui: &mut Ui, theme: &Theme, c: &ThisComputer, wanted: Option<(&str, Needs)>) {
     let h = &c.hardware;
-    let (name, needs) = wanted.map_or(("", Needs::default()), |(n, w)| (n, w.clone()));
+    let (name, needs) = wanted.unwrap_or_default();
     shelf::section_heading(ui, theme, t("apps_computer.made_of"), None);
     let cores = h.cores.unwrap_or(h.threads);
     let cores_words = |n: u64| tf("apps_computer.cores", &[("n", &n)]);
     part(ui, theme, t("apps_computer.processor"), c.processor.as_deref().unwrap_or(&cores_words(cores.into())), c.processor.as_ref().map(|_| tf("apps_computer.cores_threads", &[("cores", &cores), ("threads", &h.threads)])), enough(name, needs.cores.map(u64::from), Some(cores.into()), cores_words));
-    if let Some(total) = h.memory_total_mb {
+    // What it was sold with is what a maker's number means.
+    if let Some(total) = c.memory_sold_mb.or(h.memory_total_mb) {
         let free = h.memory_free_mb.map(|f| tf("apps_computer.free_now", &[("free", &gb(f))]));
         part(ui, theme, t("apps_computer.memory"), &tf("apps_computer.gb", &[("n", &gb(total))]), free, enough(name, needs.memory_mb, Some(total), amount));
     }
@@ -197,10 +203,10 @@ fn made_of(ui: &mut Ui, theme: &Theme, c: &ThisComputer, wanted: Option<(&str, &
                 });
             });
             cover_tile::thin_bar(ui, theme, 1.0 - d.free_mb as f32 / d.total_mb.max(1) as f32, ui.available_width());
-        }
-        let most = c.drives.iter().map(|d| d.free_mb).max();
-        if let Some((ok, words)) = enough(name, needs.disk_mb, most, amount) {
-            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if ok { theme.success() } else { theme.warning() })).wrap());
+            // Only of the one it is installed on: room on a stick is no help to it.
+            if let Some((ok, words)) = enough(name, needs.disk_mb.filter(|_| d.system), Some(d.free_mb), amount) {
+                ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if ok { theme.success() } else { theme.warning() })).wrap());
+            }
         }
     }
     for (i, s) in c.screens.iter().enumerate() {

@@ -26,6 +26,14 @@ pub(super) fn processor() -> Option<String> {
     text.lines().find_map(|l| l.split_once(':').filter(|(k, _)| matches!(k.trim(), "model name" | "Model")).map(|(_, v)| v.trim().to_string()))
 }
 
+/// The memory this computer was sold with: the pieces the system keeps it in, all of one size.
+pub(super) fn memory_sold_mb() -> Option<u64> {
+    const MEMORY: &str = "/sys/devices/system/memory";
+    let each = u64::from_str_radix(read(format!("{MEMORY}/block_size_bytes")).trim(), 16).ok()?;
+    let pieces = inside(MEMORY).iter().filter(|p| read(p.join("state")).trim() == "online").count() as u64;
+    Some(pieces.saturating_mul(each) >> 20).filter(|m| *m > 0)
+}
+
 /// Every mounted disk, once each: what /proc/mounts names by a device.
 pub(super) fn drives() -> Vec<Drive> {
     let mounts = read("/proc/mounts");
@@ -40,7 +48,7 @@ pub(super) fn drives() -> Vec<Drive> {
         let place = place.replace("\\040", " ");
         if let Some((free_mb, total_mb)) = room(&place).filter(|(_, total)| *total > 0) {
             seen.push(device);
-            out.push(Drive { place, name: None, free_mb, total_mb });
+            out.push(Drive { system: place == "/", place, name: None, free_mb, total_mb });
         }
     }
     out
@@ -81,7 +89,7 @@ fn edid_name(edid: &[u8]) -> Option<String> {
 
 pub(super) fn devices() -> Vec<Found> {
     let mut out = input_devices(&read("/proc/bus/input/devices"));
-    let one = |kind, name: String| Found { kind, name, container: None, port: None };
+    let one = |kind, name: String| Found { kind, name, container: None, part: 0, port: None };
     out.extend(inside("/sys/class/video4linux").iter().map(|p| one(DeviceKind::Camera, read(p.join("name")).trim().to_string())));
     // A sound card's places for sound to come out (…p) and go in (…c), under the card's own name.
     for card in inside("/proc/asound").iter().filter(|p| p.join("id").exists() && !p.is_symlink()) {
@@ -104,7 +112,9 @@ fn card_name(cards: &str, number: &str) -> Option<String> {
 
 /// The keyboards, mice and controllers in /proc/bus/input/devices: a block each, its name on the N
 /// line, what it is on the H line ("kbd", "mouse0", "js0"), and its keys on the B line (a real
-/// keyboard has letters: a power button is a "kbd" too).
+/// keyboard has letters: a power button is a "kbd" too). The P line says where it is plugged in and
+/// which of the thing's parts it is ("usb-0000:00:14.0-2/input1"); over Bluetooth the U line tells
+/// one thing from another.
 fn input_devices(text: &str) -> Vec<Found> {
     let mut out = Vec::new();
     for block in text.split("\n\n") {
@@ -122,7 +132,10 @@ fn input_devices(text: &str) -> Vec<Found> {
         } else {
             continue;
         };
-        out.push(Found { kind, name, container: None, port: None });
+        let (place, part) = after("P: Phys=").unwrap_or_default().trim().split_once("/input").unwrap_or_default();
+        let thing = format!("{place} {}", after("U: Uniq=").unwrap_or_default().trim());
+        let container = Some(thing.trim().to_string()).filter(|c| !c.is_empty());
+        out.push(Found { kind, name, container, part: part.parse().unwrap_or(0), port: None });
     }
     out
 }
@@ -131,6 +144,7 @@ fn input_devices(text: &str) -> Vec<Found> {
 mod tests {
     use super::*;
 
+    // Seen red 2026-12-24 with the letters not looked at: the power button was a keyboard.
     #[test]
     fn the_input_list_reads() {
         let text = "I: Bus=0019 Vendor=0000\nN: Name=\"Power Button\"\nH: Handlers=kbd event0 \nB: KEY=10000000000000 0\n\nI: Bus=0011\nN: Name=\"Example Keyboard\"\nH: Handlers=sysrq kbd event3 leds \nB: KEY=402000000 3803078f800d001 feffffdfffefffff fffffffffffffffe\n\nI: Bus=0003\nN: Name=\"Example Mouse\"\nH: Handlers=mouse0 event4 \nB: KEY=1f0000 0 0 0 0\n\nI: Bus=0005\nN: Name=\"Wireless Controller\"\nH: Handlers=event9 js0 \n";
@@ -138,6 +152,17 @@ mod tests {
         assert_eq!(got, vec![(DeviceKind::Keyboard, "Example Keyboard".to_string()), (DeviceKind::Mouse, "Example Mouse".to_string()), (DeviceKind::Controller, "Wireless Controller".to_string())]);
     }
 
+    /// TWO MICE OF ONE KIND ARE TWO, by where each is plugged in, and one mouse with keys of its own
+    /// is one thing with a first part.
+    #[test]
+    fn where_it_is_plugged_in_tells_one_from_another() {
+        let mouse = |socket: u32, part: u32, what: &str, keys: &str| format!("I: Bus=0003\nN: Name=\"Example Mouse\"\nP: Phys=usb-0000:00:14.0-{socket}/input{part}\nU: Uniq=\nH: Handlers={what} event4 \nB: KEY={keys}\n");
+        let text = [mouse(1, 1, "sysrq kbd", "fffffffffffffffe"), mouse(1, 0, "mouse0", "1f0000 0 0 0 0"), mouse(2, 0, "mouse1", "1f0000 0 0 0 0")].join("\n");
+        let got = input_devices(&text);
+        assert_eq!(got.iter().map(|f| (f.kind, f.container.as_deref(), f.part)).collect::<Vec<_>>(), vec![(DeviceKind::Keyboard, Some("usb-0000:00:14.0-1"), 1), (DeviceKind::Mouse, Some("usb-0000:00:14.0-1"), 0), (DeviceKind::Mouse, Some("usb-0000:00:14.0-2"), 0)]);
+    }
+
+    // Seen red 2026-12-24 with the driver's name kept: "USB-Audio - Example Mic".
     #[test]
     fn a_screen_and_a_sound_card_say_their_names() {
         let mut edid = vec![0u8; 128];

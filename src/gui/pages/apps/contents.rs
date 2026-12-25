@@ -152,12 +152,17 @@ pub(super) fn gather(state: &GuiState, orders: &library::Orders) -> [Vec<Picked>
     out
 }
 
+/// Whether a search or a chip has the list down to what it finds.
+fn searching(state: &GuiState) -> bool {
+    !state.tools.apps.search.trim().is_empty() || state.prefs.settings.apps_view.section.is_some()
+}
+
 /// The headings drawn, each with its rows and whether it is open: all four, or, while a search or
 /// a chip narrows the list, only the ones it found something under, all open.
 fn headings(state: &GuiState) -> Vec<(Heading, &[Picked], bool)> {
     let page = &state.tools.apps;
     let view = &state.prefs.settings.apps_view;
-    let searching = !page.search.trim().is_empty() || view.section.is_some();
+    let searching = searching(state);
     let narrowed = searching || view.installed_only;
     let every = Heading::ALL.iter().zip(&page.orders.contents).map(|(h, l)| (*h, l.as_slice(), searching || !view.folded.contains(h)));
     every.filter(|(_, l, _)| !narrowed || !l.is_empty()).collect()
@@ -318,7 +323,8 @@ fn list(ui: &mut Ui, theme: &Theme, state: &GuiState, bring: bool, acts: &mut Ve
         return;
     }
     let empty = if reading { t("apps_shelf.programs_reading") } else { t("apps_shelf.list_empty") };
-    let groups: Vec<Group> = shown.iter().map(|(h, l, open)| Group { title: h.words(), rows: l.len(), open: *open, empty }).collect();
+    let folds = !searching(state);
+    let groups: Vec<Group> = shown.iter().map(|(h, l, open)| Group { title: h.words(), rows: l.len(), open: *open, folds, empty }).collect();
     let chosen = page.selected.as_ref().and_then(|p| shown.iter().enumerate().find_map(|(g, (_, l, _))| l.iter().position(|x| x == p).map(|r| (g, r))));
     let did = contents_list::show(
         ui,
@@ -532,6 +538,8 @@ fn keys(ctx: &egui::Context, state: &mut GuiState, acts: &mut Vec<Act>) -> bool 
         return false;
     }
     let (down, up, enter) = ctx.input_mut(|i| (i.count_and_consume_key(Modifiers::NONE, Key::ArrowDown), i.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), i.consume_key(Modifiers::NONE, Key::Enter)));
+    // Held down, Enter opens a thing once.
+    let enter = enter && !ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: Key::Enter, repeat: true, .. })));
     let at = page.selected.as_ref().and_then(|p| lines.iter().position(|l| *l == p));
     let go = match at {
         Some(i) if down + up > 0 => Some((i + down).saturating_sub(up).min(lines.len() - 1)),

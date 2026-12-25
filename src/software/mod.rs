@@ -95,8 +95,10 @@ impl Found {
 /// Which of `catalog`'s programs are installed, by `sources`. Help services are never installed.
 pub fn read(sources: &Sources, catalog: &[CatalogEntry]) -> Found {
     let steam = sources.steam_root.as_deref().filter(|p| p.is_dir()).map(crate::games::steam::installed).unwrap_or_default();
-    let installed = catalog.iter().map(|e| if e.is_software() { matcher::find_with_icon(e, &sources.records, &steam) } else { None }).collect::<Vec<_>>();
-    let others = start_menu::others(sources.left_out.sift(&sources.records.start_apps), catalog, &installed);
+    // What is left out is neither listed nor the way a program is started.
+    let records = records::Records { start_apps: sources.left_out.sift(&sources.records.start_apps), ..sources.records.clone() };
+    let installed = catalog.iter().map(|e| if e.is_software() { matcher::find_with_icon(e, &records, &steam) } else { None }).collect::<Vec<_>>();
+    let others = start_menu::others(records.start_apps, catalog, &installed);
     Found { installed, others }
 }
 

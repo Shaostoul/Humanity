@@ -5,7 +5,8 @@
 //! THE HEADINGS NEVER LEAVE THE LIST. Each waits at its own place among the rows; one scrolled past
 //! stops at the top edge, one still to come waits at the bottom edge, so all of them are in sight
 //! however long the list is. Pressing one that waits at an edge goes to its rows; pressing one at
-//! its own place folds its rows away or brings them back (the triangle says which).
+//! its own place folds its rows away or brings them back (the triangle says which), and what comes
+//! back is brought into sight.
 //!
 //! ONLY THE ROWS IN SIGHT ARE DRAWN, so hundreds cost no more than a screenful. The caller draws a
 //! row's contents in the rectangle it is given; the list draws the row's ground, takes the press
@@ -27,6 +28,8 @@ pub struct Group<'a> {
     /// Its rows, shown while it is open.
     pub rows: usize,
     pub open: bool,
+    /// Whether a press folds it. A search holds the headings it found something under open.
+    pub folds: bool,
     /// Said in place of the rows when there are none.
     pub empty: &'a str,
 }
@@ -154,6 +157,12 @@ pub fn show(
                 resp.on_hover_text(hint(g, r));
             }
         }
+        // The top of a group's rows, clear of the headings that wait above it.
+        let start = |g: usize| at(tops[g] - g as f32 * head, view.height());
+        let unfolded = id.with("unfolded");
+        if let Some(g) = ui.data_mut(|d| d.remove_temp::<usize>(unfolded)).filter(|g| groups.get(*g).is_some_and(|x| x.open)) {
+            ui.scroll_to_rect(start(g), Some(egui::Align::Min));
+        }
         if let (true, Some((g, r))) = (bring, chosen) {
             // Clear of the headings that wait at the two edges.
             let rect = at(tops[g] + head + r as f32 * row, row);
@@ -173,7 +182,8 @@ pub fn show(
             ui.painter().rect(bar, radius, theme.bg_secondary(), Stroke::new(1.0_f32, if resp.hovered() || resp.has_focus() { theme.accent() } else { theme.border() }), egui::StrokeKind::Inside);
             let side = theme.font_size_small;
             let mark = Rect::from_center_size(egui::pos2(bar.left() + theme.spacing_md + side / 2.0, bar.center().y), Vec2::splat(side));
-            if group.open {
+            if !group.folds {
+            } else if group.open {
                 icons::paint_triangle_down(ui.painter(), mark, theme.text_secondary());
             } else {
                 icons::paint_triangle_right(ui.painter(), mark, theme.text_secondary());
@@ -184,17 +194,23 @@ pub fn show(
             let left = mark.right() + theme.spacing_sm;
             let title = fitted(ui, group.title, theme.font_size_body, end - left - theme.spacing_sm, theme.text_strong());
             ui.painter().galley(egui::pos2(left, bar.center().y - title.size().y / 2.0), title, theme.text_strong());
+            let goes = away && group.open;
+            if !goes && !group.folds {
+                continue;
+            }
             if resp.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             }
-            if resp.clicked() {
-                if away && group.open {
-                    ui.scroll_to_rect(at(tops[g] - g as f32 * head, view.height()), Some(egui::Align::Min));
-                } else {
-                    did.push(Did::Fold(g));
+            if resp.clicked() && goes {
+                ui.scroll_to_rect(start(g), Some(egui::Align::Min));
+            } else if resp.clicked() {
+                if !group.open {
+                    // Its rows are there from the next frame on.
+                    ui.data_mut(|d| d.insert_temp(unfolded, g));
                 }
+                did.push(Did::Fold(g));
             }
-            resp.on_hover_text(if away && group.open {
+            resp.on_hover_text(if goes {
                 t("contents_list.go_hint")
             } else if group.open {
                 t("contents_list.fold_hint")
@@ -211,11 +227,12 @@ mod tests {
     use super::*;
 
     fn group(rows: usize, open: bool) -> Group<'static> {
-        Group { title: "", rows, open, empty: "" }
+        Group { title: "", rows, open, folds: true, empty: "" }
     }
 
     /// EVERY HEADING IS IN SIGHT AT EVERY SCROLL, in order and never over another: three groups of
     /// 16, 200 and 40 rows in a list 600 high.
+    // Seen red 2026-12-24 without the top edge: scrolled to 94.4 the first heading was at 0.
     #[test]
     fn every_heading_is_in_sight_at_every_scroll() {
         let (head, row, tall) = (30.0, 24.0, 600.0);
@@ -232,6 +249,7 @@ mod tests {
     }
 
     /// A FOLDED GROUP TAKES A HEADING'S ROOM, an open one with nothing in it one line's more.
+    // Seen red 2026-12-24 with no line for an empty group: 60 where 80 was wanted.
     #[test]
     fn the_rooms_groups_take() {
         assert_eq!(tops(&[group(5, false), group(0, true), group(2, true)], 30.0, 20.0), vec![0.0, 30.0, 80.0, 150.0]);

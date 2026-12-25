@@ -88,9 +88,18 @@ pub fn read() -> Vec<StartApp> {
     Vec::new()
 }
 
-/// Whether Windows' own list holds an app it starts by `id` now.
+/// Whether Windows' own list holds an app it starts by `id` now. That one item is asked for, not
+/// the list: this runs as Launch is pressed.
 pub fn listed(id: &str) -> bool {
-    read().iter().any(|a| a.id == id)
+    #[cfg(windows)]
+    {
+        windows_list::holds(id)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = id;
+        false
+    }
 }
 
 /// The icon the Start menu shows for the app it starts by `id`, drawn by Windows into memory.
@@ -197,14 +206,20 @@ mod windows_list {
         Some(PathBuf::from(root).join(rest))
     }
 
+    fn item<T: Interface>(id: &str) -> Option<T> {
+        // SAFETY: the shell makes the item from its own list's address; this thread is in COM.
+        unsafe { SHCreateItemFromParsingName(&HSTRING::from(format!("shell:AppsFolder\\{id}")), None) }.ok()
+    }
+
+    pub(super) fn holds(id: &str) -> bool {
+        in_com(|| item::<IShellItem>(id).and_then(|i| name(&i, SIGDN_PARENTRELATIVEPARSING))).is_some_and(|own| own == id)
+    }
+
     pub(super) fn icon(id: &str) -> Option<Icon> {
         in_com(|| {
-            // SAFETY: the shell makes the item from its own list's address and draws its icon into
-            // a bitmap of ours to delete.
-            let bitmap = unsafe {
-                let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(format!("shell:AppsFolder\\{id}")), None).ok()?;
-                item.GetImage(SIZE { cx: SIDE, cy: SIDE }, SIIGBF_ICONONLY).ok()?
-            };
+            let drawn: IShellItemImageFactory = item(id)?;
+            // SAFETY: a live shell item, which draws its icon into a bitmap of ours to delete.
+            let bitmap = unsafe { drawn.GetImage(SIZE { cx: SIDE, cy: SIDE }, SIIGBF_ICONONLY) }.ok()?;
             let out = pixels(bitmap);
             // SAFETY: the bitmap GetImage gave us, deleted once.
             let _ = unsafe { DeleteObject(bitmap.into()) };
@@ -256,10 +271,12 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// same Store app, the entry's very name (a second copy: two rows no one could tell apart), or, for
 /// one with no program on record, the name its entry is recognised by.
 fn is_entry(app: &StartApp, entry: &CatalogEntry, found: &Installed) -> bool {
+    if app.name.trim().eq_ignore_ascii_case(&entry.name) {
+        return true;
+    }
     let started = match &found.launch {
         Some(Launch::Program { exe, .. }) => Some(exe.as_path()),
         Some(Launch::StoreApp(id) | Launch::StartApp(id)) if *id == app.id => return true,
-        _ if app.name.trim().eq_ignore_ascii_case(&entry.name) => return true,
         _ => None,
     };
     let programs = [found.program.as_deref(), started];
@@ -309,6 +326,7 @@ mod tests {
     /// WHAT IS NO APP IS LEFT OUT, by the shipped rules, over items as a real Start menu lists them;
     /// Windows' own small programs stay; and the rules are the file's, so a line taken out brings
     /// its items back.
+    // Seen red 2026-12-24 with the names not looked at: the uninstaller and the release notes stayed.
     #[test]
     fn the_shipped_rules_leave_only_the_apps() {
         let apps = vec![
@@ -318,25 +336,43 @@ mod tests {
             app("https://example.org/", "Easel on the web", None),
             app("c", "Release Notes", None),
             app("d", "Easel (Safe Mode)", Some(r"C:\Apps\Easel\easel.exe")),
+            app("e", "Docs", Some(r"C:\Apps\Web\docs.exe")),
             app(r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\notepad.exe", "Notepad", Some(r"C:\Windows\System32\notepad.exe")),
             app(r"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\odbcad32.exe", "ODBC Data Sources (64-bit)", None),
+            app("f", "Example 3 Module Docs (64-bit)", Some(r"C:\Apps\Example\example.exe")),
             app("Microsoft.Windows.Shell.RunDialog", "Run", None),
             app("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", "Calculator", None),
         ];
         let mut rules = LeftOut::load(Path::new("data"));
-        assert_eq!(names(&rules.sift(&apps)), ["Easel", "Notepad", "Calculator"]);
+        assert_eq!(names(&rules.sift(&apps)), ["Easel", "Docs", "Notepad", "Calculator"]);
         rules.ids.clear();
-        assert_eq!(names(&rules.sift(&apps)), ["Easel", "Notepad", "Run", "Calculator"]);
+        assert_eq!(names(&rules.sift(&apps)), ["Easel", "Docs", "Notepad", "Run", "Calculator"]);
+    }
+
+    /// WHAT IS LEFT OUT STARTS NOTHING EITHER: a program whose own app is gone is not started by the
+    /// item that resets its settings.
+    #[test]
+    fn what_is_left_out_starts_nothing() {
+        let player = CatalogEntry { name: "Example Player".into(), detect: Some(Detect { display_name: Some("^Example Player".into()), ..Detect::default() }), ..CatalogEntry::default() };
+        let own = app("1", "Example Player", None);
+        let reset = app("2", "Example Player - reset preferences and cache files", None);
+        let launch = |apps: Vec<StartApp>| {
+            let sources = crate::software::Sources { records: crate::software::records::Records { start_apps: apps, ..Default::default() }, left_out: LeftOut::load(Path::new("data")), ..Default::default() };
+            crate::software::read(&sources, std::slice::from_ref(&player)).get(0).and_then(|f| f.launch.clone())
+        };
+        assert_eq!(launch(vec![reset.clone(), own]), Some(Launch::StartApp("1".into())));
+        assert_eq!(launch(vec![reset]), None);
     }
 
     /// A CATALOG PROGRAM IS NOT LISTED TWICE: by its program file whatever Windows calls it, by its
     /// Store id, or by its very name (a second copy in another folder); another version with a name
     /// of its own stays, and so does everything while the program is not found here.
+    // Seen red 2026-12-24 with letter case told apart: GIMP 3.2.4 was listed again.
     #[test]
     fn a_catalog_program_is_not_listed_twice() {
         let gimp = CatalogEntry { name: "GIMP".into(), detect: Some(Detect { display_name: Some(r"^GIMP \d".into()), ..Detect::default() }), ..CatalogEntry::default() };
         let steam = CatalogEntry { name: "Steam".into(), detect: Some(Detect { display_name: Some("^Steam$".into()), ..Detect::default() }), ..CatalogEntry::default() };
-        let at = |p: &str| Some(Installed { via: Via::Windows, name_in_windows: None, version: None, folder: None, program: Some(p.into()), shortcut: None, launch: None, icon: None });
+        let at = |p: &str| Some(Installed { via: Via::Windows, name_in_windows: None, version: None, folder: None, program: Some(p.into()), shortcut: None, launch: Some(Launch::Program { exe: p.into(), args: String::new(), dir: PathBuf::new() }), icon: None });
         let apps = vec![
             app("1", "GIMP 3.2.4", Some(r"c:\apps\gimp 3\bin\gimp-3.exe")),
             app("2", "GIMP 2.10.38", Some(r"C:\Apps\GIMP 2\bin\gimp-2.10.exe")),

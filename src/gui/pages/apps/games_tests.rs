@@ -68,7 +68,8 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     }
     assert_eq!((count(&out, t("files.edit.rename")), count(&out, t("files.edit.remove"))), (0, 0), "Rename and Remove are in an added game's details, not on its tile");
     for (name, steam, epic) in [
-        ("Orbital Farmstead", 1, 0),
+        // Its own, and one for each of its three mods.
+        ("Orbital Farmstead", 4, 0),
         ("Deep Rover", 1, 0),
         ("Old Lighthouse", 1, 0),
         ("Sunken Archive", 1, 0),

@@ -450,6 +450,7 @@ mod tests {
     /// A PROGRAM THAT LEAVES NO RECORD WITH WINDOWS (Claude Code, put in the person's own folder by its
     /// maker's installer) is found at its `file`, and is not when that file is gone; a `file` that is
     /// no whole path finds nothing.
+    // Seen red 2026-12-24 with the file not looked for: found after it was gone.
     #[test]
     fn a_program_with_no_record_is_found_at_its_file() {
         let dir = humanity_core::test_temp::dir("sw_file");
@@ -470,6 +471,7 @@ mod tests {
     /// WINDOWS' OWN LIST STARTS WHAT NOTHING ELSE CAN: a program on record whose program was not found
     /// is started by its id there, and keeps the rest of its record; one with no record at all is
     /// found by its name there.
+    // Seen red 2026-12-24 with its Windows record thrown away: no version 1.0.9.
     #[test]
     fn windows_own_list_starts_what_nothing_else_can() {
         let discord = entry("Discord", Some("^Discord$"), &[], None);
