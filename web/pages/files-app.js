@@ -179,7 +179,7 @@
     get notThisServer() { return wordsOf('files.web.page.not_this_server'); },
     get waitingToken() { return wordsOf('files.web.page.waiting_sign_in'); },
     get loadingFile() { return wordsOf('common.loading'); },
-    get noIdentity() { return wordsOf('market.trades.sign_in_no_identity'); },
+    get noIdentity() { return wordsOf('signin.no_identity'); },
     get signingIn() { return wordsOf('files.web.page.signing_in'); },
     get cannotSign() { return wordsOf('files.web.cannot_sign'); },
     get notSignedInUpload() { return wordsOf('files.web.page.not_signed_in_upload'); },
@@ -1012,8 +1012,8 @@
       if (!myKey) return { words: FILES_WORDS.noIdentity, retry: env.retryIdentity || null };
       if (s) {
         if (s.status === 'connecting' || s.status === 'idle') return { words: FILES_WORDS.signingIn, retry: null };
-        if (s.status === 'refused') return { words: wordsOf('market.trades.sign_in_refused', { why: s.refusal }), retry: () => session.retry() };
-        if (s.status === 'closed') return { words: wordsOf('market.trades.lost_connection', { n: s.retryInSeconds || 5 }), retry: null };
+        if (s.status === 'refused') return { words: wordsOf('signin.refused', { why: s.refusal }), retry: () => session.retry() };
+        if (s.status === 'closed') return { words: wordsOf('signin.lost_connection', { n: s.retryInSeconds || 5 }), retry: null };
         if (s.status === 'no_identity') return { words: FILES_WORDS.noIdentity, retry: env.retryIdentity || null };
       }
       return { words: '', retry: null };

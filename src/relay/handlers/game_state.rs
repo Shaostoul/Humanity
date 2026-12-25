@@ -382,7 +382,7 @@ pub struct GameWorld {
     /// unless an admin picked stocked.
     pub fleet_supply: super::ship_stores::FleetSupply,
     /// What the fleet ledger records and what things are worth (data/ship/fleet_ledger.ron,
-    /// data/trade_goods.ron, data/ship_power.ron; fleet_ledger.rs).
+    /// data/items.csv, data/ship_power.ron; fleet_ledger.rs).
     pub fleet_ledger: super::fleet_ledger::LedgerData,
     /// When each player's game last reported its power (game seconds, by key): how much one
     /// report may carry is held to the time since (fleet_ledger.rs `power_report`). Not saved.
@@ -2079,13 +2079,13 @@ mod tests {
         let arrives = world.assign_home(&db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
         assert!(near(arrives.spawn, world.ship_plots.guest_spawn.unwrap()), "a guest still ARRIVES in the Commons");
 
-        // The ledger: a line per respawn, worth nothing; none for a plain join.
+        // The ledger: a line per respawn; none for a plain join.
         let bodies = |key: &str| {
-            let (_, kinds, _) = db.fleet_ledger_of(key, 20).expect("the ledger reads");
-            kinds.iter().filter(|k| k.kind == "body").map(|k| (k.quantity, k.value)).next()
+            let (kinds, _) = db.fleet_ledger_of(key, 20).expect("the ledger reads");
+            kinds.iter().filter(|k| k.kind == "body").map(|k| k.quantity).next()
         };
-        assert_eq!(bodies("b0b0b0"), Some((1.0, 0.0)), "one body line per respawn");
-        assert_eq!(bodies("a11ce0").map(|b| b.0), Some(4.0), "Ann respawned four times");
+        assert_eq!(bodies("b0b0b0"), Some(1.0), "one body line per respawn");
+        assert_eq!(bodies("a11ce0"), Some(4.0), "Ann respawned four times");
         assert_eq!(bodies("e8e8e8"), None, "an arrival is no new body");
     }
 

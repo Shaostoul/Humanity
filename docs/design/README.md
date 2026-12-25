@@ -224,7 +224,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Drills: practice for a fire, a power failure, an air leak or an attack, where nothing is really damaged (a plan)](drills.md)
 - [Detection & sensing -- multi-modal "seeing" (sight / RF / smell / sound / seismic)](detection-sensing.md)
 - [Vehicles and flight: driving a vehicle, and the gravity a body feels aboard](vehicles-and-flight.md)
-- [The game's economy: credits, the trading post and its prices](game-economy.md)
+- [The ship's stores, and why there is no money in the game](ship-stores.md)
 - [The colonies: Earth and the mothership, Earth's real market, and what drones mine](colonies.md)
 - [economy_model.md](economy_model.md)
 - [Stuff: what you own, and where it is](stuff.md)

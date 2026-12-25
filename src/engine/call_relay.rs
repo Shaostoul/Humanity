@@ -312,14 +312,13 @@ mod tests {
         gs.servers.server_url = "ws://127.0.0.1:9/ws".into();
         gs.calls.call_outgoing = Some(("ab".into(), "Ann".into()));
         gs.calls.call_outgoing_deadline = Some(std::time::Instant::now() + std::time::Duration::from_secs(30));
-        let mut world = hecs::World::new();
         let mut out = Vec::new();
         // From someone else: not this ring's answer.
         let other = serde_json::json!({"type": "voice_call", "from": "cd", "from_name": "Cy", "to": "me", "action": "offline"});
-        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &other, "", 0.0, &mut out);
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &other, "", 0.0, &mut out);
         assert!(gs.calls.call_outgoing.is_some(), "another person's answer leaves this ring alone");
         let frame = serde_json::json!({"type": "voice_call", "from": "ab", "from_name": "Ann", "to": "me", "action": "offline"});
-        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &frame, "", 0.0, &mut out);
         assert_eq!(gs.calls.call_outgoing, None, "the ring ends at once");
         assert_eq!(gs.calls.call_outgoing_deadline, None);
         assert_eq!(gs.shell.pending_notices, vec![humanity_core::i18n::tf("calls.not_online", &[("name", &"Ann")])], "in plain words");

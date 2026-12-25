@@ -1,6 +1,6 @@
 // The web Market page's script (pages/market.html): the signed Directory and the classified listings with their reviews and ratings, the categories beside both, and what you open in its list's place, as the app draws them (src/gui/pages/market.rs).
-// The listings ride ONE signed-in socket (/shared/market-session.js, shared with Colony's trading); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
-// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app. Trading game items is on Colony (pages/colony.html, trading.js) since 2026-12-20.
+// The listings ride ONE signed-in socket (/shared/market-session.js); the Directory reads /api/v2/objects and decodes its CBOR here (native: market_directory.rs).
+// A buyer reaches a seller through an encrypted direct message in web chat (Message Seller), as in the app. In the game nothing is bought or sold (docs/design/ship-stores.md).
 const API_BASE = '';
 // marketSession and marketMyKey are /shared/market-session.js's.
 let marketListings = [];
@@ -281,9 +281,9 @@ function marketTakeState(st) {
   if (!bound && st.status !== 'closed') marketListed = false;
   var words = bound ? ''
     : st.status === 'no_identity' ? i18n.t('market.sign_in_web')
-    : st.status === 'refused' ? i18n.t('market.trades.sign_in_refused', { why: st.refusal || '' })
-    : st.status === 'closed' ? i18n.t('market.trades.lost_connection', { n: st.retryInSeconds || 5 })
-    : i18n.t('market.trades.signing_in');
+    : st.status === 'refused' ? i18n.t('signin.refused', { why: st.refusal || '' })
+    : st.status === 'closed' ? i18n.t('signin.lost_connection', { n: st.retryInSeconds || 5 })
+    : i18n.t('signin.signing_in');
   document.getElementById('market-signin').hidden = !words;
   document.getElementById('market-signin').classList.toggle('market-warning', !bound && st.status !== 'connecting');
   document.getElementById('market-signin-words').textContent = words;
@@ -717,7 +717,6 @@ function dirDecodeOffering(row, cbor) {
     provider_root: providerRoot,
     offering_key: key,
     kind: dirText(o, 'kind'),
-    reality: dirText(o, 'reality') || 'real',
     title: title,
     // schemas/offering.toml names this field `description` (required).
     summary: dirText(o, 'description') || dirText(o, 'summary'),
@@ -1004,7 +1003,7 @@ function renderDirectoryOfferings(grid, empty) {
     var kind = o.kind === 'service' ? i18n.t('market.directory.service_kind', { action: dirEnumLabel(o.action) }) : dirEnumLabel(o.condition);
     return '<button type="button" class="hos-card clickable market-row" data-open="' + escHtml(key) + '" ' + hosOn.attr('click', 'showOfferingDetail(' + hosArg(key) + ')') + ' data-i18n-tip="market.directory.offering_card_hint">' +
       '<span class="market-line"><span class="market-name">' + escHtml(o.title) + '</span><span class="market-end market-price">' + escHtml(dirPriceLine(o)) + '</span></span>' +
-      '<span class="market-line market-small">' + categoryBadge(o.category, true) + simBadge(o) +
+      '<span class="market-line market-small">' + categoryBadge(o.category, true) +
         '<span>' + escHtml(kind) + '</span>' +
         '<span class="market-muted">' + escHtml(i18n.t('market.by_name', { name: provider ? provider.display_name : i18n.t('market.directory.unknown_provider') })) + '</span>' +
         '<span class="market-end market-muted">' + escHtml(dirAge(o.updated_at, now)) + '</span></span>' +
@@ -1012,11 +1011,6 @@ function renderDirectoryOfferings(grid, empty) {
     '</button>';
   }).join('');
   i18n.apply(grid);
-}
-
-/** The mark on an offering that belongs to the game. */
-function simBadge(o) {
-  return o.reality === 'sim' ? '<span class="hos-badge sm info">' + escHtml(i18n.t('market.directory.sim_badge')) + '</span>' : '';
 }
 
 /** A row a shop or helper: its name, its kind, how much it has on offer, and what it says. */
@@ -1075,7 +1069,7 @@ function showOfferingDetail(selKey) {
   document.getElementById('dir-detail').innerHTML =
     '<button type="button" class="hos-button secondary" ' + hosOn.attr('click', 'closeOfferingDetail()') + ' data-i18n-tip="market.directory.back_hint">' + escHtml(i18n.t('market.directory.back')) + '</button>' +
     '<h1 tabindex="-1">' + escHtml(o.title) + '</h1>' +
-    '<div class="market-line">' + categoryBadge(o.category) + simBadge(o) + '</div>' +
+    '<div class="market-line">' + categoryBadge(o.category) + '</div>' +
     '<div class="market-figure">' + escHtml(dirPriceLine(o)) + '</div>' +
     (o.price_accepts.length ? '<p class="market-small">' + escHtml(i18n.t('market.directory.accepts', { list: o.price_accepts.map(dirEnumLabel).join(i18n.t('common.list_separator')) })) + '</p>' : '') +
     (o.price_notes ? '<p class="market-small market-muted">' + escHtml(o.price_notes) + '</p>' : '') +

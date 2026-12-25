@@ -347,7 +347,7 @@ mix_energy_drink,Mix Energy Drink,cooking,water_purified_0:4|sugar_0:1|coffee_0:
 cook_sugar,Refine Sugar,cooking,vegetable_corn_0:4,sugar_0:2,15,stove_0,cooking,2,Extract and crystallize plant sugar
 # Honey (2026-10-05, the review of BUG-146). This was "Harvest Honey": one litre of tap water into a jar
 # of honey. Honey is not made from water, and since a craft draws tap water free from the home's tanks the
-# jar sold back at the trading post for 2 credits made from nothing. Honey comes out of honeycomb, which a
+# jar was made from nothing. Honey comes out of honeycomb, which a
 # beekeeper without an extractor crushes and strains: "1 long serrated knife" to "gently cut the wax comb
 # out" of the frame into "2 Food Grade plastic buckets" with "1 Potato masher" and "1 honey strainer or
 # nylon window screen", left to drip overnight (Gene Rene', "Crush & Strain Honey Harvest", Keeping
@@ -358,7 +358,7 @@ cook_sugar,Refine Sugar,cooking,vegetable_corn_0:4,sugar_0:2,15,stove_0,cooking,
 # of wax", about 327 g for a deep frame's 883 cm2 (Jamie Ellis, "The Classroom", American Bee Journal,
 # 1 July 2025, read 2026-10-05), one 0.3 kg block of beeswax once the crushed comb is melted down. The
 # knife is the recipe's tool (data/crafting/tools.ron); the game has no buckets, masher or strainer to name.
-# No hive in the game fills frames yet, so the trading post sells the comb (data/trade_goods.ron).
+# No hive in the game fills frames yet, so the comb comes from the ship's stores (data/ship/stores.ron).
 cook_honey,Crush and Strain Honey,cooking,honeycomb_0:1,honey_0:5|beeswax_0:1,60,,beekeeping,2,Cut the comb out of a hive frame then crush it and strain out the honey and keep the wax
 cook_spice,Blend Spices,cooking,seed_wheat_0:2|salt_food_0:1,spice_mix_0:13,5,,cooking,1,Grind and mix seasoning blend
 #
@@ -487,13 +487,10 @@ craft_ammo_crate,Build Ammo Crate,crafting,wood_plank_0:3|nail_box_0:1,ammo_crat
 # as the main structure. In those, servo motors stand for every actuator (joints, hatches, docking
 # latches, gimbals), ceramic plate for heat shielding and armor, air filter units, water tanks, heaters
 # and coolers for life support, and cloth and rope in a crewed craft for parachutes and insulation
-# blankets. The recipes used to put 38 to 203 kg of parts into vehicles of 180 kg to 50 t, which is why
-# BUG-145 had to price a spacecraft pod under a sedan. Two economy tests hold this in
-# crates/humanity-systems/src/economy/mod.rs: vehicle_recipes_weigh_what_the_vehicle_weighs (the weight), and
-# no_vehicle_sells_for_less_than_its_parts with no_recipe_resells_for_more_than_its_inputs_cost (each
-# vehicle's data/trade_goods.ron price sits between what its parts cost and twice that). build_raft is
-# the one exception: items.csv lists the raft as 20 kg of bamboo, no bamboo-pole item exists, and its six
-# 8 kg pine logs are already a light raft for one person.
+# blankets. The recipes used to put 38 to 203 kg of parts into vehicles of 180 kg to 50 t (BUG-145).
+# tests/recipe_mass_lint.rs holds it: no recipe makes more than goes in, and one that loses over a tenth says
+# where it went. build_raft: items.csv lists the raft as 20 kg of bamboo, no bamboo-pole item exists, and its
+# six 8 kg pine logs are already a light raft for one person.
 build_bicycle,Build Bicycle,assembly,steel_beads_g:9600|rubber_pellets_g:2700|copper_wire_g:300,bicycle_0:1,30,workbench_0,mechanics,2,Assemble a two-wheel pedal vehicle
 build_hand_cart,Build Hand Cart,assembly,steel_beads_g:4750|wood_plank_0:4|rubber_pellets_g:1000,cart_hand_0:1,20,workbench_0,woodworking,1,Assemble a two-wheel push cart
 build_horse_cart,Build Horse Cart,assembly,wood_plank_0:26|steel_beads_g:13900|bolt_box_0:2|nail_box_0:2|rope_0:3|paint_0:1,cart_horse_0:1,60,workbench_0,woodworking,3,Construct a four-wheel wagon
@@ -588,11 +585,10 @@ craft_splint_padded,Craft Padded Splint,chemistry,aluminum_beads_g:250|cloth_g:6
 craft_painkillers,Synthesize Painkillers,chemistry,water_purified_0:2|coal_0:1|salt_food_0:1,painkillers_0:10,30,chemistry_set_0,medicine,3,Aspirin as a factory makes it: phenol out of coal tar with lye and carbon dioxide gives salicylic acid and acetic anhydride turns that into aspirin: in life buy it at a pharmacy and never try this at home
 # No recipe makes antibiotics (2026-10-05, the review of BUG-146). Culture Antibiotics (craft_antibiotics)
 # made five from three litres of purified water, a bag of flour and a bag of sugar at a chemistry set, and
-# with the water drawn free from the home's tanks it sold back at the trading post for more than the flour
-# and sugar cost. Nothing made that way is an antibiotic: real ones come out of a pharmaceutical industry's
+# with the water drawn free from the home's tanks. Nothing made that way is an antibiotic: real ones come out of a pharmaceutical industry's
 # fermentation, purification and quality control (data/self_sufficiency/cannot_close.ron) and are taken on
-# a prescription, as the Library's Preventing and Spotting Infection says. The trading post sells them
-# (data/trade_goods.ron), and craft_medkit_full packs bought ones.
+# a prescription, as the Library's Preventing and Spotting Infection says. The ship's stores keep them
+# (data/ship/stores.ron), and craft_medkit_full packs those.
 craft_surgical_kit,Assemble Surgical Kit,chemistry,steel_beads_g:800|cloth_g:1000|antiseptic_0:3,surgical_kit_0:1,40,workbench_0,medicine,5,Sterilize and pack field surgery instruments
 craft_stim_pack,Synthesize Stim Pack,chemistry,water_purified_0:1|sugar_0:2|salt_food_0:1,stim_pack_0:5,25,chemistry_set_0,medicine,3,Mix fast-acting combat stimulant formula
 #

@@ -6,7 +6,6 @@
 //   Manufacturing (data/manufacturing.ron) -- waste_products feed into this system
 //   Items (data/items.csv) -- output product IDs
 //   Tech tree (data/tech_tree.ron) -- facilities unlocked by research
-//   Economy (data/economy.ron) -- recycled outputs have trade value
 //   Biomes (data/biomes.ron) -- pollution effects interact with biome health
 //   Ecology (native/src/systems/ecology.rs) -- pollution degrades ecosystems
 

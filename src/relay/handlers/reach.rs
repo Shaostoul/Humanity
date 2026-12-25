@@ -6,7 +6,8 @@
 //! (narrowest first): `nobody`, `chosen` (people whose friendship pass from them allows that
 //! kind), `friends` (anyone holding a valid pass from them), `groups` (friends, plus people who
 //! share a P2P group with them) and `anyone`. A kind with no saved choice is at its safe
-//! default: messages from friends, calls from people they choose, trades from friends. The
+//! default: messages from friends, calls from people they choose, things held out to them in the game from
+//! friends. The
 //! relay keeps no friends list to decide this: the pass the sender presents (checked by
 //! handlers/friend_passes.rs `friend_pass` against the relay's own facts and the withdrawal
 //! list) says whether they are a friend and what the friend may do.
@@ -23,7 +24,7 @@
 //!   [`signal_may_pass`]). A ring that is let through opens the call between the two people, so
 //!   the callee's accept and both sides' offers, answers and candidates pass whatever the
 //!   CALLER'S own call setting is (the callee is answering, not reaching out).
-//! - `trade`: `trade_request` (msg_handlers.rs `handle_trade_request`, through [`admit`]).
+//! - `give`: somebody standing near, in the game, who holds a thing out to them ([`allowed`]).
 //! - `dc_offer` (a direct connection, which hands over a network address): only from someone
 //!   holding a valid pass from the target, sharing a P2P group with them or in the same voice
 //!   room, or from the target's own key (their other devices) ([`dc_offer_may_pass`]). This
@@ -31,8 +32,8 @@
 //!   also from someone holding the target's FILE PASS for it (pq_crypto `verify_file_pass`,
 //!   [`file_pass_of`]; docs/design/files-showcase.md, device-to-device big files).
 //!
-//! What a refused sender learns: a refused message or trade request gets
-//! `{"type":"reach_refused","kind":"message"|"trade","to":"<target key>"}`, the same for
+//! What a refused sender learns: a refused message gets
+//! `{"type":"reach_refused","kind":"message","to":"<target key>"}`, the same for
 //! everyone refused, so it singles nobody out (4.7). Nothing is stored or delivered. A refused
 //! call and a refused `dc_offer` get nothing at all: they ring out, which also says nothing
 //! about the target's presence (BUG-172).
@@ -73,7 +74,7 @@
 //! `file_if_refused_in`); anything else from a stranger still goes to Requests.
 //!
 //! The settings: `{"type":"reach_set","settings":{"message":"...","voice_message":"...",
-//! "call":"...","trade":"..."}}` from the person's own signed-in socket saves any subset of kinds
+//! "call":"...","give":"..."}}` from the person's own signed-in socket saves any subset of kinds
 //! ([`handle_reach_set`]); the relay answers `{"type":"reach_settings","settings":{...}}` with all
 //! four kinds filled in, to
 //! every socket of theirs, after every `reach_set` and after a successful identify. Both are
@@ -100,12 +101,13 @@ pub enum Kind {
     Message,
     VoiceMessage,
     Call,
-    Trade,
+    /// Holding something out to them in the game, by hand.
+    Give,
 }
 
 impl Kind {
     /// Every kind, in the order the settings list them.
-    pub const ALL: [Kind; 4] = [Kind::Message, Kind::VoiceMessage, Kind::Call, Kind::Trade];
+    pub const ALL: [Kind; 4] = [Kind::Message, Kind::VoiceMessage, Kind::Call, Kind::Give];
 
     /// The word on the wire, in a saved row and in a pass's `may` (pq_crypto `FRIEND_PASS_KINDS`).
     pub fn word(self) -> &'static str {
@@ -113,7 +115,7 @@ impl Kind {
             Kind::Message => "message",
             Kind::VoiceMessage => "voice_message",
             Kind::Call => "call",
-            Kind::Trade => "trade",
+            Kind::Give => "give",
         }
     }
 
@@ -128,7 +130,7 @@ impl Kind {
             Kind::Message => Audience::Friends,
             Kind::VoiceMessage => Audience::Friends,
             Kind::Call => Audience::Chosen,
-            Kind::Trade => Audience::Friends,
+            Kind::Give => Audience::Friends,
         }
     }
 }
@@ -172,14 +174,14 @@ pub struct ReachSettings {
     pub message: String,
     pub voice_message: String,
     pub call: String,
-    pub trade: String,
+    pub give: String,
 }
 
 /// Cert-less "knocks" allowed per sender per day (follows-graph removal, 2026-08-24). A stranger
 /// let in without a friendship pass (an `anyone` or `groups` audience) can still reach out, but
 /// only this many times a day across ALL recipients, so nobody can flood. Deliberately
 /// sender-scoped, never per pair: a per-pair counter would be a social graph again. One budget
-/// for DMs and trade requests together (2026-10-09, 3.7.5).
+/// (2026-10-09, 3.7.5).
 pub const DM_KNOCKS_PER_DAY: u32 = 20;
 
 /// Contact requests one sender may send a day, across all recipients (10c), separate from the
@@ -341,7 +343,7 @@ pub fn settings_of(state: &RelayState, key: &str) -> ReachSettings {
         message: pick(Kind::Message),
         voice_message: pick(Kind::VoiceMessage),
         call: pick(Kind::Call),
-        trade: pick(Kind::Trade),
+        give: pick(Kind::Give),
     }
 }
 
@@ -399,29 +401,6 @@ pub fn allowed(state: &RelayState, target: &str, sender: &str, kind: Kind, pass:
         Audience::Groups => pass.is_some() || share_a_group(state, target, sender),
         Audience::Anyone => true,
     }
-}
-
-/// A message or trade request that was let in, with the pass its sender presented (None: let in
-/// without one, a stranger, who spends a knock where the path has a budget).
-pub struct Admitted {
-    pub pass: Option<FriendPass>,
-}
-
-/// The gate for a trade request from `sender` to `target`, carrying the pass `cert`: let in, or
-/// refused with `reach_refused {kind, to}` sent to the sender alone. A message makes the same
-/// check in [`dm_gate`], which has a contact request's and a group report's exceptions beside it.
-pub fn admit(state: &Arc<RelayState>, target: &str, sender: &str, kind: Kind, cert: Option<&str>) -> Option<Admitted> {
-    let pass = friend_pass(state, target, sender, cert);
-    if allowed(state, target, sender, kind, pass.as_ref()) {
-        return Some(Admitted { pass });
-    }
-    let _ = state.broadcast_tx.send(RelayMessage::ReachRefused {
-        sender: sender.to_string(),
-        kind: kind.word().to_string(),
-        to: target.to_string(),
-        request: false,
-    });
-    None
 }
 
 /// What a `dm_put` that was let in costs its sender, paid by [`pay`] once the rate limiter has
@@ -589,7 +568,7 @@ pub async fn pay(state: &Arc<RelayState>, sender: &str, cost: Cost) -> bool {
                 state,
                 sender,
                 format!(
-                    "🔒 Daily limit for messaging people who haven't befriended you yet ({DM_KNOCKS_PER_DAY}/day, shared with trade requests). Once they add you as a friend, messages are unlimited."
+                    "🔒 Daily limit for messaging people who haven't befriended you yet ({DM_KNOCKS_PER_DAY}/day). Once they add you as a friend, messages are unlimited."
                 ),
             );
             false
@@ -620,9 +599,7 @@ pub async fn pay(state: &Arc<RelayState>, sender: &str, cost: Cost) -> bool {
 }
 
 /// Spend one of `sender`'s knocks for today. False when today's budget is already used up
-/// (nothing is spent then). One budget, two doors: a DM and a trade request to someone who has
-/// not given you a pass (2026-10-09, 3.7.5); before, a trade request was a way around the DM
-/// budget.
+/// (nothing is spent then).
 pub(crate) async fn spend_knock(state: &RelayState, sender: &str) -> bool {
     let today = unix_day();
     let mut knocks = state.dm_knocks.write().await;
@@ -790,7 +767,7 @@ fn parse_settings(settings: Option<&serde_json::Value>) -> Result<Vec<(&'static 
         .iter()
         .map(|(k, v)| {
             let kind = Kind::from_word(k).ok_or_else(|| {
-                format!("\"{}\" is not a kind of contact this server sets (message, voice_message, call, trade).", echo(k))
+                format!("\"{}\" is not a kind of contact this server sets (message, voice_message, call, give).", echo(k))
             })?;
             let audience = v.as_str().and_then(Audience::from_word).ok_or_else(|| {
                 format!("\"{}\" is not one of nobody, chosen, friends, groups, anyone.", echo(&v.to_string()))

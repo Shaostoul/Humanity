@@ -67,12 +67,12 @@ sprinting...").
 
 ### The rows that do nothing (yet)
 
-These fourteen rows are in the file but **no code reads them** (each name was searched for in the
+These thirteen rows are in the file but **no code reads them** (each name was searched for in the
 code on 2026-12-11), so changing them does nothing at all:
 
 `hold_to_build_time`, `grid_snap_size`, `show_build_grid`, `max_build_distance`,
 `enable_hot_reload`, `day_length_minutes`, `time_scale`, `crop_growth_multiplier`,
-`water_evaporation_rate`, `hunger_rate`, `thirst_rate`, `stamina_regen`, `trade_price_variance`,
+`water_evaporation_rate`, `hunger_rate`, `thirst_rate`, `stamina_regen`,
 `terminal_velocity`.
 
 The file's header also says changes are noticed and reloaded, and `enable_hot_reload` mentions an
@@ -107,7 +107,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 
 | File | What its numbers change | When a change shows |
 |---|---|---|
-| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`), `price_multiplier` (what a vendor pays), `durability_multiplier` (how long a tool lasts) and `sellable` | a moment after you save |
+| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`) and `durability_multiplier` (how long a tool lasts) | a moment after you save |
 | `garden/nutrients.ron` | how much nitrogen, phosphate and potash crops take, in grams | a moment after you save |
 | `food_system.ron` | nutrition per 100 g, spoilage, preserving and cooking methods | the cooking and preserving parts a moment after you save; nutrition, spoilage and what eating a meal does only at start (restart) |
 | `environment/climate.ron` | each world's temperature, air pressure and wind | a moment after you save ([weather-and-climate.md](weather-and-climate.md)) |
@@ -136,9 +136,7 @@ reads again about a third of a second after you save one, with a message at the 
 ("Data files read again:" and the file names). A save it cannot read is refused, and the game keeps
 what it had (modding-basics.md, section 3).
 
-In `manufacturing.ron`, two things are used today: `making_pays_per_second`, how many credits a second
-of making by hand is worth when you sell what you made at a trading post (1 as shipped), and
-`quality_levels`, of which each grade uses only the fields named above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
+In `manufacturing.ron`, one thing is used today: `quality_levels`, of which each grade uses only the fields named above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
 `pipelines`) and the grades' `description`, `appearance_modifier` and `recyclable` are read by
 nothing yet.
 

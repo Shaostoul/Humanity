@@ -65,14 +65,15 @@
 //                      min_m, as_read, source
 //       awg (a larger number is a thinner wire; 4/0 is -3), ampacity_a, voltage_max, ohm_per_m
 //       (one conductor), shielded; flow_max_lpm; bandwidth_mbps, range_m, latency_ms,
-//       rf_emission (0..1); grade (Home, Commercial, Industrial), cost_per_m (credits a metre)
+//       rf_emission (0..1); grade (Home, Commercial, Industrial), pick_rank (the pickers
+//       that size a run take the lowest that fits: thicker, shielded and longer-lived ones rank higher)
 //       A size is offered to the cable and data checks and the connection pickers only when its
 //       check's number is known: ampacity_a for electricity, bandwidth_mbps for data,
 //       flow_max_lpm for a fluid. Its absence means no source was read, never zero.
 //       note, source
 //   links[]     radio links (WiFi and the like): a data medium with no run at all, nothing laid,
 //               bent or supported, so not a material. id, label, carries, conductor, shielded,
-//               grade, cost_per_m, bandwidth_mbps, rf_emission, range_m, latency_ms, note, source.
+//               grade, pick_rank, bandwidth_mbps, rf_emission, range_m, latency_ms, note, source.
 //
 // Copper tube also carries its maker's type stripe and print line (Type L blue, Type M red, F31);
 // that thin marking is not drawn yet.
@@ -139,7 +140,7 @@
                     id: "copper_threequarter", size: "3/4", label: "Copper 3/4\" water", dn: 20,
                     od_m: 0.022225, bore_m: 0.019939, stick_m: 6.096, kg_per_m: 0.67711, roughness_m: 0.0000015,
                     bend_radii: [(method: Bender, min_m: 0.0762, as_read: "3 in (drawn, types K, L)", source: [R(1)])],
-                    flow_max_lpm: 26.0, grade: Home, cost_per_m: 2.2,
+                    flow_max_lpm: 26.0, grade: Home, pick_rank: 2.2,
                     source: [R(48), Ours("the registry's row since v0.604 (data/utilities/conduits.ron), kept through the merge: its 26 L/min and cost are ours; drawn tubing's roughness, the Moody chart's")],
                     note: "Rigid 3/4-inch branch line: one room's or one machine's supply off the trunk, never the main (docs/design/minimum-home.md section 12: at 2.44 m/s it carries about 46 L a minute; the trunk's water and fire main is steel_sch40_6, its coolant steel_sch40_4). Type L: 0.875, 0.785 in, 0.455 lb/ft (CDA Table 14.2b, R48). The bore was 19.0 mm, the nominal 3/4 in, until 2026-11-02; Type L's is 0.785 in, 19.94 mm. Nothing reads it yet (the water network, rung 11, will).",
                 ),
@@ -226,7 +227,7 @@
                 (
                     id: "pex_half", size: "1/2", label: "PEX 1/2\" water", dn: 15, od_m: 0.015875, bore_m: 0.012065, stick_m: 30.48, temp_max_c: 82.2,
                     bend_radii: [(method: Free, min_m: 0.09652, as_read: "3.8 in (Table 9.1; the text's own 1/2 in example)", source: [R(3)])],
-                    flow_max_lpm: 14.0, grade: Home, cost_per_m: 0.6,
+                    flow_max_lpm: 14.0, grade: Home, pick_rank: 0.6,
                     source: [R(3), Ours("the registry's row since v0.604 (data/utilities/conduits.ron), kept through the merge: its 14 L/min and cost are ours")],
                     note: "Flexible 1/2-inch potable line -- sinks, fixtures, low-flow branches. (Stage 2 plumbing.) Outside 0.625 in, inside 0.475 in (PPI Table 3.1, R3's note); the bore was the registry's 12.0 mm until 2026-11-02.",
                 ),
@@ -321,13 +322,13 @@
                 (id: "steel_sch40_2", size: "2", label: "Steel 2\"", dn: 50, od_m: 0.060325, stick_m: 6.4008, source: [R(50), Ours("as steel_sch40_1_2: 21 ft lengths")], note: "2.375 in (R50)."),
                 (
                     id: "steel_sch40_4", size: "4", label: "Steel 4\"", dn: 100, od_m: 0.1143, bore_m: 0.1022604, stick_m: 6.4008, kg_per_m: 16.1912,
-                    flow_max_lpm: 1201.6, grade: Industrial, cost_per_m: 13.0,
+                    flow_max_lpm: 1201.6, grade: Industrial, pick_rank: 13.0,
                     source: [R(50), R(54), Ours("its cost is ours: by mass, at a quarter of copper_threequarter's credits a kilogram (2.2 a metre for 0.677 kg), steel being the cheaper metal"), Ours("as steel_sch40_1_2: 21 ft lengths; the bore is ours, outside less two walls"), Ours("its flow_max_lpm is the flow at 8 ft/s (2.4384 m/s) through its bore: the velocity ceiling docs/design/minimum-home.md section 12 sizes the trunk at, copper's \"8 feet per second\" (Copper Tube Handbook) taken for steel too")],
                     note: "The trunk's coolant line, supply and return (docs/design/minimum-home.md section 12: 500 kW at a 10 K rise is 11.9 L/s, 1.45 m/s here, under the design's quieter 1.5 m/s). 4.500 in outside (R50, R54), 0.237 in wall, so a 4.026 in bore; 10.88 lb/ft empty (R54).",
                 ),
                 (
                     id: "steel_sch40_6", size: "6", label: "Steel 6\"", dn: 150, od_m: 0.168275, bore_m: 0.154051, stick_m: 6.4008, kg_per_m: 28.2602,
-                    flow_max_lpm: 2726.9, grade: Industrial, cost_per_m: 23.0,
+                    flow_max_lpm: 2726.9, grade: Industrial, pick_rank: 23.0,
                     source: [R(54), Ours("its cost is ours: by mass, at a quarter of copper_threequarter's credits a kilogram (2.2 a metre for 0.677 kg), steel being the cheaper metal"), Ours("as steel_sch40_1_2: 21 ft lengths; the bore is ours, outside less two walls"), Ours("its flow_max_lpm is the flow at 8 ft/s (2.4384 m/s) through its bore: the velocity ceiling docs/design/minimum-home.md section 12 sizes the trunk at, copper's \"8 feet per second\" (Copper Tube Handbook) taken for steel too")],
                     note: "The trunk's water and fire main (docs/design/minimum-home.md section 12: a barn's sprinklers and hose need at least 2,082 L/min, 1.86 m/s here). 6.625 in outside, 0.280 in wall, so a 6.065 in bore; 18.99 lb/ft empty (R54), which lists it as fire sprinkler pipe.",
                 ),
@@ -407,25 +408,25 @@
             sizes: [
                 (
                     id: "cu_awg14", size: "14 AWG", label: "Copper 14 AWG",
-                    awg: 14, ampacity_a: 15.0, voltage_max: 600.0, ohm_per_m: 0.00828, grade: Home, cost_per_m: 0.8,
+                    awg: 14, ampacity_a: 15.0, voltage_max: 600.0, ohm_per_m: 0.00828, grade: Home, pick_rank: 0.8,
                     source: [R(45), R(47), Ours("the registry's row since v0.604 (data/utilities/conduits.ron), kept through the merge: its cost is ours, and so is reading the NEC's tables for a two-conductor 120 V circuit (the material's note)")],
                     note: "Standard 15 A home lighting + receptacle circuit. Cheapest; fine for lamps + small loads. Resistance: standard annealed copper at 20 C, 8.28 ohms per km (NBS Handbook 100, R47; 8.286 until 2026-11-02).",
                 ),
                 (
                     id: "cu_awg12", size: "12 AWG", label: "Copper 12 AWG",
-                    awg: 12, ampacity_a: 20.0, voltage_max: 600.0, ohm_per_m: 0.00521, grade: Home, cost_per_m: 1.2,
+                    awg: 12, ampacity_a: 20.0, voltage_max: 600.0, ohm_per_m: 0.00521, grade: Home, pick_rank: 1.2,
                     source: [R(45), R(47), Ours("as cu_awg14: the cost and the two-conductor reading are ours")],
                     note: "20 A home circuit -- kitchen/appliance + pumps. The workhorse residential cable. 5.21 ohms per km at 20 C (R47).",
                 ),
                 (
                     id: "cu_awg10", size: "10 AWG", label: "Copper 10 AWG",
-                    awg: 10, ampacity_a: 30.0, voltage_max: 600.0, ohm_per_m: 0.003277, grade: Home, cost_per_m: 1.9,
+                    awg: 10, ampacity_a: 30.0, voltage_max: 600.0, ohm_per_m: 0.003277, grade: Home, pick_rank: 1.9,
                     source: [R(45), R(47), Ours("as cu_awg14: the cost and the two-conductor reading are ours")],
                     note: "30 A circuit -- water heater, dryer, EV charger, heavier machines. 3.277 ohms per km at 20 C (R47).",
                 ),
                 (
                     id: "cu_awg6_ind", size: "6 AWG", label: "Copper 6 AWG (industrial)",
-                    awg: 6, ampacity_a: 55.0, voltage_max: 600.0, ohm_per_m: 0.001297, shielded: true, grade: Industrial, cost_per_m: 4.5,
+                    awg: 6, ampacity_a: 55.0, voltage_max: 600.0, ohm_per_m: 0.001297, shielded: true, grade: Industrial, pick_rank: 4.5,
                     source: [R(45), R(47), Ours("as cu_awg14: the cost and the two-conductor reading are ours; shielded is the registry's game flag, not a property of type SOOW")],
                     note: "55 A shielded feeder for industrial machines / sub-panels. Overkill (+expensive) at home. 1.297 ohms per km at 20 C (R47; 1.296 until 2026-11-02).",
                 ),
@@ -444,7 +445,7 @@
             sizes: [
                 (
                     id: "sc_room_temp", size: "8 AWG", label: "Room-temp superconductor",
-                    awg: 8, ampacity_a: 2000.0, voltage_max: 50000.0, ohm_per_m: 0.0000001, shielded: true, grade: Industrial, cost_per_m: 60.0,
+                    awg: 8, ampacity_a: 2000.0, voltage_max: 50000.0, ohm_per_m: 0.0000001, shielded: true, grade: Industrial, pick_rank: 60.0,
                     source: [Ours("the registry's row since v0.604 (data/utilities/conduits.ron), kept through the merge: fiction, chosen to be near-lossless")],
                     note: "Late-game upgrade target: near-zero loss, enormous ampacity. A mission swaps copper for this.",
                 ),
@@ -532,7 +533,7 @@
                 ),
                 (
                     id: "thhn_500_kcmil", size: "500 kcmil", label: "THHN 500 kcmil", od_m: 0.0230632, voltage_max: 600.0, ohm_per_m: 0.0000689,
-                    ampacity_a: 380.0, grade: Industrial, cost_per_m: 90.0,
+                    ampacity_a: 380.0, grade: Industrial, pick_rank: 90.0,
                     bend_radii: [(method: Free, min_m: 0.09144, as_read: "3.6 in (0.908 in)", source: [R(19)])],
                     source: [R(19), R(55), Ours("500 kcmil (253 mm2) has no AWG: our note, not the sheet's"), Ours("its cost is ours: copper by area against cu_awg10's 1.9 a metre for 5.26 mm2")],
                     note: "600 V; 0.021 ohms per 1000 ft at 25 C (R19's note). 380 A in the 75 C column (R55), the column a service's terminals use: two in parallel per phase carry the trunk's 760 A at 400 V three-phase (docs/design/minimum-home.md section 12).",
@@ -553,7 +554,7 @@
             sizes: [
                 (
                     id: "eth_cat6", size: "Cat6", label: "Cat6 ethernet", od_m: 0.00541,
-                    grade: Home, cost_per_m: 0.9,
+                    grade: Home, pick_rank: 0.9,
                     bandwidth_mbps: 1000.0, rf_emission: 0.0, range_m: 100.0, latency_ms: 1.0,
                     source: [R(49), Ours("the registry's row since v0.619 (data/utilities/conduits.ron), kept through the merge: real-ish telecom figures (1 Gbit/s over a 100 m channel) and a cost of ours")],
                     note: "Twisted-pair copper. Cheap, secure, NO RF emission -- but the run caps at ~100 m. The dependable wired default. Unshielded (UTP) and 5.41 mm across, one maker's four-pair 23 AWG Cat6 (Southwire SPEC 13152, R49). Corrected 2026-11-02: it was 6 mm (ConduitKind::DataCable's comment, no sheet) and marked shielded, which a UTP cable is not.",
@@ -578,7 +579,7 @@
                         (method: Pulling, min_m: 0.08325, as_read: "83.25 mm while installing", source: [R(21)]),
                         (method: Free, min_m: 0.0555, as_read: "55.5 mm in operation", source: [R(21)]),
                     ],
-                    grade: Commercial, cost_per_m: 3.5,
+                    grade: Commercial, pick_rank: 3.5,
                     bandwidth_mbps: 10000.0, rf_emission: 0.0, range_m: 400.0, latency_ms: 0.5,
                     source: [R(21), Ours("the registry's row since v0.619 (data/utilities/conduits.ron), kept through the merge: real-ish figures for OM4 multimode and a cost of ours; the 5.55 mm diameter and radii are Corning's 8-fibre riser cable's (R21)")],
                     note: "Glass fibre. Huge bandwidth, long range, immune to EMI, zero RF -- but pricier + needs transceivers at each end.",
@@ -619,7 +620,7 @@
     links: [
         (
             id: "wifi_6", label: "WiFi 6 (wireless)", carries: Data, conductor: Radio,
-            shielded: false, grade: Home, cost_per_m: 0.2,
+            shielded: false, grade: Home, pick_rank: 0.2,
             bandwidth_mbps: 600.0, rf_emission: 0.6, range_m: 30.0, latency_ms: 8.0,
             source: [Ours("the registry's row since v0.619 (data/utilities/conduits.ron), kept through the merge: real-ish WiFi 6 figures (shared 600 Mbit/s, about 30 m indoors), an RF level and an amortised cost of ours")],
             note: "No cable to run -- but EMITS RF (rf_emission 0.6), so it is detectable (a signature). Shared bandwidth, walls cut range, less secure.",

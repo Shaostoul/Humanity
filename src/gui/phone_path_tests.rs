@@ -261,7 +261,6 @@ fn seed_civilization(s: &mut GuiState) {
         total_messages: 48_213,
         messages_today: 316,
         active_listings: 27,
-        total_trades: 112,
         total_reviews: 64,
         total_tasks: 230,
         tasks_completed: 141,

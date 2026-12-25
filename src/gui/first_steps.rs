@@ -4,7 +4,7 @@
 //! The only tips anywhere were the last onboarding page's "Press Escape anytime to open the
 //! menu. Press Enter to toggle chat." Nothing said that I opens the inventory, E uses what you
 //! face, holding Alt frees the mouse so a button can be clicked (a window with buttons, such as
-//! the vendor, the privacy chooser or a pinned card, frees it by itself since the quests lane of
+//! the stores, the privacy chooser or a pinned card, frees it by itself since the quests lane of
 //! 2026-10-04), or that holding F1 lists every key. So the first time a player stands in the
 //! world, one notice names those four, through the game's notice path (`pending_notices`, the
 //! toast that stays up long enough to read), and the config remembers it was shown. The keys

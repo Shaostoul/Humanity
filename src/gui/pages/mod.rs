@@ -21,7 +21,7 @@ pub mod inventory;
 pub mod chat;
 pub mod chat_text;
 pub mod hud;
-pub mod vendor;
+pub mod ship_stores;
 pub mod showroom;
 pub mod construction;
 /// A placed in-world screen's settings panel, opened by its cog in the build editor (2026-11-06).
@@ -89,9 +89,6 @@ pub mod herd;
 pub mod market;
 pub mod market_directory;
 pub mod market_publish;
-/// Trading game items between players: Colony's trading card (the trades, an open trade, the sell orders), and the
-/// relay flow that runs whatever page is open.
-pub mod trading;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;

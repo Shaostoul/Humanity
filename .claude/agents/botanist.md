@@ -21,7 +21,7 @@ teaches someone to fail at growing food.** That is the standard you are held to.
 ```
 id,name,description,type,growth_days,water_liters_per_day,nutrient_n,nutrient_p,
 nutrient_k,ph_min,ph_max,temp_min_c,temp_max_c,humidity_min,humidity_max,
-yield_min,yield_max,growth_stages,seasons,seed_value,harvest_value,skill_required,
+yield_min,yield_max,growth_stages,seasons,skill_required,
 seed_source,companion_plants,adverse_plants,harvest_item
 ```
 

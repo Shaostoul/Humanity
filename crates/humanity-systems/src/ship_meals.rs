@@ -13,7 +13,7 @@
 //!
 //! Both numbers come from the files the server reads, so a meal here is the same meal as there:
 //!   - the meal time: `meal_interval_hours` of data/food/ship_stores.ron (8: three a day);
-//!   - what a meal is: the "meal" kind's price in data/ship/fleet_ledger.ron, `OfGood(<item>)`,
+//!   - what a meal is: what the "meal" kind counts as in data/ship/fleet_ledger.ron, `WeightOf(<item>)`,
 //!     a Basic Ration (`ration_basic_0`), which the food system then eats.
 //!
 //! What fills a bottle: every empty water vessel of data/containers/fluids.ron (`fillables`)
@@ -61,30 +61,31 @@ struct LedgerPart {
 #[derive(Deserialize)]
 struct KindPart {
     id: String,
-    price: PricePart,
+    counts: CountsPart,
 }
 
-/// The ledger's `Price`, as written there (src/relay/handlers/fleet_ledger.rs `Price`).
+/// The ledger's `Counts`, as written there (src/relay/handlers/fleet_ledger.rs `Counts`).
 #[derive(Deserialize)]
-#[allow(dead_code)] // the other two prices are read only to be passed over
-enum PricePart {
-    OfGood(String),
-    OfItem,
-    Fixed(f64),
+#[allow(dead_code)] // the others are read only to be passed over
+enum CountsPart {
+    WeightOf(String),
+    ItsWeight,
+    Energy,
+    Nothing,
 }
 
 impl MealRules {
     /// Read both rules from their texts. The meal time must be a number above 0, and the
-    /// "meal" kind must be priced as one good (that good is what is eaten).
+    /// "meal" kind must count as the weight of one item (that item is what is eaten).
     pub fn parse(stores_text: &str, ledger_text: &str) -> Result<MealRules, String> {
         let stores: StoresPart = ron::from_str(stores_text).map_err(|e| format!("{STORES_FILE}: {e}"))?;
         if !(stores.meal_interval_hours.is_finite() && stores.meal_interval_hours > 0.0) {
             return Err(format!("{STORES_FILE}: meal_interval_hours must be a number above 0; it is {}", stores.meal_interval_hours));
         }
         let ledger: LedgerPart = ron::from_str(ledger_text).map_err(|e| format!("{LEDGER_FILE}: {e}"))?;
-        let item = match ledger.kinds.into_iter().find(|k| k.id == "meal").map(|k| k.price) {
-            Some(PricePart::OfGood(id)) if !id.is_empty() => id,
-            Some(_) => return Err(format!("{LEDGER_FILE}: the meal kind is not priced as one good, so no good is a meal")),
+        let item = match ledger.kinds.into_iter().find(|k| k.id == "meal").map(|k| k.counts) {
+            Some(CountsPart::WeightOf(id)) if !id.is_empty() => id,
+            Some(_) => return Err(format!("{LEDGER_FILE}: the meal kind does not count as the weight of one item, so no item is a meal")),
             None => return Err(format!("{LEDGER_FILE}: no meal kind")),
         };
         Ok(MealRules { interval_s: stores.meal_interval_hours * crate::time::SECONDS_PER_HOUR, item })

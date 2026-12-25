@@ -1,5 +1,5 @@
 //! What a page calls a thing that a data file names by its id: an item, a plant, a station, a kind
-//! (2026-12-22, the Chinese translation). A recipe says `iron_ore_0`, a trading post's shelf says
+//! (2026-12-22, the Chinese translation). A recipe says `iron_ore_0`, a shelf of the stores says
 //! `raw_material`. Until this file each page made words of an id by itself, by taking its
 //! underscores out, which is English in every language, and sometimes not the thing's own name
 //! ("Clay Raw" for "Raw Clay").
@@ -29,7 +29,7 @@ pub fn readable(id: &str) -> String {
         .join(" ")
 }
 
-/// The words for a kind: an item's category, subcategory or material, a trading post's shelf, a
+/// The words for a kind: an item's category, subcategory or material, a shelf of the ship's stores, a
 /// building piece's category, what a structure provides. The id itself is what code compares.
 pub fn kind(id: &str) -> String {
     let key = format!("kinds.{}", id.to_lowercase().replace(' ', "_"));
@@ -80,7 +80,7 @@ mod tests {
         for d in items.items.values() {
             kinds.extend([d.category.clone(), d.subcategory.clone(), d.base_material.clone()]);
         }
-        for f in ["trade_goods.ron", "machines/catalog.ron", "blueprints/basic.ron", "blueprints/structure_types.ron", "blueprints/wall_materials.ron"] {
+        for f in ["machines/catalog.ron", "blueprints/basic.ron", "blueprints/structure_types.ron", "blueprints/wall_materials.ron"] {
             let text = read(f);
             let named = text.match_indices("category: \"").filter_map(|(at, m)| text[at + m.len()..].split('"').next());
             kinds.extend(named.map(str::to_string));

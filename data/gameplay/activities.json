@@ -17,7 +17,7 @@
     { "id": "community", "name": "Community" },
     { "id": "arts", "name": "Arts and play" }
   ],
-  "engagement_modes": ["direct", "trade", "automation", "cooperative", "background"],
+  "engagement_modes": ["direct", "stores", "automation", "cooperative", "background"],
   "tiers": ["T0", "T1", "T2", "T3", "T4", "T5", "X1", "X2"],
   "frame_budgets": {
     "none": "A page, a card or a game-time tick; nothing per frame.",
@@ -37,7 +37,7 @@
       "design_doc": "docs/design/quest-chains.md", "levels_setting": "vitals_drain", "tier": "T0",
       "real_life_twin": "Library guide on nutrition; a diet tracker in Home is planned by two-realities.md and not built",
       "real_life_twin_path": "data/library/nutrition_that_keeps_you_working.md",
-      "engagement_modes": ["direct", "trade", "cooperative", "background"],
+      "engagement_modes": ["direct", "stores", "cooperative", "background"],
       "consumes": ["food items", "water"], "produces": ["satiation", "hydration", "body waste"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "The mess hall's free crew meal is the Background mode for food made real; vitals_drain Off is the simplified mode."
@@ -97,7 +97,7 @@
       "design_doc": "docs/design/quest-chains.md", "levels_setting": "illness", "tier": "T0",
       "real_life_twin": "Library guide on first aid; the How-to 'Mix an oral rehydration packet'",
       "real_life_twin_path": "data/library/first_aid_until_help_arrives.md",
-      "engagement_modes": ["direct", "trade", "cooperative"],
+      "engagement_modes": ["direct", "stores", "cooperative"],
       "consumes": ["bandages", "medical items"], "produces": ["wounds closed", "illness passed"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Treating the crew who are hurt when an attack breaks a door trains first aid (data/attacks/jobs.ron); treating a wound of your own gives no XP yet. Crafting medical items does (bandages, splints and medkits train first aid, medicines and the surgical kit medicine), and the Nano Heal ability trains medicine."
@@ -109,7 +109,7 @@
       "design_doc": "docs/design/quest-chains.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guide on making water safe; the How-to 'Boil water to make it safe'",
       "real_life_twin_path": "data/library/making_water_safe_to_drink.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative", "background"],
       "consumes": ["rain, tank or ice water", "fuel or power", "filters"], "produces": ["drinking water"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Tap water, vessels and the water purifier machine run; the hands-on chain (boil, disinfect, filter, distil, rain) is designed in quest-chains.md 2.1. The purify_water recipe trains water_purification (skills rung 1)."
@@ -121,7 +121,7 @@
       "design_doc": "docs/design/survival-garden.md", "levels_setting": "garden_pests", "tier": "T1",
       "real_life_twin": "Library guides on growing food; a real garden planner is an idea",
       "real_life_twin_path": "data/library/growing_food_you_can_live_on.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative", "background"],
       "consumes": ["seeds", "water", "light (power)", "nutrients", "compost"], "produces": ["crops", "seeds", "oxygen", "residue"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "The game's proudest loop. Four garden levels (pests, pollination, soil pH, picking) are its simplified and realistic modes."
@@ -133,7 +133,7 @@
       "design_doc": "docs/design/survival-garden.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guide on growing mushrooms",
       "real_life_twin_path": "data/library/growing_mushrooms.md",
-      "engagement_modes": ["direct", "trade", "automation", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "background"],
       "consumes": ["spawn", "substrate blocks", "humidity"], "produces": ["mushrooms", "spent substrate for compost"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Racks of fruiting blocks under a fitted fruiting tent; part of the farming system."
@@ -145,7 +145,7 @@
       "design_doc": null, "levels_setting": "pollination", "tier": "T1",
       "real_life_twin": "None yet (no Library guide on bees)",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["a hive", "a colony", "flowers"], "produces": ["pollination", "honey and wax (not modelled)"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "A placed bumblebee hive with a working colony pollinates indoor crops; honeybees, honey and wax do not exist."
@@ -157,7 +157,7 @@
       "design_doc": "docs/design/gameplay-loop-map.md", "levels_setting": "animal_care", "tier": "T1",
       "real_life_twin": "Library guides on keeping animals and on chickens and eggs; Home > Animals lists the herd",
       "real_life_twin_path": "data/library/keeping_animals.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative"],
       "consumes": ["feed (hay)", "water"], "produces": ["eggs", "milk", "wool"],
       "budget": { "frame": "light", "network": "state" },
       "operator_to_decide": null,
@@ -170,7 +170,7 @@
       "design_doc": "docs/design/quest-chains.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guides on identifying wild plants and the year of wild food",
       "real_life_twin_path": "data/library/identifying_wild_plants.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["time", "knowledge of lookalikes"], "produces": ["berries", "flax fibre"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Berry bushes, wild flax and salt flats regrow and collect by walk-up E, and each collect trains foraging (skills rung 1, data/skills/practice.json); nothing teaches identification or lookalikes yet (food_forage in quest-chains.md 2.2)."
@@ -182,7 +182,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guide on fishing",
       "real_life_twin_path": "data/library/fishing.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["line, hooks or nets", "bait"], "produces": ["fish"],
       "budget": { "frame": "heavy", "network": "state" },
       "operator_to_decide": null,
@@ -208,7 +208,7 @@
       "design_doc": "docs/design/cooking.md", "levels_setting": "cooking", "tier": "T1",
       "real_life_twin": "None yet (a diet and meal tracker in Home is planned by two-realities.md)",
       "real_life_twin_path": "data/library/nutrition_that_keeps_you_working.md",
-      "engagement_modes": ["direct", "trade", "cooperative", "background"],
+      "engagement_modes": ["direct", "stores", "cooperative", "background"],
       "consumes": ["crops", "eggs and milk", "fuel or power", "water"], "produces": ["meals", "whey and pomace byproducts"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Rung 1 (2026-11-21, docs/design/cooking.md): a dish has a method, a heat and a time, and comes out undercooked, done, overcooked or burnt by a core-temperature model per food class; CDC and FDA safety lines decide whether meat, eggs, beans and dough are safe; overcooking costs vitamins (USDA retention factors) and meal quality is acted on. Still partial: the heat and time are chosen on a card, not done with the hands (rung 5), and the pot does not yet cook on the game clock (rung 2)."
@@ -220,7 +220,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T1",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade", "automation", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "background"],
       "consumes": ["grain", "power or fuel", "water"], "produces": ["flour", "bread", "bran"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "grain_mill_0 (5 recipes, no skill) and oven_0 (8) recipes such as grind_flour and cook_bread; recipe-menu only."
@@ -232,7 +232,7 @@
       "design_doc": "docs/design/preserving.md", "levels_setting": "preserving", "tier": "T1",
       "real_life_twin": "Library guides on drying, canning and keeping food; the How-to 'Test jar seals'",
       "real_life_twin_path": "data/library/drying_food.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["harvest", "salt", "jars", "heat"], "produces": ["food that keeps"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Rung 1 (2026-11-21, docs/design/preserving.md): drying (oven or sun) on a water curve to NCHFP's dryness, and water-bath and pressure canning against the USDA guide's tested tables; a low-acid jar canned any other way carries a botulism risk (a serious illness). Still partial: salting and fermenting wait for the long-process clock (rung 2), and the procedure happens within the craft, not on the game clock."
@@ -244,7 +244,7 @@
       "design_doc": "docs/design/quest-chains.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guide on fermenting vegetables",
       "real_life_twin_path": "data/library/fermenting_vegetables.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["vegetables", "salt", "jars", "time"], "produces": ["food that keeps", "probiotic food"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "food_keep_ferment in quest-chains.md 2.2."
@@ -256,7 +256,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T1",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["sugar or grain", "yeast", "time"], "produces": ["vinegar", "drinks"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "No design and no recipe."
@@ -280,7 +280,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guide on saving your own seeds",
       "real_life_twin_path": "data/library/saving_your_own_seeds.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["a ripe harvest"], "produces": ["seeds", "better varieties (not modelled)"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "A harvest returns seed in proportion to how well it set (picking_tests.rs, seed_return_follows_the_harvest); choosing and breeding traits is a deferred scaffold (GeneticsSystem)."
@@ -292,7 +292,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on stone, clay and earth",
       "real_life_twin_path": "data/library/stone_clay_and_earth.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["time", "a tool (not required)"], "produces": ["logs", "stone", "clay", "salt", "sand", "ore samples"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Resource nodes collect by walk-up E on a regrow timer; each yield trains its own skill (a fallen log forestry, stone, clay, sand and ore mining; data/skills/practice.json). There is no hand-mining or felling procedure (pick, chisel, swing, saw)."
@@ -304,7 +304,7 @@
       "design_doc": "docs/design/drone-mining.md", "levels_setting": "mining_drone", "tier": "T2",
       "real_life_twin": "None (there is no real-life asteroid mining tool)",
       "real_life_twin_path": "data/library/the_ground_under_you.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative"],
       "consumes": ["drone time", "power", "fuel"], "produces": ["ore", "slag later"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Commission a drone, give standing orders; it flies, mines and returns ore. This is mostly the Automation mode already; the hands-on game is drone_piloting."
@@ -340,7 +340,7 @@
       "design_doc": "docs/design/slag.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade", "automation", "cooperative"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative"],
       "consumes": ["ore", "coal or graphite", "power"], "produces": ["metal", "glass", "slag"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "18 smelting and 38 refining recipes; the smelter runs smelt_iron on its own as an AutoRefine machine. slag.md designs slag's every use (the endless sink); none is built."
@@ -352,7 +352,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on making a tool",
       "real_life_twin_path": "data/library/making_a_tool.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["metal", "fuel", "hand tools (wear)"], "produces": ["tools", "parts"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "forge_0 (39) and anvil_station_0 (5) recipes with tool wear and quality grades; the procedure (heat, strike, quench) is a menu click."
@@ -364,7 +364,7 @@
       "design_doc": "docs/design/alien-invasions.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["gas or power", "rod", "parts"], "produces": ["joined structures and vehicles"],
       "budget": { "frame": "heavy", "network": "local" }, "operator_to_decide": null,
       "note": "One weld is live: a door that an attack broke is mended by welding a plate over the tear, which trains welding (data/attacks/jobs.ron). At Fighting, Realistic it is clean, fit, weld and test, each with its reason. No recipe or tool rule uses the welding torch in items.csv yet, so nothing else is joined."
@@ -376,7 +376,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guides on glue and joints, and nails, screws and bolts",
       "real_life_twin_path": "data/library/glue_and_joints.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["logs", "hand tools (wear)"], "produces": ["planks", "furniture", "sawdust and bark"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "45 recipes trained by woodworking (workbench, sawmill, hand); menu crafting."
@@ -388,7 +388,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on fibre, cord and textiles",
       "real_life_twin_path": "data/library/fibre_cord_and_textiles.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["flax", "wool", "hides"], "produces": ["thread", "cloth", "clothing", "leather"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "39 textile recipes on the loom and the sewing machine (tan_leather among them); menu crafting. Clothes feed staying_warm."
@@ -400,7 +400,7 @@
       "design_doc": "docs/design/quest-chains.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on pottery and firing",
       "real_life_twin_path": "data/library/pottery_and_firing.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["clay", "fuel"], "produces": ["pots", "bricks", "ceramic water filters"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "kiln_0 has 9 recipes: the seven clay ones train ceramics and the two charcoal ones fire making (skills rung 1, skills.md section 7); water_filter_ceramic is designed in quest-chains.md 2.1."
@@ -412,7 +412,7 @@
       "design_doc": "docs/design/slag.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on light, lenses and mirrors",
       "real_life_twin_path": "data/library/light_lenses_and_mirrors.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["sand", "slag (designed)", "heat"], "produces": ["glass", "glass fibre", "fiberglass"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "smelt_glass, draw_glass_fiber and craft_fiberglass exist; slag.md designs slag into glass and wool."
@@ -424,7 +424,7 @@
       "design_doc": "docs/design/ingredients-and-labels.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on soap, lye and cleaning",
       "real_life_twin_path": "data/library/soap_lye_and_cleaning.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["salts", "oils", "plant matter", "power"], "produces": ["soap", "medicines", "fuel", "compounds"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "29 chemistry recipes, 14 on the chemistry set: chemistry trains the soaps, fuels, materials and compounds, medicine the medicines, first aid the oral rehydration salts and bandages, farming the compost (skills rung 1)."
@@ -436,7 +436,7 @@
       "design_doc": "docs/design/ore-to-parts.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on salvage and reuse",
       "real_life_twin_path": "data/library/salvage_and_reuse.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative"],
       "consumes": ["broken items", "scrap", "wrecks"], "produces": ["materials back"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "ore-to-parts.md: a recycler takes any bar, tool or broken thing back to its weight in material (its rung 4). Today no recipe takes a finished item apart. closed-loop-test.md and the one-person home (home_solo.ron) recycle water and air, not goods."
@@ -448,7 +448,7 @@
       "design_doc": "docs/design/ore-to-parts.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "The Files page can hold 3D models; printing is not linked",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["beads, wire, powder or pellets", "power"], "produces": ["parts"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "ore-to-parts.md: a printer makes a part from its own weight of its own material: the home's metal and plastic printers print tools, pots and parts from beads and pellets, each from its own list. Wire, powder and scrap come next (its rung 4)."
@@ -460,7 +460,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guide on electricity and how it flows",
       "real_life_twin_path": "data/library/electricity_and_how_it_flows.md",
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["copper", "silicon", "solder", "power"], "produces": ["circuits", "controllers", "sensors"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "35 electronics_bench_0 recipes; menu crafting, no circuit is built or tested by hand."
@@ -472,7 +472,7 @@
       "design_doc": "docs/design/construction-architecture.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guides on framing a building and how a building stands up",
       "real_life_twin_path": "data/library/framing_a_building.md",
-      "engagement_modes": ["direct", "trade", "cooperative"],
+      "engagement_modes": ["direct", "stores", "cooperative"],
       "consumes": ["planks", "stone", "metal", "time"], "produces": ["structures that provide rest, storage, fire, machines"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Blueprint, ghost, timed build, a Structure with what it provides; a finished piece trains construction, a stone one masonry, the campfire fire making (data/skills/practice.json). Bracing a door against an attack trains construction too (data/attacks/jobs.ron)."
@@ -496,7 +496,7 @@
       "design_doc": "docs/design/utility-wiring.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guides on electricity and on where your electrical work stops",
       "real_life_twin_path": "data/library/where_your_electrical_work_stops.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative", "background"],
       "consumes": ["sun", "fuel", "the ship's reactor share", "cable"], "produces": ["power", "charged batteries"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Supply, demand and battery state of charge; wires route through conduits in the build editor."
@@ -508,7 +508,7 @@
       "design_doc": "docs/design/spline-routing.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guides on greywater and moving water without power",
       "real_life_twin_path": "data/library/greywater.md",
-      "engagement_modes": ["direct", "trade", "automation", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "background"],
       "consumes": ["pipe", "power for pumps"], "produces": ["water where it is needed"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Per plumbing island, coupled to power; pipes carry materials and marker bands."
@@ -520,7 +520,7 @@
       "design_doc": "docs/design/body-heat.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "Library guides on heating a home safely and on insulation",
       "real_life_twin_path": "data/library/heating_a_home_safely.md",
-      "engagement_modes": ["direct", "trade", "automation", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "background"],
       "consumes": ["power", "wood logs", "room oxygen (a room-air stove)"], "produces": ["heat", "ash"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Electric heaters, a heat pump and a certified wood stove, built at a workbench (FEATURES.md, under Farming, 'Heaters')."
@@ -544,7 +544,7 @@
       "design_doc": "docs/design/telecom.md", "levels_setting": null, "tier": "T1",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["cable or radio", "power"], "produces": ["links with bandwidth, range and latency"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Stages 1 to 3 shipped (media, link physics, routing); nothing in the game needs a working link yet, and stage 4 (detection) is designed."
@@ -556,7 +556,7 @@
       "design_doc": "docs/design/pulleys.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "The Calculator page's Pulleys mode (a real tool) and the Library guide on levers",
       "real_life_twin_path": "data/library/force_levers_and_mechanical_advantage.md",
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["rope", "sheaves", "an anchor"], "produces": ["lifting a load many times heavier"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Rung 1 built the model, the data, the Calculator mode and the geometry; rigging a block in the world is a later rung."
@@ -568,7 +568,7 @@
       "design_doc": null, "levels_setting": null, "tier": "T5",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade", "automation"],
+      "engagement_modes": ["direct", "stores", "automation"],
       "consumes": ["steel", "iron", "rubber"], "produces": ["a truck, rover or the Nova"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "A kit is crafted and deploys into a real vehicle; there is no part-by-part assembly."
@@ -604,7 +604,7 @@
       "design_doc": "docs/design/building-in-the-world.md", "levels_setting": null, "tier": "T2",
       "real_life_twin": "Library guides on keeping things working and working out why something broke",
       "real_life_twin_path": "data/library/keeping_things_working.md",
-      "engagement_modes": ["direct", "trade", "automation", "cooperative"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative"],
       "consumes": ["spare parts", "time"], "produces": ["working machines and structures"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Hand tools wear and break; the Repair ability heals the player's target. Machines and structures do not wear. A door that an attack broke can be mended by hand, and its cleaning and testing steps train repair (data/attacks/jobs.ron)."
@@ -616,7 +616,7 @@
       "design_doc": "docs/design/ship-homes-and-logistics.md", "levels_setting": "carry", "tier": "T2",
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade", "automation", "cooperative"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative"],
       "consumes": ["strength", "vehicles", "time"], "produces": ["goods where they are needed"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "Carrying weight slows and stops an overloaded body; goods physically moved between homes and the fleet are designed in ship-homes-and-logistics.md."
@@ -688,7 +688,7 @@
       "design_doc": "docs/design/leaving-the-ship.md", "levels_setting": null, "tier": "T5",
       "real_life_twin": "None",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["a booking", "fuel"], "produces": ["arrival on a planet"],
       "budget": { "frame": "heavy", "network": "state" }, "operator_to_decide": null,
       "note": "A proposal: booking, boarding and the trip phase by phase (section 4)."
@@ -932,7 +932,7 @@
       "design_doc": null, "levels_setting": null, "tier": "X1",
       "real_life_twin": "None",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["weapons", "time"], "produces": ["meat", "fur", "bone"],
       "budget": { "frame": "heavy", "network": "realtime" },
       "operator_to_decide": null,
@@ -952,16 +952,16 @@
       "note": "Death and the left pack are live (death_pack.rs); reviving someone else is the design in respawn-and-revival.md."
     },
     {
-      "id": "trading", "family": "community", "name": "Trading", "skills": ["trading"], "status": "live",
-      "evidence": ["src/gui/pages/trading.rs", "src/gui/pages/vendor.rs", "crates/humanity-systems/src/economy/mod.rs"],
-      "features_heading": "Trades move real items (on Colony since 2026-12-24)",
-      "design_doc": "docs/design/economy_model.md", "levels_setting": null, "tier": "T3",
-      "real_life_twin": "The Market page is the real marketplace; Library guide on trading fairly",
-      "real_life_twin_path": "data/library/trading_fairly.md",
-      "engagement_modes": ["direct", "automation", "cooperative"],
-      "consumes": ["goods", "credits"], "produces": ["what you need", "credits"],
+      "id": "ship_stores", "family": "community", "name": "Taking from the ship's stores and giving back", "skills": [], "no_skill_reason": "Taking what you need and giving back what you do not is no trade: nothing aboard is bought or sold.", "status": "live",
+      "evidence": ["src/gui/pages/ship_stores.rs", "data/ship/stores.ron"],
+      "features_heading": "The ship's stores",
+      "design_doc": "docs/design/ship-stores.md", "levels_setting": null, "tier": "T3",
+      "real_life_twin": "Library guide on salvage and reuse",
+      "real_life_twin_path": "data/library/salvage_and_reuse.md",
+      "engagement_modes": ["direct"],
+      "consumes": ["what you no longer need"], "produces": ["what you need"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
-      "note": "The trading post vendor, trades between players that move real items once both confirm (not escrow: the server holds no items), and the market; a sale or purchase and a settled trade with another player train trading (skills rung 1)."
+      "note": "The counters in the Commons: take what you need, give back anything, no prices. There is no money in the game (operator, 2026-12-24); real goods are on Life's Market."
     },
     {
       "id": "fleet_contribution", "family": "community", "name": "Contributing to the fleet", "skills": [], "no_skill_reason": "An engagement mode: it gives away what other activities made, and those train their own skills.", "status": "live",
@@ -1078,7 +1078,7 @@
       "design_doc": null, "levels_setting": null, "tier": null,
       "real_life_twin": "None yet",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["paint", "canvas", "time"], "produces": ["art for walls and screens"],
       "budget": { "frame": "light", "network": "state" }, "operator_to_decide": null,
       "note": "CreativeArtsSystem (works progressing at a rate per day) is a deferred scaffold; painting by hand is not designed."
@@ -1090,7 +1090,7 @@
       "design_doc": "docs/design/in-world-screens.md", "levels_setting": null, "tier": null,
       "real_life_twin": "The Studio page (real streaming) and the Files page",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["a camera", "time"], "produces": ["pictures and video"],
       "budget": { "frame": "heavy", "network": "local" }, "operator_to_decide": null,
       "note": "In-game cameras feed in-world screens; a player camera or photo mode is not built."
@@ -1102,7 +1102,7 @@
       "design_doc": null, "levels_setting": null, "tier": null,
       "real_life_twin": "The Notes page",
       "real_life_twin_path": null,
-      "engagement_modes": ["direct", "trade"],
+      "engagement_modes": ["direct", "stores"],
       "consumes": ["time"], "produces": ["books, signs, letters in the world"],
       "budget": { "frame": "none", "network": "state" }, "operator_to_decide": null,
       "note": "Nothing writable exists in the world."

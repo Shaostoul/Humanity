@@ -193,22 +193,13 @@ pub fn draw(
 
             // ── Health bar (top-left) ──
             let under = look::health(painter, theme, Pos2::new(16.0, 16.0), state.world.player_health, state.world.player_health_max, screen.width());
-            // ── Credits (under the health bar, v0.747) ──
-            text_shadowed(
-                painter,
-                Pos2::new(16.0, under + 6.0),
-                Align2::LEFT_TOP,
-                &format!("{} CR", state.market.wallet_credits),
-                12.0,
-                theme.accent(),
-            );
 
             // ── Survival needs + active quest (top-left, 2026-09-25) ──
             // The playable assessment's Tier A item 2: five things can kill
             // the player and the HUD showed one of them. Which rows show is
             // decided by `vital_rows` (pure, tested); drawing stacks them
-            // under the credits, then the quest, then the co-presence block.
-            let mut y = under + 24.0;
+            // under the health bar, then the quest, then the co-presence block.
+            let mut y = under + 6.0;
             for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
@@ -232,7 +223,7 @@ pub fn draw(
                 y += 16.0;
             }
 
-            // ── Shared-world co-presence (top-left, under credits, v0.774) ──
+            // ── Shared-world co-presence (top-left, v0.774) ──
             // Only shown once we've joined the relay's shared game world (in-world
             // + connected). Makes the mission-critical co-presence legible: you can
             // see you're in the VPS shared session and watch when someone else
@@ -1990,7 +1981,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
         && state.build.machine_card_storable.is_empty()
         && state.build.machine_card_container_note.is_none()
         && state.build.machine_card_fluid_actions.is_empty()
-        && !state.build.machine_card_vendor
+        && !state.build.machine_card_stores
         && !state.build.machine_card_meal
     {
         return;
@@ -2084,15 +2075,11 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                         }
                     });
                 }
-                // Trade (v0.747, ladder rung 3): the trading post's card opens
-                // the vendor modal (buy at 125% of base, sell at 50%).
-                if state.build.machine_card_vendor {
-                    if crate::gui::widgets::Button::primary(t("talk.trade"))
-                        .tooltip(t("hud.trade_hint"))
-                        .show(ui, theme)
-                    {
-                        state.acting.vendor_open = true;
-                        state.acting.vendor_status.clear();
+                // The ship's stores (pages/ship_stores.rs): what they keep, and what they take back.
+                if state.build.machine_card_stores {
+                    if crate::gui::widgets::Button::primary(t("talk.stores")).hint("talk.stores_hint").show(ui, theme) {
+                        state.acting.stores_open = true;
+                        state.acting.stores_status.clear();
                     }
                 }
                 // The mess hall's serving counter (ship homes increment 6): a free crew meal

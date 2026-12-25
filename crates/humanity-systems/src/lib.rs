@@ -1,6 +1,6 @@
 //! humanity-systems: the simulation, what happens in the world and why (the crate split,
 //! docs/design/crate-split.md; its card is docs/crates/humanity-systems.md). Farming, building,
-//! crafting, food, the body, weather and the environment, creatures, the economy and the quests, each
+//! crafting, food, the body, weather and the environment, creatures and the quests, each
 //! the `System`s the engine runs every tick; the save's shape (`persistence`), the same for the
 //! desktop app and a server that holds a shared world; and walking and moving on a planet
 //! (`surface_walk`, `surface_move`). Every system is data-driven: its configuration is loaded from
@@ -97,7 +97,6 @@ pub mod abilities;
 pub mod ai;
 pub mod skills;
 pub mod ecology;
-pub mod economy;
 pub mod player;
 pub mod interaction;
 pub mod weather;
@@ -109,6 +108,7 @@ pub mod body_environment;
 /// prevailing wind), the base field under the weather.
 /// docs/design/environment-fields.md.
 pub mod env_layer1;
+pub mod equipment;
 /// What falls, and whether as rain or snow: the air where it falls decides
 /// (2026-09-27, Jennings et al. 2018). Every precipitation reader goes here.
 pub mod ground_cover;
@@ -119,6 +119,7 @@ pub mod plumbing;
 pub mod solar;
 pub mod fire;
 pub mod status_effects;
+pub mod stores;
 pub mod flight;
 pub mod food;
 /// Cooking as a procedure: heat, time, doneness and what cooking changes (2026-11-21, rung 1).
