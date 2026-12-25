@@ -422,6 +422,9 @@ pub(crate) struct RingLight {
     /// Where the ship's own light is.
     pub place: RingPlace,
     pub light: humanity_ship::sunline::Light,
+    /// What of it comes straight down from the axis: its colour, the brightest channel 1, and its strength. The rest is the
+    /// panes', in `shade`.
+    pub down: ([f32; 3], f32),
     /// The ship's own hour it was read at, on a 24-hour dial.
     pub hour: f32,
     /// Toward the axis from the camera, the render frame.
@@ -502,14 +505,21 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let along = stands.turn * DVec3::X;
     let up_r = (stands.turn * up).as_vec3();
     let light = sunline.light_at(hour);
-    let (from_above, from_below) = lit_by(
-        light.colour.map(|c| c * crate::renderer::light::units(light.lux, light.colour)),
+    let in_units = |lux: [f32; 3]| lux.map(|v| v / crate::renderer::light::LUX_PER_UNIT);
+    let (down, sky) = light.parts();
+    let (down, sky) = (in_units(down), in_units(sky));
+    let (far_side, from_below) = lit_by(
+        std::array::from_fn(|c| down[c] + sky[c]),
         crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks),
         ring.far_side.at(cam.x - ring.x0),
     );
+    // As bright as a whole sky that gives the floor so much.
+    let panes = sky.map(|v| v * std::f32::consts::FRAC_1_PI);
+    let strongest = down[0].max(down[1]).max(down[2]);
     let shade = RingShade {
-        from_above,
+        from_above: std::array::from_fn(|c| far_side[c] + panes[c]),
         from_below,
+        panes,
         floor_radius_m: ring.floor_radius_m as f32,
         ends_m,
         along: sunline.along,
@@ -532,6 +542,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
         inside,
         hour,
         light,
+        down: (down.map(|c| c / strongest.max(1.0e-20)), strongest),
         shade,
         at: (nth, round, eye.x - ring.x0),
         up_at_camera: up_r,

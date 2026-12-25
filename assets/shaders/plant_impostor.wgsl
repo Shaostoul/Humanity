@@ -99,7 +99,8 @@ struct CameraUniforms {
     lamp_reach: array<vec4<f32>, 2>,
     // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
     // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
-    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
+    // (0 outside every ring); row 1 = the light from the ground, w = how much of row 0 the roof's panes
+    // send, 8 bits a colour (`ring_sky`); row 2 xy = the ring's ends along
     // the axis from ring_light's point, z = how much of the strip's light goes out along the ship, w = its
     // half width. 80-fragment-shared.wgsl `ring_env`, `ring_along`.
     ring_shade: array<vec4<f32>, 3>,
