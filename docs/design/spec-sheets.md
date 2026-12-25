@@ -86,6 +86,11 @@ not a sum of the game's, so it has no row until the game works it out. The weigh
 - **Cost:** made on a worker, when the sheet opens and after each change. The picture is drawn again only when it is turned or the model is
   another. Budget: 2 ms of GPU a frame at most, nothing while hidden or still, one view at a time; a rebuild never blocks a frame.
 
+- **The hull's paint** (2026-12-24) is one more map, round each ring: the dark cooling panels that shed the reactors' heat (one for
+  every 500 homes, 0.44 km2, the master plan's 1.25), a stripe between the eight parts, each part's number and the ship's name.
+  `small_model.paint` in `data/ship/drums.ron` says all of it. The name there is the placeholder until a vote. Only the sheet's model
+  has paint: the world's own hull is bare until its paint is built, which should read the same lines.
+
 ## 6. Changing things
 
 Built for the ship (rung 2, in the app):

@@ -13,6 +13,9 @@
 //! the ring's grid deals each cell: a home's lawn with a house on it, a park, a street, the herds' grass. It is
 //! the plan's own list of cells (`RingGrid::cell_kinds`), so a ring dealt another way shows another floor.
 //!
+//! THE HULL IS PAINTED the same way: one picture round each ring, of the cooling panels its homes need, the stripes that
+//! part it, each part's number and the ship's name (`small_model.paint`). The world's own hull has no paint yet.
+//!
 //! THE FRAME. Metres, y up, the ship's middle at the zero, turned half round so that the open bow faces the
 //! side the 3D view looks from.
 //!
@@ -22,6 +25,7 @@
 use std::collections::BTreeMap;
 use std::f64::consts::TAU;
 
+use ab_glyph::{Font as _, FontRef, PxScale, ScaleFont as _};
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
 
@@ -43,6 +47,35 @@ pub struct SmallModel {
     pub leave_out: Vec<String>,
     pub floor_px: u32,
     pub floor: FloorLooks,
+    pub paint: HullPaint,
+}
+
+/// What is painted on the hull's outside. Colours are sRGB, 0 to 255.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HullPaint {
+    /// The picture's pixels round the hull.
+    pub px: u32,
+    /// The parts a stripe divides the hull into, round it.
+    pub parts: u32,
+    pub stripe_m: f64,
+    pub stripe: (u8, u8, u8),
+    /// A cooling panel for this many homes, its size along the ring and round it, the bare hull after each, and the lines
+    /// across it: how many strips they part it into, and how wide each line is.
+    pub homes_a_panel: u64,
+    pub panel_m: (f64, f64),
+    pub panel_gap_m: f64,
+    pub panel: (u8, u8, u8),
+    pub panel_strips: u32,
+    pub panel_line_m: f64,
+    pub panel_line: (u8, u8, u8),
+    /// The ship's name, on every `name_every`th part, and each part's number: how tall a capital is, at most.
+    pub name: String,
+    pub name_every: u32,
+    pub letters_m: f64,
+    pub letters: (u8, u8, u8),
+    /// The font the letters are drawn from, in the data folder.
+    pub font: String,
 }
 
 /// What the floor's map is coloured with: a material of data/ship/looks.ron each.
@@ -66,6 +99,10 @@ impl SmallModel {
         if !(8..=1024).contains(&self.round) || !(1..=64).contains(&self.across_a_vault) || self.bars_from_m <= 0.0 || !(256..=4096).contains(&self.floor_px) {
             return Err("small_model needs a round of 8 to 1024, an across_a_vault of 1 to 64, a bars_from_m above 0 and a floor_px of 256 to 4096".to_string());
         }
+        let p = &self.paint;
+        if !(256..=4096).contains(&p.px) || !(1..=64).contains(&p.parts) || p.homes_a_panel == 0 || p.panel_m.0 <= 0.0 || p.panel_m.1 <= 0.0 || p.panel_gap_m < 0.0 || p.panel_strips == 0 || p.name_every == 0 || p.letters_m <= 0.0 {
+            return Err("small_model.paint needs a px of 256 to 4096, 1 to 64 parts, and a homes_a_panel, panel_m, panel_strips, name_every and letters_m above 0".to_string());
+        }
         Ok(())
     }
 }
@@ -84,14 +121,14 @@ struct Mesh {
     indices: Vec<u32>,
 }
 
-/// What a mesh is drawn with: a material, from both sides or one, and the floor's map of ring `Some(n)`.
+/// What a mesh is drawn with: a material, from both sides or one, and which of the file's maps, if one.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct Skin {
     /// See-through ones last: they are drawn over the rest.
     glass: bool,
     material: String,
     both: bool,
-    floor: Option<usize>,
+    map: Option<usize>,
 }
 
 /// The ship's frame turned and moved into the model's.
@@ -175,20 +212,24 @@ fn pieces(shape: &SurfaceShape, set: &SmallModel) -> (u32, u32) {
     }
 }
 
-/// [`glb`] with the looks and the rules of `data_dir`.
+/// [`glb`] with the looks, the rules and the font of `data_dir`.
 pub fn load_glb(data_dir: &std::path::Path, plan: &ShipPlan, hull: &str) -> Result<Vec<u8>, String> {
-    glb(plan, hull, &GenData::load(data_dir)?.rules, &Drums::load(data_dir)?, &ShipLooks::load(data_dir)?)
+    let drums = Drums::load(data_dir)?;
+    let font = &drums.small_model.paint.font;
+    let bytes = std::fs::read(data_dir.join(font)).map_err(|e| format!("{font}: {e}"))?;
+    let font = FontRef::try_from_slice(&bytes).map_err(|e| format!("{font}: {e}"))?;
+    glb(plan, hull, &GenData::load(data_dir)?.rules, &drums, &ShipLooks::load(data_dir)?, &font)
 }
 
-/// The whole ship of `plan` as a `.glb` file. `hull` is its order's hull material.
-pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: &ShipLooks) -> Result<Vec<u8>, String> {
+/// The whole ship of `plan` as a `.glb` file. `hull` is its order's hull material; `font`, what its name is painted in.
+pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: &ShipLooks, font: &FontRef) -> Result<Vec<u8>, String> {
     let set = &drums.small_model;
     let look_of = |role: &str, face: Face| looks.of(&drums.face_material(role, 1.0, hull, face).0);
     let hidden = |role: &str| set.leave_out.iter().any(|r| r == role) || looks.of(&drums.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
     let shell = Shell::of_without(plan, Cutaway::Whole, 2, &hidden);
     let (x0, x1, _) = plan.extent();
     let frame = Frame { middle_x: (x0 + x1) / 2.0 };
-    // The floors that differ: a ship's rings are all dealt alike, so they share one map.
+    // The rings that differ: a ship's are all dealt alike, so they share one map of the floor and one of the hull.
     let mut floors: Vec<&RingGrid> = Vec::new();
     let mut floor_of = Vec::new();
     for ring in &plan.rings {
@@ -199,7 +240,9 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
         floor_of.push(n);
     }
     let mut meshes: BTreeMap<Skin, Mesh> = BTreeMap::new();
-    let skin = |look: &Look, both: bool, floor: Option<usize>| Skin { glass: look.alpha < 1.0, material: look.material.clone(), both, floor };
+    let skin = |look: &Look, both: bool, map: Option<usize>| Skin { glass: look.alpha < 1.0, material: look.material.clone(), both, map };
+    // What is outermost on a ring takes the paint: its water shield where it has one, or the hull itself.
+    let outermost = if plan.parts.iter().any(|p| p.role == "shield" && plan.ring_of(&p.id).is_some()) { "shield" } else { "hull" };
 
     for s in &shell.surfaces {
         // Bars, which the world builds one by one as you come near: the wide ones are drawn below.
@@ -208,8 +251,10 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
         }
         let role = plan.parts[s.part].role;
         let look = look_of(role, s.face);
-        let ring = plan.ring_of(&plan.parts[s.part].id).filter(|_| look.pattern == Pattern::Homes);
-        let mesh = meshes.entry(skin(look, s.two_sided, ring.map(|r| floor_of[r]))).or_default();
+        let painted = role == outermost && s.face == Face::Outer;
+        let ring = plan.ring_of(&plan.parts[s.part].id).filter(|_| painted || look.pattern == Pattern::Homes);
+        let map = ring.map(|r| floor_of[r] + if painted { floors.len() } else { 0 });
+        let mesh = meshes.entry(skin(look, s.two_sided, map)).or_default();
         if let SurfaceShape::Walls { first, last } = s.shape {
             for q in &shell.walls[first..last] {
                 mesh.quad(&frame, *q, (q[1] - q[0]).cross(q[3] - q[0]).normalize_or_zero());
@@ -251,7 +296,9 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
             _ => {}
         }
     }
-    let maps = floors.iter().map(|g| png(&floor_map(g, rules, set, looks))).collect::<Result<Vec<_>, _>>()?;
+    let bare = far_colour(look_of(outermost, Face::Outer));
+    let maps = floors.iter().map(|g| floor_map(g, rules, set, looks)).chain(floors.iter().map(|g| hull_map(g, [bare[0], bare[1], bare[2]], &set.paint, font)));
+    let maps = maps.map(|m| png(&m)).collect::<Result<Vec<_>, _>>()?;
     Ok(write_glb(&meshes, looks, &maps))
 }
 
@@ -286,7 +333,7 @@ fn far_colour(look: &Look) -> [f32; 4] {
     [mixed(0), mixed(1), mixed(2), all.min(1.0)]
 }
 
-/// A ring's floor from straight above: `floor_px` across for the whole way round, and as many down as keep its
+/// A ring's floor or its hull laid flat: `width` across for the whole way round, and as many down as keep its
 /// proportions. Row 0 is the ring's fore end; column 0 starts straight down.
 struct Map {
     width: u32,
@@ -294,13 +341,36 @@ struct Map {
     rgb: Vec<u8>,
 }
 
-/// Samples each way in one pixel of the map, so a street narrower than a pixel is its share of it.
+/// Samples each way in one pixel of a map, so a street narrower than a pixel is its share of it.
 const SAMPLES: u32 = 4;
+
+impl Map {
+    /// How many pixels down keep `grid`'s proportions at `width` across.
+    fn height(grid: &RingGrid, width: u32) -> u32 {
+        ((width as f64 * grid.length_m / (TAU * grid.radius_m)).round() as u32).max(1)
+    }
+
+    /// Each pixel the middle of its samples, `spot` the colour of the sample so many across and down.
+    fn of(width: u32, height: u32, spot: &dyn Fn(usize, usize) -> [f32; 3]) -> Map {
+        let mut rgb = Vec::with_capacity((width * height * 3) as usize);
+        for y in 0..height {
+            for x in 0..width {
+                let mut sum = [0.0f32; 3];
+                for n in 0..SAMPLES * SAMPLES {
+                    let c = spot((x * SAMPLES + n % SAMPLES) as usize, (y * SAMPLES + n / SAMPLES) as usize);
+                    (0..3).for_each(|i| sum[i] += c[i]);
+                }
+                rgb.extend(sum.map(|c| linear_to_srgb(c / (SAMPLES * SAMPLES) as f32)));
+            }
+        }
+        Map { width, height, rgb }
+    }
+}
 
 fn floor_map(grid: &RingGrid, rules: &GenRules, set: &SmallModel, looks: &ShipLooks) -> Map {
     let round_m = TAU * grid.radius_m;
     let width = set.floor_px;
-    let height = ((width as f64 * grid.length_m / round_m).round() as u32).max(1);
+    let height = Map::height(grid, width);
     let colour = |id: &str| {
         let c = far_colour(looks.of(id));
         [c[0], c[1], c[2]]
@@ -338,18 +408,99 @@ fn floor_map(grid: &RingGrid, rules: &GenRules, set: &SmallModel, looks: &ShipLo
             None => street,
         }
     };
-    let mut rgb = Vec::with_capacity((width * height * 3) as usize);
-    for y in 0..height {
-        for x in 0..width {
-            let mut sum = [0.0f32; 3];
-            for n in 0..SAMPLES * SAMPLES {
-                let c = spot((x * SAMPLES + n % SAMPLES) as usize, (y * SAMPLES + n / SAMPLES) as usize);
-                (0..3).for_each(|i| sum[i] += c[i]);
-            }
-            rgb.extend(sum.map(|c| linear_to_srgb(c / (SAMPLES * SAMPLES) as f32)));
+    Map::of(width, height, &spot)
+}
+
+/// Words as samples, inked or not, in rows from the top of their capitals and a little over it.
+struct Lettering {
+    wide: usize,
+    high: usize,
+    ink: Vec<bool>,
+}
+
+impl Lettering {
+    /// `text` with its capitals `cap` samples tall.
+    fn of(font: &FontRef, text: &str, cap: f32) -> Lettering {
+        let own = font.outline(font.glyph_id('H')).map_or(1.0, |o| o.bounds.height().abs());
+        let scale = PxScale::from(cap / own * font.height_unscaled());
+        let sized = font.as_scaled(scale);
+        // Round letters reach a little over and under the flat ones.
+        let over = cap * 0.1;
+        let (mut at, mut last, mut glyphs) = (0.0, None, Vec::new());
+        for id in text.chars().map(|c| font.glyph_id(c)) {
+            at += last.map_or(0.0, |l| sized.kern(l, id));
+            glyphs.push(id.with_scale_and_position(scale, ab_glyph::point(at, over + cap)));
+            at += sized.h_advance(id);
+            last = Some(id);
         }
+        let (wide, high) = (at.ceil() as usize, (cap + 2.0 * over).ceil() as usize);
+        let mut ink = vec![false; wide * high];
+        for drawn in glyphs.into_iter().filter_map(|g| font.outline_glyph(g)) {
+            let from = drawn.px_bounds().min;
+            drawn.draw(|x, y, share| {
+                let (x, y) = (from.x + x as f32, from.y + y as f32);
+                if share >= 0.5 && x >= 0.0 && y >= 0.0 && (x as usize) < wide && (y as usize) < high {
+                    ink[y as usize * wide + x as usize] = true;
+                }
+            });
+        }
+        Lettering { wide, high, ink }
     }
-    Map { width, height, rgb }
+
+    fn inked(&self, across: f64, down: f64) -> bool {
+        across >= 0.0 && down >= 0.0 && (across as usize) < self.wide && (down as usize) < self.high && self.ink[down as usize * self.wide + across as usize]
+    }
+}
+
+/// A ring's hull from straight outside, on the metal's own colour. Round it in equal parts: a stripe, a lane with the
+/// part's number and on some the ship's name, then the cooling panels in their columns, in rows along the ring. The words
+/// run from the ring's stern end to its bow end, which is upright on the side the 3D view opens on.
+fn hull_map(grid: &RingGrid, bare: [f32; 3], paint: &HullPaint, font: &FontRef) -> Map {
+    let (width, height) = (paint.px, Map::height(grid, paint.px));
+    let linear = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(srgb_to_linear);
+    let (stripe, panel, line, letters) = (linear(paint.stripe), linear(paint.panel), linear(paint.panel_line), linear(paint.letters));
+    // Metres a sample, round the hull and along it.
+    let (a, b) = (TAU * grid.radius_m / (width * SAMPLES) as f64, grid.length_m / (height * SAMPLES) as f64);
+    let part_m = TAU * grid.radius_m / paint.parts as f64;
+    let (long, wide) = paint.panel_m;
+    let column = wide + paint.panel_gap_m;
+    // As many rows as leave half a panel's length bare for each, and as many columns as come nearest to what the homes need.
+    let rows = (grid.length_m / (long * 1.5)).floor().max(1.0);
+    let wanted = grid.homes as f64 / paint.homes_a_panel as f64 / (paint.parts as f64 * rows);
+    let columns = if long > grid.length_m { 0.0 } else { wanted.round().min((part_m * 0.8 / column).floor()) };
+    let lane = part_m - columns * column;
+    // The words: no taller than three fifths of the lane, no longer than three quarters of the ring.
+    let words = |text: &str, share: f64| {
+        let tall = paint.letters_m.min((lane - paint.stripe_m) * 0.6).max(1.0);
+        let made = Lettering::of(font, text, (tall / b) as f32);
+        let long = made.wide as f64 * b;
+        if long > grid.length_m * share { Lettering::of(font, text, (tall / b * grid.length_m * share / long) as f32) } else { made }
+    };
+    let name = words(&paint.name, 0.75);
+    let numbers: Vec<Lettering> = (1..=paint.parts).map(|n| words(&n.to_string(), 0.2)).collect();
+    let spot = |i: usize, j: usize| -> [f32; 3] {
+        let (round, x) = ((i as f64 + 0.5) * a, (j as f64 + 0.5) * b);
+        let part = ((round / part_m) as u32).min(paint.parts - 1);
+        let q = round - part as f64 * part_m;
+        if q < paint.stripe_m {
+            return stripe;
+        }
+        if q >= lane {
+            let (across, along) = ((q - lane) % column, x % (grid.length_m / rows) - (grid.length_m / rows - long) / 2.0);
+            if across >= wide || !(0.0..long).contains(&along) {
+                return bare;
+            }
+            return if across % (wide / paint.panel_strips as f64) < paint.panel_line_m { line } else { panel };
+        }
+        // From the middle of the lane, and from the end the words start at, in the words' own samples (`b` metres each).
+        let down = |w: &Lettering| (q - (lane + paint.stripe_m) / 2.0) / b + w.high as f64 / 2.0;
+        let number = &numbers[part as usize];
+        let from_end = |w: &Lettering, middle: f64| (middle - x) / b + w.wide as f64 / 2.0;
+        // The name in the middle of the ring; the number near its bow end.
+        let named = part % paint.name_every == 0 && name.inked(from_end(&name, grid.length_m * 0.55), down(&name));
+        if named || number.inked(from_end(number, grid.length_m * 0.08), down(number)) { letters } else { bare }
+    };
+    Map::of(width, height, &spot)
 }
 
 /// Linear light to the 0 to 255 a picture file holds: the nearest step, found among the 256, so the file is the
@@ -377,7 +528,7 @@ fn png(map: &Map) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-/// The meshes, their materials and the floors' maps as one binary glTF 2.0 file.
+/// The meshes, their materials and their maps as one binary glTF 2.0 file.
 fn write_glb(meshes: &BTreeMap<Skin, Mesh>, looks: &ShipLooks, maps: &[Vec<u8>]) -> Vec<u8> {
     use serde_json::{json, Value};
     let mut bin: Vec<u8> = Vec::new();
@@ -412,7 +563,7 @@ fn write_glb(meshes: &BTreeMap<Skin, Mesh>, looks: &ShipLooks, maps: &[Vec<u8>])
             "POSITION": attribute(floats(&mut m.at.iter().flatten().copied()), "VEC3", Some((min, max))),
             "NORMAL": attribute(floats(&mut m.normals.iter().flatten().copied()), "VEC3", None),
         });
-        if skin.floor.is_some() {
+        if skin.map.is_some() {
             attributes["TEXCOORD_0"] = json!(attribute(floats(&mut m.uvs.iter().flatten().copied()), "VEC2", None));
         }
         let small = m.at.len() <= u16::MAX as usize;
@@ -421,7 +572,7 @@ fn write_glb(meshes: &BTreeMap<Skin, Mesh>, looks: &ShipLooks, maps: &[Vec<u8>])
         primitives.push(json!({ "attributes": attributes, "indices": accessors.len() - 1, "material": materials.len() }));
         let look = looks.of(&skin.material);
         let mut surface = json!({ "metallicFactor": look.metallic, "roughnessFactor": look.roughness });
-        match skin.floor {
+        match skin.map {
             Some(n) => surface["baseColorTexture"] = json!({ "index": n }),
             None => surface["baseColorFactor"] = json!(far_colour(look)),
         }

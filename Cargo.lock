@@ -3097,6 +3097,7 @@ dependencies = [
 name = "humanity-ship"
 version = "0.1600.0"
 dependencies = [
+ "ab_glyph",
  "glam",
  "hecs",
  "humanity-core",

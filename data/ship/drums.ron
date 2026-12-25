@@ -183,6 +183,16 @@
     //                   triangles for nothing, in a file every visitor of the website's sheet downloads.
     //   floor_px        the ring's floor is a map this many pixels round (2016 is 7 m a pixel).
     //   floor           what the map is coloured with, each a material of data/ship/looks.ron.
+    //   paint           what is on the hull's outside, in this picture alone: the world's own hull has no paint yet.
+    //                   Colours are sRGB, 0 to 255.
+    //     px              the hull is a picture this many pixels round, one for all the rings.
+    //     parts           round the hull, a stripe divides it into this many: one for each town centre.
+    //     homes_a_panel   the panels that shed the reactors' heat: one for every reactor, which is for this many homes,
+    //     panel_m         670 by 657 m, 0.44 km2 (docs/design/mothership-master-plan.md, 1.25). Dark, as they glow
+    //                     away more heat so. The nearest number that fills the parts evenly is drawn.
+    //     name            the ship's name until a vote gives it another (docs/design/game-setting-and-intro.md, 10.3),
+    //                     on every name_every-th part. Any letters the font has.
+    //     letters_m       how tall the name and the parts' numbers are, at most: a narrow lane makes them smaller.
     small_model: (
         round: 96,
         across_a_vault: 6,
@@ -190,5 +200,23 @@
         leave_out: ["floor_zone", "stringers", "tram_lines", "round_line", "hall_roads", "cross_paths", "round_paths", "hub_motors_and_data", "hub_works"],
         floor_px: 2016,
         floor: (street: "paving", home: "mown_lawn", house: "painted_boards", park: "soil_on_steel_deck", built: "steel_panel", pasture: "mown_lawn"),
+        paint: (
+            px: 2016,
+            parts: 8,
+            stripe_m: 18.0,
+            stripe: (214, 160, 44),
+            homes_a_panel: 500,
+            panel_m: (670.0, 657.0),
+            panel_gap_m: 60.0,
+            panel: (66, 74, 88),
+            panel_strips: 6,
+            panel_line_m: 7.0,
+            panel_line: (112, 124, 144),
+            name: "UHS KINTSUGI",
+            name_every: 2,
+            letters_m: 200.0,
+            letters: (40, 44, 52),
+            font: "fonts/NotoSans-Regular.ttf",
+        ),
     ),
 )

@@ -14,8 +14,8 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: 7178437ab8bcda1ab9e7e12de2976ace8273838bab94ff96b9ccb4a0842ee008
-Body checksum: d35caf403c44cbe5e65ed1919bc74bd6dd144ea28ba7c47eee080bbce1a7c4bd
+Fingerprint: f04235a03ed37605b14a6e0642da73b25678b7b2e3fdb5d8dde1cd0c354979aa
+Body checksum: 25c1f8133fc1880ea2b0ffca6c9705d1934b5cb4bebfe93f1f35ec2adf74cf1f
 ================================================================================
 PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (722)
 ================================================================================
@@ -32,13 +32,13 @@ Which program each package is in, by the release download it comes in:
 ab_glyph 0.2.32
     Licence: Apache-2.0
     Repository: https://github.com/alexheretic/ab-glyph
-    Built into: linux-x64
+    Built into: every program (7)
     Texts: 1 LICENSE
 
 ab_glyph_rasterizer 0.1.10
     Licence: Apache-2.0
     Repository: https://github.com/alexheretic/ab-glyph
-    Built into: linux-x64
+    Built into: every program (7)
     Texts: 1 LICENSE
 
 accesskit 0.25.2
@@ -2365,7 +2365,7 @@ os_pipe 1.2.4
 owned_ttf_parser 0.25.1
     Licence: Apache-2.0
     Repository: https://github.com/alexheretic/owned-ttf-parser
-    Built into: linux-x64
+    Built into: every program (7)
     Texts: 1 LICENSE
 
 p256 0.14.0
@@ -3705,7 +3705,7 @@ try-lock 0.2.5
 ttf-parser 0.25.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/harfbuzz/ttf-parser
-    Built into: linux-x64
+    Built into: every program (7)
     Texts: 11 LICENSE-APACHE; 348 LICENSE-MIT; 2 tests/fonts/colr_1_LICENSE
 
 tungstenite 0.29.0

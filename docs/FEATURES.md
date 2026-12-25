@@ -3421,7 +3421,8 @@ page's right edge, in a strip of its own, which opens it again; each page rememb
 A thing's own sheet: a model of it you can turn, by dragging or with the arrow keys, and its numbers beside it, with "More numbers"
 for the rest. The first is the mothership's, from "Spec sheet" on the Colony page. No number is typed: the rows are
 `data/sheets/ship.ron` (Notepad, read again when saved), and each says where its number comes from in what the ship generator
-worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it.
+worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it and the hull
+painted with its cooling panels, stripes, numbers and the ship's name (`small_model.paint` in `data/ship/drums.ron`).
 
 **Change it** (in the app): sliders and buttons under the rows, for a copy of the ship: its width, the weight you feel, pairs of rings,
 hull metal, roof, front, back, water shield, a locomotive. Numbers and model follow; what can't be built says why and goes back. Undo,
