@@ -2649,3 +2649,6 @@ impl Renderer {
 // split, 2026-10-31, docs/design/crate-split.md): src/renderer/crossing_tests.rs.
 #[cfg(test)]
 mod crossing_tests;
+// Every shader the game builds, through every step before a graphics driver sees it.
+#[cfg(all(test, feature = "native"))]
+mod all_shaders_tests;
