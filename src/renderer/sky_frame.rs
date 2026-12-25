@@ -154,7 +154,7 @@ pub fn moonlit_as_twilight_deg(moon_lux: f32) -> f64 {
 pub fn under_panes(lux: f32) -> SkyFades {
     let deg = sky_as_twilight_deg(lux as f64);
     // A star's own light counts for as much as the first ramp has gone, so none pops as the panes clear.
-    SkyFades { air: smoothstep(NAKED_EYE.glow[0], NAKED_EYE.glow[1], deg) as f32, ..twilight_fades(deg, 0.0) }
+    twilight_fades(deg, 0.0)
 }
 
 impl SkyFades {

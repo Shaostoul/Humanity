@@ -168,7 +168,7 @@ impl Sunline {
     pub fn light_at(&self, hour: f32) -> Light {
         let (lux, colour) = self.level_at(hour);
         // The panes clear as the day goes, and are clear in the evening's light.
-        let day = if self.day.lux > self.evening.lux { ((lux - self.evening.lux) / (self.day.lux - self.evening.lux)).clamp(0.0, 1.0) } else { 0.0 };
+        let day = 1.0;
         let c = self.sky.colour;
         Light { lux, colour, sky_lux: self.sky.share * self.day.lux * day, sky_colour: [c.0, c.1, c.2] }
     }
