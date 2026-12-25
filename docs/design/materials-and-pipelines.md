@@ -53,6 +53,7 @@ WGSL has no `#include`, so the module is the parts concatenated in name order:
 | `85-room-gi.wgsl` | 621 | the room probe sample, and what a shiny thing sees of its room (also compiled by the probe update shader) |
 | `86-shiny.wgsl` | 135 | what a model with its own metal and gloss reflects: its room, the ring's deck, a lamp's shape (type 30) |
 | `87-marks.wgsl` | 190 | stains, scorches and prints ([surface-marks.md](surface-marks.md)) |
+| `87-path-stones.wgsl` | 326 | glowing stones in the sidewalks ([surface-marks.md](surface-marks.md)) |
 | `88-surface-finishes.wgsl` | 223 | skin, cloth, clear coats and eyes ([surface-finishes.md](surface-finishes.md)) |
 | `89-surface-relief.wgsl` | 386 | raised ground, bark and joints ([surface-relief.md](surface-relief.md)) |
 | `90-fragment-main.wgsl` | 3,006 | the six class entries and `fs_shadow` |

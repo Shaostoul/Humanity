@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
+
+- Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
+  Graphics turns off: the sidewalks now glow, each town in a pattern and tint of its own, and Off takes them away.
+- The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (kinds of stones,
+  which side of which street, what a town may be dealt). It reloads live.
+
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
 Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there

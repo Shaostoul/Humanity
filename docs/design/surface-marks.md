@@ -1,9 +1,10 @@
 # Surface marks: stains, scorches, prints and wear
 
 Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/engine/marks.rs`,
-`src/engine/tread.rs` (grass), `grass_leans` in `assets/shaders/pbr/00-bindings-vertex.wgsl`.
-Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `levels.ron`).
-Checked against the code: 2026-12-23.
+`src/engine/tread.rs` (grass), `grass_leans` in `assets/shaders/pbr/00-bindings-vertex.wgsl`;
+`src/renderer/path_stones.rs`, `assets/shaders/pbr/87-path-stones.wgsl` (glowing stones).
+Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `levels.ron`).
+Checked against the code: 2026-12-24.
 
 A place people live in is marked by them: mud by the door, a ring where a cup stood, prints across fresh
 snow, black ground where a fire burned. Before this every floor was as clean as the day it was made.
@@ -41,10 +42,45 @@ The lean is worked out for each tuft that is drawn, where its place is worked ou
 steps near it: with no steps near, nothing is asked. It goes to the graphics card in two numbers a tuft already had to
 spare. Only the strands near the eye are tufts (22 m); the grass past them is part of the ground.
 
+## Glowing stones
+
+Pebbles set in the sidewalks, which drink the day's light and glow after dark: on every street of every ring of the ship.
+The operator, 2026-12-24, on a photo of such a path: "like this is an option for a simple sparkle effect." And the same
+night: "For the sake of visual beauty let's just do the whole ship, not just the town. That way when we fly around
+everything looks stunning."
+
+- **No picture and no list.** The streets lie on a regular lattice, so the shader works out from a spot which sidewalk it
+  is on, as it does for the street lamps ([ship-generator.md](ship-generator.md), section 9), and then which stone: a net
+  of 3.4 cm squares, a stone in some of them, its size, outline, color and brightness from the square's own number. So
+  everybody sees the same stones, nothing is sent, and the sidewalk overhead costs what the one underfoot does.
+- **The pattern and the stones are two things.** The pattern says how thick they lie at a spot (`Drifts`, `Swirls`,
+  `Waves`), the kind what they are. Kinds, sidewalks (which side of which street, how wide) and what a town may be dealt
+  are rows of `data/marks/paths.ron`; only a new pattern is code (`path_pattern`).
+- **Towns differ.** Each ring has eight towns, and each is dealt a pattern and a tint by its number, never its
+  neighbor's.
+- **Three distances, one light.** Near, each stone is drawn, never narrower than a pixel and as much dimmer. Further,
+  where a square is smaller than a pixel, the pixel takes the average of its stones and a chance of being brighter or
+  dimmer, less of it the more stones it holds, and none past about 100 m. Far, where a sidewalk is thinner than a pixel, the
+  pixel takes as much of it as it covers, fading to its sides. So a path glimmers as you walk, the land overhead is a fine
+  net, and neither flickers. Tests run the shader and add the light up at each distance.
+- **The glow** is full by day, brightest to the eye at dusk, falls to about a third (`held`), half of the way every two
+  hours (`halves_h`), and stays there until morning. It is far brighter than real glow stones are: a street lamp would
+  drown those. The light they would throw on people and walls is left out, for it is weak beside the lamps.
+- **No strong stripes.** Swirls and waves are light and dark bands, and more than five clear pairs over more than 40% of
+  the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). On a
+  sidewalk 2 m wide they stay well under that from every height; over a whole street 7 m wide they would not. So a test
+  looks at the widest sidewalk of the file, and nothing flashes or moves.
+- **Kept off the road.** Roads get lines and reflectors, not art, so that they are read at once.
+
+The idea of counting how many small lights share a pixel is from Zirr and Kaplanyan 2016, "Real-time Rendering of
+Procedural Multiscale Materials". `just snapshot glow_stones` draws a ring's streets with the shader itself, without the
+game.
+
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
-out, and grass stands still). The dev request `{"marks":"off"}` is the red twin.
+out, and grass stands still). Glowing stones are the same in Full and
+Simplified, and gone in Off. The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
 
@@ -60,6 +96,7 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 ## Not built yet
 
 - Marks people make on purpose (paint, chalk, a poster or a sign): the kinds have no picture.
+- Road lines and reflectors, colored lines that show the way, and signs laid in glowing stones.
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.
 - Prints of animals and tyres made as they move, and grass that parts for them; other players' prints when their feet are not solved.
 - Marks on things that move (a vehicle's mud).
