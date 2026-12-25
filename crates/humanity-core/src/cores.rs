@@ -61,6 +61,13 @@ pub fn hold(one: bool) {
     STATE.store(if one { ONE } else { ALL }, Ordering::Relaxed);
 }
 
+/// MEASURING ONLY: which steps are done on one core all the same: 1 the main scene, 2 the passes, 4 the far trees.
+pub static OFF: AtomicU8 = AtomicU8::new(0);
+
+pub fn off(step: u8) -> bool {
+    OFF.load(Ordering::Relaxed) & step != 0
+}
+
 /// What this computer gives: how many helpers there are, and between how many threads a frame's work is shared.
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Given {
