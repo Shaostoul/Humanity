@@ -6,6 +6,7 @@ use std::sync::Arc;
 use super::*;
 use crate::relay::handlers::home_plots::home_answer;
 use crate::relay::storage::NewPiece;
+use humanity_ship::starts::HomeRefusal;
 
 /// Who holds plot number `n`: a key, hex.
 fn holder(n: usize) -> String {
@@ -117,15 +118,17 @@ async fn whoever_comes_back_finds_their_things() {
     state.db.release_plot_by_id(&ship, &new_home).unwrap();
     assert_eq!(joins(&state, &mut world, &holder(1)), (Some(new_home.clone()), Some(HomeWent { days: 30, kept: 1 })), "a home again; what no longer fits stays packed");
     assert_eq!(stands(&world, &new_home), [foundation, friends], "their things stand on it, a friend's too");
-    let at = world.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| p.position).collect::<Vec<_>>();
+    let poses = |world: &GameWorld| world.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| (p.position, p.rotation)).collect::<Vec<_>>();
+    let at = poses(&world);
     let (wide, _, deep) = world.ship_plots.plot(&new_home).unwrap().size;
-    assert_eq!(at, [[wide - 6.0, 0.0, deep - 20.0], [wide - 14.0, 0.0, deep - 20.0]], "where they stood in the home, which is turned here");
+    assert_eq!(at.iter().map(|(p, _)| *p).collect::<Vec<_>>(), [[wide - 6.0, 0.0, deep - 20.0], [wide - 14.0, 0.0, deep - 20.0]], "where they stood in the home, which is turned here");
+    assert!(at.iter().all(|(_, turn)| turn[3].abs() < 0.01), "and they with it: {at:?}");
     assert_eq!(joins(&state, &mut world, &holder(1)), (Some(new_home.clone()), None), "told once");
     // The same after the server starts again.
     let mut again = GameWorld::new();
     shared_build::load_pieces(&mut again, &state.db);
     assert_eq!(stands(&again, &new_home), [foundation, friends]);
-    assert_eq!(again.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| p.position).collect::<Vec<_>>(), at);
+    assert_eq!(poses(&again), at, "their turn too");
 }
 
 /// "WHERE YOU LIVE" GIVES A HOME THE SAME WAY, says how long one is kept here, and tells whoever comes back there too.
@@ -156,11 +159,50 @@ async fn a_choice_frees_one_too_and_says_how_long_a_home_is_kept() {
     assert_eq!(state.db.home_let_go(&ship, &plot_owner_id("aa000001")).unwrap(), None);
 }
 
+/// WHILE HOMES ARE NOT OPEN NOBODY IS GIVEN ONE (2026-12-24, question 20 of docs/design/ship-homes-and-logistics.md), whichever
+/// way they ask: by joining, by choosing a kind, by picking one on the map. Nobody away loses theirs for it, and whoever has
+/// one keeps it, and moves nowhere. A bunk can be had. Once homes are open, the free one is given.
+#[tokio::test]
+async fn while_homes_are_not_open_nobody_is_given_one() {
+    let (state, plots, ship) = full_ship("not_open", &[(1, 90)]).await;
+    state.db.release_plot_by_id(&ship, &plots[5]).unwrap();
+    let open = |on: bool| Rules::change(&state.db, &serde_json::from_value(serde_json::json!({ "open": on })).unwrap()).unwrap();
+    open(false);
+    {
+        let mut world = state.game_world.write().await;
+        world.bunks = 1;
+        assert_eq!(joins(&state, &mut world, "c0ffee01"), (None, None));
+        let join = JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
+        let mut welcome = serde_json::json!({});
+        world.assign_home(&state.db, "c0ffee01", &join).add_to_welcome(&mut welcome);
+        assert_eq!(welcome, serde_json::json!({ "home_not_open": true, "home_free": { "homestead": 0 } }), "a guest, and why");
+        assert_eq!(joins(&state, &mut world, &holder(4)).0, Some(plots[4].clone()), "whoever has one keeps it");
+    }
+    let ask = |key: String, kind: &'static str, more: serde_json::Value| {
+        let state = state.clone();
+        async move { home_answer(&state, &key, kind, &more).await.expect("an answer") }
+    };
+    let a = ask("c0ffee02".into(), "game_choose_home", serde_json::json!({ "start": "homestead" })).await;
+    assert_eq!((a.plot, a.chose, a.refused, a.open, a.message.as_str()), (None, false, Some(HomeRefusal::NotOpen), Some(false), "Homes on this server are not open yet."));
+    let to_the_free_one = serde_json::json!({ "plot": plots[5] });
+    let a = ask("c0ffee03".into(), "game_move_home", to_the_free_one.clone()).await;
+    assert_eq!((a.plot, a.moved, a.refused), (None, false, Some(HomeRefusal::NotOpen)));
+    let a = ask(holder(4), "game_move_home", to_the_free_one).await;
+    assert_eq!((a.plot.map(|p| p.id), a.moved, a.refused), (Some(plots[4].clone()), false, Some(HomeRefusal::NotOpen)));
+    let a = ask("c0ffee04".into(), "game_take_bunk", serde_json::json!({})).await;
+    assert_eq!((a.refused, a.room.map(|r| r.bunk)), (None, Some(true)));
+    assert_eq!(state.db.plot_holder(&ship, &plots[1]).unwrap(), Some(plot_owner_id(&holder(1))), "nobody away loses theirs for it");
+    assert_eq!(state.db.plot_holder(&ship, &plots[5]).unwrap(), None);
+
+    open(true);
+    assert_eq!(joins(&state, &mut *state.game_world.write().await, "c0ffee01"), (Some(plots[5].clone()), None));
+}
+
 /// A SERVER'S OWNER SETS THE DAYS in the file or in Server Settings, within what the server works with.
 #[test]
 fn the_days_are_the_owners_to_set() {
     let db = Storage::open_temp("homes_away_rules");
-    assert_eq!(Rules::load(&db), Rules { away_days: 30 }, "data/server/homes.ron");
+    assert_eq!(Rules::from_file().away_days, 30, "data/server/homes.ron");
     let set = |days: i64| Rules::change(&db, &serde_json::from_value(serde_json::json!({ "away_days": days })).unwrap()).unwrap().away_days;
     assert_eq!((set(60), set(99_999), set(0)), (60, 3650, 0));
     assert_eq!(Rules::load(&db).away_days, 0, "kept");

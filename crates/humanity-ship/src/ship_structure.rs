@@ -828,6 +828,10 @@ pub struct ShipStructure {
     /// you walk (engine/surroundings.rs). None until it does (`stands_round`). Drawing too.
     #[serde(skip)]
     pub around: Option<(f32, f32)>,
+    /// Each ring's plots in one letter each, nobody living on them (`RingMap`); none for a ship made by hand.
+    /// What the plots and the grid already say, so never saved and never in the hash.
+    #[serde(skip)]
+    pub rings: Vec<crate::home_cells::RingMap>,
     /// Which plot and design the `home` zone came from (None for a ship file on its own).
     #[serde(skip)]
     pub home: Option<HomeAssembly>,
@@ -944,6 +948,8 @@ pub struct ShipPlots {
     pub door_zones: Vec<(String, String)>,
     /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has 16,571.
     by_id: std::collections::HashMap<String, usize>,
+    /// `ShipStructure::rings`.
+    pub rings: Vec<crate::home_cells::RingMap>,
 }
 
 impl ShipPlots {
@@ -996,7 +1002,7 @@ impl ShipPlots {
             .collect();
         let door_zones = ship.plots.iter().map(|p| (p.id.clone(), p.door.zone.clone())).collect();
         let by_id = ship.plots.iter().enumerate().map(|(i, p)| (p.id.clone(), i)).collect();
-        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id }
+        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id, rings: ship.rings.clone() }
     }
 
     /// A plot by id.

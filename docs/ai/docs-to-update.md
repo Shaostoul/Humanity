@@ -27,6 +27,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
+
+What a person sees: with Español chosen, the front page, the first start, the account and recovery phrase, the menus, chat, people,
+safety and privacy, settings, the download pages and the help beside each page are in Spanish; the rest still shows in English,
+line by line, until it is done. It says beside the language choice that AI made the translation, and the Bugs page's "Correct a
+translation" is where a speaker says what is wrong. The front page's search takes Spanish words, with or without accents.
+
+- Done in the same change: translations.md, front-door.md, FEATURES.md.
+- Out of date: the overview and the outreach notes, where they say which languages there are.
+
 ### 2026-12-24, one block list for all your devices (blocking-and-safe-mode.md 10d, BUG-437)
 
 What a person sees: whoever you block on one device is blocked on every device you use with the same recovery phrase, also
@@ -123,11 +133,10 @@ donations, tips and the server's books are unchanged. Play has no Market page ei
 - `data/i18n/zh/`: the ship's stores (`ship_stores.*`), "who may hold something out to me" (it was "who may trade with
   me"), the fleet ledger's words, the engagement mode "Stores", the guides above.
 
-### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
+### 2026-12-23, a map of the ship's homes on Your home, which shows now (docs/FEATURES.md, "Where you live: a map of the ship's homes")
 
-The code for the map is in the app and on the website's `/your-home`, and it stays out of sight until a server or
-the ship says where the homes are (Homesteads' next landing). Write nothing about it until then. When it shows, a
-person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
+The page Your home, in the app and on the website (`/your-home`), has a map of the ship's homes, in a person's own world
+and on a server that says where they are. A person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
 move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
 for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
 app, only the key Chat makes in the browser; anybody can look at the map without one, with how many homes, bunks and

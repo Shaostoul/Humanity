@@ -1378,14 +1378,17 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   // The commands.
   assert.deepEqual(sp.parseCommand("home"), { kind: "home" });
   assert.deepEqual(sp.parseCommand("  choose-home cabin  "), { kind: "choose-home", start: "cabin" });
+  assert.deepEqual(sp.parseCommand("move-home r0-20-1"), { kind: "move-home", plot: "r0-20-1" });
   assert.deepEqual(sp.parseCommand("take-meal"), { kind: "take-meal" });
   for (const [bad, why] of [
     ["home now", /home takes nothing/],
     ["choose-home", /choose-home wants/],
     ["choose-home Cabin", /choose-home wants/],
     ["choose-home cabin homestead", /choose-home wants/],
+    ["move-home", /move-home wants/],
+    ["move-home 3 Street 10", /move-home wants/],
     ["take-meal 2", /take-meal takes nothing/],
-    ["eat", /unknown command .*home, choose-home, take-meal or stop/],
+    ["eat", /unknown command .*home, choose-home, move-home, take-meal or stop/],
   ]) {
     assert.throws(() => sp.parseCommand(bad), why, bad);
   }
@@ -1393,8 +1396,9 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   // The messages are the contract's (starts.rs HOME_REQUEST, CHOOSE_HOME; the answer HOME_ANSWER).
   assert.deepEqual(sp.homeRequestMessage(), { type: startsConst("HOME_REQUEST") });
   assert.deepEqual(sp.chooseHomeMessage("cabin"), { type: startsConst("CHOOSE_HOME"), start: "cabin" });
+  assert.deepEqual(sp.moveHomeMessage("r0-20-1"), { type: startsConst("MOVE_HOME"), plot: "r0-20-1" });
   assert.equal(sp.HOME_ANSWER, startsConst("HOME_ANSWER"));
-  assert.match(sp.HELP, /--start ID[\s\S]*\n  home {2,}[\s\S]*choose-home <start>[\s\S]*take-meal/, "--help names the option and the three commands");
+  assert.match(sp.HELP, /--start ID[\s\S]*\n  home {2,}[\s\S]*choose-home <start>[\s\S]*move-home <plot>[\s\S]*take-meal/, "--help names the option and the commands");
 });
 
 // Each answer one line a rig can read. Red check run 2026-10-12, restored afterwards: freeList
@@ -1425,6 +1429,11 @@ test("a game_home answer is logged in the lines a rig reads", () => {
   ]);
   assert.deepEqual(sp.homeAnswerLines({ type: "game_welcome", home_plot: null }), [], "another message is not an answer");
   assert.equal(sp.homeAnswerLines(answer({ starts: offers(1, 1) })).filter((l) => sp.HOME_CHOSEN_RE.test(l) || sp.HOME_REFUSED_RE.test(l)).length, 0, "a plain answer is neither chosen nor refused");
+
+  // A move made.
+  const moved = sp.homeAnswerLines(answer({ plot: { id: "r0-20-1", kind: "homestead", start: "homestead" }, starts: offers(14, 12), moved: true }));
+  assert.equal(moved[0], "home moved: r0-20-1 homestead");
+  assert.deepEqual(moved[0].match(sp.HOME_MOVED_RE).slice(1), ["r0-20-1", "homestead"]);
 
   // A guest's welcome: why it is a guest, and what is free.
   const guest = { type: "game_welcome", home_plot: null, home_full: "homestead", home_free: { cabin: 16, homestead: 0 } };

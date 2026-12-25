@@ -432,6 +432,34 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     give_until(gs, peer, days, expiry)
 }
 
+/// MY HOME MOVED to the plot `plot` (engine/home_address.rs): it is mine now for building and for permits, and
+/// each friend whose permit still stands is given one for the new address, to the same end date (a permit
+/// names its plot, so theirs opens nothing now). Some(sentence) naming those who could not be given one
+/// now: the card gives it again. A person's own world has no permits.
+pub(crate) fn house_moved(gs: &mut GuiState, plot: &str) -> Option<String> {
+    if !gs.homes.household.welcomed {
+        return None;
+    }
+    let old = gs.homes.household.my_plot.replace(plot.to_string())?;
+    let now = now_s();
+    let mut standing: std::collections::BTreeMap<String, u64> = Default::default();
+    for g in gs.chat.dm_store.as_ref()?.permits_given() {
+        if g.plot == old && g.state.may_stand() && g.expiry > now {
+            let until = standing.entry(g.to.clone()).or_default();
+            *until = g.expiry.max(*until);
+        }
+    }
+    let allowed = gs.chat.protected.setup.permit_allowed();
+    let mut left_out = Vec::new();
+    for (peer, expiry) in standing {
+        let days = days_left(expiry, now).clamp(1, PERMIT_MAX_DAYS);
+        if !allowed || give_until(gs, &peer, days, expiry).is_err() {
+            left_out.push(crate::engine::dm::dm_display_name(gs, &peer));
+        }
+    }
+    (!left_out.is_empty()).then(|| i18n::tf("household.give_again_after_move", &[("names", &left_out.join(i18n::t("common.list_separator")))]))
+}
+
 // ── The server's answers ──────────────────────────────────────────────────────────────────────
 
 /// `dm_put_ok` / `dm_put_refused` (engine/put_answer.rs `on_frame`, first): true when it answers a

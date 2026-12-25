@@ -1408,7 +1408,7 @@ window.HOS_I18N_EN = {
       "fleet_stocked": "Stocked (realistic: stores can run empty)",
       "fleet_title": "Fleet supply",
       "fleet_unlimited": "Unlimited (never runs out)",
-      "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+      "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world. What was built there comes down with it; the home on their own computer and their saves are untouched, and they get another free home, or a guest place, when they come back.",
       "homes_title": "Homes on the ship",
       "key_placeholder": "player public key (hex)",
       "list_asked": "Requested the latest game-ban list.",
@@ -1416,7 +1416,7 @@ window.HOS_I18N_EN = {
       "no_chat_title": "Game bans do NOT affect chat",
       "no_reason": "(no reason given)",
       "pick_speed": "Pick a speed first.",
-      "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
+      "plot_placeholder": "address (3 Street 17) or player public key (hex)",
       "reason_placeholder": "why (shown to admins, optional)",
       "release": "Release plot",
       "release_asked_player": "Asked the server to release the plot of {{key}}.",
@@ -3590,6 +3590,9 @@ window.HOS_I18N_EN = {
       "simplified": "Simplified shows one band of the main colour, which names a group: {{groups}}.",
       "unmarked": "The scheme has no colour for {{what}}, so those lines carry no marker."
     },
+    "press_once": "Press once instead of holding",
+    "press_once_hint": "For anyone who finds holding a key or a button hard: one press starts what you would hold, and another press stops it before it is done.",
+    "press_once_tip": "One press starts it, and another stops it.",
     "privacy": "Privacy",
     "language_hint": "The language the app's words are shown in. Translations are still being written: any word a language does not have yet shows in English.",
     "language_by_ai": "AI translated these words, and no native speaker has checked them all. If a line reads wrong, tell us on the Bugs page: the words you see, and better ones.",
@@ -13158,6 +13161,7 @@ window.HOS_I18N_EN = {
     "heading": "Where you live",
     "refused_not_a_home": "No home can stand there yet.",
     "refused_not_offered": "This ship does not offer homes of that kind.",
+    "refused_not_open": "Homes on this server are not open yet. Until they are, nobody can choose one or move house.",
     "refused_taken": "Somebody lives there now.",
     "refused_too_soon": {
       "one": "You can move house again in {{n}} second.",
@@ -13165,7 +13169,7 @@ window.HOS_I18N_EN = {
     },
     "row_default": "{{name}} (most people start here)",
     "takes_effect": "Takes effect the next time you enter the world.",
-    "elsewhere": "Your own home on this computer stays the one you have. To live somewhere else, choose a home on a server's card under Choose who and where, on the Avatar page. Moving house comes in a later update.",
+    "elsewhere": "Your own home on this computer stays the one you have. To move it to another address on the ship, open the page Your home. To live on a server, choose a home on its card under Choose who and where, on the Avatar page.",
     "no_home_here": "You have no home on this server yet.",
     "server_note": "On a server you start fresh: only your name and look come with you. Your home there is kept on this computer.",
     "asking": "Asking the server where you live...",
@@ -16118,9 +16122,14 @@ window.HOS_I18N_EN = {
   "homes_admin": {
     "away_days": "Days a home is kept",
     "away_days_hint": "How many days somebody may stay away before their home may go to somebody else. Signing in to this server counts as being here: in the game, in the app's chat, or on the website. 0 keeps every home for good.",
-    "intro": "Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.",
-    "loading": "Asking the server how long it keeps a home...",
-    "title": "Homes of people who stay away"
+    "away_rule": "Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.",
+    "intro": "Whether people can have a home on this server's ship, and what they are shown of them.",
+    "loading": "Asking the server about its homes...",
+    "map": "Show the map of homes",
+    "map_hint": "Whether people can see, in the app and on the website, which homes are free and which are taken. It never says who lives where.",
+    "open": "Homes are open",
+    "open_hint": "While this is off, nobody is given a home here: not by choosing one, not by moving house and not by joining the world. Whoever has one keeps it. People who join are guests and can take a bunk in the barracks.",
+    "title": "Homes on the ship: open or not, and how long they are kept"
   },
   "host_node": {
     "add_to_my_servers": "Add to my servers",
@@ -16210,6 +16219,7 @@ window.HOS_I18N_EN = {
     "checking": "Checking it with the server...",
     "days_left": "({{days}} left)",
     "give_again": "Give again",
+    "give_again_after_move": "You moved house, so these friends need a new permit to walk in: {{names}}. Give it on the Home page, under Household.",
     "give_new": "Give a new one",
     "give_offline": "Connect to a server to give a household permit.",
     "give_permit": "Give a permit",
@@ -19023,6 +19033,7 @@ window.HOS_I18N_EN = {
     "erased": "Out of the shared world: your account on this server was erased, so your figure and your plot there are gone; to come back, open Chat and press Connect, which signs you up again as a new account, with a free plot or a guest place when the ship is full.",
     "guest_arrival": "This server has no home plot free for you, so you are a guest on its ship for now. You cannot build, and the ship's shared places are open to you.",
     "guest_arrival_full": "This server has no home plot free for you: no {{home}} is free on its ship, so you are a guest for now. You cannot build, and the ship's shared places are open to you.",
+    "guest_arrival_not_open": "Homes on this server are not open yet, so you are a guest on its ship for now. You cannot build, and the ship's shared places are open to you.",
     "guest_free": "{{homes}} are free: choose one on this server's card under Choose who and where, on the Avatar page.",
     "guest_kinds": "{{home}}s",
     "guest_no_editor": "You are a guest on this ship, with no plot of your own, so your home is not aboard to build on; it comes back when you step out of the shared world or the server gives you a plot.",
@@ -20924,6 +20935,10 @@ window.HOS_I18N_EN = {
       "sword_hit": "A blow with a tool or weapon",
       "sword_swing": "A swing that misses"
     }
+  },
+  "move_home": {
+    "done": "You live at {{address}} now. Everything in your home came with you.",
+    "failed": "Your home could not move to {{address}}. It stands where it stood."
   },
   "music": {
     "arc": {
@@ -24013,7 +24028,7 @@ window.HOS_I18N_EN = {
     "banned_count": "{{n}} game-banned",
     "banned_none": "No one is game-banned. A clean slate.",
     "banned_title": "Game-banned players",
-    "homes_intro": "Each player who joins holds one plot of the ship for their home, and keeps it when they leave. To give a plot back (someone left for good, and the ship is full), enter the plot's id (r0-32-0, say) or the public key of the player who holds it. It works only while they are out of the world; their own home and saves are untouched, and they get a free plot, or a guest place, when they come back.",
+    "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world. What was built there comes down with it; the home on their own computer and their saves are untouched, and they get another free home, or a guest place, when they come back.",
     "homes_title": "Homes on the ship",
     "key_placeholder": "player public key (hex)",
     "list_asked": "Requested the latest game-ban list.",
@@ -24021,7 +24036,7 @@ window.HOS_I18N_EN = {
     "no_chat_title": "Game bans do NOT affect chat",
     "no_reason": "(no reason given)",
     "plot_or_key": "Plot or key",
-    "plot_placeholder": "plot id (r0-32-0) or player public key (hex)",
+    "plot_placeholder": "address (3 Street 17) or player public key (hex)",
     "reason": "Reason",
     "reason_placeholder": "why (shown to admins; optional)",
     "refresh_hint": "Re-fetch the game-ban list from the server.",
@@ -26855,4 +26870,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español","texts":["commands.json","federation/seed_servers.json","files/kinds.json","files/labels.json","files/licences.json","front_door/search_words.json","gui/safety_presets.json","help/topics.json","inventory/equipment_slots.json","net/call_connection.json","onboarding/quests.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","tasks/scopes.json","web/sites.json"]},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

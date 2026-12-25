@@ -74,6 +74,13 @@
 //   still_every_s    Nothing is sent about a player who does not move, but their place again this
 //                    often, seconds, for a game that missed it (a slow line).
 //
+// homes
+//   move_wait_s      The least time between two moves of one household's home, seconds, held by the
+//                    server (the operator, 2026-12-23: "each player once per minute"). The first
+//                    home a server gives counts as a move.
+//   shown_every_s    How often everyone is told anew which homes are lived in, seconds. All changes show
+//                    together, so nobody can tell who moved in where by watching for the moment. Never who.
+//
 // Every number above is a game rule chosen for this increment from the movement code, not a
 // sourced figure. On the first test ship every place was within 210 m of every other, so with
 // these radii everyone aboard saw everyone. Since the twelve plots along First Street
@@ -103,5 +110,9 @@
         ],
         others_every_s: 0.6,
         still_every_s: 10.0,
+    ),
+    homes: (
+        move_wait_s: 60.0,
+        shown_every_s: 60.0,
     ),
 )

@@ -48,6 +48,7 @@
       Library's manifest (titles, tags and what each document answers, never its full-text index) and
       the plain words (plain-words.js `load`). */
   function buildIndex(howIndex, planned, library, words) {
+    var plain = plainWords().plain;
     var docs = [];
     // A tag's words as well as its id ("water"), which is English in every language.
     var tagWords = {};
@@ -56,14 +57,14 @@
       (cats || []).forEach(function (c) {
         var here = trail.concat([c.name || c.title || '']);
         (c.docs || []).forEach(function (d) {
-          docs.push({ title: d.title, search: d.search, slug: slugOf(d.file), where: here.join(' / '), hay: (d.title + ' ' + (d.search || '') + ' ' + (d.tags || []).map(function (x) { return x + ' ' + (tagWords[x] || ''); }).join(' ') + ' ' + here.join(' ')).toLowerCase() });
+          docs.push({ title: d.title, search: d.search, slug: slugOf(d.file), where: here.join(' / '), hay: plain(d.title + ' ' + (d.search || '') + ' ' + (d.tags || []).map(function (x) { return x + ' ' + (tagWords[x] || ''); }).join(' ') + ' ' + here.join(' ')) });
         });
         walk(c.children, here);
       });
     })(library && library.categories, []);
     return {
-      howtos: ((howIndex && howIndex.how_tos) || []).map(function (h) { return { id: h.id, title: h.title, summary: h.summary, hay: ((h.search || '') + ' ' + h.title).toLowerCase() }; }),
-      planned: ((planned && planned.planned) || []).map(function (h) { return { id: h.id, title: h.title, summary: h.summary, hay: (h.title + ' ' + (h.summary || '')).toLowerCase() }; }),
+      howtos: ((howIndex && howIndex.how_tos) || []).map(function (h) { return { id: h.id, title: h.title, summary: h.summary, hay: plain((h.search || '') + ' ' + h.title) }; }),
+      planned: ((planned && planned.planned) || []).map(function (h) { return { id: h.id, title: h.title, summary: h.summary, hay: plain(h.title + ' ' + (h.summary || '')) }; }),
       docs: docs,
       words: words
     };
@@ -74,7 +75,7 @@
   function hits(list, groups) {
     var PW = plainWords();
     return list.filter(function (e) { return PW.found(e.hay, groups); }).map(function (e, i) {
-      var t = e.title.toLowerCase();
+      var t = PW.plain(e.title);
       var score = groups.filter(function (g) { return PW.holds(t, g); }).length * 2 + (PW.oneLine(e.search, groups) ? 1 : 0);
       return { e: e, score: score, i: i };
     }).sort(function (a, b) { return b.score - a.score || a.i - b.i; }).map(function (x) { return x.e; });

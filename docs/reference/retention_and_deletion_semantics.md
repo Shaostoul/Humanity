@@ -467,6 +467,9 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   of home, and how many days the rule said) until you have one again, and what stood on it, whoever
   built it, packed for you with no end to the time. Erasing your account deletes all of it; so does
   the erase of whoever built a piece, for that piece.
+- **A bunk, or your place on the emergency transport list,** when no home is free, is one `game_waiting` row under the
+  same id as a home's claim, deleted when you pick a home, leave the list or erase the account. `game_homes_by_day`
+  keeps only each day's totals.
 - **When your account on that server is erased** (by you or by an admin, finished or not), the app
   sets that server's save aside as soon as it is told: it renames the file beside itself to
   `<name>.erased-<yyyy-mm-dd>.json` (a second one the same day gets `-2`), and never deletes it
