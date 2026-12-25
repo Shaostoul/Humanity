@@ -178,7 +178,11 @@ fn columns_outward<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<i64>, D::Error
 
 impl Homes {
     pub fn load(data_dir: &Path) -> Result<Homes, String> {
-        humanity_core::embedded_data::load_text_or_embedded(data_dir, HOMES_FILE, |text| ron::from_str(text).map_err(|e| e.to_string()))
+        let mut h: Homes = humanity_core::embedded_data::load_text_or_embedded(data_dir, HOMES_FILE, |text| ron::from_str(text).map_err(|e| e.to_string()))?;
+        if let Some(n) = std::env::var("HUMANITY_DIAG_COLUMNS").ok().and_then(|n| n.parse().ok()) {
+            h.columns = outward(n);
+        }
+        Ok(h)
     }
 
     /// The open columns of a ring of `around` columns, as the grid numbers them, each once, in the file's

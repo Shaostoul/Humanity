@@ -550,8 +550,18 @@ pub fn intern_id(prefix: &str, name: &str) -> &'static str {
     leaked
 }
 
+/// THROWAWAY.
+static TALLY: std::sync::Mutex<std::collections::BTreeMap<&'static str, f64>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+/// THROWAWAY.
+pub fn tally_take() -> std::collections::BTreeMap<&'static str, f64> {
+    std::mem::take(&mut *TALLY.lock().unwrap())
+}
+
 /// Accumulate a CPU stage duration into the frame in progress.
 pub fn record_cpu(id: &'static str, dur: Duration) {
+    if let Ok(mut t) = TALLY.lock() {
+        *t.entry(id).or_insert(0.0) += dur.as_secs_f64() * 1000.0;
+    }
     if let Ok(mut s) = store().lock() {
         let ms = dur.as_secs_f64() * 1000.0;
         if let Some(e) = s.cpu_accum.iter_mut().find(|e| e.id == id) {

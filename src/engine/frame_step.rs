@@ -12,17 +12,56 @@ use crate::engine::frame_prelude::*;
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // ONE spin for the whole frame (see the field docs), from the clock just advanced.
     state.current_spin = current_planet_spin(state);
-    crate::engine::frame_station::run(state);
-    crate::engine::frame_move_setup::run(state);
-    crate::engine::frame_walk_aboard::run(state, f);
-    crate::engine::frame_probe_hold::run(state);
-    crate::engine::frame_house_power::run(state);
-    crate::engine::frame_planet_walk::run(state);
-    crate::engine::frame_collide_drive::run(state, f);
-    crate::engine::frame_look_env::run(state);
-    crate::engine::frame_bridges::run(state);
-    crate::engine::frame_bridges_npc::run(state);
-    crate::engine::frame_ecs::run(state);
-    crate::engine::frame_settles::run(state);
-    crate::engine::doors::tick(state);
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_station");
+        crate::engine::frame_station::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_move_setup");
+        crate::engine::frame_move_setup::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_walk_aboard");
+        crate::engine::frame_walk_aboard::run(state, f);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_probe_hold");
+        crate::engine::frame_probe_hold::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_house_power");
+        crate::engine::frame_house_power::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_planet_walk");
+        crate::engine::frame_planet_walk::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_collide_drive");
+        crate::engine::frame_collide_drive::run(state, f);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_look_env");
+        crate::engine::frame_look_env::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_bridges");
+        crate::engine::frame_bridges::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_bridges_npc");
+        crate::engine::frame_bridges_npc::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_ecs");
+        crate::engine::frame_ecs::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.frame_settles");
+        crate::engine::frame_settles::run(state);
+    }
+    {
+        let _t = humanity_core::frame_costs::stage("step.doors");
+        crate::engine::doors::tick(state);
+    }
 }

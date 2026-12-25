@@ -399,3 +399,33 @@ mod tests {
         s.finish();
     }
 }
+
+#[cfg(test)]
+mod zz_step_costs {
+    #[test]
+    fn zz_what_a_step_costs() {
+        let mut all: Vec<std::collections::BTreeMap<&'static str, f64>> = Vec::new();
+        for n in ["48", "2"] {
+            std::env::set_var("HUMANITY_DIAG_COLUMNS", n);
+            let t0 = std::time::Instant::now();
+            let mut s = super::Session::boot(&humanity_core::storage::data_dir()).expect("in the world");
+            eprintln!("COST {n} columns: {} plots, in the world in {:.2} s", s.state.gui_state.build.ship_structure.as_ref().unwrap().plots.len(), t0.elapsed().as_secs_f64());
+            s.step_for(1.0);
+            humanity_core::frame_costs::tally_take();
+            let t = std::time::Instant::now();
+            let k = s.step_for(10.0);
+            let mut m = humanity_core::frame_costs::tally_take();
+            m.insert("step", t.elapsed().as_secs_f64() * 1000.0);
+            m.values_mut().for_each(|v| *v /= k as f64);
+            all.push(m);
+            s.finish();
+        }
+        for (id, a) in &all[0] {
+            let b = all[1].get(id).copied().unwrap_or(0.0);
+            if a.max(b) > 0.05 {
+                eprintln!("COST {a:9.3} ms with 48, {b:9.3} with 2, {:+9.3}  {id}", a - b);
+            }
+        }
+        panic!("printed");
+    }
+}
