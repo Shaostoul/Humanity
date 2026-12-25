@@ -31,13 +31,17 @@ pub(super) fn panel(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Vec
             let Some(tool) = page.own_tools.get(*i) else { return acts };
             shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| tool_body(ui, theme, tool, &mut acts));
         }
+        Some(Picked::App(id)) => {
+            let Some(app) = page.programs.other(id) else { return acts };
+            shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| super::contents::app_body(ui, theme, page, app, &mut acts));
+        }
         None => {}
     }
     acts
 }
 
 /// One of HumanityOS's own tools: its banner with its page's mark, Close, its line, and Open.
-fn tool_body(ui: &mut egui::Ui, theme: &Theme, tool: &own_tools::OwnTool, acts: &mut Vec<Act>) {
+pub(super) fn tool_body(ui: &mut egui::Ui, theme: &Theme, tool: &own_tools::OwnTool, acts: &mut Vec<Act>) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, (width / 3.1).round().max(80.0)), Sense::hover());
     super::library::paint_tool_cover(ui.painter(), theme, rect, tool, theme.font_size_title, theme.border_radius_lg);

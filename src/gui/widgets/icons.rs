@@ -1159,44 +1159,18 @@ pub fn paint_server(painter: &egui::Painter, rect: Rect, color: Color32) {
     }
 }
 
-/// `page`'s icon, by the name the menu file gives it (2026-10-19: the Apps page's HumanityOS tools
-/// draw it on their covers, and leave out the large first letter when there is one).
+/// `page`'s icon, by the name the menu file (data/gui/navigation.json) gives its button: the Apps
+/// page draws it for HumanityOS's own tools. (Until 2026-12-24 a list here copied the menu's names,
+/// and Calculator, Calendar and Notes, added to the menu since, had none.)
 pub fn nav_icon(page: crate::gui::GuiPage) -> Option<Icon> {
-    use crate::gui::GuiPage as P;
-    named(match page {
-        P::Chat => "chat",
-        P::Wallet => "coin",
-        P::Donate => "heart",
-        P::Profile => "profile",
-        P::People => "users",
-        P::Governance => "check",
-        P::Tasks => "tasklist",
-        P::Maps => "map",
-        P::Market => "market",
-        P::Studio => "monitor",
-        P::Watch => "video",
-        P::Files => "image",
-        P::Apps => "apps",
-        P::Settings => "settings",
-        P::RelayControl => "server",
-        P::BugReport => "bug",
-        P::Testing => "clipboard",
-        P::Websites => "website",
-        // The brand "H" is the icon, "Humanity" the label (operator: "only have a single H/Humanity page").
-        P::Humanity => "humanity",
-        P::Dev => "wrench",
-        P::Cheats => "unlock",
-        P::Library => "journal",
-        P::HowTo => "steps",
-        // None is the game itself; Avatar is the page the Play button opens.
-        P::None | P::Avatar => "games",
-        P::Homes => "home",
-        P::Devlog => "refresh",
-        P::Roadmap => "rocket",
-        P::Rules => "info",
-        P::Mission => "star",
-        _ => return None,
-    })
+    let menu = crate::gui::navigation::menu();
+    let mut buttons = menu.desktop.iter().flat_map(|c| std::iter::once(&c.button).chain(&c.items)).chain(&menu.outside);
+    match buttons.find(|b| b.page == page && b.section.is_none()) {
+        Some(b) => named(&b.icon),
+        // You in the game: the rows hold the world itself, not this page of it.
+        None if page == crate::gui::GuiPage::Avatar => named("games"),
+        None => None,
+    }
 }
 
 /// Every icon name [`painted`] draws, read from this file's own arms of it (the tests), so a name

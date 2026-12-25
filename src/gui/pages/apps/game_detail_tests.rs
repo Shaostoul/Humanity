@@ -96,26 +96,26 @@ fn the_view_and_the_sort_survive_a_restart() {
     let fx = fixtures::all("gd_view");
     let mut state = page_with(&fx, Vec::new());
     read_in(&ctx, &theme, &mut state);
-    assert_eq!(state.prefs.settings.apps_view.layout, Layout::Grid, "the Grid first");
-    click(&ctx, &theme, &mut state, t("shelf.list"));
-    assert_eq!(state.prefs.settings.apps_view.layout, Layout::List);
-    assert!(state.prefs.settings_dirty);
+    assert_eq!(GuiState::default().prefs.settings.apps_view.shown_as, Layout::List, "the List first");
     click(&ctx, &theme, &mut state, "Size");
     assert_eq!(state.prefs.settings.apps_view.sort, SortBy::Size);
+    assert!(state.prefs.settings_dirty);
+    click(&ctx, &theme, &mut state, t("shelf.list"));
+    assert_eq!(state.prefs.settings.apps_view.shown_as, Layout::List);
     let out = settled(&ctx, &theme, &mut state);
-    assert!(exact(&out, "Last played") && exact(&out, "Achievements") && exact(&out, "31.2 GB"), "the List's headings and columns");
+    assert!(!exact(&out, t("shelf.sort")) && exact(&out, contents::Heading::Here.words()), "the List has headings and is always A to Z");
 
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
     let mut fresh = GuiState::default();
     back.apply_to_gui_state(&mut fresh);
-    assert_eq!(fresh.prefs.settings.apps_view.layout, Layout::List, "the view survives a restart");
+    assert_eq!(fresh.prefs.settings.apps_view.shown_as, Layout::List, "the view survives a restart");
     assert_eq!(fresh.prefs.settings.apps_view.sort, SortBy::Size, "the sort survives a restart");
 
     let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
     old.as_object_mut().unwrap().retain(|k, _| k != "apps_view");
     let older: crate::config::AppConfig = serde_json::from_value(old).unwrap();
-    assert_eq!((older.apps_view.layout, older.apps_view.sort), (Layout::Grid, SortBy::Name), "a config without it shows the Grid by name");
+    assert_eq!((older.apps_view.shown_as, older.apps_view.sort), (Layout::List, SortBy::Name), "a config without it shows the List");
 }
 
 /// A GAME'S DETAILS: Orbital Farmstead's numbers (time played, last played, size, last update, its
@@ -369,7 +369,7 @@ fn drawing_the_page_reads_no_store_file() {
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    state.prefs.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.shown_as = Layout::List;
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }

@@ -3393,48 +3393,59 @@ fn snapshot_apps() {
     render_page_png("apps", 1440, 3800, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
             // Help and Services narrowed to one category each (Emergency, Water), so every part fits.
-            apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
+            apps_fill(ctx, state, &fx, apps::View { shown_as: apps::Layout::Grid, help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
             state.tools.apps.selected = Some(apps::Picked::Game(crate::games::Store::Steam, "1000010".into()));
         }
         apps::draw(ctx, theme, state);
     });
 }
 
-/// The Apps page as a List (2026-10-19), sorted by Most played, each catalog part narrowed to one
-/// category (Image Editing, Health, Water) so every part's rows fit: the games' rows with Play (or
-/// why not, in a word or two), their numbers and the store's own button; HumanityOS's own tools
-/// with Open and their line; the programs with their main button, icon, category, installed
-/// version, licence, platforms and size; Help's and Services' rows with Open website, category and
-/// website; what was added, with Launch. At the right, Krita's details with Install pressed: the
-/// consent step, with what winget says of its package (as winget printed it on 19 October 2026:
-/// Krita Foundation, GPL-3.0), that it lists no agreements, Microsoft's two lines as winget prints
-/// them, Windows' permission prompt, winget's usage data, what agreeing means, and "I agree,
-/// install" and Cancel. Nothing is run: a test build's winget runner only records.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots`"]
-fn snapshot_apps_list() {
+/// The Apps page as it opens (2026-12-24): one list, A to Z, under its headings; `name`'s details;
+/// and this computer (an invented one, `this_computer::example`).
+fn apps_list_picture(name: &str, width: u32, height: u32, picked: Option<&str>, view: crate::gui::pages::apps::View) {
     use crate::gui::pages::apps;
-    let fx = apps_snapshot("snapshot_apps_list");
-    render_page_png("apps_list", 1440, 2900, |ctx, theme, state| {
+    let fx = apps_snapshot(name);
+    render_page_png(name, width, height, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
-            let view = apps::View {
-                layout: apps::Layout::List,
-                sort: apps::SortBy::MostPlayed,
-                programs_category: Some("image-editing".into()),
-                help_category: Some("health".into()),
-                services_category: Some("water".into()),
-                ..apps::View::default()
-            };
-            apps_fill(ctx, state, &fx, view);
-            let krita = state.tools.external_catalog.iter().position(|e| e.name == "Krita");
-            state.tools.apps.selected = krita.map(apps::Picked::Entry);
-            crate::software::install::recorder::answer_show(Some(Ok("Found Krita [KDE.Krita]\nVersion: 5.3.4.1\nPublisher: Krita Foundation\nLicense: GPL-3.0\nLicense Url: https://krita.org/en/about/license/\n".into())));
-            if let Some(k) = krita {
-                apps::programs::install_pressed(state, k);
-            }
+            apps_fill(ctx, state, &fx, view.clone());
+            state.tools.apps.selected = picked.map(|p| {
+                let entry = state.tools.external_catalog.iter().position(|e| e.name == p).map(apps::Picked::Entry);
+                entry.unwrap_or_else(|| apps::Picked::Game(crate::games::Store::Steam, p.into()))
+            });
         }
         apps::draw(ctx, theme, state);
     });
+}
+
+/// The list at 1920 x 1080 with a program picked whose maker says what it needs (Krita): the four
+/// headings in sight, GIMP and the rest of this computer's apps in the middle part, Krita's details
+/// with Install, and beside this computer's memory that it is enough.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list() {
+    apps_list_picture("apps_list", 1920, 1080, Some("Krita"), Default::default());
+}
+
+/// The same with a game picked (Orbital Farmstead), and the websites' heading opened.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_game() {
+    apps_list_picture("apps_list_game", 1920, 1080, Some("1000010"), Default::default());
+}
+
+/// Nothing picked, on a phone's width: the list alone.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_narrow() {
+    apps_list_picture("apps_list_narrow", 412, 915, None, Default::default());
+}
+
+/// The websites' heading opened and nothing picked: how the page works in the middle.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_list_websites() {
+    let view = crate::gui::pages::apps::View { folded: Vec::new(), ..Default::default() };
+    apps_list_picture("apps_list_websites", 1920, 1080, None, view);
 }
 
 /// The Apps page with "How this page works" open (2026-10-20, widgets/how_it_works.rs): under the
@@ -3449,7 +3460,7 @@ fn snapshot_apps_how() {
     let fx = apps_snapshot("snapshot_apps_how");
     render_page_png("apps_how", 1440, 1300, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
-            apps_fill(ctx, state, &fx, apps::View { help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
+            apps_fill(ctx, state, &fx, apps::View { shown_as: apps::Layout::Grid, help_category: Some("emergency".into()), services_category: Some("water".into()), ..apps::View::default() });
             state.prefs.settings.apps_how_open = true;
         }
         apps::draw(ctx, theme, state);
@@ -3467,7 +3478,7 @@ fn snapshot_apps_help() {
     let fx = apps_snapshot("snapshot_apps_help");
     render_page_png("apps_help", 1440, 1300, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
-            apps_fill(ctx, state, &fx, apps::View { section: Some(apps::Section::Help), ..apps::View::default() });
+            apps_fill(ctx, state, &fx, apps::View { shown_as: apps::Layout::Grid, section: Some(apps::Section::Help), ..apps::View::default() });
             state.tools.apps.selected = state.tools.external_catalog.iter().position(|e| e.name == "988 Lifeline").map(apps::Picked::Entry);
         }
         apps::draw(ctx, theme, state);

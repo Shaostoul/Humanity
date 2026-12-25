@@ -1760,28 +1760,21 @@ async function doRemoveKeyProtection() {
 // Detects hardware/OS via browser APIs, lets users add overrides, and provides
 // a plain-text "Copy for AI" export so AI assistants know the user's machine.
 
-/** Detect system specs using browser APIs. */
+/** This device as the browser tells it (/shared/this-device.js, which the Apps page reads too),
+    with what only this window shows. */
 function detectSystemSpecs() {
-  let gpuRenderer = null, gpuVendor = null;
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-    if (ext) {
-      gpuRenderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
-      gpuVendor = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL);
-    }
-  } catch (_) { /* WebGL unavailable */ }
+  const d = HosThisDevice.read(window);
   return {
-    os: navigator.platform || 'Unknown',
+    os: [d.system, d.browser].filter(Boolean).join(', ') || 'Unknown',
     userAgent: navigator.userAgent,
-    cpuCores: navigator.hardwareConcurrency || null,
-    ramGB: navigator.deviceMemory || null,
-    gpuRenderer,
-    gpuVendor,
-    screenWidth: screen.width,
-    screenHeight: screen.height,
+    cpuCores: d.cores,
+    ramGB: d.memoryGB,
+    gpuRenderer: d.graphics,
+    gpuVendor: d.graphicsVendor,
+    screenWidth: d.width,
+    screenHeight: d.height,
     devicePixelRatio: window.devicePixelRatio,
-    colorDepth: screen.colorDepth,
+    colorDepth: d.colourDepth,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     language: navigator.language,
   };

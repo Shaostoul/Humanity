@@ -143,9 +143,12 @@ pub(crate) fn click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, te
     click_at(ctx, theme, state, pos)
 }
 
-pub(crate) fn click_in_row(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, row: &str, button: &str) {
+/// Pick `name` in the List and press exactly `button` in its details (a row holds no buttons, so
+/// the only one on the page is theirs).
+pub(crate) fn press_on(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, name: &str, button: &str) {
+    open_details(ctx, theme, state, name);
     let out = settled(ctx, theme, state);
-    let pos = in_row(&out, row, button).unwrap_or_else(|| panic!("{button:?} is drawn on {row:?}'s line")).center();
+    let pos = at(&out, button).unwrap_or_else(|| panic!("{button:?} is drawn in {name:?}'s details")).center();
     click_at(ctx, theme, state, pos);
 }
 
@@ -165,6 +168,8 @@ pub(crate) fn page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiS
     state.shell.active_page = GuiPage::Apps;
     state.tools.apps.games.sources = games::Where::These(fx.sources());
     state.prefs.settings.apps_added = added;
+    // These tests are of the covers; the List's own are in contents_tests.rs.
+    state.prefs.settings.apps_view.shown_as = Layout::Grid;
     state
 }
 

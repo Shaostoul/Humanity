@@ -777,7 +777,17 @@ still have Y." What may be done follows three dated findings, each opened from i
 Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md`,
 `2026-10-19-games-page-art-stats-and-links.md` and `2026-10-19-tools-page-install-launch-and-icons.md`.
 
-- **Six parts, each under a band in its colour and its name** (never the colour alone, for colour-blind people):
+- **A list first** (2026-12-24, `apps/contents.rs`, `widgets/contents_list.rs`): three columns whose widths are
+  dragged. LEFT, one list A to Z under headings that never leave it and fold away: HumanityOS, On this computer, Not
+  installed yet, and Websites, help and services (last, folded at first). MIDDLE, the picked one's details. RIGHT, this
+  computer (`apps/computer.rs`, `src/this_computer/`): processor, memory, graphics card, drives, screens, system, and
+  what is plugged in (keyboard, mouse, controllers, microphones, speakers, cameras, printers), read only and never sent;
+  for a program whose maker says what it needs, whether each part is enough. The arrow keys move, Enter starts. A search
+  or a chip opens every heading it finds something under. One column at a time in a narrow window, with Back.
+- **Every app Windows lists** (2026-12-24, `src/software/start_menu.rs`) is under On this computer, with its own icon,
+  and starts as the Start menu starts it; uninstallers, manuals, web links and Windows' own tools are left out by the
+  patterns in `data/external/start_menu.json`. A catalog program found nowhere else is found and started there too.
+- **The Grid, the other look: six parts, each under a band in its colour and its name** (never the colour alone, for colour-blind people):
   RED Games, GREEN HumanityOS tools, BLUE Other programs, CYAN Help, MAGENTA Services, YELLOW Added by you. Red,
   green and blue are the chat sidebar's section tints (`dm_bg`, `group_bg`, `server_bg`) with the nav's group
   colours for their edges; cyan, magenta and yellow are new theme tokens (`section_cyan_bg`/`section_cyan` and their
@@ -785,7 +795,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   `widgets::tint_section::Tint` grew the three).
 - **One toolbar** across the parts: search (every word, case aside), sort (Name; Recently played, Most played, Size
   for the games; Installed first for the programs; Category for the programs, Help and Services; only the sorts that
-  order a part shown are offered), Grid or List, a chip per part with its count (and All), and "Only what is on this
+  order a part shown are offered; the List is always A to Z), List or Grid, a chip per part with its count (and All), and "Only what is on this
   computer". Kept in config.json as `apps_view` (with each catalog part's category), `apps_added` and
   `apps_epic_covers`, guarded by `tests/settings_persistence_lint.rs`. Nothing migrated from the old fields.
 - **Short tiles** (the operator: "the app tiles are too big. The titles are stated twice"): a name is drawn once, on
@@ -855,7 +865,8 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   Skills and Repair, Education, Technology). Each opens its own website on a click.
 - **YELLOW, Added by you**: "Add a program" (the app's file picker, programs) adds any game or program by its own
   program, named by its file name; Launch starts it in its own folder; Rename; Remove takes it off the list only.
-- Tests: `src/gui/pages/apps/tests.rs` (the six parts, a name once and short tiles, Epic covers only when turned on,
+- Tests: `src/gui/pages/apps/contents_tests.rs` (the list, its keys, this computer, one column on a phone),
+  `tests.rs` (the six parts, a name once and short tiles, Epic covers only when turned on,
   a fetched cover kept small, HumanityOS tools opening their pages, How this page works folded), `games_tests.rs`,
   `game_detail_tests.rs`, `programs_tests.rs` (incl. Blender's Steam links, Resolve from its shortcut, Help and
   Services split by the data, Install on the tile running nothing but `winget show`, a Store copy launched by its
@@ -864,25 +875,27 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   `src/software/shortcuts.rs` and `matcher.rs` (real `.lnk` fixtures written with IShellLinkW). The ignored
   `games::this_computer` and `software::this_computer` print what this computer has (Resolve's launch path,
   Fortnite's cover addresses).
-- Snapshots: `apps` (the Grid, every part, a game's details), `apps_list` (the List, each catalog part narrowed to
-  one category, Krita's consent step), `apps_help` (the Help part, a service's details), `apps_how` (How this page
+- Snapshots: `apps` (the Grid, every part, a game's details), `apps_list` (the List, with `_game`, `_websites` and
+  `_narrow`), `apps_help` (the Help part, a service's details), `apps_how` (How this page
   works open).
-- Files: `src/gui/pages/apps.rs` and `apps/` (`games.rs`, `own_tools.rs`, `programs.rs`, `library.rs` toolbar,
+- Files: `src/gui/pages/apps.rs` and `apps/` (`contents.rs`, `computer.rs`, `games.rs`, `own_tools.rs`, `programs.rs`, `library.rs` toolbar,
   parts, tiles and lists, `covers.rs`, `detail.rs`, `game_detail.rs`, `entry_detail.rs`); `src/games/` (`mod.rs`,
   `keyvalues.rs`, `binary_keyvalues.rs`, `steam.rs`, `steam_user.rs`, `achievements.rs`, `workshop.rs`, `art.rs`,
   `epic_covers.rs`, `links.rs`, `epic.rs`, `gog.rs`, `other.rs`, `launch.rs`, `registry.rs`, `fixtures.rs`);
-  `src/software/` (`catalog.rs`, `records.rs`, `shortcuts.rs`, `store.rs`, `matcher.rs`, `install.rs`);
-  `src/gui/widgets/shelf.rs`, `cover_tile.rs`, `tint_section.rs`, `how_it_works.rs`; nav item in
+  `src/software/` (`catalog.rs`, `records.rs`, `shortcuts.rs`, `start_menu.rs`, `store.rs`, `matcher.rs`,
+  `install.rs`); `src/this_computer/`; `src/gui/widgets/contents_list.rs`, `shelf.rs`, `cover_tile.rs`, `tint_section.rs`, `how_it_works.rs`; nav item in
   `src/gui/pages/escape_menu.rs`, icon `widgets::icons::paint_apps`.
 - Data: `data/external/catalog.json` (also read by the website's Apps page, which ignores the desktop-only fields),
   `data/gui/humanityos_tools.json` (also read by the website's Apps page); both pairs guarded by
   `tests/page_parity_lint.rs`.
 - Web: `web/pages/apps.html` + `apps-app.js` (2026-10-20: the website's Tools page made its Apps page, every name
   with it: `/apps`, `hos_apps_view`, the nav's Apps beside Play with a four-squares icon in `web/shared/icons.js`).
-  The same six parts in the same order under bands in their colours and names; RED Games and YELLOW Added by you are
+  Opens as the same list with details and this computer beside it (2026-12-24, `web/shared/this-device.js`, which the
+  chat's System Info window reads too), one column at a time on a phone. Its Grid: the same six parts in the same order
+  under bands in their colours and names; RED Games and YELLOW Added by you are
   one line each saying the desktop app does them, with a link to /download; GREEN HumanityOS tools open the
   website's page for each (`TOOL_PAGES`; Quests and Studio say "In the desktop app"); BLUE, CYAN and MAGENTA show
-  the catalog split by each category's `section`. One toolbar (search, Sort by Name or Category, Grid or List, a chip
+  the catalog split by each category's `section`. One toolbar (search, Sort by Name or Category, List or Grid, a chip
   per part with its count), short tiles (the name once), the details panel. Tests:
   `scripts/tests/apps-web.test.js` (reads the app's parts, words, sorts and lines out of `apps.rs`, `apps/library.rs`,
   `apps/programs.rs` and `apps/games.rs`). Desktop only for the rest: a website cannot read or start what is
