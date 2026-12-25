@@ -53,7 +53,7 @@ fn app(n: u8, tag: &str, peer: &(crate::net::keys::IdentityKeys, String), peer_n
     store.set_pass_server(SERVER);
     store.set_following(&peer.1, true);
     store.set_follower(&peer.1, true);
-    store.record_pass_sent(&peer.1, SentPass { serial: "11".repeat(16), may: "invite,message".into() });
+    store.record_pass_sent(&peer.1, SentPass { serial: "11".repeat(16), may: "invite,message".into(), at: 0 });
     gs.chat.dm_store = Some(store);
     gs.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&seed, &key, tag));
     gs.identity.peer_kyber_keys.insert(peer.1.clone(), crate::net::dm_pq::DmPqKeypair::from_bip39_seed(peer.0.secret()).unwrap().public_base64());
@@ -853,5 +853,35 @@ fn a_channel_opened_for_an_ended_transfer_is_answered_with_cancel() {
     assert!(cmds.try_recv().is_err(), "a transfer that ended done: nothing to say");
     assert!(frames(&sam.sent).is_empty());
     assert_eq!(rec(&sam, &one).stage, Stage::Accepted, "the transfer on the connection goes on");
+    tidy(&[&sam, &rae]);
+}
+
+/// NOTHING THAT WAITED GOES TO SOMEBODY BLOCKED (BUG-437's fifth review, 2026-12-24): the cancel made with
+/// the chat offline is dropped when I block them, one made while they are blocked is neither sent nor kept,
+/// and none goes once I unblock them. The website's twin is in scripts/tests/block-web.test.js.
+#[test]
+fn a_note_that_waited_for_somebody_blocked_since_never_goes() {
+    crate::config::keep_saves_off_disk();
+    let (rae_id, sam_id) = (identity(195), identity(196));
+    let mut sam = app(196, "blocked-sam", &rae_id, "Rae", true);
+    let mut rae = app(195, "blocked-rae", &sam_id, "Sam", true);
+    let [one, two, three, four] = [300_000, 200_000, 100_000, 90_000].map(|size| offer_file(&mut sam, &rae.key, size));
+    deliver(&sam, &mut rae);
+    let socket = sam.gs.chat.ws_client.take();
+    cancel(&mut sam.gs, &one);
+    assert_eq!(rec(&sam, &one).unsaid.len(), 1);
+    crate::engine::block::block(&mut sam.gs, &rae.key);
+    assert!(rec(&sam, &one).unsaid.is_empty(), "dropped at once, with no connection");
+    cancel(&mut sam.gs, &two);
+    assert!(rec(&sam, &two).unsaid.is_empty(), "nor is one kept while she is blocked");
+    sam.gs.chat.ws_client = socket;
+    sam.gs.chat.dm_fetch = crate::net::mailbox_fetch::MailboxFetch::already_read();
+    cancel(&mut sam.gs, &three);
+    assert!(puts_to(&frames(&sam.sent), &rae.key).is_empty(), "connected, she is told nothing");
+    crate::engine::block::unblock(&mut sam.gs, &rae.key);
+    pump(&mut sam.gs);
+    assert!(puts_to(&frames(&sam.sent), &rae.key).is_empty(), "nor afterwards");
+    cancel(&mut sam.gs, &four);
+    assert_eq!(puts_to(&frames(&sam.sent), &rae.key).len(), 1, "a note does go out from here");
     tidy(&[&sam, &rae]);
 }

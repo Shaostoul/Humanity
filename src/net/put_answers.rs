@@ -119,6 +119,12 @@ impl PendingPuts {
         before - self.list.len()
     }
 
+    /// Forget every send to `peer` whose pass `waits` no longer knows by its serial: withdrawn while it
+    /// was on its way (engine/block.rs `forget_given`), so its answer would record nothing.
+    pub fn drop_withdrawn(&mut self, peer: &str, waits: impl Fn(&str) -> bool) {
+        self.list.retain(|p| p.peer != peer || waits(&p.pass.serial));
+    }
+
     /// The serials of the passes on their way to `peer`.
     pub fn serials_to(&self, peer: &str) -> Vec<String> {
         self.list.iter().filter(|p| p.peer == peer).map(|p| p.pass.serial.clone()).collect()
@@ -171,7 +177,7 @@ mod tests {
         let put = |reference: &str, at: Instant| PendingPut {
             reference: reference.into(),
             peer: "ben".into(),
-            pass: SentPass { serial: "00".repeat(16), may: "message".into() },
+            pass: SentPass { serial: "00".repeat(16), may: "message".into(), at: 0 },
             self_copy: serde_json::Value::Null,
             held: Held::Pass { reissue: false },
             at,

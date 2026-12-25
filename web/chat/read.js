@@ -172,9 +172,20 @@
     if (words) words.textContent = start ? t('chat.older_start', { channel: st.channel }) : (st.olderFailed ? t('chat.older_failed') : '');
   }
 
+  /** The text pinned at the top of the channel shown (pinned-text.js), or nothing. */
+  function pinned() {
+    const el = $('read-pinned');
+    if (!el || !window.HosPinnedText) return;
+    const ch = st.channels.find((c) => c.id === st.channel);
+    const text = (ch && ch.pinned_text) || '';
+    el.hidden = !text;
+    window.HosPinnedText.fill(el, st.channel, text);
+  }
+
   function choose(id) {
     st.channel = id;
     st.link = '';
+    pinned();
     const tabs = $('read-tabs');
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.channel === id)));
     showInAddress(id);
@@ -188,6 +199,7 @@
   async function explain(word) {
     st.channel = '';
     st.link = word;
+    pinned();
     const tabs = $('read-tabs');
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', 'false'));
     const list = $('read-list');
@@ -231,7 +243,13 @@
     const word = linked();
     if (!channels.length && !word) { status('chat_read.no_channels'); return; }
     const refresh = $('read-refresh');
-    for (const c of channels) {
+    for (const { room: c, heading } of window.HosRoomHeadings.grouped(channels)) {
+      if (heading) {
+        const over = document.createElement('span');
+        over.className = 'read-heading';
+        over.textContent = window.HosRoomHeadings.words(heading);
+        tabs.insertBefore(over, refresh);
+      }
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'read-tab';

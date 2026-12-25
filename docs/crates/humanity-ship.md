@@ -26,7 +26,7 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 71,395 lines in 130 files, 10,474 of them in 36 test files.
+- **Size:** 71,400 lines in 130 files, 10,474 of them in 36 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 199 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 16, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 145.

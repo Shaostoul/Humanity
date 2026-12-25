@@ -38,6 +38,7 @@ pub(super) fn draw_key_change_notice(ui: &mut egui::Ui, theme: &Theme, state: &m
 pub(super) fn why_not_sent(state: &mut GuiState, reason: &str, partner: &str) -> crate::gui::AppVoice {
     use crate::gui::AppVoice;
     match reason {
+        "blocked" => AppVoice::say(crate::voice_key!("chat.safety.blocked_first"), &[]),
         "no_own_key" => AppVoice::say(crate::voice_key!("chat.dm_not_sent_no_own_key"), &[]),
         "missing_peer_key" => crate::engine::key_cards::refusal_voice(state, partner).unwrap_or_else(|| AppVoice::say(crate::voice_key!("chat.dm_not_sent_no_checked_key"), &[])),
         "bad_own_key" => AppVoice::say(crate::voice_key!("chat.dm_not_sent_bad_own_key"), &[]),

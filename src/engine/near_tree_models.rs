@@ -116,7 +116,7 @@ pub(crate) fn ensure_near_tree_models(
         })
     };
     let cluster_sprites = if need_sprites {
-        renderer.bake_cluster_sprites(None)
+        renderer.bake_cluster_sprites(None, None)
     } else {
         Vec::new()
     };

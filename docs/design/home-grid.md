@@ -1638,7 +1638,7 @@ Hence all the plants and art and animals."
   ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
   So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
   a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
-  square metre within 4 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  square metre within 3 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
   into the next. The wind bends them. A lawn ends where its ground does.
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
@@ -1646,9 +1646,10 @@ Hence all the plants and art and animals."
   stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
   flower has its petals, to 34 m it is a dot of its colour.
 - **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle (frame-cost-arc.md), in the
-  middle of a lawn with no end, with the settings as shipped 1 ms a frame at most (about 270,000 triangles in view on a
-  mown lawn, 0.6 ms); at Ultra 1.7 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4.6 ms (1,740,000,
-  4 ms). Each is a sum over the file's numbers, not a count from the game. Ground cover or blade detail at 0 leaves it
+  middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
+  mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
+  3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
 - **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
@@ -1659,8 +1660,17 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
 - **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
   two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
   they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
-  `data/plants_visual.ron`: apple, orange, lemon, fig, olive (which had no look at all and was drawn as a herb) and a
-  cherry in blossom. Banana and palm keep theirs: neither has such a crown.
+  `data/plants_visual.ron`: apple, orange, lemon, fig and olive (which had no look at all and was drawn as a herb).
+  Banana and palm keep theirs: neither has such a crown.
+- **The cherry in blossom is the planet's own tree** (`planet_tree` in the same file, a species of
+  `data/vegetation/trees.ron`): the one that stands in the Earth's woods, with its bark and the pictures of its twigs in
+  flower, a young one of 6.5 m so that people walk under it. The orchestrator: "ask first what Earth already does well, then connect
+  it". Past 14 m it is the same branches without the single leaves and the thin wood, and with fewer and larger pictures of
+  twigs, so that a street of them costs no more than a street of fruit trees; its far picture is taken of the same tree. A
+  thirsty one sheds its leaves and flowers. **The birch** is the second, a
+  slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. **The maple** is the
+  third: two on every park's lawn, to sit under. An oak is a line in the same file away, and only for soil deeper than the
+  deck's 1.2 m. **None of their branches is in the way** of a street, a lamp or a window: a test holds every plan to it.
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.
@@ -1668,7 +1678,9 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
   on a neighbourhood's commons one on each side of its door to Main Street.
 - **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
-  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree.
+  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. One of the planet's keeps to the same, 8,600
+  triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
+  measured frame can tell.
 - **Left**: a real banana.
 
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with

@@ -2890,7 +2890,7 @@ mod tree_species;
 /// with leaves, flowers and fruit. A CHILD module for the same reason.
 #[path = "tree_garden.rs"]
 mod tree_garden;
-pub use tree_garden::{garden_tree, stage as garden_tree_stage, Detail};
+pub use tree_garden::{grown_tree, planet_species, planet_tree_to_picture, stage as garden_tree_stage, stands_as_a_tree, Detail, GrownTree, PlanetTree};
 
 /// The foliage-card arrangement (v0.1110). A CHILD module for the same
 /// reason `tree_species` is - `emit_sleeve` needs the kernel's vector

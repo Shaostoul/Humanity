@@ -16,6 +16,11 @@
 //            a tree is within its budget.
 //   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
 //   fruit    how many fruits hang in it from fruit_at on
+//
+// planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
+// sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
+// leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
+// comes out (a test tells). It costs what a tree with a crown may: up to 8,600 triangles close by and 3,000 farther off.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
     // holds as many plants as its floor fits at the crop's spacing
@@ -125,12 +130,13 @@
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
             show_roots: false,
-            crown: Some((leaf: (0.115, 0.5), leaves: 2400, blossom: 0.4, fruit: 40)),
+            crown: Some((leaf: (0.115, 0.5), leaves: 2500, blossom: 0.4, fruit: 40)),
         ),
-        // Cherry blossom: a flowering cherry of a small garden, wider than it is tall, in flower whenever it is grown: it
-        // is planted for its blossom and bears nothing to pick. The sizes and the colours are judgement.
+        // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
+        // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
+        // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
         "cherry_blossom": (
-            form: "tree", height_m: 2.9, spread_m: 2.8, stem_radius: 0.075,
+            form: "tree", height_m: 6.5, spread_m: 4.4, stem_radius: 0.075,
             stem_color: (0.27, 0.19, 0.17),
             leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
             petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
@@ -138,7 +144,36 @@
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
             show_roots: false,
-            crown: Some((leaf: (0.12, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
+            planet_tree: Some("sakura"),
+        ),
+        // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
+        // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
+        // Species Compendium, read 2026-12-25). The numbers here, but for its height and
+        // its width, are for a net cup, and judgement.
+        "birch": (
+            form: "tree", height_m: 8.0, spread_m: 6.0, stem_radius: 0.07,
+            stem_color: (0.52, 0.5, 0.46),
+            leaf_count: 24, leaf_color: (0.26, 0.45, 0.16), leaf_droop_deg: 12.0,
+            petal_count: 0, flower_color: (0.6, 0.6, 0.3), flower_center_color: (0.6, 0.6, 0.3),
+            flower_at: 2.0, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
+            show_roots: false,
+            planet_tree: Some("birch"),
+        ),
+        // Maple: the Japanese maple of the planet's own woods, low and wide, for the shade on a park's lawn. How deep its roots go we
+        // found no measured figure for; the University of Florida's sheet on it calls roots at the surface rarely a problem
+        // (ST-23, looked up 2026-12-25). The numbers here, but for its height and its width, are for a net cup, and judgement.
+        "maple": (
+            form: "tree", height_m: 5.5, spread_m: 3.9, stem_radius: 0.07,
+            stem_color: (0.3, 0.25, 0.21),
+            leaf_count: 24, leaf_color: (0.3, 0.34, 0.12), leaf_droop_deg: 12.0,
+            petal_count: 0, flower_color: (0.6, 0.3, 0.2), flower_center_color: (0.6, 0.3, 0.2),
+            flower_at: 2.0, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
+            show_roots: false,
+            planet_tree: Some("momiji"),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
         // of its crown). The sizes are a garden's, the colours judgement.

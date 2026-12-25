@@ -398,12 +398,17 @@ impl Flower {
         if row == 0 {
             cone(&mut out, Ring { at: 0.0, r: 0.0012, sides: 3 }, Ring { at: head, r: 0.0008, sides: 3 }, stalk, tall);
         }
-        if row > 0 || self.petals == 0 {
+        let top = (head + r * 0.6 / tall).min(1.0);
+        if row > 0 {
+            // A point over its widest, four triangles: past nine metres its underside is not seen.
+            cone(&mut out, Ring { at: (head - r * 0.3 / tall).max(0.0), r, sides: 4 }, Ring { at: top, r: 0.0, sides: 4 }, petal, tall);
+            return out;
+        }
+        if self.petals == 0 {
             // A ball: its widest at its middle.
-            let sides = if row > 0 { 4 } else { 7 };
-            let (low, wide, top) = (head - r * 0.6 / tall, head, (head + r * 0.6 / tall).min(1.0));
+            let (sides, low, wide) = (7, head - r * 0.6 / tall, head);
             cone(&mut out, Ring { at: low.max(0.0), r: r * 0.35, sides }, Ring { at: wide, r, sides }, petal, tall);
-            cone(&mut out, Ring { at: wide, r, sides }, Ring { at: top, r: 0.0, sides }, if self.petals == 0 { middle } else { petal }, tall);
+            cone(&mut out, Ring { at: wide, r, sides }, Ring { at: top, r: 0.0, sides }, middle, tall);
             return out;
         }
         let turn = std::f32::consts::TAU / self.petals as f32;

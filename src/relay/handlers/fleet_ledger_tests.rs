@@ -424,7 +424,7 @@ fn a_database_from_the_previous_code_opens_with_its_world() {
     }
     let db = Storage::open(&path).expect("the previous code's database opens");
     let s = db.get_server_settings().unwrap_or_else(|e| panic!("get_server_settings on the previous code's database: {e:?}"));
-    assert_eq!((s.world_time_scale, s.message_retention_days), (24.0, 7), "the owner's settings are kept");
+    assert_eq!((s.world_time_scale, s.message_keep_minutes), (24.0, 7 * 1_440), "the owner's settings are kept");
     assert_eq!(s.fleet_supply_mode, "unlimited", "and the fleet is unlimited");
     drop(db);
     let state = crate::relay::relay::RelayState::new(Storage::open(&path).unwrap());

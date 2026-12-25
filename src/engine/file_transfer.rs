@@ -298,6 +298,9 @@ fn can_say(gs: &GuiState) -> bool {
 /// pass ran out, up to 7 days, the sender's other files with them waiting behind it.
 fn say_note(gs: &mut GuiState, id: &str, text: &str) {
     let Some(r) = record(gs, id).cloned() else { return };
+    if crate::engine::block::is_blocked(gs, &r.peer) {
+        return; // nothing is said to somebody blocked, nor kept to say once they are not
+    }
     if r.unsaid.is_empty() && can_say(gs) && send_note(gs, &r.peer, text, note_pass(&r)) {
         return;
     }
@@ -685,9 +688,7 @@ pub fn cancel(gs: &mut GuiState, id: &str) {
     if let Some(link) = link_for(gs, &r.peer, id) {
         link.send(Cmd::Cancel(id.to_string()));
     }
-    if !crate::engine::block::is_blocked(gs, &r.peer) {
-        say_note(gs, id, &OfferCancel { id: id.to_string() }.text());
-    }
+    say_note(gs, id, &OfferCancel { id: id.to_string() }.text());
     with_record(gs, id, |r| r.stage = Stage::Cancelled { by_me: true });
     ended(gs, id);
 }
@@ -1206,7 +1207,7 @@ fn on_end(gs: &mut GuiState, id: &str, end: End) {
         End::Cancelled { by_them } => Happened::Cancelled { by_me: !by_them },
     };
     let Some(next) = fo::advance(&r.stage, &what) else { return };
-    if matches!(end, End::Failed(_)) && !crate::engine::block::is_blocked(gs, &r.peer) {
+    if matches!(end, End::Failed(_)) {
         say_note(gs, id, &OfferCancel { id: id.to_string() }.text());
     }
     with_record(gs, id, |r| r.stage = next);

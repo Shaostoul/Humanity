@@ -43,6 +43,8 @@ view), and a third, sparser mesh level (shimmer, and 1,500 vertices a plant at 1
   `build_group` given one plant at the origin, so its stage model where it has one (pictured as
   it is, unturned, with its material's texture or its base colour) and its recipe where it has
   none, from one fixed seed, moved back to the origin from the spot its one-metre plot gave it.
+  One of the planet's own trees (`planet_tree`, the blossoming cherry, 2026-12-25) is pictured from the tree itself: its
+  leaves and wood in packed colours and its twigs' pictures, dark as the crown is deep (`PartColour::Twig`).
   The beds' crops are not in this rung (section 5).
 - **The draw:** one quad a lone plant past the far level, out to `humanity_ship::gardens::PICTURE_M`, 600 m,
   standing where its far mesh stands and, for a stage model, turned and as tall as its far mesh

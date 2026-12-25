@@ -1,5 +1,6 @@
 // make.js: the joined home for ten, seen from above and to scale (2026-12-25; docs/design/joined-homes.md).
-//   node make.js            writes 1-glass-street, 2-middle-and-street, 3-all-in-the-middle, 4-below (.svg, and .png with Chrome or Edge)
+//   node make.js            writes 1-glass-street, 2-middle-and-street, 3-all-in-the-middle, 4-below, 5-rooms-for-two and
+//                           6-two-bedrooms (.svg, and .png with Chrome or Edge); node make.js 5 only that one
 // Metres everywhere. u runs round the ring (left to right, away from Main Street), v along the ship (top to bottom, towards the
 // town hall). The plots are the shipped homestead (data/homes/homestead.ron, data/ship/home_pod.ron): its rooms are copied here as RECTS.
 'use strict';
@@ -86,19 +87,25 @@ function plot(p, k, odd, o = {}) {
 }
 
 const wallOf = (p) => ({ stroke: C.wall, sw: p.s > 6 ? 0.22 : 0.5 });
-// A bedroom with its bath: 4.5 m wide, 6.5 deep; up: its garden side is at the top.
-function suite(p, u, v, up, n) {
-  const flip = (y, h) => up ? v + y : v + 6.5 - y - h;
-  p.rect(u, v, 4.5, 6.5, C.neu, wallOf(p));
+// A bedroom with its bath, 6.5 m deep: 4.5 m wide for one, 6 for two (`beds`: 1, 2 for a wide one, 3 for two single ones); up: its
+// garden side is at the top. n: who sleeps there, one number or two.
+const WIDE = (beds) => beds === 1 ? 4.5 : 6;
+function suite(p, u, v, up, n, beds = 1) {
+  const flip = (y, h) => up ? v + y : v + 6.5 - y - h, w = WIDE(beds);
+  p.rect(u, v, w, 6.5, C.neu, wallOf(p));
   if (p.s < 6) return;
   p.rect(u + 0.1, flip(3.95, 2.45), 2.5, 2.45, C.wet, { stroke: C.wall, sw: 0.1 });
   p.rect(u + 0.35, flip(5.35, 0.75), 0.5, 0.75, '#fff', { r: 0.1, stroke: '#8a9aa0', sw: 0.04 });
   p.circle(u + 1.85, flip(5.6, 0) , 0.3, '#fff', { stroke: '#8a9aa0', sw: 0.04 });
-  bed(p, u + 1.65, flip(0.95, 2.1), up ? 2 : 0);
-  p.rect(u + 0.15, flip(0.6, 1.9), 0.55, 1.9, '#a57f55', { r: 0.05 });
-  p.rect(u + 1.2, flip(-0.12, 0.24), 2.1, 0.24, '#bfe3ea');
-  p.rect(u + 3.0, flip(6.38, 0.24), 1.0, 0.24, C.hall);
-  num(p, u + 3.75, flip(3.1, 0), n);
+  if (beds === 1) bed(p, u + 1.65, flip(0.95, 2.1), up ? 2 : 0);
+  if (beds === 2) bed(p, u + (w - 1.73) / 2, flip(0.95, 2.1), up ? 2 : 0, 1.73);
+  if (beds === 3) for (const x of [1.6, w - 1.6 - 0.9]) bed(p, u + x, flip(0.95, 2.1), up ? 2 : 0, 0.9);
+  // a wardrobe in the corner beside the window, one each
+  p.rect(u + 0.12, flip(0.12, 0.6), 1.05, 0.6, '#a57f55', { r: 0.05 });
+  if (beds > 1) p.rect(u + w - 1.17, flip(0.12, 0.6), 1.05, 0.6, '#a57f55', { r: 0.05 });
+  p.rect(u + 1.2, flip(-0.12, 0.24), w - 2.4, 0.24, '#bfe3ea');
+  p.rect(u + 3.0 + (w - 4.5) / 2, flip(6.38, 0.24), 1.0, 0.24, C.hall);
+  if (p.s < 40) [].concat(n).forEach((who, i) => num(p, u + w - 0.75 - i * 1.4, flip(beds > 1 ? 4.2 : 3.1, 0), who));
 }
 function num(p, u, v, n, r = 0.62) { p.circle(u, v, r, C.plum, { stroke: '#fff', sw: 0.08 }); p.text(u, v, n, Math.round(r * p.s * 1.25), { fill: '#fff', bold: true }); }
 
@@ -158,8 +165,10 @@ function street(p, a, b, m) {
   return o;
 }
 
-// Four bedrooms round a court on column k: top side (even plot) or bottom.
-function wing(p, k, bottom, first) {
+// The bedrooms beside a court, 18 m of them on column k: top side (even plot) or bottom. `rooms`: the beds of each (`suite`).
+const SINGLES = [1, 1, 1, 1];
+const sleepIn = (beds) => beds === 1 ? 1 : 2;
+function wing(p, k, bottom, first, rooms = SINGLES) {
   const b = U(k), mu = (u) => bottom ? 2 * b + 55 - u : u, mv = (v) => bottom ? 68 - v : v;
   const r = (u0, v0, u1, v1, fill, o) => p.rect(Math.min(mu(u0), mu(u1)), Math.min(mv(v0), mv(v1)), u1 - u0, v1 - v0, fill, o);
   const e = b + 34, s = e - 2.1 - 18;
@@ -174,7 +183,8 @@ function wing(p, k, bottom, first) {
   r(s, 12.9, e, 15, C.hall, { stroke: C.glassEdge, sw: p.s > 6 ? 0.14 : 0.4 });
   r(e - 2.1, 12.9, e, 26, C.hall, { stroke: C.glassEdge, sw: p.s > 6 ? 0.14 : 0.4 });
   if (p.s > 6) r(s + 0.1, 13, e - 0.1, 14.9, C.hall);
-  for (let i = 0; i < 4; i++) { const u = s + i * 4.5; suite(p, bottom ? mu(u + 4.5) : u, bottom ? mv(12.9) : 6.4, !bottom, first + i); }
+  let u = s, n = first;
+  for (const beds of rooms) { const w = WIDE(beds), who = Array.from({ length: sleepIn(beds) }, () => n++); suite(p, bottom ? mu(u + w) : u, bottom ? mv(12.9) : 6.4, !bottom, who.reverse(), beds); u += w; }
   if (p.s > 6) { r(e - 1.6, 12.8, e - 0.5, 13.1, C.floor); r(e - 1.7, 0, e - 0.4, 12.8, C.walk); person(p, mu(e - 8), mv(13.9), '#3f7ea6', true); person(p, mu(s + 7), mv(20), '#d8a23a'); }
 }
 
@@ -189,8 +199,8 @@ function walkFromHouse(m, k, odd) {
   for (let j = 0; j < 5; j++) { for (const c of [U(j) + 27.5, U(j)]) if (c > a + 0.1 && c < b - 0.1 && !(j === m && c > U(m))) changes++; }
   return Math.abs(hu - tu) + changes * 2.4 + Math.abs(hv - 34) + 2;
 }
-function walkFromSuite(m, bottom, i) {
-  const s = U(m) + 34 - 2.1 - 18 + i * 4.5 + 2.6, e = U(m) + 33; const [, tv] = TABLE(m);
+function walkFromSuite(m, bottom, i, rooms = SINGLES) {
+  const s = U(m) + 34 - 2.1 - 18 + rooms.slice(0, i).reduce((n, b) => n + WIDE(b), 0) + WIDE(rooms[i]) / 2 + 0.35, e = U(m) + 33; const [, tv] = TABLE(m);
   return bottom ? len([[s, 9.5], [s, 14], [e, 14], [e, 26]]) + 11.6 + 6 : len([[s, 9.5], [s, 14], [e, 14], [e, tv], [U(m) + 31, tv]]);
 }
 
@@ -206,6 +216,10 @@ const LAYOUTS = [
     say: 'Everybody sleeps close to the kitchen: eight bedrooms round two planted courts, and the two houses that touch the great room.',
     points: ['The shortest ways for everybody,', 'and the least walking for one who helps.', 'The least privacy.', 'Eight houses stay free, ready to go back to.'] },
 ];
+// Layout 2 again, for people of whom some share a room.
+const FOR_TWO = { file: '5-rooms-for-two', title: 'Joined home, layout 2 with rooms for two: three bedrooms in the middle, four houses beside them', m: 1, street: [0, 2], wings: [false], rooms: [2, 2, 3],
+  say: 'The same 18 m beside the planted court as three bedrooms for two. One of them is drawn with two single beds.',
+  points: ['Six people next to the kitchen instead', 'of four, and the same building.', 'A room for two can be a room for one.', 'Six houses stay free: guests, a studio.'] };
 const FONT = "font-family=\"'Segoe UI', Arial, sans-serif\"";
 
 function sheet(L) {
@@ -223,14 +237,15 @@ function sheet(L) {
   if (L.street) street(p, L.street[0], L.street[1], m);
   // numbers: the suites first, then the houses, nearest first
   const beds = [];
-  L.wings.forEach((bottom, w) => { wing(p, m, bottom, 1 + w * 4); for (let i = 0; i < 4; i++) beds.push({ n: 1 + w * 4 + i, d: walkFromSuite(m, bottom, i), suite: [m, bottom, i] }); });
+  const rooms = L.rooms || SINGLES, inWing = rooms.reduce((n, b) => n + sleepIn(b), 0);
+  L.wings.forEach((bottom, w) => { wing(p, m, bottom, 1 + w * inWing, rooms); rooms.forEach((b, i) => { for (let j = 0; j < sleepIn(b); j++) beds.push({ n: beds.length + 1, d: walkFromSuite(m, bottom, i, rooms), suite: [m, bottom, i] }); }); });
   middle(p, m);
   const houses = [];
   for (let k = 0; k < 5; k++) for (const odd of [false, true]) houses.push({ k, odd, d: walkFromHouse(m, k, odd) });
   houses.sort((x, y) => x.d - y.d);
   for (const h of houses.slice(0, people - beds.length)) beds.push({ n: beds.length + 1, d: h.d, house: h });
   for (const q of beds) if (q.house) { const { k, odd } = q.house; const [u, v] = odd ? [U(k) + 18.2, 35.5] : [U(k) + 36.8, 32.5]; num(p, u, v, q.n); }
-  for (const h of houses.slice(people - L.wings.length * 4)) { const [u, v] = h.odd ? [U(h.k) + 18.2, 36.6] : [U(h.k) + 36.8, 31.4]; p.text(u, v, 'free', 15, { bold: true, fill: C.plum }); }
+  for (const h of houses.slice(people - L.wings.length * inWing)) { const [u, v] = h.odd ? [U(h.k) + 18.2, 36.6] : [U(h.k) + 36.8, 31.4]; p.text(u, v, 'free', 15, { bold: true, fill: C.plum }); }
   if (L.street) for (const du of [-27, 40]) p.text(U(m) + du, du < 0 ? 30.9 : 33.2, '', 14);
   const lab = (u, v, t) => p.text(u, v, t, 17, { bold: true, halo: '#f4f1e6' });
   if (L.street) { lab(U(m) - 40, 30.7, 'the glass street'); lab(U(m) + 70, 30.7, 'the glass street'); }
@@ -250,7 +265,7 @@ function sheet(L) {
   for (let k = 0; k < 5; k++) for (const odd of [false, true]) plot(small, k, odd);
   for (let k = 1; k < 5; k++) small.line([[U(k), 0], [U(k), 68]], '#6d8a48', 0.5); small.line([[0, 34], [282.5, 34]], '#6d8a48', 0.5);
   if (L.street) street(small, L.street[0], L.street[1], m);
-  L.wings.forEach((bottom, w) => wing(small, m, bottom, 1 + w * 4));
+  L.wings.forEach((bottom, w) => wing(small, m, bottom, 1 + w * inWing, rooms));
   middle(small, m);
   const turned = `<g transform="translate(${kx + 68 * s},${ky}) rotate(90)">${small.out.join('')}</g>`;
   const at = (u, v) => [kx + 68 * s - v * s, ky + u * s];
@@ -260,11 +275,11 @@ function sheet(L) {
   const far = Math.max(...beds.map((x) => x.d)), mean = beds.reduce((n, x) => n + x.d, 0) / beds.length;
   const suites = beds.filter((x) => x.suite);
   const lost = (() => { const t = L.wings.includes(false) ? 1 : 0, bt = L.wings.includes(true) ? 1 : 0; return [10 * 7.6 + 12.5 * 2.4 + 13 * 8 + t * (18 * 6.5 + 20.1 * 2.1 + 11 * 2.1), 20.5 * 9 + 13 * 8 + bt * (18 * 6.5 + 20.1 * 2.1 + 11 * 2.1)]; })();
-  const foot = [...L.points, 'A bedroom here is for one; three for two fit in place of four.', '', `From bed to table: ${Math.round(Math.min(...beds.map((x) => x.d)))} to ${Math.round(far)} m,`, `${Math.round(mean)} m on average.`];
+  const foot = [...L.points, ...(L.rooms || !L.wings.length ? [] : ['A bedroom here is for one; three for', 'two fit in place of four.']), '', `From bed to table: ${Math.round(Math.min(...beds.map((x) => x.d)))} to ${Math.round(far)} m,`, `${Math.round(mean)} m on average.`];
   const kyEnd = ky + 288 * s;
   const left = `<text x="24" y="${Y0 + 20}" font-size="17" font-weight="700" fill="#2b2a28">The ten plots, and the way to the table</text>` + turned + marks.join('') +
     `<text x="${kx + 34 * s}" y="${f(ky + 8.6)}" font-size="0" />` +
-    foot.map((t, i) => `<text x="24" y="${f(kyEnd + 26 + i * 21)}" font-size="16.5" font-weight="${i > L.points.length + 1 ? 700 : 500}" fill="#2b2a28">${esc(t)}</text>`).join('');
+    foot.map((t, i) => `<text x="24" y="${f(kyEnd + 26 + i * 21)}" font-size="16.5" font-weight="${i >= foot.length - 2 ? 700 : 500}" fill="#2b2a28">${esc(t)}</text>`).join('');
   void hx; void hy;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><defs>${clip}</defs><rect width="${W}" height="${H}" fill="#f4f1e6"/>` +
     `<text x="24" y="52" font-size="38" font-weight="700" fill="#2b2a28">${esc(L.title)}</text><text x="24" y="90" font-size="23" fill="#4a463f">${esc(L.say)}</text>` + main + bar.join('') + left + '</svg>';
@@ -344,6 +359,50 @@ function below() {
     '<g clip-path="url(#c)">' + p.out.join('') + '</g>' + q.out.join('') + left + '</svg>';
 }
 
-if (require.main === module) save('4-below', below());
-if (require.main === module) for (const L of LAYOUTS) { const r = sheet(L); save(L.file, r.svg); console.log(L.file, r.beds.map((b) => `${b.n}:${Math.round(b.d)}`).join(' '), 'mean', r.mean.toFixed(0), 'taken from the two middle gardens', r.lost.map((x) => x.toFixed(0)).join(' and '), 'm2'); }
-module.exports = { below, sheet, LAYOUTS, painter, plot, U, C, W, H, FONT, save, num, person, esc, f };
+// ------------------------------------------------------------------ the two bedrooms, close by
+function bedrooms() {
+  const s = 104, top = 250, sheets = [];
+  const say = (x, y, t, px = 19, o = {}) => sheets.push(`<text x="${f(x)}" y="${f(y)}" font-size="${px}" font-weight="${o.bold ? 700 : 500}" text-anchor="${o.anchor || 'middle'}" fill="${o.fill || '#2b2a28'}">${esc(t)}</text>`);
+  const room = (x, beds, title, area, who) => {
+    const w = WIDE(beds), p = painter(s, 0, 0, x, top);
+    p.rect(-0.6, -0.8, w + 1.2, 0.8, C.court); p.rect(-0.6, 6.5, w + 1.2, 1.5, C.hall);
+    suite(p, 0, 0, true, who, beds);
+    // lamps beside each head, the door to the garden, the hoist's rail, a wheelchair's turning circle
+    const heads = beds === 1 ? [2.25] : beds === 2 ? [w / 2 - 0.42, w / 2 + 0.42] : [1.6 + 0.45, w - 1.6 - 0.45];
+    const lamps = beds === 1 ? [1.42] : beds === 2 ? [w / 2 - 1.2, w / 2 + 1.2] : [w / 2];
+    for (const u of lamps) { p.rect(u - 0.2, 2.62, 0.4, 0.4, '#a57f55', { r: 0.05 }); p.circle(u, 2.82, 0.12, '#ffd77a', { stroke: '#b98f3a', sw: 0.02 }); }
+    const rail = [[heads[0], 1.2], [heads[heads.length - 1], 1.2], [heads[heads.length - 1], 3.45], [1.3, 3.45], [1.3, 5.9]];
+    p.line(beds === 1 ? [[heads[0], 1.2], [heads[0], 3.45], [1.3, 3.45], [1.3, 5.9]] : [[heads[0], 3.45], ...rail], C.plum, 0.05, { dash: [0.18, 0.1] });
+    const beside = beds === 1 ? 0.88 : beds === 2 ? 1.12 : 0.86;
+    for (const u of [beside, w - beside]) p.circle(u, 1.95, 0.75, 'none', { stroke: '#3f7ea6', sw: 0.035 });
+    p.circle(w - 1.05, 4.75, 0.75, 'none', { stroke: '#3f7ea6', sw: 0.035 });
+    person(p, w - 1.05, 4.75, '#3f7ea6', true);
+    // measures
+    const measure = (u0, u1, v, t) => { p.line([[u0, v], [u1, v]], '#2b2a28', 0.02); for (const u of [u0, u1]) p.line([[u, v - 0.08], [u, v + 0.08]], '#2b2a28', 0.02); p.text((u0 + u1) / 2, v - 0.16, t, 17, { bold: true, halo: '#fff7e2' }); };
+    if (beds === 1) { measure(0.11, 1.65, 2.95, '1.5 m'); measure(2.85, w - 0.11, 2.95, '1.5 m'); }
+    if (beds === 2) { measure(0.11, (w - 1.73) / 2, 3.25, '2 m'); measure((w + 1.73) / 2, w - 0.11, 3.25, '2 m'); }
+    if (beds === 3) { measure(0.11, 1.6, 2.95, '1.5 m'); measure(2.5, w - 2.5, 1.0, '1 m'); measure(w - 1.6, w - 0.11, 2.95, '1.5 m'); }
+    p.text(1.95, 4.45, 'bath', 19, { bold: true }); p.text(w / 2, -0.45, 'its own door to the garden', 18); p.text(w / 2, 7.2, 'the hall to the kitchen', 18);
+    sheets.push(p.out.join(''));
+    say(x + w * s / 2, top - 122, title, 25, { bold: true }); say(x + w * s / 2, top - 96, area, 18, { fill: '#4a463f' });
+  };
+  room(211, 1, 'For one', '4.5 x 6.5 m', 1);
+  room(890, 2, 'For two, a wide bed', '6 x 6.5 m', [1, 2]);
+  room(1725, 3, 'For two, two single beds', '6 x 6.5 m', [1, 2]);
+  const lines = [
+    ['#3f7ea6', 'A wheelchair turns inside a circle of 1.5 m: beside the door, and on both sides of the bed, in every room.'],
+    [C.plum, 'The rail of a hoist, from over the bed into the bath. In a room for two it runs over both sides.'],
+    ['#a57f55', 'In a room for two each has a wardrobe and a lamp of their own, so one can read while the other sleeps.'],
+    [C.neu, 'Eighteen meters beside a court are four rooms for one, three for two, or two for two and one for one.'],
+  ];
+  lines.forEach(([c, t], i) => { sheets.push(`<circle cx="227" cy="${1137 + i * 44}" r="10" fill="${c}" stroke="#4a4038" stroke-width="1.5"/>`); say(253, 1144 + i * 44, t, 23, { anchor: 'start' }); });
+  say(211, 1356, 'Each of the two keeps a home of their own as well. Whoever moves out again wakes there, and their things go with them.', 23, { anchor: 'start', bold: true });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${FONT}><rect width="${W}" height="${H}" fill="#f4f1e6"/><text x="24" y="52" font-size="38" font-weight="700" fill="#2b2a28">Joined home: a bedroom for one and a bedroom for two</text>` + sheets.join('') + '</svg>';
+}
+
+const only = process.argv[2];
+const wanted = (file) => require.main === module && (!only || file.startsWith(only));
+if (wanted('4-below')) save('4-below', below());
+if (wanted('6-two-bedrooms')) save('6-two-bedrooms', bedrooms());
+for (const L of [...LAYOUTS, FOR_TWO].filter((l) => wanted(l.file))) { const r = sheet(L); save(L.file, r.svg); console.log(L.file, r.beds.map((b) => `${b.n}:${Math.round(b.d)}`).join(' '), 'mean', r.mean.toFixed(0), 'taken from the two middle gardens', r.lost.map((x) => x.toFixed(0)).join(' and '), 'm2'); }
+module.exports = { below, bedrooms, sheet, LAYOUTS, FOR_TWO, painter, plot, U, C, W, H, FONT, save, num, person, esc, f };

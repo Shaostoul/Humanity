@@ -226,20 +226,10 @@ async fn tell_everyone(state: &Arc<RelayState>, was: Option<&str>, name: &str, k
             in_a_call = true;
         }
     }
-    let streaming = match state.active_stream.write().await.as_mut() {
-        Some(live) if keys.contains(&live.streamer_key) => {
-            live.streamer_name = name.to_string();
-            true
-        }
-        _ => false,
-    };
-    use crate::relay::handlers::{broadcast, msg_handlers};
+    use crate::relay::handlers::broadcast;
     super::member_list::tell_of(state, &[was.unwrap_or(name), name]).await;
     if in_a_call {
         broadcast::broadcast_voice_channel_list(state).await;
-    }
-    if streaming {
-        msg_handlers::handle_stream_info_request(state).await;
     }
     for key in keys {
         if let Some(mut own) = crate::relay::handlers::profile_gate::own_copy(state, name, key, true) {

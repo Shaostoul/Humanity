@@ -525,3 +525,94 @@ async fn the_federation_panel_the_whole_way() {
     let actions: Vec<&str> = log["data"]["entries"].as_array().unwrap().iter().map(|e| e["action"].as_str().unwrap()).collect();
     assert!(actions.contains(&"federation.pause") && actions.contains(&"federation.channel"), "{actions:?}");
 }
+
+/// HOW LONG A ROOM KEEPS ITS MESSAGES, SET FROM THE REGISTRY (docs/design/chat-channels.md section 9):
+/// an admin gives #quick five minutes: its old line goes at once, everybody who may read it is told
+/// which lines went, and the channel list carries the time; -1 takes it away again; with no channel it
+/// is the server's own time, for every room without one, told to the apps as the server's settings.
+/// A member is refused, and so are a room that is not there and a server's time below 0.
+///
+/// Seen red 2026-12-24 with nobody told what went: "the apps are told what went".
+#[tokio::test]
+async fn a_rooms_keep_time_is_set_and_holds_at_once() {
+    use humanity_protocol::chat_access::PostLevel;
+    use crate::relay::relay::RelayMessage::{Chat, MessagesExpired, ServerSettingsState};
+    let st = state("keep");
+    let (ann, ada) = (person(0x71), person(0x72));
+    st.db.set_role(&ada.key, "admin").unwrap();
+    let now = now_ms();
+    for room in ["quick", "plain"] {
+        st.db.create_channel(room, room, None, "test", PostLevel::Members).unwrap();
+        for ago in [30, 1] {
+            let line = Chat { from: ann.key.clone(), from_name: None, content: format!("{room} {ago}"), timestamp: now - ago * 60_000, signature: None, channel: room.into(), reply_to: None, thread_count: None, message_id: None };
+            st.db.store_message_in_channel(&line, room).unwrap();
+        }
+    }
+    let left = || {
+        st.db.with_conn(|c| c.query_row("SELECT group_concat(content, ', ') FROM (SELECT content FROM messages ORDER BY content)", [], |r| r.get::<_, String>(0))).unwrap()
+    };
+    let mut told = st.broadcast_tx.subscribe();
+    let quick = r##"{"channel":"#quick","minutes":5}"##;
+    assert_eq!(run(&st, signed_run(&ann, "channels.keep", quick, tick())).await.0, 403, "a member is refused");
+    let (code, v) = run(&st, signed_run(&ada, "channels.keep", quick, tick())).await;
+    assert_eq!((code, v["message"].as_str()), (200, Some("#quick: messages are kept for 5 minutes.")), "{v}");
+    let of = |v: &serde_json::Value, id: &str| v["data"]["channels"].as_array().unwrap().iter().find(|c| c["id"] == id).unwrap()["keep_minutes"].clone();
+    assert_eq!((of(&v, "quick"), of(&v, "plain")), (serde_json::json!(5), serde_json::Value::Null));
+    assert_eq!(left(), "plain 1, plain 30, quick 1", "it holds at once, in that room only");
+    let went = std::iter::from_fn(|| told.try_recv().ok()).find_map(|m| match m {
+        MessagesExpired { channel, before } => Some((channel, before)),
+        _ => None,
+    });
+    let (room, before) = went.expect("the apps are told what went");
+    assert!(room == "quick" && (now - 5 * 60_000..=now_ms() - 5 * 60_000).contains(&before), "{room} {before}");
+    let listed = crate::relay::handlers::broadcast::build_channel_list(&st.db);
+    assert_eq!(listed.iter().find(|c| c.id == "quick").unwrap().keep_minutes, Some(5), "the channel list carries it");
+
+    let (code, v) = run(&st, signed_run(&ada, "channels.keep", r#"{"channel":"quick","minutes":-1}"#, tick())).await;
+    assert_eq!((code, of(&v, "quick")), (200, serde_json::Value::Null), "as the server again");
+    let (code, v) = run(&st, signed_run(&ada, "channels.keep", r#"{"minutes":10}"#, tick())).await;
+    assert_eq!((code, v["data"]["server_keep_minutes"].as_i64()), (200, Some(10)), "{v}");
+    assert_eq!(left(), "plain 1, quick 1", "and the rooms without a time go by it at once");
+    let settings = std::iter::from_fn(|| told.try_recv().ok()).find_map(|m| match m {
+        ServerSettingsState { settings, .. } => Some(settings.message_keep_minutes),
+        _ => None,
+    });
+    assert_eq!(settings, Some(10), "the apps are told the server's new time");
+    assert_eq!(run(&st, signed_run(&ada, "channels.keep", r#"{"channel":"nowhere","minutes":5}"#, tick())).await.0, 404);
+    assert_eq!(run(&st, signed_run(&ada, "channels.keep", r#"{"minutes":-1}"#, tick())).await.0, 400, "the server's own time has no server to go by");
+}
+
+/// WHAT A ROOM STANDS UNDER, SET FROM THE REGISTRY (docs/design/chat-channels.md section 10): an admin
+/// puts #quick under a heading and takes it away again, and the channel list carries it; a member is
+/// refused, and so is a room that is not there.
+///
+/// Seen red 2026-12-24 with the answer's heading left empty, and with the channel list's: "the channel
+/// list carries it".
+#[tokio::test]
+async fn a_rooms_heading_is_set() {
+    let st = state("heading");
+    let (ann, ada) = (person(0x73), person(0x74));
+    st.db.set_role(&ada.key, "admin").unwrap();
+    st.db.create_channel("quick", "quick", None, "test", humanity_protocol::chat_access::PostLevel::Members).unwrap();
+    let under = r##"{"channel":"#quick","heading":"The ship"}"##;
+    assert_eq!(run(&st, signed_run(&ann, "channels.heading", under, tick())).await.0, 403, "a member is refused");
+    let (code, v) = run(&st, signed_run(&ada, "channels.heading", under, tick())).await;
+    assert_eq!((code, v["message"].as_str(), v["data"]["channels"][0]["heading"].as_str()), (200, Some("#quick: under \"The ship\"."), Some("The ship")), "{v}");
+    assert_eq!(crate::relay::handlers::broadcast::build_channel_list(&st.db).iter().find(|c| c.id == "quick").unwrap().heading, "The ship", "the channel list carries it");
+    let (code, v) = run(&st, signed_run(&ada, "channels.heading", r#"{"channel":"quick","heading":""}"#, tick())).await;
+    assert_eq!((code, v["message"].as_str()), (200, Some("#quick: under no heading.")), "{v}");
+    assert_eq!(run(&st, signed_run(&ada, "channels.heading", r#"{"channel":"nowhere","heading":"The ship"}"#, tick())).await.0, 404);
+}
+
+/// WHO IS TOLD THAT LINES ARE GONE: a room's own only those who may read it, as with its lines (the
+/// send loop asks `chat_access::line_channel`); every room without a time of its own names no room,
+/// and everybody is told.
+///
+/// Seen red 2026-12-24 with a room's lines sent to everybody: left: None, right: Some("vip").
+#[test]
+fn a_rooms_expired_lines_are_told_to_its_readers() {
+    let gone = |room: &str| crate::relay::relay::RelayMessage::MessagesExpired { channel: room.into(), before: 7 };
+    assert_eq!(crate::relay::chat_access::line_channel(&gone("vip")), Some("vip"));
+    assert_eq!(crate::relay::chat_access::line_channel(&gone("")), None);
+    assert_eq!(serde_json::to_value(gone("vip")).unwrap(), serde_json::json!({ "type": "messages_expired", "channel": "vip", "before": 7 }), "as the apps read it");
+}

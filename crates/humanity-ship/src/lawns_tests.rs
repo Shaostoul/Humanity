@@ -98,7 +98,7 @@ fn faces_as_it_is_lit(vs: &[Vertex], is: &[u32], tall_m: f32) {
 }
 
 /// A FLOWER STANDS AS TALL AS IT IS SAID, both ways it is drawn: its head at the top and about as wide as its row says,
-/// every triangle seen from the side it is lit on, and the far one no more than 12 triangles.
+/// every triangle seen from the side it is lit on, and the far one no more than 4 triangles.
 #[test]
 fn a_flower_has_its_head_on_top() {
     for f in &lawns().flowers {
@@ -111,7 +111,7 @@ fn a_flower_has_its_head_on_top() {
             let r = f.head_mm * 0.0005;
             assert!(wide <= r * 1.001 && wide > r * 0.6, "{}'s head is {} mm wide, not {}", f.id, wide * 2000.0, f.head_mm);
             faces_as_it_is_lit(&vs, &is, tall);
-            assert!(row == 0 || is.len() / 3 <= 12, "{} far off is {} triangles", f.id, is.len() / 3);
+            assert!(row == 0 || is.len() / 3 <= 4, "{} far off is {} triangles", f.id, is.len() / 3);
         }
     }
 }

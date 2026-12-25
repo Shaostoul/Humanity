@@ -31,7 +31,7 @@
 //
 // WHAT IT COSTS, worked out and not yet measured (2026-12-25), at the 2.3 ns a triangle that the planet's grass was
 // measured at (docs/design/frame-cost-arc.md), in the middle of a lawn with no end: 270,000 triangles in view, 0.6 ms a
-// frame, with the settings as shipped (22 m); 580,000, 1.3 ms, at Ultra (80 m); 1,740,000, 4 ms, with three times the
+// frame, with the settings as shipped (22 m); 580,000, 1.3 ms, at Ultra (80 m); 1,680,000, 3.9 ms, with three times the
 // ground cover besides. Twice the blades cost twice that.
 (
     lawns: [
@@ -40,9 +40,9 @@
             tall_cm: (4, 9),
             lean: 0.6,
             tints: [(1.0, 1.0, 1.0), (0.86, 0.96, 0.84), (1.12, 1.06, 0.9), (0.94, 1.04, 0.8)],
-            dry: (tint: (2.5, 0.83, 1.85), share: (-0.3, 0.25)),
+            dry: Some((tint: (2.5, 0.83, 1.85), share: (-0.3, 0.25))),
             blades: [
-                (to_m: 4, per_m2: 2800, wide_mm: 9, bent: true, between: Some(0.4)),
+                (to_m: 3, per_m2: 2800, wide_mm: 9, bent: true, between: Some(0.4)),
                 (to_m: 9, per_m2: 1100, wide_mm: 13, bent: false, between: Some(0.65)),
                 (to_m: 24, per_m2: 220, wide_mm: 26, bent: false),
                 (to_m: 60, per_m2: 32, wide_mm: 64, bent: false),
@@ -60,10 +60,10 @@
             tall_cm: (24, 52),
             lean: 0.7,
             tints: [(1.0, 1.0, 1.0), (0.84, 0.96, 0.8), (1.16, 1.08, 0.86), (0.94, 1.04, 0.78)],
-            dry: (tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35)),
+            dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35))),
             clumps: 1,
             blades: [
-                (to_m: 5, per_m2: 1500, wide_mm: 9, bent: true, between: Some(0.35)),
+                (to_m: 4.5, per_m2: 1500, wide_mm: 9, bent: true, between: Some(0.35)),
                 (to_m: 10, per_m2: 700, wide_mm: 16, bent: false, between: Some(0.6)),
                 (to_m: 26, per_m2: 160, wide_mm: 36, bent: false),
                 (to_m: 60, per_m2: 28, wide_mm: 80, bent: false),

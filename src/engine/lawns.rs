@@ -24,8 +24,8 @@
 //!
 //! THE BUDGET, stated before it was built (2026-12-25) and not measured yet, at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
-//! all round: with the settings as shipped, 430,000 triangles in view at most, 1 ms a frame; at Ultra (80 m) 750,000,
-//! 1.7 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,000,000, 4.6 ms.
+//! all round: with the settings as shipped, 330,000 triangles in view at most, 0.8 ms a frame; at Ultra (80 m) 640,000,
+//! 1.5 ms; with three times the ground cover besides, the most the settings allow at that distance, 1,750,000, 4 ms.
 //! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 10 MB of
 //! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
@@ -59,7 +59,7 @@ const LIFT_M: f32 = 0.004;
 /// How many meshes are made in a frame while some are still to be made, so that a new garden never holds one up: a
 /// lawn's are all there after about thirty.
 const A_FRAME: usize = 3;
-/// How many cells are looked at together, whether they are in view.
+/// How many cells are looked at together, whether they are in view, before each of those is.
 const TOGETHER: usize = 4;
 /// How much lighter a blade is made than the ground's colour, since its foot is darker (`LAWN_FOOT` in the shader) and
 /// each is a little darker than its tint (`Lawn::patch`): worked out so that a lawn is about as light near as far.
@@ -422,14 +422,18 @@ impl<'a> Walk<'a> {
             for some in along.clone().step_by(TOGETHER) {
                 let some = some..(some + TOGETHER).min(along.end);
                 let x = area.lo.x + wide * (some.start + some.end) as f32 * 0.5;
-                let around = Vec3::new(wide * some.len() as f32, self.tall_m, deep).length() * 0.5 + 0.35;
-                if !(self.in_view)(turn * Vec3::new(x, area.hi.y + self.tall_m * 0.5, z) + off, around) {
+                // Whether `n` cells round `x` can be seen, with what leans out of them.
+                let seen = |x: f32, n: usize| {
+                    let around = Vec3::new(wide * n as f32, self.tall_m, deep).length() * 0.5 + self.tall_m.max(0.2);
+                    (self.in_view)(turn * Vec3::new(x, area.hi.y + self.tall_m * 0.5, z) + off, around)
+                };
+                if !seen(x, some.len()) {
                     continue;
                 }
                 for ix in some {
                     let cell = Cell { at: Vec3::new(area.lo.x + wide * (ix as f32 + 0.5), area.hi.y + LIFT_M, z), size: (wide, deep) };
                     let away = (cell.at - eye).length();
-                    if away >= reach.0 && away <= reach.1 {
+                    if away >= reach.0 && away <= reach.1 && seen(cell.at.x, 1) {
                         each(&cell, away, &|copy, fade| CopyInstance::new(turn * copy.at + off, turn * copy.turn, copy.tint.to_array(), fade).stretched(copy.stretch));
                     }
                 }

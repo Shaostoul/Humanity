@@ -35,6 +35,21 @@ pub const ASK_LIFETIME: Duration = Duration::from_secs(60);
 /// clock: the one refusal they can fix themselves (plan 3.5 step 6).
 pub const CLOCK_AHEAD_NOTICE: &str = "Your profile is saved on this server, but it was not passed on to the servers this one is linked with: your device's clock is more than a day ahead. Set your clock right, then save your profile again.";
 
+/// `words` with nothing in them that a web page could take for a tag, and every word kept (BUG-755). A tag starts
+/// at a "<" with a letter, "/", "!" or "?" right after it, and at no other, so one like that gets a space after it.
+/// The pages show a bio as text anyway; this is the server's own guard, for a page that would not.
+fn no_tags(words: &str) -> String {
+    let mut out = String::with_capacity(words.len());
+    let mut rest = words.chars().peekable();
+    while let Some(c) = rest.next() {
+        out.push(c);
+        if c == '<' && rest.peek().is_some_and(|next| next.is_ascii_alphabetic() || matches!(next, '/' | '!' | '?')) {
+            out.push(' ');
+        }
+    }
+    out
+}
+
 pub async fn handle_profile_update(
     state: &Arc<RelayState>,
     my_key: &str,
@@ -75,20 +90,7 @@ pub async fn handle_profile_update(
             }
         }
 
-        // Sanitize: strip HTML tags from bio.
-        let clean_bio: String = {
-            let mut result = String::new();
-            let mut in_tag = false;
-            for ch in bio.chars() {
-                match ch {
-                    '<' => in_tag = true,
-                    '>' => { in_tag = false; }
-                    _ if !in_tag => result.push(ch),
-                    _ => {}
-                }
-            }
-            result
-        };
+        let clean_bio = no_tags(&bio);
 
         // Counted in characters, as the words say: counted in bytes until 2026-10-11, which
         // refused a bio in Greek, Hindi or Japanese, or with emoji, well under 280 characters.
