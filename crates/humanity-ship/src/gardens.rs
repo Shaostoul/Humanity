@@ -40,6 +40,7 @@
 //! trees of the town centre's square. Its zone may be any room (a paved
 //! square is no garden), so a planter is one small area of soil, raised
 //! to the planter's rim (`GroundArea::height`), and what stands on an area stands at its height.
+//! A plan whose `place` is "town-street" is the trees along the towns' streets instead (crate::street_trees).
 
 use std::path::Path;
 
@@ -99,8 +100,8 @@ pub struct GardenPlan {
     /// The design kinds (`HomeDesign::kind`) this is the garden of, until a plot picks its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub default_for: Vec<String>,
-    /// The shared place this is the garden of (its zone id in data/ship/shared_places.ron); None: a
-    /// design's.
+    /// The shared place this is the garden of (its zone id in data/ship/shared_places.ron), or the towns' streets
+    /// (`street_trees::TOWN_STREET`), where its `zone` names no room; None: a design's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
     /// The zone the garden fills (its id in the design's, or the place's, `zones`), and with it every
@@ -1086,6 +1087,10 @@ mod tests {
         for (id, plan) in &plans {
             let Some(place) = &plan.place else { continue };
             assert!(plan.default_for.is_empty() && dealt_to(id).is_empty(), "{id} is {place}'s garden and a design's too");
+            // Along the streets no room is there to fit: engine/street_trees_tests.rs.
+            if place == crate::street_trees::TOWN_STREET {
+                continue;
+            }
             let body = &shared.places.iter().find(|p| &p.zone.id == place).unwrap_or_else(|| panic!("{id}: no shared place {place}")).zone.body;
             let problems = plan.problems(&body.zones, &|m| defs.get(m).map(|d| (d.size.0, d.size.2)));
             assert!(problems.is_empty(), "{id} on {place}: {problems:#?}");

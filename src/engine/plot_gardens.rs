@@ -31,7 +31,7 @@
 //! A SHARED PLACE'S GARDEN (2026-12-22, home-grid.md section 11 and its rung 6). A plan whose `place`
 //! names a shared place (the town centre's square, data/homes/gardens/town_square.ron) is drawn there
 //! by the same path as a plot's: its rooms are the ship's own, and it stands where the place does
-//! (`sites`).
+//! (`sites`). A plan for the towns' streets (humanity_ship::street_trees) stands on every stretch of them the same way.
 //!
 //! WHICH PLOTS. Every neighbour plot, and the player's own plot while nobody gardens it: while the
 //! household has no soil bed of its own standing in the plan's zone (`own_unworked`). A player who
@@ -82,6 +82,7 @@ use humanity_ship::ring_plots::centre_of;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
 use humanity_ship::shown_home::House;
+use humanity_ship::street_trees::{stretches, Stretch, TOWN_STREET};
 use humanity_ship::streets::Streets;
 use humanity_ship::zone_finder::Zones;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
@@ -112,6 +113,8 @@ pub type SitePlans = BTreeMap<String, Vec<(Garden, Vec3)>>;
 /// What a shared place is called where a plot's id would be: this and the place's zone id, so no
 /// place is ever taken for a plot.
 const PLACE: &str = "place:";
+/// The same for a stretch of a town's street, by its name (`Stretch::name`).
+const STREET: &str = "street:";
 
 /// Where a garden stands on the ship: a plot, or a shared place with a plan (`PLACE`), its corner and
 /// size in ship metres, whether what stands on it is turned half round (humanity_ship::half_turn), and its rooms
@@ -150,7 +153,7 @@ impl<'a> Site<'a> {
     }
 }
 
-/// Every site but the player's own plot: each neighbour's, and each shared place `plans` names.
+/// Every site but the player's own plot: each neighbour's, and each shared place and each stretch of a town's street `plans` names.
 fn sites<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans) -> impl Iterator<Item = Site<'a>> {
     let zones: Zones<'a> = ship.into();
     let places = plans.keys().filter_map(move |key| {
@@ -158,7 +161,12 @@ fn sites<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a Sit
         let size = Vec3::new(z.body.width, z.body.height, z.body.depth);
         Some(Site { id: key, origin: z.origin.into(), size, half_turn: false, zones: &z.body.zones })
     });
-    view.neighbours.iter().map(|n| Site::of_plot(&n.plot, &n.design.body.zones)).chain(places)
+    let along = plans.range(STREET.to_string()..).map_while(|(key, _)| Some((key, key.strip_prefix(STREET)?))).filter_map(move |(key, name)| {
+        let s = Stretch::of_name(zones.ship.floor.as_ref()?, name)?;
+        // As tall as a street tree, so that an eye among the branches is still in it.
+        Some(Site { id: key, origin: s.corner.into(), size: Vec3::new(s.size.0, 6.0, s.size.1), half_turn: false, zones: &[] })
+    });
+    view.neighbours.iter().map(|n| Site::of_plot(&n.plot, &n.design.body.zones)).chain(places).chain(along)
 }
 
 /// The low corner of room `id` of `zones`, on its floor, in their body's metres: where the plan that
@@ -333,7 +341,7 @@ fn own_plot<'a>(state: &'a EngineState) -> Option<&'a Plot> {
 /// (data/homes/variety/<kind>.ron, the model home it is by `home_variety::model_of`), else its kind's by default, and its greenhouses', its grass's and its run's; a plot whose kind
 /// has none has none, and a plan whose room the design standing there does not have is left out. The
 /// player's own plot has none of the greenhouses': they hold their own machines and crops. And
-/// each shared place's that a plan names (`GardenPlan::place`), by `PLACE` and its zone id. Reads
+/// each shared place's that a plan names (`GardenPlan::place`), by `PLACE` and its zone id, and the towns' streets' (`STREET`). Reads
 /// the recipes and plans from disk, so it is asked when the plots change (`prepare_planted`), never
 /// every frame.
 pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans {
@@ -361,12 +369,18 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
             out.insert(p.id.clone(), here);
         }
     }
-    for (id, plan) in GardenPlan::load_all(data_dir) {
+    let all = GardenPlan::load_all(data_dir);
+    for (id, plan) in &all {
         // In every town centre that stands.
         for place in ship.zones.iter().filter(|z| plan.place.as_deref() == Some(centre_of(&z.id).0)) {
             let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
             out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id.clone(), at)]);
         }
+    }
+    // Along the towns' streets, the plans for them in turn.
+    let along: Vec<&Garden> = all.iter().filter(|(_, p)| p.place.as_deref() == Some(TOWN_STREET)).map(|(id, _)| id).collect();
+    if let Some(floor) = ship.floor.as_ref().filter(|_| !along.is_empty()) {
+        out.extend(stretches(floor).into_iter().map(|(town, s)| (format!("{STREET}{}", s.name()), vec![(along[town % along.len()].clone(), Vec3::ZERO)])));
     }
     out
 }
@@ -1487,6 +1501,10 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
 }
 
 #[cfg(test)]
+#[path = "street_trees_tests.rs"]
+mod street_trees_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use humanity_ship::ship_structure::HomeDesign;
@@ -1499,7 +1517,7 @@ mod tests {
     const KITCHEN: &str = "kitchen_garden";
 
     /// The shipped ship with this game's home on r0-32-0: its neighbours are the other homestead plots.
-    fn ship_on_p1() -> ShipStructure {
+    pub(super) fn ship_on_p1() -> ShipStructure {
         let ship = ShipStructure::load_ship_file(&data()).expect("the shipped ship file");
         let design = HomeDesign::built_in("homestead").expect("the shipped homestead");
         ship.assemble(design, "r0-32-0").expect("it assembles at r0-32-0")

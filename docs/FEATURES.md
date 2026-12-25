@@ -6353,6 +6353,11 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: `street_strip` in `data/ship/lawns.ron` (what grows, Notepad-editable) and in `data/ship/looks.ron` (its ground); where the strips lie: `data/ship/streets.ron`
 - Tests: `engine::lawns::tests::the_streets_strips_are_planted`, `lawns::tests::every_green_ground_has_its_grass`
 
+**Trees along the towns' streets (2026-12-25, docs/design/home-grid.md section 12.2).** Cherries in blossom stand on both sides of Main Street from one end of the ring to the other, one across from another, so that you walk and drive under them; the next town's street has maples, and the eight towns take the two in turn. They stand between the lamps in the planted strips, and no branch hangs into the road's lanes, a sidewalk or a lamp.
+- Data: `data/homes/gardens/street_cherries.ron`, `data/homes/gardens/street_maples.ron` (one stretch each, planted over and over, Notepad-editable)
+- Native: `crates/humanity-ship/src/street_trees.rs` (`stretches`), `src/engine/plot_gardens.rs` (`plot_plans`, `sites`)
+- Tests: `plot_gardens::street_trees_tests::every_towns_street_is_planted`, `a_streets_trees_leave_the_way_clear`, `main_streets_trees_are_drawn`
+
 **Flowers at the windows (2026-12-25, docs/design/home-grid.md 13.7).** A box of flowers hangs under every window that looks out, and a tub stands on each side of every outside door: on the homes, the town hall, the mall, the commons' halls and the neighbourhoods' commons. The lamp posts of the shared places carry a ring of them over your head. Each home is dealt daisies, geraniums, lobelias, marigolds, petunias, all kinds together or none, and you pick your own on the Home page. Where they stand is worked out from the house's walls, never under a roof, among the hens or over the next plot's line. They need no care and nobody bumps into them.
 - Data: `flowers` in `data/homes/finishes.ron` (colours, sizes, how many, how far they hang), the `flowers` choice in `data/homes/variety/homestead.ron`, `finishes` of a hall in `data/ship/shared_places.ron`
 - Native: `crates/humanity-ship/src/window_flowers.rs` (`HomeStructure::planters`, `bake_flowers`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::flowers`), `crates/humanity-ship/src/plot_copies.rs` (`flower_pieces`)

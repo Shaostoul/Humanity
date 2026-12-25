@@ -1003,6 +1003,13 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
   - **A round street's lane is shared**, walkers and carts, so nothing divides it. Where it meets a path
     along the ring the path goes on over it, its sidewalks with it.
   - **The lamps stand in the planted strips**, 18.5 m apart, and in the grass of a round street.
+  - **Trees along the eight wide streets** (written 2026-12-25, not seen in the game yet): cherries in blossom on both sides of
+    Main Street and maples along the next town's, the towns taking the two in turn. A garden plan is one stretch of 74 m, planted over and
+    over (`place: Some("town-street")` in `data/homes/gardens/street_cherries.ron` and `street_maples.ron`; crates/humanity-ship/src/street_trees.rs), eight trees to
+    a stretch, each across from another, between the lamps and clear of the strips' openings. They are drawn as a garden's trees: themselves within
+    30 m, one mesh a stretch to 72 m and pictures to 600 m, so the budget is the gardens' own, under 0.3 ms a frame (estimate). A test holds
+    their branches 2.9 m up over the road, 2.2 m over a sidewalk, half a metre off every lamp and inside the street. The 7.5 m streets have
+    none: their strips are 0.35 m wide.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
   a street round the ring is as level as a path along it; only the flat-built houses and plots sit
   on the curve (section 8). The ADA's 915 mm clear width and its passing spaces every 61 m are far
