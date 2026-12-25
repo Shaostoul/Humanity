@@ -143,7 +143,6 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
 fn the_garden_is_walked_onto_from_its_streets() {
     use crate::ship_space::AirAt;
     use glam::Vec3;
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let [near, wide] = [2, 12].map(crate::test_homes::ship_with_columns);
     let design = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
     let beside_main_street = near.plots.iter().filter(|p| p.kind == "homestead").map(|p| (&near, p.id.clone()));
