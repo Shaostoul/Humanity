@@ -256,10 +256,10 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if opening {
         say(ui, theme, t("household.who_question"), theme.text_primary());
         ui.horizontal_wrapped(|ui| {
-            if Button::primary(t("household.who_open_it")).show(ui, theme) {
+            if Button::primary(t("household.who_open_it")).hint("household.who_open_it_hint").show(ui, theme) {
                 (opening, chosen) = (false, Some(HomeGuests::Everybody));
             }
-            if Button::secondary(t("common.cancel")).show(ui, theme) {
+            if Button::secondary(t("common.cancel")).hint("household.who_cancel_hint").show(ui, theme) {
                 opening = false;
             }
         });

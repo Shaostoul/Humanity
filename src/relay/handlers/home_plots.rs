@@ -416,9 +416,9 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
         // Nor which plots: that a home moved, or why not.
         tracing::info!("Game: home moved ({})", answer.refused.map_or_else(|| "done".to_string(), |r| format!("refused/{}", refusal_name(r))));
     }
-    if let (HomeAsk::Guests(Some(who)), None) = (ask, answer.refused) {
+    if let (HomeAsk::Guests(Some(open_to)), None) = (ask, answer.refused) {
         // Nor whose, nor where.
-        tracing::info!("Game: who may come into a home chosen ({})", who.as_str());
+        tracing::info!("Game: who may come into a home chosen ({})", open_to.as_str());
     }
     if matches!(ask, HomeAsk::Choose(_)) {
         // Never a key, never a plot id: which kind of home was chosen, or why not (plan 3.11).
