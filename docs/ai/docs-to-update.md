@@ -669,6 +669,10 @@ smallest first, keeps each reviewable.
 - **The text pinned at a chat room's top** (2026-12-24, `docs/design/chat-channels.md` section 8): the
   chat guides and the server admin's guide say what it is, that a press folds it, and that an admin
   writes it in Server Settings > Channels.
+- **How long each room keeps its messages** (2026-12-24, `docs/design/chat-channels.md` section 9): the
+  server admin's guide says "one year" is a setting, that a room can have its own time down to a
+  minute, that a shorter time deletes at once and what backups and linked servers still hold; the
+  privacy and chat guides say where a room shows its time.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
   page opening it straight from its corner, and the title menu drawn as the four corners for
   people who use them (the four corners lane, in that order). The chat box (13.17) and the top

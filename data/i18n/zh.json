@@ -1497,9 +1497,7 @@
     "level_read_hint": "谁可以阅读这个频道。任何人：所有人，不注册也能读；访客只能看到你选择这一项之后发布的内容。成员：在这个服务器上有名字的人。已验证：已验证的成员、协管员和管理员。",
     "level_post_hint": "谁可以在这个频道发言。不能阅读一个频道的人，也不能在那里发言。",
     "kept_always": "这里的消息会一直留着，直到有人删除。",
-    "kept_day": "这里的消息保留一天，置顶的消息会一直留着。",
-    "kept_days": "这里的消息保留 {{days}} 天，置顶的消息会一直留着。",
-    "kept_year": "这里的消息保留一年，置顶的消息会一直留着。",
+    "kept_for": "这里的消息保留{{time}}，置顶的消息会一直留着。",
     "key_change": {
       "accept": "接受新密钥",
       "accept_hint": "从现在起，用对方的新密钥加密你发给对方的内容。确定新密钥真的属于对方之后，再这样做。",
@@ -2655,7 +2653,7 @@
     "long_logs": "网页服务器的访问日志，其中有你的 IP 地址：按标准方式搭建的服务器约保留 3 天。",
     "long_private": "私信：{{days}} 天后删除。",
     "long_reports": "举报：处理决定作出后保留 {{days}} 天。",
-    "long_rooms_days": "频道里的消息：{{days}} 天，或直到你删除它们；置顶的消息和 #announcements 里的内容会一直留着。你的个人资料和文件：直到你删除它们或清除账号为止。",
+    "long_rooms_for": "频道里的消息：{{time}}，或直到你删除它们。有些频道有自己的保留时间，写在输入框上方。置顶的消息会一直留着。你的个人资料和文件：直到你删除它们或清除你的账号。",
     "long_rooms_kept": "频道里的消息、你的个人资料和文件：直到你删除它们或清除账号为止。",
     "no_answer": "服务器刚才没有回应，所以这里没有显示它自己的详情。",
     "not_connected": "连接到一个服务器，就能看到由谁运营。",
@@ -3169,10 +3167,6 @@
       "members_none": "还没有可显示的人。登录之后，名单会从服务器传来。",
       "members_title": "成员",
       "mod_intro": "协管员可以对成员采取措施，并查看被举报的消息。在下面输入用户名，然后点击一项操作。如果想改用聊天里的[[斜杠命令|slash_command]]，就把这一栏留空。",
-      "msg_retention_hint": "频道的消息保留多少天，从 0 到 3650；0 表示永久保留。置顶的消息和 #announcements 里的内容始终保留。改成更小的数字并保存，会立即删除更早的消息。",
-      "msg_retention_intro": "频道里超过这个天数的消息会自动删除：不改的话是一年（365 天），0 表示永久保留。置顶的消息始终保留，#announcements 里的内容也始终保留，因为首页和开发日志要从那里读取各个版本。天数越少，法院命令或服务器被入侵时能拿到的历史就越少。改成更小的数字（或把 0 改成一个数字）并保存，会立即删除所有更早的消息，而且无法撤销。",
-      "msg_retention_label": "消息保留天数（0 = 永久）",
-      "msg_retention_title": "频道消息保留多久",
       "mute": "禁言",
       "mute_hint": "不让此人发送消息，但对方仍然可以阅读。“解除禁言”可以撤销。",
       "muted_count": "禁言了 {{n}} 人",
@@ -4717,6 +4711,37 @@
     "web_chat": "使用网站聊天",
     "web_chat_hint": "在浏览器中打开这个服务器的聊天，无需安装任何东西。",
     "web_chat_small": "无需安装。任何手机都能用，iPhone 也可以。"
+  },
+  "keep_time": {
+    "as_server": "跟随服务器：{{time}}",
+    "days": {
+      "one": "一天",
+      "other": " {{n}} 天"
+    },
+    "forever": "永久",
+    "hours": {
+      "one": "一小时",
+      "other": " {{n}} 小时"
+    },
+    "label": "消息保留",
+    "minutes": {
+      "one": "一分钟",
+      "other": " {{n}} 分钟"
+    },
+    "number_hint": "多少分钟、小时或天，单位在旁边选。可以拖动，也可以点一下再输入。",
+    "room_hint": "这个频道的消息保留多久：用自己的时间、永久保留，或者跟随服务器。更早的消息会自动删除，并从每个人的屏幕上消失；置顶的消息会一直留着。在那之前做的加密备份里仍有这些消息，直到备份被删除；相连的服务器会按自己的时间保留它们的副本。",
+    "server_hint": "没有单独设定时间的频道，消息保留多久。置顶的消息总会留着。改短之后，一保存，更早的消息就会删除。",
+    "server_intro": "频道里的消息到了这个时间就会自动删除：不改的话是一年，也可以短到几分钟。在“频道”表格里可以给某个频道单独设定时间：#announcements 的内容永久保留，因为首页和开发日志从那里读取版本发布的消息。时间越短，法院命令或入侵这台服务器的人能拿到的就越少。",
+    "server_label": "没有单独设定时间的频道",
+    "server_not_saved": "没有单独设定时间的频道：没有保存。{{why}}",
+    "server_saved": "没有单独设定时间的频道：{{time}}。已保存。",
+    "server_title": "频道的消息保留多久",
+    "shorter_room": "保存后，#{{name}} 里超过{{time}}的消息会全部删除，置顶的除外。这无法撤销。",
+    "shorter_server": "保存后，没有单独设定时间的频道里，超过{{time}}的消息会全部删除，置顶的除外。这无法撤销。",
+    "unit_days": "天",
+    "unit_hours": "小时",
+    "unit_minutes": "分钟",
+    "year": "一年"
   },
   "kept_files": {
     "cap": "最多保留",
@@ -28083,9 +28108,7 @@
       "level_read_hint": "f46015",
       "level_post_hint": "b5355b",
       "kept_always": "a03dde",
-      "kept_day": "6c2674",
-      "kept_days": "8bd4ef",
-      "kept_year": "6884d8",
+      "kept_for": "d5da45",
       "key_change": {
         "accept": "6dfa4e",
         "accept_hint": "50e316",
@@ -29241,7 +29264,7 @@
       "long_logs": "82d577",
       "long_private": "120ff6",
       "long_reports": "70da0b",
-      "long_rooms_days": "adde85",
+      "long_rooms_for": "32e4c0",
       "long_rooms_kept": "749f06",
       "no_answer": "07fd6f",
       "not_connected": "220cc2",
@@ -29755,10 +29778,6 @@
         "members_none": "e1edc7",
         "members_title": "3c965d",
         "mod_intro": "3f2be6",
-        "msg_retention_hint": "a57039",
-        "msg_retention_intro": "10b29a",
-        "msg_retention_label": "b68452",
-        "msg_retention_title": "cdcd03",
         "mute": "609f4b",
         "mute_hint": "b83d2a",
         "muted_count": "61013b",
@@ -31303,6 +31322,37 @@
       "web_chat": "3cc8e1",
       "web_chat_hint": "fa3944",
       "web_chat_small": "3a6904"
+    },
+    "keep_time": {
+      "as_server": "787905",
+      "days": {
+        "one": "628473",
+        "other": "8b5feb"
+      },
+      "forever": "8f8002",
+      "hours": {
+        "one": "2ab333",
+        "other": "160dac"
+      },
+      "label": "3de955",
+      "minutes": {
+        "one": "af90fc",
+        "other": "81652d"
+      },
+      "number_hint": "c7e375",
+      "room_hint": "98a136",
+      "server_hint": "50319a",
+      "server_intro": "ce663e",
+      "server_label": "be6f92",
+      "server_not_saved": "1bbd02",
+      "server_saved": "70ad68",
+      "server_title": "cdcd03",
+      "shorter_room": "7def27",
+      "shorter_server": "48b1fa",
+      "unit_days": "91d27c",
+      "unit_hours": "ff0736",
+      "unit_minutes": "bcc543",
+      "year": "520aa5"
     },
     "kept_files": {
       "cap": "1ec07f",

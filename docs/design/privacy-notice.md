@@ -50,9 +50,11 @@ people about changes, CalOPPA 22575(b)(3)).
 No table holds an IP address. The database, its log, the keys and every backup the relay makes are
 readable by the relay's own account alone (0600, folders 0700), set at each start and by the unit's
 `UMask=0077` (`src/relay/owner_only.rs`, BUG-285). Settings that drive expiry: `dm_mailbox_ttl_days` 30
-(`src/relay/storage/server_settings.rs`, `default_dm_mailbox_ttl_days`), `message_retention_days` 365
-since 2026-12-24, 0 = kept (`server_settings.rs`, `ROOM_DAYS_DEFAULT`, BUG-469); the expiry pass runs at start, every 6 hours and after a settings
-change (`src/relay/storage/expiry.rs`, its header and `run_expiry_sweeps_in`).
+(`src/relay/storage/server_settings.rs`, `default_dm_mailbox_ttl_days`), `message_keep_minutes` 525,600
+(one year) since 2026-12-24, 0 = kept (`server_settings.rs`, `ROOM_MINUTES_DEFAULT`, BUG-469), and a room's own
+time where an admin gave it one (`src/relay/storage/keep_time.rs`); the expiry pass runs at start, every 6 hours and after a settings
+change (`src/relay/storage/expiry.rs`, its header and `run_expiry_sweeps_in`), and every minute for rooms that
+keep a day or less.
 
 | Data | About the person | Who can see it | Kept | Erase removes it |
 |---|---|---|---|---|

@@ -343,7 +343,39 @@ Held by `src/relay/default_channels_tests.rs`
 `src/gui/pages/chat/pinned_text_tests.rs`, `scripts/tests/pinned-text-web.test.js` and the Channels
 table's own tests, each seen red.
 
-## 9. Open, for the operator
+## 9. How long each room keeps its messages (2026-12-24)
+
+The operator, 2026-12-24, on the one year every room had: "This is configurable, correct? In server
+settings? Some people might want shorter. Even minutes short."
+
+- **Two times, one unit.** The server has a time of its own (`message_keep_minutes`, one year unless
+  its owner says otherwise, BUG-469), and each room may have one (`channels.keep_minutes`), which then
+  counts instead. Both are in minutes, from 1 to ten years; 0 is forever. A room without one (NULL)
+  goes by the server's. #announcements comes with 0, because the front page and the Devlog read every
+  release from there; that is an ordinary setting now, not a rule in the code, and an admin may change
+  it. The rules both apps and the relay go by: `crates/humanity-protocol/src/keep_time.rs`.
+- **Where it is set.** Server Settings > Channels, under each room's pinned text: a number with
+  minutes, hours or days, forever, or as the server (which says how long that is). The server's own
+  time is under Server Settings in the desktop app and under the Channels table on the website. Before
+  Save both say what a shorter time deletes at once. An AI sets either with `channels.keep`.
+- **What goes, and when.** A message goes with its reactions, its uploaded files and its words in the
+  log linked servers catch up from; a pinned one stays. Rooms that keep a day or less are cleaned every
+  minute, all others every six hours, before the backup, and every room as soon as its time or the
+  server's is changed (`src/relay/storage/keep_time.rs`, `src/relay/handlers/keep_time.rs`).
+- **The screens follow.** The server says which lines went (`messages_expired`, the room and the time;
+  no room named is every room without a time of its own) and both apps take them off. No app counts
+  down by itself: a device's clock may be wrong. The line above the box you type in says how long the
+  room keeps its messages.
+- **What it cannot reach**, said in the setting's hint: a sealed backup made before the messages went
+  still holds them until the backup is deleted, a linked server keeps its copies by its own time, and
+  whoever read a message may have kept it.
+
+Held by the tests in `crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time_tests.rs`,
+`src/relay/admin/tests.rs`, `src/gui/widgets/keep_time_tests.rs`, `src/gui/pages/chat/keep_time_tests.rs`
+and `scripts/tests/keep-time-web.test.js`, with one list of answers for all of them
+(`scripts/tests/fixtures/keep-time-v1.json`).
+
+## 10. Open, for the operator
 
 - **#feedback's levels.** Anyone reads it and people with a name post. Opening posting to people
   without a name would gather more but invites spam; keeping reading open is what lets
@@ -363,7 +395,7 @@ table's own tests, each seen red.
   channels is not clickable. The recommendation: draw a link to this server's own chat as a link
   from anyone, since it opens nothing outside the app and is how people point each other at a room.
 
-## 10. Not done here
+## 11. Not done here
 
 - ~~The server cog's "Copy Invite Link" (chat/left_panel.rs) and Server Settings' invite link
   (server_settings.rs) still build `https://united-humanity.us/chat`, whichever server they are

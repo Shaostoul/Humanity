@@ -67,6 +67,7 @@ pub fn build_channel_list(db: &crate::relay::storage::Storage) -> Vec<ChannelInf
         let local_only = db.is_channel_local_only(&id).unwrap_or(false);
         let max_chars = db.channel_max_chars(&id);
         let pinned_text = db.channel_pinned_text(&id);
+        let keep_minutes = db.channel_keep_minutes(&id);
         ChannelInfo {
             id,
             name,
@@ -80,6 +81,7 @@ pub fn build_channel_list(db: &crate::relay::storage::Storage) -> Vec<ChannelInf
             local_only,
             max_chars,
             pinned_text,
+            keep_minutes,
         }
     }).collect()
 }

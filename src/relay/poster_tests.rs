@@ -341,7 +341,7 @@ async fn deleting_a_message_deletes_the_video_it_posted_and_its_poster_picture()
 /// Then an admin clears #global: the files the cleared messages linked go too. And clearing every
 /// channel takes the rest.
 ///
-/// Seen red 2026-11-06 with the file step taken out of `expire_messages_in`: "the sweep took the
+/// Seen red 2026-11-06 with the file step taken out of the sweep: "the sweep took the
 /// video only the expired message linked, and its picture / left: (true, true) / right: (false,
 /// false)"; with it taken out of `wipe_channel_messages_in`: "the clear took Bob's video and its
 /// picture / left: (true, true)".
@@ -364,7 +364,7 @@ async fn the_retention_sweep_and_a_channel_clear_take_the_files_their_messages_p
     post(&state, BOB, &format!("mine: /uploads/{bobs}"), now - 30_000);
 
     let mut s = state.db.get_server_settings().unwrap();
-    s.message_retention_days = 30;
+    s.message_keep_minutes = 30 * 1_440;
     state.db.set_server_settings(&s, "admin").unwrap();
     state.db.run_expiry_sweeps_in(d.folders());
     assert_eq!(state.db.message_count().unwrap(), 2, "the 40-day-old message expired");

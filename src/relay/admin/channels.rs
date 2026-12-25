@@ -1,7 +1,8 @@
 //! The registry's channel access actions (2026-11-02, docs/design/chat-access.md): `channels.list`
 //! (every channel with who can read it, who can post, its longest line and its pinned text),
 //! `channels.access` (set who can read and post), `channels.length` (set its longest line, GitHub
-//! #85, 2026-12-21) and `channels.pinned_text` (the text at its top, 2026-12-24). The website's Server settings page draws its Channels panel from these, and an AI can list and run them; the
+//! #85, 2026-12-21), `channels.pinned_text` (the text at its top, 2026-12-24) and `channels.keep`
+//! (how long it keeps its messages, or the whole server's time, 2026-12-24). The website's Server settings page draws its Channels panel from these, and an AI can list and run them; the
 //! desktop app's Server Settings > Channels sets the same levels through `channel_update`.
 
 use std::sync::Arc;
@@ -24,7 +25,8 @@ pub fn view(state: &RelayState) -> Value {
         .map(|(id, name, _desc, (read, post), _cat, _voice)| {
             let max_chars = state.db.channel_max_chars(&id);
             let pinned_text = state.db.channel_pinned_text(&id);
-            json!({ "id": id, "name": name, "read_level": read.as_str(), "post_level": normalized_post(read, post).as_str(), "max_chars": max_chars, "pinned_text": pinned_text })
+            let keep_minutes = state.db.channel_keep_minutes(&id);
+            json!({ "id": id, "name": name, "read_level": read.as_str(), "post_level": normalized_post(read, post).as_str(), "max_chars": max_chars, "pinned_text": pinned_text, "keep_minutes": keep_minutes })
         })
         .collect();
     json!({
@@ -33,6 +35,7 @@ pub fn view(state: &RelayState) -> Value {
         "post_levels": PostLevel::ALL.iter().map(|l| l.as_str()).collect::<Vec<_>>(),
         "max_chars_ceiling": humanity_protocol::chat_access::CHANNEL_LINE_CEILING,
         "pinned_text_ceiling": humanity_protocol::chat_access::PINNED_TEXT_CEILING,
+        "server_keep_minutes": state.db.get_server_settings().unwrap_or_default().message_keep_minutes,
     })
 }
 
@@ -98,4 +101,45 @@ pub async fn pinned_text(state: Arc<RelayState>, _caller: Caller, inputs: Inputs
         Ok(false) => Err(Refusal::not_found(format!("There is no channel #{id}."))),
         Err(e) => Err(Refusal::with(axum::http::StatusCode::INTERNAL_SERVER_ERROR, format!("Database error: {e}"))),
     }
+}
+
+/// `channels.keep`: how long a channel keeps its messages (2026-12-24, docs/design/chat-channels.md
+/// section 9), in minutes: 0 for ever, below 0 as the server. With no channel named it is the
+/// server's own time, for every channel without one. A shorter time holds at once.
+pub async fn keep(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    use humanity_protocol::keep_time::{room_time, server_time, Unit};
+    let id = inputs.text("channel").map(|c| c.trim_start_matches('#').to_lowercase());
+    let Some(minutes) = inputs.number("minutes") else {
+        return Err(Refusal::bad("How long is a whole number of minutes: 0 keeps the messages forever."));
+    };
+    let for_how_long = |minutes: i64| match Unit::of(minutes) {
+        (_, 0) => "forever".to_string(),
+        (Unit::Minutes, n) => format!("for {n} minute{}", if n == 1 { "" } else { "s" }),
+        (Unit::Hours, n) => format!("for {n} hour{}", if n == 1 { "" } else { "s" }),
+        (Unit::Days, n) => format!("for {n} day{}", if n == 1 { "" } else { "s" }),
+    };
+    let failed = |e: rusqlite::Error| Refusal::with(axum::http::StatusCode::INTERNAL_SERVER_ERROR, format!("Database error: {e}"));
+    let said = match &id {
+        Some(id) => {
+            if !state.db.set_channel_keep_minutes(id, minutes).map_err(failed)? {
+                return Err(Refusal::not_found(format!("There is no channel #{id}.")));
+            }
+            crate::relay::handlers::broadcast::broadcast_channel_list(&state);
+            match room_time(minutes) {
+                Some(m) => format!("#{id}: messages are kept {}.", for_how_long(m)),
+                None => format!("#{id}: messages are kept as long as the server keeps them."),
+            }
+        }
+        None if minutes < 0 => return Err(Refusal::bad("The server's own time is 0 (forever) or a number of minutes.")),
+        None => {
+            let mut settings = state.db.get_server_settings().map_err(failed)?;
+            settings.message_keep_minutes = server_time(minutes);
+            state.db.set_server_settings(&settings, &caller.key).map_err(failed)?;
+            let said = format!("Rooms without a time of their own keep their messages {}.", for_how_long(settings.message_keep_minutes));
+            let _ = state.broadcast_tx.send(RelayMessage::ServerSettingsState { settings, target: None });
+            said
+        }
+    };
+    crate::relay::handlers::keep_time::sweep_rooms(&state).await;
+    Ok(Ran::said(said.clone()).logged_as(said).with_data(view(&state)))
 }

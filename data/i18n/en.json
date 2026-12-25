@@ -1499,9 +1499,7 @@
     "level_read_hint": "Who can read this channel. Anyone: everyone, even without signing up; visitors see only what is posted after you choose it. Members: people with a name on this server. Verified: verified members, moderators and admins.",
     "level_post_hint": "Who can post in this channel. Nobody can post where they cannot read.",
     "kept_always": "Messages here stay until someone deletes them.",
-    "kept_day": "Messages here are kept for one day. Pinned ones stay.",
-    "kept_days": "Messages here are kept for {{days}} days. Pinned ones stay.",
-    "kept_year": "Messages here are kept for one year. Pinned ones stay.",
+    "kept_for": "Messages here are kept for {{time}}. Pinned ones stay.",
     "key_change": {
       "accept": "Accept the new key",
       "accept_hint": "Lock what you send them with their new key from now on. Do it once you are sure the new key is really theirs.",
@@ -2657,7 +2655,7 @@
     "long_logs": "The web server's log of visits, with your internet address: about 3 days on a server set up the standard way.",
     "long_private": "Private messages: {{days}} days, then deleted.",
     "long_reports": "Reports: {{days}} days after a decision.",
-    "long_rooms_days": "Messages in rooms: {{days}} days, or until you delete them. Pinned ones and everything in #announcements stay. Your profile and your files: until you delete them or erase your account.",
+    "long_rooms_for": "Messages in rooms: {{time}}, or until you delete them. Some rooms keep theirs for a time of their own, which each says above the box you type in. Pinned ones stay. Your profile and your files: until you delete them or erase your account.",
     "long_rooms_kept": "Messages in rooms, your profile and your files: until you delete them or erase your account.",
     "no_answer": "The server did not answer just now, so its own details are not shown here.",
     "not_connected": "Connect to a server to see who runs it.",
@@ -3171,10 +3169,6 @@
       "members_none": "Nobody to show yet. The list comes from the server once you are signed in.",
       "members_title": "Members",
       "mod_intro": "Mods can take action on members and review reported messages. Type a username below, then click an action. Leave the field blank to use a [[slash command|slash_command]] in chat instead.",
-      "msg_retention_hint": "How many days, from 0 to 3650, rooms keep their messages; 0 keeps them forever. Pinned messages and everything in #announcements always stay. Saving a lower number deletes older messages at once.",
-      "msg_retention_intro": "Messages in rooms older than this many days are deleted by themselves: one year (365) unless you choose otherwise, and 0 keeps them forever. Pinned messages always stay, and so does everything in #announcements, because the front page and the Devlog show the releases from there. The fewer days, the less a court order or a break-in at this server could ever reach. Saving a lower number (or a number in place of 0) deletes every older message at once, and that cannot be undone.",
-      "msg_retention_label": "Keep messages for (days, 0 = forever)",
-      "msg_retention_title": "How long rooms keep their messages",
       "mute": "Mute",
       "mute_hint": "Stops this person from sending messages. They can still read. Unmute undoes it.",
       "muted_count": "{{n}} muted",
@@ -4719,6 +4713,37 @@
     "web_chat": "Use the website chat",
     "web_chat_hint": "Opens this server's chat in your browser, with nothing to install.",
     "web_chat_small": "Nothing to install. Works on any phone, iPhones too."
+  },
+  "keep_time": {
+    "as_server": "as the server: {{time}}",
+    "days": {
+      "one": "one day",
+      "other": "{{n}} days"
+    },
+    "forever": "forever",
+    "hours": {
+      "one": "one hour",
+      "other": "{{n}} hours"
+    },
+    "label": "Keep messages",
+    "minutes": {
+      "one": "one minute",
+      "other": "{{n}} minutes"
+    },
+    "number_hint": "How many minutes, hours or days, as chosen beside it. Drag it, or click it and type.",
+    "room_hint": "How long this room keeps its messages: a time of its own, forever, or as long as the server keeps them. Older ones are deleted by themselves and leave everybody's screen; pinned ones stay. A sealed backup made before then still holds them until it is deleted, and a linked server keeps its copies for as long as it chooses.",
+    "server_hint": "How long rooms without a time of their own keep their messages. Pinned ones always stay. A shorter time deletes the older messages as soon as you save.",
+    "server_intro": "Messages in rooms are deleted by themselves once they are this old: one year unless you choose otherwise, down to minutes if you like. In the Channels table a room can be given a time of its own: #announcements keeps its posts forever, because the front page and the Devlog show the releases from there. The shorter the time, the less a court order or a break-in at this server could ever reach.",
+    "server_label": "Rooms without a time of their own",
+    "server_not_saved": "Rooms without a time of their own: not saved. {{why}}",
+    "server_saved": "Rooms without a time of their own: {{time}}. Saved.",
+    "server_title": "How long rooms keep their messages",
+    "shorter_room": "Saving deletes every message in #{{name}} older than {{time}}, except pinned ones. That cannot be undone.",
+    "shorter_server": "Saving deletes every message older than {{time}} in the rooms without a time of their own, except pinned ones. That cannot be undone.",
+    "unit_days": "days",
+    "unit_hours": "hours",
+    "unit_minutes": "minutes",
+    "year": "one year"
   },
   "kept_files": {
     "cap": "Keep at most",

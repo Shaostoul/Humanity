@@ -44,13 +44,13 @@ function en(key, vars) {
   return s.replace(/\{\{(\w+)\}\}/g, (_, n) => (vars && n in vars ? String(vars[n]) : "{{" + n + "}}"));
 }
 
-const KEEPS = { private_message_days: 30, room_message_days: 0, erased_account_days: 30, report_days_after_decision: 90 };
+const KEEPS = { private_message_days: 30, room_message_minutes: 0, erased_account_days: 30, report_days_after_decision: 90 };
 const NPC = { id: "ph-npc", country: "Philippines", name: "National Privacy Commission", web: "https://privacy.gov.ph", notes: ["server_operator.note_ph_sim", "server_operator.note_ph_logs"] };
 const EMPTY = { operator: { responsible: "", contact: "", country: "", regulators: [], updated: "" }, regulators: [], keeps: KEEPS };
 const FILLED = {
   operator: { responsible: "Barangay <b>Tech</b> Volunteers", contact: "privacy@example.org", country: "Philippines", regulators: ["ph-npc"], updated: "2026-11-30" },
   regulators: [NPC],
-  keeps: Object.assign({}, KEEPS, { private_message_days: 14 }),
+  keeps: Object.assign({}, KEEPS, { private_message_days: 14, room_message_minutes: 30 }),
 };
 
 /** Run the script on a page holding `ids`, the route answering `answer` (a status and a body). */
@@ -76,7 +76,7 @@ async function page(ids, answer) {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/server-operator.js"]) vm.runInContext(read(rel), ctx, { filename: rel });
+  for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/keep-time.js", "shared/server-operator.js"]) vm.runInContext(read(rel), ctx, { filename: rel });
   await settle();
   return { doc, calls, ctx, text: (id) => doc.getElementById(id).textContent };
 }
@@ -104,6 +104,7 @@ test("a filled server shows what its owner said, as text, with its regulators an
   assert.ok(words.includes("Barangay <b>Tech</b> Volunteers"), "the owner's words, as text");
   assert.ok(words.includes(en("server_operator.updated_line", { date: "2026-11-30" })), "the day it was said");
   assert.ok(words.includes(en("server_operator.long_private", { days: 14 })), "this server's own number");
+  assert.ok(words.includes(en("server_operator.long_rooms_for", { time: "30 minutes" })), "and its rooms' time, in words");
   assert.ok(words.includes(en("server_operator.rights_contact", { contact: "privacy@example.org" })), "where to write");
   assert.ok(words.includes(en("server_operator.note_ph_sim")) && words.includes(en("server_operator.note_ph_logs")), "the Philippine notes, the unsettled six-month question among them");
   const links = everyElement(p.doc).filter((e) => e.tagName === "A");

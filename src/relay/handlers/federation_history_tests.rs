@@ -268,7 +268,8 @@ fn a_copy_removed_here_is_remembered_and_nothing_else_is() {
     // The test's own upload folders, never the relay's real data/uploads (nothing is in them).
     let scratch = std::env::temp_dir().join(format!("hos_hist_removed_{}", std::process::id()));
     let folders = crate::relay::storage::files::Folders { uploads: &scratch, members: &scratch, resume: &scratch, waiting: &scratch };
-    db.expire_messages_in(30, folders).unwrap();
+    db.set_channel_keep_minutes(ROOM, 0).unwrap(); // as the default channels' file has it
+    db.expire_rooms_in(30 * 1_440, folders).unwrap();
     let known = db.fed_stamps_known("origin", ROOM, 0, u64::MAX, 16).unwrap();
     assert!(known.contains(&(1_000, "bot_deploy_bot".to_string())), "an old announcement is still held: {known:?}");
     let lounge = db.fed_stamps_known("origin", "lounge", 0, u64::MAX, 16).unwrap();

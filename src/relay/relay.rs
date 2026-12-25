@@ -621,6 +621,10 @@ pub struct ChannelInfo {
     /// empty: none. Everyone who is sent the channel list is sent it, as they are its description.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub pinned_text: String,
+    /// How long the channel keeps its messages, in minutes (2026-12-24, chat-channels.md section 9);
+    /// 0: for ever; none: as the server (`message_keep_minutes` in its settings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_minutes: Option<i64>,
 }
 
 /// Category info sent to clients.
@@ -897,6 +901,9 @@ pub enum RelayMessage {
         /// The text pinned at the channel's top (chat-channels.md section 8); empty: none.
         #[serde(default)]
         pinned_text: Option<String>,
+        /// How long it keeps its messages, in minutes; 0: for ever; below 0: as the server again.
+        #[serde(default)]
+        keep_minutes: Option<i64>,
     },
 
     /// Client requests the current server-wide settings (v0.200.0).
@@ -1124,10 +1131,9 @@ pub enum RelayMessage {
         dm_mailbox_ttl_days: Option<i64>,
         /// The organisation door (rung 0): door notes' days in a mailbox, MiB one sender may put a day.
         #[serde(default)] org_mail_ttl_days: Option<i64>, #[serde(default)] door_day_mib: Option<i64>,
-        /// Days to keep public messages (0 = forever). Privacy
-        /// maximization, 2026-08-24.
+        /// Minutes the rooms without a time of their own keep their messages (0 = forever).
         #[serde(default)]
-        message_retention_days: Option<i64>,
+        message_keep_minutes: Option<i64>,
         /// Days an erase is remembered, and the most remembered at once (BUG-135, 2026-10-04).
         #[serde(default)]
         erased_accounts_ttl_days: Option<i64>,
@@ -1638,6 +1644,15 @@ pub enum RelayMessage {
     PinsSync {
         channel: String,
         pins: Vec<PinData>,
+    },
+
+    /// Messages past their room's time were deleted (handlers/keep_time.rs): the apps take the lines
+    /// sent before `before` (milliseconds) off the screen, pinned ones aside. `channel` is the room;
+    /// empty: every room without a time of its own.
+    #[serde(rename = "messages_expired")]
+    MessagesExpired {
+        channel: String,
+        before: u64,
     },
 
     /// Server broadcasts when a message is pinned.
@@ -5424,7 +5439,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // spreadsheet (v0.192.0). Voice toggle persists
                             // across server restarts because all four flags
                             // live in the SQLite `channels` table.
-                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text } => {
+                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text, keep_minutes } => {
                                 let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
                                 if !is_admin_role(&role) {
                                     let private = RelayMessage::Private {
@@ -5466,10 +5481,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(text) = pinned_text.as_ref() {
                                         let _ = state_clone.db.set_channel_pinned_text(&channel_id, text);
                                     }
+                                    if let Some(minutes) = keep_minutes {
+                                        let _ = state_clone.db.set_channel_keep_minutes(&channel_id, minutes);
+                                    }
                                     // Rebroadcast — every connected client
                                     // gets a fresh channel_list and updates
                                     // its local chat_channels accordingly.
                                     broadcast_channel_list(&state_clone);
+                                    if keep_minutes.is_some() {
+                                        // A shorter time holds at once.
+                                        crate::relay::handlers::keep_time::sweep_rooms(&state_clone).await;
+                                    }
                                 }
                             }
                             // Server settings — request current state (v0.200.0).

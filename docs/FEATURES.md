@@ -174,6 +174,12 @@ Real-time text chat with channels, threads, and message history.
   language while an admin has not rewritten it (`src/relay/default_channels.rs`,
   `src/gui/pages/chat/pinned_text.rs`, `web/chat/pinned-text.js`). A room without one shows its newest
   pinned message there. A short conversation stands at the bottom, next to the text box.
+- **How long each room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9):** a time
+  for the whole server (one year unless changed) and one for any room, from a minute to ten years, or
+  forever, set in Server Settings in both apps (or `channels.keep`), which say what a shorter time
+  deletes before you save. Expired lines leave every screen as they leave the server; pinned ones stay
+  (`crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time.rs`,
+  `src/gui/widgets/keep_time.rs`, `web/shared/keep-time.js`).
 - **One room row for every server (2026-11-03, BUG-242, docs/design/chat-channels.md section 6):**
   the desktop draws a room under the active server and under every other one with one drawer,
   `src/gui/pages/chat/channel_row.rs` `draw_room_row`: the voice column (mic or speaker, or empty),

@@ -75,6 +75,8 @@ fn a_new_server_makes_the_set() {
     assert_eq!(shape(&db, "global"), (ReadLevel::Anyone, PostLevel::Members, 10, true, true, false, words("global")));
     assert_eq!(shape(&db, "feedback"), (ReadLevel::Anyone, PostLevel::Members, 11, false, true, false, words("feedback")));
     assert_eq!(ids(&db), vec!["announcements", "local", "global", "feedback"], "in the list's order");
+    let keeps: Vec<Option<i64>> = made.iter().map(|id| db.channel_keep_minutes(id)).collect();
+    assert_eq!(keeps, [Some(0), None, None, None], "#announcements keeps its posts forever, the others as long as the server says");
     assert!(make_missing(&db, true).is_empty(), "a second start makes nothing");
 }
 

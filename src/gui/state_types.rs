@@ -1032,6 +1032,8 @@ pub struct ChatChannel {
     pub max_chars: u32,
     /// The text pinned at the room's top (2026-12-24, chat/pinned_text.rs); empty: none.
     pub pinned_text: String,
+    /// Minutes the room keeps its messages (chat/keep_time.rs); 0: for ever; None: as the server.
+    pub keep_minutes: Option<i64>,
 }
 
 pub use crate::gui::areas::servers::ChannelDraft;

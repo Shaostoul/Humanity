@@ -703,6 +703,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     max_chars: ch.get("max_chars").and_then(|v| v.as_u64()).map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32),
                     pinned_text: ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    keep_minutes: ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time),
                     unread: unread_ids.contains(&id),
                     id,
                     ..Default::default()
@@ -846,6 +847,11 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             if let Some(c) = notice {
                 notices.push(c);
             }
+        }
+        // What was past its room's time is gone from that server: from its lines here too.
+        Some("messages_expired") => {
+            let conn = &mut gs.chat.connections[ci];
+            crate::gui::pages::chat::keep_time::take_off(&mut conn.messages, &conn.channels, &conn.pins, &val);
         }
         // Sealed-sender DMs on a parked server: only its own fetch pages count, and a live DM moves
         // its read position only once that fetch is done (10o O1), and only to the very next

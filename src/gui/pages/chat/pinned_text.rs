@@ -96,7 +96,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     let area = egui::ScrollArea::vertical().max_height((room / 3.0).max(60.0)).auto_shrink([false, true]);
                     let reduce = state.prefs.settings.reduce_motion;
                     widgets::fling::vertical(ui, "chat_pinned_text_scroll", reduce, area, |ui| words(ui, theme, &p));
-                    if p.more > 0 && widgets::Button::ghost(tn("chat.pinned_text.more", p.more as i64, &[])).size(widgets::ButtonSize::Small).hint("chat.pinned_text.more_hint").show(ui, theme) {
+                    if p.more > 0 && widgets::Button::ghost(&tn("chat.pinned_text.more", p.more as i64, &[])).size(widgets::ButtonSize::Small).hint("chat.pinned_text.more_hint").show(ui, theme) {
                         state.chat.chat_pins_open = true;
                     }
                 } else {

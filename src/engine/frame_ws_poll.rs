@@ -352,6 +352,7 @@ pub(crate) fn on_frame(
                     let max_chars = ch.get("max_chars").and_then(|v| v.as_u64())
                         .map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32);
                     let pinned_text = ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    let keep_minutes = ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time);
                     gs.chat.chat_channels.push(
                         crate::gui::ChatChannel {
                             id,
@@ -368,6 +369,7 @@ pub(crate) fn on_frame(
                             unread: false,
                             max_chars,
                             pinned_text,
+                            keep_minutes,
                         },
                     );
                 }
@@ -1142,6 +1144,8 @@ pub(crate) fn on_frame(
                 }
             }
         }
+        // What was past its room's time is gone from the server: off the screen too.
+        Some("messages_expired") => crate::gui::pages::chat::keep_time::take_off(&mut gs.chat.chat_messages, &gs.chat.chat_channels, &gs.chat.chat_pins, &val),
         Some("pins_sync") => {
             // Replace the channel's pin list.
             let channel = val.get("channel").and_then(|v| v.as_str()).unwrap_or("").to_string();

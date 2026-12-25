@@ -58,6 +58,11 @@ pub struct DefaultChannel {
     /// first-time visitor can send several paragraphs.
     #[serde(default)]
     pub max_chars: u32,
+    /// How long it keeps its messages, in minutes (chat-channels.md section 9); 0: for ever; left out:
+    /// as the server. #announcements is kept for ever: the front page and the Devlog read every
+    /// release from it (front_door.rs).
+    #[serde(default)]
+    pub keep_minutes: Option<i64>,
     /// The word key of the text pinned at its top (chat-channels.md section 8); left out: none.
     #[serde(default)]
     pub pinned: Option<String>,
@@ -198,6 +203,7 @@ fn make(db: &Storage, ch: &DefaultChannel) -> bool {
     let _ = db.set_channel_position(&ch.id, ch.position);
     let _ = db.set_channel_voice_enabled(&ch.id, ch.voice);
     let _ = db.set_channel_max_chars(&ch.id, ch.max_chars);
+    let _ = db.set_channel_keep_minutes(&ch.id, ch.keep_minutes.unwrap_or(humanity_protocol::keep_time::AS_SERVER));
     if ch.local_only {
         let _ = db.set_channel_local_only(&ch.id, true);
     } else {

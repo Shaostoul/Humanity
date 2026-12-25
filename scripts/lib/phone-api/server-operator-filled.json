@@ -31,7 +31,7 @@
   ],
   "keeps": {
     "private_message_days": 30,
-    "room_message_days": 0,
+    "room_message_minutes": 0,
     "erased_account_days": 30,
     "report_days_after_decision": 90
   }

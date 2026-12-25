@@ -1549,6 +1549,8 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.add(egui::Label::new(RichText::new(&line.text).size(theme.font_size_small).color(color)).wrap());
     }
 
+    use humanity_protocol::keep_time::kept;
+    let server_keeps = state.servers.server_settings.as_ref().map_or(humanity_protocol::keep_time::YEAR, |s| s.message_keep_minutes);
     let mut delete_id: Option<String> = None;
     // (name, target_position) for /channel-reorder — the up/down buttons
     // send the row's display index ± 1 as the absolute position. (v0.722)
@@ -1653,6 +1655,18 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
                 .layouter(&mut widgets::emoji::text_box::lines),
             ui,
         ).response.response.hint("server_settings.page.pinned_text_hint");
+        // How long the room keeps its messages (2026-12-24, widgets/keep_time.rs): its own time, or
+        // the server's, which the picker names; and what a shorter time deletes, before Save.
+        ui.add_space(theme.spacing_xs);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t("keep_time.label")).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::keep_time::picker(ui, &ch.id, "keep_time.room_hint", &mut draft.keep_minutes, Some(server_keeps));
+        });
+        let (now, then) = (kept(ch.keep_minutes, server_keeps), kept(draft.keep_minutes, server_keeps));
+        if widgets::keep_time::shortens(now, then) {
+            let words = tf("keep_time.shorter_room", &[("name", &ch.name), ("time", &widgets::keep_time::words(then))]);
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.warning())).wrap());
+        }
         ui.add_space(theme.spacing_sm);
         // Keep a draft only while the row differs from its channel.
         if channel_changes(ch, &draft).is_empty() {
@@ -1744,6 +1758,7 @@ fn channel_draft(ch: &crate::gui::ChatChannel) -> crate::gui::ChannelDraft {
         voice_enabled: ch.voice_enabled,
         max_chars: ch.max_chars,
         pinned_text: ch.pinned_text.clone(),
+        keep_minutes: ch.keep_minutes,
     }
 }
 
@@ -1776,6 +1791,9 @@ fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -
     }
     if d.pinned_text.trim() != ch.pinned_text {
         out.push(t("server_settings.page.pinned_text"));
+    }
+    if d.keep_minutes != ch.keep_minutes {
+        out.push(t("keep_time.label"));
     }
     out
 }
@@ -1819,6 +1837,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
             c.federated = draft.federated && !c.local_only;
             c.max_chars = draft.max_chars;
             c.pinned_text = draft.pinned_text.trim().to_string();
+            c.keep_minutes = draft.keep_minutes;
         }
         if let Some(ref client) = state.chat.ws_client {
             let msg = serde_json::json!({
@@ -1832,6 +1851,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
                 "federated": draft.federated && !ch.local_only,
                 "max_chars": draft.max_chars,
                 "pinned_text": draft.pinned_text.trim(),
+                "keep_minutes": draft.keep_minutes.unwrap_or(humanity_protocol::keep_time::AS_SERVER),
             });
             client.send(&msg.to_string());
         }
@@ -1970,11 +1990,17 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         widgets::body_hint(ui, theme, t("orgs.door.server_budget_hint"));
 
         ui.add_space(theme.spacing_md);
-        widgets::subsection_label(ui, theme, t("server_settings.page.msg_retention_title"));
-        widgets::body_hint(ui, theme, t("server_settings.page.msg_retention_intro"));
-        widgets::form_row(ui, theme, t("server_settings.page.msg_retention_label"), |ui| {
-            with_hint(ui, "server_settings.page.msg_retention_hint", |ui| int_input(ui, &mut draft.message_retention_days, 0, 3650));
+        widgets::subsection_label(ui, theme, t("keep_time.server_title"));
+        widgets::body_hint(ui, theme, t("keep_time.server_intro"));
+        widgets::form_row(ui, theme, t("keep_time.label"), |ui| {
+            let mut time = Some(draft.message_keep_minutes);
+            widgets::keep_time::picker(ui, "server", "keep_time.server_hint", &mut time, None);
+            draft.message_keep_minutes = time.unwrap_or(0);
         });
+        if widgets::keep_time::shortens(cached.message_keep_minutes, draft.message_keep_minutes) {
+            let words = tf("keep_time.shorter_server", &[("time", &widgets::keep_time::words(draft.message_keep_minutes))]);
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.warning())).wrap());
+        }
 
         // Erased accounts remembered (BUG-135, the operator's option 2, 2026-10-04): the
         // relay's storage/erased_accounts.rs, culled by these two numbers.
@@ -2611,7 +2637,7 @@ pub(crate) fn settings_update_frame(draft: &crate::relay::storage::ServerSetting
         "org_mail_ttl_days":              draft.org_mail_ttl_days,
         "door_day_mib":                   draft.door_day_mib,
         // Public message retention (2026-08-24).
-        "message_retention_days":         draft.message_retention_days,
+        "message_keep_minutes":           draft.message_keep_minutes,
         // Erased accounts remembered: days and cap (BUG-135, 2026-10-04).
         "erased_accounts_ttl_days":       draft.erased_accounts_ttl_days,
         "erased_accounts_cap":            draft.erased_accounts_cap,
@@ -3404,11 +3430,17 @@ mod tests {
 
         channels_frame(&ctx, &theme, &mut state, Vec::new());
         let idle = channels_frame(&ctx, &theme, &mut state, Vec::new());
-        state.servers.server_settings_channel_drafts.insert("lounge".into(), crate::gui::ChannelDraft { pinned_text: " Games and rest. ".into(), ..draft("lounge-and-games", ReadLevel::Members, PostLevel::Members) });
+        state.servers.server_settings_channel_drafts.insert("lounge".into(), crate::gui::ChannelDraft { pinned_text: " Games and rest. ".into(), keep_minutes: Some(15), ..draft("lounge-and-games", ReadLevel::Members, PostLevel::Members) });
         let live = channels_frame(&ctx, &theme, &mut state, Vec::new());
         match (alpha_of(&idle, t("common.save")), alpha_of(&live, t("common.save"))) {
             (Some(greyed), Some(lit)) if greyed < lit => {}
             other => wrong.push(format!("Save is greyed while no row has changed and live once one has (its alpha then and after: {other:?})")),
+        }
+
+        // Its messages kept 15 minutes instead of the server's year: what goes at once is said first.
+        let goes = tf("keep_time.shorter_room", &[("name", &"lounge"), ("time", &"15 minutes")]);
+        if find_text_in_shapes(&idle.shapes, &goes).is_some() || find_text_in_shapes(&live.shapes, &goes).is_none() {
+            wrong.push(format!("before Save, and only then, it says: {goes}"));
         }
 
         // #global's name emptied too: one press saves #lounge and says why not #global.
@@ -3416,13 +3448,14 @@ mod tests {
         click_in_channels(&ctx, &theme, &mut state, t("common.save"));
         let said = vec![
             StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &"global"), ("why", &t("server_settings.page.channels_not_saved_no_name"))])),
-            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &format!("{}, {}", t("server_settings.page.col_name"), t("server_settings.page.pinned_text")))])),
+            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &format!("{}, {}, {}", t("server_settings.page.col_name"), t("server_settings.page.pinned_text"), t("keep_time.label")))])),
         ];
         if state.servers.server_settings_channel_lines != said {
             wrong.push(format!("a line per row, in the table's order: {:?}", state.servers.server_settings_channel_lines));
         }
-        if state.chat.chat_channels[2].name != "lounge-and-games" || state.chat.chat_channels[2].pinned_text != "Games and rest." {
-            wrong.push(format!("#lounge is renamed and has its pinned text: {:?}", state.chat.chat_channels[2]));
+        let lounge = &state.chat.chat_channels[2];
+        if (lounge.name.as_str(), lounge.pinned_text.as_str(), lounge.keep_minutes) != ("lounge-and-games", "Games and rest.", Some(15)) {
+            wrong.push(format!("#lounge is renamed and has its pinned text and its time: {lounge:?}"));
         }
         if state.servers.server_settings_channel_drafts.contains_key("lounge") {
             wrong.push("#lounge's row shows the channel again (its draft is gone)".to_string());
@@ -3431,8 +3464,8 @@ mod tests {
             wrong.push("#global keeps what was typed".to_string());
         }
         let updates: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str::<serde_json::Value>(&f).ok()).filter(|f| f["type"] == "channel_update").collect();
-        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" || updates[0]["pinned_text"] != "Games and rest." {
-            wrong.push(format!("one channel_update, for #lounge, with its new name and pinned text: {updates:?}"));
+        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" || updates[0]["pinned_text"] != "Games and rest." || updates[0]["keep_minutes"] != 15 {
+            wrong.push(format!("one channel_update, for #lounge, with its new name, pinned text and time: {updates:?}"));
         }
 
         // Not connected: nothing is applied, and the line says why.

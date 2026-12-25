@@ -919,6 +919,19 @@
       "run": "here"
     },
     {
+      "id": "channels.keep",
+      "label": "Choose how long a channel keeps its messages",
+      "description": "In minutes: 60 is an hour, 1440 a day, 525600 a year, 0 forever, and -1 as long as the server. Leave the channel empty to set the server's own time, which every channel without one follows. Older messages are deleted at once and cannot be brought back; pinned ones stay.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list; empty: the whole server)", "kind": "text", "required": false, "max_len": 64 },
+        { "name": "minutes", "label": "Keep messages for, in minutes", "kind": "number", "required": true, "min": -1, "max": 5256000 }
+      ],
+      "run": "here"
+    },
+    {
       "id": "channels.readonly",
       "label": "Let only moderators and admins post in a channel, or members again",
       "description": "A shortcut for Who can post: switches a channel between Moderators and admins and Members. Who can read stays as it is.",

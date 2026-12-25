@@ -100,6 +100,8 @@ pub fn read_refusal(db: &Storage, key: &str, channel: &str) -> Option<(&'static 
 /// The send loop (relay.rs) passes a message on only to sockets that [`may_see`] it.
 pub fn line_channel(msg: &RelayMessage) -> Option<&str> {
     match msg {
+        // Every room without a time of its own: it names no room, so there is none to be kept from.
+        RelayMessage::MessagesExpired { channel, .. } => Some(channel.as_str()).filter(|c| !c.is_empty()),
         RelayMessage::Chat { channel, .. }
         | RelayMessage::FederatedChat { channel, .. }
         | RelayMessage::Edit { channel, .. }

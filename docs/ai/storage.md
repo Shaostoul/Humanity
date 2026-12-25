@@ -53,10 +53,10 @@ server_members (public_key, name, role, joined_at, last_seen, hide_presence, did
 dm_mailbox     (id, to_key, content, received_day)  -- sealed-sender DMs; NO sender column by design; WITHOUT ROWID, PRIMARY KEY (to_key, id),
                -- id per mailbox = (received_day << 20) + its place in that mailbox's day, so rows are kept by mailbox, not by arrival
                -- (BUG-259, 2026-11-06, storage/dms.rs); a cleared mailbox keeps one empty marker row (content '') holding its last number
-fed_removed    (origin, author, stamp)  -- a linked server's post whose copy was removed here (BUG-580, 2026-12-20,
+fed_removed    (origin, author, stamp, channel (alter))  -- a linked server's post whose copy was removed here (BUG-580, 2026-12-20,
                -- storage/federation_log.rs): written by the trigger fed_copy_removed on every delete of a federated_chat row,
                -- so filling in a shared room's history (handlers/federation_history.rs) never copies it again; the origin's
-               -- delete or erase takes the trace away, and the expiry sweep takes those older than it keeps; WITHOUT ROWID
+               -- delete or erase takes the trace away, and the expiry sweep takes those older than their room keeps (channel, 2026-12-24, storage/keep_time.rs); WITHOUT ROWID
 key_cards      (public_key, kyber_public, signed_at, signature)  -- each person's key card (2026-10-22, storage/key_cards.rs): their own signed Kyber key, one row, WITHOUT ROWID; exported and erased; replaced registered_names.kyber_public (cleared at start)
 server_books   (author_key, published_at, object)  -- a server's books (2026-12-22, storage/server_books.rs, docs/design/money-page.md): the newest signed version its owner published, whole; WITHOUT ROWID; never in signed_objects; served by GET /api/server-books only while its writer is the owner; exported with the owner's data. Took the place of server_settings.funding_figures, a column older databases keep unread
 erased_accounts (fingerprint, erased_day, ttl_days)  -- BUG-135: keyed BLAKE3 of the key (secret in data/erased-accounts.key), the day and the window promised; WITHOUT ROWID; culled by storage/expiry.rs
