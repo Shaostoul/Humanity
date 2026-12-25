@@ -12200,3 +12200,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
   by its name's colour, and shared rooms by the row's sign.
 - **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
+
+## BUG-NEW: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
+and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
+
+**Cause:** the hall has no wall over 6.8 m of its south side. `HomeStructure::detect_rooms` walks from a spot until it meets walls, so
+it took hall and court for one room, over half of it without a roof. Such a room is under the open air to the room light: no probe
+light of its own is asked, and the ring's light is counted by the open air within 4 m of a spot, which deep in a hall is none.
+
+**Fix:** `crates/humanity-ship/src/open_halls.rs` finds a hall by its roof, and `engine::room_gi::hall_boxes` gives the room light a
+closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
+`a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
+`a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
