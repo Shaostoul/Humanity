@@ -477,7 +477,7 @@ impl Renderer {
         // Drawn as the window's eye sees it: a wall screen follows the light round it, a mirror's glass holds
         // what it showed at that exposure.
         camera.exposure = exposure;
-        camera.sunlit = self.eyes.look().sunlit;
+        camera.sunlit = self.eyes.look().sunlit_at(camera.exposure);
         if !self.side_view_begin(&buffers, &target, wgpu::Color::TRANSPARENT) {
             return;
         }
