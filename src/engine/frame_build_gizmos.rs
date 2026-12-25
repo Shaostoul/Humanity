@@ -81,8 +81,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             .build.ship_structure
             .as_ref()
             .map(|s| {
+                // The lamps in somebody else's home that stands as they built it too (humanity_ship::shown_home).
+                let shown = s.shown.iter().map(|home| &home.zone);
                 s.zones
                     .iter()
+                    .chain(shown)
                     .enumerate()
                     .flat_map(|(zi, z)| {
                         let o = z.origin_vec();
