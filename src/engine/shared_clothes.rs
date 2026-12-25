@@ -20,9 +20,9 @@ use crate::renderer::Renderer;
 /// Outfits sewn at once, each on a thread of its own.
 const SEWING: usize = 2;
 
-/// A body's wardrobe has room for the triangles that show of this many whole bodies, beside every garment's own: an
-/// outfit takes about a third of one, and shares most of that.
-const SHOWN_BODIES: usize = 12;
+/// A body's wardrobe has room for the triangles that show of this many whole bodies, beside every garment's own: about
+/// twice what all the outfits of the ship take together (334,899 indices on the man's body, 2026-12-25).
+const SHOWN_BODIES: usize = 4;
 
 /// What a drawn region of a dressed person is: a primitive of the body, or a garment.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +71,7 @@ pub(crate) fn room(lib: &CharacterLibrary, body: usize) -> (usize, usize) {
     let every = look.garments.iter().filter(|g| wardrobe::is_shared(g.def.kind)).map(|g| g.built_size());
     let (v, i) = every.fold((0, 0), |s, x| (s.0 + x.0, s.1 + x.1));
     let whole: usize = lib.bodies[body].model.primitives.iter().map(|p| p.indices.len()).sum();
-    (v, i * 2 + whole * SHOWN_BODIES)
+    (v, i + whole * SHOWN_BODIES)
 }
 
 /// Sew an outfit and every garment in it.

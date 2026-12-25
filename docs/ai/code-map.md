@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2676 Rust files (1,180,038 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,764 lines) under `web/`.
+2676 Rust files (1,180,054 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,764 lines) under `web/`.
 
 ## Folders
 
@@ -182,7 +182,7 @@
 - `skeleton.rs` (210): A skeleton: one rig's joints as the file gave them (the skin's joint order, which is the order of the pose palette and of the vertices' joint indices), with each joint's humanoid role from the rig'... Main items: Skeleton.
 - `standing.rs` (502): HOW PEOPLE STAND WHEN THEY DO NOTHING (2026-12-25, docs/design/character-animation.md section 19). Main items: Standing, FeetAt, HipsAt, Breath, When, Way, Move, Stander (+4 more).
 - `tiers.rs` (42): Which bodies are skinned how (plan section 8.4): the nearest, up to a budgeted count, are skinned once a frame by a compute pass (their skinned vertices then serve the depth, shadow and colour pass... Main items: Tiers, DrawTier, assign.
-- `wardrobe.rs` (149): THE SHARED WARDROBE (2026-12-25; docs/design/character-animation.md section 16): the clothes of everybody farther off than the near tier. Main items: SharedGarment, Outfit, is_shared, shared_garment, outfit.
+- `wardrobe.rs` (159): THE SHARED WARDROBE (2026-12-25; docs/design/character-animation.md section 16): the clothes of everybody farther off than the near tier. Main items: SharedGarment, Outfit, is_shared, shared_garment, outfit.
 - tests: `poses_tests.rs`, `standing_tests.rs`, `tests.rs`
 
 ## crates/humanity-big-part/src/
@@ -2480,7 +2480,7 @@
 - `shadow_gpu.rs` (1003): GPU-DRIVEN SHADOW CASTERS (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: GPU-driven casters"). Main items: Granted, DrawPath, CullParams, CullView, CullCaster, CullBatch, SetKind, DrawSet (+26 more).
 - `shadow_pool.rs` (326): THE MIDDLE TIER'S SHADOW POOL (2026-11-14, rung 4 of the room light shadows; docs/design/local-light-shadows.md section 10, "Built: the film pyramid as one compute pass, the swaying leaves and the... Main items: PoolJob, ShadowPool, plan, pooled_base.
 - `shadow_transmit.rs` (341): THE PARTIAL CASTERS: glass and frosted film in the shadows (2026-11-13; docs/design/ local-light-shadows.md section 10, "Built: partial casters", and sun-cascades.md increment 4). Main items: Partial, TransmitPass, partial_of, transmittance, receiver_transmit, transmit_side, transmit_bytes, transmit_tile (+11 more).
-- `skin_wardrobe.rs` (126): THE SHARED WARDROBE ON THE GPU (2026-12-25; `humanity_animation::look::wardrobe`; docs/design/character-animation.md section 16). Main items: WARDROBE_REGION.
+- `skin_wardrobe.rs` (127): THE SHARED WARDROBE ON THE GPU (2026-12-25; `humanity_animation::look::wardrobe`; docs/design/character-animation.md section 16). Main items: WARDROBE_REGION.
 - `skinning.rs` (1487): SKINNED BODIES ON THE GPU (character animation rung 1, 2026-11-08; docs/design/character-animation.md section 2.2). Main items: SkinnedBody, Skinning, OwnPoolStats, morph_targets, morph_deltas, packed_deltas, MORPH_SLOTS, MORPH_DELTA_BYTES.
 - `sky_ambient.rs` (104): The light in the shade: what the megashader does with the sky's light, and what stands in for it where there is no sky. Main items: ambient_term, shadow_texel_m, AMBIENT_FLOOR.
 - `sky_frame.rs` (373): Where the stars are, and how much of them a person can see (2026-10-04). Main items: SkyFades, TwilightRamps, sun_right_ascension, equatorial_to_world, twilight_fades, moonlit_as_twilight_deg, NAKED_EYE.

@@ -920,7 +920,10 @@ targets the GPU adds, and so can a garment on it.
   (`renderer/skin_wardrobe.rs`), and an outfit a few ranges of the index buffer: nothing new to bind, no
   skinning of its own. The room is allocated with the body, for every garment of the library once and the
   outfits' lists. The shape targets are therefore laid out vertex by vertex, as six half floats (12 bytes a
-  target, not 32).
+  target, not 32). Memory: about 15 MB a body (59,638 points for every outfit, shoe and hat, and the lists), of which the
+  packing gives back 6.
+- **What it draws**: the ship's outfits are up to 48,056 triangles a person on the man's body and 36,908 on the woman's,
+  where the painted body was 27,860. For the shadows up to 27,005 points a person are skinned, before 19,158.
 - **Sewn off the frame** the first time anybody wears an outfit (`engine/shared_clothes.rs`), at most two at once,
   one onto the GPU a frame. Until then its wearers are painted, as before. The library read again (every few
   seconds with the reuse switch off) empties the wardrobe.

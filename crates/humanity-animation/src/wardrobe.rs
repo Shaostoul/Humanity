@@ -10,7 +10,8 @@
 //! - `shared_garment`: a garment on the body as made, and how each of the body's shape targets moves it. It is placed
 //!   by the very code that dresses a near person (`Sewn`), so somebody walking up keeps their clothes.
 //! - `outfit`: which of the body's triangles still show under these garments, and which of the shoes' under the
-//!   trousers. The body under cloth is not drawn at all, so a dressed person costs less than a painted one did.
+//!   trousers. The body under cloth is not drawn at all: a person in the heaviest outfit of the ship is 48,056
+//!   triangles, where the painted body was 27,860.
 //!
 //! What a near person has and these do not: the detail sliders' shape, hair of their own (it is painted on the head),
 //! the space suit as cloth (painted too), the skin laid deeper at the openings of the clothes, and plates.
@@ -134,10 +135,19 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
         out.worn.push((*g, indices));
     }
     if let (Some(rig), false) = (FootRig::new(&body.skeleton, humanoid), shoes.primitives.is_empty()) {
-        let at = |model: &SkinnedModelData, of: [Vec<(usize, usize)>; 2]| of.map(|v| v.iter().map(|&(p, k)| Vec3::from(model.primitives[p].vertices[k].position)).collect::<Vec<Vec3>>());
-        let bare = at(&body.model, body.foot_vertices.clone());
-        let mut shod = at(&shoes, feet_of(&shoes, &rig));
-        shod.iter_mut().zip(&bare).for_each(|(s, b)| s.extend(b));
+        // They stand on their shoes and what shows of their feet, as a near person does: a heel inside a shoe may
+        // reach below its sole.
+        let firsts: Vec<usize> = body.model.primitives.iter().scan(0, |next, p| {
+            let first = *next;
+            *next += p.vertices.len();
+            Some(first)
+        }).collect();
+        let shod: [Vec<Vec3>; 2] = std::array::from_fn(|side| {
+            let shows = |&&(p, k): &&(usize, usize)| base.sole(firsts[p] + k).is_some_and(|vi| !hidden[vi as usize]);
+            let skin = body.foot_vertices[side].iter().filter(shows).map(|&(p, k)| body.model.primitives[p].vertices[k].position);
+            let shoe = feet_of(&shoes, &rig)[side].iter().map(|&(p, k)| shoes.primitives[p].vertices[k].position).collect::<Vec<_>>();
+            skin.chain(shoe).map(Vec3::from).collect()
+        });
         let (heel, ball) = (rig.heel_h, rig.ball_h);
         let (in_shoes, lift) = rig.with_soles(&body.skeleton, &shod);
         out.lift = lift;

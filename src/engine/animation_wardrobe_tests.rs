@@ -62,6 +62,7 @@ fn on_the_feet(model: &SkinnedModelData, k: usize, shows: &[u32], feet: &[u16]) 
 
 /// NOBODY IN SHOES IS BAREFOOT (2026-12-25; the crowd on the town square past the sixteenth person was, in feet painted
 /// the colour of their shoes): in every outfit of the ship nothing of the body's feet shows, and the shoes do.
+/// Seen red with nothing hidden, as the painted body was: "4228 of 4228 triangles of bare feet".
 #[test]
 fn nobody_in_shoes_is_barefoot_however_far_off() {
     let lib = library();
@@ -90,6 +91,7 @@ fn nobody_in_shoes_is_barefoot_however_far_off() {
 /// and each target's packed movement times how much of it the person has) stands where the near person's does, 4 mm at
 /// the most, on the body as made and on people of every build; and all but a few of its normals lean the same way (at a
 /// sharp fold a sum of normals is not the normal of the sum).
+/// Seen red with the movements laid out target by target: 79 to 1,124 mm for clothes, 15 to 180 mm for shoes.
 #[test]
 fn the_shared_clothes_stand_where_a_near_persons_do() {
     let lib = library();
@@ -139,6 +141,7 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
 
 /// THE SOLES MEET THE FLOOR: the shared shoes raise their wearer as much as the near person's own do, and the legs end
 /// in the same soles, so nobody sinks or jumps as they cross the near line.
+/// Seen red with `Outfit::lift` left at 0: "shoes05 on female: lift 0.0000 m, the near person's 0.0109".
 #[test]
 fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
     let lib = library();
@@ -163,6 +166,7 @@ fn the_shared_shoes_stand_their_wearer_as_high_as_their_own() {
 
 /// EVERYTHING FITS: the room a body's wardrobe is given holds every garment of the library and every outfit of the ship
 /// at once, so it is never emptied while the town walks by, and it stays small beside the near people's own meshes.
+/// Seen red with an eighth of the room for indices: "room for (59638, 164271), wanted 59638 points and 334899 indices".
 #[test]
 fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
     let lib = library();
@@ -198,6 +202,7 @@ fn a_bodys_wardrobe_holds_the_whole_towns_clothes() {
 
 /// Clothes past the near tier have their pictures at every level the setting offers, with and without the graphics card's
 /// own compression: the pools planned for the people near hold every garment's at once.
+/// Seen red with the pools of an eighth as many people: "512 texels, compressed: true".
 #[test]
 fn everybodys_clothes_have_their_pictures_at_every_level() {
     let lib = library();

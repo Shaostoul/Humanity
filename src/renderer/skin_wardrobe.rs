@@ -109,6 +109,7 @@ mod tests {
     use super::*;
 
     /// The room fills from behind the body to its end and not past it, and emptied it starts behind the body again.
+    /// Seen red with `take` comparing against where it starts: "the first garment fits", None against Some(100).
     #[test]
     fn a_wardrobe_fills_from_behind_the_body_and_never_past_its_end() {
         let mut room = Room::new((100, 50), (300, 60), 15);
