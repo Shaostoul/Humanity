@@ -146,7 +146,8 @@ pub(crate) fn click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, te
 /// Pick `name` in the List and press exactly `button` in its details (a row holds no buttons, so
 /// the only one on the page is theirs).
 pub(crate) fn press_on(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, name: &str, button: &str) {
-    open_details(ctx, theme, state, name);
+    click(ctx, theme, state, name);
+    assert!(state.tools.apps.selected.as_ref().is_some_and(|p| contents::name_of(state, p) == name), "{name}'s details are open: {:?}", state.tools.apps.selected);
     let out = settled(ctx, theme, state);
     let pos = at(&out, button).unwrap_or_else(|| panic!("{button:?} is drawn in {name:?}'s details")).center();
     click_at(ctx, theme, state, pos);

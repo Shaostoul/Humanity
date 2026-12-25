@@ -52,7 +52,7 @@
 //! `games::launch`, only on a click.
 //!
 //! DESKTOP ONLY as a whole: a web page cannot read or start what is installed on its computer. The
-//! website's Tools page shows the catalog.
+//! website's Apps page (web/pages/apps-app.js) shows the rest.
 
 use std::path::PathBuf;
 use std::time::{Duration, Instant};

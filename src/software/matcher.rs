@@ -231,7 +231,11 @@ fn choose(detect: &Detect, read: impl Iterator<Item = (PathBuf, super::shortcuts
 /// Whether `entry` is installed, by `records` and Steam's installed games (`steam`), and how.
 /// The icon is not read here (see [`find_with_icon`]).
 pub fn find(entry: &CatalogEntry, records: &Records, steam: &[Game]) -> Option<Installed> {
-    let found = on_record(entry, records, steam);
+    let mut found = on_record(entry, records, steam);
+    let start_in = entry.detect.as_ref().and_then(|d| clean_path(d.start_in.as_deref()?)).filter(|d| d.is_absolute() && d.is_dir());
+    if let (Some(Launch::Program { dir, .. }), Some(folder)) = (found.as_mut().and_then(|f| f.launch.as_mut()), start_in) {
+        *dir = folder;
+    }
     if found.as_ref().is_some_and(|f| f.launch.is_some()) {
         return found;
     }
@@ -365,7 +369,7 @@ mod tests {
         CatalogEntry {
             name: name.into(),
             kind: "software".into(),
-            detect: Some(Detect { display_name: display_name.map(str::to_string), exe: exe.iter().map(|s| s.to_string()).collect(), shortcut: None, file: None }),
+            detect: Some(Detect { display_name: display_name.map(str::to_string), exe: exe.iter().map(|s| s.to_string()).collect(), shortcut: None, ..Detect::default() }),
             steam_appid: steam,
             ..CatalogEntry::default()
         }
@@ -453,6 +457,11 @@ mod tests {
         let at = |file: &str| CatalogEntry { detect: Some(Detect { file: Some(file.into()), ..Detect::default() }), ..entry("Claude Code", None, &[], None) };
         let found = find(&at(&exe.display().to_string()), &Records::default(), &[]).expect("its file is there");
         assert_eq!((found.via, found.program.as_ref(), found.launch), (Via::File, Some(&exe), Some(launch_of(&exe))));
+        // It works on the folder it is started in: not its own, when the catalog says which.
+        let mut elsewhere = at(&exe.display().to_string());
+        elsewhere.detect.as_mut().unwrap().start_in = Some(dir.display().to_string());
+        let launch = find(&elsewhere, &Records::default(), &[]).and_then(|f| f.launch);
+        assert_eq!(launch, Some(Launch::Program { exe: exe.clone(), args: String::new(), dir: dir.to_path_buf() }), "starts in the folder named");
         assert_eq!(find(&at("bin/claude.exe"), &Records::default(), &[]), None, "no whole path");
         std::fs::remove_file(&exe).unwrap();
         assert_eq!(find(&at(&exe.display().to_string()), &Records::default(), &[]), None, "gone");
@@ -583,7 +592,7 @@ mod tests {
         let resolve = program(&dir, "DaVinci/Resolve.exe");
         let proxy = program(&dir, "DaVinci/ProxyGenerator.exe");
         let unins = program(&dir, "DaVinci/unins000.exe");
-        let detect = Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: None, file: None };
+        let detect = Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: None, ..Detect::default() };
         let t = |p: Option<&Path>, args: &str| Target { program: p.map(Path::to_path_buf), args: args.into(), dir: Some(dir.join("DaVinci")) };
         let lnk = |n: &str| dir.join(format!("{n}.lnk"));
         let read = vec![
@@ -624,7 +633,7 @@ mod tests {
         shortcuts::write_for_test(&folder.join("DaVinci Resolve.lnk"), &resolve, "", resolve.parent().unwrap());
         shortcuts::write_for_test(&folder.join("DaVinci Resolve Control Panels Setup.lnk"), &setup, "", setup.parent().unwrap());
         let mut records = Records { uninstall: vec![record("DaVinci Resolve", Some("20.0.00049"), None, None)], app_paths: vec![], shortcuts: shortcuts::list(&[menu]), store: vec![], start_apps: vec![] };
-        let e = CatalogEntry { detect: Some(Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: Some("^DaVinci Resolve$".into()), file: None }), ..entry("DaVinci Resolve", None, &[], None) };
+        let e = CatalogEntry { detect: Some(Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: Some("^DaVinci Resolve$".into()), ..Detect::default() }), ..entry("DaVinci Resolve", None, &[], None) };
         let found = find(&e, &records, &[]).expect("installed");
         assert_eq!(found.program.as_ref(), Some(&resolve), "its program, from its shortcut");
         assert_eq!(found.launch, Some(Launch::Program { exe: resolve.clone(), args: String::new(), dir: resolve.parent().unwrap().to_path_buf() }), "Launch starts it in its folder");

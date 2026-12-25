@@ -43,6 +43,10 @@ pub struct Detect {
     /// of that name, for a program that leaves no record with Windows (2026-12-24, Claude Code).
     #[serde(default)]
     pub file: Option<String>,
+    /// The folder it starts in, written as `file` is, for a program that works on the folder it is
+    /// started in (2026-12-24, Claude Code); left out, its own folder.
+    #[serde(default)]
+    pub start_in: Option<String>,
 }
 
 /// `"a"` or `["a", "b"]`, read as a list.
