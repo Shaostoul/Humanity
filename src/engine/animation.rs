@@ -1776,14 +1776,15 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         out.push(p);
     }
     // The people of the town square in sight, each in clothes of their own, the ones at work as the crew
-    // are (engine/town_life.rs). Somebody the player comes near looks at them.
+    // are (engine/town_life.rs). Somebody the player comes near looks at them. Their skin and hair are the measured
+    // ones that go with their face (`varied_complexion` below), not those of data/crowd/townspeople.ron.
     for p in &state.town_life.here {
         let key = FigureKey::Town(p.number);
         let to_me = my_head - (p.feet + Vec3::Y * 1.5);
         let ahead = Vec3::new(p.facing.sin(), 0.0, p.facing.cos());
         let look = (to_me.length() < CREW_LOOK_M && to_me.normalize_or_zero().dot(ahead) > 0.2).then_some(my_head);
         let wearer = if p.at_work { "crew" } else { "other" };
-        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: p.colours.map(|c| c.0), hair: p.colours.map(|c| c.1), eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
