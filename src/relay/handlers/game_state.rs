@@ -2201,7 +2201,8 @@ mod tests {
         let (mut world, db) = world_with_two_kinds("full_kind");
         with_a_start_not_offered(&mut world);
         let seconds = world.plot_ids_of_kind(SECOND_KIND).len() as u64;
-        let homesteads = world.plot_ids_of_kind("homestead").len() as u64;
+        // Those somebody can have: with more columns open the hens' is one of the ship's homes, and nobody's.
+        let homesteads = crate::relay::handlers::homes_away::homes_for(&world, &db, "homestead", "").len() as u64;
         for n in 0..seconds {
             let got = world.assign_home(&db, &format!("ca{n:04x}"), &join_asking(&world, Some(SECOND_KIND)));
             assert_eq!(got.plot.map(|p| p.kind), Some(SECOND_KIND.into()), "second-kind holder {n}");

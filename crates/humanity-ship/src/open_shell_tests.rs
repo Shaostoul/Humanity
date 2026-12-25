@@ -131,8 +131,33 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
     }
 }
 
+/// The homes of `s` a test of one home after another needs: every one in the two columns beside Main Street, and of the further ones
+/// (a whole ring of them, once they are open) one of each kind there is: by its column, the way it stands, and what is past its
+/// garden's end (a home, a cross path, a park, a column not open, or the town centre, each place of which is a kind of its own).
+fn one_of_each_kind(s: &ShipStructure) -> Vec<String> {
+    use crate::home_cells::PlotKey;
+    let on: std::collections::HashMap<(u64, i64), &str> = s.plots.iter().filter_map(|p| Some((crate::ring_plots::cell_of(&p.id)?, p.kind.as_str()))).map(|(k, kind)| ((k.row, k.from_main_street()), kind)).collect();
+    let (first, last) = (on.keys().map(|k| k.1).min().unwrap(), on.keys().map(|k| k.1).max().unwrap());
+    let mut seen = std::collections::BTreeSet::new();
+    let homes = s.plots.iter().filter(|p| p.kind == "homestead");
+    let of_each = homes.filter(|p| {
+        let k = PlotKey::of(&p.id).expect("a home names its cell");
+        let c = k.from_main_street();
+        let next = if k.home_turned() { c + 1 } else { c - 1 };
+        // A cross path before every fourth column.
+        let past = match on.get(&(k.row, next)) {
+            _ if c.max(next).rem_euclid(4) == 0 => "a cross path".to_string(),
+            Some(kind) => kind.to_string(),
+            None if next < first || next > last => "not open".to_string(),
+            None => format!("the town centre at row {}", k.row),
+        };
+        k.out < 2 || seen.insert((k.out, k.home_turned(), past))
+    });
+    of_each.map(|p| p.id.clone()).collect()
+}
+
 /// THE GARDEN IS OPEN TO ITS STREETS (2026-12-22, home-grid.md question 14): on the shipped ship, on
-/// every plot, a body walks straight from the street over the metre of verge onto its own garden
+/// every plot beside Main Street and one of each kind further round, a body walks straight from the street over the metre of verge onto its own garden
 /// anywhere along it, along the street from Main Street, and, where the garden's end is on Main Street (the
 /// homes past it; those before it have their back fence there) or on another avenue, from there onto the garden and round
 /// the verge's corner between the two, and from a shared place whose far side the garden's end lies along (with more columns
@@ -144,10 +169,12 @@ fn the_garden_is_walked_onto_from_its_streets() {
     use crate::ship_space::AirAt;
     use glam::Vec3;
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let plots: Vec<String> = crate::ring_plots::world_ship(&data).expect("the ship").plots.into_iter().filter(|p| p.kind == "homestead").map(|p| p.id).collect();
-    assert!(plots.len() >= 12, "the homesteads: {plots:?}");
+    let ship = crate::ring_plots::world_ship(&data).expect("the ship");
+    let design = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+    let plots = one_of_each_kind(&ship);
+    assert!(plots.len() >= 106, "the homesteads: {plots:?}");
     for plot in &plots {
-        let s = ShipStructure::load_and_assemble_shipped(&data, Some(plot)).unwrap_or_else(|e| panic!("{plot}: {e}"));
+        let s = ship.clone().assemble(design.clone(), plot).unwrap_or_else(|e| panic!("{plot}: {e}"));
         let on = s.home_plot().expect("the home's plot").clone();
         let o = Vec3::from(on.origin);
         // The home's own metres, whichever way round it stands (half_turn.rs): its garden's end is on a cross path on
@@ -169,7 +196,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
             crate::wall_collision::sight_blocked((a.x, a.z), (b.x, b.z), &blockers)
         };
         let open = |a: (f32, f32), b: (f32, f32)| {
-            assert!(!stopped(a, b), "{plot}: something unseen stands between {a:?} and {b:?}");
+            assert!(!stopped(a, b), "{plot}: something unseen stands between {a:?} and {b:?}, beside {:?}", beside.map(|z| (&z.id, z.origin, z.body.width, z.body.depth)));
             for k in 0..=20 {
                 let t = k as f32 / 20.0;
                 let Vec3 { x, z, .. } = at(a).lerp(at(b), t);
@@ -229,13 +256,15 @@ fn the_garden_is_walked_onto_from_its_streets() {
 #[test]
 fn a_park_is_walked_into_from_the_way_it_is_open_on() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
-    assert_eq!(parks_are_open(&shipped), std::collections::BTreeMap::from([("far", 6)]), "all six on Main Street");
-    let open = crate::home_cells::Homes { columns: crate::home_cells::outward(12), ..crate::home_cells::Homes::load(&data).expect("homes.ron") };
-    let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
-    let wide = crate::ring_plots::world_ship_of(&data, &open).and_then(|s| s.assemble(home, "r0-32-0")).expect("the ship with twelve columns open");
-    let sides = parks_are_open(&wide);
-    assert!(sides.len() == 3 && sides.values().sum::<usize>() > open.stand.shared, "{sides:?}");
+    let shipped = crate::home_cells::Homes::load(&data).expect("homes.ron");
+    let sides_with = |columns: u32| {
+        let open = crate::home_cells::Homes { columns: crate::home_cells::outward(columns), ..shipped.clone() };
+        let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+        parks_are_open(&crate::ring_plots::world_ship_of(&data, &open).and_then(|s| s.assemble(home, "r0-32-0")).expect("the ship with these columns open"))
+    };
+    assert_eq!(sides_with(2), std::collections::BTreeMap::from([("far", 6)]), "all six on Main Street");
+    let sides = sides_with(12);
+    assert!(sides.len() == 3 && sides.values().sum::<usize>() > shipped.stand.shared, "{sides:?}");
 }
 
 /// Walks onto each park and commons of `s` from every side; how many are open on which.

@@ -4019,10 +4019,10 @@ mod tests {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
         // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and what the grid shares among
-        // them: four parks and two commons.
+        // them: four parks and two commons (more of all with more columns open).
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
         assert!(homes.len() >= 106, "{} homes", homes.len());
-        assert_eq!(ship.plots.len() - homes.len(), 6, "four parks and two commons");
+        assert_eq!(ship.plots.iter().filter_map(|p| crate::ring_plots::shared_cell_plot(&p.id)).filter(|(_, cell)| cell.out < 2).count(), 6, "four parks and two commons");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);

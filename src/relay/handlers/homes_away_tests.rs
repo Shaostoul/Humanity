@@ -231,7 +231,7 @@ async fn a_held_home_goes_to_its_person_and_to_nobody_else() {
         assert_eq!(of("1").as_deref(), Some(ids[0]));
         let first_ring: Vec<u32> = ids.iter().filter(|id| id.starts_with("r0-")).map(|id| number(&w, id)).collect();
         assert!(first_ring.len() > 6 && first_ring.windows(2).all(|n| n[0] < n[1]), "homes are given in the order of their numbers: {first_ring:?}");
-        (ids[0].to_string(), ids[1].to_string(), w.ship_plots.ship_id.clone(), ids.len())
+        (ids[0].to_string(), ids[1].to_string(), w.ship_plots.ship_id.clone(), homes_for(&w, &state.db, "homestead", "").len())
     };
     // The website's map is made anew when it is next asked for.
     let map = |state: Arc<RelayState>, key: &'static str| {
@@ -382,11 +382,12 @@ async fn a_hold_wins_while_homes_are_not_open() {
     }
     let rules = serde_json::json!({ "open": false, "map": false, "held": [{ "home": "1", "person": plot_owner_id(NEW) }, { "home": second.to_string(), "person": plot_owner_id(SETTLED) }] });
     Rules::change(&state.db, &serde_json::from_value(rules).unwrap()).unwrap();
+    // They came long ago: the wait between two moves is over.
+    state.db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 0", [])).unwrap();
     let ask = |key: &'static str, kind: &'static str, plot: &str| {
         let (state, clock, raw) = (state.clone(), clock.clone(), serde_json::json!({ "plot": plot, "ring": 0 }));
         async move {
-            // Past the wait between two moves too.
-            clock.advance(Duration::from_secs(120));
+            clock.advance(Duration::from_millis(250));
             home_answer(&state, key, kind, &raw).await.expect("an answer")
         }
     };

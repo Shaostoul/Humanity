@@ -746,7 +746,7 @@ mod tests {
             // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
             // is in its street's aft wall (edge 1, winding +z along x = width), or turned half round in the fore
             // one (edge 3, winding -z along x = 0); a park's or a commons' on its street the same, the whole 55 m of it; and one on
-            // Main Street in that one's near wall (edge 0, winding +x
+            // Main Street or on an avenue in that one's near wall (edge 0, winding +x
             // along z = 0), going on over the verge to a street that ends beside it.
             let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
             assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
@@ -754,7 +754,7 @@ mod tests {
             let o = ship.zones[street].origin;
             let shared = crate::ring_plots::shared_cell_plot(&p.id).is_some();
             let long = if shared { p.size.2 } else { 34.0 };
-            let (edge, at, width) = if p.door.zone == crate::ring_plots::SPINE_ID {
+            let (edge, at, width) = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() {
                 use crate::ring_plots::{STREET_PURPOSE, VERGE_M};
                 let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
                 let verge = |x: f32| {

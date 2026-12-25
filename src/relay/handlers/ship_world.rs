@@ -1323,9 +1323,7 @@ mod tests {
     fn a_further_town_centre_has_its_own_stores_and_no_quest_place() {
         let dir = std::env::temp_dir().join(format!("humanity_centre_stores_{}", std::process::id()));
         humanity_ship::ring_plots::copy_world_ship_files(&data(), &dir).expect("copy the ship's files");
-        let file = dir.join(humanity_ship::home_cells::HOMES_FILE);
-        let text = std::fs::read_to_string(&file).expect("homes.ron");
-        std::fs::write(&file, text.replace("columns: 2,", "columns: 66,")).expect("write homes.ron");
+        humanity_ship::ring_plots::open_columns_in(&dir, 66).expect("write homes.ron");
         let ship = ShipStructure::ship_for_relay(&dir);
         std::fs::remove_dir_all(&dir).ok();
 

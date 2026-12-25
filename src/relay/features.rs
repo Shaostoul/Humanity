@@ -2277,7 +2277,8 @@ mod tests {
             assert!(on(x, plot.origin.0, plot.size.0) && on(z, plot.origin.2, plot.size.2), "household {n} arrives on {}, at {:?}", plot.id, got.spawn);
             assert!(given.insert(plot.id.clone()), "{} is given out twice", plot.id);
         }
-        let free = world.plot_ids_of_kind(&world.starts.default_start().plot_kind);
+        // (All but the one nobody is ever given, the hens'.)
+        let free = crate::relay::handlers::homes_away::homes_for(&world, &state.db, &world.starts.default_start().plot_kind, "");
         assert_eq!(state.db.free_of(&world.ship_plots.ship_id, &free).expect("the count"), 0, "homes nobody was given");
     }
 
@@ -2497,7 +2498,7 @@ mod tests {
         let (state, port, server, clock, _path) = relay_with_two_kinds("two_kinds").await;
         let (cottages, homesteads) = {
             let w = state.game_world.read().await;
-            let ids = |k: &str| w.plot_ids_of_kind(k).iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            let ids = |k: &str| crate::relay::handlers::homes_away::homes_for(&w, &state.db, k, "").iter().map(|s| s.to_string()).collect::<Vec<_>>();
             (ids(SECOND_KIND), ids("homestead"))
         };
         let (mut ann, ann_key) = bind_socket(&state, port, [190u8; 32], Some("HomeAnn"), 1).await;

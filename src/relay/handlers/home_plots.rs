@@ -836,7 +836,8 @@ mod tests {
         use crate::relay::handlers::game_state::{NOT_OFFERED, NOT_OFFERED_WHY, SECOND_KIND};
         let (cottages, homesteads) = {
             let w = state.game_world.read().await;
-            (w.plot_ids_of_kind(SECOND_KIND).len() as u32, w.plot_ids_of_kind("homestead").len() as u32)
+            let had = |kind: &str| homes_away::homes_for(&w, &state.db, kind, "").len() as u32;
+            (had(SECOND_KIND), had("homestead"))
         };
         assert!(cottages >= 2 && homesteads >= 2, "a ship with cottages and homesteads: {cottages} and {homesteads}");
         let (ann, bo) = ("a11ce0", "b0b0b0");

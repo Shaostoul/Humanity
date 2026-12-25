@@ -738,6 +738,14 @@ pub fn copy_world_ship_files(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Open `n` columns of homes in the copy of the ship's files in `dir` (`copy_world_ship_files`), whatever the shipped file says.
+pub fn open_columns_in(dir: &Path, n: usize) -> std::io::Result<()> {
+    let file = dir.join(crate::home_cells::HOMES_FILE);
+    let text = std::fs::read_to_string(&file)?;
+    let lines: Vec<String> = text.lines().map(|l| if l.trim_start().starts_with("columns:") { format!("    columns: {n},") } else { l.to_string() }).collect();
+    std::fs::write(&file, lines.join("\n"))
+}
+
 /// The number a person reads for a street of the ring, from its id: `street-{pair}` is Street
 /// pair + 1, counted from the ring's fore end like a house number (`room_types::zone_words`), in both
 /// its parts. None for every other zone.
@@ -840,7 +848,7 @@ mod tests {
         assert_eq!(in_column.len(), crate::ring_plots::tests::homes().columns.len(), "every open column has homes: {in_column:?}");
         assert!(in_column.values().all(|n| *n >= 50), "{in_column:?}");
         assert_eq!((ship.plots[0].id.as_str(), ship.plots[0].origin.0, ship.plots[0].origin.2), ("r0-32-0", 0.0, 0.0));
-        assert_eq!(homes[1].id, "r0-33-0", "the next is the one behind it");
+        assert!(homes.iter().any(|p| p.id == "r0-33-0"), "the one behind it");
         let y = ship.plots[0].origin.1;
         let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
         for p in homes {
@@ -1301,14 +1309,12 @@ mod tests {
     #[test]
     fn a_further_town_centre_has_its_machines() {
         use crate::machines::{MachineHome, MachineInstance};
-        let one = MachineHome::load_ship(&data_dir()).expect("the ship's machines");
-        assert!(one.ship_part.centres.is_empty() && one.all_instances().iter().all(|i| centre_of(&i.id).1.is_empty()));
-
         let dir = std::env::temp_dir().join(format!("humanity_centres_{}", std::process::id()));
         copy_world_ship_files(&data_dir(), &dir).expect("copy the ship's files");
-        let file = dir.join(crate::home_cells::HOMES_FILE);
-        let text = std::fs::read_to_string(&file).expect("homes.ron");
-        std::fs::write(&file, text.replace("columns: 2,", "columns: 66,")).expect("write homes.ron");
+        open_columns_in(&dir, 2).expect("write homes.ron");
+        let one = MachineHome::load_ship(&dir).expect("the ship's machines");
+        assert!(one.ship_part.centres.is_empty() && one.all_instances().iter().all(|i| centre_of(&i.id).1.is_empty()));
+        open_columns_in(&dir, 66).expect("write homes.ron");
         let ship = world_ship(&dir).expect("the ship with 66 columns open");
         let all = MachineHome::load_ship(&dir).expect("its machines");
         std::fs::remove_dir_all(&dir).ok();
