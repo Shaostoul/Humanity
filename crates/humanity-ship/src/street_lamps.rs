@@ -240,7 +240,7 @@ impl Post {
     /// Half a side of the square as large as the light under the shade: what shows of a lamp in an eye or a wet street
     /// (assets/shaders/pbr/86-shiny.wgsl `shiny_lamp` knows squares).
     pub fn light_half_m(&self) -> f32 {
-        0.5 * LIGHT_WIDE * self.shade_m.0 * std::f32::consts::PI.sqrt()
+        0.5 * LIGHT_WIDE * self.shade_m.0
     }
 }
 

@@ -22,8 +22,8 @@
 // higher, times STREET_BACK: on average within 5% of the most there is at that height, from 0.3 m to 7 m up, and
 // within 16% at worst (renderer/street_light.rs adds the pool up and compares). That sum is left in g_street_back, irradiance over pi for a
 // floor that sent back everything; `street_back` gives a surface its part.
-const STREET_BACK: f32 = 1.15;
-const STREET_BACK_UP: f32 = 0.6;
+const STREET_BACK: f32 = 1.0;
+const STREET_BACK_UP: f32 = 0.0;
 var<private> g_street_back: vec3<f32> = vec3<f32>(0.0);
 // What of it falls on a surface at `p` facing `n`, which sees so much of the ground, by colour over the floor's average
 // (`seen`, ring_visibility): as ring_env weighs a day's.

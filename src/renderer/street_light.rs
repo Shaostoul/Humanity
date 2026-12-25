@@ -70,7 +70,7 @@ impl StreetLight {
 /// A colour in one number, 8 bits a channel as its square root: what the ground sends back of the lamps' light
 /// (`CameraUniforms::street_lamps` row 6 w; the shader's `street_back` takes it apart).
 pub(crate) fn packed(c: [f32; 3]) -> f32 {
-    let [r, g, b] = c.map(|v| (v.clamp(0.0, 1.0).sqrt() * 255.0).round());
+    let [r, g, b] = c.map(|v| (v.clamp(0.0, 1.0) * 255.0).round());
     r * 65536.0 + g * 256.0 + b
 }
 
