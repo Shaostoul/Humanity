@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2652 Rust files (1,172,983 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,701 lines) under `web/`.
+2653 Rust files (1,173,049 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,701 lines) under `web/`.
 
 ## Folders
 
@@ -76,7 +76,7 @@
 - `src/gui/pages/apps/` (12 files): Apps (2026-10-19): the Games library and the Tools page made one page (the operator: "What do you think about changing the name of ...
 - `src/gui/pages/avatar/` (2 files): AVATAR: YOU IN THE GAME (2026-12-20, docs/design/top-menu-and-game-pages.md section 10; it was Play's one page from 2026-12-19, section 9).
 - `src/gui/pages/calculator/` (2 files): Calculator page, full calculator with expression display, result line, button grid with scientific functions, history panel, keyboard input.
-- `src/gui/pages/chat/` (99 files): 3-panel chat page matching the website layout.
+- `src/gui/pages/chat/` (100 files): 3-panel chat page matching the website layout.
 - `src/gui/pages/chat/people/` (6 files): PEOPLE ON A PHONE (2026-11-30; docs/design/chat-layout.md, "Finding and adding people"; gap C6 of docs/design/mobile-pilot.md).
 - `src/gui/pages/colony/` (1 files): COLONY (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the third of Play's four pages): the place your home stands in, an...
 - `src/gui/pages/construction/` (6 files): Construction editor (v0.455+).
@@ -1521,7 +1521,7 @@
 - `inline_video.rs` (1108): Videos posted in chat, played inside their message (2026-11-06). Main items: Origin, Dock, PosterFetchForTest, FetchForTest, ChatVideos, draw_in_card, draw_video_window, sync_video_sound (+5 more).
 - `keep_time.rs` (33): A room's keep time in the chat (2026-12-24, docs/design/chat-channels.md section 9): the words above the box you type in, and the lines that leave the screen when their time is up. Main items: kept_here, take_off.
 - `key_change.rs` (48): The chat page's half of key cards (2026-10-22, docs/design/key-cards.md): when the person a conversation is with signed a new encryption key, the notice saying so, with Accept, at the top of the co...
-- `left_panel.rs` (1897): The chat page's LEFT RAIL: the column of collapsible sections that decides what the centre panel is showing. Main items: draw_left_panel, server_folded, toggle_server_fold.
+- `left_panel.rs` (1899): The chat page's LEFT RAIL: the column of collapsible sections that decides what the centre panel is showing. Main items: draw_left_panel, server_folded, toggle_server_fold.
 - `line_limit.rs` (331): A chat line's length against the server's limit, and whether a line I sent was posted (2026-10-24): the desktop half of the website's `showOverLimit` (web/chat/chat-ui.js) and `markLineSending` / `... Main items: LineSend, measured, limit_here, now_ms, counter, on_my_limits, on_refused, confirm (+3 more).
 - `local_search.rs` (507): Finding words inside private conversations, on this device only (2026-12-08; gap C12 of docs/design/mobile-pilot.md, "Searching inside direct messages and groups"). Main items: Scope, Place, Hit, Tag, Jump, Blocked, LocalSearch, search_due (+13 more).
 - `mic_access.rs` (107): The microphone's permission, as the call gate asks it (2026-11-30, the village pilot's gap C3; chat/call_gate.rs). Main items: MicAccess, Platform, with_access, set_stand_in.
@@ -1554,7 +1554,7 @@
 - `voice_note.rs` (763): Voice messages in a conversation (2026-12-08, docs/design/voice-messages.md; the village pilot's gap C4, docs/design/mobile-pilot.md). Main items: Mode, Active, Line, VoiceNotes, Press, Load, Player, offered_here (+10 more).
 - `voice_room.rs` (72): Joining and leaving a channel's voice room, the one place both happen: the voice icon on a channel row (chat/left_panel.rs), and the protected setup (step G of docs/design/blocking-and-safe-mode.md... Main items: set_voice_room, apply_voice_room, voice_wanted.
 - `warnings.rs` (186): What step F draws under a received message (docs/design/blocking-and-safe-mode.md, sections 6.3 and 10g, 2026-10-10): each matching warning with its title, its explanation, what to do and a "Got it...
-- tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_give_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `call_gate_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `commons_header_tests.rs`, `commons_view_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `headings_tests.rs`, `inline_video_tests.rs`, `keep_time_tests.rs`, `local_search_tests.rs`, `notices_tests.rs`, `outbox_tests.rs`, `p2p_group_load_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `pinned_text_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `reach_tests.rs`, `read_back_tests.rs`, `reply_tests.rs`, `right_panel_tests.rs`, `room_failed_tests.rs`, `self_mail_tests.rs`, `typed_commands_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`, `voice_note_tests.rs`
+- tests: `access_tests.rs`, `app_voice_tests.rs`, `attach_android_tests.rs`, `attach_give_tests.rs`, `attach_keep_tests.rs`, `attach_mobile_data_tests.rs`, `attach_send_clean_tests.rs`, `attach_send_tests.rs`, `attach_shrink_tests.rs`, `attach_step_tests.rs`, `attach_view_kept_tests.rs`, `attach_view_tests.rs`, `call_gate_tests.rs`, `channel_link_tests.rs`, `channel_row_tests.rs`, `commons_header_tests.rs`, `commons_view_tests.rs`, `composer_tests.rs`, `dm_rows_tests.rs`, `emoji_tests.rs`, `headings_tests.rs`, `inline_video_tests.rs`, `keep_time_tests.rs`, `local_search_tests.rs`, `notices_tests.rs`, `outbox_tests.rs`, `p2p_group_load_tests.rs`, `person_controls_tests.rs`, `phone_layout_tests.rs`, `phone_tests.rs`, `pinned_text_tests.rs`, `protected_tests.rs`, `public_files_tests.rs`, `reach_tests.rs`, `read_back_tests.rs`, `reply_tests.rs`, `right_panel_tests.rs`, `room_failed_tests.rs`, `self_mail_tests.rs`, `server_row_tests.rs`, `typed_commands_tests.rs`, `video_dock_tests.rs`, `video_poster_tests.rs`, `voice_note_tests.rs`
 
 ## src/gui/pages/chat/people/
 

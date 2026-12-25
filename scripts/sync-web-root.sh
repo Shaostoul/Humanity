@@ -182,11 +182,13 @@ fi
 # lists only the tracked files among the names. NUL-separated, for rsync --from0.
 # And the Library's translated documents, data/i18n/<code>/library/*.md (2026-12-22: only JSON went
 # out, so every one answered 404 and the page showed the English).
+# And the pictures the pages draw, data/gui/backgrounds and data/gui/pictures (2026-12-25: the Roadmap's
+# planets answered 404, BUG-772), and the scores the Music page offers to download.
 # (scripts/tests/web-root-retired.test.js runs this function on the checkout.)
 web_data_files() {
   lists=$(grep -v '^#' "$SRC/data/things/categories.csv" | tail -n +2 | cut -d, -f3 | tr -d '\r' | sed -e '/^$/d' -e 's#^#data/#')
   # shellcheck disable=SC2086 # one name per word: the lists' file names hold no spaces
-  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/gui/backgrounds $lists
+  src_git ls-files -z -- 'data/*.json' 'data/i18n/*/library/*.md' data/things/categories.csv data/things/columns.csv data/skills/skills.csv data/gui/backgrounds data/gui/pictures 'data/music/scores/*.mei' $lists
 }
 web_data_files | rsync -a --from0 --files-from=- "$SRC/" "$DST/"
 # The Library ships its markdown so the web library renders the SAME documents

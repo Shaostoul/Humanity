@@ -1398,11 +1398,9 @@ fn draw_server_row(
         Some(n) => humanity_core::i18n::aside(&spec.name, n),
         None => spec.name.clone(),
     };
-    // Elide the name against the RESERVED right cluster. The tag is
-    // right-ALIGNED at tag_right, extending LEFT by its width, so the name
-    // must stop before the widest tag's left edge -- reserved constantly
-    // (whether a tag is shown or not) so a name never changes length when
-    // "(current)" appears on switch.
+    // The name comes first and the tag, right-ALIGNED at tag_right, stands only where the whole name leaves it room (BUG-773:
+    // "U..." beside "(current)"). Judged by the widest tag, shown or not, so a name never changes length when "(current)"
+    // appears on switch.
     let name_font = egui::FontId::proportional(theme.body_size);
     let tag_reserve = ui
         .fonts_mut(|f| {
@@ -1414,7 +1412,7 @@ fn draw_server_row(
         })
         .size()
         .x;
-    let max_name_w = (tag_right - tag_reserve - 8.0 - cx).max(24.0);
+    let max_name_w = (tag_right - cx).max(24.0);
     // Measured as drawn: its emoji as the pack's pictures (widgets/emoji/inline.rs `text`).
     let measure = |ui: &egui::Ui, s: &str| {
         widgets::emoji::layout_singleline(ui.ctx(), s.to_string(), name_font.clone(), name_color)
@@ -1423,6 +1421,7 @@ fn draw_server_row(
             .x
     };
     let mut shown = label.clone();
+    let tag_fits = measure(ui, &shown) + 8.0 + tag_reserve <= max_name_w;
     if measure(ui, &shown) > max_name_w {
         while !shown.is_empty() && measure(ui, &format!("{}...", shown)) > max_name_w {
             shown.pop();
@@ -1447,7 +1446,7 @@ fn draw_server_row(
     } else {
         None
     };
-    if let Some(tag_words) = tag {
+    if let Some(tag_words) = tag.filter(|_| tag_fits) {
         ui.painter().text(
             egui::pos2(tag_right, cy),
             egui::Align2::RIGHT_CENTER,
@@ -1827,6 +1826,9 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     } // end if !svr_collapsed
 }
 
+#[cfg(test)]
+#[path = "server_row_tests.rs"]
+mod server_row_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

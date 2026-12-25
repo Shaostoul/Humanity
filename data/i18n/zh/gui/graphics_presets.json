@@ -7,7 +7,7 @@
     "presets/best/name": "全部最佳",
     "presets/best/note": "每项设置都用这台电脑承受得了的最高一级，而且这个选择会一直保持：更新带来更高的一级时，下次启动应用就会用上。之后你自己改动的设置，会保持你设定的样子。再按一次这个按钮，就会换回你自己的设置。",
     "presets/minimum/name": "最低（仅供测试脚本）",
-    "presets/minimum/note": "不在“设置”中列出。运营者使用自己的电脑时，验证用的测试脚本以这套画面运行（2026-10-22，HUMANITY_LOW_IMPACT，src/engine/low_impact.rs；哪些测试脚本、什么时候：scripts/lib/rig-needs.js）：叠加在沙盒配置之上，绝不保存。只涉及绘制：关闭云，间接光照设为“环境光”级别，关闭太阳阴影、上帝之光、角落暗影、空气中的光、屏幕照出的光、草地和夜空的附加效果，雨降到最少，其他每种效果的粒子减半且没有柔和边缘，只有少量 3D 树木模型。它绝不包含会改变游戏行为的设置：水面波浪（real_waves：漂浮的东西随着画出来的同一片波浪起伏）、立着的树木（tree_density）、地形的形状或流式加载、天气。键名都是 config.json 中的名称；src/engine/low_impact.rs 会测试每一个都是如此。",
+    "presets/minimum/note": "不在“设置”中列出。运营者使用自己的电脑时，验证用的测试脚本以这套画面运行（2026-10-22，HUMANITY_LOW_IMPACT，src/engine/low_impact.rs；哪些测试脚本、什么时候：scripts/lib/rig-needs.js）：叠加在沙盒配置之上，绝不保存。只涉及绘制：关闭云，间接光照设为“环境光”级别，关闭太阳阴影、上帝之光、角落暗影、空气中的光、屏幕照出的光、草地和夜空的附加效果，雨降到最少，其他每种效果的粒子减半且没有柔和边缘，城镇广场上一个人也不显示，只有少量 3D 树木模型。它绝不包含会改变游戏行为的设置：水面波浪（real_waves：漂浮的东西随着画出来的同一片波浪起伏）、立着的树木（tree_density）、地形的形状或流式加载、天气。键名都是 config.json 中的名称；src/engine/low_impact.rs 会测试每一个都是如此。",
     "presets/simplest/name": "最简单的设置",
     "presets/simplest/note": "不在“设置”中列出。游戏连续两次意外停止之后，基础服务托盘里的“用最简单的设置启动”会把这套设置叠加到游戏的一次运行上（基础服务第 1e 部分，2026-12-15；游戏以 --simplest 启动，src/engine/low_impact.rs）：绝不保存；玩家在那次运行期间更改的设置，算作玩家自己的设置。包括“最低”预设的绘制设置，另外还有最简单的家具（方盒子，没有模型纹理）和最小的服装纹理，让下载的模型包和纹理包开销最小。帧率和窗口仍按玩家自己的设置。键名都是 config.json 中的名称；src/engine/low_impact.rs 会测试每一个都是如此。"
   },
@@ -19,7 +19,7 @@
     "presets/best/name": "6330fc",
     "presets/best/note": "a6b579",
     "presets/minimum/name": "4a0637",
-    "presets/minimum/note": "fc01b7",
+    "presets/minimum/note": "883d98",
     "presets/simplest/name": "da951e",
     "presets/simplest/note": "d0c444"
   }
