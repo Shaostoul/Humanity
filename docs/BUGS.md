@@ -11985,3 +11985,21 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Tests**: `a_server_sheds_the_old_screen_sharings_tables` (the database of an older server with a stream and its chat in
   it), `organisations_leave_no_trace_on_the_relay` (a fresh one never makes them), `the_scanner_finds_what_it_looks_for` and
   `the_relay_log_names_nobody_at_routine_events` for the log.
+
+## BUG-757: somebody followed while you were offline was never told (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading how a block and a follow wait for a connection (BUG-437).
+- **What a person met**: following somebody with no connection showed them as followed, in both apps, and that was all.
+  The notice was dropped: the other person never saw "follows you", so they could not follow back, the two never became
+  friends, and a phone or a second computer with the same recovery phrase did not follow them either. It came right only
+  by unfollowing and following again while connected.
+- **Cause**: an Unfollow that cannot go out waits for the next connection (section 10n of
+  docs/design/blocking-and-safe-mode.md); a follow was sent or lost.
+- **Fix**: a follow waits the same way, on the website and in the desktop app, and is signed with when it was made. One of
+  the two waits for each person, the last word. It is dropped when they were unfollowed or blocked before it went.
+- **Beside it**: an older follow or Unfollow of yours, made on another device and read in the mailbox at the next
+  connection, undid the newer one still waiting here. The later word stands now.
+- **Tests**: "a follow made offline waits, both copies, and goes on the next connection; an Unfollow after it replaces it"
+  and "a follow or an Unfollow still waiting is not undone by an older one of mine read in the mailbox"
+  (scripts/tests/choice-web.test.js), each seen red with its half taken out; `sequence_a_follow_made_offline`
+  (src/engine/choice_tests.rs).

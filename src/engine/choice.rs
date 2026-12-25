@@ -19,7 +19,7 @@
 //!   replaces the stored choice only when newer, an equal time going to the larger `may` text; one
 //!   about someone we blocked is ignored; one from anyone else is dropped unread. None is ever
 //!   shown as a message.
-//! - N3: an Unfollow whose notice could not go out waits the same way (`flush`).
+//! - N3: a follow or an Unfollow whose notice could not go out waits the same way (`flush`).
 //! - N4: whenever the choice changes, here or by a note, every pass beyond it is withdrawn at once
 //!   (engine/dm.rs `withdraw_beyond_choice`); the pass sweep gives a pass carrying it.
 //! - N6: a note about a friend marked "changed on my other device" (10m R3) clears the mark.
@@ -75,25 +75,29 @@ fn send_note(gs: &mut GuiState, note: &ChoiceNote, at: u64) -> usize {
 }
 
 /// N1 and N3, first thing in every pass sweep (so on every connection, once its mailbox was read):
-/// the choice notes made while not connected, oldest first, then the Unfollows whose notice could
-/// not go out, both copies each, signed with the time the person made them. Any that still cannot
-/// go out wait for the next one. An Unfollow of someone followed again, or blocked, since is void.
+/// the choice notes made while not connected, oldest first, then the follows and Unfollows whose
+/// notice could not go out, both copies each, signed with the time the person made them. Any that
+/// still cannot go out wait for the next one. An Unfollow of someone followed again since, a follow
+/// of someone unfollowed since, or either of someone blocked since is void.
 pub(crate) fn flush(gs: &mut GuiState) {
     let waiting = gs.chat.dm_store.as_mut().map(|s| s.take_pending_choices()).unwrap_or_default();
     for p in waiting {
         send_or_queue(gs, &ChoiceNote::new(&p.peer, &p.may), p.at);
     }
-    let unfollows = gs.chat.dm_store.as_mut().map(|s| s.take_pending_unfollows()).unwrap_or_default();
-    for u in unfollows {
-        // Followed again since: void. Blocked since: nothing is ever sent to them (10d, 4.7), and
+    let follows = gs.chat.dm_store.as_mut().map(|s| s.take_pending_follows()).unwrap_or_default();
+    for f in follows {
+        // Otherwise by now: void. Blocked since: nothing is ever sent to them (10d, 4.7), and
         // the block list already tells my other devices to stop following them.
-        if gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&u.peer)) || crate::engine::block::is_blocked(gs, &u.peer) {
+        if gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&f.peer) != f.on) || crate::engine::block::is_blocked(gs, &f.peer) {
             continue;
         }
-        if !crate::engine::dm::send_dm_control_at(gs, &u.peer, crate::net::dm_pq::CTL_UNFOLLOW, None, u.at) {
+        let text = if f.on { crate::net::dm_pq::CTL_FOLLOW } else { crate::net::dm_pq::CTL_UNFOLLOW };
+        if !crate::engine::dm::send_dm_control_at(gs, &f.peer, text, None, f.at) {
             if let Some(store) = gs.chat.dm_store.as_mut() {
-                store.queue_unfollow(&u.peer, u.at);
+                store.queue_follow(&f.peer, f.on, f.at);
             }
+        } else if f.on {
+            crate::engine::reach::wants_request(gs, &f.peer); // as `set_follow` does for one made while connected
         }
     }
     if let Some(store) = gs.chat.dm_store.as_ref() {

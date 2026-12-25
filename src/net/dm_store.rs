@@ -139,12 +139,12 @@ struct StoreBody {
     /// withdrawals and passes (engine/choice.rs `flush`).
     #[serde(default)]
     choices_pending: Vec<PendingChoice>,
-    /// Unfollows whose notice could not go out (N3): both its copies (to them, and to my own
-    /// mailbox for my other devices) wait here and go on the next connection, signed with the
-    /// time of the Unfollow. Until 10n such an Unfollow was simply lost, so my other devices kept
-    /// following them.
+    /// Follows and Unfollows whose notice could not go out (N3): both its copies (to them, and to my
+    /// own mailbox for my other devices) wait here and go on the next connection, signed with the
+    /// time it was made. Until 10n such an Unfollow was simply lost, so my other devices kept
+    /// following them, and until BUG-757 such a follow was: they were never told.
     #[serde(default)]
-    unfollows_pending: Vec<PendingUnfollow>,
+    follows_pending: Vec<PendingFollow>,
     /// Signature hashes of the choice notes applied or sent here, newest last, at most
     /// NOTES_REMEMBERED: each note is applied once (N2), so a relay that delivers an old one again
     /// cannot undo a later choice, and the echo of a note this device sent is not applied again.
@@ -256,11 +256,12 @@ pub struct PendingChoice {
     pub at: u64,
 }
 
-/// An Unfollow whose notice could not go out (10n N3), waiting to be sent.
+/// A follow (`on`) or an Unfollow whose notice could not go out (10n N3), waiting to be sent.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct PendingUnfollow {
+pub struct PendingFollow {
     pub peer: String,
-    /// When the person unfollowed (ms): the notice is signed with it.
+    pub on: bool,
+    /// When the person followed or unfollowed them (ms): the notice is signed with it.
     pub at: u64,
 }
 
@@ -922,25 +923,28 @@ impl DmStore {
     pub fn take_pending_choices(&mut self) -> Vec<PendingChoice> {
         std::mem::take(&mut self.body.choices_pending)
     }
-    /// Keep an Unfollow whose notice could not go out (N3): one per friend.
-    pub fn queue_unfollow(&mut self, peer: &str, at: u64) {
-        self.body.unfollows_pending.retain(|p| p.peer != peer);
-        self.body.unfollows_pending.push(PendingUnfollow { peer: peer.to_string(), at });
+    /// Keep a follow or an Unfollow whose notice could not go out (N3): one per friend, the last.
+    pub fn queue_follow(&mut self, peer: &str, on: bool, at: u64) {
+        self.body.follows_pending.retain(|p| p.peer != peer);
+        self.body.follows_pending.push(PendingFollow { peer: peer.to_string(), on, at });
     }
-    /// The person followed `peer` again: an Unfollow still waiting for them is void. True when
-    /// there was one.
-    pub fn drop_pending_unfollow(&mut self, peer: &str) -> bool {
-        let before = self.body.unfollows_pending.len();
-        self.body.unfollows_pending.retain(|p| p.peer != peer);
-        self.body.unfollows_pending.len() != before
+    /// A later word about `peer` stands: what still waits for them is void. True when there was one.
+    pub fn drop_pending_follow(&mut self, peer: &str) -> bool {
+        let before = self.body.follows_pending.len();
+        self.body.follows_pending.retain(|p| p.peer != peer);
+        self.body.follows_pending.len() != before
     }
-    /// The Unfollows waiting to be sent, oldest first.
-    pub fn pending_unfollows(&self) -> &[PendingUnfollow] {
-        &self.body.unfollows_pending
+    /// Does what I said of `peer` later than `ts` still wait to go? Then an echo from that time is no news.
+    pub fn said_later(&self, peer: &str, ts: u64) -> bool {
+        self.body.follows_pending.iter().any(|p| p.peer == peer && p.at > ts)
+    }
+    /// The follows and Unfollows waiting to be sent, oldest first.
+    pub fn pending_follows(&self) -> &[PendingFollow] {
+        &self.body.follows_pending
     }
     /// Take them to send (the caller queues again any that could not go).
-    pub fn take_pending_unfollows(&mut self) -> Vec<PendingUnfollow> {
-        std::mem::take(&mut self.body.unfollows_pending)
+    pub fn take_pending_follows(&mut self) -> Vec<PendingFollow> {
+        std::mem::take(&mut self.body.follows_pending)
     }
     /// Who the "People I choose" list shows (10c-ii, sorted by key; the page sorts by name):
     /// everyone holding a pass from us, the spec's "someone I have given a pass", which also takes
@@ -983,7 +987,7 @@ impl DmStore {
             .chain(b.permits_given.iter().filter(|g| g.state.may_stand()).map(|g| &g.to))
             .chain(chosen)
             .chain(b.choices_pending.iter().map(|p| &p.peer))
-            .chain(b.unfollows_pending.iter().map(|p| &p.peer))
+            .chain(b.follows_pending.iter().map(|p| &p.peer))
             .chain(b.requests.iter().map(|r| &r.key))
             .chain(b.file_offers.iter().filter(|r| !r.unsaid.is_empty()).map(|r| &r.peer))
             .cloned()
@@ -1542,13 +1546,15 @@ mod tests {
             [PendingChoice { peer: "cd".into(), may: "invite".into(), at: 310 }, PendingChoice { peer: "ab".into(), may: "invite".into(), at: 320 }],
             "one per friend, the newer replacing the older"
         );
-        store.queue_unfollow("ab", 400);
-        store.queue_unfollow("cd", 410);
-        assert!(store.drop_pending_unfollow("cd") && !store.drop_pending_unfollow("cd"), "following again voids a waiting Unfollow");
+        store.queue_follow("ab", true, 390);
+        store.queue_follow("ab", false, 400);
+        store.queue_follow("cd", false, 410);
+        assert!(store.said_later("ab", 399) && !store.said_later("ab", 400) && !store.said_later("ef", 0), "what I said later still waits");
+        assert!(store.drop_pending_follow("cd") && !store.drop_pending_follow("cd"), "a later word voids what waits");
         store.save();
         let mut store = DmStore::load(&seed, &me, &server);
         assert_eq!(store.pending_choices().len(), 2, "kept across a restart");
-        assert_eq!(store.pending_unfollows(), [PendingUnfollow { peer: "ab".into(), at: 400 }]);
+        assert_eq!(store.pending_follows(), [PendingFollow { peer: "ab".into(), on: false, at: 400 }], "the last word alone");
         assert!(!store.first_sight_note("note-1"), "and the notes already applied");
         assert_eq!(store.take_pending_choices().len(), 2);
         assert!(store.pending_choices().is_empty());

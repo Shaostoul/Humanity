@@ -420,11 +420,14 @@ fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &Dm
     let from_me = inner.from == me;
     let peer = if from_me { inner.to.as_str() } else { inner.from.as_str() };
     match (inner.text.as_str(), from_me, inner.cert.as_deref()) {
+        // A follow or an Unfollow of ours from before the one still waiting to go out from here: the
+        // later word stands.
+        (CTL_FOLLOW | CTL_UNFOLLOW, true, _) if store.said_later(peer, inner.ts) => AfterControl::Nothing,
         (CTL_FOLLOW, true, _) => {
-            // Our own follow echoed from another device (and any Unfollow of ours still
+            // Our own follow echoed from another device (and any older Unfollow of ours still
             // waiting to go out for them is void: they are followed again, 10n N3).
             store.follow(peer, inner.ts);
-            store.drop_pending_unfollow(peer);
+            store.drop_pending_follow(peer);
             AfterControl::Nothing
         }
         (CTL_FOLLOW, false, _) => {
@@ -439,6 +442,7 @@ fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &Dm
             // back to the defaults as of the Unfollow's own time (10n), so a choice made
             // after it, read later, still wins.
             store.set_following(peer, false);
+            store.drop_pending_follow(peer);
             store.clear_choice_at(peer, inner.ts);
             AfterControl::WeUnfollowed
         }
@@ -757,7 +761,7 @@ pub(crate) fn send_pending_withdrawals(gui_state: &mut GuiState) {
     if !gui_state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return;
     }
-    if gui_state.chat.dm_store.as_ref().is_some_and(|s| !s.pending_choices().is_empty() || !s.pending_unfollows().is_empty()) {
+    if gui_state.chat.dm_store.as_ref().is_some_and(|s| !s.pending_choices().is_empty() || !s.pending_follows().is_empty()) {
         crate::engine::choice::flush(gui_state);
     }
     let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
@@ -936,7 +940,7 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     if let Some(store) = gui_state.chat.dm_store.as_mut() {
         if on {
             store.follow(peer, at);
-            store.drop_pending_unfollow(peer); // followed again: an Unfollow still waiting is void
+            store.drop_pending_follow(peer); // the last word counts: an Unfollow still waiting is void
             crate::engine::reach::take_listed_request(store, peer); // they asked first: this is our Accept
         } else {
             store.set_following(peer, false);
@@ -964,12 +968,13 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     } else if !on {
         gui_state.chat.reach.wants_request.remove(peer);
     }
-    if !on && !sent {
-        // 10n N3: an Unfollow that cannot go out now (nothing connected, or no DM key for them)
-        // waits, both its copies, and goes on the next connection (engine/choice.rs `flush`);
-        // until 10n it was simply lost, and my other devices kept following them.
+    if !sent {
+        // 10n N3: one that cannot go out now (nothing connected, or no DM key for them) waits, both
+        // its copies, and goes on the next connection (engine/choice.rs `flush`). Until 10n an
+        // Unfollow was simply lost, and my other devices kept following them; until BUG-757 a follow
+        // was, and they were never told.
         if let Some(store) = gui_state.chat.dm_store.as_mut() {
-            store.queue_unfollow(peer, at);
+            store.queue_follow(peer, on, at);
             store.save();
         }
     }

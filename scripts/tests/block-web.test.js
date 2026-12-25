@@ -796,7 +796,7 @@ test("what was given since an Unblock stays when the block is heard late", async
   b.store.setFollowing(ANN, true, since);
   b.store.recordPassSent(ANN, "61".repeat(16), MAY, since);
   b.store.makeChoice(ANN, "call," + MAY, since);
-  b.store.queueUnfollow(BEN, since);
+  b.store.queueFollow(BEN, false, since);
   b.sock.sent.length = 0;
   const stands = (when) => {
     assert.deepEqual([b.store.isBlocked(ANN), b.store.following.has(ANN), b.store.certSentTo(ANN)], [false, true, true], when + ": still a friend");
@@ -807,7 +807,7 @@ test("what was given since an Unblock stays when the block is heard late", async
   await server.take(b);
   await server.signIn(b);
   stands("heard late");
-  assert.equal(b.store.unfollowsPending.length, 1, "Ben, whom no block names, is left alone");
+  assert.equal(b.store.followsPending.length, 1, "Ben, whom no block names, is left alone");
   // Loaded again, it still knows when each friendship was made.
   await settle();
   b.store.befriendedAt = {};

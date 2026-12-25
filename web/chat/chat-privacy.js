@@ -1465,7 +1465,7 @@ function takeBackFrom(store, key, at, on) {
   if (!store.following.has(key) && !store.passMayHeld(key) && typeof protectedForget === 'function') protectedForget(key);
   // An Unfollow of them still waiting to go is dropped, never sent (10o O3):
   // nothing goes to someone I blocked, and my other devices learn of the block.
-  if (store.unfollowsPending.some((u) => u.peer === key && u.at <= until)) store.dropQueuedUnfollow(key);
+  if (store.followsPending.some((u) => u.peer === key && u.at <= until)) store.dropQueuedFollow(key);
   const request = store.contactRequests[key];
   if (request && !(request.ts > until)) store.removeContactRequest(key);
 }

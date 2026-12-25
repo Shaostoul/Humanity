@@ -423,7 +423,7 @@ window.syncSocialFromStore = syncSocialFromStore;
  * ({serial, may, kind}), the message gives a friendship pass and waits for the
  * server's answer (10l, holdPassPut): its self-copy is held back until then,
  * for every pass (10n N5). `ts`, when given, is the time it was made, which it
- * is signed with (an Unfollow made while not connected keeps its own).
+ * is signed with (a follow or an Unfollow made while not connected keeps its own).
  */
 async function sendDmControl(peer, text, ctlCert, pass, ts) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return false;
@@ -433,6 +433,7 @@ async function sendDmControl(peer, text, ctlCert, pass, ts) {
     console.warn('control not sent (no key for peer yet):', text, peer.slice(0, 12));
     return false;
   }
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false; // closed while it was sealed
   if (pass && !holdPassPut(peer, built, pass)) return false;
   ws.send(JSON.stringify(built.recipientPut));
   if (!pass) ws.send(JSON.stringify(built.selfPut));
@@ -664,15 +665,15 @@ async function sendFriendCertTo(peer) {
 
 /**
  * Send `cert_revoke` for every withdrawal the relay has not confirmed yet. A
- * choice note or an Unfollow still waiting to go (made while not connected)
- * goes first (10n N1, N3), so my other devices hear the new choice before they
+ * choice note, a follow or an Unfollow still waiting to go (made while not
+ * connected) goes first (10n N1, N3), so my other devices hear the new choice before they
  * hear an old pass was withdrawn. The withdrawals go even when one of those
  * cannot go yet: taking consent back is never held up.
  */
 function sendPendingWithdrawals() {
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
   if (!store || !ws || ws.readyState !== WebSocket.OPEN) return;
-  if (store.choiceNotesPending.length || store.unfollowsPending.length) {
+  if (store.choiceNotesPending.length || store.followsPending.length) {
     flushSelfNotes().then(sendWithdrawalsNow, sendWithdrawalsNow);
     return;
   }
@@ -742,8 +743,8 @@ function applyChoiceToPasses(peer) {
 }
 
 // ── Notes to my own devices that wait (10n N1, N3) ──────────────────────
-// A choice made, or an Unfollow, while no server is connected is kept
-// (chat-dm-store.js choiceNotesPending, unfollowsPending, across reloads) and
+// A choice made, a follow or an Unfollow, while no server is connected is kept
+// (chat-dm-store.js choiceNotesPending, followsPending, across reloads) and
 // goes on the next connection, before that friend's withdrawals and passes.
 // One flush runs at a time, so they go once each, in order.
 let selfNotesSending = Promise.resolve();
@@ -766,22 +767,25 @@ async function sendQueuedSelfNotes() {
     ws.send(JSON.stringify(built.put));
     store.choiceNoteSent(n.peer, n.at);
   }
-  // An Unfollow of someone I follow again by now, or have blocked since, is
-  // void: dropped, never sent (10o O3, the desktop app's rule). Nothing is ever
-  // sent to someone I blocked, and the block list already tells my other
-  // devices to stop following them.
-  const voided = (peer) => store.following.has(peer) || store.isBlocked(peer);
-  for (const u of store.unfollowsPending.slice()) {
-    if (voided(u.peer)) { store.dropQueuedUnfollow(u.peer); continue; }
-    const built = await pqBuildDmPuts(CTL_UNFOLLOW, u.peer, u.at);
+  // An Unfollow of someone I follow again by now, a follow of someone I no
+  // longer do, or either of someone I have blocked since, is void: dropped,
+  // never sent (10o O3, the desktop app's rule). Nothing is ever sent to
+  // someone I blocked, and the block list already tells my other devices to
+  // stop following them.
+  const voided = (u) => store.following.has(u.peer) !== u.on || store.isBlocked(u.peer);
+  for (const u of store.followsPending.slice()) {
+    if (voided(u)) { store.dropQueuedFollow(u.peer); continue; }
+    const built = await pqBuildDmPuts(u.on ? CTL_FOLLOW : CTL_UNFOLLOW, u.peer, u.at);
     if (!built) continue; // their DM key is not known here yet: it waits for the member list
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    // A follow made while it was sealed replaced it.
-    if (!store.unfollowsPending.some((x) => x.peer === u.peer && x.at === u.at)) continue;
-    if (voided(u.peer)) { store.dropQueuedUnfollow(u.peer); continue; }
+    // A later word made while it was sealed replaced it.
+    if (!store.followsPending.some((x) => x.peer === u.peer && x.at === u.at)) continue;
+    if (voided(u)) { store.dropQueuedFollow(u.peer); continue; }
     ws.send(JSON.stringify(built.recipientPut));
     ws.send(JSON.stringify(built.selfPut));
-    store.dropQueuedUnfollow(u.peer);
+    store.dropQueuedFollow(u.peer);
+    // As for a follow made while connected (setFollowLocal).
+    if (u.on && typeof reachWantRequest === 'function') reachWantRequest(u.peer);
   }
 }
 window.flushSelfNotes = flushSelfNotes;
@@ -985,14 +989,17 @@ async function setFollowLocal(peer, on) {
   // be sent again, from what this device knows.
   if (on) passPersonChoseFor(peer);
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
-  if (store) store.setFollowing(peer, on);
+  const followedAt = store ? store.dateFor(peer) : Date.now();
+  if (store) store.setFollowing(peer, on, followedAt);
   if (on) myFollowing.add(peer); else myFollowing.delete(peer);
   if (on) {
     // A follow replaces an Unfollow still waiting to go (10n N3).
-    if (store) store.dropQueuedUnfollow(peer);
+    if (store) store.dropQueuedFollow(peer);
     // They asked me first: this is my Accept, and what goes to them presents their pass.
     if (typeof takeListedRequest === 'function') await takeListedRequest(peer);
-    const followSent = await sendDmControl(peer, CTL_FOLLOW);
+    const followSent = await sendDmControl(peer, CTL_FOLLOW, undefined, undefined, followedAt);
+    // Not connected, or their DM key is not known yet: it waits as an Unfollow does, both copies.
+    if (!followSent && store && store.following.has(peer)) store.queueFollow(peer, true, followedAt);
     // Following is asking to be in touch: if their gate refuses the follow notice, the contact
     // request goes by itself (chat-privacy.js reachAskIfWanted, 2026-12-20).
     if (followSent && typeof reachWantRequest === 'function') reachWantRequest(peer);
@@ -1007,7 +1014,7 @@ async function setFollowLocal(peer, on) {
     // of, on every device.
     const at = store ? store.choiceTimeNow(peer) : Date.now();
     if (store) {
-      store.queueUnfollow(peer, at);
+      store.queueFollow(peer, false, at);
       await flushSelfNotes();
     } else {
       await sendDmControl(peer, CTL_UNFOLLOW, undefined, undefined, at);
@@ -1115,14 +1122,16 @@ async function ingestDmControl(inner) {
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
   // (Notices of somebody I blocked never get this far: blockScreenDm drops them first.)
   if (fromMe && inner.text !== CTL_UNFOLLOW && voidSinceABlock(store, inner, inner.cert ? friendPassParse(inner.cert) : null)) return true;
+  // A follow or an Unfollow of mine from before the one still waiting to go from here: the later word stands.
+  if (fromMe && store && inner.text !== CTL_FRIEND_CERT && store.saidLater(peer, inner.ts)) return true;
   if (inner.text === CTL_FOLLOW) {
     if (fromMe) {
-      // My own follow, echoed from another device: an Unfollow of them still
-      // waiting to go from this one is void (10o O3), as a follow made here
-      // voids it (setFollowLocal).
+      // My own follow, echoed from another device: an older Unfollow of them
+      // still waiting to go from this one is void (10o O3), as a follow made
+      // here voids it (setFollowLocal), and an older follow has been told.
       if (store) {
         store.setFollowing(peer, true, inner.ts);
-        store.dropQueuedUnfollow(peer);
+        store.dropQueuedFollow(peer);
       }
       myFollowing.add(peer);
     } else {
@@ -1140,7 +1149,7 @@ async function ingestDmControl(inner) {
       // time on every device), and with the protected setup on they leave its
       // approved list here too, as an Unfollow made on this device does
       // (setFollowLocal): a new friendship with them needs the PIN again.
-      if (store) store.setFollowing(peer, false);
+      if (store) { store.setFollowing(peer, false); store.dropQueuedFollow(peer); }
       myFollowing.delete(peer);
       withdrawPassesTo(peer, inner.ts);
       if (typeof protectedForget === 'function') protectedForget(peer);

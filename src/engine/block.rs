@@ -265,8 +265,8 @@ fn enforce_on_store(store: &mut DmStore, key: &str, at: u64, blocked: bool) -> b
     changed |= !store.withdraw_passes_to_except(key, stands).is_empty();
     changed |= !store.take_back_permits(key, |given| given.at > until).is_empty();
     changed |= store.drop_file_notes(key, until);
-    if store.pending_unfollows().iter().any(|u| u.peer == key && u.at <= until) {
-        changed |= store.drop_pending_unfollow(key);
+    if store.pending_follows().iter().any(|u| u.peer == key && u.at <= until) {
+        changed |= store.drop_pending_follow(key);
     }
     if store.requests().iter().any(|r| r.key == key && r.ts <= until) {
         changed |= store.remove_request(key).is_some();

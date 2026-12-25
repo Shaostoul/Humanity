@@ -490,12 +490,13 @@ fn a_queued_unfollow_goes_only_while_it_still_holds() {
     for k in [&ben.1, &cy.1, &dee.1, &eve.1] {
         crate::engine::dm::set_follow(&mut a, k, false);
     }
-    let waiting = |a: &GuiState| a.chat.dm_store.as_ref().unwrap().pending_unfollows().iter().map(|u| u.peer.clone()).collect::<Vec<_>>();
+    let waiting = |a: &GuiState| a.chat.dm_store.as_ref().unwrap().pending_follows().iter().filter(|u| !u.on).map(|u| u.peer.clone()).collect::<Vec<_>>();
     assert_eq!(waiting(&a).len(), 4, "four Unfollows wait");
 
     crate::engine::dm::set_follow(&mut a, &ben.1, true);
     assert!(!waiting(&a).contains(&ben.1), "cleared by following again here");
-    let echo = DmInner { from: me.clone(), to: cy.1.clone(), ts: BASE, text: CTL_FOLLOW.into(), sig_b64: "my-follow-of-cy".into(), cert: None };
+    let later = a.chat.dm_store.as_ref().unwrap().pending_follows().iter().map(|u| u.at).max().unwrap() + 1;
+    let echo = DmInner { from: me.clone(), to: cy.1.clone(), ts: later, text: CTL_FOLLOW.into(), sig_b64: "my-follow-of-cy".into(), cert: None };
     crate::engine::dm::ingest_dm(&mut a, &echo);
     assert!(!waiting(&a).contains(&cy.1), "cleared by the echo of my own follow");
     crate::engine::block::block(&mut a, &dee.1);

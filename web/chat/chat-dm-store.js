@@ -88,9 +88,9 @@ const hosDmStore = {
   // older: [{peer, may, at}]. They go first on the next connection, before
   // that friend's withdrawals and passes.
   choiceNotesPending: [],
-  // Unfollows not sent yet (made while not connected): both copies, to them
-  // and to my own mailbox for my other devices, wait: [{peer, at}].
-  unfollowsPending: [],
+  // Follows and unfollows not sent yet (made while not connected): both copies, to
+  // them and to my own mailbox for my other devices, wait: [{peer, on, at}].
+  followsPending: [],
   // Signature hashes of the choice notes applied or sent here, newest last, at
   // most SELF_NOTES_REMEMBERED: each note is applied once.
   selfNotesSeen: [],
@@ -239,7 +239,7 @@ const hosDmStore = {
       _key: key, me: meHex, scope, _pinsScope: pinsScope,
       conversations: new Map(), _seen: new Set(), lastRead: {}, highWater: 0,
       following: new Set(), followers: new Set(), befriendedAt: {}, passServer: '', certsFrom: {}, certsSent: {},
-      withdrawalsPending: [], passesUnsure: {}, passChoice: {}, choiceNotesPending: [], unfollowsPending: [],
+      withdrawalsPending: [], passesUnsure: {}, passChoice: {}, choiceNotesPending: [], followsPending: [],
       selfNotesSeen: [], passChangedElsewhere: {}, contactRequests: {}, blockMarks: {}, blocksLost: false,
       warningsOn: true, groupReports: {}, outbox: [], notSent: {}, scratch: [], keyCards: { pins: {}, changes: {} },
     };
@@ -260,7 +260,7 @@ const hosDmStore = {
         if (isMap(m.passesSentV3)) next.certsSent = m.passesSentV3;
         if (isMap(m.passesUnsureV3)) next.passesUnsure = m.passesUnsureV3;
         if (typeof m.warningsOn === 'boolean') next.warningsOn = m.warningsOn;
-        for (const list of ['withdrawalsPending', 'choiceNotesPending', 'unfollowsPending', 'selfNotesSeen', 'outbox']) {
+        for (const list of ['withdrawalsPending', 'choiceNotesPending', 'followsPending', 'selfNotesSeen', 'outbox']) {
           if (Array.isArray(m[list])) next[list] = m[list];
         }
         for (const map of ['befriendedAt', 'passChoice', 'passChangedElsewhere', 'contactRequests', 'blockMarks', 'groupReports', 'notSent']) {
@@ -375,7 +375,7 @@ const hosDmStore = {
       passesUnsureV3: this.passesUnsure,
       passChoice: this.passChoice,
       choiceNotesPending: this.choiceNotesPending,
-      unfollowsPending: this.unfollowsPending,
+      followsPending: this.followsPending,
       selfNotesSeen: this.selfNotesSeen,
       passChangedElsewhere: this.passChangedElsewhere,
       contactRequests: this.contactRequests,
@@ -795,18 +795,20 @@ const hosDmStore = {
       .filter((p) => !this.isBlocked(p) && this.passOwed(p))
       .sort();
   },
-  // ── Unfollows made while not connected (N3) ──
-  /** Queue an unfollow of `peer` made at `at` (one per person). */
-  queueUnfollow(peer, at) {
-    this.unfollowsPending = this.unfollowsPending.filter((u) => u.peer !== peer);
-    this.unfollowsPending.push({ peer, at: Number(at) || Date.now() });
+  // ── Follows and unfollows made while not connected (N3) ──
+  /** Queue a follow (`on`) or an unfollow of `peer` made at `at` (one per person, the last). */
+  queueFollow(peer, on, at) {
+    this.followsPending = this.followsPending.filter((u) => u.peer !== peer);
+    this.followsPending.push({ peer, on: !!on, at: Number(at) || Date.now() });
     this._persistMeta();
   },
-  /** A queued unfollow went (both copies), or a follow made since replaced it. Returns true when one was queued. */
-  dropQueuedUnfollow(peer) {
-    const before = this.unfollowsPending.length;
-    this.unfollowsPending = this.unfollowsPending.filter((u) => u.peer !== peer);
-    if (this.unfollowsPending.length === before) return false;
+  /** Does what I said of `peer` later than `ts` still wait to go? Then an echo from that time is no news. */
+  saidLater(peer, ts) { return this.followsPending.some((u) => u.peer === peer && u.at > (Number(ts) || 0)); },
+  /** A queued one went (both copies), or a later word replaced it. Returns true when one was queued. */
+  dropQueuedFollow(peer) {
+    const before = this.followsPending.length;
+    this.followsPending = this.followsPending.filter((u) => u.peer !== peer);
+    if (this.followsPending.length === before) return false;
     this._persistMeta();
     return true;
   },
@@ -937,7 +939,7 @@ const hosDmStore = {
     const some = (kept) => Object.keys(kept).filter((k) => kept[k].length);
     return [...this.following, ...some(this.certsSent), ...some(this.passesUnsure),
       ...Object.keys(this.passChoice).filter((k) => this.passChoice[k].may),
-      ...this.choiceNotesPending.map((n) => n.peer), ...this.unfollowsPending.map((u) => u.peer),
+      ...this.choiceNotesPending.map((n) => n.peer), ...this.followsPending.map((u) => u.peer),
       ...Object.keys(this.contactRequests)];
   },
 

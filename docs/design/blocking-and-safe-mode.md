@@ -1660,7 +1660,9 @@ unread.
 **N3. Unfollow and Block clear the choice** (a friendship begun again starts from the defaults).
 Unfollow clears it as of its own signed time, so a choice made later on another device still wins;
 Block clears it regardless. An Unfollow made with no server connected waits (both its copies, to them
-and to my mailbox) and goes on the next connection, like a note.
+and to my mailbox) and goes on the next connection, like a note. So does a follow (since BUG-757): one of
+the two waits for each person, the last word, and a follow or Unfollow of mine from before it, read in the
+mailbox meanwhile, changes nothing.
 
 **N4. Passes follow the choice, on every device.**
 - Whenever the choice for a friend changes (made here, or received), every pass of mine to them,
@@ -1737,7 +1739,8 @@ out is not followed by an ordinary pass to someone I do not follow.
 
 **O3. A queued Unfollow is dropped, not sent, when by the time it would go I follow them again or
 have blocked them** (the desktop's rule): checked when the queue is flushed, and the queued Unfollow
-is cleared by the echo of my own follow and by Block.
+is cleared by the echo of my own later follow and by Block. A queued follow the same way, when I no
+longer follow them (since BUG-757).
 
 **O4. A queued choice note is dropped when Block clears the choice.**
 
