@@ -12276,3 +12276,15 @@ season was never said anywhere.
 **Fix:** one word everywhere, "autumn" (the file, and the two places the words of the app name it). The seasons are read into the
 game's own `Season` when the file is loaded, and a word that is none is said in the log. Test:
 `every_season_in_the_shipped_plants_is_one`.
+
+## BUG-NEW-9: from afar the Sun's glint on the sea ended in steps well before the coast (FIXED 2026-12-25, found 2026-12-23)
+
+**Symptom:** from high over the Bay of Bengal the glint and the sea's own blue stopped along a stepped line in open water, and the shallow sea from
+there to the coast showed its floor with no shine. Seen in the operator's flight of 2026-12-23.
+
+**Cause:** a patch of sea with wide cells was painted only where the water is deeper than a twentieth of a cell and a metre, so that it would not lay blue
+over islands it cannot resolve. With cells of 3 to 25 km that is 150 to 1,250 m of water, and a shelf has less than 200.
+
+**Fix:** each point of such a patch carries how much of the cell round it is sea (`sea_share` in `crates/humanity-terrain/src/water_patches.rs`), and the
+paint goes by that: none where half of it is land, all from nine tenths on. Fine patches, at the beach, go by the depth as before.
+Test: `a_shallow_sea_is_painted_to_its_coast_from_afar`.
