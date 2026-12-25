@@ -12270,3 +12270,18 @@ steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
 the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
 `data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
 `by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
+
+## BUG-NEW-3: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
+noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
+
+**Cause:** the ring's light was read at the hour of the clock on the screen. That clock is the home's only while the player is aboard;
+outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale. Two views photographed just this and passed: nothing
+but an eye judged them, and the eye that did passed them too.
+
+**Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
+and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
+Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
