@@ -9,7 +9,8 @@
 // plant is a row of data/plants.csv.
 //
 // WHY THESE. The same lawns as the Fore Green's with trees of their own: apples, lemons and bananas, so the two
-// ends of the line do not look alike.
+// ends of the line do not look alike; and along the walk across the green every other tree is a cherry in blossom where the Fore
+// Green has birches (2026-12-25).
 // Each kind keeps to one or two growths, shared with the other gardens where they grow it too, so that from afar a few
 // pictures do for them all (docs/design/plant-impostors.md section 4).
 (
@@ -26,14 +27,14 @@
         (plant: "banana", at: (4.0, 12.5), growth: Some(0.9)),
         (plant: "apple", at: (30.0, 12.5), growth: Some(0.85)),
         (plant: "lemon", at: (4.0, 20.5), growth: Some(0.9)),
-        (plant: "banana", at: (10.5, 20.5), growth: Some(0.85)),
+        (plant: "cherry_blossom", at: (10.5, 20.5), growth: Some(0.95)),
         (plant: "apple", at: (17.0, 20.5), growth: Some(0.85)),
-        (plant: "lemon", at: (23.5, 20.5), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (23.5, 20.5), growth: Some(0.95)),
         (plant: "banana", at: (30.0, 20.5), growth: Some(0.85)),
         (plant: "apple", at: (4.0, 34.5), growth: Some(0.9)),
-        (plant: "lemon", at: (10.5, 34.5), growth: Some(0.85)),
+        (plant: "cherry_blossom", at: (10.5, 34.5), growth: Some(0.95)),
         (plant: "banana", at: (17.0, 34.5), growth: Some(0.85)),
-        (plant: "apple", at: (23.5, 34.5), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (23.5, 34.5), growth: Some(0.95)),
         (plant: "lemon", at: (30.0, 34.5), growth: Some(0.85)),
         (plant: "banana", at: (4.0, 42.5), growth: Some(0.9)),
         (plant: "apple", at: (30.0, 42.5), growth: Some(0.85)),
@@ -48,12 +49,12 @@
         (plant: "apple", at: (48.5, 12.5), growth: Some(0.9)),
         (plant: "lemon", at: (61.5, 12.5), growth: Some(0.85)),
         (plant: "banana", at: (48.5, 20.5), growth: Some(0.85)),
-        (plant: "apple", at: (55.0, 20.5), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (55.0, 20.5), growth: Some(0.95)),
         (plant: "lemon", at: (61.5, 20.5), growth: Some(0.85)),
         (plant: "banana", at: (44.5, 34.5), growth: Some(0.9)),
-        (plant: "apple", at: (51.0, 34.5), growth: Some(0.85)),
+        (plant: "cherry_blossom", at: (51.0, 34.5), growth: Some(0.95)),
         (plant: "lemon", at: (57.5, 34.5), growth: Some(0.85)),
-        (plant: "banana", at: (64.0, 34.5), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (64.0, 34.5), growth: Some(0.95)),
         (plant: "apple", at: (44.5, 42.5), growth: Some(0.85)),
         (plant: "lemon", at: (64.0, 42.5), growth: Some(0.9)),
         (plant: "banana", at: (44.5, 51.0), growth: Some(0.85)),

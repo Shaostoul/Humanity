@@ -146,6 +146,21 @@
             show_roots: false,
             planet_tree: Some("sakura"),
         ),
+        // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
+        // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
+        // Species Compendium, read 2026-12-25). The numbers here, but for its height and
+        // its width, are for a net cup, and judgement.
+        "birch": (
+            form: "tree", height_m: 8.0, spread_m: 4.6, stem_radius: 0.07,
+            stem_color: (0.52, 0.5, 0.46),
+            leaf_count: 24, leaf_color: (0.26, 0.45, 0.16), leaf_droop_deg: 12.0,
+            petal_count: 0, flower_color: (0.6, 0.6, 0.3), flower_center_color: (0.6, 0.6, 0.3),
+            flower_at: 2.0, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
+            show_roots: false,
+            planet_tree: Some("birch"),
+        ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
         // of its crown). The sizes are a garden's, the colours judgement.
         //

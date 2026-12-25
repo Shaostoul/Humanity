@@ -1655,8 +1655,9 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   `data/vegetation/trees.ron`): the one that stands in the Earth's woods, with its bark and the pictures of its twigs in
   flower, pruned to 5.2 m so that people walk under it. The orchestrator: "ask first what Earth already does well, then connect
   it". It is the whole tree wherever it is a mesh, near and far, and its far picture is taken of the same tree, so nothing
-  changes shape as you walk up to it. A thirsty one sheds its leaves and flowers. Maple, birch and oak are a line in the
-  same file away: the first two suit the parks, an oak only where the soil is deeper than the deck's 1.2 m.
+  changes shape as you walk up to it. A thirsty one sheds its leaves and flowers. **The birch** is the second, a
+  slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. Maple and
+  oak are a line in the same file away, an oak only where the soil is deeper than the deck's 1.2 m.
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.
@@ -1665,7 +1666,7 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   on a neighbourhood's commons one on each side of its door to Main Street.
 - **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
   set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. A cherry is 8,600 triangles at most, near and
-  far: all eight at once 0.16 ms.
+  far: the Commons' and the square's eight at once 0.16 ms, and the seven of each green by a tram stop 0.14 ms.
 - **Left**: a real banana.
 
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with

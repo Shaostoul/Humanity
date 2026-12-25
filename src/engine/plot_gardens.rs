@@ -1116,7 +1116,7 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
 /// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 1.3 MB. A bush is half
 /// a tree, and a home has thirteen along its walk: 60,000 triangles close by, 0.14 ms. One of the planet's trees is
 /// 8,600 triangles at most in four or five draws, whole to the end of the far meshes: the eight cherries of the squares and
-/// greens are 0.16 ms if all were in view.
+/// commons are 0.16 ms if all were in view, and the seven trees along a green's walk 0.14 ms.
 const TREE_NEAR_M: f32 = 14.0;
 
 /// This frame's trees with full crowns in the gardens near the eye into `out`, each by itself: at every site whose garden
