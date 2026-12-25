@@ -383,7 +383,7 @@ looked at.
 ## 7. Server Settings (GUI-first, both apps)
 
 Every number in section 3 and the attack switch are set by an admin or the owner in Server Settings
-> ADMIN > Flood defense (native) and on the website's Server settings page (the same panel), with each word
+> Safety (native) and on the website's Server settings page (the same panel), with each word
 from `data/i18n/en.json` (`flood.*`) and a hint on every control. Both run four actions of the
 server's action registry (`data/admin/actions.json`), so an AI or a script can run them too:
 

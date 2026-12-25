@@ -189,12 +189,9 @@ are its own.
   the operator read that as a *duplicate* of the per-role
   Stream/Voice/Image/File columns. They are not duplicates (effective =
   master ∧ role) but two detached checkbox groups looked redundant, so
-  they were folded into this table's top row. Both the Server-policy
-  "Save Changes" button and the master row's own Save send the *same*
-  `server_settings_update` payload via the shared
-  `send_server_settings_update` helper (one builder, can't drift). Only
-  the genuinely-global `require_pq_signatures` gate (no per-role column)
-  remains in *Server policy*.
+  they were folded into this table's top row. Its Save sends those four
+  fields alone (`settings_draft.rs`, `MASTER`; checked against the code
+  2026-12-25, when each topic of Server Settings got its own Save).
 - **Badges**: one badge everywhere a role is shown beside a name (the
   member list, a person's card, a chat line on the website): the first
   letter of the role's name, in `RoleDef.color`, with what the role is

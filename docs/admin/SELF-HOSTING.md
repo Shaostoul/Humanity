@@ -321,7 +321,7 @@ scripted deployments; it never makes an owner.
 
 ## Backups and restore
 
-**Taking backups never needs the shell.** In the app: Server Settings > ADMIN >
+**Taking backups never needs the shell.** In the app: Server Settings >
 Backups lists every snapshot in the server's `backups/` folder and "Back up
 now" takes a consistent snapshot of the live database (SQLite `VACUUM INTO`)
 without stopping the server. Scheduled rotations (cron or a systemd timer
@@ -335,7 +335,7 @@ mounted share, an S3-compatible bucket (any provider, or your own Garage or
 MinIO), or another HumanityOS server you trust (each keeps the other's
 ciphertext, with a size limit you set; a server that keeps another's copies behind
 nginx needs `client_max_body_size 6m` on `location /api/backup-host/`, as
-`scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings > ADMIN >
+`scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings >
 Backups > Change where the copies go; the same panel shows how far behind it
 is, what can be restored, and runs a **Restore drill** (a restore into a
 scratch file, compared with the live database, which it only reads). A lost
@@ -481,8 +481,8 @@ Privacy Act, Section 16(b); Singapore's PDPA; the dated findings in `docs/refere
 2026-11-30). Every HumanityOS server's privacy page (`/privacy`) opens with a section about that
 server; until you fill it in, it says "This server's operator has not said who they are yet."
 
-- Open **Server Settings** in the desktop app: **Who runs this server** is at the top of the
-  Overview tab. As the owner (the one who claimed the server, above) you get its form: who is
+- Open **Server Settings** in the desktop app and pick **Who runs this server** in the list at the
+  left. As the owner (the one who claimed the server, above) you get its form: who is
   responsible (your name or your group's), one address for privacy questions and legal notices (an
   email or postal address that works without an account here), the country the server's computer
   is in, and the regulators people may complain to (tap a country: the Philippines' National

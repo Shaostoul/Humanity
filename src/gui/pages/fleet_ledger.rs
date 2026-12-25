@@ -1,5 +1,5 @@
 //! THE FLEET LEDGER in the game (2026-10-04): Avatar > The fleet, and Server Settings >
-//! ADMIN > Fleet supply.
+//! Rules of the game > Fleet supply.
 //!
 //! The operator, verbatim: "For the sake of simplicity during early development we'll say the
 //! fleet has unlimited of everything and just track what they player uses and contributes. That

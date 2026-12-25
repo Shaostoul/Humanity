@@ -1,5 +1,5 @@
 //! Server Settings > Who runs this server (2026-11-30; the relay half is
-//! src/relay/storage/server_operator.rs, which says why). At the top of the Overview tab:
+//! src/relay/storage/server_operator.rs, which says why):
 //!
 //! - **For everyone** (signed in or not, on any server): who is responsible for this server, one
 //!   contact address for privacy questions and legal notices, the country its computer is in, and

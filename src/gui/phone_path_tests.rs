@@ -573,7 +573,7 @@ pub(super) fn scenes() -> Vec<Scene> {
     // phone's width as its owner sees it, held at no fault: a server that says nothing (the words
     // saying so, the owner's form near the top, its boxes above the keyboard once tapped), and a
     // filled one with the whole notice open. Drawn on its own as the release-hold form is: the
-    // Overview tab's other sections are laid out wider than a phone (BUG-432). Seen red 2026-11-30
+    // page's other topics hold tables wider than a phone (BUG-432). Seen red 2026-11-30
     // with `.touch(ui)` taken off the form's text boxes: 5 faults, "upright: TAP: \"A person's or a
     // group's name\" is 362 x 21 points (a finger needs 44 x 44)" among them.
     for (name, filled) in [("server_operator_unfilled_owner", false), ("server_operator_filled_owner", true)] {

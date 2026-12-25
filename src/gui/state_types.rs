@@ -57,7 +57,7 @@ mod maps;
 #[cfg(feature = "native")]
 pub use maps::*;
 
-// The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings > ADMIN's
+// The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings'
 // panels built on the server's action registry. Native only.
 #[cfg(feature = "native")]
 mod admin_console;

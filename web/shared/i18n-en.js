@@ -17766,8 +17766,6 @@ window.HOS_I18N_EN = {
     "config_federation_desc": "Add, trust, and defederate peer relays.",
     "config_intro": "Change how this relay behaves - no terminal required. These open the existing Server Settings editors for the connected relay.",
     "config_open_hint": "Opens the Server settings page for the relay you are connected to.",
-    "config_policy": "Server policy & limits",
-    "config_policy_desc": "Registration mode, per-role limits, image/file sharing.",
     "config_roles": "Roles & permissions",
     "config_roles_desc": "Who can stream, upload, moderate; create custom roles.",
     "console_intro": "Run commands on the server over SSH, without leaving the app. Uses your saved SSH key for the 'humanity-vps' host, so this only works on a machine that has it. Commands run as configured (root), so double-check before you run anything destructive.",

@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, Server Settings is a list of topics, one shown at a time (docs/design/server-settings-page.md, 2.2 and 7.1)
+
+What a person sees: the topics at the left under six headings (You, Talking, People, The ship, The server, Upkeep), the one
+they press at the right, and "Find a setting" on top. A member has three topics, a moderator four more, an admin the
+rest. Each topic saves only its own settings. In a narrow window the list is a menu. The website's page is as it was.
+- Done in the same change: server-settings-page.md, in-app-ops.md, PAGES.md, FEATURES.md, SELF-HOSTING.md, breach-plan.md,
+  the incident playbook, ops_registry.json (the Admin map), and every "Server Settings > ADMIN > ..." in the docs.
+- Out of date: any help text, how-to, post or picture that speaks of the page's USER, MODERATOR and ADMIN parts, of its
+  Overview and Members tabs, or of "Server policy". The new names: Alert channels are under Warnings, Federation under
+  Linked servers, Flood defense under Safety, Registration under Joining, Server maintenance under Clean up.
+
 ### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
 
 What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the

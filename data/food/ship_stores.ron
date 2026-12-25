@@ -27,8 +27,8 @@
 //
 // UNLIMITED OR STOCKED (the operator, 2026-10-04: "For the sake of simplicity during early
 // development we'll say the fleet has unlimited of everything and just track what they player
-// uses and contributes."). The server setting `fleet_supply_mode` (Server Settings > ADMIN >
-// Fleet supply) says which: "unlimited", the default, where a meal is always there and the
+// uses and contributes."). The server setting `fleet_supply_mode` (Server Settings > Rules
+// of the game > Fleet supply) says which: "unlimited", the default, where a meal is always there and the
 // stock below is never drawn on, so nobody misses a meal; or "stocked", the realistic mode, where
 // everything below holds exactly as written. In both, a meal a player takes is a "used" line of
 // their fleet ledger (data/ship/fleet_ledger.ron says what it weighs), and what they give the fleet is

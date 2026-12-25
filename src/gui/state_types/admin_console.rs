@@ -1,5 +1,5 @@
-//! The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings > ADMIN's
-//! Alert channels, Federation and Every admin action panels, and the admin log, all drawn from
+//! The admin console's state (`GuiState.servers.admin_console`, 2026-10-22): Server Settings'
+//! topics Warnings, Linked servers and Every action, and the admin log, all drawn from
 //! what the connected server answers through its action registry (src/relay/admin/,
 //! docs/design/in-app-ops.md). The views are kept as the JSON the server sent, so a field the
 //! server adds reaches the panel without a type change here.

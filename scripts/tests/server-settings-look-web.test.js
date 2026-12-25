@@ -6,7 +6,7 @@
 //
 // What it proves:
 //  1. The frame and controls are the shared ones, with no bold and no colour of its own; every control has
-//     a hint by key; the panels stand in the app's order and say the app's words.
+//     a hint by key; each panel is a part the app has for admins, and says the app's words.
 //  2. An admin sees the server's numbers and every panel filled; someone else sees why not, and Chat.
 //  3. Remove, Pause and Stop keeping ask on the button itself, in the app's words, and send nothing until
 //     the answer; Cancel sends nothing.
@@ -28,7 +28,7 @@ const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
 const read = (...p) => fs.readFileSync(path.join(...p), 'utf8').replace(/\r\n/g, '\n');
 const EN = JSON.parse(read(ROOT, 'data', 'i18n', 'en.json'));
 
-test("the frame and the controls are the shared ones, in the app's order and words", () => {
+test("the frame and the controls are the shared ones, with the app's parts and words", () => {
   const html = read(WEB, 'pages', 'server-settings.html');
   const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1].replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(html, /class="hos-page column"/, 'the shared page frame');
@@ -40,17 +40,17 @@ test("the frame and the controls are the shared ones, in the app's order and wor
   }
   // A [data-term] is a glossary word inside a keyed line.
   assert.doesNotMatch(html.replace(/<(script|style)[\s\S]*?<\/\1>|<!--[\s\S]*?-->|<title[^>]*>/g, ''), /<(h1|h2|h3|p|li|th|summary|span|button)(?![^>]*data-(?:i18n|term))[^>]*>[^<\s]/, 'words by key');
-  // The panels, in the order the app draws them (server_settings.rs draw_admin_section).
-  const rust = read(ROOT, 'src', 'gui', 'pages', 'server_settings.rs');
-  const app = rust.slice(rust.indexOf('fn draw_admin_section('));
-  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['world_line::draw(', 'line_admin.title'], ['traffic::draw(', 'traffic_admin.title'], ['homes::draw(', 'homes_admin.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
-    ['draw_channels_admin(', 'admin.channels_title'], ['server_settings.page.files_title', 'server_settings.page.files_title'], ['federation::draw(', 'server_settings.federation.title'], ['all_actions::draw(', 'server_settings.all_actions.title']];
-  let inApp = 0, onPage = 0;
-  for (const [call, key] of order) {
-    const a = app.indexOf(call), w = html.indexOf('<h2 data-i18n="' + key + '"');
-    assert.ok(a > inApp, 'the app draws ' + call + ' after the one before');
+  // Each panel is a part the app has for admins (data/gui/server_settings.json). The app shows them a topic
+  // at a time since 2026-12-25; here they stand one under another until this page has its list too.
+  const parts = JSON.parse(read(ROOT, 'data', 'gui', 'server_settings.json')).headings.flatMap((h) => h.topics.flatMap((t) => t.parts));
+  const panels = { health: 'server_settings.page.health_title', warnings: 'server_settings.alerts.title', flood: 'flood.title', line: 'line_admin.title', traffic: 'traffic_admin.title', homes: 'homes_admin.title', backups: 'server_settings.page.backups_title',
+    channels: 'admin.channels_title', files_page: 'server_settings.page.files_title', linked: 'server_settings.federation.title', actions: 'server_settings.all_actions.title' };
+  let onPage = 0;
+  for (const [id, key] of Object.entries(panels)) {
+    assert.strictEqual((parts.find((p) => p.id === id) || {}).who, 'admin', 'the app has ' + id + ' for admins');
+    const w = html.indexOf('<h2 data-i18n="' + key + '"');
     assert.ok(w > onPage, 'the page has ' + key + ' after the one before');
-    inApp = a; onPage = w;
+    onPage = w;
   }
   for (const f of ['pages/server-settings-app.js', 'pages/server-settings-console.js', 'pages/backups-admin.js']) {
     assert.doesNotMatch(read(WEB, ...f.split('/')), /\.innerHTML|\bconfirm\(|\balert\(/, f + ': text only, and no box of the browser\'s own');

@@ -82,7 +82,7 @@ add a second voice bool. The Services panel **reuses**
 **daemon control** for `coturn.service`. Rationale: a duplicate bool
 would be exactly the "two detached toggles for the same thing" the
 operator rejected during the roles-table consolidation. One field,
-one shared `send_server_settings_update` builder, two entry points
+one builder (`settings_draft.rs` `save`), two entry points
 (Server-master row + Services panel), coherent, not duplicated logic.
 
 For P2P there was no existing gate, so v0.262.16 adds

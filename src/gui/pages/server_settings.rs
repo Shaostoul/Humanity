@@ -44,7 +44,7 @@ pub(crate) mod operator;
 /// costs and what comes in, and publishes it as the Money part of the Donate page.
 pub(crate) mod books;
 
-/// An admin erases another person's data (10i, 2026-10-10): the Members tab's "Erase their data",
+/// An admin erases another person's data (10i, 2026-10-10): the Members topic's "Erase their data",
 /// its confirm and the server's receipt.
 pub(crate) mod admin_erase;
 use crate::engine::member_rows;
@@ -1303,7 +1303,7 @@ fn send_unmute(state: &GuiState, public_key: &str) {
     }
 }
 
-/// Channels spreadsheet (admin only, lives inside the ADMIN tinted section). One row per channel
+/// Channels spreadsheet (admin only). One row per channel
 /// with editable cells: Name | Who can read | Who can post | Voice | Federated | Longest line |
 /// Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19), and its
 /// description on a line under it, then the text pinned at the room's top. Plus a "+ new channel"
@@ -2734,7 +2734,7 @@ mod tests {
         assert!(state.chat.new_role_draft.can_edit_ship, "ticking it in the add-a-role form gives the new role the rank");
     }
 
-    /// One headless frame of the Members tab, tall enough for every row it draws.
+    /// One headless frame of the Members topic, tall enough for every row it draws.
     fn members_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
         members_frame_with(ctx, theme, state, Vec::new())
     }

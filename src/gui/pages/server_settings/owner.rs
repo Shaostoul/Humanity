@@ -2,7 +2,7 @@
 //! role is set"). The rules are src/net/owner.rs, the frames and the re-seal job
 //! src/engine/owner.rs.
 //!
-//! - **Claim ownership**, at the top of the Overview tab, for EVERYONE signed in, only while the
+//! - **Claim ownership**, over whatever topic is shown, for EVERYONE signed in, only while the
 //!   server says it has no owner (`owner_state`): paste the claim code from the server's own log
 //!   (or data/owner-claim-code.txt on the server machine) and press Claim; the server's answer is
 //!   shown beside it.

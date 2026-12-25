@@ -703,7 +703,7 @@ says where it goes and why (CLAUDE.md, "Dual-UI parity": a gap is documented, ne
 | `/hi` | The printed card's QR address | none | One-sided by nature: a card's address, never in a menu. |
 
 **Website pages whose desktop twin has another name or shape** (both exist; listed so nothing
-reads as a gap): `/server-settings` is Server Settings > ADMIN (one name for both since 2026-12-11, question 11); `/websites` is the
+reads as a gap): `/server-settings` is Server Settings' topics for admins (one name for both since 2026-12-11, question 11); `/websites` is the
 Websites page (one name for both since 2026-12-11, question 11); `/accord` is the Library's Accord shelf (the
 permalink stays the website's, an address to share); `/recovery` is Settings > Account > Recovery through
 trusted people; `/widgets` is the Theme page's test bench (the website lists it under Dev);
@@ -722,7 +722,7 @@ the website's Chat opens it for such a visitor, and its channels are steps like 
 | Quests | Play > Quests | No game in a browser (the website's `/quests` goes to `/tasks`). |
 | Studio | Chat > Studio | One-sided (operator, 2026-08-17): broadcasting is the desktop's; the website watches (Watch). |
 | Dev > Testing, Performance, Dev, Planet Tuner, Journal | the Dev row | One-sided by nature (they work on the running game); the website's Dev page lists them as the desktop's. |
-| Server Settings > USER and MOD | Settings > Server settings | **A gap:** the website's `/server-settings` holds the ADMIN part only. Its USER and MOD parts belong on the same website page, for a member and a moderator. |
+| Server Settings' topics for everybody and for moderators | Settings > Server settings | **A gap:** the website's `/server-settings` holds an admin's only. The others belong on the same website page, for a member and a moderator. |
 | Settings > Credits | Humanity > People | **A gap:** moves to People, which both apps have. |
 | Parts of pages: Apps' Games and Added by you; Files' Your folders; the Servers page's Yours | their pages | One-sided parts: a website cannot see what is installed or run anything on the computer (operator, 2026-10-13, for Your folders). |
 

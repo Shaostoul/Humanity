@@ -190,8 +190,8 @@ pub struct ServerSettings {
     /// normal mode, especially for my MMO server, let's have everything be
     /// real time, not the 72x."). 1 by default, real time: a day takes a real
     /// day. Every game in the shared world follows it (`game_time_sync`
-    /// carries it); an admin changes it from Server Settings > ADMIN > Shared
-    /// world clock, live, no restart.
+    /// carries it); an admin changes it from Server Settings > Rules of the
+    /// game, live, no restart.
     #[serde(default = "default_world_time_scale")]
     pub world_time_scale: f64,
     /// Where the shared world's stores stand (the operator, 2026-10-04: "For the sake of

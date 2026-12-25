@@ -6,8 +6,8 @@
 // log), and each time its watchdog posted "[Watchdog] Relay recovered and is responding again."
 // into #announcements, the public channel every visitor reads first: the operator's screenshot was
 // a channel full of them. A server's health is its admins' business, so the recovery notice goes
-// where the down alert already went, the alert channels the admins set up (Server Settings > ADMIN
-// > Alert channels, sent through scripts/humanity-alert.js), and the journal; never a chat channel.
+// where the down alert already went, the alert channels the admins set up (Server Settings
+// > Warnings, sent through scripts/humanity-alert.js), and the journal; never a chat channel.
 //
 // This file runs the real watchdog under bash with stand-ins on PATH: curl answers the health
 // check from a file the test sets (200 or 503) and logs every call with its arguments (a chat

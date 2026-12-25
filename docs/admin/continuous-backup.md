@@ -151,7 +151,7 @@ operator's PC (step 6). **Still to do:** the PC's monthly drill (step 7), and al
    `/opt/Humanity/data/` (`backup-stream/`, `backup-host/`, `backup-destination.secrets.json`,
    `backup-host.json`), already in the unit's `ReadWritePaths`.
 3. **Exchange sending keys.** In the desktop app connected to united-humanity.us as admin: Server
-   Settings > ADMIN > Backups > Keep other servers' backups here > Copy (the backup sending key).
+   Settings > Backups > Keep other servers' backups here > Copy (the backup sending key).
    Connected to public.guide as admin: same place, paste it into "Its backup sending key", name it
    `united-humanity.us`, give it space (20 GB is ample: about 3 days of history plus the full
    copies), press **Keep its backups here**. Then the same the other way: public.guide's key into

@@ -125,7 +125,7 @@ mod tests {
     use crate::gui::screen_surface::find_text_in_shapes;
     use crate::gui::ChatUser;
 
-    /// One headless frame of the Members tab with the confirm over it, as the page draws them.
+    /// One headless frame of the Members topic with the confirm over it, as the page draws them.
     fn frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1200.0, 900.0))),
@@ -256,7 +256,7 @@ mod tests {
     /// as engine/account_erase.rs reads its dispatch lines: the pump needs the whole engine, which
     /// no unit test can build).
     ///
-    /// Seen red 2026-10-10 twice: with `draw_receipt` not called by the Members tab, "the receipt
+    /// Seen red 2026-10-10 twice: with `draw_receipt` not called by the list of members, "the receipt
     /// is not shown"; and with the pump's `admin_erase::on_frame` call deleted, "the message pump
     /// does not hand admin_erase_done over". Since round 10 (the owner branch's ninth review, M3) an
     /// unasked receipt draws nothing and an asked one is drawn as the server's words: seen red

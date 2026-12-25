@@ -2563,6 +2563,53 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
+/// SERVER SETTINGS, A LIST OF TOPICS AND THE ONE SHOWN (2026-12-25, server_settings/contents.rs), as somebody of
+/// this `role` sees it, in one of the ready-made looks and at a size of everything.
+fn server_settings_topic(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, topic: &str, typed: &str) {
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
+            state.profile.profile_public_key = "robin000000000000000".into();
+            state.chat.chat_users = vec![user("Robin", "robin000000000000000", role), user("Okoro", "okoro000000000000000", "mod"), user("Lin", "lin00000000000000000", "")];
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            let mut settings = crate::relay::storage::ServerSettings::default();
+            settings.server_name = "Riverside".into();
+            settings.server_description = "A small server for the people of Riverside.".into();
+            state.servers.server_settings = Some(settings);
+            state.servers.server_settings_page.topic = topic.into();
+            state.servers.server_settings_page.typed = typed.into();
+        }
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
+    });
+}
+/// An admin's list whole, at Channels; and at How long messages stay, a topic of three forms with one Save.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_topics_admin() {
+    server_settings_topic("server_settings_topics_admin", 1920, 1080, 100.0, "plain", "admin", "channels", "");
+    server_settings_topic("server_settings_topics_admin_keep", 1920, 1080, 100.0, "plain", "admin", "keep", "");
+}
+/// What a moderator and a member have: their own topics, nothing greyed out.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_topics_others() {
+    server_settings_topic("server_settings_topics_moderator", 1440, 900, 100.0, "plain", "mod", "members", "");
+    server_settings_topic("server_settings_topics_member", 1440, 900, 100.0, "plain", "", "codes", "");
+}
+/// In the light look; with everything twice the size; on a phone's width, the topics in a menu; and with a word typed
+/// in "Find a setting".
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_topics_looks() {
+    server_settings_topic("server_settings_topics_light", 1440, 900, 100.0, "light", "admin", "name", "");
+    server_settings_topic("server_settings_topics_200", 1920, 1080, 200.0, "plain", "admin", "name", "");
+    server_settings_topic("server_settings_topics_narrow", 412, 915, 100.0, "plain", "admin", "joining", "");
+    server_settings_topic("server_settings_topics_find", 1440, 900, 100.0, "plain", "admin", "you", "delete");
+}
+
 // Server Settings > Channels (2026-12-19): the snapshots' sample channels (#global,
 // #announcements and #garden, `demo_state`), #announcements posted in by Moderators and admins,
 // the longest choice, which once pushed that row's later columns right of every other row's.
@@ -9368,7 +9415,7 @@ fn snapshot_owner_rewrapping() {
     render_page_png_checked("owner_rewrapping", 1100, 520, crate::gui::font_size::DEFAULT_PERCENT, frame, drawn_check(humanity_core::i18n::t("owner.cancel")));
 }
 
-/// Server Settings > Overview's Check the held copies (2026-11-20, the owner review's finding 5), as
+/// Server Settings' Check the held copies (2026-11-20, the owner review's finding 5), as
 /// the member an owner is handing the role to sees it: who asks and what it means, where to read
 /// their own fingerprint from (Settings > Account on their own device: no fingerprint is drawn on
 /// the prompt, the sixth review's H1), Check and accept and Decline. Nothing changes until their

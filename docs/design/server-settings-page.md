@@ -1,18 +1,20 @@
-# The Server Settings page: one server's settings, in tiers by who may use them
+# The Server Settings page: one server's settings, a topic at a time
 
-**Status (2026-12-11):** built on the desktop, with the website's `/server-settings` page as its mirror. The
-page dates from the role-tiered rebuild of 2026-05-08 (Channels and Reports merged into Overview);
+**Status (2026-12-25):** built on the desktop as a list of topics, one shown at a time (section 7.1 has the plan
+and what is still to come); the website's `/server-settings` page mirrors an admin's part of it. The
+page before was one long column in three tiers (2026-05-08);
 its pieces carry their own dates: System health v0.720, Backups v0.938, Reports 2026-10-09, member
 erase 2026-10-10, role upload limits 2026-10-11, the admin console on the server's action registry
 (Every admin action, Alert channels, Federation, Continuous backup) 2026-10-22, Held copies and the
 owner 2026-11-20, Gameplay rules 2026-11-21, The server's books 2026-12-22, Flood defense 2026-11-27,
 Who runs this server 2026-11-30. Planned and not built: the relay to system bridge (restart,
 fail2ban, secrets), listed in [in-app-ops.md](in-app-ops.md).
-**Code:** `src/gui/pages/server_settings.rs` (164 KB) and `src/gui/pages/server_settings/` (14
-files), plus sections drawn from `src/gui/pages/game_admin.rs`, `gameplay_rules_admin.rs`,
+**Code:** `src/gui/pages/server_settings/contents.rs` (the page: list, search, topic), `topics.rs` (who sees what),
+`settings_draft.rs` (each topic's own Save), `src/gui/pages/server_settings.rs` (most parts) and the other files of
+`src/gui/pages/server_settings/`, plus sections drawn from `src/gui/pages/game_admin.rs`, `gameplay_rules_admin.rs`,
 `world_clock_admin.rs`, `fleet_ledger.rs`; the website's
 `web/pages/server-settings.html` with `server-settings-app.js`, `server-settings-console.js`, `backups-admin.js`
-(its Admin map is on Ops, `ops-app.js`). **Data:** `data/admin/ops_registry.json` (the Admin map),
+(its Admin map is on Ops, `ops-app.js`). **Data:** `data/gui/server_settings.json` (the topics), `data/admin/ops_registry.json` (the Admin map),
 `data/admin/actions.json` (the server's action registry, read by the relay). **Related:**
 [in-app-ops.md](in-app-ops.md), [hide-and-keep.md](hide-and-keep.md),
 [blocking-and-safe-mode.md](blocking-and-safe-mode.md), [flood-defense.md](flood-defense.md),
@@ -33,53 +35,75 @@ under the title shows the full address (`resolve_scope`, after federation-ux.md 
 ### 2.1 Reaching it
 
 `GuiPage::ServerSettings` (`src/gui/dispatch.rs`), drawn by `server_settings::draw`
-(src/gui/pages/server_settings.rs:103). People reach it from the cog on a server's row in the
+(src/gui/pages/server_settings.rs). People reach it from the cog on a server's row in the
 chat's left panel (`chat/left_panel.rs:1103`, which first switches to that server) and from the
 server menu's "Server Settings" for admins (`left_panel.rs:1552`); the navigation entry
 `server_settings` sits under Settings in `data/gui/navigation.json`, with the website's `/server-settings`.
 Both use `How::From`, so Escape returns to the chat.
 
-### 2.2 Two tabs, three tiers
+### 2.2 A list of topics, one shown at a time
 
-The page has two tabs (`state.server_settings_tab`): **Overview** (0) and **Members** (1).
+Checked against the code 2026-12-25, the day the page got its list. LEFT, "Find a setting" and the topics under
+six headings (`widgets/contents_list.rs`, the Apps page's list), each heading in its color and folding. RIGHT, the
+topic: its name, one sentence of what it is for, its parts, and one Save for its settings. In a window too
+narrow for both, the topics are a menu on top. The arrow keys move through the list. Back and Forward go from topic
+to topic (`contents::place`), and the pages that lead here open the topic they mean.
 
-The app reads the person's role from the chat's user list (`current_user_role`) and draws:
+**The topics are data**, `data/gui/server_settings.json`: a topic's icon, its parts, who each part is for and the
+settings it holds, by the keys of their words. Its name, its sentence and the other words people use for it are
+`server_settings.topics.<id>` in the language files. The code holds what a part draws, by its id
+(`server_settings.rs` `PARTS`); `topics_tests.rs` fails when the two lists differ.
 
-| Tier | Colour | Who sees it | Test |
-|---|---|---|---|
-| USER | red (`nav_legacy_red`) | everyone | always |
-| MODERATOR | green (`success`) | moderators, admins and the owner | `net::roles::is_staff_role` (`mod`, `moderator`, `admin`, `owner`) |
-| ADMIN | blue (`nav_legacy_blue`) | admins and the owner | `net::roles::is_admin_role` (`admin`, `owner`) |
+**Who sees what** (`topics.rs` `Who`), by the person's role in the chat's user list (`current_user_role`):
 
-**The relay decides; the app's tiers only decide what is drawn.** Every action is checked by the
+| A part for | Who sees it | Test |
+|---|---|---|
+| everybody | everyone | always |
+| a moderator | moderators, admins and the owner | `net::roles::is_staff_role` |
+| an admin | admins and the owner | `net::roles::is_admin_role` |
+| the owner | the owner | `net::roles::is_owner_role` |
+
+A topic none of whose parts are yours is not in your list, nor is a heading without a topic.
+
+**"Find a setting"** finds a topic by its name and its other words, and a setting by the words it shows. A press
+opens the topic, brings the setting into sight and marks it for a few seconds (`widgets/finder.rs`, shared with
+the Settings page).
+
+**Each topic saves its own settings** (`settings_draft.rs`). The server's settings are one record; until
+2026-12-25 any Save sent all of it, with whatever was half typed elsewhere. Now a topic's Save sends its own
+fields and leaves the others alone, a row with something not saved carries a dot, and when somebody else changed
+one of a topic's fields meanwhile, that topic says so. "Revert to server state" is the topic's own too.
+
+**The relay decides; the app only decides what is drawn.** Every action is checked by the
 relay against the sender's role on the server (for example a moderator still cannot act on an
-admin, and Ban stays admin-only), so hiding a tier is honesty, not security.
+admin, and Ban stays admin-only), so leaving a topic out is honesty, not security.
 
-Above the tiers, on Overview: **Claim ownership** (`owner::draw_claim`, for everyone signed in, only
+Over whatever topic is shown, until it is dealt with: **Claim ownership** (`owner::draw_claim`, for everyone signed in, only
 while the server has no owner: paste the claim code from the server's log or
-`data/owner-claim-code.txt` on its machine), a pending ownership check (`owner::draw_check`), and
-**Who runs this server** (`operator::draw`: the owner's statement of who is responsible, a contact,
+`data/owner-claim-code.txt` on its machine) and a pending ownership check (`owner::draw_check`).
+
+**Who runs this server** (`operator::draw`, a topic for everybody: the owner's statement of who is responsible, a contact,
 the country and regulators, and "What this server keeps about you", the same notice as the
-website's privacy page, from `GET /api/server-operator`; for everyone, signed in or not; the owner
+website's privacy page, from `GET /api/server-operator`; signed in or not; the owner
 gets the form).
 
-### 2.3 What each tier holds
+### 2.3 What the parts do
 
-**USER** (`draw_user_section`, line 246): the connected server, your identity (with a glossary
+**For everybody** (`draw_here`, `draw_codes`): the connected server, your identity (with a glossary
 card for Dilithium3), network status and your role; Open Profile and Notification preferences;
 the server's invite link with Copy; device and friend codes (Generate device link code, Generate
 friend code, Redeem, Revoke); Disconnect from this server.
 
-**MODERATOR** (`draw_mod_section`, line 426): muted users with Unmute (`draw_muted_admin`); channel
+**For moderators**: muted users with Unmute (`draw_muted_admin`); channel
 moderation (Pin); **Reports** (`server_settings/reports.rs`): Open and Decided lists, each report's
 reason, source, who was reported, the note and its evidence with what the server could prove
 ("Signature checked" or "Not proven"), and the decision buttons. The reporter is named to admins
-only; moderators see "a member". For admins only inside this tier: **Held copies**
+only; moderators see "a member". For admins only: **Held copies**
 (`server_settings/held.rs`: what was hidden and kept, its dates and the signed log, never an item's
 contents) and the owner's **Ownership** (successor and handover, `owner::draw_owner`); the owner
 alone gets Legal hold, Destroy now, Export and Restore.
 
-**ADMIN** (`draw_admin_section`, line 709), top to bottom:
+**For admins**, by the names their parts have on the page:
 
 | Part | What it does | Code |
 |---|---|---|
@@ -87,21 +111,21 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Alert channels | Where the server's warnings go (ntfy, Discord, Telegram, webhook): list, add, change, test; secrets shown by host and last characters only | `server_settings/alerts.rs` |
 | Flood defense | The attack state, the attack switch, shared limits, each tier's allowance | `server_settings/flood.rs` |
 | Backups | The backup list and Back up now; continuous backup's status, Restore drill, destination editor, whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
-| Registration | Toggle lockdown, Generate invite code | slash commands |
+| Registration | Toggle lockdown, Generate invite code | `draw_joining`, slash commands |
 | Channels | The full channel spreadsheet: create, edit, delete and order in place. Since 2026-12-19 one Save at the end of the column titles saves every changed row (greyed while nothing has changed) and a line per row says what it saved or why not; the columns have fixed widths, each picker as wide as its longest choice, so every row lines up under its title. The website's Channels panel sets who can read and who can post only, in the same one-grid, one-Save table | `draw_channels_admin` |
-| Server policy | Server-wide settings: name, description, upload caps and extensions, mailbox and retention days, the Files page's visibility and space | `draw_server_policy_admin` |
+| Name and welcome, Files and sizes, How long messages stay, Erased accounts | Server-wide settings: name, description, upload caps and extensions, mailbox and retention days (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_limits`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail`, `draw_erased` |
 | Files page | One line pointing to the Files page's Admin place | (files/admin.rs) |
 | Roles | Custom roles with their colours and limits (with a "Server master" row for the sharing, voice and streaming switches), and each role's upload limits | `draw_roles_admin`, `server_settings/role_limits.rs` |
 | Services | Soft feature gates and the server's background services | `draw_services_admin` |
-| User management, Banned users | Verify, promote, ban; the banned list with Unban | `draw_banned_admin` |
-| Server maintenance | The maintenance commands as buttons | slash commands |
+| User management, Banned users | Verify, promote, ban; the banned list with Unban | `draw_manage`, `draw_banned_admin` |
+| Server maintenance | The maintenance commands as buttons | `draw_cleanup`, slash commands |
 | Federation | Peer servers: add, trust, pause, resume, re-check, remove; which channels travel | `server_settings/federation.rs` |
 | Game world | Game bans (which never touch chat: the operator, 2026-06-16, "Bans for characters shouldn't ban users from chat"), plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
 | The server's books | What running the server costs, what comes in and every payment, as its owner writes them, sees them as others will, and publishes them ([money-page.md](money-page.md)). The owner only: an admin reads one line saying so | `server_settings/books.rs`; web `server-settings-books.js` |
 | Every admin action, and the log | Drawn wholly from the server's own registry: every action an admin or moderator can take, grouped, with the role it needs, its danger and a form for its inputs | `server_settings/all_actions.rs` |
 | Admin map | Every server-owner action grouped by where it is done (the groups Server config file and VPS shell are done on the server machine itself; the others never need a terminal) | `draw_admin_map`, from `data/admin/ops_registry.json` |
 
-**Members** (`draw_members_tab`, line 2854): the server's roster with each role and actions, a
+**Members** (`draw_members`): the server's roster with each role and actions, a
 search, and for admins **Erase their data** (`server_settings/admin_erase.rs`): nothing is sent
 until the confirm's Erase is pressed with the member's exact name typed; the receipt is shown
 above the list.
@@ -111,11 +135,11 @@ above the list.
 Four routes, depending on how old the control is:
 
 1. **Typed WebSocket messages** on the chat connection: `server_settings_update` (the policy
-   draft, `settings_update_frame`, line 2632, sent only on Save Changes, never per keystroke),
+   draft, `settings_draft::update_frame`, a topic's own fields, sent only on Save Changes, never per keystroke),
    `role_upsert` (built by `role_limits::upsert_frame`, a role with its five upload limits) and
    `role_delete`, `service_control`, `channel_update`, `backup_list_request` and `backup_run`,
    `banned_list_request` and `unban`, `muted_list_request` and `unmute`, `admin_erase`.
-2. **Slash commands**, sent as a chat line by `send_slash` (line 3047): `/lockdown`, `/invite`,
+2. **Slash commands**, sent as a chat line by `send_slash` : `/lockdown`, `/invite`,
    `/link`, `/pin`, `/reports-clear`, `/channel-delete` (the relay never handled a
    `channel_delete` message, though the module header still names one), friend-code redeem and
    revoke, and the maintenance commands.
@@ -131,20 +155,20 @@ Four routes, depending on how old the control is:
    `backups-admin.js`), the owner's and held copies' frames (`src/engine/owner.rs`,
    `src/engine/held.rs`), and the read-only `GET /api/server-operator`, `/health`, `/api/stats`.
 
-A status line under the tabs (`state.server_settings_status`) says what was sent and what came
+A status line under the topic, in sight however far it is scrolled (`server_settings_status`), says what was sent and what came
 back; a line starting "Error" or "Failed" is shown as an error.
 
 ### 2.5 The website's mirror
 
 `/server-settings` (`web/pages/server-settings.html`) asks for an admin's Dilithium3-signed authentication
-(`server-settings-app.js`; anyone else sees why not, and Chat to sign in), then shows, in the order of the
-ADMIN section and in its words: System health with the last day's activity (messages each hour, busiest
+(`server-settings-app.js`; anyone else sees why not, and Chat to sign in), then shows, one under another
+(its list of topics follows the desktop app's, section 7.1): System health with the last day's activity (messages each hour, busiest
 channels, newest members), Alert channels, Flood defense, Backups and continuous backup
 (`backups-admin.js`), Channels (who can read, who can post, the longest line), the Files page's pointer,
 Reports (a pointer: they are reviewed in Chat), Federation, Every admin action and the Admin log
 (`server-settings-console.js`, over the server's registry). Remove, Pause and Stop keeping ask on the
-button itself, as here. The Admin map is on Ops (`/ops`). It is an admins' page: the USER and MODERATOR
-tiers have no website twin here, and a moderator's reports are reached from the web chat's command
+button itself, as here. The Admin map is on Ops (`/ops`). It is an admins' page: the topics for
+everybody and for moderators have no website twin here, and a moderator's reports are reached from the web chat's command
 palette.
 
 Checked against the code 2026-12-22 (the page moved into the app's look that day, web-native-parity.md
@@ -154,6 +178,7 @@ rung 4; the Admin map had not been on it since Ops took it).
 
 | File | Format | What it holds | Who reads it |
 |---|---|---|---|
+| `data/gui/server_settings.json` | JSON | The topics: heading, icon, parts, who each is for, the settings the search knows | `server_settings/topics.rs`, each time the page opens |
 | `data/admin/actions.json` | JSON | The server's action registry: each action's id, group, role needed, danger, inputs | The relay (`src/relay/admin/`), served to both apps by `GET /api/admin/actions`; a new entry appears on the page with no code change |
 | `data/admin/ops_registry.json` | JSON | The Admin map: every server-owner action, what it does, how, and on which surface | `src/gui/ops_registry.rs`, the website's Ops page (`ops-app.js`) |
 
@@ -173,21 +198,23 @@ relay crate card [humanity-relay.md](../crates/humanity-relay.md).
 
 ## 5. Rules that must stay true
 
-- **The relay is the authority.** The page's tiers are a courtesy; every action is checked on the
+- **The relay is the authority.** Which topics a person sees is a courtesy; every action is checked on the
   server.
 - **The server's name is on the page**, and every action reaches that server only.
 - **Server-wide settings are sent on Save, never per keystroke**, and the draft is made from the
-  server's real settings only: until they arrive there is no form (`gui/connections.rs`
+  server's real settings only: until they arrive there is no form (`settings_draft.rs`
   `page_draft`).
 - **Secrets are never shown back** (alert channels, backup destinations): typed once, then shown by
   host and last characters.
 - **Nothing in a held copy is drawn**, for anyone, the owner included.
 - **A registry action needs no page code**: `all_actions.rs` names no action.
 
-Tests: `src/gui/pages/server_settings/held_tests.rs`, `owner_tests.rs`; the erase rules in
+Tests: `src/gui/pages/server_settings/contents_tests.rs` (the page), `topics_tests.rs` (nothing lost, who sees
+what), `settings_draft_tests.rs` (each Save its own), `held_tests.rs`, `owner_tests.rs`; the erase rules in
 `src/net/admin_erase.rs`; the relay's own tests for each action. Snapshots:
 `tests/snapshots/admin_alerts.png`, `admin_every_action.png`, `admin_federation.png`,
-`admin_erase_confirm.png`, `server_settings_rules.png`.
+`admin_erase_confirm.png`, `server_settings_rules.png`, `server_settings_topics*.png` (an admin, a moderator, a member, a light theme, words at
+twice their size, a narrow window).
 
 ## 6. Limits and known gaps
 
@@ -196,14 +223,11 @@ Tests: `src/gui/pages/server_settings/held_tests.rs`, `owner_tests.rs`; the eras
   ([in-app-ops.md](in-app-ops.md), "The relay to system bridge (designed 2026-10-22, not built)").
 - **Older controls still go through slash commands and their answers arrive in the chat**, not on
   this page (Toggle lockdown, Generate invite code: "Code appears in the chat channel").
-- **`require_pq_signatures` is a dead setting**: the policy frame still sends it and the relay
-  still stores it (`src/relay/handlers/server_settings_update.rs`), but nothing enforces it (the
-  relay requires every chat signature since Inc5b, per cryptography.md) and no control edits it,
-  while the Server policy hint still names "the post-quantum-signature requirement". A KISS
+- **`require_pq_signatures` is a dead setting**: the relay still
+  stores it (`src/relay/handlers/server_settings_update.rs`), but nothing enforces it (the
+  relay requires every chat signature since Inc5b, per cryptography.md) and no control edits it. A KISS
   candidate.
-- **The module's header comment is out of date**: it says "Server and group settings" reached
-  from "a group row", but the page resolves a server only (`resolve_scope`).
-- **One very large file**: server_settings.rs is 164 KB; the newer parts each have their own file
+- **One very large file**: server_settings.rs still holds most parts; the newer ones each have their own file
   under `server_settings/`.
 
 ## 7. What is next
@@ -213,7 +237,7 @@ fail2ban, secrets, nginx log retention), an in-app "restore on next restart" for
 door's status, the homepage flavour picker, and moving the remaining slash-command controls onto
 the action registry (its "Build order").
 
-### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; being built)
+### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; its first step built that day)
 
 The operator, of a picture of the Channels part: "Can we figure out some way to clean this up too? Maybe
 alternating bluish colors so the individual ones stand out better? We really should figure out some way to make
@@ -280,7 +304,10 @@ for Flood Day", that walks through the three. "Hold a home for somebody" comes t
 
 ## 8. Where to look
 
-- `src/gui/pages/server_settings.rs`: the page, tabs, tiers, policy, channels, roles, members.
+- `src/gui/pages/server_settings/contents.rs`: the page, its list, its search, one topic.
+- `src/gui/pages/server_settings/topics.rs`, `data/gui/server_settings.json`: what is where, and for whom.
+- `src/gui/pages/server_settings/settings_draft.rs`: the settings being edited, and each topic's Save.
+- `src/gui/pages/server_settings.rs`: most parts: channels, roles, members, limits, health, backups.
 - `src/gui/pages/server_settings/admin_api.rs`, `all_actions.rs`, `alerts.rs`, `federation.rs`,
   `flood.rs`: the registry panels.
 - `src/gui/pages/server_settings/continuous_backup.rs`: continuous backup.

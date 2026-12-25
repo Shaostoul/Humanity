@@ -1,7 +1,7 @@
 //! The Files page's Admin tab (increment 2 of docs/design/files-showcase.md, 2026-10-11; on the
 //! Files page since Media round 5, 2026-10-12, docs/design/media-round-5-plan.md 3.9): everything
-//! an admin sets about the server's Files page, in one place. It was Server Settings > ADMIN >
-//! Media until round 5; Server Settings now keeps one line, [`pointer_line`], with "Open them",
+//! an admin sets about the server's Files page, in one place. It was Server Settings'
+//! until round 5; its topic Files and sizes now keeps one line, [`pointer_line`], with "Open them",
 //! which lands here (media.rs `open_admin_tab`). Only admins see the tab (media.rs `draw_body`).
 //!
 //! - Who sees it: Public or Members only, with the relay's own line under the switch saying what
@@ -51,7 +51,7 @@ fn prune_tab(i: usize) -> (&'static str, &'static str) {
     }
 }
 
-/// What Server Settings > ADMIN says where the section went, beside its "Open them" (the
+/// What Server Settings > Files and sizes says where the section went, beside its "Open them" (the
 /// website's /server-settings says the same words: web/pages/server-settings.html).
 pub(crate) fn pointer_line() -> &'static str {
     t("files.admin.pointer_line")

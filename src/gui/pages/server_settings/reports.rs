@@ -47,7 +47,7 @@ fn name_for(state: &GuiState, key: &str, sent: &str) -> String {
     crate::engine::dm::dm_display_name(state, key)
 }
 
-/// The section, inside the Moderator band. `is_admin` decides only which buttons are shown (Ban
+/// The section, the topic Reports. `is_admin` decides only which buttons are shown (Ban
 /// is admin-only on the relay); the relay decides what each viewer is sent.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_admin: bool) {
     widgets::subsection_label(ui, theme, t("server_settings.reports.title"));

@@ -13,7 +13,7 @@
       "what": "Stops a member from posting without removing them, or lets them post again; a Muted-users list shows everyone muted with a one-click Unmute.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > MODERATOR: type the name in Target user, click Mute/Unmute; Muted-users panel auto-loads with per-row Unmute (src/gui/pages/server_settings.rs:398-439, 1347-1459). Buttons drive the relay's /mute and /unmute (src/relay/handlers/broadcast.rs:339-350).",
+      "how": "Server Settings > Members: type the name, click Mute/Unmute; the topic Muted and banned lists everyone muted, with Unmute on each row (src/gui/pages/server_settings.rs:398-439, 1347-1459). Buttons drive the relay's /mute and /unmute (src/relay/handlers/broadcast.rs:339-350).",
       "also_available": [
         "chat-command: /mute <name> and /unmute <name>, typed in any chat box (web or native)"
       ]
@@ -345,7 +345,7 @@
       "what": "Sets the server's public name and blurb, the total upload storage cap in MB, and which file types people may upload. The in-app value is saved to the database and wins over the config file.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Server policy > Save Changes (server_settings_update WS broadcast) (src/gui/pages/server_settings.rs:1706-1866, payload 2333-2378).",
+      "how": "Server Settings: Name and welcome, Files and sizes, How long messages stay and Safety, each with its own Save Changes (server_settings_update with that topic's fields; src/gui/pages/server_settings/settings_draft.rs).",
       "also_available": [
         "config-file: boot defaults 'server_name'/'server_description' in data/server-config.json, restart to apply; resolution order DB > json > SERVER_NAME env (src/relay/relay.rs:241-253; src/relay/api.rs:1532-1555). Caveat: announcements/federation gossip use the SERVER_NAME env directly (src/relay/handlers/announce.rs:36-37, federation.rs:120,238)"
       ]
@@ -355,7 +355,7 @@
       "what": "When someone erases their account here, the server remembers that it was erased (a one-way fingerprint of their key, the day, and the number of days promised then, nothing else) so their other devices do not sign them up again by themselves. Set how many days that is kept (default 30, 1 to 365) and the most entries kept at once (default 100,000; when full, the oldest go first). People read the number of days before they erase, so a longer number applies only to erases made after the change, while a shorter one applies to every entry at once. Older entries are deleted at relay start, every six hours, and as soon as this is saved.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Server policy > Erased accounts: 'Remember an erase for (days)' and 'Most erased accounts remembered', then Save Changes (server_settings_update fields erased_accounts_ttl_days and erased_accounts_cap; src/gui/pages/server_settings.rs, relay src/relay/storage/erased_accounts.rs, src/relay/handlers/sign_ups.rs)."
+      "how": "Server Settings > Safety > Erased accounts: 'Remember an erase for (days)' and 'Most erased accounts remembered', then Save Changes (server_settings_update fields erased_accounts_ttl_days and erased_accounts_cap; src/gui/pages/server_settings.rs, relay src/relay/storage/erased_accounts.rs, src/relay/handlers/sign_ups.rs)."
     },
     {
       "name": "Server-wide kill switches (streaming, voice, images, files)",
@@ -423,7 +423,7 @@
       "name": "Account and device self-service (owner included)",
       "what": "Copy the server invite link, link a new device with a one-time code, remove a lost or stolen device, create and redeem friend codes, and disconnect or leave; available to every member.",
       "where": "native-app",
-      "how": "Server Settings > USER section (src/gui/pages/server_settings.rs:206-385); buttons send /link, /revoke <keyprefix>, /friend-code, /redeem <code>.",
+      "how": "Server Settings > Invites and codes (src/gui/pages/server_settings.rs draw_codes); buttons send /link, /revoke <keyprefix>, /friend-code, /redeem <code>.",
       "also_available": [
         "chat-command: /link (src/relay/relay.rs:3720), /revoke (relay.rs:4000), /friend-code (relay.rs:4449), /redeem (relay.rs:4455)"
       ]

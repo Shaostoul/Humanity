@@ -150,8 +150,8 @@ pub struct ServersArea {
     pub vps_console_rx: Option<std::sync::mpsc::Receiver<(String, String, bool)>>,
     /// True while a command is running, so the UI can show a spinner + block re-runs.
     pub vps_console_running: bool,
-    /// Server Settings > ADMIN's panels on the server's action registry (2026-10-22): Alert
-    /// channels, Federation, Every admin action and the admin log (state_types/admin_console.rs).
+    /// Server Settings' topics on the server's action registry (2026-10-22): Warnings, Linked
+    /// servers, Safety, Every action and its log (state_types/admin_console.rs).
     pub admin_console: AdminConsoleState,
     /// Host-a-node autostart (operator field test 2: "I can't seem to
     /// reconnect to my self-relay when I restart the app" -- the node was

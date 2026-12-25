@@ -458,7 +458,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
 ### 3.9 The desktop app, in plain words
 
 - **The heading:** "Media on united-humanity.us" (the host of `active_server`).
-- **Tabs, for admins:** "Media" and "Admin". The Admin tab holds the old Server Settings section, unchanged. Server Settings > ADMIN keeps one line, "The Media page's settings, categories and space are on the Media page, under Admin.", with "Open them", which goes to the Media page with Admin selected.
+- **Tabs, for admins:** "Media" and "Admin". The Admin tab holds the old Server Settings section, unchanged. Server Settings (its topic Files and sizes since 2026-12-25) keeps one line, "The Media page's settings, categories and space are on the Media page, under Admin.", with "Open them", which goes to the Media page with Admin selected.
 - **Filters:**
   - the existing ones, plus **Sort**: Newest, Most picked, Most downloaded;
   - with a category picked, its description shows under the filter in muted text;

@@ -1344,8 +1344,20 @@ docs/design/chat-channels.md section 5: servers other than the current one start
 a small "x" forgets the bookmark. The active server shows "(current)".
 - Native: `src/gui/pages/chat.rs` (saved-servers loop + `draw_add_server_modal`)
 
+### Server Settings, a topic at a time (docs/design/server-settings-page.md)
+The operator, 2026-12-25: "It feels a bit overwhelming at the moment. Maybe it needs a table of contents panel on the
+left? Like the apps page?" One server's settings as 26 topics under six headings at the left, the one pressed at the
+right, and "Find a setting" on top, which knows the other words people use (a menu on top in a narrow window). Each person
+sees only the topics they may use; each topic has one Save, for its own settings alone, and a dot in the list while
+something in it is not saved.
+- Native: `src/gui/pages/server_settings/contents.rs` (the page), `topics.rs` (what is where and for whom),
+  `settings_draft.rs` (each topic's Save), `src/gui/widgets/finder.rs` (the search, shared with Settings),
+  `src/gui/widgets/contents_list.rs` (the list, shared with the Apps page)
+- Data: `data/gui/server_settings.json`; words `server_settings.topics.*`
+- Tests: `contents_tests.rs`, `topics_tests.rs`, `settings_draft_tests.rs`; `scripts/tests/server-settings-topics.test.js`
+
 ### System Health Panel (native, v0.720)
-Server Settings → admin tab → "System health": read-only live snapshot of the
+Server Settings → Health: read-only live snapshot of the
 connected server via its public `/health` + `/api/stats` — status, deployed build
 (git commit; a stale deploy is visible in-app), humanized uptime, messages stored,
 connected peers. Worker-thread fetch + Refresh. In-app ops slice 1 native parity
@@ -2045,7 +2057,7 @@ in a window over the setup, `src/gui/bottom_strip.rs` `open_library_doc`; web a 
 `safety_what_is_protected_tests.rs`, `scripts/tests/what-is-protected-web.test.js`. **Hide and keep, both apps** (2026-11-20, rung 5): on an open report about a post,
 "Hide and keep" beside the other decisions with the decider's signed action, or the relay's reason
 it cannot keep a copy and what to do today (native `src/gui/pages/server_settings/reports.rs`,
-web `web/chat/chat-held.js`); **Held copies** for admins (native Server Settings > Moderator,
+web `web/chat/chat-held.js`); **Held copies** for admins (native Server Settings > Hidden and kept,
 `src/gui/pages/server_settings/held.rs`; web `/held` and the Reports view's button): count, dates,
 sizes and the signed log, no contents and no view button; the owner's Legal hold, Destroy now
 (asks first), Export (opened on the owner's device straight into one .zip, `src/net/held.rs`,
@@ -2063,12 +2075,12 @@ only ciphertext (`GET /api/held/{id}/{part}`); public counts at `GET /api/held-c
 server's owner, set in the app** (2026-11-20, `docs/design/hide-and-keep.md` Built): while no key
 holds the role the relay prints a one-time claim code to its log and writes
 `data/owner-claim-code.txt` (never sent to a client; the data-file routes refuse it even to admins);
-**Claim ownership** takes it (desktop: Server Settings > Overview, `src/gui/pages/server_settings/owner.rs`;
+**Claim ownership** takes it (desktop: over any topic of Server Settings, `src/gui/pages/server_settings/owner.rs`;
 website: the chat line, `/claim` alone and the palette's "Claim ownership", `web/chat/chat-owner.js`;
 `/claim <code>` in chat on both, sent to the server alone), always compared in constant time, the
 right code never locked out by wrong guesses (counted per key and logged), the claimer's key card
 required (`src/relay/handlers/owner.rs`, `src/relay/storage/owner.rs`). For the owner,
-**Ownership** (the desktop app only: Server Settings > Moderator under Held copies; the website's
+**Ownership** (the desktop app only: Server Settings > Who runs this server; the website's
 Held copies shows who the owner and the successor are and the owner log, read only, and says in
 words why owner changes happen in the desktop app: the page comes from the server it would be
 checking, the seventh review's M2): **Hand over ownership** and **Name or Remove a successor**, each signed
@@ -2090,7 +2102,7 @@ RE-WRAPPING every held copy for the new recipients' checked key cards, headers a
 `held_seal::rewrap_header`; web `rewrapHeader`), the relay taking only a header with the old
 commitment and copying every body byte for byte, then waiting for every recipient's own device to
 check its own slot of each new header and sign an acceptance bound to the change's round (**Check
-and accept**, the desktop app only: Server Settings > Overview; the website draws a line saying the
+and accept**, the desktop app only: over any topic of Server Settings; the website draws a line saying the
 desktop app does the check, with none of the frame's text, `web/chat/chat-owner.js`;
 `src/relay/handlers/owner_accept.rs`, core `held_seal::check_header`) before swapping roles and
 folders in one step or none, rollback and carry-out excluding each other
