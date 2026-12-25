@@ -4,7 +4,7 @@ Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Pl
 
 The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.
 
-Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and, as an idea, [the ship under full sail](full-sail-spec-sheet.md).
+Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and, as an idea, [the ship with its flower open](open-flower-spec-sheet.md).
 
 **Checked 2026-12-24** against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator's ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.
 
@@ -104,7 +104,9 @@ From the study. Not decided yet.
 |---|---|
 | No spokes and no cables | a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much |
 | The lotus | round the disc's rim, two crowns of towers that turn, so that people in them have weight, and long still petals that make 7.1 GW near a star like the Sun, enough to rest every reactor while the homes have sunlight. Chosen as the look to go for |
-| A sail | three open wheels of thin blades, 17 km across, that open like a flower ahead of the bow: a sight, a landmark and a radio ear |
+| A flower behind the disc | 39 stiff leaves of stained glass, 28 km across, that slide out of the disc's still collar and sweep back toward the star: a landmark, and later a power station for the yard. See [its own sheet](open-flower-spec-sheet.md) |
+| Armor at the bow | 12 petals of steel on a still ring, open in peace, that shut over the open end of the ship in about 30 minutes |
+| Two spiral roads | one up and one down, from a ring's end to the still middle: 12 miles and 2.4 times round, in a car that gives you your full weight all the way |
 
 ## The other motherships (ideas)
 

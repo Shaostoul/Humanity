@@ -1,14 +1,14 @@
-// facing.js (2026-12-24): our ship facing its star, disc first, with the sail out: when the Earth's shadow reaches it, whether the homes keep real sunlight, what the disc's face toward the rings looks like from a garden, and what lamps on it would take.
-// Run: node facing.js. The ship comes from ships.js, the sail from sail.js; README.md says what it means. Metres; x along the ship toward its stern, where the star stands. D: a figure of the plan. S39: a source in README.md. J: a judgement.
-const G = require('./ships.js'), A = require('./sail.js'), { f, OURS, D, BACK } = G, PI = Math.PI, rad = PI / 180, say = (t) => console.log(t), bad = [], must = (ok, why) => { if (!ok) bad.push(why); };
+// facing.js (2026-12-24): our ship facing its star, disc first, with its flower open: when the Earth's shadow reaches it, whether the homes keep real sunlight, what the disc's face toward the rings looks like from a garden, and what lamps on it would take.
+// Run: node facing.js. The ship comes from ships.js, the flower and the bow's armor from flower.js; README.md says what it means. Metres; x along the ship toward its stern, where the star stands. D: a figure of the plan. S39: a source in README.md. J: a judgement.
+const G = require('./ships.js'), A = require('./sail.js'), C = require('./flower.js'), { f, OURS, D, BACK } = G, PI = Math.PI, rad = PI / 180, say = (t) => console.log(t), bad = [], must = (ok, why) => { if (!ok) bad.push(why); };
 
 // ---- The Earth's shadow, from an orbit of one day over the equator ----
 const ORBIT = 42164e3, EARTH = 6378e3, SUNR = 0.2666, TILT = 23.44, DAY = 1436.1, half = Math.asin(EARTH / ORBIT) / rad;                        // km from the Earth's middle; how large the Sun is, degrees from middle to edge; minutes in one turn of the Earth
 const longest = (a) => 2 * a / 360 * DAY, season = (a) => 2 * Math.asin(Math.sin(a * rad) / Math.sin(TILT * rad)) / rad / 360 * 365.25;
 const partly = longest(half + SUNR), dark = longest(half - SUNR), edge = ORBIT * 2 * SUNR * rad / (2 * PI * ORBIT / DAY / 60) / 60;         // minutes; how long the Sun takes to come out from behind the edge
 
-// ---- The film beside the ship and the mast's mirror (1.26: the mirror 300 m from its middle to its edge, 400 m ahead, the film 56 km off; ships.js: the beam's stern edge is square to the axis, its bow edge leans 10.2 degrees). They stay where they are: the beam has to pass behind the last of the sail's wheels ----
-const MR = 300, NEAR = -A.CONE, beamAt = (r) => MR + r * G.AHEAD, STERN = 2 * OURS.len + G.GAP, room = -A.LAYERS[2].hub - NEAR - beamAt(A.RIM); must(room > A.NOD.most[2], `the sail's last wheel stands in the homes' light: ${room} m`);
+// ---- The film beside the ship and the mast's mirror (1.26: the mirror 300 m from its middle to its edge, 400 m ahead, the film 56 km off; ships.js: the beam's stern edge is square to the axis, its bow edge leans 10.2 degrees). They stay where they are: the beam has to pass between the mast and the bow's open petals of steel (flower.js) ----
+const MR = 300, NEAR = -A.CONE, beamAt = (r) => MR + r * G.AHEAD, STERN = 2 * OURS.len + G.GAP, room = NEAR - MR - C.BOW.near - C.BOW.thick; must(room > 30, `the bow's petals stand in the homes' light: ${room} m`);
 
 // ---- The disc's face toward the rings, seen from a person's eyes 1.6 m over a floor. Rays leave the eye evenly over the sky; those that pass the ring's edge toward the stern land on the face ----
 const R = OURS.R, SPINE = 150, up = (deg) => 1 - Math.sin(deg * rad);
@@ -36,7 +36,7 @@ must(twice < 0.5, 'the rings cannot follow the tide'); must(lasts < 365, 'the ti
 module.exports = { NEAR, half, partly, dark, edge, seen, OURS };
 if (require.main === module) {
   say('THE EARTH\'S SHADOW'); say(`  the Earth is ${f(2 * half, 1)} degrees across. Its shadow reaches a ship over the equator on ${f(season(half + SUNR))} days round each equinox and never else; ${f(partly)} minutes a day at the most, ${f(dark)} of them with the Sun quite hidden, which takes ${f(edge, 1)} minutes to come out from behind the edge; in a year ${f(100 * 2 * season(half) * partly * PI / 4 / 60 / 24 / 365.25, 1)}% of the time`);
-  say('REAL SUNLIGHT UNDER THE SAIL'); say(`  the film beside the ship and the mast's mirror stay where they are. The light comes in from the side as a beam ${f(MR + beamAt(A.RIM))} m wide where the sail ends and passes ${f(room)} m behind its last wheel, whose ends swing up to ${f(A.NOD.most[2])} m: the homes keep all of it`);
+  say('REAL SUNLIGHT WITH THE FLOWER OPEN'); say(`  the film beside the ship and the mast's mirror stay where they are. The leaves are all behind the disc. The light comes in from the side as a beam ${f(MR + beamAt(C.BOW.r + C.bowL))} m wide where the bow's open petals end and passes ${f(room)} m ahead of them: the homes keep all of it`);
   say('STAYING TURNED TO THE STAR'); say(`  with the disc pointed exactly at the star, the Earth's tide twists a ship over the equator with ${f(oneWay / 1e6)} MN m that point the same way all year. Leaning the rings takes it up for ${f(lasts)} days, then they can lean no farther; engines would throw away ${f(gas)} t a year`);
   say(`  the cure for any orbit: keep the ship's axis in the plane of its orbit, as near the star as that allows. The twist then only swings to and fro twice a day, and the rings lean ${f(100 * twice)} cm at the rim to take it up, for no fuel`);
   say(`  over the equator the star then stands up to ${f(TILT, 1)} degrees above or below the disc's middle in June and December, and right behind it in March and September; the Earth's shadow comes on ${f(2 * season(half + SUNR))} days a year`);

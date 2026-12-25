@@ -168,6 +168,62 @@ other, each at its own speed, so every floor has your full weight, within a hund
 - **Dose near a star,** mSv a year: 49 to 55 in the outer rings, 70 to 78 in the middle ones, 67 to 73 in the innermost. Ours is 89 to 94.
 - **How far it could go.** With every size from 2 pieces to 8 inside each other: 4.4 times one ring's floor, under a ceiling 270 m up.
 
+### Stacked evenly
+
+The operator, 2026-12-25: "it kind bugs me that they're not evenly stacked inside each other." The Orchestrator's answer: 64, 48, 32 and 16 blocks, each ring as long as it is wide in the same measure, all held round one still middle. `node spiral.js` works it out, and it holds.
+The pictures of this ship still show the first way, 64, 40 and 24.
+
+| Blocks round | Across | Long | Homes in it | The floor moves at | A town centre every eight blocks |
+|---|---|---|---|---|---|
+| 64 | 4,685 m | 2,670 m | 16,841 | 338 mph | 8 |
+| 48 | 3,524 m | 2,004 m | 9,746 | 292 mph | 6 |
+| 32 | 2,362 m | 1,338 m | 4,332 | 239 mph | 4 |
+| 16 | 1,201 m | 672 m | 1,083 | 169 mph | 2 |
+
+Two of each, turning opposite ways across the ship's waist: 8 rings, 64,004 homes, 1,469 million t.
+
+- **Better than the first way:** 8 rings and not 10; every step is the same 581 m; every ring turns against its own twin, so each level cancels by itself; every ring is held at the waist, by a still hoop that stands on the still middle.
+- **Worse:** the next ring hides 99 degrees of the outer floor's sky, where it was 79. The tightest room between two rings is 495 m, where it was 785 and 495. The ring overhead weighs 200 million t, where it was 101, and holds 2.4 times the energy of motion. The ship weighs 2.6% more for the same homes.
+- **The same in both:** nearly half the homes cannot drop a craft out of their floor, lamps make the day, and 30 GW of heat has to cross joints between turning and still parts. Real sunlight as a ring-shaped beam reaches an inner ring only if it comes in from both ends, and the disc stands before one of them.
+- **It stays a sister ship.** Ours keeps its size and its open sky.
+
+## Spiral roads
+
+The operator, 2026-12-25: "would we also benefit from having spiral ramps? That way someone could drive up, create their own gravity, and then make it to the static station maybe?", and "would we want counter rotating spiral roads?" Yes to both. `node spiral.js` works it out; somebody else worked it out anew.
+
+- **Two roads fixed to each ring, one up and one down,** wound opposite ways, so that you always drive with the turn and your speed gives you back the weight the climb takes. They run from the homes to 350 m from the middle, outside the sunlight's beam. They stand beside the eight still towers with their lifts and do not replace them.
+- **How fast you drive for your full weight:** 39 mph a quarter of the way up, 70 half way, 84 at most, 80 at the top. For one and a half times your weight 127 at most. "So, this kind of justifies having a really fast sports car."
+- **How long it is:** 19.3 km (12 miles) and 2.4 turns round, 17 minutes. It feels like a slope of 6% all the way, if you keep your full weight. It is as much climbing as a hill of 1,135 m on Earth: 5.4 kWh for a car of 1.5 t.
+- **Brakes are not enough.** A tire holds only as well as the car weighs. A car that lost its brakes at the top would reach the homes at 343 mph and four times its weight. So a rail in the road holds every car by magnets, and can stop it anywhere. The road's roof is clear glass, for in a closed tube you would see too little ahead.
+- **At the top** you weigh 0.15 of yourself if you stop. A carriage takes the car over to the still station in 23 seconds, and there nothing weighs anything.
+- **What holds it.** Sixteen ribs and a hoop round the spine, all turning with the ring: 0.96 million t with the roads, 0.22% of a ring. The steel works at up to 282 of 355 MPa. The road's belt is many cables side by side, so that one break never lets the road go. About 12,000 t of water keep the ring in balance against it.
+- **Its shadow.** It stands at the ring's end, over the first rows of streets, where few homes are. 15 m from it the light leaning least loses half on average, and one place that it always shades loses 87%; from 150 m on nobody notices.
+- **For cars, not for goods.** The still lifts carry those better.
+
+**In the ship with rings within rings** a road can climb from floor to floor: 8.5, 8.1 and 7.3 km, 8 to 10 minutes each, and one more of 3 km to the still middle, 32 minutes in all. The best thing about it: every floor moves at the square root of its weight times its distance from the middle (a floor at 581 m moves half as fast as one at 2,322), and a driver who keeps
+full weight does the same. So a car arrives at the next floor **at that floor's own speed**, 39, 44 and 49 mph faster than the ring it came from. A carriage on the next ring's edge takes 18 to 22 seconds to draw level and lock. The one hitch is the place, not the speed: the inner ring ends 666 m short of the outer one, so a bridge has to
+reach along the ship, and it must give, for two rings can wander 28 to 37 m toward each other at the very worst and do about 0.7 m every turn. A still stop at every level, for the lifts and the road, works as well: 49 seconds from one to the next.
+
+**Not worked out:** how people leave a stopped car 10 km from either end, the doors that keep the air in, how the ship shakes under many cars, and how the thin parts age.
+
+## Two halls where the cargo moves
+
+The operator, 2026-12-24, on the port's hall: "I feel like this industrial place would be perfect for livestreaming. Especially if the cargo actually gets moved around a lot. Idon't know how we'd justify moving a large amount of cargo but, it'd be great." `node traffic.js` counts the reasons, `node cargo-halls.js <town|dock> 2560 24 out.png` draws a hall of each kind.
+
+| | Behind the docks, in the disc | Under a town centre, in the ring |
+|---|---|---|
+| Weight | none: boxes glide in trains of up to a dozen behind a small tug | yours: cranes, lifters and carts |
+| Size | 50 m deep, all the way round | 220 by 142 m, 13 m high |
+| Room for | about 238,000 forty-foot boxes | about 680, three high |
+| What moves there | the next ring's parts: 2,259 boxes in and as many out a day, one every 19 seconds together | what homes send for and give back: a crate every 2.4 minutes in each town |
+
+- **I would build the one behind the docks for the stream.** The large traffic really belongs there. A camera can hang still in it and always have something gliding past, and it costs the homes nothing.
+- **The one under the town centre comes when homes get deliveries.** It is where a box's journey ends, a stair away from the town square, and every crate has somebody's name on it. All eight towns of a ring should have one, across from each other, so that their loads weigh against each other.
+- **Where the traffic comes from.** The next ring weighs 445 million t. 239 of that is hull steel, which the yard lays straight from the melt, so nobody boxes it. The other 206, built in ten years, are 2,259 boxes of 25 t a day. The homes, with one crate out and one back each a week, make 9,623 crates a day, one every 9 seconds on the whole ship.
+- **Every box stands for something in the game's books:** a part of the next ring, a harvester's load (100,000 t is 4,000 boxes), kilograms that somebody took from the stores or gave back, feedstock for the printers, soil, things to recycle. No box is there for show.
+- **Goods are never moved to keep a turning ring in balance, only water is.** One box moves a ring's turning point by 0.13 mm. A thousand on one side would move it 130 mm, and the rollers are 150 away; 17,000 t of water pumped to the far side sets one full hall right. A loading list gives each new box the place that needs the least water.
+- **A tug never blows gas.** It holds on to a rail and pushes against the ship. A train of ten boxes at walking pace takes 75 m to stop.
+
 ## Mars and the Moon, in our own ring
 
 A floor joined to our ring turns with it, so nearer the middle you weigh less. The study asked whether one narrow floor of each kind could hang in

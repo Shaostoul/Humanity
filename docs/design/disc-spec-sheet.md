@@ -73,7 +73,7 @@ Two crowns of towers that turn, and behind them two layers of long petals that s
 
 ## Lamps on the outside of the whole ship
 
-So that everybody finds their way round it with no star near. All of them are steady; none flashes. 6,300 lamps, one every 50 m of a string, take 29 kW.
+So that everybody finds their way round it with no star near. All of them are steady; none flashes. 7,500 lamps, one every 50 m of a string, take 29 kW.
 
 | Color | What it says | Its pattern, for those who cannot tell the colors apart |
 |---|---|---|

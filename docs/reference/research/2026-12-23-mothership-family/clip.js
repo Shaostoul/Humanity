@@ -1,8 +1,8 @@
-// clip.js (2026-12-24): two short films, drawn picture by picture by view.js and joined by ffmpeg. sail: the tendrils come out and the day comes on, 19.5 s for
-// what takes most of a day. link: the great wheels and the hoop with both drums turning, at their real speed. Run it in the background; it goes on where it stopped:
-//   node clip.js <sail|link> <folder> [pixels wide] [pictures at once]
-const { spawn, spawnSync } = require('child_process'), fs = require('fs'), path = require('path'), [, , which = 'sail', dir = '.', wide = '1280', jobs = '4'] = process.argv, FPS = 24;
-const films = { sail: [19.5, (s) => ['sail', s < 0.6 ? 0.02 * s / 0.6 : Math.min(1.5, 0.02 + (s - 0.6) / 12.4)]], link: [16, (s) => [s < 8 ? 'link' : 'hoop', s]] }, [SECONDS, at] = films[which], n = Math.round(FPS * SECONDS), name = (i) => path.join(dir, 'f' + String(i).padStart(4, '0') + '.png');
+// clip.js (2026-12-24): two short films, drawn picture by picture by view.js and joined by ffmpeg. flower: the leaves slide out behind the disc and open, 18 s for
+// what takes two and a half hours. link: the great wheels and the hoop with both drums turning, at their real speed. Run it in the background; it goes on where it stopped:
+//   node clip.js <flower|link> <folder> [pixels wide] [pictures at once]
+const { spawn, spawnSync } = require('child_process'), fs = require('fs'), path = require('path'), [, , which = 'flower', dir = '.', wide = '1280', jobs = '4'] = process.argv, FPS = 24;
+const films = { flower: [18, (s) => ['flower-opens', s]], link: [16, (s) => [s < 8 ? 'link' : 'hoop', s]] }, [SECONDS, at] = films[which], n = Math.round(FPS * SECONDS), name = (i) => path.join(dir, 'f' + String(i).padStart(4, '0') + '.png');
 let next = 0, live = 0; const step = () => { while (live < +jobs && next < n) { const i = next++; if (fs.existsSync(name(i))) continue; live++; const [view, t] = at(i / FPS), p = spawn(process.execPath, [path.join(__dirname, 'view.js'), view, wide, name(i) + '.part', t.toFixed(5)], { stdio: ['ignore', 'ignore', 'inherit'] }); p.on('exit', (c) => { live--; if (c) { console.error('picture ' + i + ' failed'); process.exit(1); } fs.renameSync(name(i) + '.part', name(i)); step(); }); }
   if (!live && next >= n) { const r = spawnSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', path.join(dir, 'f%04d.png'), '-c:v', 'libx264', '-crf', '17', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', path.join(dir, which + '.mp4')], { stdio: 'inherit' }); console.log(r.status ? 'ffmpeg failed' : n + ' pictures, ' + SECONDS + ' s'); } };
 fs.mkdirSync(dir, { recursive: true }); step();
