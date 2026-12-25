@@ -1,5 +1,6 @@
 //! STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing
-//! stones"): what data/marks/paths.ron says, checked and packed for the shader
+//! stones") and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron says, checked and
+//! packed for the shader
 //! (assets/shaders/pbr/87-path-stones.wgsl), which works every stone out where it lies.
 //!
 //! EVERY STREET OF EVERY RING, and no list of them (the operator, 2026-12-24: "let's just do the whole ship, not
@@ -48,11 +49,13 @@ pub struct Stones {
     pub sums: [f32; 4],
 }
 
-/// The two kinds of street a ring has: along it, between two blocks, and round it, between two rows of homes.
+/// The kinds of street a ring has: along it, between two blocks; round it, between two rows of homes; and the squares
+/// where the two cross, which are as wide as the first and as long as the second is wide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 pub enum Street {
     Main,
     Round,
+    Crossing,
 }
 
 /// One sidewalk of every street of its kind, a row of the file's `sidewalks`: how far across the street its middle
@@ -65,6 +68,35 @@ pub struct Sidewalk {
     pub wide_m: f32,
     #[serde(default)]
     pub pattern: Option<Pattern>,
+}
+
+/// Something painted on every street of its kind, a row of the file's `roads`: from and to across the street and along
+/// it, metres from its start (below 0: back from its end), whole or cut into bars side by side and dashes one after the
+/// other (how far apart, how wide or long).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Paint {
+    pub street: Street,
+    pub across: (f32, f32),
+    #[serde(default)]
+    pub along: (f32, f32),
+    #[serde(default)]
+    pub bars: (f32, f32),
+    #[serde(default)]
+    pub dashes: (f32, f32),
+    pub color: [f32; 3],
+    pub hides: f32,
+    #[serde(default)]
+    pub worn: f32,
+    #[serde(default = "matte")]
+    pub rough: f32,
+    /// What a reflector sends back to a lamp beside the eye: nits for each lux that falls on it.
+    #[serde(default)]
+    pub gives_back: f32,
+}
+
+fn matte() -> f32 {
+    0.8
 }
 
 /// What a town may be dealt, a row of the file's `deals`.
@@ -82,6 +114,8 @@ pub struct Deal {
 pub struct Paths {
     pub stones: Vec<Stones>,
     pub sidewalks: Vec<Sidewalk>,
+    #[serde(default)]
+    pub roads: Vec<Paint>,
     pub towns: u32,
     pub deals: Vec<Deal>,
 }
@@ -108,10 +142,13 @@ pub struct Here<'a> {
     pub hour: f32,
 }
 
-/// Both kinds, in the order the shader asks them.
-const STREETS: [Street; 2] = [Street::Main, Street::Round];
-/// The most sidewalks there can be: every pixel of a street asks each of its kind.
+/// All kinds, in the order the shader asks them.
+const STREETS: [Street; 3] = [Street::Main, Street::Round, Street::Crossing];
+/// The most sidewalks and paints there can be: every pixel of a street asks each of its kind.
 const MOST_SIDEWALKS: usize = 8;
+const MOST_PAINTS: usize = 32;
+/// The rows a paint takes.
+const PAINT_ROWS: usize = 4;
 /// How many glow colors a kind can have, and how many rows of the buffer it takes.
 const COLORS: usize = 4;
 const KIND_ROWS: usize = 5 + COLORS;
@@ -214,6 +251,12 @@ impl Paths {
         if p.sidewalks.iter().any(|s| !(0.1..=8.0).contains(&s.wide_m) || !(0.0..=20.0).contains(&s.middle_m)) {
             return Err("a sidewalk's wide_m goes from 0.1 to 8, and its middle_m from 0 to 20".into());
         }
+        if p.roads.len() > MOST_PAINTS {
+            return Err(format!("{} rows of roads: there can be {MOST_PAINTS}", p.roads.len()));
+        }
+        for r in &p.roads {
+            r.check().map_err(|e| format!("the paint from {} to {} m across a {:?} street: {e}", r.across.0, r.across.1, r.street))?;
+        }
         if !(1..=64).contains(&p.towns) || p.deals.is_empty() {
             return Err("towns goes from 1 to 64, and there is one deal or more".into());
         }
@@ -252,13 +295,14 @@ impl Paths {
 
     /// Everything the shader is told this frame (87-path-stones.wgsl says what each row holds). Empty: no sidewalks.
     pub fn rows(&self, here: &Here) -> Vec<[f32; 4]> {
-        if self.sidewalks.is_empty() || here.rings.is_empty() {
+        if (self.sidewalks.is_empty() && self.roads.is_empty()) || here.rings.is_empty() {
             return Vec::new();
         }
         let rings = here.rings.len();
         let streets_at = 3 + 2 * rings;
         let walks_at = streets_at + 3 * STREETS.len() * rings;
-        let towns_at = walks_at + self.sidewalks.len();
+        let paints_at = walks_at + self.sidewalks.len();
+        let towns_at = paints_at + PAINT_ROWS * self.roads.len();
         let kinds_at = towns_at + self.towns as usize * rings;
         let mut out = Vec::with_capacity(kinds_at + KIND_ROWS * self.stones.len());
         out.push(here.eye.extend(here.out_m as f32).to_array());
@@ -270,14 +314,17 @@ impl Paths {
             out.push([ends[0], ends[1], g.radius_m as f32, (streets_at + 3 * STREETS.len() * i) as f32]);
             out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, 0.0]);
         }
-        // Each kind of street's sidewalks together.
+        // Each kind of street's sidewalks together, then its paint.
         let of = |k: Street| self.sidewalks.iter().filter(move |s| s.street == k);
-        let upto = |k: usize| (walks_at + STREETS[..k].iter().map(|s| of(*s).count()).sum::<usize>()) as f32;
+        let on = |k: Street| self.roads.iter().filter(move |s| s.street == k);
+        let walks = |k: usize| (walks_at + STREETS[..k].iter().map(|s| of(*s).count()).sum::<usize>()) as f32;
+        let paints = |k: usize| (paints_at + PAINT_ROWS * STREETS[..k].iter().map(|s| on(*s).count()).sum::<usize>()) as f32;
         for r in &here.rings {
-            out.extend(STREETS.iter().enumerate().flat_map(|(k, s)| s.rows(r, (upto(k), upto(k + 1)))));
+            out.extend(STREETS.iter().enumerate().flat_map(|(k, s)| s.rows(r, [walks(k), walks(k + 1)], [paints(k), paints(k + 1)])));
         }
-        let walks = STREETS.iter().flat_map(|k| of(*k));
-        out.extend(walks.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
+        let all = STREETS.iter().flat_map(|k| of(*k));
+        out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
+        out.extend(STREETS.iter().flat_map(|k| on(*k)).flat_map(Paint::rows));
         for i in 0..rings {
             out.extend(self.dealt(i).into_iter().map(|d| {
                 let d = &self.deals[d];
@@ -290,11 +337,42 @@ impl Paths {
     }
 }
 
+impl Paint {
+    fn check(&self) -> Result<(), String> {
+        let shares = self.color.iter().chain([&self.hides, &self.worn, &self.rough]);
+        if shares.into_iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("color, hides, worn and rough go from 0 to 1".into());
+        }
+        if !(0.0..=20.0).contains(&self.across.0) || !(self.across.1 > self.across.0 && self.across.1 <= 20.0) {
+            return Err("across goes from one place to a further one, 0 to 20".into());
+        }
+        if ![self.along.0, self.along.1].iter().all(|v| v.abs() <= 500.0) || !(0.0..=500.0).contains(&self.gives_back) {
+            return Err("along stays within 500 m, and gives_back goes from 0 to 500".into());
+        }
+        for (what, (apart, each)) in [("bars", self.bars), ("dashes", self.dashes)] {
+            if (apart, each) != (0.0, 0.0) && !(apart >= 0.1 && each > 0.0 && each < apart && apart <= 500.0) {
+                return Err(format!("{what} lie 0.1 m apart or more, each less than that"));
+            }
+        }
+        Ok(())
+    }
+
+    fn rows(&self) -> [[f32; 4]; PAINT_ROWS] {
+        let c = self.color;
+        [
+            [self.across.0, self.across.1, self.along.0, self.along.1],
+            [self.bars.0, self.bars.1, self.dashes.0, self.dashes.1],
+            [c[0], c[1], c[2], self.hides],
+            [self.worn, self.rough, self.gives_back, 0.0],
+        ]
+    }
+}
+
 impl Street {
     /// How wide it is on a ring.
     pub fn wide(self, g: &RingGrid) -> f64 {
         match self {
-            Street::Main => g.path_around_m,
+            Street::Main | Street::Crossing => g.path_around_m,
             Street::Round => g.round_path_m,
         }
     }
@@ -308,11 +386,12 @@ impl Street {
                 (g.round_path_x(0) + g.round_path_m + half, 0.0, half)
             }
             Street::Round => (g.round_path_x(0) + g.round_path_m / 2.0, g.block_pitch_m / 2.0, (g.block_pitch_m - g.path_around_m) / 2.0),
+            Street::Crossing => (g.round_path_x(0) + g.round_path_m / 2.0, 0.0, g.round_path_m / 2.0),
         }
     }
 
-    /// Its rows for the shader; its sidewalks are the rows `walks`.
-    fn rows(self, r: &RingHere, walks: (f32, f32)) -> [[f32; 4]; 3] {
+    /// Its rows for the shader; its sidewalks are the rows `walks`, its paint the rows `paints`.
+    fn rows(self, r: &RingHere, walks: [f32; 2], paints: [f32; 2]) -> [[f32; 4]; 3] {
         let g = r.grid;
         let (along, round, half) = self.first(g);
         // From the eye to the nearest one, and which that is.
@@ -324,8 +403,8 @@ impl Street {
         let (to_round, n_round) = near(round, r.round_m, g.block_pitch_m);
         [
             [to_along, to_round, g.pair_pitch_m as f32, g.block_pitch_m as f32],
-            [self.wide(g) as f32 * 0.5, half as f32, walks.0, walks.1],
-            [n_along, n_round, 0.0, 0.0],
+            [self.wide(g) as f32 * 0.5, half as f32, walks[0], walks[1]],
+            [n_along, n_round, paints[0], paints[1]],
         ]
     }
 }

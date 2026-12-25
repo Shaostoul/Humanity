@@ -1,6 +1,6 @@
-// WHAT LIES IN THE SIDEWALKS (2026-12-24, docs/design/surface-marks.md, "Glowing stones"): pebbles that soak up
-// the day's light and glow through the night, on every street of every ring of the ship. Save this file and it
-// shows at once. Colors are linear red, green and blue, 0 to 1.
+// WHAT LIES IN THE SIDEWALKS AND ON THE ROADS (2026-12-24, docs/design/surface-marks.md, "Glowing stones" and "Road
+// lines"): pebbles that soak up the day's light and glow through the night, and lines, on every street of every ring.
+// Save this file and it shows at once. Colors are linear red, green and blue, 0 to 1.
 (
     // THE KINDS OF STONES.
     //   cell_m     there is room for one stone in every square of this size
@@ -46,6 +46,30 @@
         ( street: Main, middle_m: 7.0, wide_m: 2.0 ),
         ( street: Round, middle_m: 1.4, wide_m: 0.7, pattern: Some(Drifts) ),
         ( street: Round, middle_m: 4.6, wide_m: 0.7, pattern: Some(Drifts) ),
+    ],
+    // THE ROADS, by the same kinds of street, and Crossing: the squares where the two cross, seen as a Main street is
+    // (8 m across, 6 m along). Each is a color laid on the paving, later ones over earlier ones. Keep a crossing to five
+    // bars: more, close together, can harm people who cannot bear strong stripes, and a test counts them.
+    //   across     from and to, metres from the street's start
+    //   along      from and to along it; below 0 is measured back from its end, and nothing here is its whole length
+    //   bars, dashes   cut into pieces side by side, or one after the other: how far apart, and how
+    //              wide or long each, in the middle of its share
+    //   hides      how much of the paving it hides, and `worn` how much of that is rubbed off in patches
+    //   gives_back a reflector: how many nits it sends back to a lamp beside the eye for each lux that falls on it
+    roads: [
+        // The roads, darker than the sidewalks so that their lines are read at once.
+        ( street: Main, across: (1.0, 6.0), color: (0.070, 0.072, 0.076), hides: 0.80, worn: 0.15 ),
+        ( street: Crossing, across: (1.0, 8.0), color: (0.070, 0.072, 0.076), hides: 0.80, worn: 0.15 ),
+        ( street: Round, across: (1.75, 4.25), color: (0.070, 0.072, 0.076), hides: 0.80, worn: 0.15 ),
+        // Main Street has a lane each way: white lines at its sides, yellow dashes down its middle, a reflector between them.
+        ( street: Main, across: (1.15, 1.25), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (5.75, 5.85), along: (3.4, -3.4), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (3.44, 3.56), along: (4.0, -3.4), dashes: (4.5, 2.0), color: (0.78, 0.46, 0.04), hides: 0.95, worn: 0.35 ),
+        ( street: Main, across: (3.45, 3.55), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0 ),
+        // Crossings: bars over Main Street at both ends of a block, and over the other street where the sidewalk goes on.
+        ( street: Main, across: (1.1, 5.9), along: (0.6, 3.0), bars: (0.96, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Main, across: (1.1, 5.9), along: (-3.0, -0.6), bars: (0.96, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
+        ( street: Crossing, across: (6.0, 8.0), along: (1.0, 5.0), dashes: (1.0, 0.5), color: (0.74, 0.74, 0.70), hides: 0.95, worn: 0.45 ),
     ],
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
     // neighbor's. The town the game starts in has the first.

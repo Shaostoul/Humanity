@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2556 Rust files (1,146,143 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,595 lines) under `web/`.
+2556 Rust files (1,146,374 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,595 lines) under `web/`.
 
 ## Folders
 
@@ -2368,7 +2368,7 @@
 - `particle_pool.rs` (452): One pool of particles on the graphics card, shared by every effect that is playing (2026-12-22, docs/design/visual-effects.md, block 2; the shaders are particle_pool.wgsl and particle_sprites.wgsl,... Main items: Source, Run, Blocks, Draw, ParticlePool, light_at, eight, BLOCK (+1 more).
 - `particles.rs` (506): The particle system: which effects are playing, where, and how many particles each sends out. Main items: EmitterId, Space, Emitter, Frames, Scene, Amount, ParticleSystem.
 - `patch_arena.rs` (527): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
-- `path_stones.rs` (318): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"): what data/marks/paths.ron says, checked and packed for the shader (assets/shaders/pbr/8... Main items: Pattern, Stones, Street, Sidewalk, Deal, Paths, RingHere, Here.
+- `path_stones.rs` (415): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones") and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron s... Main items: Pattern, Stones, Street, Sidewalk, Paint, Deal, Paths, RingHere (+1 more).
 - `picture_look.rs` (199): THE LOOK OF THE PICTURE (colour grading, 2026-12-23; docs/design/picture-looks.md): how the finished frame is shown, as a photographer finishes a picture. Main items: Look, PictureLook, looks, FILE, NATURAL, DEFAULT_STRENGTH.
 - `pipeline.rs` (4676): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+25 more).
 - `plant_impostors.rs` (1372): THE PLANT IMPOSTORS (docs/design/plant-impostors.md, rung 1, 2026-12-21): a garden's lone plants past the far mesh level, out to 600 m, as pictures lit live. Main items: PicturePart, PictureFrame, ImpostorInstance, PlantImpostors, hemi_oct_encode, hemi_oct_decode, frame_dir, frame_basis (+7 more).
@@ -2386,7 +2386,7 @@
 - `sea_borders.rs` (51): The sea's patches drawn so that they meet (2026-12-23, humanity_terrain::sea_borders): each frame every drawn patch gets the list of triangles for the levels of its neighbours, and the number the v... Main items: SeaLists.
 - `sea_waves.rs` (300): THE SEA'S WAVES ON THE GRAPHICS CARD (2026-12-23; docs/design/sea-waves.md): every frame, four squares of water of different sizes, 256 by 256 points each, worked out by assets/shaders/sea_waves.wg... Main items: SeaPicture, SeaWater.
 - `see_through.rs` (143): SEE-THROUGH THINGS IN THEIR TRUE ORDER (2026-12-23; docs/design/see-through-order.md): glass, plastic film, holograms and hair's soft edge are laid over the picture farthest first, whatever order t... Main items: Pane, panes.
-- `shader_loader.rs` (884): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
+- `shader_loader.rs` (885): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
 - `shadow_cutout.rs` (103): WHICH MATERIALS CAN DISCARD IN THE SUN SHADOW PASS (v0.1108).
 - `shadow_gpu.rs` (1003): GPU-DRIVEN SHADOW CASTERS (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: GPU-driven casters"). Main items: Granted, DrawPath, CullParams, CullView, CullCaster, CullBatch, SetKind, DrawSet (+26 more).
 - `shadow_pool.rs` (316): THE MIDDLE TIER'S SHADOW POOL (2026-11-14, rung 4 of the room light shadows; docs/design/local-light-shadows.md section 10, "Built: the film pyramid as one compute pass, the swaying leaves and the... Main items: PoolJob, ShadowPool, plan.

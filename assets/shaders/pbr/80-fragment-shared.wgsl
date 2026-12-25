@@ -765,7 +765,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     let footprint = max(length(s.wp_dx), length(s.wp_dy));
     // The stones of a sidewalk (87-path-stones.wgsl), then the stains and prints on it (87-marks.wgsl): not on people, who
     // move over them.
-    var path = PathLaid(on_it, vec3<f32>(0.0), vec3<f32>(0.0));
+    var path = PathLaid(on_it, vec3<f32>(0.0), vec3<f32>(0.0), 0.0);
     var marked = Marked(on_it, 0.0, vec3<f32>(0.0));
     if (holds > 0.0 && holds < 1.5) {
         path = path_stones(in.world_position, normalize(in.world_normal), view_dir, s.wp_dx, s.wp_dy, on_it);
@@ -1018,6 +1018,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 shadowed_color = light_color * g_shadow_tint;
             }
             let before = lo;
+            // A road's reflector sends a lamp's light back the way it came (87-road-paint.wgsl).
+            if (path.gives_back > 0.0) {
+                lo = lo + shadowed_color * (attenuation * path.gives_back * road_returns(light_dir, view_dir));
+            }
             // The lamp's shape, for what is smooth enough to show it (86-shiny.wgsl): a ceiling panel faces down.
             var panel = vec4<f32>(0.0, -1.0, 0.0, select(0.0, scene_lights[i].cone_inner.x, sent > -1.5 && sent <= -1.0));
             if (sent == 0.0 && scene_lights[i].cone_inner.x >= 2.0) {

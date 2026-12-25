@@ -14,10 +14,11 @@
 //   0  the eye, in the render frame; how far it is from the axis    1  along the ring; how many rings
 //   2  straight down at the eye
 //   then for each ring    its two ends, its floor's radius, its streets' row | its blocks, its towns, their row
-//   for each ring's two   to the middle of one, along and round, and how far apart they lie each way
-//   kinds of street       | half its width and length; its sidewalks, from this row up to that
-//                         | which one that is, along and round
+//   for each ring's       to the middle of one, along and round, and how far apart they lie each way
+//   three kinds of        | half its width and length; its sidewalks, from this row up to that
+//   street                | which one that is, along and round; its paint, from this row up to that
 //   for each sidewalk     how far across its street its middle is; half its width; its pattern (-1: its town's)
+//   for each paint        87-road-paint.wgsl
 //   for each town         its stones' row; its pattern; the thinnest and the thickest they lie
 //   for each kind         square, least and most stone, glow | the bed's color, how much it hides
 //   of stones             | a stone's color by day, how proud | of an average square: stone, light, light with its
@@ -37,6 +38,8 @@ struct PathLaid {
     on: Covered,
     sends: vec3<f32>,
     lean: vec3<f32>,
+    // A reflector's part (87-road-paint.wgsl).
+    gives_back: f32,
 }
 
 // What the stones at a spot send (rgb, a share of the brightest), how much of the ground they cover, and how
@@ -252,7 +255,7 @@ fn path_covers(x: f32, half: f32, apart: f32, wide: f32) -> f32 {
 // `base` with the sidewalk that lies here, what its stones send out and how they lean. `flat_n` is the mesh's own
 // normal, `view` the way to the eye; `dx` and `dy` how far one pixel to the right and one down reach.
 fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, base: Covered) -> PathLaid {
-    var out = PathLaid(base, vec3<f32>(0.0), vec3<f32>(0.0));
+    var out = PathLaid(base, vec3<f32>(0.0), vec3<f32>(0.0), 0.0);
     let have = surface_marks[0];
     if (have.z == 0u) {
         return out;
@@ -283,10 +286,11 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
         let at = vec2<f32>(a, ring.z * atan2(x, y));
         let gx = vec2<f32>(dot(dx, along.xyz), dot(dx, side));
         let gy = vec2<f32>(dot(dy, along.xyz), dot(dy, side));
-        for (var k = 0u; k < 2u; k = k + 1u) {
-            // The nearest street of the two kinds: those along the ring, then those round it. Across it, then along it.
+        for (var k = 0u; k < 3u; k = k + 1u) {
+            // The nearest street of each kind: those along the ring, those round it, and where the two cross, which
+            // is seen as those along it are. Across it, then along it.
             let s = top + u32(ring.w) + 3u * k;
-            let runs_along = k == 0u;
+            let runs_along = k != 1u;
             let lies = path_row(s);
             let size = path_row(s + 1u);
             let off_at = at - lies.xy;
@@ -303,7 +307,8 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
                 continue;
             }
             let long_part = path_covers(off.y, size.y, apart.y, wide.y);
-            let which = path_row(s + 2u).xy + select(nth, nth.yx, runs_along);
+            let names = path_row(s + 2u);
+            let which = names.xy + select(nth, nth.yx, runs_along);
             // Round the ring they come round again.
             let block = which.y - floor(which.y / more.x) * more.x;
             // A town reaches halfway to the next one's middle street.
@@ -312,6 +317,9 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             let kind = top + u32(town.x);
             let bed = path_row(kind + 1u);
             let seed = vec2<i32>(i32(which.x), i32(block));
+            for (var j = u32(names.z); j < u32(names.w); j = j + 4u) {
+                out = road_paint(top + j, l + size.xy, 2.0 * size.y, wide, lattice_hash(seed), out);
+            }
             for (var j = u32(size.z); j < u32(size.w); j = j + 1u) {
                 let walk = path_row(top + j);
                 let middle = walk.x - size.x;

@@ -32,7 +32,7 @@ make sure you inform the duet to update docs as you develop them."
 - Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
   Graphics turns off: the sidewalks now glow, each town in a pattern and tint of its own, and Off takes them away.
 - The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (kinds of stones,
-  which side of which street, what a town may be dealt). It reloads live.
+  which side of which street, what a town may be dealt; the roads' lines, crossings and reflectors). It reloads live.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 

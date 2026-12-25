@@ -13,6 +13,7 @@ use humanity_ship::ship_gen::ShipPlan;
 
 const SHIPPED: &str = humanity_core::embedded_data::MARKS_PATHS_RON;
 const PART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"));
+const ROAD: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-road-paint.wgsl"));
 
 fn data_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -62,6 +63,7 @@ fn shader(rows: Option<&[[f32; 4]]>) -> String {
         cut(patterns, "const LATTICE_HASH_KX", "// FBM"),
         cut(cover, "struct Covered {", "// `v` turned"),
         &part,
+        ROAD,
     ]
     .concat()
 }
@@ -90,6 +92,9 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("    towns: 8,", "    towns: 0,", "towns"),
         ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
         ("stones: \"ember\", pattern: Drifts, thick: (0.10, 0.92)", "stones: \"ember\", pattern: Drifts, thick: (0.95, 0.92)", "thick"),
+        ("street: Crossing, across: (1.0, 8.0)", "street: Crossing, across: (8.0, 1.0)", "across"),
+        ("gives_back: 60.0", "gives_back: 900.0", "gives_back"),
+        ("along: (-3.0, -0.6), bars: (0.96, 0.5)", "along: (-3.0, -0.6), bars: (0.96, 1.5)", "bars"),
     ] {
         assert_eq!(SHIPPED.matches(from).count(), 1, "{from}");
         let why = Paths::parse(&SHIPPED.replace(from, to)).unwrap_err();
@@ -210,8 +215,9 @@ fn seen_from<'a>(plan: &'a ShipPlan, day: &'a Sunline, up: f64, along: f64, roun
     Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, rings: vec![RingHere { from_m: -along, round_m: round, grid: g }], day, hour: 0.0 }
 }
 
-/// What the floor sends at `along` and `round` from the eye, to a pixel `wide` metres wide, and the color it has there.
-fn floor_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> ([f32; 3], [f32; 3]) {
+/// What lies on the floor at `along` and `round` from the eye, to a pixel `wide` metres wide, as the shader
+/// answers: the ground with it on, what that sends, how it leans, what it gives back.
+fn laid_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> Vec<Value> {
     let radius = here.rings[0].grid.radius_m;
     let (sin, cos) = (round / radius).sin_cos();
     // With +X along and -Y down, round the ring is down x along: +Z.
@@ -221,6 +227,12 @@ fn floor_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> (
     let v = |a: [f32; 3]| Value::vec(&a);
     let base = Value::Composite(vec![v([0.4; 3]), v(up), Value::F32(0.0), Value::F32(0.8), Value::F32(1.0), v([0.04; 3])]);
     let Value::Composite(laid) = ev.call("path_stones", vec![v(p), v(up), v(up), v([wide, 0.0, 0.0]), v(side), base]).expect("path_stones runs") else { panic!("a struct") };
+    laid
+}
+
+/// What the floor sends there, and the color it has.
+fn floor_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> ([f32; 3], [f32; 3]) {
+    let laid = laid_at(ev, here, along, round, wide);
     let Value::Composite(on) = &laid[0] else { panic!("a struct") };
     let three = |v: &Value| <[f32; 3]>::try_from(v.floats().unwrap()).unwrap();
     (three(&laid[1]), three(&on[0]))
@@ -304,6 +316,122 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
             });
         }
     });
+}
+
+/// WHAT IS PAINTED LIES WHERE IT IS MEANT TO: on its street's paving, off the sidewalks but where one crosses a street.
+/// And no crossing is more than five bars, so that however close it is, it is not a strong pattern (BT.1702-3 counts more
+/// than five pairs of light and dark).
+#[test]
+fn the_paint_lies_on_the_roads() {
+    let (plan, p) = (the_plan(), shipped());
+    let g = &plan.rings[0].grid;
+    let bars = |apart: f32, long: f32| if apart > 0.0 { (long / apart - 0.01).ceil() } else { 1.0 };
+    for r in &p.roads {
+        let long = 2.0 * r.street.first(g).2 as f32;
+        // As the shader counts back from the end.
+        let from = r.along.0 + if r.along.0 < 0.0 { long } else { 0.0 };
+        let to = r.along.1 + if r.along.1 <= 0.0 { long } else { 0.0 };
+        assert!(from >= 0.0 && from < to && to <= long, "{r:?} runs from {from} to {to} of {long}");
+        let paving = match r.street {
+            Street::Round => (1.0, 5.0),
+            _ => (1.0, 8.0),
+        };
+        assert!(r.across.0 >= paving.0 && r.across.1 <= paving.1, "{r:?} leaves the paving");
+        for w in p.sidewalks.iter().filter(|w| w.street == r.street) {
+            let (a, b) = (w.middle_m - w.wide_m * 0.5, w.middle_m + w.wide_m * 0.5);
+            assert!(r.across.1 <= a + 0.001 || r.across.0 >= b - 0.001, "{r:?} lies on the sidewalk {w:?}");
+        }
+        let wide = r.across.1 - r.across.0;
+        assert!(wide < 0.3 || bars(r.bars.0, wide).max(bars(r.dashes.0, to - from)) <= 5.0, "{r:?} is more than five stripes");
+    }
+    assert!(p.roads.iter().any(|r| r.gives_back > 0.0));
+}
+
+/// A STREET READS AS ONE: across Main Street the road is dark, its side lines white, the dashes in its middle yellow with
+/// road between them, a reflector stands between two dashes and gives light back, and the bars of a crossing lie at its end.
+#[test]
+fn main_street_has_its_lines() {
+    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let g = &plan.rings[0].grid;
+    let start = Street::Main.first(g).0 - Street::Main.first(g).2 + 3.0 * g.pair_pitch_m;
+    let here = seen_from(&plan, &day, 1.7, start, 0.0);
+    let module = Evaluator::parse(&shader(Some(&p.rows(&here)))).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    // What lies `across` the street and `on` metres along it: its color, and what it gives back.
+    let at = |across: f64, on: f64| {
+        let laid = laid_at(&ev, &here, on, across - g.path_around_m / 2.0, 0.004);
+        let Value::Composite(of) = &laid[0] else { panic!("a struct") };
+        (<[f32; 3]>::try_from(of[0].floats().unwrap()).unwrap(), laid[3].floats().unwrap()[0])
+    };
+    let mean = |across: f64, from: f64, to: f64| {
+        let all: Vec<[f32; 3]> = (0..24).map(|i| at(across, from + (to - from) * f64::from(i) / 23.0).0).collect();
+        [0, 1, 2].map(|k| all.iter().map(|c| c[k]).sum::<f32>() / 24.0)
+    };
+    let road = mean(2.4, 8.0, 12.0);
+    assert!(road[1] < 0.2, "the road is dark on paving of 0.4: {road:?}");
+    for across in [1.2, 5.8] {
+        let line = mean(across, 8.0, 12.0);
+        assert!(line[1] > 2.5 * road[1] && line[2] > 0.8 * line[0], "the side line at {across} is white: {line:?}");
+    }
+    let dash = mean(3.5, 5.4, 7.1);
+    assert!(dash[0] > 2.5 * road[0] && dash[2] < 0.4 * dash[0], "a dash is yellow: {dash:?}");
+    let between = mean(3.5, 7.4, 8.35);
+    assert!((between[0] - road[0]).abs() < 0.03, "with road after it: {between:?}, {road:?}");
+    // The first row that gives light back says where one stands.
+    let r = p.roads.iter().find(|r| r.gives_back > 0.0).unwrap();
+    let on = f64::from(r.along.0 + 2.5 * r.dashes.0);
+    assert_eq!(at(3.5, on).1, r.gives_back, "a reflector at {on} m");
+    assert_eq!((at(3.5, on + 0.4).1, at(2.0, on).1), (0.0, 0.0), "and nothing beside it");
+    // Of a crossing's bars one in two is a bar.
+    let bars: Vec<bool> = (0..48).map(|i| at(1.12 + 0.1 * f64::from(i), 1.8).0[1] > 0.3).collect();
+    let edges = bars.windows(2).filter(|w| w[0] != w[1]).count();
+    assert!((8..=10).contains(&edges), "five bars: {bars:?}");
+}
+
+/// A LINE IS AS MUCH OF THE ROAD FROM FAR AS FROM NEAR: the pixels across a side line, and those along the dashes, hold
+/// together what the line covers, from a pixel of 3 cm to one of over a metre.
+#[test]
+fn a_line_is_as_wide_from_far_as_from_near() {
+    let p = shipped();
+    let long = 68.0;
+    for r in p.roads.iter().filter(|r| r.street == Street::Main) {
+        let module = Evaluator::parse(&shader(Some(&r.rows()))).expect("the part parses");
+        let ev = Evaluator::new(&module);
+        let (from, to) = (r.along.0 + if r.along.0 < 0.0 { long } else { 0.0 }, r.along.1 + if r.along.1 <= 0.0 { long } else { 0.0 });
+        let part = |(apart, each): (f32, f32)| if apart > 0.0 { each / apart } else { 1.0 };
+        for wide in [0.03f32, 0.31, 1.3] {
+            // Whole pieces, away from the ends of what is cut: across all of it, along ten of its pieces or metres.
+            let span = if r.dashes.0 > 0.0 { 10.0 * r.dashes.0 } else { (to - from).min(2.0) };
+            let (m, n) = (((r.across.1 - r.across.0 + 2.0 * wide) / wide).ceil() as u32, (span / wide).ceil().min(300.0) as u32);
+            let mut held = 0.0;
+            for i in 0..m {
+                for k in 0..n {
+                    let at = v2(r.across.0 - wide + (i as f32 + 0.37) * wide, from + (k as f32 + 0.5) * span / n as f32);
+                    held += ev.call("road_part", vec![Value::U32(0), at, Value::F32(long), v2(wide, span / n as f32)]).expect("road_part runs").floats().unwrap()[0];
+                }
+            }
+            let got = held * wide / n as f32;
+            let wanted = (r.across.1 - r.across.0) * part(r.bars) * part(r.dashes);
+            assert!((got / wanted - 1.0).abs() < 0.15, "{r:?}, a pixel {wide} m wide: {got} m of {wanted}");
+        }
+    }
+}
+
+/// A REFLECTOR LIGHTS UP FOR THE ONE WHO HOLDS THE LAMP, and sends back no more light than falls on it.
+#[test]
+fn a_reflector_answers_your_own_lamp() {
+    let module = Evaluator::parse(&shader(None)).expect("the part parses");
+    let ev = Evaluator::new(&module);
+    let back = |degrees: f32| {
+        let (s, c) = degrees.to_radians().sin_cos();
+        ev.call("road_returns", vec![Value::vec(&[s, 0.0, c]), Value::vec(&[0.0, 0.0, 1.0])]).expect("road_returns runs").floats().unwrap()[0]
+    };
+    assert!((back(0.0) - 1.0).abs() < 1.0e-3);
+    assert!((0.2..0.45).contains(&back(1.0)) && back(5.0) < 0.01 && back(30.0) < 1.0e-3, "{} {} {}", back(1.0), back(5.0), back(30.0));
+    // All it sends, for one lux: over the half of the sky it faces, the most the file may ask for.
+    let step = 0.05f32;
+    let sent: f32 = (0..1800).map(|i| (i as f32 + 0.5) * step).map(|d| back(d) * d.to_radians().sin() * d.to_radians().cos() * std::f32::consts::TAU * step.to_radians()).sum();
+    assert!(sent * 500.0 < 1.0, "{sent}");
 }
 
 /// How much of a view of a sidewalk `wide_m` wide is covered by more than five pairs of light and dark, each a tenth
@@ -405,14 +533,14 @@ fn snapshot_glow_stones() {
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
-    let draw = |name: &str, hour: f32, lux: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
+    let draw = |name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
         let mut here = seen_from(&plan, &day, up, crossing + on, across - g.path_around_m / 2.0);
         here.hour = hour;
         let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
         buffer.extend(p.rows(&here));
         let how = [
             [turn.to_radians(), down.to_radians(), up as f32, g.radius_m as f32],
-            [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, 0.0],
+            [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, light::units(lamp_cd, [1.0; 3])],
             [(crossing + on - g.round_path_x(0)) as f32, across as f32, g.pair_pitch_m as f32, g.block_pitch_m as f32],
             [g.round_path_m as f32, g.path_around_m as f32, (g.margin_m - crossing - on) as f32, (g.length_m - g.margin_m - crossing - on) as f32],
         ];
@@ -428,16 +556,17 @@ fn snapshot_glow_stones() {
         println!("{path}: {nits:.3} nits");
     };
     let walking = [12.0, 5.6, 1.7];
-    draw("glow_stones_dusk", day.dusk_h, 60.0, walking, 0.0, 18.0);
-    draw("glow_stones_midnight", 0.0, 8.0, walking, 0.0, 18.0);
-    draw("glow_stones_noon", 12.0, day.day.lux, walking, 0.0, 18.0);
-    draw("glow_stones_close", 21.0, 8.0, [22.0, 7.0, 0.7], 0.0, 55.0);
-    draw("glow_stones_overhead", 0.0, 2.0, walking, 70.0, -22.0);
-    draw("glow_stones_from_high_up", 0.0, 2.0, [0.0, 4.0, 900.0], 60.0, 20.0);
+    draw("glow_stones_dusk", day.dusk_h, 60.0, 0.0, walking, 0.0, 18.0);
+    draw("glow_stones_midnight", 0.0, 8.0, 0.0, walking, 0.0, 18.0);
+    draw("glow_stones_noon", 12.0, day.day.lux, 0.0, walking, 0.0, 18.0);
+    draw("glow_stones_close", 21.0, 8.0, 0.0, [22.0, 7.0, 0.7], 0.0, 55.0);
+    draw("glow_stones_road_and_lamp", 0.0, 0.5, 1500.0, [-1.0, 3.0, 1.7], 0.0, 12.0);
+    draw("glow_stones_overhead", 0.0, 2.0, 0.0, walking, 70.0, -22.0);
+    draw("glow_stones_from_high_up", 0.0, 2.0, 0.0, [0.0, 4.0, 900.0], 60.0, 20.0);
 }
 
 /// What the eye sees of a ring's floor with `buffer`'s stones (light in the render's units): `how` is how it looks round
-/// and down, its height and the ring's radius; the picture's size and what falls on the ground over pi; where the eye is among
+/// and down, its height and the ring's radius; the picture's size, what falls on the ground over pi and the strength of a lamp beside the eye; where the eye is among
 /// the streets and how far apart they lie; how wide they are, and the ring's ends. Eight looks a pixel, as the game's
 /// frames add up.
 fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 4], (w, h): (u32, u32)) -> Vec<[f32; 4]> {
@@ -489,7 +618,9 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
         let n = normalize(s.on.normal + s.lean);
         let light = max(dot(n, normalize(up + vec3<f32>(0.5, 0.0, 0.4))), 0.0) * 1.19;
         let shine = pow(max(dot(n, normalize(normalize(up + vec3<f32>(0.5, 0.0, 0.4)) - way(xy))), 0.0), 60.0) * (1.0 - s.on.roughness);
+        let lamp = how[1].w / dot(p, p) * smoothstep(0.93, 0.985, dot(way(xy), way(how[1].xy * 0.5)));
         sum = sum + (s.on.albedo * light + shine) * how[1].z + s.sends;
+        sum = sum + lamp * (s.on.albedo * (abs(dot(n, way(xy))) / 3.14159) + s.gives_back * 0.8);
     }
     told[id.y * w + id.x] = vec4<f32>(sum / 8.0, 1.0);
 }

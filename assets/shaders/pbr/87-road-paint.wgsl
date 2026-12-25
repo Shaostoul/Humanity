@@ -1,0 +1,61 @@
+// ── WHAT IS PAINTED ON THE STREETS ── (2026-12-24, src/renderer/path_stones.rs, docs/design/surface-marks.md)
+// Roads, their lines, crossings and reflectors, on every street of a ring: boxes across and along the street, whole or
+// cut into bars and dashes. 87-path-stones.wgsl finds the street a spot is on and asks for each. No picture.
+//
+// The rows of one, after the sidewalks':
+//   0  from and to across the street; from and to along it (below 0: back from its end)
+//   1  bars: how far apart (0: one whole) and how wide; dashes: how far apart and how long
+//   2  its color; how much it hides      3  how worn it is; its roughness; what it gives back; (spare)
+// What it gives back is what a reflector sends to a lamp right beside the eye, nits for each lux that falls on it;
+// 80-fragment-shared.wgsl adds it for each lamp.
+
+// The share of a pixel `wide` metres wide at `x` that lies between two edges.
+fn road_box(x: f32, from_m: f32, to_m: f32, wide: f32) -> f32 {
+    return clamp(min(x + 0.5 * wide, to_m) - max(x - 0.5 * wide, from_m), 0.0, wide) / wide;
+}
+
+// How much of the pixel at `at` (across the street and along it, from its start) the paint of `row` covers.
+fn road_part(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>) -> f32 {
+    let lies = path_row(row);
+    let first = lies.z + select(0.0, long, lies.z < 0.0);
+    let last = lies.w + select(0.0, long, lies.w <= 0.0);
+    var part = road_box(at.x, lies.x, lies.y, wide.x) * road_box(at.y, first, last, wide.y);
+    if (part <= 0.0) {
+        return 0.0;
+    }
+    let cut = path_row(row + 1u);
+    if (cut.x > 0.0) {
+        part = part * path_covers(at.x - lies.x - 0.5 * cut.x, 0.5 * cut.y, cut.x, wide.x);
+    }
+    if (cut.z > 0.0) {
+        part = part * path_covers(at.y - first - 0.5 * cut.z, 0.5 * cut.w, cut.z, wide.y);
+    }
+    return part;
+}
+
+// `laid` with that paint on it, worn thin in patches as feet and wheels leave it. `seed` tells one street from the next.
+fn road_paint(row: u32, at: vec2<f32>, long: f32, wide: vec2<f32>, seed: f32, laid: PathLaid) -> PathLaid {
+    var out = laid;
+    let part = road_part(row, at, long, wide);
+    if (part <= 0.0) {
+        return out;
+    }
+    let color = path_row(row + 2u);
+    let how = path_row(row + 3u);
+    let patches = mix(value_noise(vec2<f32>(at.x * 6.0 + 531.0 * seed, at.y * 1.7)), 0.5, smoothstep(0.08, 0.5, max(wide.x, wide.y)));
+    let hides = color.w * part * (1.0 - how.x * smoothstep(0.3, 0.7, patches));
+    out.on.albedo = mix(laid.on.albedo, color.rgb, hides);
+    out.on.metallic = laid.on.metallic * (1.0 - hides);
+    out.on.roughness = mix(laid.on.roughness, how.y, hides);
+    out.on.f0 = mix(laid.on.f0, vec3<f32>(0.04), hides);
+    out.gives_back = out.gives_back + how.z * part;
+    return out;
+}
+
+// How much of that comes back to the eye from a lamp the way `light`: all of it for a lamp beside the eye, a third at
+// one degree, next to nothing past five, so your own lamp lights them up and nobody else's does.
+fn road_returns(light: vec3<f32>, view: vec3<f32>) -> f32 {
+    let off = light - view;
+    let wide = dot(off, off) / 0.00023;
+    return 1.0 / ((1.0 + wide) * sqrt(1.0 + wide));
+}

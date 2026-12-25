@@ -76,6 +76,21 @@ The idea of counting how many small lights share a pixel is from Zirr and Kaplan
 Procedural Multiscale Materials". `just snapshot glow_stones` draws a ring's streets with the shader itself, without the
 game.
 
+## Road lines
+
+What is painted on the streets of the ship, beside the glowing sidewalks: a dark road, white lines at its sides, yellow
+dashes down the middle of Main Street (a lane each way), bars where people cross, and reflectors between the dashes. The
+streets round the ring are one shared lane, so they have no line in their middle.
+
+- **Rows of the same file**, `roads` in `data/marks/paths.ron`: a color from here to there across a street and along it,
+  whole or cut into bars and dashes. The kinds of street are `Main`, `Round` and `Crossing`, the squares where they cross.
+- **Worked out from the spot**, as the stones are (`87-road-paint.wgsl`): how much of a pixel a line covers is a sum, so
+  a line is as much of the road from far off as from near. Paint wears thin in patches.
+- **Reflectors** send a lamp's light back the way it came: the road lights up ahead of whoever carries the lamp, a third
+  as much one degree beside it, and next to nothing from five degrees on. They glow for nobody else and cost nothing where
+  no lamp shines. They stand for the glass studs of real roads.
+- **No crossing has more than five bars**, for the same limit on strong stripes as above; a test counts them.
+
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
