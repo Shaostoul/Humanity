@@ -527,7 +527,7 @@ fn control(ui: &mut Ui, theme: &Theme, row: &Row, facts: &Value, now: &Value, li
         let slid = ui
             .scope(|ui| {
                 ui.spacing_mut().slider_width = ui.available_width();
-                super::slider(ui, theme, egui::Slider::new(&mut n, *least..=*most).step_by(*step).show_value(false)).hint_dyn(&row.hint).labelled_by(line)
+                crate::gui::widgets::slider(ui, theme, egui::Slider::new(&mut n, *least..=*most).step_by(*step).show_value(false)).hint_dyn(&row.hint).labelled_by(line)
             })
             .inner;
         // A count stays a whole number; anything else is kept to the sixth decimal, so 0.3 is saved as 0.3.
