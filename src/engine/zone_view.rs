@@ -532,12 +532,6 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     })
 }
 
-/// From the plan's metres, which stay where they are in the ship, to the frame the scene is drawn in; None while there is
-/// no ship.
-pub(crate) fn plan_to_render(state: &EngineState) -> Option<Pose> {
-    Some(Stands::of(&state.home_frame(), state.zone_view.loaded.as_ref()?.result.as_ref().ok()?).render)
-}
-
 /// Where the eye is among the world ship's rings, for the stones in their sidewalks (renderer/path_stones.rs): the one
 /// it is in and those it sees from outside. None far from the ship, as the rings' own light is.
 pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::renderer::path_stones::Here<'_>> {

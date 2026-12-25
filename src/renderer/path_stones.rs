@@ -177,7 +177,7 @@ pub struct Here<'a> {
     pub rings: Vec<RingHere<'a>>,
     pub day: &'a Sunline,
     pub hour: f32,
-    /// Seconds into the game, for the light that runs along the lines; None for whoever asked for less motion.
+    /// Seconds since the program started, on the computer's own clock, for the light that runs along the lines; None for whoever asked for less motion.
     pub now_s: Option<f64>,
 }
 
