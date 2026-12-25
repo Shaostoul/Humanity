@@ -3944,7 +3944,7 @@ fn snapshot_server_strip_media() {
 /// The app's frame as lib.rs draws it on a page: the top menu, then the bottom strip
 /// (gui/bottom_strip.rs), then the page. The version is pinned to a plainly fake one, as the main
 /// menu's snapshot pins its own, so the picture does not change with every release.
-fn wip_strip_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
+pub(crate) fn wip_strip_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState, page: crate::gui::GuiPage) {
     state.shell.active_page = page;
     crate::gui::pages::escape_menu::draw_nav_bar(ctx, theme, state);
     strip_box_tint(ctx, theme, state);
@@ -3953,7 +3953,7 @@ fn wip_strip_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState,
 
 /// What the frame draws after the top menu and before the page (engine/frame_ui_run.rs): the bottom
 /// strip at the pinned version, the chat box when open, and the four corners' tint round it.
-fn strip_box_tint(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+pub(crate) fn strip_box_tint(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
     crate::gui::bottom_strip::draw_for_version(ctx, theme, state, "0.0.0-snapshot");
     crate::gui::chat_box::draw(ctx, theme, state);
     crate::gui::pages::menu::corners::tint(ctx, theme, state);

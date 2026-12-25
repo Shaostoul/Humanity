@@ -51,6 +51,16 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
+### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
+
+What a person sees: with Español chosen, the front page, the first start, the account and recovery phrase, the menus, chat, people,
+safety and privacy, settings, the download pages and the help beside each page are in Spanish; the rest still shows in English,
+line by line, until it is done. It says beside the language choice that AI made the translation, and the Bugs page's "Correct a
+translation" is where a speaker says what is wrong. The front page's search takes Spanish words, with or without accents.
+
+- Done in the same change: translations.md, front-door.md, FEATURES.md.
+- Out of date: the overview and the outreach notes, where they say which languages there are.
+
 ### 2026-12-24, one block list for all your devices (blocking-and-safe-mode.md 10d, BUG-437)
 
 What a person sees: whoever you block on one device is blocked on every device you use with the same recovery phrase, also

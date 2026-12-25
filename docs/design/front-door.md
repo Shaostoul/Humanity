@@ -535,7 +535,7 @@ match. The How-to page's own search against the prototype's, on the same data:
 
 A row must hold only words that truly mean the same: "runs" sat in the diarrhoea row for one
 screenshot and sent "diarrhea" to the furnace filter first ("so it runs as it should"). The list
-is English; a translation brings its own (Chinese since 2026-12-22,
+is English; a translation brings its own (Spanish since 2026-12-25; Chinese since 2026-12-22,
 `data/i18n/zh/front_door/search_words.json`, not a translation of this one but the words a Chinese reader
 types). A phrase of a row is found anywhere in a Chinese question, since it has no spaces, the longest
 first. Its rows were read by a second reader for the same rule: "frostbite" and "hypothermia" are two rows,
@@ -586,9 +586,24 @@ first aid. **Test such a list on sentences its writer has not seen:** the first 
 182 sentences; after two rounds they caught 143 of 182 from a reader who had not seen them, and none of that reader's
 100 harmless ones. What was still missed was added after, so the last list has no fresh count.
 
+**Spanish (2026-12-25)** has a list of its own, `data/i18n/es/front_door/search_words.json`, with the words of many
+countries side by side (alberca, piscina, pileta), and it brought three rules both twins follow:
+
+- **Accents do not count**, in what is typed, in the lists and in the guides (`plain`): people leave them out, and "ñ" with
+  them ("nino" finds "niño").
+- **A danger is heard, not spelled.** `sounds` in a language's list says which letters sound alike ([as written, as heard]),
+  so "corason", "balaso" and "inalador" are understood without a line for each. It counts for the `alone` lines only: an
+  everyday word is looked for as it was typed.
+- **A space after a row's word makes it the whole word:** "menta " (mint) is not in "mental", while the guides are English.
+
+Two readers (fresh Claude agents, not people) who had not seen the rows wrote 339 sentences of danger in the Spanish of a phone,
+without accents and with mistakes. The rows understood 143 of the first reader's 179 and, mended, 129 of the second's 160 before
+those were looked at; 7 of the second's 90 everyday searches set one off. What was missed was added after. The sentences are
+`tests/fixtures/danger-search-cases.es.json`, held to in both apps.
+
 The examples live in `tests/fixtures/plain-search-cases.json`, one list for all five searches. When
 someone's words find nothing, add them there first and see them fail. Another language's examples are
-`plain-search-cases.<code>.json` beside it (Chinese has them), tried with both ways of cutting. The one difference between
+`plain-search-cases.<code>.json` beside it (Chinese and Spanish have them), tried with both ways of cutting. The one difference between
 the twins: the browser cuts a Chinese question into words, and the desktop cuts out the small words
 and looks for what stands between them (`text_find.rs` says why it carries no word cutter).
 
