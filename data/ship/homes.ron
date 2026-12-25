@@ -12,6 +12,6 @@
 //             More of them cost more each frame. This is a matter of drawing, so it may differ from one
 //             computer to the next.
 (
-    columns: 2,
+    columns: 256,
     stand: (homes: 12, shared: 6),
 )

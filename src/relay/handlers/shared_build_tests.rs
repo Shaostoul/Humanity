@@ -698,3 +698,56 @@ fn what_was_packed_stands_on_another_plot_as_it_stood() {
     put(&mut world, first);
     assert_eq!(fit(&world, &there, &[old(3, 6.0), old(4, 10.0)]).iter().map(|(id, _)| *id).collect::<Vec<_>>(), [4], "beside what stands there, not in it");
 }
+
+/// THROWAWAY, never to land: what one step of one player costs the server's sums, and what a welcome weighs, with 300 people in.
+#[test]
+fn server_moves_cost() {
+    use std::time::Instant;
+    let mut world = GameWorld::new();
+    let homes: Vec<Vec3> = {
+        let sp = &world.ship_plots;
+        sp.plots.iter().take(300).map(|p| p.arrival(None)).collect()
+    };
+    let n = world.ship_plots.plots.len();
+    let mut ids = Vec::new();
+    for (i, h) in homes.iter().enumerate() {
+        let k = format!("{i:064x}");
+        let id = world.spawn_player(&k, [h.x, h.y, h.z]);
+        world.pieces.views.insert(id, Viewer::new(&k));
+        ids.push(id);
+    }
+    let (in_m, out_m) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
+    let (mut view, mut keys, mut quest, mut pieces) = (0.0, 0.0, 0.0, 0.0);
+    let mut moves = 0;
+    for step in 0..12 {
+        for (id, h) in ids.iter().zip(&homes) {
+            // Out of the home and along its street.
+            let p = Vec3::new(h.x + step as f32 * 0.4, h.y, h.z + step as f32 * 4.0);
+            let at = [p.x, p.y, p.z];
+            world.update_position(*id, at, [0.0, 0.0, 0.0, 1.0]);
+            let t = Instant::now();
+            let c = world.rejudge_view(*id);
+            view += t.elapsed().as_secs_f64();
+            let t = Instant::now();
+            std::hint::black_box((world.viewer_keys(*id), c));
+            keys += t.elapsed().as_secs_f64();
+            let t = Instant::now();
+            std::hint::black_box(world.quest_step_at(*id, at));
+            quest += t.elapsed().as_secs_f64();
+            let t = Instant::now();
+            std::hint::black_box(world.pieces.rejudge(*id, p, in_m, out_m));
+            pieces += t.elapsed().as_secs_f64();
+            moves += 1;
+        }
+    }
+    let us = |s: f64| s * 1.0e6 / moves as f64;
+    let t = Instant::now();
+    let snap = world.snapshot_for(ids[0]);
+    let things: usize = snap.iter().map(|s| serde_json::json!({ "id": s.entity_id, "t": s.entity_type, "p": s.position, "r": s.rotation, "c": s.components }).to_string().len()).sum();
+    let told = world.rooms_told([homes[0].x, homes[0].y, homes[0].z]).iter().map(|r| serde_json::json!({ "id": r.id, "name": r.name, "room_type": r.room_type, "position": r.position, "size": r.size, "center": r.position }).to_string().len()).sum::<usize>();
+    println!(
+        "MOVES {n} plots {} rooms {} entities: a step {:.1} us (people in view {:.1}, who sees them {:.1}, the room they are in {:.1}, the places in view {:.1}); a welcome {} KB of things and {} KB of rooms, {:.1} ms",
+        world.rooms.len(), world.entities.len(), us(view + keys + quest + pieces), us(view), us(keys), us(quest), us(pieces),
+        things / 1024, told / 1024, t.elapsed().as_secs_f64() * 1000.0
+    );
+}
