@@ -1,16 +1,17 @@
-//! A home open to friends or to everybody (home_guests.rs), and a knock at one that is not (home_knocks.rs), on the shipped
-//! ship and a relay with a database.
+//! A home open to friends or to everybody (home_guests.rs), a knock at one that is not (home_knocks.rs) and showing
+//! somebody out (home_show_out.rs), on the shipped ship and a relay with a database.
 use super::*;
 use crate::relay::handlers::friend_passes::test_pass;
 use crate::relay::handlers::home_doors::LEAVE_S;
 use crate::relay::handlers::home_knocks;
 use crate::relay::handlers::home_plots::home_answer;
+use crate::relay::handlers::home_show_out;
 use crate::relay::relay::RelayMessage;
 use crate::relay::storage::{now_millis, Storage};
 use glam::Vec3;
 use humanity_core::build_permission::HomeGuests;
 use humanity_core::test_clock::ManualClock;
-use humanity_ship::starts::{HomeRefusal, HOME_GUESTS, KNOCK, KNOCK_AGAIN_S, LET_IN, LET_IN_FOR_S, MOVE_HOME};
+use humanity_ship::starts::{HomeRefusal, HOME_GUESTS, IN_MY_HOME, KNOCK, KNOCK_AGAIN_S, LET_IN, LET_IN_FOR_S, MOVE_HOME, SHOWN_OUT_FOR_S, SHOW_OUT};
 use serde_json::json;
 use std::time::Duration;
 
@@ -65,6 +66,20 @@ impl Relay {
         let p = world.ship_plots.plot(plot).expect("a home of the ship");
         let at = world.outside_of(plot, Vec3::from(p.origin) + Vec3::from(p.size) * 0.5);
         world.entities.get_mut(&player).expect("in the world").position = at;
+    }
+
+    /// `player` stands in the garden of the home on `plot`.
+    async fn stands_in(&self, player: u64, plot: &str) {
+        let mut world = self.state.game_world.write().await;
+        let p = world.ship_plots.plot(plot).expect("a home of the ship");
+        let at = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+        world.entities.get_mut(&player).expect("in the world").position = at.to_array();
+    }
+
+    /// `key` shows `who` out, or lets them come again.
+    async fn shows_out(&self, key: &str, who: &str, out: bool) {
+        self.clock.advance(Duration::from_millis(250));
+        home_show_out::show_out(&self.state, key, &json!({ "type": SHOW_OUT, "who": who, "out": out })).await;
     }
 
     async fn knocks(&self, key: &str, plot: &str) {
@@ -260,4 +275,65 @@ fn an_hour_after_a_knock_is_an_hour() {
     assert!(world.shut_home(bo, garden, false, now).is_some(), "and not to come back in");
     assert!(world.home_doors.knock(bo, ANNS, now - LET_IN_FOR_S + KNOCK_AGAIN_S), "he may knock again");
     assert!(!world.home_doors.opens_after_knock(bo, ANNS, "a11ce0", now), "which she has to hear in time");
+}
+
+/// SHOWING SOMEBODY OUT of a home that is open to everybody: they stand on the street at once, though they never move; the
+/// door is shut to them and to nobody else, also when they leave the world and come back, and when she moves house; and
+/// only she can do it, and undo it.
+#[tokio::test]
+async fn whoever_is_shown_out_stands_on_the_street_and_stays_out() {
+    let mut r = Relay::new("shown_out");
+    let (ann, bo, cy) = ("a11ce0", "b0b0b0", "c1c1c1");
+    r.at_home(ann, ANNS).await;
+    r.opens(ann, "everybody").await.expect("she has a home");
+    let (guest, other) = (r.joins(bo).await, r.joins(cy).await);
+    r.state.game_world.write().await.entities.get_mut(&guest).expect("in the world").components["name"] = json!("Bo");
+    r.stands_in(guest, ANNS).await;
+    r.clock.advance(Duration::from_millis(250));
+    home_show_out::in_my_home(&r.state, ann).await;
+    assert_eq!(r.told(ann, IN_MY_HOME), vec![json!({ "type": IN_MY_HOME, "people": [{ "key": bo, "name": "Bo" }] })]);
+    r.clock.advance(Duration::from_millis(250));
+    home_show_out::in_my_home(&r.state, bo).await;
+    assert!(r.told(bo, IN_MY_HOME).is_empty(), "he has no home here to ask about");
+
+    r.shows_out(cy, bo, true).await;
+    assert!(r.rx.try_recv().is_err() && !r.shut(guest, ANNS, true, 0.0).await, "it is not Cy's home");
+    r.shows_out(ann, bo, true).await;
+    let mut to_bo = Vec::new();
+    while let Ok(m) = r.rx.try_recv() {
+        let RelayMessage::GameTo { to, message } = m else { continue };
+        let v: serde_json::Value = serde_json::from_str(message.trim_start_matches("__game__:")).expect("a game message");
+        if to.contains(bo) && (v["type"] == SHOW_OUT || v["type"] == "game_position_correction") {
+            to_bo.push(v);
+        }
+    }
+    let at = r.state.game_world.read().await.entities[&guest].position;
+    assert_eq!(to_bo.first(), Some(&json!({ "type": SHOW_OUT, "plot": ANNS, "out": true })), "his door shuts");
+    assert_eq!(to_bo.iter().map(|v| v["reason"].clone()).collect::<Vec<_>>(), [json!(null), json!("shown_out")]);
+    assert_eq!(to_bo[1]["position"], json!(at), "and he is told where he stands now");
+    assert!(!r.state.game_world.read().await.beside_home(Vec3::from(at), ANNS, 0.0), "outside");
+    for inside in [false, true] {
+        assert!(r.shut(guest, ANNS, inside, 0.0).await && !r.shut(other, ANNS, inside, 0.0).await, "shut to him alone");
+    }
+
+    r.state.game_world.write().await.despawn_player(bo);
+    let guest = r.joins(bo).await;
+    assert!(r.shut(guest, ANNS, false, 0.0).await, "coming back changes nothing");
+    r.stands_before(guest, ANNS).await;
+    r.knocks(bo, ANNS).await;
+    assert!(r.told(ann, KNOCK).is_empty(), "nor does she hear him knock");
+    let long_ago = now_millis() as i64 - 3_600_000;
+    r.state.db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = ?1", [long_ago])).expect("the database answers");
+    r.clock.advance(Duration::from_millis(250));
+    assert!(home_answer(&r.state, ann, MOVE_HOME, &json!({ "type": MOVE_HOME, "plot": NEXT })).await.expect("an answer").moved);
+    assert!(r.shut(guest, NEXT, false, 0.0).await && !r.shut(other, NEXT, false, 0.0).await, "nor does her moving house");
+    assert_eq!(r.state.game_world.read().await.home_doors.shown_out_of(bo, relay_now_s()), [NEXT]);
+    assert!(r.shut(guest, NEXT, false, SHOWN_OUT_FOR_S - 60.0).await && !r.shut(guest, NEXT, false, SHOWN_OUT_FOR_S + 60.0).await, "for a day");
+
+    let _ = r.told(bo, SHOW_OUT);
+    r.shows_out(cy, bo, false).await;
+    assert!(r.told(bo, SHOW_OUT).is_empty() && r.shut(guest, NEXT, false, 0.0).await);
+    r.shows_out(ann, bo, false).await;
+    assert_eq!(r.told(bo, SHOW_OUT), vec![json!({ "type": SHOW_OUT, "plot": NEXT, "out": false })]);
+    assert!(!r.shut(guest, NEXT, false, 0.0).await, "he may come again");
 }

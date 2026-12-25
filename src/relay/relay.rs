@@ -4049,6 +4049,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // A knock at somebody's door, and what they say to it (home_knocks.rs).
                             Some("game_knock") => { super::handlers::home_knocks::knock(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("game_let_in") => { super::handlers::home_knocks::let_in(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // Who is in my home, and showing one of them out (home_show_out.rs).
+                            Some("game_in_my_home") => { super::handlers::home_show_out::in_my_home(&state_clone, &my_key_for_recv).await; continue; }
+                            Some("game_show_out") => { super::handlers::home_show_out::show_out(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }

@@ -295,6 +295,13 @@ pub const KNOCK_AGAIN_S: f64 = 60.0;
 pub const ANSWER_KNOCK_S: f64 = 120.0;
 /// How long somebody let in after a knock may stay, seconds.
 pub const LET_IN_FOR_S: f64 = 3600.0;
+/// "Who is in my home now?", and its answer to the asker alone (`people`, a `key` and a `name` each).
+pub const IN_MY_HOME: &str = "game_in_my_home";
+/// The person who lives there shows `who` out, or lets them come again (`out`, true or false); and to that one, of which home
+/// (`plot`, `out`).
+pub const SHOW_OUT: &str = "game_show_out";
+/// How long somebody shown out stays out, seconds.
+pub const SHOWN_OUT_FOR_S: f64 = 86_400.0;
 /// The answer to every question and wish about one's own home here (`HOME_REQUEST` to `HOME_GUESTS`), to the asker alone:
 /// `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";

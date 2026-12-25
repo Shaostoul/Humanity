@@ -361,6 +361,8 @@ pub struct Household {
     pub friends_next_at: f64,
     /// The homes whose person let me in after a knock, by their plots, and until when, Unix seconds.
     pub let_in_until: BTreeMap<String, u64>,
+    /// The homes I was shown out of, by their plots: shut to me, whatever else would open them.
+    pub shown_out: BTreeSet<String>,
     /// The one of all those homes that is near enough to go in: it opens as those of the permits do, one at a time.
     pub near: Option<String>,
     /// When that was last looked for, Unix seconds.
@@ -393,7 +395,7 @@ impl Household {
     pub fn usable_plots(&self, held: &[HeldPermit], may: PermitMay, is_ship_plot: impl Fn(&str) -> bool, now_s: u64) -> BTreeSet<String> {
         held.iter()
             .filter(|h| h.permit.may >= may)
-            .filter(|h| self.my_plot.as_deref() != Some(h.permit.plot.as_str()))
+            .filter(|h| self.my_plot.as_deref() != Some(h.permit.plot.as_str()) && !self.shown_out.contains(&h.permit.plot))
             .filter(|h| is_ship_plot(&h.permit.plot) && h.permit.expiry > now_s)
             .filter(|h| self.verdict(h) == Some(Verdict::Works))
             .map(|h| h.permit.plot.clone())

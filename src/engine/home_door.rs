@@ -8,13 +8,14 @@ use glam::{Vec2, Vec3};
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_ship::ship_structure::ShipStructure;
-use humanity_ship::starts::{KNOCK, LET_IN};
+use humanity_ship::starts::{IN_MY_HOME, KNOCK, LET_IN, SHOW_OUT};
 use serde_json::{json, Value};
 
 use crate::engine::household::now_s;
 use crate::engine::state::EngineState;
 use crate::gui::{GuiState, ToastKind};
 use crate::net::household::Household;
+use crate::net::sync::RemotePlayer;
 
 /// How near its gate somebody stands to knock, metres.
 const REACH_M: f32 = 3.0;
@@ -22,6 +23,8 @@ const REACH_M: f32 = 3.0;
 const FACING: f32 = 0.5;
 /// The home before the player is looked for this often: there may be 16,600 to look through.
 const LOOK_EVERY: Duration = Duration::from_millis(250);
+/// Somebody I blocked is looked for in my home this often.
+const BLOCKED_EVERY: Duration = Duration::from_secs(2);
 
 /// The home whose gate somebody stands at (`at`, ship metres) and looks through (`looks`), when it is not open to them: its plot.
 fn gate_before(ship: &ShipStructure, household: &Household, at: Vec3, looks: Vec3) -> Option<String> {
@@ -43,13 +46,17 @@ fn gate_before(ship: &ShipStructure, household: &Household, at: Vec3, looks: Vec
 /// Once a frame: the prompt at a gate, "Nobody answers", and what was said on the card.
 pub(crate) fn frame(state: &mut EngineState) {
     if !state.gui_state.homes.household.welcomed {
-        if state.gui_state.homes.door.looked.is_some() || state.gui_state.homes.door.at_mine().is_some() {
-            state.gui_state.homes.door.left();
-        }
+        state.gui_state.homes.door.left();
         return;
     }
     let now = Instant::now();
     after(&mut state.gui_state, now);
+    if state.gui_state.homes.door.blocked_looked.is_none_or(|at| now.duration_since(at) >= BLOCKED_EVERY) {
+        state.gui_state.homes.door.blocked_looked = Some(now);
+        for key in blocked_in_my_home(&state.game_world.world, &state.gui_state) {
+            let _ = crate::engine::household::show_out(&state.gui_state, &key, true);
+        }
+    }
     // Whatever the use key does first, the crosshair says first (engine/frame_keys.rs).
     let gs = &state.gui_state;
     let taken = crate::engine::death_pack::e_is_taken(state) || !gs.world.death_pack.prompt.is_empty() || !gs.world_dev.effects_row.prompt.is_empty() || gs.build.selected_machine.is_some();
@@ -66,6 +73,19 @@ pub(crate) fn frame(state: &mut EngineState) {
     let prompt = gate.as_ref().map(|_| tf("home_door.knock", &[("key", &key)])).unwrap_or_default();
     let door = &mut state.gui_state.homes.door;
     (door.gate, door.prompt, door.looked) = (gate, prompt, Some(now));
+}
+
+/// Whoever I blocked and see in my home. Nobody else is ever told whom I blocked, the server neither: it hears that I show
+/// this one out, and only when they are there.
+fn blocked_in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<String> {
+    if gs.chat.block_list.as_ref().is_none_or(|l| l.is_empty()) {
+        return Vec::new();
+    }
+    let Some((ship, mine)) = gs.build.ship_structure.as_ref().zip(gs.homes.household.my_plot.as_ref()) else { return Vec::new() };
+    let Some(plot) = ship.plots.iter().find(|p| p.id == *mine) else { return Vec::new() };
+    let mut there = world.query::<&RemotePlayer>();
+    let there = there.iter().filter(|p| ship.off_plot(plot, (p.target_position.x, p.target_position.z)) == 0.0);
+    there.filter_map(|p| p.key.clone()).filter(|k| crate::engine::block::is_blocked(gs, k)).collect()
 }
 
 /// What time and the card's buttons ask for.
@@ -118,11 +138,19 @@ fn opened(gs: &mut GuiState, v: &Value, now_s: u64) -> bool {
     true
 }
 
-/// `game_knock` and `game_let_in`. True when it was one of them.
+/// `game_knock`, `game_let_in`, `game_in_my_home` and `game_show_out`. True when it was one of them.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &Value) -> bool {
     let sound = match v["type"].as_str() {
         Some(KNOCK) => heard(&mut state.gui_state, v, Instant::now()).then_some(("sfx.notification", "audio/ui/notification.ogg")),
         Some(LET_IN) => opened(&mut state.gui_state, v, now_s()).then_some(("sfx.success", "audio/ui/success.ogg")),
+        Some(IN_MY_HOME) => {
+            crate::engine::household::heard_in_my_home(&mut state.gui_state, v);
+            None
+        }
+        Some(SHOW_OUT) => {
+            crate::engine::household::heard_shown_out(&mut state.gui_state, v);
+            None
+        }
         _ => return false,
     };
     state.pending_sfx.extend(sound);

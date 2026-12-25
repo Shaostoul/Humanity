@@ -39,6 +39,10 @@ pub fn doors_changed(state: &RelayState, world: &mut GameWorld, owner: Option<&s
         Err(e) => tracing::warn!("Game: could not read which homes are open: {e}"),
     }
     let Some(owner) = owner else { return };
+    match state.db.held_by(&ship, owner) {
+        Ok(plot) => world.home_doors.owner_lives_at(owner, plot.as_deref()),
+        Err(e) => tracing::warn!("Game: could not read where somebody lives now: {e}"),
+    }
     let plot = match state.db.open_home_of(&ship, owner) {
         Ok(home) => home.map(|(plot, _)| plot),
         Err(e) => return tracing::warn!("Game: could not read who may come into a home: {e}"),

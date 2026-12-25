@@ -76,7 +76,8 @@ fn near_open(household: &hh::Household, ship: &humanity_ship::ship_structure::Sh
         let kept = if household.near.as_deref() == Some(p.id.as_str()) { KEEP_M } else { 0.0 };
         ship.off_plot(p, at).sqrt() - kept
     };
-    let open = |id: &String| household.open_homes.contains(id) || household.friends_homes.values().any(|h| h == id) || household.let_in_until.contains_key(id);
+    let let_in = |id: &String| household.open_homes.contains(id) || household.friends_homes.values().any(|h| h == id) || household.let_in_until.contains_key(id);
+    let open = |id: &String| let_in(id) && !household.shown_out.contains(id);
     // How far first: it costs less than whether one is open, and hardly any is near.
     let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, p)| *d < NEAR_M && household.my_plot.as_ref() != Some(&p.id) && open(&p.id));
     near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, p)| p.id.clone())

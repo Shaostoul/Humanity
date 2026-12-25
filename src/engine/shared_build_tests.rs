@@ -1378,6 +1378,10 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     let open = g.open_at(Some(commons()), now);
     assert_eq!(g.gui.homes.household.usable, BTreeSet::from(["r0-32-0".to_string()]), "the relay's answer opens r0-32-0");
     assert_eq!(open.plots, BTreeSet::from(["r0-32-0".to_string()]));
+    household_glue::heard_shown_out(&mut g.gui, &serde_json::json!({ "plot": "r0-32-0", "out": true }));
+    assert!(g.open_at(Some(commons()), now).plots.is_empty(), "shown out, a permit opens nothing");
+    household_glue::heard_shown_out(&mut g.gui, &serde_json::json!({ "plot": "r0-32-0", "out": false }));
+    assert_eq!(g.open_at(Some(commons()), now).plots, open.plots, "until they may come again");
     assert_eq!(g.verdict("ada", "r0-32-0"), Some(Verdict::Works));
     assert_eq!(g.verdict("cy", "r0-38-0"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
     let ship = g.gui.build.ship_structure.as_mut().unwrap();
@@ -1826,9 +1830,11 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
     assert!(g.open_at(Some(in_p1()), 7).plots.is_empty(), "and it stays shut");
     household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
     assert_eq!(g.open_at(Some(in_p1()), 8).plots, only("r0-32-0"));
+    household_glue::heard_shown_out(&mut g.gui, &serde_json::json!({ "plot": "r0-32-0", "out": true }));
+    assert!(g.open_at(Some(commons()), 9).plots.is_empty() && g.open_at(Some(in_p1()), 10).plots.is_empty(), "open to everybody but me");
     // And somebody who let me in after a knock, for as long as they said.
     g.gui.homes.household.let_in_until.insert("r0-28-0".into(), 60);
-    assert_eq!(g.open_at(Some(there), 9).plots, only("r0-28-0"));
+    assert_eq!(g.open_at(Some(there), 11).plots, only("r0-28-0"));
     assert_eq!(g.open_at(Some(there), 61).plots, only("r0-28-0"), "the hour is over, and I can walk out");
     assert!(g.open_at(Some(commons()), 62).plots.is_empty() && g.gui.homes.household.let_in_until.is_empty());
     g.frame(0.016);

@@ -390,8 +390,10 @@ impl MoveState {
 
 /// The reason of a step into a home its sender was not let into.
 pub const NOT_LET_IN: &str = "not_let_in";
-/// The reason somebody is stood on the street outside a home: their permit stopped a while ago (home_doors.rs).
+/// The reason somebody is stood on the street outside a home: what let them in ended a while ago (home_doors.rs).
 pub const VISIT_OVER: &str = "visit_over";
+/// The reason somebody is stood there because the person who lives in that home showed them out (home_show_out.rs).
+pub const SHOWN_OUT: &str = "shown_out";
 
 /// The plain sentence a game shows with a correction, by its reason.
 pub fn correction_sentence(reason: &str) -> &'static str {
@@ -402,7 +404,8 @@ pub fn correction_sentence(reason: &str) -> &'static str {
         "editor_too_far" => "The server put you back where it last saw you: your build spot is more than 90 m away, so walk there.",
         "editor_off_floor" => "The server put you back where it last saw you: shutting the build editor stands you on a floor of your plot.",
         NOT_LET_IN => "That home is not open to you: its owner has not let you in.",
-        VISIT_OVER => "You are outside again: the permit that let you into that home has ended.",
+        VISIT_OVER => "You are outside again: your visit to that home has ended.",
+        SHOWN_OUT => "You were shown out. That home is shut to you for a day.",
         "jumps_too_often" => "The server put you back where it last saw you: nobody can take teleporters or shut the build editor that often.",
         _ => "The server put you back where it last saw you: that move was faster than anyone can go aboard.",
     }
@@ -498,7 +501,10 @@ impl super::game_state::GameWorld {
         let mut verdict = state.check(now, &ctx);
         self.transit = links;
         // Whose home it is: where they stand first, so nobody is put back into one.
-        let over = self.shut_home(player_id, held, true, now).map(|home| (home, VISIT_OVER));
+        let over = self.shut_home(player_id, held, true, now).map(|home| {
+            let shown_out = self.entities.get(&player_id).is_some_and(|e| self.shown_out(e, &home, now));
+            (home, if shown_out { SHOWN_OUT } else { VISIT_OVER })
+        });
         let to = Vec3::from(to);
         let into = if over.is_none() && verdict == Verdict::Accept { self.shut_home(player_id, to, self.at_home_of(held, to), now) } else { None };
         // Down into it from over its roof: held up there they would only fall in again.

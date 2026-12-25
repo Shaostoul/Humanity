@@ -2634,6 +2634,7 @@ pub async fn handle_game_join(
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
+        "shown_out": world.home_doors.shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
@@ -2829,7 +2830,7 @@ fn finite_numbers<const N: usize>(v: Option<&serde_json::Value>) -> Option<[f32;
 }
 
 /// The relay holds a player at a new place: work out who sees them now, and tell those.
-fn tell_where(state: &Arc<RelayState>, world: &mut super::game_state::GameWorld, row: humanity_core::move_row::MoveRow) {
+pub(super) fn tell_where(state: &Arc<RelayState>, world: &mut super::game_state::GameWorld, row: humanity_core::move_row::MoveRow) {
     let player_id = row.player_id;
     // Who sees them now, and who just came into or went out of their view (game_interest.rs).
     let changes = world.rejudge_view(player_id);
@@ -2882,9 +2883,9 @@ pub async fn handle_game_position_update(
             // One line per correction sent, with its number, and " sent again" on a resend: the rig
             // counts the new ones against the corrections the game applied (copresence-judge.js
             // `relayCorrections`, the increment 4 review, R7).
-            if c["reason"] == super::move_check::VISIT_OVER {
+            if c["reason"] == super::move_check::VISIT_OVER || c["reason"] == super::move_check::SHOWN_OUT {
                 // No more than that: whose guest somebody was is nobody's business.
-                tracing::info!("Game: somebody whose permit had ended was stood outside the home it was for");
+                tracing::info!("Game: somebody whose visit was over was stood outside that home");
                 send_game_private(state, my_key, &c).await;
                 return;
             }

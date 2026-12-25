@@ -496,6 +496,32 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     tidy(&gs);
 }
 
+/// WHO IS IN MY HOME, and SHOW OUT: the card asks the server while it shows, names who is there, shows one of them out at a
+/// press, and offers to let that one come again. With nobody there it says nothing.
+#[test]
+fn whoever_is_in_my_home_can_be_shown_out_and_come_again() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, sent) = on_p2(&[235; 32], "me-key", "out");
+    gs.chat.ws_identified = true;
+    let told = |sent: &Receiver<String>| frames(sent).into_iter().filter(|f| f["type"] == "game_show_out").map(|f| (f["who"].clone(), f["out"].clone())).collect::<Vec<_>>();
+    assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["In your home now".into()]).len(), 1, "nobody is there");
+    assert_eq!(frames(&sent).iter().filter(|f| f["type"] == "game_in_my_home").count(), 1, "asked once");
+
+    eh::heard_in_my_home(&mut gs, &serde_json::json!({ "people": [{ "key": "k-zoe", "name": "Zoe" }, { "name": "no key" }] }));
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["In your home now".into(), "Zoe".into()]).is_empty(), "{:?}", texts(&out));
+    assert_eq!(missing(&out, &["no key".into()]).len(), 1);
+    click(&ctx, &theme, &mut gs, "Show out");
+    assert_eq!(told(&sent), [("k-zoe".into(), true.into())]);
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["Zoe was shown out.".into()]).is_empty(), "{:?}", texts(&out));
+    click(&ctx, &theme, &mut gs, "Let them come again");
+    assert_eq!(told(&sent), [("k-zoe".into(), false.into())]);
+    assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["In your home now".into()]).len(), 1);
+    tidy(&gs);
+}
+
 /// NO SECURITY WORDS ON THE CARD (plan 3.9): in every state the card can be in, both questions
 /// open included, no word it draws is certificate, signature, key, token, revoke or verify (or a
 /// form of one).
@@ -517,6 +543,11 @@ fn no_security_words_on_the_card() {
     assert!(asked.iter().any(|t| t.starts_with("Take back Bo's household permit")), "the take-back question is on the card");
     all.extend(asked);
     with_draft(|d| d.confirm = None);
+    gs.homes.door.inside = vec![("k-zoe".into(), "Zoe".into())];
+    gs.homes.door.shown_out = vec![("k-ned".into(), "Ned".into())];
+    let there = texts(&body_frame(&ctx, &theme, &mut gs));
+    assert!(there.iter().any(|t| t == "Ned was shown out."), "{there:?}");
+    all.extend(there);
     gs.world_people.copresence_active = false;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
     gs.world_people.copresence_active = true;

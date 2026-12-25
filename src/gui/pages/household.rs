@@ -53,6 +53,8 @@ const REREAD_AFTER_S: f64 = 1.0;
 const DAY: u64 = 86_400;
 /// How long the server has to answer before the card asks where I live again, or says that it did not, seconds.
 const ANSWER_S: f64 = 5.0;
+/// While the card shows, the server is asked who is in my home this often, seconds.
+const INSIDE_EVERY_S: f64 = 5.0;
 /// The most homes open to everybody that are named; the rest are counted.
 const NAMED: usize = 6;
 
@@ -111,6 +113,8 @@ struct Draft {
     told: Option<(HomeGuests, f64)>,
     /// When the server was last asked where I live.
     asked_where: Option<f64>,
+    /// And who is in my home.
+    asked_inside: Option<f64>,
     /// The lengths as last read, and from which data folder.
     lengths: Option<(PathBuf, Lengths)>,
     /// When the card was last drawn (egui's clock, seconds).
@@ -196,6 +200,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &L
         return;
     }
     draw_who(ui, theme, state);
+    draw_inside(ui, theme, state);
     widgets::subsection_label(ui, theme, t("household.your_plot"));
     draw_your_plot(ui, theme, state, lengths);
     ui.add_space(theme.spacing_sm);
@@ -274,6 +279,60 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             Ok(()) => with_draft(|d| d.told = Some((who, now))),
             Err(sentence) => state.homes.household.line = sentence,
         }
+    }
+}
+
+/// WHO IS IN MY HOME NOW, and "Show out" (docs/design/who-may-come-in.md, section 6), with those I showed out since I came
+/// into the world, who may come again if I say so. Nothing while nobody is and nobody was.
+fn draw_inside(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    if state.homes.household.my_plot.is_none() {
+        return;
+    }
+    let now = ui.input(|i| i.time);
+    let due = with_draft(|d| {
+        let due = d.asked_inside.is_none_or(|t| now - t > INSIDE_EVERY_S || now < t);
+        d.asked_inside = if due { Some(now) } else { d.asked_inside };
+        due
+    });
+    if due {
+        let _ = eh::who_is_in(state);
+    }
+    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(INSIDE_EVERY_S));
+    let door = &state.homes.door;
+    if door.inside.is_empty() && door.shown_out.is_empty() {
+        return;
+    }
+    let mut asked: Option<((String, String), bool)> = None;
+    widgets::subsection_label(ui, theme, t("household.inside_title"));
+    let rows = door.inside.iter().map(|who| (who, true)).chain(door.shown_out.iter().map(|who| (who, false)));
+    for (i, (who, inside)) in rows.enumerate() {
+        ui.push_id(("inside", i), |ui| {
+            ui.horizontal_wrapped(|ui| {
+                let words = if inside { who.1.clone() } else { tf("household.was_shown_out", &[("name", &who.1)]) };
+                widgets::emoji::label(ui, RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
+                let button = if inside {
+                    Button::danger(t("household.show_out")).hint("household.show_out_hint")
+                } else {
+                    Button::secondary(t("household.come_again")).hint("household.come_again_hint")
+                };
+                if button.show(ui, theme) {
+                    asked = Some((who.clone(), inside));
+                }
+            });
+        });
+    }
+    ui.add_space(theme.spacing_sm);
+    let Some((who, out)) = asked else { return };
+    match eh::show_out(state, &who.0, out) {
+        Ok(()) => {
+            let door = &mut state.homes.door;
+            door.inside.retain(|(key, _)| !out || *key != who.0);
+            door.shown_out.retain(|(key, _)| *key != who.0);
+            if out {
+                door.shown_out.push(who);
+            }
+        }
+        Err(sentence) => state.homes.household.line = sentence,
     }
 }
 

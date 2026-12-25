@@ -1,7 +1,7 @@
 # Who may come into your home
 
-A plan (2026-12-25). Rungs 1 and 2, the choice and knocking, are written and have not been walked by two players yet; the rest
-is not built. It is for one choice every person makes about their home on a server: who may walk
+A plan (2026-12-25). Rungs 1 and 2, the choice and knocking, are written, and so is showing somebody out (from rung 4). None of it has been walked
+by two players yet; the rest is not built. It is for one choice every person makes about their home on a server: who may walk
 in, which rooms they see, and how somebody at the door asks. The operator wants their own home on the ship "fully unlocked and
 explorable" for everybody, so **home number 1 is the first open house**. The list of who decides what gives this choice to the person who
 lives there, never to the server's owner and never to a vote.
@@ -11,6 +11,7 @@ It builds on the household permits, which exist: [ship-homes-increment-5b-plan.m
 `src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the gate),
 `src/relay/handlers/home_guests.rs` and `src/relay/storage/home_guests.rs` (the choice: who is told, and what is kept),
 `src/engine/home_door.rs`, `src/gui/home_door.rs` and `src/relay/handlers/home_knocks.rs` (knocking),
+`src/relay/handlers/home_show_out.rs` (showing somebody out),
 `crates/humanity-protocol/src/pq_crypto.rs` (`build_plot_permit`), `data/ship/household.ron`.
 
 ## 1. What there was before
@@ -22,7 +23,7 @@ It builds on the household permits, which exist: [ship-homes-increment-5b-plan.m
 - **You give each one by hand**, to one friend, for 90 days at most.
 - **A visitor does not see your home** (still so, until rung 3). They stand in the standard house of its kind: no furniture, no machines, nothing you
   changed but the pieces built on a server.
-- **There was no way to knock**, and there is still no way to ask a guest to go but to take their permit back.
+- **There was no way to knock**, and no way to ask a guest to go but to take their permit back.
 
 ## 2. The choice
 
@@ -123,14 +124,19 @@ cupboard, or run a machine. Nothing they do is in your home when you come back.
 
 ## 6. Asking somebody to go
 
-On a guest's name, or at the panel by your door: **Show out**. They stand at your gate, and the door stays shut for them:
+While somebody is in your home, the Household card names them under "In your home now", wherever you are aboard: **Show out**. They stand on
+the street at once, also when they do not move, and the door stays shut to them alone for a day:
 
 - the server remembers it for a day, in its memory and not on its disk, so that no list of who does not like whom is ever kept;
-- a permit they hold is taken back, and your app gives no new one until you choose "Let them in again";
+- it goes before everything that would let them in: a permit, a pass, a door open to everybody, a knock. A permit they hold is not taken back,
+  only useless for the day; "Take back" is on the same card;
+- **Let them come again**, on the same card while you are in the world, ends it sooner. It holds when they leave the world and come back, and when
+  you move house; it ends when the server starts again;
 - a friend who should stay out for longer gets a friendship pass that leaves the door out: one more word in what a pass allows.
-  Blocking somebody shows them out as well, a pass and all.
+  Blocking somebody takes back pass and permit, as before, and your app shows them out when it sees them in your home, so that a home open to
+  everybody is not open to them while you are there. The server hears that you show this one out, and never whom you blocked.
 
-They are told: "You were shown out." Not why, and not by whom.
+They are told: "You were shown out. That home is shut to you for a day." Not why, and not by whom.
 
 ## 7. What is shown elsewhere
 
@@ -164,7 +170,8 @@ They are told: "You were shown out." Not why, and not by whom.
 3. **Your real rooms**, with the home showcase's copy. Proof: a home with a marker word in every private place, copied, and the bytes searched for
    the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
    street and through every room but the shut ones, with the frame rate read outside, at the gate and inside.
-4. **Showing somebody out**, the sign by the door and on the map, your own count of visitors.
+4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign by the door and on the map, your own
+   count of visitors.
 
 Rung 1 is worth having alone. Rung 2 is the one people will notice. Homes that are joined (joined-homes.md (planned)) use the same permit: those
 who live together hold one of each other's.

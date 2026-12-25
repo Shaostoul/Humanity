@@ -3,7 +3,7 @@
 //! `game_knock {plot}`: somebody at the edge of a home knocks. The person who lives there, when they are in the world, is
 //! told who (`game_knock {by, name}`); their own game drops a knock from somebody they blocked. THE ONE WHO KNOCKED IS TOLD
 //! NOTHING, whatever comes of it: nobody home, somebody who does not want to be disturbed, a knock too soon after the
-//! last one and an empty house all look the same from the street. Their game says "Nobody answers" by its own
+//! last one, having been shown out today (home_show_out.rs) and an empty house all look the same from the street. Their game says "Nobody answers" by its own
 //! clock.
 //!
 //! `game_let_in {by}`: the person who lives there opens. Whoever knocked may come in for an hour, and hears that,
@@ -25,7 +25,7 @@ use std::sync::Arc;
 const AT_DOOR_M: f32 = 4.0;
 
 /// The home of the person in the world with `key`, by its plot.
-fn home_of<'a>(world: &'a GameWorld, key: &str) -> Option<&'a str> {
+pub(super) fn home_of<'a>(world: &'a GameWorld, key: &str) -> Option<&'a str> {
     let me = world.find_player_entity(key)?;
     world.entities.get(&me)?.components.pointer("/home_plot/id")?.as_str()
 }
@@ -44,7 +44,8 @@ pub async fn knock(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Valu
     let mut world = state.game_world.write().await;
     let Some(me) = world.find_player_entity(my_key) else { return };
     let at = Vec3::from(world.entities[&me].position);
-    if !world.beside_home(at, plot, AT_DOOR_M) || !world.home_doors.knock(me, plot, relay_now_s()) {
+    let now = relay_now_s();
+    if !world.beside_home(at, plot, AT_DOOR_M) || !world.home_doors.knock(me, plot, now) || world.home_doors.shown_out_of(my_key, now).contains(&plot) {
         return;
     }
     if let Some(person) = person_at(&world, plot).filter(|p| p != my_key) {

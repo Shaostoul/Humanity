@@ -858,6 +858,7 @@ pub(crate) fn session_began(gs: &mut GuiState, welcome: &serde_json::Value) {
     hh.next_check_at = 0.0;
     forget_open_homes(hh);
     hh.open_homes = plots_in(welcome, "open_homes").collect();
+    hh.shown_out = plots_in(welcome, "shown_out").collect();
 }
 
 /// The session ended (left, dropped, or a new join waiting for its welcome; engine/shared_build.rs
@@ -893,6 +894,7 @@ fn forget_open_homes(hh: &mut hh::Household) {
     hh.friends_homes.clear();
     hh.friends_passes.clear();
     hh.let_in_until.clear();
+    hh.shown_out.clear();
     (hh.friends_shown, hh.friends_next_at, hh.near) = (0, 0.0, None);
 }
 
@@ -907,11 +909,43 @@ pub fn let_in(gs: &GuiState, who: HomeGuests) -> Result<(), String> {
     if who != HomeGuests::Nobody && !gs.chat.protected.setup.permit_allowed() {
         return Err(protected().to_string());
     }
-    let Some(ws) = gs.chat.ws_client.as_ref().filter(|w| w.is_connected() && gs.chat.ws_identified) else {
-        return Err(not_connected().to_string());
-    };
-    ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }).to_string());
+    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }))
+}
+
+/// Send the server a wish of mine about my home. Err with the sentence to show when it cannot be reached.
+fn ask_server(gs: &GuiState, wish: serde_json::Value) -> Result<(), String> {
+    let ws = gs.chat.ws_client.as_ref().filter(|w| w.is_connected() && gs.chat.ws_identified);
+    ws.ok_or_else(|| not_connected().to_string())?.send(&wish.to_string());
     Ok(())
+}
+
+/// Ask who is in my home now (`game_in_my_home`; the answer: [`heard_in_my_home`]).
+pub fn who_is_in(gs: &GuiState) -> Result<(), String> {
+    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::IN_MY_HOME }))
+}
+
+/// Show `who` (their key) out of my home for a day, or let them come again (docs/design/who-may-come-in.md, section 6).
+pub fn show_out(gs: &GuiState, who: &str, out: bool) -> Result<(), String> {
+    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::SHOW_OUT, "who": who, "out": out }))
+}
+
+/// Who is in my home now, as the server says: their keys, and the names they go by in the world.
+pub(crate) fn heard_in_my_home(gs: &mut GuiState, v: &serde_json::Value) {
+    let text = |p: &serde_json::Value, k: &str| p.get(k).and_then(|v| v.as_str()).unwrap_or_default().to_string();
+    let people = v.get("people").and_then(|l| l.as_array()).into_iter().flatten().map(|p| (text(p, "key"), text(p, "name")));
+    gs.homes.door.inside = people.filter(|(key, _)| !key.is_empty()).collect();
+}
+
+/// I was shown out of a home, or may come there again.
+pub(crate) fn heard_shown_out(gs: &mut GuiState, v: &serde_json::Value) {
+    let hh = &mut gs.homes.household;
+    let Some(plot) = v.get("plot").and_then(|p| p.as_str()) else { return };
+    if v.get("out").and_then(|o| o.as_bool()) == Some(false) {
+        hh.shown_out.remove(plot);
+    } else {
+        hh.let_in_until.remove(plot);
+        hh.shown_out.insert(plot.to_string());
+    }
 }
 
 /// The protected setup lets nobody in: a home the server does not say is shut, shuts. When the setup goes on

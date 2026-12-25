@@ -57,6 +57,12 @@ pub struct HomeDoor {
     quiet: Vec<(String, Instant)>,
     /// What I said on the card: about whom, and whether they may come in.
     pub said: Option<(AtDoor, bool)>,
+    /// Who is in my home now, as the server last said (the Household card asks): their keys and names.
+    pub inside: Vec<(String, String)>,
+    /// Whom I showed out since I came into the world.
+    pub shown_out: Vec<(String, String)>,
+    /// When somebody I blocked was last looked for in my home.
+    pub blocked_looked: Option<Instant>,
 }
 
 impl HomeDoor {
