@@ -119,8 +119,13 @@
         (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
         // The observatory's ball: the roof's panes and coatings, its bars drawn as bars, so no lines.
         (material: "glass_dome", pattern: Smooth, colour: (22, 34, 40), roughness: 0.05, variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
-        // The promenade along the front wall: the streets' concrete, laid as 1 m slabs.
+        // The promenade along the front wall: the sidewalks' concrete, laid as 1 m slabs.
         (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // What Main Street, the avenues and the streets are laid with (data/ship/streets.ron, 2026-12-24). A sidewalk is the
+        // same pale concrete in 1 m slabs, two across. A road is darker and has no slabs, so the two are told apart at a
+        // glance: a poured surface of dark stone, sent back to grey by the wheels, with grit in it for grip.
+        (material: "street_sidewalk", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        (material: "street_road", pattern: Mottle, colour: (92, 93, 95), second: Some((80, 81, 82)), roughness: 0.9, size_m: (3.0, 0.0), variation: 0.2, grain_mm: 2),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
         // A mown lawn, in the gardens whose plan names it (data/homes/gardens/lawn_and_beds.ron,

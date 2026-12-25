@@ -10,7 +10,7 @@
 //! between every two nodes of the same place. Across an OPEN place (a street, Main Street: no wall
 //! and no furniture in it) that edge is a straight line. Inside a WALLED place (a home, the Commons)
 //! it is the crowd's own walk: the shortest path over the place's navigation mesh, built from the
-//! walls and furniture the walk collides with (`crowd_nav`: Recast-style cells, A* and the funnel),
+//! walls and furniture the walk collides with (`crowd_nav`: Recast-style cells and Polyanya),
 //! so a route never goes through a wall or a table.
 //!
 //! FROM ONE LEVEL TO ANOTHER (rung 2, 2026-12-22). A place has its FLOORS (its body's storeys), and

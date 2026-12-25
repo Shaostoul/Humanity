@@ -72,9 +72,10 @@ pub struct RingGround {
     /// Each picture the table names.
     pub pictures: Vec<Option<Seen>>,
     pub places: Vec<Place>,
-    /// The floor's own colour, its streets', and what the whole floor sends up on average.
+    /// The floor's own colour, that of each look its streets wear (`streets::Streets::looks`), and what the whole
+    /// floor sends up on average.
     pub bare: [f32; 3],
-    pub paving: [f32; 3],
+    pub streets: Vec<[f32; 3]>,
     pub mean: [f32; 3],
 }
 
@@ -92,7 +93,9 @@ impl RingGround {
             }
         }
         let (round, x) = (round.rem_euclid(whole), along + self.x0);
-        let Some(s) = self.floor.spot(round, x) else { return if self.floor.paved(round, x) { self.paving } else { self.bare } };
+        let Some(s) = self.floor.spot(round, x) else {
+            return self.floor.street(round, x).and_then(|l| self.streets.get(l)).copied().unwrap_or(self.bare);
+        };
         let Some((picture, _, turned)) = self.floor.at(s.row, s.col) else { return self.bare };
         let (along, around) = s.on_design(turned);
         self.pictures.get(picture).and_then(|p| p.as_ref()).map_or(self.bare, |p| p.at(along, around))
@@ -175,7 +178,7 @@ mod tests {
             pictures: Vec::new(),
             places: vec![Place { at: [-20.0, 40.0], size: [40.0, 80.0], seen: paving }],
             bare: [0.05, 0.1, 0.02],
-            paving: [0.05, 0.1, 0.02],
+            streets: Vec::new(),
             mean: [0.05, 0.1, 0.02],
         }
     }
@@ -201,7 +204,7 @@ mod tests {
         let g = ground();
         let mut moved = GroundWindow::default();
         let mut brighter = g.clone();
-        (brighter.bare, brighter.paving) = ([0.1; 3], [0.1; 3]);
+        brighter.bare = [0.1; 3];
         for (round, along) in [(3.0, 60.0), (7.0, 60.0), (-13.0, 71.0), (150.0, 90.0), (0.5, 45.0)] {
             let eye = moved.follow(&g, 1, false, round, along);
             let mut fresh = GroundWindow::default();

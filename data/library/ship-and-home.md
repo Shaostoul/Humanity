@@ -342,10 +342,16 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   (plates, a grid of panes, mottled patches, smooth, or not drawn), its colours, the plate or panel
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
   running game reads it again when you save.
+- **`data/ship/streets.ron`**: what lies across a street, band by band from one edge to the other: `to_m` is
+  where a band ends, in metres, and `look` is its row of `looks.ron` (leave it out and grass shows).
+  `main_streets` are the paths along the ring, `streets` the ones round it. Up to four bands to a street
+  and three looks in the file. For a wider road on Main Street, change the 2.0 to 1.0 and the 6.0 to 7.0.
+- **`data/ship/street_lamps.ron`**: the lamps along those streets: how bright, how tall, how far apart and
+  where across the street they stand.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
+different. How the ship is drawn (`looks.ron`, `streets.ron`, `street_lamps.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
 `members` and `materials`) is not part of that check.
 
 ## Seeing it in the game

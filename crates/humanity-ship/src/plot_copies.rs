@@ -635,7 +635,7 @@ mod tests {
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
         let mut pictures = Vec::new();
-        let paving = crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron").of("paving").clone();
+        let (streets, looks) = (crate::streets::Streets::load(&dir).expect("streets.ron"), crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron"));
         let floor = {
             let ring = &plan.rings[0];
             let deal = Deal {
@@ -646,7 +646,8 @@ mod tests {
                 places: &[],
                 models: &|k| Recipe::load(&dir, k).map(|r| r.models),
                 far: drums.far_plots,
-                paving: &paving,
+                streets: &streets,
+                looks: &looks,
             };
             PlotFloor::new(&ring.grid, ring.x0, &deal, &mut pictures)
         };

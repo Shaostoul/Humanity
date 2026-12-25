@@ -1162,10 +1162,29 @@ fn plot_spot(uv: vec2<f32>) -> PlotSpot {
     return PlotSpot(vec2<i32>(i32(col), i32(row)), vec2<f32>(fract(along), fract(across)));
 }
 
-// How much of the pixel at `uv` a street's paving covers, on a spot that is on no cell (rung 3c): the
-// ways between the cells, all but the verges: along one side of a cross path and along both of a street round the
-// ring, which has homes on both. LOCKSTEP with `PlotFloor::paved`.
-fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
+// How much of a stretch `half` metres to each side of `at` each of the streets' three looks covers, `at` metres into
+// a street whose bands begin at texel `first` of the head: where a band ends in millimetres, and its look's
+// number from 1 (0: the grass). LOCKSTEP with `PlotFloor::bands`.
+fn plot_bands(first: i32, at: f32, half: f32) -> vec3<f32> {
+    var out = vec3<f32>(0.0);
+    var begins = 0.0;
+    for (var i = 0; i < 4; i = i + 1) {
+        let t = plot_table(first + i, 0);
+        let ends = f32(t.x | (t.y << 8u) | (t.z << 16u)) * 0.001;
+        if (ends <= begins) {
+            break;
+        }
+        let share = clamp((min(at + half, ends) - max(at - half, begins)) / (2.0 * half), 0.0, 1.0);
+        out = out + share * vec3<f32>(vec3<u32>(t.w) == vec3<u32>(1u, 2u, 3u));
+        begins = ends;
+    }
+    return out;
+}
+
+// How much of the pixel at `uv` each of the streets' looks covers, on a spot that is on no cell (rung 3c, the bands
+// since 2026-12-24): the ways between the cells, whose bands are data/ship/streets.ron. A path along the ring goes over
+// the streets that cross it. LOCKSTEP with `PlotFloor::street`.
+fn plot_street(uv: vec2<f32>, fw: vec2<f32>) -> vec3<f32> {
     let block = plot_head(0);
     let way = plot_head(1);
     let pair = plot_head(4);
@@ -1173,12 +1192,10 @@ fn plot_paved(uv: vec2<f32>, fw: vec2<f32>) -> f32 {
     let a = uv.y - plot_head(6) - plot_head(5);
     let across = s - floor(s / block) * block - (block - way);
     let along = a - floor(a / pair) * pair - 2.0 * plot_head(3);
-    let verge = pair - 2.0 * plot_head(3) - plot_head(10);
-    // The share of the pixel's own width between the two edges.
     let half_px = max(fw, vec2<f32>(1.0e-4)) * 0.5;
-    let x = clamp((min(across + half_px.x, way) - max(across - half_px.x, way - plot_head(11))) / (2.0 * half_px.x), 0.0, 1.0);
-    let y = clamp((min(along + half_px.y, plot_head(10)) - max(along - half_px.y, verge)) / (2.0 * half_px.y), 0.0, 1.0);
-    return 1.0 - (1.0 - x) * (1.0 - y);
+    // The share of the pixel's own width that is on the path.
+    let path = clamp((min(across + half_px.x, way) - max(across - half_px.x, 0.0)) / (2.0 * half_px.x), 0.0, 1.0);
+    return plot_bands(10, across, half_px.x) + (1.0 - path) * plot_bands(14, along, half_px.y);
 }
 
 // A number of its head that is a float's own bits.
@@ -1218,16 +1235,28 @@ fn ship_homes(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, dist: f32) -> S
     let shown = smoothstep(plot_head(8), plot_head(9), dist);
     let spot = plot_spot(uv);
     if (spot.cell.y < 0) {
-        // A street, in the look the streets that stand as themselves have; underfoot too, since
-        // paving is flat.
-        let paved = plot_paved(uv, abs(uv_dx) + abs(uv_dy));
+        // A street, in the looks the streets that stand as themselves have; underfoot too, since a street is flat.
+        // The looks are five texels each from the head's eighteenth on, as many as `plot_bands` has numbers for.
+        let bands = plot_street(uv, abs(uv_dx) + abs(uv_dy));
+        let paved = min(bands.x + bands.y + bands.z, 1.0);
         if (paved > 0.0) {
-            let c = plot_table(16, 0);
-            let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
-            let p2 = vec4<f32>(plot_head_float(12), plot_head_float(13), plot_head_float(14), plot_head_float(15));
-            let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
-            out.albedo = look.albedo;
-            out.rough = look.rough;
+            var albedo = vec3<f32>(0.0);
+            var rough = 0.0;
+            for (var i = 0; i < 3; i = i + 1) {
+                let share = dot(bands, vec3<f32>(vec3<i32>(i) == vec3<i32>(0, 1, 2)));
+                if (share <= 0.0) {
+                    continue;
+                }
+                let first = 18 + i * 5;
+                let c = plot_table(first + 4, 0);
+                let base = vec3<f32>(ship_srgb(f32(c.x) / 255.0), ship_srgb(f32(c.y) / 255.0), ship_srgb(f32(c.z) / 255.0));
+                let p2 = vec4<f32>(plot_head_float(first), plot_head_float(first + 1), plot_head_float(first + 2), plot_head_float(first + 3));
+                let look = ship_look(uv, uv_dx, uv_dy, base, p2, f32(c.w) / 255.0);
+                albedo = albedo + look.albedo * share;
+                rough = rough + look.rough * share;
+            }
+            out.albedo = albedo / paved;
+            out.rough = rough / paved;
             out.shown = paved;
             out.paved = true;
         }

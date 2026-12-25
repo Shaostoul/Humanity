@@ -834,21 +834,45 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
 ### 12.2 On foot and by bicycle, topside
 
 - **Streets** round the ring between row pairs, 6 m (the generator's `path_min_m`); **cross paths**
-  along it between blocks, 7.99 m. A 6 m street carries 14,400 people an hour two ways at the
+  along it between blocks, 8.00 m, 64 of them. A 6 m street carries 14,400 people an hour two ways at the
   station planners' comfortable density, a cross path 19,200: even a whole ring walking at once
   would not fill them (Network Rail, S26).
 - **Who shares a street.** A 6 m street holds one car-width lane and a 1.8 m footway, or two narrow
   cart lanes and no footway (the scan, section 2, from S18 and S19). So topside's carts are narrow,
-  about 1.2 m (judgement), two passing in the street's middle 2.4 m with a 1.8 m footway each side,
-  and the one emergency vehicle takes the middle; anything car-sized moves on the underside.
-  Section 8's "two carts pass and a small emergency vehicle" holds only with carts that narrow.
+  about 1.2 m (judgement), and the one emergency vehicle takes the middle; anything car-sized moves on
+  the underside. Section 8's "two carts pass and a small emergency vehicle" holds only with carts that
+  narrow.
+- **What lies across a street** (built 2026-12-24, not seen in the game yet; the bands are
+  `data/ship/streets.ron`, a text file anybody can change). The operator: "the sidewalks would look one
+  way and then the roads that vehicles can travel on look another with clear markings like the side
+  lines and center line."
+
+  | Street | Its bands, from edge to edge |
+  |---|---|
+  | Main Street and the 63 other paths along the ring, 8 m | sidewalk 2 m, road 4 m (two lanes of 2 m), sidewalk 2 m |
+  | A street round the ring, 6 m | grass 1 m, one shared lane 4 m, grass 1 m |
+
+  - **A sidewalk on both sides**, because the parks' and commons' gates open onto a path from the homes'
+    side and the town centres' doors from the other. A sidewalk on one side alone would leave the gates of
+    56 of the 64 paths opening onto the road.
+  - **Everything is flush**, with no kerb to trip on or to lift a wheelchair over; the look alone tells a
+    sidewalk (pale slabs) from a road (dark stone). The painted lines are stones and marks of their own.
+  - **A round street's lane is shared**, walkers and carts, so it has no center line. Where it meets a path
+    along the ring the path goes on over it, its sidewalks with it.
+  - **The lamps stand in the sidewalks**, and in the grass of a round street.
+- **A possible later step: 11 m for the eight streets that have a town centre** (not decided, not built).
+  That is room for a planted strip and wider sidewalks where the most people walk: 2.5 m sidewalk, 1 m strip with
+  trees and lamps, 4 m road, 1 m strip, 2.5 m sidewalk. The room would come from the other 56 paths: 64 paths of 8.00 m
+  are 512 m, less eight of 11 m is 424 m, so the 56 become about 7.6 m and every home keeps its
+  place in the row and its address but moves up to 1.5 m round the ring. It needs the generator to know two widths of path, and a
+  release together with the server.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
   a street round the ring is as level as a path along it; only the flat-built houses and plots sit
   on the curve (section 8). The ADA's 915 mm clear width and its passing spaces every 61 m are far
   exceeded (S1).
 - **How far on foot.** Planning walks at 1.2 m/s for mixed groups (the scan's judgement on S26's
-  0.6 to 2.0 m/s): a ring's length along the axis is 37 minutes, halfway round 100, a whole lap 3 h
-  19 min. Nobody walks round the ring; the trams do that (12.6).
+  0.6 to 2.0 m/s): a ring's length along the axis is 37 minutes, halfway round 101, a whole lap 3 h
+  23 min. Nobody walks round the ring; the trams do that (12.6).
 - **Main Street**, the cross path at the floor's lowest point, the ring's whole length, is its one
   named way along: the town centre stands on it (section 11) and an along line runs under it (12.6).
 - **Fences and walls topside**: a garden is open to its street and to Main Street, the plot's line a

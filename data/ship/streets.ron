@@ -1,0 +1,26 @@
+// HumanityOS WHAT LIES ACROSS A STREET (2026-12-24; docs/design/home-grid.md section 12.2): the bands a street
+// of the ship's rings is laid in, side by side, from one edge to the other. Read by
+// crates/humanity-ship/src/streets.rs. Save this file and the streets show it a few seconds later.
+//
+//   to_m   where the band ends, metres from the street's edge. It begins where the one before it ends.
+//   look   what it is made of: a row of data/ship/looks.ron. Leave it out and the ring's own grass shows.
+//
+// Up to four bands to a street, and up to three different looks in the whole file. The lamps along the streets
+// are data/ship/street_lamps.ron, and how wide the streets are is `path_min_m` in data/ship/gen_rules.ron.
+(
+    // Main Street and every other path that runs along the ship, 8 m wide, counted round the ring the way the homes
+    // go up. A sidewalk on both sides, because gates and doors open onto it from both; and a road between them of
+    // two lanes of 2 m, for the narrow carts that run up here (about 1.2 m wide). An ambulance takes the middle.
+    main_streets: [
+        (to_m: 2.0, look: "street_sidewalk"),
+        (to_m: 6.0, look: "street_road"),
+        (to_m: 8.0, look: "street_sidewalk"),
+    ],
+    // The streets that run round the ring between two rows of homes, 6 m wide, from the fore edge: one lane that
+    // walkers and carts share, and grass by the gardens on both sides, where the lamps stand.
+    streets: [
+        (to_m: 1.0),
+        (to_m: 5.0, look: "street_road"),
+        (to_m: 6.0),
+    ],
+)

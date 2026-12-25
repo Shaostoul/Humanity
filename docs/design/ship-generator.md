@@ -848,7 +848,9 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
-       plots, in the paving's own look, from where the near streets' slabs stop.
+       plots, in the paving's own look, from where the near streets' slabs stop. Since 2026-12-24 a street is
+       laid in bands, sidewalks, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by
+       `streets.rs` and the far ones by the shader from the same file.
      - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
        half round to their own street: the same meshes, so the homes take half the memory they did while the odd
        rows' were mirror images (2026-12-23).

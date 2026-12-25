@@ -299,7 +299,7 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
     let looks = looks_of(&dir, &ship.id, &standing);
     let (neighbours, zone_cuts) = on_plots(&ship.into(), standing, &looks);
     let finishing = Finishing::of_picks(&dir, looks);
-    let (meshes, shells_baked) = bake(&neighbours, level, glass, finishing.as_ref());
+    let (meshes, shells_baked) = bake(&neighbours, ship.floor.is_some(), level, glass, finishing.as_ref());
     NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
 }
 
@@ -389,7 +389,7 @@ fn append_moved(into: &mut (Vec<Vertex>, Vec<u32>), from: &(Vec<Vertex>, Vec<u32
 /// registered for either. Returns the meshes and how many shells it baked. `level`: the ship
 /// level each home is cut away at (Maps increment 3), None whole; a home cut away wears no roof.
 /// `finishing`: how each plot's home is finished; None draws every one in its design's materials.
-fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Option<&Finishing>) -> (HomesteadMeshes, usize) {
+fn bake(neighbours: &[Neighbour], on_ring: bool, level: Option<f32>, glass: bool, finishing: Option<&Finishing>) -> (HomesteadMeshes, usize) {
     let mut out = empty_meshes();
     let mut shells: Vec<(&'static HomeDesign, Option<ShellCut>, Option<usize>, ShellBake)> = Vec::new();
     let mut groups: std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])> = std::collections::HashMap::new();
@@ -467,7 +467,9 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         append_moved(&mut out.ceilings, &shell.glass_roof, o);
         append_moved(&mut out.roof_frame, &shell.glass_roof_frame, o);
         if let Some(g) = &n.tube {
-            push_corridor_tube(&mut out, g, n.design.body.shell_material);
+            if !crate::streets::on_a_sidewalk(on_ring, g) {
+                push_corridor_tube(&mut out, g, n.design.body.shell_material);
+            }
         }
     }
     let mut list: Vec<_> = groups.into_iter().collect();

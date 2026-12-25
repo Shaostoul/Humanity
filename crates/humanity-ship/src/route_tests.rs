@@ -324,6 +324,8 @@ fn heading_only_for_the_next_turn_gets_you_there() {
     let mut follow = |from: Vec3, place: &str, at: Vec3| -> Result<f32, String> {
         let there = ways.place_index(place).ok_or("no such place")?;
         let (mut feet, mut line, mut asked, mut gone) = (from, Vec::new(), None, 0.0);
+        // The way's length when it was last asked for, and how far they had walked then.
+        let mut told: Option<(f32, f32)> = None;
         for _ in 0..12_000 {
             let on_the_way = go_on(&mut line, feet);
             if (ways.stands_on_a_floor(feet) || !on_the_way) && asked.is_none_or(|a: Vec3| a.distance(feet) > 0.25) {
@@ -337,6 +339,12 @@ fn heading_only_for_the_next_turn_gets_you_there() {
                 if r.length_m < 2.0 && r.rides().none() {
                     return Ok(gone);
                 }
+                // Asked for again it is no longer than what was left (crowd_nav/path.rs), but for the walls and the furniture
+                // they slid round on the way here.
+                if let Some((long, walked)) = told.filter(|(long, walked)| r.length_m > long - (gone - walked) + 1.0) {
+                    return Err(format!("sent back at {feet:?}: {:.1} m to go, and {:.1} m were left", r.length_m, long - (gone - walked)));
+                }
+                told = Some((r.length_m, gone));
                 (line, asked) = (r.line, Some(feet));
             }
             let turn = next_turn(&line, 0.6).ok_or("nowhere to head")?;
