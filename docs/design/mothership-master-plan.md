@@ -1366,6 +1366,7 @@ ring ship. Spaced evenly." What a centre holds and how the trips come out: home-
 - **It turns once in 96.7 seconds** instead of 95.9, for the same weight on the floor.
 - **Trams under every fourth cross path,** 16 lines instead of 21, every second one at a town centre.
 - **Balance:** each centre has its twin opposite, so equal ones cancel out.
+- **Each centre is a town's,** about 2,100 homes, with its own town hall and shops (2026-12-24, home-grid.md 11.5): [the town's spec sheet](town-spec-sheet.md).
 - **The herds go in two flocks, not three.** Three cannot share 64 blocks evenly. Two of 250 that move on every 3 days come back after 96, and the ground rests 93 of them,
   over the 90 the worms ask for. The belt takes 485 homes and has 94.2 ha of grass; the milk and the wool stay the same.
 - **Everything else moves by 1 to 2%.** The sums for power, cooling, the lamps, the refuges, the emergency figures and the ring's frame were run again with the new ring. None of their

@@ -142,6 +142,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The mothership, the player's acre, and the crew](the-mothership.md)
 - [The mothership master plan: the whole ship, where everyone lives, and the fresh start](mothership-master-plan.md)
 - [The mothership's spec sheet: every size of the ship and of its sister ships, in the game and planned (written by the study's `spec.js`)](mothership-spec-sheet.md)
+- [A town's spec sheet: one eighth of a ring, its homes, center, trips and barracks, in the game and planned (written by its study's `spec.js`)](town-spec-sheet.md)
 - [Mothership superstructure layout (vision + plan, 2026-06-29)](mothership-superstructure.md)
 - [Ship superstructure: from one home box to a mothership](ship-superstructure.md)
 - [Ship geometry: shapes as recipes, levels, real structure and real damage](ship-geometry.md)

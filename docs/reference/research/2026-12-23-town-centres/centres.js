@@ -77,7 +77,7 @@ if (require.main === module) {
   const say = (t) => console.log(t);
   say(`THE GRID: ${f(ROUND)} m round, ${PATHS} cross paths, ${lines} tram lines ${gap} m apart`);
   say(`eight centres, ${f(apart)} m apart, on cross paths ${[...Array(CENTRES).keys()].map((i) => i * step).join(', ')}, each on a tram line; the full-size ones on ${FULL.join(' and ')}, half a turn apart; ${2 * PLOTS.full + (CENTRES - 2) * PLOTS.small} plots in all, ${(CENTRES - 2) * PLOTS.small} more than the 16 of one centre's plan`);
-  const prog = { 'town hall': 2000, "the ring's hall": 1500, clinic: 1850, library: 1260, 'sports hall': 1532, 'hearing room': 190, 'faith rooms': 250, 'food court': 1000, mall: 15600 }, sum = Object.values(prog).reduce((a, b) => a + b, 0), one = 2000 + 1500 + 925, other = 1260 + 1532 + 190 + 250 + 925;
+  const HALL_NOW = 16 * 14 + 13.5 * 9 + 10 * 13 + 8 * 7, prog = { 'town hall': 2000, "the ring's hall": 1500, clinic: 1850, library: 1260, 'sports hall': 1532, 'hearing room': 190, 'faith rooms': 250, 'food court': 1000, mall: 15600 }, sum = Object.values(prog).reduce((a, b) => a + b, 0), one = 2000 + 1500 + 925, other = 1260 + 1532 + 190 + 250 + 925 + HALL_NOW;   // the second centre's town hall is a copy of the one that stands (shared_places.ron: foyer, offices, chamber, meeting room)
   say(`one programme shared by both: ${f(sum)} m2 in all; rooms round the first square ${f(one)}, round the second ${f(other)}, on ${f(3 * 34 * 55)} m2 of plots each; half the mall and food court ${f(16600 / 2)} m2: ${f(54 * 55)} in the one storey that stands and ${f(2 * 54 * 55)} in two storeys behind it`);
   say(`\nBALANCE: a ring is ${f(RING / 1e6)} million t`);
   const craft = berths.length * 38, all = HOMES * 0.075, homes = HOMES * 20 / 2 * 2 / Math.PI;

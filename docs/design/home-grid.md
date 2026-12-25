@@ -120,9 +120,9 @@ ring and 33,154 on the ship (section 8).
   tile it exactly: 17,055 plots for homes a ring and 1,089 shared cells, 496 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
-- **A town centre for each ring** (section 11): the town square, the town hall, the market hall, the
-  clinic, the library and General Services, at the ring's middle on Main Street, with a
-  neighbourhood commons within 5 minutes of every home.
+- **Eight towns a ring** (section 11), each with a centre on the middle street: a square, a town hall,
+  shops, a food hall and General Services. Two of the eight also hold what a ring needs once: the ring's
+  hall, the clinic, the library, the sports hall. A neighbourhood commons lies within 5 minutes of every home.
 - **The ways round the ship** (section 12): on foot and by bicycle topside; the home's lift, public
   stairs and lifts, and helix ramps between the levels; trams underneath, fast along the axis and
   slow round it, because the spin makes a rider heavier or lighter going round.
@@ -580,7 +580,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 | Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
 | Ramp cells | about 109 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
 | Shaft cells | about 109 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
-| The town centre | 16 cells and the middle street between them | 142 x 220 m: the town square, the town hall, the market hall, the clinic, the library, General Services, the central station | the ring's middle, on Main Street (section 11) |
+| The eight town centres | 40 cells and the middle street between them | six of 142 x 55 m and two of 142 x 110 m: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
 | Paths | the rest | streets 6 m round the ring between pairs; cross paths about 8 m along it between blocks; Main Street, the cross path at column 0 | section 9 |
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
@@ -631,7 +631,7 @@ and 101 minutes on foot, and only about 8% of homes lie within the planning rule
 | Tier | Serves | Where | Holds | How far |
 |---|---|---|---|---|
 | **The neighbourhood commons** | about 78 homes | a commons cell, about 218 a ring (section 10.1) | the mess hall, a laundry, parcel lockers, a first-aid room, a tool shed and the notice board; a park cell or two beside it | within 420 m by the paths, 5 minutes' walk, of every home |
-| **The town centre**, eight a ring since 2026-12-23 (11.5), two of them full size | the ring | its middle, on Main Street, and every 1,824 m round from there | the square, the town hall, the ring's hall, the clinic, the library, the sports hall, the mall, General Services and the central station | a weekly trip by tram from most homes (section 12.8) |
+| **The town centre**, eight a ring since 2026-12-23 (11.5), two of them full size | its town, about 2,100 homes; the two full-size ones the whole ring too | the ring's middle, on Main Street, and every 1,824 m round from there | the square, the town hall, shops, a food hall, a medbay and a tram stop; in the full-size ones also the ring's hall, the clinic, the library, the sports hall and the rest of the mall | a weekly trip by tram from most homes (section 12.8) |
 
 **The commons meet the 5-minute rule, and two mess halls a ring could not.** The rule (ship-homes-
 and-logistics.md section 2.9) asks a mess hall within 5 minutes of every home. With only the
@@ -715,8 +715,8 @@ and 1.63 in England and Wales, brackets the 2.3 m2 the space program already tak
 ### 11.4 The ship's own gathering
 
 The rings turn opposite ways with the 80 m between them open, so a shared centre could be reached
-only through the still hub (section 12.7): one centre a ring (the scan's point 9). Each ring's town
-hall seats its own ring's meetings; the ship's council meets in one of them with the other joined by
+only through the still hub (section 12.7), so each ring has its own (the scan's point 9). The ring's hall in
+the first centre seats its own ring's meetings; the ship's council meets in one of them with the other joined by
 screen ([in-world-screens.md](in-world-screens.md)), taking turns. For both rings together the
 programme roughly doubles and is still one community centre.
 
@@ -728,11 +728,14 @@ programme roughly doubles and is still one community centre.
   for balancing", and the same night: "Let's do 8. That way the drum divides evenly easily." One works before the next is built. The sums: [2026-12-23-town-centres](../reference/research/2026-12-23-town-centres/README.md).
   - **Where:** on the middle street at cross paths 0 (Main Street), 8, 16, 24, 32, 40, 48 and 56, 1,824 m apart. Each stands on a tram line
     (12.6) and has another exactly opposite. This needs the ring of 64 cross paths (section 8).
-  - **Two are full size,** at 0 and 32, opposite each other. They share one set of halls and take 8 plots each. Both have a square with the floor map, a station,
-    half the mall, half the clinic, a visitors' hangar and a barracks. The first has the town hall and the ring's hall. The second has the library, the sports hall, the
+  - **Each is a town of about 2,100 homes, and every town has its own town hall** (corrected 2026-12-24; this page had one town hall a ring). The operator that day: "Each town
+    can vote on a different style", and a home is best shown beside "the viewing user's town hall". So all eight start as a copy of what stands on Main Street today:
+    four plots, one cell round on both pairs, with a square and the floor map, a town hall with its council chamber and offices, General Services, six shops, a
+    provisions market, a food hall and a café, a family doctor, a tram stop, and the cabs' stand below. Its people vote on its name and look. Until people fill
+    one, its place is a park. In numbers: [the town's spec sheet](town-spec-sheet.md).
+  - **Two of the eight are full size,** at 0 and 32, opposite each other, and take 8 plots each. Behind the copy they share what a ring needs once: each has the other
+    half of a mall, half the clinic, a visitors' hangar and a barracks. The first has the ring's hall and the ring's offices. The second has the library, the sports hall, the
     hearing room and the faith rooms.
-  - **Six are small,** four plots each, one cell round on both pairs, as large as what stands on Main Street today: a square with the floor map, a tram stop, a market
-    with a café, a meeting room, a family doctor, and the cabs' stand below. Until people fill one, its place is a park.
   - **What it gives:** nobody lives more than 881 m round from a centre. The longest trip is 8 minutes by electric bicycle and 19 by tram (12.12).
   - **What it costs:** 40 plots a ring, 24 more than the 16 set aside for one centre. The commons, parks and mess halls stay as they are, within five minutes of every home.
   - **For balance, opposite pairs cancel out.** One alone hardly matters either: a crowded square moves the ring's balance point 0.9 mm, and a full visitors' hangar 1 mm.
@@ -1100,7 +1103,7 @@ At 1.2 m/s on foot, each wait half the headway, all derived:
 
 | Trip | Nearest home | Farthest home |
 |---|---|---|
-| **Home to the town hall** | a home on Main Street near the middle: 2 to 5 minutes on foot | halfway round the ring at its far end: 7 minutes' walk to a stop, a minute down, 2 minutes' wait and 4 riding the along line to the middle, 3 to change, 19 on the round line's express, a minute up the escalators: **about 39 minutes**, 24 from the average home. This is for what stands only once; the nearest of the eight centres is 19 minutes at most (12.12) |
+| **Home to the ring's hall** | a home on Main Street near the middle: 2 to 5 minutes on foot | halfway round the ring at its far end: 7 minutes' walk to a stop, a minute down, 2 minutes' wait and 4 riding the along line to the middle, 3 to change, 19 on the round line's express, a minute up the escalators: **about 39 minutes**, 24 from the average home. This is for what stands only once; the nearest of the eight centres, with its own town hall, is 19 minutes at most (12.12) |
 | **Home to the underside** | the home's lift: 18 m in about 20 s, into its own pod | the same: every home has its own |
 | **Home to its hangar** | the lift to the pod, through its roller door, across the yard and into the hangar band beside it: 1 to 2 minutes | the same |
 | **Home to the other ring** | from beside the hub-end stop to its twin on the other ring: about 32 minutes (two spoke lifts at 5 m/s, the edge wall lifts and the transfer car take 23 of them) | from one ring's disc end, far round, to the other's: about 70 minutes |
@@ -1258,8 +1261,8 @@ ring ship. Spaced evenly." And, after the sums: "Let's do 8. That way the drum d
 - **The trams stay, for crowds:** a full square going home needs them.
 - **Eight centres need the ring of 64 cross paths** (section 8). On the ring of 63 no eight places on its 21 tram lines are evenly spaced, and the longest trip was no
   better than with seven. With 64 they stand 1,824 m apart, each on a tram line.
-- **What stands once stays far:** the town hall and the library are 27 minutes from the farthest home by electric bicycle and 23 by cab, however many
-  centres there are.
+- **What stands once stays far:** the ring's hall and the library are 27 minutes from the farthest home by electric bicycle and 24 by cab, however many
+  centres there are. Every town has a town hall of its own (11.5).
 - **A newcomer is offered the free home nearest a centre first.** 1,108 plots lie within 15 minutes on foot of the first centre.
 - **In the simplified walking pace a person runs at 9.5 m/s,** faster than any of this, so there the bicycle needs a speed of its own.
 
