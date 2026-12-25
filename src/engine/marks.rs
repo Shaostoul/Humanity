@@ -15,6 +15,7 @@ use serde::Deserialize;
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
 use crate::engine::street_grass::StreetGrass;
+use crate::engine::street_ways::WayNets;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
 use crate::renderer::path_stones::{GrassNow, Paths};
 use crate::renderer::surface_marks::{level, Mark, MarkKind};
@@ -179,6 +180,8 @@ pub(crate) struct Marks {
     tread: Tread,
     /// The grass beside the ship's streets.
     street_grass: StreetGrass,
+    /// The lines on their sidewalks that show the way.
+    ways: WayNets,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
@@ -189,6 +192,7 @@ impl Marks {
     pub(crate) fn reread(&mut self) {
         self.files = None;
         self.street_grass = StreetGrass::default();
+        self.ways = WayNets::default();
     }
 
     /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
@@ -383,14 +387,19 @@ pub(crate) fn run(state: &mut EngineState) {
         out.retain(|m| m.pos.distance_squared(eye) <= limit);
         out.truncate(most);
     }
+    let mut ways = std::mem::take(&mut state.marks.ways);
     let Some(files) = &state.marks.files else { return };
     let here = if ship.is_some() { crate::engine::zone_view::sidewalks_here(state) } else { None };
     let s = &state.gui_state.prefs.settings;
     let grass = here.as_ref().map(|h| GrassNow::at(files.glow.as_ref(), h.day, h.hour, s.plant_glow, (s.grass_density, s.grass_detail)));
-    let paths = here.map(|h| files.paths.rows(&h, grass.as_ref())).unwrap_or_default();
+    let paths = here.map_or_else(Vec::new, |h| {
+        ways.lay(&*state, &h, files.paths.ways.as_ref(), files.paths.towns);
+        files.paths.rows(&h, grass.as_ref(), &ways.nets, &ways.names)
+    });
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
         g.renderer.set_surface_marks(&out, &files.kinds, &paths);
     }
+    state.marks.ways = ways;
     if let (Some(ship), Some(now)) = (ship, grass) {
         beside_the_streets(state, &ship, &now, now_s);
     }

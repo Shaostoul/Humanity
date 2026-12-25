@@ -21,6 +21,7 @@ use humanity_terrain::planet_chunks::{grass_far_m, grass_layer_on};
 use serde::Deserialize;
 
 use crate::renderer::light;
+use crate::renderer::way_lines::{Name, Net, Places, Ways};
 
 /// How thick the stones lie where (`path_pattern` in the shader, by number).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -148,6 +149,8 @@ pub struct Paths {
     pub roads: Vec<Paint>,
     #[serde(default)]
     pub grass: Option<Grass>,
+    #[serde(default)]
+    pub ways: Option<Ways>,
     pub towns: u32,
     pub deals: Vec<Deal>,
 }
@@ -159,6 +162,8 @@ pub struct RingHere<'a> {
     pub from_m: f64,
     pub round_m: f64,
     pub grid: &'a RingGrid,
+    /// Where its places have their doors.
+    pub doors: &'a Places,
 }
 
 /// Where the eye is among the rings of the ship: itself, the way along the ship and straight down from the axis, in the
@@ -172,6 +177,8 @@ pub struct Here<'a> {
     pub rings: Vec<RingHere<'a>>,
     pub day: &'a Sunline,
     pub hour: f32,
+    /// Seconds into the game, for the light that runs along the lines; None for whoever asked for less motion.
+    pub now_s: Option<f64>,
 }
 
 /// All kinds, in the order the shader asks them.
@@ -191,6 +198,14 @@ const TIP_AREA: f32 = 0.09;
 const HALO: f32 = 0.3;
 const HALO_WIDE: f32 = 0.2;
 const BED: f32 = 0.18;
+
+/// How much is left at `hour` (a 24-hour dial) of a glow that the day fills, 0 to 1: all while the day's light falls on it, then
+/// down to `held` of it, half of the way every `halves_h`, and there until the next day fills it.
+pub(super) fn glow_left(day: &Sunline, hour: f32, halves_h: f32, held: f32) -> f32 {
+    let lit = day.light_at(hour).lux / day.day.lux.max(1.0e-3);
+    let dark_h = (hour - (day.dusk_h - day.ramp_h * 0.5)).rem_euclid(24.0);
+    lit.max(held + (1.0 - held) * 0.5f32.powf(dark_h / halves_h)).min(1.0)
+}
 
 impl Stones {
     fn check(&self) -> Result<(), String> {
@@ -215,12 +230,9 @@ impl Stones {
         Ok(())
     }
 
-    /// How much of its glow is left at `hour` (a 24-hour dial), 0 to 1: full while the day's light falls on it, then
-    /// down to `held` of it, half of the way every `halves_h`, and there until the next day fills it.
+    /// How much of its glow is left at `hour`.
     pub fn glow_left(&self, day: &Sunline, hour: f32) -> f32 {
-        let lit = day.light_at(hour).lux / day.day.lux.max(1.0e-3);
-        let dark_h = (hour - (day.dusk_h - day.ramp_h * 0.5)).rem_euclid(24.0);
-        lit.max(self.held + (1.0 - self.held) * 0.5f32.powf(dark_h / self.halves_h)).min(1.0)
+        glow_left(day, hour, self.halves_h, self.held)
     }
 
     /// The average glow color, and the average by day.
@@ -297,6 +309,9 @@ impl Paths {
         if let Some(g) = &p.grass {
             g.check().map_err(|e| format!("grass: {e}"))?;
         }
+        if let Some(w) = &p.ways {
+            w.check().map_err(|e| format!("ways: {e}"))?;
+        }
         for r in &p.roads {
             r.check().map_err(|e| format!("the paint from {} to {} m across a {:?} street: {e}", r.across.0, r.across.1, r.street))?;
         }
@@ -336,8 +351,9 @@ impl Paths {
         out
     }
 
-    /// Everything the shader is told this frame (87-path-stones.wgsl says what each row holds). Empty: no sidewalks.
-    pub fn rows(&self, here: &Here, grass: Option<&GrassNow>) -> Vec<[f32; 4]> {
+    /// Everything the shader is told this frame (87-path-stones.wgsl says what each row holds). Empty: no sidewalks. `nets`: which
+    /// lines lie on each ring's streets, and `names` their names.
+    pub fn rows(&self, here: &Here, grass: Option<&GrassNow>, nets: &[Net], names: &[Option<Name>]) -> Vec<[f32; 4]> {
         if (self.sidewalks.is_empty() && self.roads.is_empty()) || here.rings.is_empty() {
             return Vec::new();
         }
@@ -349,15 +365,21 @@ impl Paths {
         let shines: Vec<(Street, [[f32; 4]; PAINT_ROWS])> = self.grass.iter().zip(grass).filter(|(_, now)| now.sends != [0.0; 3]).flat_map(|(g, now)| g.strips.iter().map(move |s| (s.street, g.shines(s, now)))).collect();
         let towns_at = paints_at + PAINT_ROWS * (self.roads.len() + shines.len());
         let kinds_at = towns_at + self.towns as usize * rings;
-        let mut out = Vec::with_capacity(kinds_at + KIND_ROWS * self.stones.len());
+        let ways_at = kinds_at + KIND_ROWS * self.stones.len();
+        // Lines are seen from near only, so the nearest ring's are enough.
+        let off = |r: &RingHere| r.from_m.max(-(r.from_m + r.grid.length_m)).max(0.0);
+        let nearest = (0..rings).min_by(|a, b| off(&here.rings[*a]).total_cmp(&off(&here.rings[*b])));
+        let ways = self.ways.as_ref().and_then(|w| nearest.and_then(|i| Some((i, w.rows(here.day, here.hour, here.now_s, names), nets.get(i)?.rows()))));
+        let table_at = ways.as_ref().map_or(0, |(_, w, _)| ways_at + w.len());
+        let mut out = Vec::with_capacity(ways.as_ref().map_or(ways_at, |(_, _, table)| table_at + table.len()));
         out.push(here.eye.extend(here.out_m as f32).to_array());
         out.push(here.along.extend(rings as f32).to_array());
-        out.push(here.down.extend(0.0).to_array());
+        out.push(here.down.extend(if ways.is_some() { ways_at as f32 } else { 0.0 }).to_array());
         for (i, r) in here.rings.iter().enumerate() {
             let g = r.grid;
             let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
             out.push([ends[0], ends[1], g.radius_m as f32, (streets_at + 3 * STREETS.len() * i) as f32]);
-            out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, 0.0]);
+            out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, if ways.as_ref().is_some_and(|w| w.0 == i) { table_at as f32 } else { 0.0 }]);
         }
         // Each kind of street's sidewalks together, then its paint.
         let of = |k: Street| self.sidewalks.iter().filter(move |s| s.street == k);
@@ -378,6 +400,7 @@ impl Paths {
             }));
         }
         out.extend(self.stones.iter().flat_map(|s| s.rows(s.glow_left(here.day, here.hour))));
+        out.extend(ways.into_iter().flat_map(|(_, w, table)| w.into_iter().chain(table)));
         out
     }
 }
@@ -512,4 +535,4 @@ impl Street {
 
 #[cfg(test)]
 #[path = "path_stones_tests.rs"]
-mod tests;
+pub(super) mod tests;

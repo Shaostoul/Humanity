@@ -319,6 +319,8 @@ pub(crate) struct RingSpace {
     /// Its homes' grid, which its streets' lamps stand by, and the flat plates of its floor.
     pub grid: RingGrid,
     pub floor: Option<Floor>,
+    /// Where the doors of its places are on its streets (engine/street_ways.rs).
+    pub doors: crate::renderer::way_lines::Places,
 }
 
 impl RingSpace {
@@ -554,9 +556,11 @@ pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::renderer::pat
         along: (stands.turn * DVec3::X).as_vec3(),
         down: (stands.turn * down).as_vec3(),
         out_m,
-        rings: rings.map(|r| crate::renderer::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid }).collect(),
+        rings: rings.map(|r| crate::renderer::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
         day,
         hour: state.zone_view.hour,
+        // The computer's own clock: the game's can run a thousand times as fast.
+        now_s: (!state.gui_state.prefs.settings.reduce_motion).then(|| state.start_time.elapsed().as_secs_f64()),
     })
 }
 
@@ -660,7 +664,8 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     let rings = plan
         .rings
         .iter()
-        .map(|r| {
+        .enumerate()
+        .map(|(i, r)| {
             let floor = Ring { radius_m: r.radius_m, length_m: r.x1 - r.x0, roof_m: vaults.map_or(0.0, |v| v.spring_m + v.rise_m / 2.0) };
             RingSpace {
                 x0: r.x0,
@@ -671,6 +676,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
                 far_side: FarShare::new(&floor, glass.as_ref()),
                 grid: r.grid.clone(),
                 floor: Floor::new(r, r.x0),
+                doors: crate::engine::street_ways::places(i, &r.grid, &data.rules, &shared),
             }
         })
         .collect();
@@ -773,6 +779,11 @@ impl ZoneViewState {
         let l = w.lamps.as_ref().ok()?.clone();
         let paint = far_plots::from_afar(w.looks.of(&l.post.look));
         Some((l, paint, w.rings.iter().filter_map(|r| Some((r.grid.clone(), r.floor?))).collect()))
+    }
+
+    /// A number that changes when the ship is read again.
+    pub(crate) fn read_as(&self) -> u64 {
+        self.loaded.as_ref().map_or(0, |l| l.stamp)
     }
 
     /// Every ring's streets and the floor they lie on.
@@ -1125,6 +1136,7 @@ mod tests {
             far_side: FarShare::new(&floor, None),
             grid: RingGrid::new(&data.rules, 2286.0, 2670.0),
             floor: None,
+            doors: Default::default(),
         }
     }
 

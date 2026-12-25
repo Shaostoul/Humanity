@@ -2,7 +2,9 @@
 
 Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/engine/marks.rs`,
 `src/engine/tread.rs` (grass), `grass_leans` in `assets/shaders/pbr/00-bindings-vertex.wgsl`;
-`src/renderer/path_stones.rs`, `assets/shaders/pbr/87-path-stones.wgsl` (glowing stones).
+`src/renderer/path_stones.rs`, `assets/shaders/pbr/87-path-stones.wgsl` (glowing stones);
+`src/renderer/way_lines.rs`, `src/engine/street_ways.rs`, `src/engine/street_names.rs`, `assets/shaders/pbr/87-way-lines.wgsl`
+(lines that show the way).
 Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `levels.ron`).
 Checked against the code: 2026-12-24.
 
@@ -116,11 +118,38 @@ they swell brighter and fade again over a few seconds.
   land overhead makes. A test adds up the drawn tuft's glowing leaf and compares.
 - **Settings > Graphics > Glowing plants**: from 0 (none, the grass stays) to 2.
 
+## Lines that show the way
+
+A bundle of thin colored lines lies over the stones, one to each kind of place, as some hospitals and stations have them:
+follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at most five.
+
+- **Where they lead.** Each goes along the sidewalks to the nearest place of its kind by the shortest way, and ends at its
+  door: the park, the town hall, a tram stop, the reactors (by the tram stop at the hub end, since the reactors are in the
+  ship's spine) and your own home. `engine/street_ways.rs` reads the doors off the ship's grid when the ship is read, and
+  `renderer/way_lines.rs` finds the ways (Dijkstra, 1959, "A note on two problems in connexion with graphs").
+- **Quiet streets stay quiet.** The whole bundle lies on each town's own Main street and on the street round the ring past the
+  town centres. A line forks off where its way does. Every other street has only what passes through it, most have none.
+- **The line home is yours alone.** It is laid on your own computer, and nothing about it is sent. From your own front door the
+  other lines start too.
+- **Each has a look of its own**, so nobody needs to tell colors apart: a band with arrowheads, a vine with leaves, a bolt of
+  lightning, rails with sleepers, dashes with little houses. Each has a dark rim, so that it reads against the stones.
+- **Names** stand in the lines every 6.5 m, in English and in Chinese for everybody (`languages`), upright for whoever walks
+  the way the line leads. They are drawn once from the app's fonts and words (`engine/street_names.rs`) and sent with the
+  rows, so they take no place among the shader's pictures. Languages whose letters join, or that read from the right, need a
+  proper layout first and are left out until then.
+- **How it is drawn.** Every piece of street between two crossings has two numbers that say which lines lie on it and which
+  way they lead. The shader reads them where a spot lies, and in a crossing those of the four pieces that meet there, so a
+  line rounds a corner in one bend (`87-way-lines.wgsl`). From some 20 m on a line is a plain band, as bright as its look is on
+  average, and where a pixel takes in half a metre it is gone.
+- **No flashing and no strong stripes.** One soft swell of light runs along the reactors' line toward them, one in six seconds
+  at a walker's pace of 2 m a second, and none with Reduce motion. The file refuses more than one in three seconds, and a
+  sixth line (more than five pairs of light and dark, the finding above).
+
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
-out, and grass on a planet stands still). Glowing stones and the grass beside the streets are the same in Full and
-Simplified, and gone in Off. The dev request `{"marks":"off"}` is the red twin.
+out, and grass on a planet stands still). Glowing stones, the lines over them and the grass beside the streets are the same in
+Full and Simplified, and gone in Off. The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
 
@@ -136,7 +165,7 @@ is no more than the readings differ by themselves. (Measured 2026-12-23; not yet
 ## Not built yet
 
 - Marks people make on purpose (paint, chalk, a poster or a sign): the kinds have no picture.
-- Colored lines that show the way, and signs laid in glowing stones.
+- Signs laid in glowing stones, and chalk and painted art on the ground.
 - Ferns, mushrooms and trees that glow, and a night garden with fireflies.
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.
 - Prints of animals and tyres made as they move, and grass that parts for them; other players' prints when their feet are not solved.

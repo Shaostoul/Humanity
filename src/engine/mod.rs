@@ -112,6 +112,8 @@ pub mod held_light;
 pub mod marks;
 pub(crate) mod tread;
 pub(crate) mod street_grass;
+pub(crate) mod street_ways;
+pub(crate) mod street_names;
 pub mod air;
 pub mod lightning;
 pub mod home_meshes;

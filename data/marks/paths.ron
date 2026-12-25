@@ -89,6 +89,35 @@
         ],
         per_m2: 110.0, height_m: (0.09, 0.26), color: (0.085, 0.21, 0.045), glow: "street_grass",
     )),
+    // LINES THAT SHOW THE WAY, thin ones over the stones. Each leads along the sidewalks to the nearest place of its kind, by the
+    // shortest way, and ends at its door. They lie on each town's own Main street and the street past the town centres, and
+    // from there wherever a way goes; every other street stays without. The line home is laid on your own computer only.
+    //   to         Place("..."): a place's id in data/ship/shared_places.ron or a shared cell's in data/ship/gen_rules.ron
+    //              ("park", "commons"), or "tram" for the nearest stop of any. Home: your own.
+    //   name       what stands in the line every names_m metres: a key of the app's words (data/i18n), in each of `languages`
+    //   look       Arrows (a band with arrowheads), Vine, Bolt, Rails, House (dashes with little houses), so that nobody needs to
+    //              tell the colors apart
+    //   glow, by_day   its color at night, and as it is painted
+    //   swell      how much brighter a soft swell of light is that runs along it toward the place. 0 is none, and none runs
+    //              for whoever asked for less motion
+    //   main_m, round_m   how far across a Main street, and across a Round one, each line lies, in the same order.
+    //              Five lines at most: more side by side would be strong stripes, which can harm people
+    //   nits, halves_h, held   as the stones' above
+    //   swell_s    seconds from one swell to the next, 3 or more
+    ways: Some((
+        lines: [
+            ( to: Place("park"), name: "ship_gen.shared.park", look: Vine, glow: (0.20, 0.83, 0.17), by_day: (0.10, 0.42, 0.09) ),
+            ( to: Place("town-centre"), name: "ship_rooms.town_centre.town_foyer", look: Arrows, glow: (0.08, 0.75, 0.87), by_day: (0.04, 0.42, 0.52) ),
+            // The reactors are in the ship's spine, and the way there from a ring goes by the tram's stop at the hub end.
+            ( to: Place("hub-green"), name: "ways.reactor", look: Bolt, glow: (1.0, 0.76, 0.08), by_day: (0.80, 0.52, 0.03), swell: 0.8 ),
+            ( to: Place("tram"), name: "maps.find.tram_stop", look: Rails, glow: (1.0, 0.20, 0.55), by_day: (0.62, 0.09, 0.30) ),
+            ( to: Home, name: "nav.home", look: House, glow: (1.0, 0.33, 0.09), by_day: (0.74, 0.19, 0.04) ),
+        ],
+        main_m: [6.56, 6.78, 7.0, 7.22, 7.44],
+        round_m: [1.18, 1.40, 1.62, 4.49, 4.71],
+        nits: 16.0, halves_h: 2.0, held: 0.35, swell_s: 6.0,
+        names_m: 6.5, languages: ["en", "zh"],
+    )),
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
     // neighbor's. The town the game starts in has the first.
     // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands).

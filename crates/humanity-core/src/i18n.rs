@@ -358,6 +358,14 @@ pub fn t(key: &'static str) -> &'static str {
     lookup(catalog(), current(), key, false).unwrap_or(key)
 }
 
+/// The words for `key` in the language `code`, whichever the person reads: a sign in a street is written in several.
+/// `None` when there is no such language, or it lacks the key.
+pub fn t_in(code: &str, key: &str) -> Option<&'static str> {
+    let langs = catalog();
+    let at = langs.iter().position(|l| l.code == code)?;
+    words(langs, at)?.plain.get(key).copied()
+}
+
 /// `t` for a key built at run time (`format!("nav.{id}")`). Same answer; a
 /// key no language has is kept once rather than leaked every frame.
 pub fn t_dyn(key: &str) -> &'static str {

@@ -13153,6 +13153,9 @@ window.HOS_I18N_EN = {
     "yes": "Go back to {{before}}",
     "yes_unknown": "Go back"
   },
+  "ways": {
+    "reactor": "Reactor"
+  },
   "weather": {
     "calm": "calm",
     "condition": {

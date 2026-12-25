@@ -15,6 +15,7 @@ use humanity_terrain::plant_mesh::{PlantGlow, PlantVisualRegistry};
 const SHIPPED: &str = humanity_core::embedded_data::MARKS_PATHS_RON;
 const PART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"));
 const ROAD: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-road-paint.wgsl"));
+const LINES: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"));
 
 fn data_dir() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -52,7 +53,7 @@ fn cut(text: &'static str, from: &str, to: &str) -> &'static str {
 
 /// The shader's part with what it calls. With `rows` it reads those instead of the buffer, which the
 /// interpreter has none of.
-fn shader(rows: Option<&[[f32; 4]]>) -> String {
+pub(in crate::renderer) fn shader(rows: Option<&[[f32; 4]]>) -> String {
     let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
     let cover = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"));
     let mut part = PART.to_string();
@@ -72,6 +73,7 @@ fn shader(rows: Option<&[[f32; 4]]>) -> String {
         cut(cover, "struct Covered {", "// `v` turned"),
         &part,
         ROAD,
+        LINES,
     ]
     .concat()
 }
@@ -220,11 +222,16 @@ fn a_sidewalk_is_as_bright_from_far_off_as_from_near() {
     });
 }
 
+fn no_doors() -> &'static Places {
+    static NONE: std::sync::OnceLock<Places> = std::sync::OnceLock::new();
+    NONE.get_or_init(Places::new)
+}
+
 /// The eye `up` metres over the floor of the first ring, `along` it from its fore end and `round` it, with everything
 /// it is told: the axis along +X, straight down at the eye -Y.
 fn seen_from<'a>(plan: &'a ShipPlan, day: &'a Sunline, up: f64, along: f64, round: f64) -> Here<'a> {
     let g = &plan.rings[0].grid;
-    Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, rings: vec![RingHere { from_m: -along, round_m: round, grid: g }], day, hour: 0.0 }
+    Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, rings: vec![RingHere { from_m: -along, round_m: round, grid: g, doors: no_doors() }], day, hour: 0.0, now_s: None }
 }
 
 /// What lies on the floor at `along` and `round` from the eye, to a pixel `wide` metres wide, as the shader
@@ -260,17 +267,18 @@ fn everybody_sees_the_same_stones() {
     let along = Street::Main.first(g).0 + 5.0 * g.pair_pitch_m;
     let round = 3.0 * g.block_pitch_m + f64::from(w.middle_m) - g.path_around_m / 2.0;
     let eyes = [(1.7, along, round), (1.7, along - 431.0, round + 333.0), (40.0, along + 12.0, round - 0.5 * std::f64::consts::TAU * g.radius_m + 100.0)];
+    const SPOTS: u32 = 200;
     let mut lit = 0;
     let told: Vec<Vec<([f32; 3], [f32; 3])>> = eyes.iter().map(|&(up, a, r)| {
         let here = seen_from(&plan, &day, up, a, r);
-        let module = Evaluator::parse(&shader(Some(&p.rows(&here, None)))).expect("the part parses");
+        let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
         let ev = Evaluator::new(&module);
         let turn = std::f64::consts::TAU * g.radius_m;
         let to = |s: f64| (s - r) - ((s - r) / turn).round() * turn;
         assert_eq!(floor_at(&ev, &here, along - a, to(round - f64::from(w.wide_m)), 0.002).0, [0.0; 3], "the road has none");
-        (0..60).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.002)).collect()
+        (0..SPOTS).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.002)).collect()
     }).collect();
-    for i in 0..60 {
+    for i in 0..SPOTS as usize {
         let near = told[0][i];
         lit += u32::from(near.0[1] > 0.3 * p.stones[0].rows(1.0)[0][3] * 0.35);
         // 431 m off, a number of 32 bits still tells a spot to a twentieth of a millimetre.
@@ -326,7 +334,7 @@ fn the_ground_shines_as_the_tufts_do() {
     let sends = |up: f64, hour: f32| {
         let here = Here { hour, ..seen_from(&plan, &day, up, along, round) };
         let now = GrassNow { far_m: GRASS_FAR_M, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) };
-        let module = Evaluator::parse(&shader(Some(&p.rows(&here, Some(&now))))).expect("the part parses");
+        let module = Evaluator::parse(&shader(Some(&p.rows(&here, Some(&now), &[], &[])))).expect("the part parses");
         floor_at(&Evaluator::new(&module), &here, 0.0, 0.0, 0.01).0
     };
     assert_eq!(sends(1.7, 0.0), [0.0; 3], "underfoot the tufts are there");
@@ -348,7 +356,7 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
     let g = &plan.rings[0].grid;
     let here = seen_from(&plan, &day, 1.7, g.length_m / 2.0, 60.0);
-    let module = Evaluator::parse(&shader(Some(&p.rows(&here, None)))).expect("the part parses");
+    let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let kinds: Vec<_> = p.stones.iter().map(|s| s.rows(s.glow_left(&day, 0.0))).collect();
     // The far side of the ring, in the middle of a block, and which town that is.
     let blocks = g.blocks as f64;
@@ -383,7 +391,9 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
                     }
                     before = Some(now);
                 }
-                assert!(peak > 0.0 && most < 0.08 * peak, "a pixel {wide} m wide jumps by {} of the brightest", most / peak);
+                // A pixel's soft edge gives a line a twentieth more or less at most; of a street's two, 3.2 m apart, both
+                // at once, on a brightest of 1.2 lines when a pixel is as wide as here: 8.2 in a hundred.
+                assert!(peak > 0.0 && most < 0.09 * peak, "a pixel {wide} m wide jumps by {} of the brightest", most / peak);
             });
         }
     });
@@ -428,7 +438,7 @@ fn main_street_has_its_lines() {
     let g = &plan.rings[0].grid;
     let start = Street::Main.first(g).0 - Street::Main.first(g).2 + 3.0 * g.pair_pitch_m;
     let here = seen_from(&plan, &day, 1.7, start, 0.0);
-    let module = Evaluator::parse(&shader(Some(&p.rows(&here, None)))).expect("the part parses");
+    let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let ev = Evaluator::new(&module);
     // What lies `across` the street and `on` metres along it: its color, and what it gives back.
     let at = |across: f64, on: f64| {
@@ -615,6 +625,12 @@ fn snapshot_glow_stones() {
     let g = &plan.rings[0].grid;
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
     let glow = the_glow(&p);
+    // The lines that show the way, for somebody whose home is number 1, by the town hall.
+    let (_, data, _) = world_plan(&data_dir()).expect("the world ship generates");
+    let doors = crate::engine::street_ways::places(0, g, &data.rules, &humanity_ship::ring_plots::SharedPlaces::load(&data_dir()).expect("the places read"));
+    let home = [g.round_path_x(g.mid_pair()) + g.round_path_m / 2.0, g.block_pitch_m * 0.86];
+    let ways = p.ways.as_ref().expect("lines are shipped");
+    let (nets, names) = ([Net::lay(ways, g, p.towns, &doors, Some(home))], crate::engine::street_names::drawn(ways, &data_dir()));
     // From the crossing by the town centre: this far on along the street, across it from its start, and up.
     let crossing = g.round_path_x(g.pairs / 2);
     let draw = |name: &str, hour: f32, lux: f32, lamp_cd: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
@@ -622,7 +638,7 @@ fn snapshot_glow_stones() {
         here.hour = hour;
         let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
         // The grass shines from the ground alone here: its tufts are the game's (engine/street_grass.rs).
-        buffer.extend(p.rows(&here, Some(&GrassNow { cover: 0.0, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) })));
+        buffer.extend(p.rows(&here, Some(&GrassNow { cover: 0.0, ..GrassNow::at(Some(&glow), &day, hour, 1.0, (1.0, 0.6)) }), &nets, &names));
         let how = [
             [turn.to_radians(), down.to_radians(), up as f32, g.radius_m as f32],
             [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, light::units(lamp_cd, [1.0; 3])],
@@ -645,6 +661,8 @@ fn snapshot_glow_stones() {
     draw("glow_stones_midnight", 0.0, 8.0, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_noon", 12.0, day.day.lux, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_close", 21.0, 8.0, 0.0, [22.0, 7.0, 0.7], 0.0, 55.0);
+    draw("glow_stones_lines", 21.0, 8.0, 0.0, [-11.0, 7.0, 1.7], 0.0, 32.0);
+    draw("glow_stones_lines_by_day", 12.0, day.day.lux, 0.0, [-11.0, 7.0, 1.7], 0.0, 32.0);
     draw("glow_stones_road_and_lamp", 0.0, 0.5, 1500.0, [-1.0, 3.0, 1.7], 0.0, 12.0);
     draw("glow_stones_overhead", 0.0, 2.0, 0.0, walking, 70.0, -22.0);
     draw("glow_stones_from_high_up", 0.0, 2.0, 0.0, [0.0, 4.0, 900.0], 60.0, 20.0);

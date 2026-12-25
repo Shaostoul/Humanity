@@ -5468,9 +5468,11 @@ Air is seen when something in it catches light: dust in a sunbeam through a wind
 Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. Grass leans away from them, springs back, and keeps a path for some minutes. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
 Glowing stones lie in every sidewalk of the ship (2026-12-24): pebbles of colored glass in warm sand by day, which glow all night, brightest at dusk, in whorls, waves or loose drifts. Each town has a pattern and a tint of its own, and the streets overhead show as a fine glowing net. No picture and nothing sent; each stone is worked out from its place. The roads beside them have white side lines, yellow dashes, crossings, and reflectors that light up in your own lamp.
 
+Colored lines on the sidewalks show the way (2026-12-24): one each to the nearest park, town hall, tram stop, the reactors and your own home, by the shortest way, round corners and up to the door. Each has a look of its own (a vine, a band with arrowheads, rails, a bolt of lightning, dashes with little houses) and its name in English and Chinese. The line home shows on your own computer only. Places, looks, colors and languages are `ways` in `data/marks/paths.ron`.
+
 Glowing grass stands beside every street of the ship (2026-12-24): real blades whose tips light up at dusk and go out with the dawn, and swell brighter for a few seconds where anybody's foot comes down. Settings > Graphics > Glowing plants turns it down, off or up; colors and strength are a row in `data/plants_visual.ron` and where it stands is in `data/marks/paths.ron`, both read again when saved.
-- Native: `src/renderer/surface_marks.rs`, `src/renderer/path_stones.rs` (glowing sidewalks), `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
-- Shaders: `assets/shaders/pbr/87-marks.wgsl`, `87-path-stones.wgsl`
+- Native: `src/renderer/surface_marks.rs`, `src/renderer/path_stones.rs` (glowing sidewalks), `src/renderer/way_lines.rs` and `src/engine/street_ways.rs` (the lines), `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
+- Shaders: `assets/shaders/pbr/87-marks.wgsl`, `87-path-stones.wgsl`, `87-way-lines.wgsl`
 - Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron` reload live; `levels.ron`)
 - Design: docs/design/surface-marks.md
 

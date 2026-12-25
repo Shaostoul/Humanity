@@ -12,8 +12,9 @@
 // The rows lie at the end of the marks' buffer (87-marks.wgsl; its first row's z: 1 when there are any, w: where
 // they start). Metres along the ring and round it are measured from the eye:
 //   0  the eye, in the render frame; how far it is from the axis    1  along the ring; how many rings
-//   2  straight down at the eye
-//   then for each ring    its two ends, its floor's radius, its streets' row | its blocks, its towns, their row
+//   2  straight down at the eye; the row of the lines that show the way (87-way-lines.wgsl; 0: none)
+//   then for each ring    its two ends, its floor's radius, its streets' row | its blocks, its towns, their row; the
+//                         table of its lines (0: none, it is too far away)
 //   for each ring's       to the middle of one, along and round, and how far apart they lie each way
 //   three kinds of        | half its width and length; its sidewalks, from this row up to that
 //   street                | which one that is, along and round; its paint, from this row up to that
@@ -374,6 +375,9 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
                 out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), hides);
                 out.sends = out.sends + light.sent.rgb * (path_row(kind).w * part);
                 out.lean = out.lean + (select(along.xyz, side, runs_along) * light.lean.x + select(side, along.xyz, runs_along) * light.lean.y) * part;
+            }
+            if (more.w > 0.0) {
+                out = way_lines(top + u32(down.w), top + u32(more.w), k, l + size.xy, 2.0 * size.xy, vec2<f32>(which.x, block), more.x, steps, long_part, out);
             }
         }
         return out;

@@ -35,6 +35,8 @@ make sure you inform the duet to update docs as you develop them."
   which side of which street, what a town may be dealt; the roads' lines, crossings and reflectors; where the grass
   stands). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how a plant glows after dark.
 - The guide to the graphics settings, where there is one: a new slider, Glowing plants.
+- Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
+  and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
