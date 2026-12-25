@@ -12213,3 +12213,15 @@ goes on past the last drawn home, was ever paved. The town square had the same f
 covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
 zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
 `nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
+
+## BUG-NEW-5: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
+floor or a garden looked right.
+
+**Cause:** the eye goes by the middle of the picture in stops. Half a view of dark roof pulls that middle down although it sends an eye next to
+nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 nits where the light in view, shared out over it, was 1,563 and
+1,840, so the ground was shown 1.4 and 1.6 times as bright as that light asks for.
+
+**Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
+`exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
