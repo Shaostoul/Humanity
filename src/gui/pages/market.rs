@@ -2,8 +2,8 @@
 //!
 //! Left sidebar category filter; center search bar, sort dropdown, listing card grid; detail view on
 //! click, with Message the seller; "Create Listing" form. Trading game items was part of this page
-//! from 2026-11-27 (when the Trade page joined it) until 2026-12-20, when it became Play's Market
-//! (`game_market.rs`, docs/design/top-menu-and-game-pages.md section 10): under the two-realities rule
+//! from 2026-11-27 (when the Trade page joined it) until 2026-12-20, and is on Colony
+//! (`trading/card.rs`, docs/design/top-menu-and-game-pages.md section 11): under the two-realities rule
 //! the game's things are Play's and real goods Life's. A line at the top says where they went, with
 //! the way there.
 
@@ -253,11 +253,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(root, |ui| {
-            // Where game items are traded now (2026-12-20): Play's Market, one press away.
+            // Where game items are traded: Colony's trading card, one press away.
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("market.game_moved")).size(theme.font_size_small).color(theme.text_secondary()));
                 if widgets::Button::secondary(t("market.game_moved_open")).hint("market.game_moved_hint").show(ui, theme) {
-                    state.go(crate::gui::GuiPage::GameMarket, crate::gui::How::From);
+                    state.go_colony_at("trading", crate::gui::How::From);
                 }
             });
             ui.separator();

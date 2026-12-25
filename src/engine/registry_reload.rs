@@ -47,7 +47,7 @@ pub(crate) const SETTLE: Duration = Duration::from_millis(300);
 pub(crate) struct GameData {
     /// The registries, by their DataStore keys (`registries::load_data_registries`).
     pub store: DataStore,
-    /// The Crafting page's recipe list, read from the same recipes.csv, items.csv and
+    /// The Workshop page's recipe list, read from the same recipes.csv, items.csv and
     /// vehicles/kits.ron (`gui::load_crafting_recipes`), then what the machines' tables work
     /// out (`gui::follow_recipes`).
     pub craft_recipes: Vec<crate::gui::GuiRecipe>,
@@ -66,7 +66,7 @@ pub(crate) fn load(data_dir: &Path) -> (GameData, LoadReport) {
 }
 
 /// Set the GUI's copies of registries from the store: the quality grades and tap-water litres (the
-/// Crafting page), the item registry (the Inventory card), the plants' names, the spawnable species (the Cheats page), the
+/// Workshop page), the item registry (the Inventory card), the plants' names, the spawnable species (the Cheats page), the
 /// fleet's prices, and the trading post's list (emptied, so it is built again). Called after the
 /// load at start and after every swap, so they are as fresh as the registries and nothing copies
 /// them per frame (until 2026-12-11 each was copied once, while empty, so an edit never reached it).
@@ -360,7 +360,7 @@ impl RegistryReload {
 
     /// Decide and swap the load `begin` started (waiting for it if it has not arrived): a changed
     /// file that did not read refuses it all, and nothing is swapped and no mark moves; otherwise
-    /// every key moves into `store`, and the Crafting page's list comes back for the GUI.
+    /// every key moves into `store`, and the Workshop page's list comes back for the GUI.
     pub(crate) fn finish(&mut self, store: &mut DataStore) -> (Outcome, Option<Vec<crate::gui::GuiRecipe>>) {
         let Some(InFlight { trigger, changed, before, work }) = self.in_flight.take() else {
             return (Outcome { trigger: Trigger::ByHand, changed: Vec::new(), result: Did::Unchanged, took_ms: 0.0 }, None);
@@ -417,7 +417,7 @@ pub(crate) fn reload(state: &mut EngineState, trigger: Trigger) -> String {
     conclude(state, outcome, recipes)
 }
 
-/// Apply an outcome and tell the person: on a swap the Crafting page's list and the GUI's copies,
+/// Apply an outcome and tell the person: on a swap the Workshop page's list and the GUI's copies,
 /// then the log always, a toast when something was read or refused, and Settings > Data's line.
 /// Returns the sentence.
 fn conclude(state: &mut EngineState, outcome: Outcome, recipes: Option<Vec<crate::gui::GuiRecipe>>) -> String {

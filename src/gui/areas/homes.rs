@@ -9,6 +9,9 @@ use crate::gui::*;
 
 pub struct HomesArea {
     pub home_answer: Option<humanity_ship::starts::HomeAnswer>,
+    /// The map of the ship's homes on Your home (pages/home_map.rs): empty until the ship has said
+    /// where its homes are.
+    pub home_map: crate::gui::pages::home_map::HomeMap,
     /// Garden selection in the inventory left tree: "crop:<entity_bits>" or
     /// "tower:<id>". Drives the right detail panel for garden objects; mutually
     /// exclusive with selected_slot (selecting one clears the other).
@@ -85,7 +88,7 @@ pub struct HomesArea {
     pub garden_nutrient: std::collections::HashMap<String, f32>,
     /// The home's storage by item (engine/stock_piles.rs publish_home_stock)
     /// and whether a hand craft here can draw on it (BUG-147, built_uses.rs):
-    /// the Crafting page splits each input between backpack and storage.
+    /// the Workshop page splits each input between backpack and storage.
     pub home_stock: std::collections::HashMap<String, u32>,
     pub home_storage_here: bool,
     /// Growing crops, synced from the ECS each frame for the Garden panel.
@@ -150,6 +153,7 @@ impl Default for HomesArea {
     fn default() -> Self {
         Self {
             home_answer: None,
+            home_map: Default::default(),
             garden_selection: None,
             trees_start_collapsed: true,
             mine_tasks: None,

@@ -666,7 +666,7 @@ fn recipe_ids_are_unique() {
     );
 }
 
-/// The Crafting page sidebar (src/gui/pages/crafting.rs `category_matches`)
+/// The Workshop page sidebar (src/gui/pages/crafting.rs `category_matches`)
 /// selects recipes whose `category` equals a sidebar entry, ignoring ASCII
 /// case. A category with no entry is reachable only under "All"; an entry that
 /// matches nothing is an empty list.

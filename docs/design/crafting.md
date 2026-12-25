@@ -9,13 +9,13 @@ station check since v0.749; craft batches kept in the save since 2026-09-25; han
 grades, station power and tap water since 2026-09-26; machines working through the time away since
 2026-09-27; hand crafts drawing on home storage (BUG-147) and machines never taking from the
 backpack (BUG-150) since 2026-10-04; a machine's own feed vessel since 2026-10-20; cooking and
-preserving procedures since 2026-11-21; each machine's state as facts since 2026-11-28; the Crafting
-page folded into Inventory as its Crafting column, the recipe book, on 2026-12-19
-([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 8). Planned:
+preserving procedures since 2026-11-21; each machine's state as facts since 2026-11-28; the recipe book
+is the Workshop page's since 2026-12-24 (a page of its own, then a column of Avatar's, before that)
+([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 11). Planned:
 section 7. Dormant: half the fields of `schemas/recipe.toml`, and `ManufacturingSystem` (section 6).
 **Code:** `crates/humanity-systems/src/crafting/` (`mod.rs`, `tools.rs`, `quality.rs`,
 `home_store.rs`, `away.rs`, `auto_lines.rs`); the engine's bridges in `src/engine/`; the recipe book in
-`src/gui/pages/crafting.rs` (`draw_column`, Inventory's Crafting column). **Data:** `data/recipes.csv` (schema `schemas/recipe.toml`),
+`src/gui/pages/crafting.rs`, drawn by the Workshop page (`src/gui/pages/workshop.rs`). **Data:** `data/recipes.csv` (schema `schemas/recipe.toml`),
 `data/crafting/tools.ron`, `data/crafting/categories.json`, `data/manufacturing.ron`
 (`quality_levels`), `data/items.csv`, `data/containers/fluids.ron` (`tap`), and the `auto_recipe` and
 `auto_keep` fields of `data/machines/*.ron`. **Related:** [the modder's recipe guide](../user/creating/recipe.md),
@@ -32,7 +32,7 @@ gathering (farming, mining, foraging, the trading post) and using or selling wha
 
 There are two ways to craft, and one system runs both:
 
-- **A hand craft.** The player presses Craft in Inventory's Crafting column. The recipe's inputs come out of
+- **A hand craft.** The player presses Craft on the Workshop page. The recipe's inputs come out of
   the backpack (and, at home, out of home storage), the craft runs for its time, and the result goes
   into the backpack. A hand craft can need a **station** (a machine placed in the home, such as a
   stove or a forge) and **hand tools** (a hammer, a saw), and what it makes can come out at a
@@ -308,7 +308,7 @@ fails the economy checks ([game-economy.md](game-economy.md) section 5).
 - **Engine:** `frame_sim_requests::carry` (the Craft button, the cooking and preserving cards, Dev's
   stock button); `stock_piles` (the `home_stock` mirror before the tick, taking what was spent and
   filing what was made after it); `save_load` (the save and the time away).
-- **Pages:** Inventory's Crafting column (`src/gui/pages/crafting.rs` `draw_column`, with `cooking_panel.rs` and
+- **Pages:** the Workshop (`src/gui/pages/workshop.rs` over `src/gui/pages/crafting.rs`, with `cooking_panel.rs` and
   `preserving_panel.rs`), the Avatar page's factory lines (drawn by `src/gui/pages/inventory.rs`), the Your home page.
 - **Dev tooling:** the Cheats page's "Stock all materials" (Dev mode with the cheats switch on; on Crafting until 2026-12-11) puts a full
   stack of every recipe input in the backpack; the dev IPC's `{"stock":"1"}` does the same

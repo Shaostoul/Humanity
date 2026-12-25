@@ -104,6 +104,9 @@ pub struct ActingArea {
     pub craft_recipes: Vec<GuiRecipe>,
     pub craft_selected: Option<usize>,
     pub craft_selected_category: Option<String>,
+    /// The Workshop's part shown, and the bench chosen on it (None: every bench's recipes).
+    pub workshop_part: crate::gui::pages::workshop::Part,
+    pub craft_bench: Option<String>,
     pub craft_status: String,
     /// Blueprint id the player clicked Build on this frame; engine/build_place.rs
     /// puts it in hand (`build_placing`) for placing in the world.
@@ -221,6 +224,8 @@ impl Default for ActingArea {
             craft_recipes: Vec::new(),
             craft_selected: None,
             craft_selected_category: None,
+            workshop_part: Default::default(),
+            craft_bench: None,
             pending_craft_recipe: None,
             pending_cook_choice: None,
             craft_status: String::new(),

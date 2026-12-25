@@ -44,7 +44,7 @@ Not every column does something yet. This is what the game reads today:
 | Column | What it does in the game |
 |---|---|
 | `id` | The item's internal name. Every other file names your item by this. |
-| `name` | What players see in the pack, the Avatar page's Crafting section and everywhere else. |
+| `name` | What players see in the pack, the Workshop page and everywhere else. |
 | `category` | Shown as a coloured badge on the item's card on the Avatar page. Nothing else uses it. |
 | `subcategory` | Shown on the item's card. Nothing else uses it. |
 | `base_material` | Shown on the card as "Material". Nothing checks it. |
@@ -164,7 +164,7 @@ Each of these is a separate file that names your item by its id.
 `trade_goods.ron` are among the game's lists, which it reads again about a third of a second after
 you save one, with no restart. A message at the corner of the screen says "Data files read again:
 items.csv." Your item's name, weight and card change at once, in your pack too, and a recipe that
-makes it appears in the Avatar page's Crafting section.
+makes it appears in the Workshop page.
 
 Two things still wait for a restart:
 

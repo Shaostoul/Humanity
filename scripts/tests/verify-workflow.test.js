@@ -1,10 +1,14 @@
-// Verify started by hand with `tests` (.github/workflows/verify.yml, 2026-12-23) runs only the tests asked
-// for, and what a person types there never becomes the shell's own text. On a push it stays whole.
+// Verify (.github/workflows/verify.yml) makes every check `just lints` makes. Started by hand with `tests`
+// (2026-12-23) it runs only the tests asked for, and what a person types there never becomes the shell's own
+// text. On a push it stays whole.
 //
 // Run: node --test scripts/tests/verify-workflow.test.js
 //
 // Seen red 2026-12-23, each in a copy (HOS_VERIFY_YML): with one job's `if` left out ("skipped when only
-// some tests are asked for: tooling-linux"), and with a semicolon let through ("refused: x; id").
+// some tests are asked for: tooling-linux"), and with a semicolon let through ("refused: x; id"). Seen red
+// 2026-12-24 on the workflow as it was, which ran 11 of the 52 lints: "in `just lints` and not in GitHub's
+// check + lints job: scripts/run-lints.js --all, scripts/build-how-to.js --check, scripts/crate-cards.js
+// --check, scripts/check-unreferenced.js".
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -12,6 +16,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const YML = fs.readFileSync(process.env.HOS_VERIFY_YML || path.join(__dirname, '..', '..', '.github', 'workflows', 'verify.yml'), 'utf8').replace(/\r\n/g, '\n');
+
+test('GitHub makes every check `just lints` makes', () => {
+  const just = fs.readFileSync(path.join(__dirname, '..', '..', 'Justfile'), 'utf8').replace(/\r\n/g, '\n');
+  const recipe = /\nlints:\n((?:[ \t].*\n)+)/.exec(just)[1].split('\n').filter((l) => !/^\s*#/.test(l));
+  const made = recipe.map((l) => (/node (scripts\/[\w-]+\.js(?: --[a-z]+)*)/.exec(l) || [])[1]).filter(Boolean);
+  assert.ok(made.length >= 8 && made[0] === 'scripts/run-lints.js --all', `it reads the recipe: ${made}`);
+  const from = YML.indexOf('\n  verify:\n');
+  const job = YML.slice(from, YML.indexOf('\n  native-linux:\n', from)).split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
+  assert.ok(from > 0 && job.includes('name: check + lints'), 'it reads the job');
+  const left = made.filter((c) => !job.includes('node ' + c));
+  assert.deepStrictEqual(left, [], "in `just lints` and not in GitHub's check + lints job: " + left.join(', '));
+});
 
 test('with tests named only the test job runs, and nothing else makes a job be left out', () => {
   const jobs = YML.slice(YML.indexOf('\njobs:\n') + 7).split(/\n(?=  [a-z][a-z-]*:\n)/).map((j) => ({ name: /^\s*([a-z-]+):/.exec(j)[1], cond: (/^    if: (.*)$/m.exec(j) || [])[1] }));

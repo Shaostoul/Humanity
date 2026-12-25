@@ -50,7 +50,7 @@ pub fn register(store: &mut DataStore) {
 
 /// Where one input of a craft comes from: the backpack first, then home
 /// storage, then (a measure of tap water only) the home's tanks. `short` is
-/// what all of them together lack. The Crafting page shows the same split,
+/// what all of them together lack. The Workshop page shows the same split,
 /// so it and the craft never disagree.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Draw {

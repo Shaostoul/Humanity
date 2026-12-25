@@ -53,7 +53,7 @@
       "name": "playing",
       "who": "a player, often in the middle of doing something",
       "mood": "Quick to read, in the present: what is happening, what it needs, what to press. A number or a cause rather than praise.",
-      "keys": ["hud", "gameplay", "your_home", "home", "home_acts", "home_actions", "home_systems", "home_reload", "building", "construction", "crafting", "inventory", "garden", "farming", "livestock", "animals", "mining", "tank", "vessel", "campfire", "carry", "combat", "attack", "abilities", "sleep", "away", "weather", "world_clock", "world_prep", "underwater", "yard", "vendor", "recycling", "made_how", "ship_air", "fleet", "colony", "cheats", "puzzle", "play_mode", "characters", "avatar", "game_market", "controls"],
+      "keys": ["hud", "gameplay", "your_home", "home", "home_acts", "home_actions", "home_systems", "home_reload", "building", "construction", "crafting", "inventory", "garden", "farming", "livestock", "animals", "mining", "tank", "vessel", "campfire", "carry", "combat", "attack", "abilities", "sleep", "away", "weather", "world_clock", "world_prep", "underwater", "yard", "vendor", "recycling", "made_how", "ship_air", "fleet", "colony", "cheats", "puzzle", "play_mode", "characters", "avatar", "trading", "controls"],
       "texts": ["keymaps.ron", "inventory", "rooms/room_actions.ron", "weather", "ship", "ship_power.ron", "fleet.json", "game_example.json"],
       "files": ["src/engine", "src/gui/pages/hud", "src/gui/pages/your_home", "src/gui/pages/construction", "src/gui/pages/inventory", "src/gui/pages/crafting", "src/gui/pages/colony", "src/gui/pages/avatar"]
     },

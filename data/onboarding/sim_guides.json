@@ -41,7 +41,7 @@
         },
         {
           "name": "Crafting Recipes",
-          "url": "/crafting",
+          "url": "/workshop",
           "description": "Every recipe: inputs, outputs, station, skill, and craft time."
         },
         {
