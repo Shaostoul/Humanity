@@ -402,6 +402,19 @@
       "whole_mismatch": "{{file}} no coincidía con lo que ofreció {{name}}, así que no se guardó."
     },
     "type_message": "Escribe un mensaje...",
+    "room_text": {
+      "ama": "¡Pregúntame lo que quieras! Aquí responde Shaostoul, que empezó HumanityOS: por qué existe, cómo se paga, qué viene después o cualquier otra cosa. Pon una sola pregunta en cada mensaje, para que cada una tenga su propia respuesta. Una respuesta puede tardar unos días.",
+      "announcements": "Lo nuevo de HumanityOS, en palabras sencillas. Aquí solo publican las personas que llevan un servidor. Para hablar de algo que leíste, ve a #global. Si algo se rompió, cuéntanoslo en #feedback.",
+      "feedback": "Cuéntanos qué funciona, qué no y qué te gustaría que viniera después. Si algo se rompió, escribe tres cosas: qué hiciste, qué esperabas y qué pasó. Una imagen ayuda. Todo lo que se escribe aquí se lee. Cualquiera puede ver esta sala, así que antes tapa lo que sea privado en la imagen.",
+      "global": "¡Te damos la bienvenida, estés en el lugar de la galaxia que estés! Esta sala es para todo el mundo, en este servidor y en todos los servidores vinculados con él. Saluda y pregunta lo que quieras. Cualquiera puede leer esta sala, incluso sin registrarse, así que no pongas tu dirección ni tu número de teléfono. Trata bien a los demás. Para bloquear o reportar a alguien, presiona su nombre.",
+      "help": "¿Algo no te sale? Pregunta aquí. Ninguna pregunta es demasiado pequeña. Di qué intentas hacer, qué pasa en su lugar y si usas la app o el sitio web. Nunca compartas tu [[frase de recuperación|recovery phrase]]: nadie que te ayude la necesita, y quien te la pida quiere tu cuenta. Si alguien está en peligro, llama primero al número de emergencias de tu zona.",
+      "local": "Solo las personas que entraron en este servidor pueden leer esta sala, y nada de lo que se escribe aquí va a otro servidor. Las personas que llevan este servidor sí pueden leerlo. Para algo privado, envía un mensaje directo: va sellado, así que solo ustedes dos pueden abrirlo.",
+      "ring_1": "Para todas las personas del primer anillo: sus calles, parques y jardines, y los tranvías que pasan por debajo. Más adelante, la gente de cada anillo votará su nombre, su clima y su pintura. Escribir aquí no le dice a nadie cuál es tu casa.",
+      "ring_2": "El segundo anillo gira en sentido contrario, y eso mantiene estable la nave. Allí todavía no vive nadie, así que este es el momento de soñar. ¿Un anillo cálido para bananas y café, junto a uno fresco para manzanas? Cuéntanos qué cultivarías y qué construirías.",
+      "ship": "Esta sala es de todas las personas a bordo. La nave tiene dos grandes anillos que giran para darnos peso, con calles, casas y jardines adentro. Aquí se habla de la nave entera. ¿Cómo debería llamarse? ¿Hacia dónde debería volar? Está previsto votarlo. Escribir aquí no le dice a nadie dónde vives.",
+      "showcase": "¡Muestra lo que hiciste! Una casa o una máquina del juego, un huerto, una comida, una reparación, un dibujo. Cuenta cómo lo hiciste, para que otras personas puedan probar. Publica tu propia obra, o di de quién es. Antes de publicar una foto, revisa que no muestre tu dirección ni a una persona que no haya dicho que sí.",
+      "town_1": "El primer pueblo de la nave. Reúnanse en la plaza, bajo los árboles frutales, con el ayuntamiento al lado y el centro comercial cerca. ¿Estás planeando algo? Di el día, la hora y tu zona horaria. Más adelante, la gente de cada pueblo votará su nombre y su aspecto. Escribir aquí no le dice a nadie cuál es tu casa."
+    },
     "rows": {
       "commons_empty": "Todavía no hay mensajes aquí. El historial de tus servidores se carga en segundo plano; lo nuevo aparece a medida que llega.",
       "commons_loading": "Cargando los mensajes más nuevos de esta sala desde tu servidor...",
@@ -637,10 +650,6 @@
         "ban": "Banear a una persona",
         "block": "Bloquear a alguien (oculta sus mensajes)",
         "blocklist": "Mostrar a quién bloqueaste",
-        "category_create": "Crear una categoría de canales",
-        "category_delete": "Eliminar una categoría de canales",
-        "category_rename": "Cambiar el nombre de una categoría de canales",
-        "channel_category": "Mover un canal a una categoría",
         "channel_create": "Crear un canal",
         "channel_delete": "Eliminar un canal",
         "channel_edit": "Cambiar el nombre de un canal",
@@ -843,6 +852,11 @@
     "older_show_hint": "Lee los mensajes publicados antes del más antiguo que se ve aquí, y los pone encima.",
     "older_start": "Este es el comienzo de #{{channel}}: no hay mensajes anteriores que leer aquí.",
     "online": "en línea",
+    "channel_desc_ring_1": "Para todas las personas del primer anillo de la nave.",
+    "channel_desc_ring_2": "Para todas las personas del segundo anillo de la nave.",
+    "channel_desc_ship": "Para todas las personas a bordo de la nave de este servidor.",
+    "channel_desc_showcase": "Muestra lo que hiciste y cómo.",
+    "channel_desc_town_1": "Para todas las personas del primer pueblo de la nave.",
     "channel_list": {
       "ask_name": "Nombre del canal (letras, números, guiones, guiones bajos):",
       "create": "+ Crear canal",
@@ -1149,9 +1163,7 @@
     "level_read_hint": "Quién puede leer este canal. Cualquiera: todo el mundo, incluso sin registrarse; quienes visitan solo ven lo que se publica después de que elijas esto. Integrantes: las personas con un nombre en este servidor. Con verificación: integrantes con verificación, quienes moderan y los admins.",
     "level_post_hint": "Quién puede publicar en este canal. Nadie puede publicar donde no puede leer.",
     "kept_always": "Los mensajes de aquí se quedan hasta que alguien los elimine.",
-    "kept_day": "Los mensajes de aquí se guardan durante un día. Los fijados se quedan.",
-    "kept_days": "Los mensajes de aquí se guardan durante {{days}} días. Los fijados se quedan.",
-    "kept_year": "Los mensajes de aquí se guardan durante un año. Los fijados se quedan.",
+    "kept_for": "Los mensajes de aquí se conservan durante {{time}}. Los fijados se quedan.",
     "key_change": {
       "accept": "Aceptar la llave nueva",
       "accept_hint": "Cifra con su llave nueva lo que le envíes desde ahora. Hazlo cuando tengas la seguridad de que la llave nueva es de verdad suya.",
@@ -1486,7 +1498,9 @@
       "unfollow_hint": "Deja de seguir a esta persona. Si eran amistades, dejan de serlo.",
       "you_follow": "Sigues a esta persona"
     },
+    "channel_desc_ama": "Pregúntale lo que quieras a quien empezó HumanityOS.",
     "channel_desc_announcements": "Novedades y noticias del proyecto",
+    "channel_desc_help": "Preguntas sobre el uso de HumanityOS, y respuestas.",
     "channel_desc_local": "Solo este servidor. Nunca se comparte con otros servidores.",
     "channel_desc_global": "Habla con todo el mundo, en este servidor y en todos los servidores vinculados con él.",
     "channel_desc_feedback": "Cuéntales a quienes construyen HumanityOS qué funciona, qué no y qué te gustaría que viniera después. Cualquiera puede leerlo, en todos los servidores vinculados.",
@@ -1697,8 +1711,18 @@
     "picture_mobile_data_no_size": "{{name}}: no se cargó, porque usas datos móviles (no se conoce su tamaño).",
     "pin": "Fijar",
     "pin_message": "Fijar mensaje",
+    "pinned_text": {
+      "by": "Lo fijó {{name}}",
+      "fold_hint": "Pliega el texto fijado a una línea. Si se le agregan palabras nuevas, se abre otra vez.",
+      "more": {
+        "one": "{{n}} mensaje fijado",
+        "other": "{{n}} mensajes fijados"
+      },
+      "more_hint": "Abre los mensajes fijados de esta sala.",
+      "open_hint": "Muestra el texto fijado completo.",
+      "title": "Texto fijado"
+    },
     "pins": {
-      "bar_after": "en fijados, haz clic para desplegar",
       "mine": "Mis fijados",
       "none": "Todavía no hay mensajes fijados en este canal.",
       "server": "Fijados del servidor"
@@ -1848,6 +1872,9 @@
       "you_follow_tip": "Sigues a esta persona (todavía no te sigue)"
     },
     "room_gap": "Aquí faltan algunos mensajes. Tu conexión se atrasó mientras se enviaban, y la app trae solo los {{count}} más nuevos a la vez. El servidor todavía los guarda.",
+    "room_heading": {
+      "ship": "La nave"
+    },
     "room_read_busy": "Llegaron demasiadas solicitudes a la vez desde tu dirección, así que el servidor pidió esperar. Los mensajes de este canal se cargan por sí solos en {{seconds}} segundos.",
     "room_read_failed": "En este momento no se pudieron leer los mensajes de este canal.",
     "room_read_retry": "Reintentar",
@@ -7863,6 +7890,19 @@
         "whole_mismatch": "f25454"
       },
       "type_message": "56294c",
+      "room_text": {
+        "ama": "8d2f8f",
+        "announcements": "5fafca",
+        "feedback": "2f091b",
+        "global": "fe8275",
+        "help": "607f2a",
+        "local": "37f6ed",
+        "ring_1": "0c27d6",
+        "ring_2": "6e3d36",
+        "ship": "1896c8",
+        "showcase": "03ca37",
+        "town_1": "f97705"
+      },
       "rows": {
         "commons_empty": "fecf27",
         "commons_loading": "f0b55f",
@@ -8098,10 +8138,6 @@
           "ban": "edd644",
           "block": "52362a",
           "blocklist": "f57c21",
-          "category_create": "93a6d8",
-          "category_delete": "9037f8",
-          "category_rename": "58b276",
-          "channel_category": "b4d5a4",
           "channel_create": "7871cb",
           "channel_delete": "447ce4",
           "channel_edit": "be0472",
@@ -8304,6 +8340,11 @@
       "older_show_hint": "5c6662",
       "older_start": "70faea",
       "online": "733005",
+      "channel_desc_ring_1": "382874",
+      "channel_desc_ring_2": "921d3f",
+      "channel_desc_ship": "dd080d",
+      "channel_desc_showcase": "3a96ab",
+      "channel_desc_town_1": "e992ca",
       "channel_list": {
         "ask_name": "12953b",
         "create": "c0c29e",
@@ -8610,9 +8651,7 @@
       "level_read_hint": "f46015",
       "level_post_hint": "b5355b",
       "kept_always": "a03dde",
-      "kept_day": "6c2674",
-      "kept_days": "8bd4ef",
-      "kept_year": "6884d8",
+      "kept_for": "d5da45",
       "key_change": {
         "accept": "6dfa4e",
         "accept_hint": "50e316",
@@ -8947,7 +8986,9 @@
         "unfollow_hint": "3fe348",
         "you_follow": "1bad40"
       },
+      "channel_desc_ama": "0e2ce0",
       "channel_desc_announcements": "39daab",
+      "channel_desc_help": "3af5c1",
       "channel_desc_local": "a40f85",
       "channel_desc_global": "52eaec",
       "channel_desc_feedback": "6524bb",
@@ -9158,8 +9199,18 @@
       "picture_mobile_data_no_size": "e9c7da",
       "pin": "479ae0",
       "pin_message": "682875",
+      "pinned_text": {
+        "by": "5613e9",
+        "fold_hint": "fc6e1a",
+        "more": {
+          "one": "62f7e7",
+          "other": "cb9924"
+        },
+        "more_hint": "322616",
+        "open_hint": "5ee91c",
+        "title": "19bcb6"
+      },
       "pins": {
-        "bar_after": "aef481",
         "mine": "cebd4a",
         "none": "9ce899",
         "server": "72a48d"
@@ -9309,6 +9360,9 @@
         "you_follow_tip": "09dfbf"
       },
       "room_gap": "b5d4c9",
+      "room_heading": {
+        "ship": "b5c12d"
+      },
       "room_read_busy": "86418c",
       "room_read_failed": "32f39c",
       "room_read_retry": "3e90db",

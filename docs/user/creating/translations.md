@@ -4,7 +4,7 @@
 reads the words), `web/shared/i18n.js` and `scripts/gen-i18n.js` (the website), the Language
 choice in `src/gui/pages/settings.rs`, and `tests/i18n_lint.rs`. The example file below was
 checked against English with the same rules the test uses. `scripts/i18n-translate.js` (translating
-with the project).
+with the project). Checked again 2026-12-25: the languages' table, correcting a line, and the search words.
 
 The words you read in HumanityOS (button names, headings, explanations, messages) are kept in
 plain text files, one per language. You can change any of them, or translate the app into a new
@@ -36,7 +36,7 @@ may only go down). The longer texts, such as the dictionary and the how-tos, hav
 | File | Language | Words |
 |---|---|---|
 | `en.json` | English | Every key: the full list, and the fallback for all the others. |
-| `es.json` | Español | 39 lines so far. |
+| `es.json` | Español | Begun by AI in December 2026: what somebody new sees first, about 6,600 lines (the front page, the first start, your account and recovery phrase, the menus, chat, people, safety and privacy, settings, the download and the help). The rest shows in English until it is done. Corrections are welcome. |
 | `fr.json` | Français | 39 lines so far. |
 | `ja.json` | 日本語 | 39 lines so far. |
 | `zh.json` | 简体中文 | Every key, translated by AI in December 2026. Corrections are welcome. |
@@ -190,7 +190,8 @@ A line that reads wrong is worth telling us, even one word. Two ways:
   **Correct a translation** button that goes there) and write the words you see and better ones.
 - **In the source code:** `node scripts/i18n-translate.js set zh nav.home "首页"` changes one line and
   remembers the English it was made from. Before changing many lines, read
-  `data/i18n/translating/zh-terms.json`: the one Chinese word the app uses for each thing.
+  `data/i18n/translating/zh-terms.json` or `es-terms.json`: the one word the app uses in that language for
+  each thing.
 
 ## Translating with the project
 
@@ -266,7 +267,15 @@ One line of an `alone` row can stand for many sentences:
 - `a/b` is either word: `took ... pills/tablets`.
 - `someone` is any word of the file's `people` list, such as nan, he or baby:
   `someone ... collapsed` fits "my nan has collapsed".
-- Apostrophes do not count: "can't" and "cant" are the same.
+- Apostrophes do not count: "can't" and "cant" are the same. Nor do accents, anywhere in the file:
+  "corazón" and "corazon" are the same, so write each word once, as it is spelled.
+
+People in a hurry also write what they hear. `sounds`, a list of [as written, as heard], says which letters of
+your language sound alike: with `["z", "s"]` and `["ce", "se"]`, "balaso" is "balazo". It counts only for the
+`alone` rows, and is done in the list's order. `data/i18n/es/front_door/search_words.json` has one to copy from.
+
+While a guide is still in English, a short word of yours can begin an English one: "menta" (mint) begins "mental".
+Put a space after such a word in its row, `"menta "`, and only the whole word counts.
 
 In a language written without spaces, only `...` works: `吃了...药` fits "他吃了很多药". A phrase there is found
 anywhere in what was typed, so make it long enough not to sit inside an everyday word. The first row that
