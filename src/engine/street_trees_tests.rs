@@ -66,6 +66,9 @@ fn every_towns_street_is_planted() {
 /// people's windows"). Every tree of every street's plan, as it is grown, turned and drawn, near and farther off: its trunk in a
 /// strip that is not open there; over the road nothing of it lower than an ambulance is tall, over a sidewalk nothing lower than a
 /// tall person reaches; no twig past the street's edge, where the homes and the halls begin; and none in a lamp.
+///
+/// Seen red 2026-12-25 with the trees as they stand in a wood: "14 of 16 trees in the way", their branches from 1.89 m up over the road,
+/// from 1.82 m over a sidewalk and up to 1.08 m past the street's edge.
 #[test]
 fn a_streets_trees_leave_the_way_clear() {
     /// An ambulance with its lights, metres, with a hand's breadth to spare.

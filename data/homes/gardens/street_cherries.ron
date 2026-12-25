@@ -20,13 +20,15 @@
     place: Some("town-street"),
     zone: "street",
     plants: [
+        // How a tree is turned goes by its place in this list. The last one here has a branch longer than the rest, and it reaches over
+        // the road; on the other side it hung over the homes' line. If the test finds one in the way, swap its line with another's.
         (plant: "cherry_blossom", at: (14.4, 2.43), growth: Some(0.95)),
         (plant: "cherry_blossom", at: (32.0, 2.43), growth: Some(0.95)),
         (plant: "cherry_blossom", at: (50.6, 2.43), growth: Some(0.95)),
-        (plant: "cherry_blossom", at: (67.2, 2.43), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (65.4, 9.07), growth: Some(0.95)),
         (plant: "cherry_blossom", at: (12.2, 9.07), growth: Some(0.95)),
         (plant: "cherry_blossom", at: (30.8, 9.07), growth: Some(0.95)),
         (plant: "cherry_blossom", at: (49.2, 9.07), growth: Some(0.95)),
-        (plant: "cherry_blossom", at: (65.4, 9.07), growth: Some(0.95)),
+        (plant: "cherry_blossom", at: (67.2, 2.43), growth: Some(0.95)),
     ],
 )

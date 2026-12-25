@@ -113,7 +113,7 @@
         // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
         // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
         "cherry_blossom": (
-            form: "tree", height_m: 6.5, spread_m: 4.4, stem_radius: 0.075,
+            form: "tree", height_m: 6.5, spread_m: 3.3, stem_radius: 0.075,
             stem_color: (0.27, 0.19, 0.17),
             leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
             petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
@@ -136,11 +136,11 @@
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.5, 0.3),
             planet_tree: Some("birch"),
         ),
-        // Maple: the Japanese maple of the planet's own woods, low and wide, for the shade on a park's lawn. How deep its roots go we
+        // Maple: the Japanese maple of the planet's own woods, for the shade on a park's lawn and along the streets, its lower branches taken off. How deep its roots go we
         // found no measured figure for; the University of Florida's sheet on it calls roots at the surface rarely a problem
         // (ST-23, looked up 2026-12-25). The numbers here, but for its height and its width, are for a net cup, and judgement.
         "maple": (
-            form: "tree", height_m: 5.5, spread_m: 3.9, stem_radius: 0.07,
+            form: "tree", height_m: 5.5, spread_m: 2.6, stem_radius: 0.07,
             stem_color: (0.3, 0.25, 0.21),
             leaf_count: 24, leaf_color: (0.3, 0.34, 0.12), leaf_droop_deg: 12.0,
             petal_count: 0, flower_color: (0.6, 0.3, 0.2), flower_center_color: (0.6, 0.3, 0.2),
