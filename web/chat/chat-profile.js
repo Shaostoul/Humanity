@@ -739,7 +739,7 @@ function showViewProfileCard(name, publicKey, profile) {
   } else if (isBot) {
     html += '<span class="identicon-large" style="font-size:48px;line-height:64px;display:inline-block;width:64px;text-align:center;">🤖</span>';
   } else if (identiconSrc) {
-    html += '<img src="' + identiconSrc + '" class="identicon-large" alt="">';
+    html += '<img src="' + identiconSrc + '" class="identicon-large"' + HosPersonColor.style(HosPersonColor.hueOfKey(publicKey), 'picture') + ' alt="">';
   }
 
   // Look up role badge.

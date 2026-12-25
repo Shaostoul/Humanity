@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
+
+What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the
+website. It comes from the person's account, so a new name keeps it. Two sliders set how strong and how light the colors
+are: Theme, Colors, People's names and pictures. A person's role badge stands after their name on their messages in the
+app too, and the small check beside one's own message is green: it means the server has it, not that somebody is verified.
+- Done in the same change: chat-layout.md, chat-data-saving.md, web-native-parity.md, FEATURES.md.
+- Out of date: any guide or post draft that shows the chat with white names, or that calls the check gray; the Theme page's
+  guide does not name the two sliders yet. A color is a help to the eye and no proof of who somebody is: say so where a
+  guide speaks of telling people apart.
+
 ### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
 
 What a person sees: "Find a setting" over the list of sections, in the app and on the website. A word people use for a

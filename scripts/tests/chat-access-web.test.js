@@ -104,11 +104,11 @@ async function bootRead(answers) {
     if (a === undefined || a === 401) return Promise.resolve({ ok: false, status: a || 404, json: () => Promise.resolve({ error: "no" }) });
     return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(JSON.parse(JSON.stringify(a))) });
   };
-  const ctx = { document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, URL };
+  const ctx = { document: doc, fetch, console, Date, URLSearchParams, encodeURIComponent, URL, TextEncoder };
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  for (const rel of ["shared/message-links.js", "shared/room-headings.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  for (const rel of ["shared/message-links.js", "shared/room-headings.js", "shared/theme-values.js", "shared/person-color.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   await H.settle();
   return { doc, asked, ctx };
 }

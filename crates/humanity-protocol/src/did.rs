@@ -58,6 +58,24 @@ pub fn code_of(fp: &Fingerprint) -> String {
     bs58::encode(fp).into_string()
 }
 
+/// THE COLOUR A PERSON HAS EVERYWHERE, as a place on the colour circle, 0 to 359 (the operator, 2026-12-25: "I
+/// feel like we should make the user names different color from the text. Even the unverified/verified"). `code`
+/// is their id ([`code_of`]), all a server's list of members has of them. It is worked out from the key, so a
+/// new name keeps its colour and somebody under a name like another's has another one. It is a help to the eye
+/// and no proof of who somebody is: there are 360 of them. The website's twin is web/shared/person-color.js, and
+/// both are held to scripts/tests/fixtures/person-colors-v1.json; how strong and how light it is drawn is the
+/// theme's (src/gui/theme/people.rs).
+pub fn hue_of(code: &str) -> u16 {
+    // FNV-1a, 32 bits: a few lines in either language, and the letters of a hash are mixed well already.
+    let mixed = code.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
+    (mixed % 360) as u16
+}
+
+/// [`hue_of`] whoever `key` names.
+pub fn hue_of_key(key: &str) -> u16 {
+    hue_of(&code_of(&fingerprint_of_text(key)))
+}
+
 /// The fingerprint `code` stands for, None when it is no code.
 pub fn parse_code(code: &str) -> Option<Fingerprint> {
     bs58::decode(code).into_vec().ok()?.try_into().ok()
@@ -223,5 +241,23 @@ mod tests {
         let fp_hex = did_to_author_fp_hex(&did).unwrap();
         let direct_hex = fingerprint_to_hex(&fingerprint_of(&pubkey));
         assert_eq!(fp_hex, direct_hex);
+    }
+
+    /// A PERSON HAS ONE COLOUR, THE SAME IN THE APP AND ON THE WEBSITE: the fixture both read
+    /// (scripts/tests/person-colors-web.test.js is the website's half) says which hue each key and each text has.
+    #[test]
+    fn a_person_has_one_colour_the_website_agrees_on() {
+        let fx: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/person-colors-v1.json"))).unwrap();
+        let (keys, texts) = (fx["keys"].as_array().unwrap(), fx["texts"].as_array().unwrap());
+        assert!(keys.len() >= 5 && texts.len() >= 4);
+        for k in keys {
+            let key = k["key"].as_str().unwrap();
+            assert_eq!(code_of(&fingerprint_of_text(key)), k["id"].as_str().unwrap(), "{}: its id", k["what"]);
+            assert_eq!(u64::from(hue_of_key(key)), k["hue"], "{}: its hue", k["what"]);
+            assert_eq!(hue_of(k["id"].as_str().unwrap()), hue_of_key(key), "{}: a list that has only the id agrees", k["what"]);
+        }
+        for t in texts {
+            assert_eq!(u64::from(hue_of(t["text"].as_str().unwrap())), t["hue"], "{}", t["text"]);
+        }
     }
 }

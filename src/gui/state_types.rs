@@ -882,6 +882,7 @@ pub struct ReplyContext {
 #[derive(Debug, Clone)]
 pub struct ChatSearchResult {
     pub channel: String,
+    pub sender_key: String,
     pub sender_name: String,
     pub content: String,
     pub timestamp_ms: u64,

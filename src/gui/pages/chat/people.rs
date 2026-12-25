@@ -317,12 +317,15 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, row: &Row) -> bo
     if resp.hovered() || resp.has_focus() {
         painter.rect_filled(rect, 0.0, theme.bg_tertiary());
     }
-    // The initial in the name's colour, the presence dot on its lower right.
+    // The initial on their picture, in their own colour, the presence dot on its lower right.
+    let colors = theme.people();
     let r = h * 0.34;
     let centre = egui::pos2(rect.left() + theme.spacing_md + r, rect.center().y);
-    painter.circle_filled(centre, r, super::name_color(&row.name));
+    let hue = super::person_color::hue_of_row(row);
+    let picture = hue.map_or(theme.text_muted(), |h| colors.picture(h));
+    painter.circle_filled(centre, r, picture);
     let initial = row.name.chars().next().unwrap_or('?').to_uppercase().to_string();
-    painter.text(centre, egui::Align2::CENTER_CENTER, initial, egui::FontId::proportional(r * 1.1), theme.text_on_accent());
+    painter.text(centre, egui::Align2::CENTER_CENTER, initial, egui::FontId::proportional(r * 1.1), Theme::ink_on(picture));
     let dot = match row.status.as_str() {
         "offline" => theme.text_muted(),
         "away" => theme.warning(),
@@ -340,7 +343,11 @@ fn draw_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, row: &Row) -> bo
         job.wrap = egui::text::TextWrapping { max_width: width, max_rows: 1, break_anywhere: true, overflow_character: Some('\u{2026}') };
         ui.fonts_mut(|f| f.layout_job(job))
     };
-    let name_ink = if is_online(&row.status) { theme.text_primary() } else { theme.text_secondary() };
+    let name_ink = match hue {
+        Some(h) if is_online(&row.status) => colors.name(h),
+        Some(h) => colors.away(h),
+        None => theme.text_primary(),
+    };
     let name = one_line(row.name.clone(), theme.font_size_body, name_ink);
     let under = standing_words(state, &row.key).map(|w| one_line(w.to_string(), theme.font_size_small, theme.text_muted()));
     let block = name.size().y + under.as_ref().map_or(0.0, |g| g.size().y);

@@ -146,14 +146,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                 // Reply banner — only shown when a reply context is active.
                 if let Some(ref target) = reply::made_in(state, &state.chat.chat_active_channel) {
                     ui.horizontal(|ui| {
-                        ui.label(
-                            RichText::new(humanity_core::i18n::tf(
-                                "chat.replying_to",
-                                &[("name", &target.sender_name), ("words", &reply::cut(&target.preview, reply::QUOTE_CHARS))],
-                            ))
-                            .size(theme.font_size_small)
-                            .color(theme.text_muted()),
-                        );
+                        let quiet = theme.text_muted();
+                        let own = person_color::hue_of_key(&target.sender_key).map_or(quiet, |h| theme.people().name(h));
+                        ui.label(person_color::sentence("chat.replying_to", &target.sender_name, &[("words", &reply::cut(&target.preview, reply::QUOTE_CHARS))], theme.font_size_small, own, quiet));
                         if widgets::Button::ghost("X").called(humanity_core::i18n::t("chat.controls.cancel_reply")).hint("chat.composer.cancel_reply_hint").show(ui, theme) {
                             state.chat.chat_reply_to = None;
                         }

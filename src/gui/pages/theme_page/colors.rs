@@ -57,6 +57,13 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme) -> bool {
         (t("theme_page.colors.names.inspect_collision"), &mut theme.inspect_collision),
     ]);
 
+    // Each person's own colour (theme/people.rs), with a few people to see it on.
+    look.card(ui, t("theme_page.colors.people_title"), t("theme_page.colors.people_note"), |ui| {
+        people(ui, theme);
+        changed |= with_hint(ui, "theme_page.colors.person_strength_hint", |ui| look.percent(ui, t("theme_page.colors.person_strength"), &mut theme.person_strength, size("person_strength")));
+        changed |= with_hint(ui, "theme_page.colors.person_light_hint", |ui| look.percent(ui, t("theme_page.colors.person_light"), &mut theme.person_light, size("person_light")));
+    });
+
     // The faint light edge round each emoji picture on a dark theme (docs/design/emoji.md, "The outline"):
     // its colour and its width, 0 being off. A change draws the pictures again (it is in each one's key).
     look.card(ui, t("theme_page.colors.emoji_outline_title"), t("theme_page.colors.emoji_outline_desc"), |ui| {
@@ -126,6 +133,21 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme) -> bool {
         (role(7), &mut theme.music_role_texture),
     ]);
     changed
+}
+
+/// A few people, from every part of the colour circle: the picture and the name of each.
+fn people(ui: &mut egui::Ui, theme: &Theme) {
+    let colors = theme.people();
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = theme.spacing_sm;
+        for (hue, name) in [(20, "Ada"), (65, "Ben"), (110, "Chidi"), (155, "Dana"), (200, "Emil"), (245, "Fatima"), (290, "Goran"), (335, "Hana")] {
+            let (dot, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body), Sense::hover());
+            ui.painter().circle_filled(dot.center(), dot.width() / 2.0, colors.picture(hue));
+            ui.label(egui::RichText::new(name).size(theme.font_size_body).color(colors.name(hue))); // i18n-exempt: a sample person's name
+            ui.add_space(theme.spacing_sm);
+        }
+    });
+    ui.add_space(theme.spacing_sm);
 }
 
 /// The ready-made accents, a round button each, the one in use with a ring round it. True when one was

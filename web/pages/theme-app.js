@@ -124,7 +124,7 @@ Promise.all(['ranges', 'charts'].map(function (file) {
     if (corner) return t('theme_page.corners.realm_' + (corner[2] || 'middle'), { corner: t('realm.' + corner[1]) });
     if (/^nav_cat_/.test(name)) return t('nav.' + name.slice(8));
     if (name === 'emoji_outline') return t('theme_page.colors.emoji_outline_colour');
-    var part = T.partOf(name), group = { controls: 'controls', corners: 'corners', lines: 'lines', colors: name === 'emoji_outline_width' ? 'colors' : 'colors.names', charts: name in H.sizes ? 'charts' : 'colors.names' }[part];
+    var part = T.partOf(name), group = { controls: 'controls', corners: 'corners', lines: 'lines', colors: name in H.sizes ? 'colors' : 'colors.names', charts: name in H.sizes ? 'charts' : 'colors.names' }[part];
     return t('theme_page.' + (name === 'nav_active_border_width' ? 'controls' : group) + '.' + name);
   }
   function input(type, cls, key, hint) {
@@ -162,11 +162,21 @@ Promise.all(['ranges', 'charts'].map(function (file) {
     return label;
   }
   // Which card of Buttons and sizes a number is on (controls.rs); the other parts have one card each.
-  function cardOf(name) { var part = T.partOf(name); return part !== 'controls' ? part : /^(hover_|off_solid|button_fill)/.test(name) ? 'pointed' : /^slider_/.test(name) ? 'sliders' : /^(spacing_|card_padding|button_pad|row_gap|section_gap|item_padding)/.test(name) ? 'space' : 'sizes'; }
+  function cardOf(name) { if (/^person_/.test(name)) return 'people'; var part = T.partOf(name); return part !== 'controls' ? part : /^(hover_|off_solid|button_fill)/.test(name) ? 'pointed' : /^slider_/.test(name) ? 'sliders' : /^(spacing_|card_padding|button_pad|row_gap|section_gap|item_padding)/.test(name) ? 'space' : 'sizes'; }
   all('[data-rows]').forEach(function (box) {
     var of = box.getAttribute('data-rows').split(':'), card = of[1], seen = function (name) { return H.variables(name).length && H.unseen.indexOf(name) < 0; };
     if (of[0] === 'color') Object.keys(H.colors[card]).filter(seen).forEach(function (name) { box.appendChild(row('color_' + name, name)); });
     else Object.keys(H.sizes).filter(function (name) { return seen(name) && cardOf(name) === card && T.ranges()[name]; }).forEach(function (name) { box.appendChild(row('size_' + name, name)); });
+  });
+
+  // A few people, from every part of the colour circle, to see their colours on (colors.rs `people`).
+  all('[data-people]').forEach(function (box) {
+    [[20, 'Ada'], [65, 'Ben'], [110, 'Chidi'], [155, 'Dana'], [200, 'Emil'], [245, 'Fatima'], [290, 'Goran'], [335, 'Hana']].forEach(function (one) { // i18n-exempt: sample people's names
+      var who = words('span', one[1], 'theme-person');
+      who.style.setProperty('--picture', window.HosPersonColor.ink(one[0], 'picture'));
+      who.style.color = window.HosPersonColor.ink(one[0]);
+      box.appendChild(who);
+    });
   });
 
   // ── The controls ──

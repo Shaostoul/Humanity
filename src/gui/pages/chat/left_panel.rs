@@ -532,8 +532,9 @@ fn draw_dm_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                             cursor_x += dot_r * 2.0 + 3.0;
                         }
 
-                        // DM icon prefix + user name (like "@ username")
-                        let name_color = if is_active || dm.unread { theme.text_primary() } else { theme.text_secondary() };
+                        // DM icon prefix + user name (like "@ username"), in their own colour
+                        let ink = if is_active || dm.unread { theme.text_primary() } else { theme.text_secondary() };
+                        let name_color = super::person_color::hue_of_key(&dm.user_key).map_or(ink, |h| theme.people_on(&[theme.dm_row_bg(), theme.dm_row_hover()]).name(h));
                         // Emoji in the name as the pack's pictures (widgets/emoji/inline.rs `text`).
                         widgets::emoji::text(
                             ui.painter(),

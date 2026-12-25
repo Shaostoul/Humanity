@@ -89,7 +89,8 @@ button; nothing of it is fetched until Load, which lets that one picture in.
 
 ## 3. The sent mark
 
-A quiet check mark (U+2713, muted) beside the time of each message of mine **the server has**:
+A small check mark (U+2713, in the green of what went well since 2026-12-25: gray, the operator read it
+as "verified") beside the time of each message of mine **the server has**:
 a room line whose copy came back from the server (or came as history), a direct message the relay
 answered `dm_put_ok` for (the recipient's put now carries a `ref`, relay
 `handlers/dm_answer.rs`). It carries words for a screen reader ("Sent: the server has this

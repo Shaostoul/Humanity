@@ -401,6 +401,7 @@ function loadReadView(answers) {
     console: { log() {}, warn() {}, error() {} },
     location: { hash: "#announcements", pathname: "/chat/read", search: "" },
     history: { state: null, replaceState() {} },
+    TextEncoder,
     sessionStorage: fakeStorage(),
     fetch: async (url) => {
       const u = String(url);
@@ -425,6 +426,8 @@ function loadReadView(answers) {
   run("shared/chat-links.js");
   run("shared/message-links.js"); // as web/chat/read.html loads it before read.js
   run("shared/room-headings.js");
+  run("shared/theme-values.js"); // each name in a colour of its own (2026-12-25)
+  run("shared/person-color.js");
   run("chat/read.js");
   return { ctx, list, el, asked, scrolled: () => scrolled };
 }

@@ -20,6 +20,30 @@ use egui::{Color32, Rect, CornerRadius, Sense, Stroke, Vec2};
 use egui::epaint::StrokeKind;
 use crate::gui::theme::Theme;
 
+/// Who a row is from, as it shows them.
+pub struct Sender<'a> {
+    /// The letter on their picture, and the picture's colour.
+    pub letter: char,
+    pub picture: Color32,
+    /// Their name and its ink (theme/people.rs).
+    pub name: &'a str,
+    pub ink: Color32,
+    /// The badge of their role, after the name, as the website has it.
+    pub badge: Option<super::role_badge::RoleBadge>,
+}
+
+impl Sender<'_> {
+    /// The name, then two spaces with room before them for the badge: what stands before the time.
+    fn append(&self, job: &mut egui::text::LayoutJob, theme: &Theme, badge_room: f32) {
+        let format = |size, color| egui::TextFormat { font_id: egui::FontId::proportional(size), color, ..Default::default() };
+        job.append(self.name, 0.0, format(theme.name_size, self.ink));
+        job.append("  ", badge_room, format(theme.body_size, theme.text_muted()));
+    }
+}
+
+/// The space between a name and its badge.
+const BADGE_GAP: f32 = 4.0;
+
 /// Interpunct separator between timestamp and message content.
 pub const INTERPUNCT: &str = " \u{00B7} "; // ` · `
 
@@ -53,9 +77,7 @@ pub const INTERPUNCT: &str = " \u{00B7} "; // ` · `
 pub fn message_row(
     ui: &mut egui::Ui,
     theme: &Theme,
-    icon_letter: char,
-    icon_color: Color32,
-    name: &str,
+    who: &Sender,
     timestamp: &str,
     content: &str,
     show_header: bool,
@@ -79,7 +101,6 @@ pub fn message_row(
     let border_color = theme.border();
     let text_color = theme.text_primary();
     let bw = crate::gui::theme::LINE;
-    let side_font = theme.name_size;
     let body_font = theme.body_size;
 
     // Constant content offset for every sender, every line — this is the
@@ -102,25 +123,12 @@ pub fn message_row(
     // hit-testing.
     let mut prefix_chars: usize = 0;
 
+    let name = who.name;
+    let badge = who.badge.as_ref().filter(|_| show_header && !name.is_empty());
+    let badge_wide = badge.map_or(0.0, |b| b.size(ui, theme).x);
+    let badge_room = if badge.is_some() { BADGE_GAP + badge_wide } else { 0.0 };
     if show_header && !name.is_empty() {
-        job.append(
-            name,
-            0.0,
-            egui::TextFormat {
-                font_id: egui::FontId::proportional(side_font),
-                color: theme.text_strong(),
-                ..Default::default()
-            },
-        );
-        job.append(
-            "  ",
-            0.0,
-            egui::TextFormat {
-                font_id: egui::FontId::proportional(body_font),
-                color: theme.text_muted(),
-                ..Default::default()
-            },
-        );
+        who.append(&mut job, theme, badge_room);
         prefix_chars += name.chars().count() + 2;
     }
     // Inline timestamp (legacy behavior) only when pill_width == 0.
@@ -192,24 +200,7 @@ pub fn message_row(
     // content_x for continuation rows).
     let pill_x_offset = if use_pill && show_header && !name.is_empty() {
         let mut prefix = LayoutJob::default();
-        prefix.append(
-            name,
-            0.0,
-            egui::TextFormat {
-                font_id: egui::FontId::proportional(side_font),
-                color: Color32::WHITE,
-                ..Default::default()
-            },
-        );
-        prefix.append(
-            "  ",
-            0.0,
-            egui::TextFormat {
-                font_id: egui::FontId::proportional(body_font),
-                color: theme.text_muted(),
-                ..Default::default()
-            },
-        );
+        who.append(&mut prefix, theme, badge_room);
         // Measured as the row draws it: a name's emoji as the pack's pictures.
         crate::gui::widgets::emoji::layout(ui.ctx(), prefix).0.size().x
     } else {
@@ -271,12 +262,11 @@ pub fn message_row(
         );
         deferred_avatar = Some(DeferredAvatar {
             rect: userbox_hit,
-            letter: icon_letter,
-            icon_color,
+            letter: who.letter,
+            icon_color: who.picture,
             channeling,
         });
     }
-    let _ = side_font;
     let _ = bw;
     let _ = border_color;
 
@@ -327,6 +317,11 @@ pub fn message_row(
 
     painter.galley(egui::pos2(content_x, content_y), galley.clone(), text_color);
     crate::gui::widgets::emoji::paint(painter, egui::pos2(content_x, content_y), &galley, &emoji_pictures);
+    if let Some(badge) = badge {
+        // In the room before the two spaces, level with the name: where the first of them is drawn, less its own width.
+        let after = galley.pos_from_cursor(egui::text::CCursor::new(name.chars().count()));
+        badge.draw(ui, theme, content_x + after.left() - badge_wide, content_y + after.center().y, response.id.with("role"));
+    }
 
     // Pill rect: anchored at content_x + name_width, height = first line of
     // content. Caller paints the actual pill contents (timestamp + Þ +
@@ -528,7 +523,7 @@ pub fn paint_avatar(
         egui::Align2::CENTER_CENTER,
         &avatar.letter.to_uppercase().to_string(),
         egui::FontId::proportional(theme.name_size),
-        Color32::WHITE,
+        Theme::ink_on(avatar.icon_color),
     );
 
     if avatar.channeling {

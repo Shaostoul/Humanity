@@ -428,7 +428,7 @@ function setReplyTarget(author, body, fromKey, timestamp, element) {
   const bar = document.getElementById('reply-bar');
   // Native's banner over the box: "↩ Replying to Ada: words" (chat.rs, the input bar).
   document.getElementById('reply-preview').innerHTML =
-    '&#x21A9;&#xFE0E; ' + wordsWithMarkup(i18n.t('chat.reply_bar'), { name: `<span class="reply-author">${esc(author)}</span>`, words: esc(shortBody) });
+    '&#x21A9;&#xFE0E; ' + wordsWithMarkup(i18n.t('chat.reply_bar'), { name: `<span class="reply-author"${HosPersonColor.style(HosPersonColor.hueOfKey(fromKey))}>${esc(author)}</span>`, words: esc(shortBody) });
   bar.style.display = 'flex';
   if (window.hosEmoji) hosEmoji.parse(bar);
 }
@@ -1221,7 +1221,8 @@ function renderAudienceLine() {
  */
 function drawFederatedLine(msg, isHistory) {
   const badgeHtml = `<span class="fed-badge" title="${esc(i18n.t('chat.message.from_server_hint', { server: msg.server_name }))}">[${esc(msg.server_name)}]</span> `;
-  addChatMessage(badgeHtml + esc(msg.from_name), msg.content, msg.timestamp, 'fed:' + msg.server_id, isHistory, !!msg.signature, null, null, true);
+  const from = 'fed:' + msg.server_id;
+  addChatMessage(badgeHtml + esc(msg.from_name), msg.content, msg.timestamp, from, isHistory, !!msg.signature, null, null, true, null, { hue: HosPersonColor.hueOfLine(from, msg.from_name || 'Anonymous', msg.server_name) }); // i18n-exempt: letters to work a hue out from, the app's
 }
 
 /**
@@ -2743,8 +2744,10 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   actions += '</div>';
 
   const isBotMsg = fromKey && fromKey.startsWith('bot_');
+  // The writer's own colour (/shared/person-color.js), on their picture and their name; a bot keeps its ink.
+  const hue = opts && opts.hue !== undefined ? opts.hue : HosPersonColor.hueOfKey(fromKey);
   const identiconSrc = (!isBotMsg && fromKey) ? generateIdenticon(fromKey, 32) : '';
-  const identiconHtml = isBotMsg ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon" alt="">` : '');
+  const identiconHtml = isBotMsg ? '<span class="identicon" style="font-size:calc(var(--avatar-size) * 0.75);line-height:var(--avatar-size);text-align:center;">🤖</span>' : (identiconSrc ? `<img src="${identiconSrc}" class="identicon"${HosPersonColor.style(hue, 'picture')} alt="">` : '');
 
   // Look up role for author badge.
   const peerRole = (peerData[fromKey] && peerData[fromKey].role) ? peerData[fromKey].role : '';
@@ -2781,7 +2784,7 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
     const replyAuthor = quotesBlocked ? lineWord(() => i18n.t('chat.message.author_blocked')) : (esc(replyTo.from_name) || lineWord(() => i18n.t('chat.message.author_unknown')));
     replyIndicatorHtml = `<div class="reply-indicator" data-reply-from="${esc(replyTo.from)}" data-reply-ts="${replyTo.timestamp}">
       <span>&#x21A9;&#xFE0E;</span>
-      <span class="reply-indicator-author">${replyAuthor}</span>
+      <span class="reply-indicator-author"${quotesBlocked ? '' : HosPersonColor.style(HosPersonColor.hueOfKey(replyTo.from))}>${replyAuthor}</span>
       <span class="reply-indicator-preview">${esc(replyPreview)}</span>
     </div>`;
     el.classList.add('has-reply');
@@ -2794,7 +2797,7 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   }
 
   const metaHtml = `<div class="meta">
-        <span class="author${authorClass}" data-username="${isFed ? '' : esc(author)}" data-pubkey="${esc(fromKey)}" style="cursor:pointer;">${isFed ? author : esc(author)}</span>${badge}
+        <span class="author${authorClass}" data-username="${isFed ? '' : esc(author)}" data-pubkey="${esc(fromKey)}" style="cursor:pointer;${hue === null ? '' : 'color:' + HosPersonColor.ink(hue)}">${isFed ? author : esc(author)}</span>${badge}
         ${sigBadge}
       </div>`;
   // The reactions ride INSIDE the timestamp pill, after its Þ, as native paints them
@@ -4303,7 +4306,10 @@ function esc(str) {
 }
 
 // ── Identicon Generator ──
-// Creates a 5x5 symmetric pixel art from a hex key string.
+// Creates a 5x5 symmetric pixel art from a hex key string: a dark ground with cells cut out of it,
+// through which the picture's own ground shows. That is the person's colour (HosPersonColor.style, 'picture'),
+// so it follows the theme. (Until 2026-12-25 a colour made of the key's first bytes, which was not the
+// one the desktop app gave them.)
 // WHY: Visual identity at a glance, unique per key, no upload needed.
 const identiconCache = {};
 function generateIdenticon(hexKey, size) {
@@ -4322,27 +4328,21 @@ function generateIdenticon(hexKey, size) {
     bytes.push(parseInt(hexKey.substr(i, 2), 16) || 0);
   }
 
-  // Color from bytes 0-2 (ensure visible on dark bg by keeping values 80-220).
-  const r = 80 + (bytes[0] % 140);
-  const g = 80 + (bytes[1] % 140);
-  const b = 80 + (bytes[2] % 140);
-  const color = `rgb(${r},${g},${b})`;
   const bg = '#1a1a1a';
 
   const cellSize = size / 5;
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, size, size);
-  ctx.fillStyle = color;
 
   // 5x5 grid, horizontally symmetric (columns 0-2 mirror to 4-2).
   for (let row = 0; row < 5; row++) {
     for (let col = 0; col < 3; col++) {
       const byteIdx = 3 + row * 3 + col;
       if (byteIdx < bytes.length && bytes[byteIdx] % 2 === 0) {
-        ctx.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        ctx.clearRect(col * cellSize, row * cellSize, cellSize, cellSize);
         // Mirror: column 4-col.
         if (col < 2) {
-          ctx.fillRect((4 - col) * cellSize, row * cellSize, cellSize, cellSize);
+          ctx.clearRect((4 - col) * cellSize, row * cellSize, cellSize, cellSize);
         }
       }
     }

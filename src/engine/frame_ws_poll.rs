@@ -1131,8 +1131,9 @@ pub(crate) fn on_frame(
                         .unwrap_or("Anonymous").to_string();
                     let content = r.get("content").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     let timestamp_ms = r.get("timestamp").and_then(|v| v.as_u64()).unwrap_or(0);
+                    let sender_key = r.get("from").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     gs.chat.chat_search_results.push(crate::gui::ChatSearchResult {
-                        channel, sender_name, content, timestamp_ms,
+                        channel, sender_key, sender_name, content, timestamp_ms,
                     });
                 }
             }

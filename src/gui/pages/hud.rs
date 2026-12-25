@@ -931,6 +931,7 @@ pub fn draw(
                 // Header / connection status at the top of the box.
                 let status_col = if connected { theme.success() } else { theme.warning() };
                 text_shadowed(painter, Pos2::new(x0, top), Align2::LEFT_TOP, &status, 11.0, status_col);
+                let colors = theme.people_on(&[look::feed_ground(&theme.game)]); // each person's own
                 // Messages oldest -> newest downward, newest just above the bottom.
                 for (i, m) in recent.iter().rev().enumerate() {
                     let y = top + line_h * (i as f32 + 1.0) + 2.0;
@@ -940,6 +941,7 @@ pub fn draw(
                     // drawn "System: ..." like anyone's.
                     // The words of an app line are its AppVoice's own, never `content` (the eighth review).
                     let app_voice = m.origin.is_app();
+                    let own = crate::gui::pages::chat::person_color::hue_of_line(m).map(|h| colors.name(h));
                     let words = m.origin.voice().map_or(m.content.as_str(), |v| v.text());
                     // ONE line per message: the feed is a fixed 15 px grid, so
                     // a message with newlines (a list, a code block) painted
@@ -963,15 +965,10 @@ pub fn draw(
                             overflow_character: Some('\u{2026}'),
                         };
                         if !app_voice {
-                            job.append(
-                                &format!("{name}: "),
-                                0.0,
-                                egui::TextFormat {
-                                    font_id: FontId::proportional(11.0),
-                                    color: theme.text_secondary(),
-                                    ..Default::default()
-                                },
-                            );
+                            let ink = theme.text_secondary();
+                            for (words, color) in [(name, own.unwrap_or(ink)), (": ", ink)] {
+                                job.append(words, 0.0, egui::TextFormat { font_id: FontId::proportional(11.0), color, ..Default::default() });
+                            }
                         }
                         crate::gui::widgets::row::append_formatted(
                             &mut job,

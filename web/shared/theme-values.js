@@ -16,6 +16,7 @@
  *   HosTheme.isLight(hex)          is a page of this colour a light one
  *   HosTheme.accentShade(hex, light)   the accent under the pointer
  *   HosTheme.shades                how the four corners' shades and inks are worked out
+ *   HosTheme.people                how each person's own colour is worked out (shared/person-color.js)
  */
 (function (make) {
   'use strict';
@@ -96,7 +97,7 @@
     slider_track_height: ['px', 'slider-track-h'], slider_thumb_radius: ['px', 'slider-thumb-r'],
     border_radius: ['px', 'radius'], border_radius_lg: ['px', 'radius-lg'], border_radius_widget: ['px', 'radius-sm'], badge_radius: ['px', 'badge-radius'], pill_radius: ['px', 'pill-radius'],
     hover_outline_width: ['px', 'hover-outline-width'], hover_glow: ['px', 'hover-glow'], off_solid: ['', 'off-solid'], button_fill: ['', 'button-fill'],
-    emoji_outline_width: ['px', 'emoji-outline-width'],
+    emoji_outline_width: ['px', 'emoji-outline-width'], person_strength: ['', 'person-strength'], person_light: ['', 'person-light'],
     nav_primary_height: ['px', 'nav-primary-height'], nav_active_border_width: ['px', 'nav-active-border-width'],
     realm_area_alpha: ['', 'realm-area-alpha'], realm_area_depth: ['', 'realm-area-depth'], realm_corner_size: ['px', 'realm-corner-size'],
   };
@@ -229,8 +230,49 @@
     return out;
   }
 
+  // ── Each person's own colour ──
+  // (the operator, 2026-12-25: "I feel like we should make the user names different color from the text."), in
+  // step with the app's src/gui/theme/people.rs: OKLCH, whose equal numbers look equally light and strong whatever
+  // the hue, the hue from the person's key (shared/person-color.js). A page draws it with CSS's own oklch(), from
+  // theme.ron's two numbers and the lightness of the names, worked out here: the picture's, moved toward white on
+  // a dark page or toward black on a light one as far as it takes to be read. Both sides are held to
+  // scripts/tests/fixtures/person-colors-v1.json.
+  /** How strong a colour is at a person_strength of 1 (CSS's 100%), and what a name needs to be read: WCAG's 4.5
+   *  and a little, so that rounding to a screen's 255 steps never takes one below. */
+  const FULL = 0.4, NAME_READS = 4.6;
+  /** What a name stands on: the page's own ground first. The rows of the direct messages are grounds of their own. */
+  const GROUNDS = ['bg_primary', 'bg_secondary', 'bg_tertiary', 'bg_card', 'row_stripe', 'bg_panel', 'bg_sidebar', 'bg_sidebar_dark'], DM_GROUNDS = ['dm_row_bg', 'dm_row_hover'];
+  /** A colour of OKLCH as linear red, green and blue (CSS Color 4's numbers), cut to what a screen has. */
+  function oklch(light, strength, hue) {
+    const at = hue * Math.PI / 180, a = Math.cos(at) * strength, b = Math.sin(at) * strength;
+    const l = (light + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (light - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (light - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s].map((v) => Math.min(1, Math.max(0, v)));
+  }
+  /** That colour as #rrggbb; `share` is a person_strength. */
+  const personHex = (light, share, hue) => hexOf(oklch(light, share * FULL, hue).map((v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055)));
+  /** The lightness nearest `from` at which a name of any hue is read on every one of `grounds` (each [r, g, b]). */
+  function nameLight(share, from, grounds) {
+    const off = (y, g) => (Math.max(y, g) + 0.05) / (Math.min(y, g) + 0.05), on = grounds.map(luminance);
+    const up = !on.length || off(1, on[0]) >= off(0, on[0]);
+    const reads = (light) => { for (let hue = 0; hue < 360; hue += 10) { const c = oklch(light, share * FULL, hue), y = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; if (!on.every((g) => off(y, g) >= NAME_READS)) return false; } return true; };
+    for (let k = 0; k <= 100; k++) {
+      const light = from + (up ? 0.01 : -0.01) * k;
+      if (light < 0 || light > 1) break;
+      if (reads(light)) return +light.toFixed(3);
+    }
+    return up ? 1 : 0;
+  }
+  const people = { FULL, READS: NAME_READS, GROUNDS, DM_GROUNDS, hex: personHex, nameLight };
+  /** The lightness of names on the page's grounds, and on the rows of the direct messages. */
+  function peopleCss(value) {
+    const share = +value('person_strength'), from = +value('person_light');
+    const on = (names) => names.map((name) => parts(value(name))).filter(Boolean).map((c) => c.slice(0, 3).map(Math.round));
+    return { '--person-name-light': String(nameLight(share, from, on(GROUNDS))), '--person-name-light-dm': String(nameLight(share, from, on(DM_GROUNDS))) };
+  }
+
   function css(values, has) {
     const out = {}, corners = new Set();
+    if (['person_strength', 'person_light', ...GROUNDS, ...DM_GROUNDS].some((name) => name in values)) Object.assign(out, peopleCss((name) => (name in values ? values[name] : has(name))));
     for (const [name, value] of Object.entries(values)) {
       const names = variables(name);
       if (sizes[name]) {
@@ -258,5 +300,5 @@
     return out;
   }
 
-  return { colors, sizes, unseen, variables, css, read, isLight, contrast, parts, accentShade, shades };
+  return { colors, sizes, unseen, variables, css, read, isLight, contrast, parts, accentShade, shades, people };
 });

@@ -14,7 +14,7 @@
 //! `draw_right_panel`, whose caller (`draw`, the page frame) stayed behind.
 //!
 //! Takes `use super::*` like the page's other children, so the shared section
-//! headers, `name_color`, the role-badge painter and the page's imports all
+//! headers, the role-badge painter and the page's imports all
 //! arrive without any of them being widened.
 
 use super::*;
@@ -96,9 +96,16 @@ fn draw_user_row(ui: &mut egui::Ui, theme: &Theme, row: &Row, state: &mut GuiSta
         ui.painter().circle_filled(egui::pos2(cx + dot_r, cy), dot_r, dot_color);
         cx += theme.status_dot_size + 4.0;
 
-        // Name (muted for someone offline, or someone we blocked, step C)
+        // Name, in their own colour (person_color.rs): nearly grey for someone offline, and muted for someone we
+        // blocked (step C).
         let blocked = crate::engine::block::is_blocked(state, public_key);
-        let nc = if status == "offline" || blocked { theme.text_muted() } else { theme.text_primary() };
+        let nc = match super::person_color::hue_of_row(row) {
+            _ if blocked => theme.text_muted(),
+            Some(h) if status == "offline" => theme.people().away(h),
+            Some(h) => theme.people().name(h),
+            None if status == "offline" => theme.text_muted(),
+            None => theme.text_primary(), // a bot of the server's
+        };
         // Its emoji drawn as the pack's pictures (docs/design/emoji.md, "Names in labels"), laid out
         // once: the rectangle it took moves the role badges past it.
         let name_rect = crate::gui::widgets::emoji::text(

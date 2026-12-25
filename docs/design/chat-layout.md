@@ -85,6 +85,36 @@ Server Settings; docs/UI-AUDIT.md), `draw_unencrypted_dm_modal` (no such functio
 doc comment remains in `pages/chat/modals.rs` near line 1199). `compute_pill_width`
 (`pages/chat.rs:2115`) has no web twin: CSS sizes the pill.
 
+## Each person's own color (built 2026-12-25)
+
+The operator, with a picture of #global: "I feel like we should make the user names different color
+from the text. Even the unverified/verified."
+
+- **Whose color.** A hue from 0 to 359, worked out from the person's key by way of their id
+  (`crates/humanity-protocol/src/did.rs` `hue_of`; website `web/shared/person-color.js`), because the
+  id is all a server's list of members gives. So somebody has one color in the messages, the list and
+  the desktop app; a new name keeps it; and somebody who takes a name that looks like another's has
+  another color. It helps the eye and proves nothing: there are 360 of them. Until then the app took a
+  picture's color from the name and the website from the key's first bytes, so the two disagreed.
+- **Where.** On the picture and the name: messages, replies and the reply being written, threads,
+  pins, direct messages, search results, the people list, the game's chat feed and Studio's. Verified or
+  not makes no difference. A bot, the app's own lines and the server's keep the words' ink; somebody
+  offline is as light and nearly gray; somebody blocked is muted. A line from another server comes
+  under that server's key, so it goes by that and the name on it. A visitor on `/chat/read` is given
+  no keys (`src/relay/chat_access.rs` `for_visitors`), so there a color goes by the name's letters and
+  is not the one the chat itself shows.
+- **How it is drawn is the theme's.** `person_strength` and `person_light` in `data/gui/theme.ron`, two
+  sliders on the Theme page (Colors, People's names and pictures). A picture is exactly that light; a
+  name starts there and goes lighter on a dark page, or darker on a light one, until every hue reads at
+  WCAG's 4.5 to 1 on everything a name stands on (`src/gui/theme/people.rs`; website
+  `web/shared/theme-values.js` `people`, which writes `--person-name-light`). OKLCH, so that no hue
+  looks louder than another.
+- **Held in step** by `scripts/tests/fixtures/person-colors-v1.json`, which both apps' tests read; each
+  side also checks all 360 hues in every ready-made theme.
+- **The badge of a role** (a verified person's V among them) stands after the name on a person's first
+  line in the desktop app too, as in the people list and on the website. The small check beside the time
+  is something else, the sent mark (`chat-data-saving.md` section 3).
+
 Web MAY render richer visuals where the DOM beats egui (real identicons,
 emoji pictures, inline video, link previews), but must NOT diverge in **structure,
 order, or behavior**. egui's constraints define the shape.

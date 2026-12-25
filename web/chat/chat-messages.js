@@ -381,7 +381,7 @@ function renderPins() {
         ? `<button class="pin-unpin" ${hosOn.attr('click', `event.stopPropagation();unpinServer(${hosNum(i + 1)})`)} title="${esc(i18n.t('chat.modals.unpin'))}">✕</button>`
         : '';
       html += `<div class="pin-card" ${hosOn.attr('click', `this.classList.toggle('expanded')`)}>${unpinBtn}
-        <div class="pin-card-author">${esc(pin.from_name)}</div>
+        <div class="pin-card-author"${HosPersonColor.style(HosPersonColor.hueOfKey(pin.from_key))}>${esc(pin.from_name)}</div>
         <div class="pin-card-body">${esc(pin.content)}</div>
         <div class="pin-expand-hint"><span class="hint-expand">▸ ${esc(i18n.t('chat.message_web.expand'))}</span><span class="hint-collapse">▴ ${esc(i18n.t('chat.message_web.collapse'))}</span></div>
         <div class="pin-card-meta">${esc(i18n.t('chat.message_web.pinned_by', { name: pin.pinned_by || '', time }))}</div>
@@ -400,7 +400,7 @@ function renderPins() {
     myPins.forEach((pin, i) => {
       const time = formatTime(pin.original_timestamp);
       html += `<div class="pin-card" ${hosOn.attr('click', `this.classList.toggle('expanded')`)}><button class="pin-unpin" ${hosOn.attr('click', `event.stopPropagation();removeMyPin(${hosNum(i)})`)} title="${esc(i18n.t('chat.transfer_rows.remove'))}">✕</button>
-        <div class="pin-card-author">${esc(pin.from_name)}</div>
+        <div class="pin-card-author"${HosPersonColor.style(HosPersonColor.hueOfKey(pin.from_key))}>${esc(pin.from_name)}</div>
         <div class="pin-card-body">${esc(pin.content)}</div>
         <div class="pin-expand-hint"><span class="hint-expand">▸ ${esc(i18n.t('chat.message_web.expand'))}</span><span class="hint-collapse">▴ ${esc(i18n.t('chat.message_web.collapse'))}</span></div>
         <div class="pin-card-meta">${time}</div>
@@ -1404,7 +1404,7 @@ function putThreadMessage(panel, m) {
   const media = threadFilesPlan(m.body, m.from, m.author);
   const row = document.createElement('div');
   row.className = m.parent ? 'thread-msg thread-parent' : 'thread-msg';
-  row.innerHTML = `<span class="thread-msg-author">${esc(m.author)}</span>
+  row.innerHTML = `<span class="thread-msg-author"${HosPersonColor.style(HosPersonColor.hueOfKey(m.from))}>${esc(m.author)}</span>
     <span class="thread-msg-time">${formatTime(m.timestamp)}</span>
     <div class="thread-msg-body">${formatBody(media ? media.words : m.body, m.from)}</div>`;
   panel.appendChild(row);

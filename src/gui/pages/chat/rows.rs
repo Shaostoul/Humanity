@@ -209,6 +209,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
     // short messages (operator feedback 2026-05-12).
     let mut deferred_avatars: Vec<crate::gui::widgets::row::DeferredAvatar> = Vec::new();
 
+    let colors = theme.people(); // each person's own (chat/person_color.rs)
     // The people a line can call on, by folded name; filled at the first line with an `@`.
     let mut people: Option<std::collections::HashMap<String, member_rows::Row>> = None;
     let mut pending_person: Option<member_rows::Row> = None; // a click on one of them
@@ -235,8 +236,15 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
         last_sender = sender_id;
 
         let row_bg = if sender_parity { bg_even } else { bg_odd };
-        let icon_color = name_color(&msg.sender_name);
-        let icon_letter = msg.sender_name.chars().next().unwrap_or('?');
+        // Their colour and their badge, on the first row of theirs: a row that goes on shows neither.
+        let hue = if show_header { person_color::hue_of_line(msg) } else { None };
+        let who = crate::gui::widgets::row::Sender {
+            letter: msg.sender_name.chars().next().unwrap_or('?'),
+            picture: hue.map_or(theme.text_muted(), |h| colors.picture(h)),
+            name: &msg.sender_name,
+            ink: hue.map_or(theme.text_strong(), |h| colors.name(h)),
+            badge: if show_header && !private_room { access::badge_of(state, theme, msg) } else { None },
+        };
         let channeling = state.chat.chat_user_modal_open
             && msg.sender_key == state.chat.chat_user_modal_key;
         // A private file (10k): a FILE_MARKER carries an encrypted
@@ -313,14 +321,14 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             ui.painter().rect_filled(row_rect, 0.0, row_bg);
             let preview = reply::cut(&reply.preview, reply::QUOTE_CHARS); // never inside a character
             // A reply to someone we blocked shows neither their name nor their words (step C).
-            let quoted = if crate::engine::block::is_blocked(state, &reply.sender_key) { humanity_core::i18n::t("chat.rows.reply_to_blocked").to_string() } else { format!("↩ {}: {}", reply.sender_name, preview) };
-            widgets::emoji::text(ui.painter(), // its emoji as the pack's pictures
-                egui::pos2(row_rect.left() + 40.0, row_rect.center().y),
-                egui::Align2::LEFT_CENTER,
-                &quoted,
-                egui::FontId::proportional(theme.font_size_small),
-                theme.text_muted(),
-            );
+            let quiet = theme.text_muted();
+            let quoted = if crate::engine::block::is_blocked(state, &reply.sender_key) {
+                person_color::line(humanity_core::i18n::t("chat.rows.reply_to_blocked"), "", "", theme.font_size_small, quiet, quiet)
+            } else {
+                let own = person_color::hue_of_key(&reply.sender_key).map_or(quiet, |h| colors.name(h));
+                person_color::line("↩ ", &reply.sender_name, &format!(": {preview}"), theme.font_size_small, own, quiet)
+            };
+            widgets::emoji::job(ui.painter(), egui::pos2(row_rect.left() + 40.0, row_rect.center().y), egui::Align2::LEFT_CENTER, quoted); // its emoji as the pack's pictures
         }
 
         // Inline editor for this message (only on user's own messages
@@ -403,9 +411,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             let row_resp = crate::gui::widgets::row::message_row(
                 ui,
                 theme,
-                icon_letter,
-                icon_color,
-                &msg.sender_name,
+                &who,
                 &msg.timestamp,
                 &display_text,
                 show_header,

@@ -210,10 +210,14 @@ Real-time text chat with channels, threads, and message history.
   again; "Not confirmed by the server yet" after 20 s. The relay names each refusal to its sender
   (`chat_refused`, `src/relay/handlers/chat_gate.rs`, the checks a line meets). Web
   `web/chat/app.js` `markLineSending`; desktop `src/gui/pages/chat/line_limit.rs`.
+- **Each person's own color in the chat (2026-12-25, `docs/design/chat-layout.md`):** a name and its
+  picture have a color worked out from the person's key, the same in the app and on the website, made
+  lighter or darker until it reads in every theme. How strong and how light: Theme, Colors. Desktop
+  `src/gui/theme/people.rs`, `src/gui/pages/chat/person_color.rs`; web `web/shared/person-color.js`.
 - **Chat that respects prepaid data (2026-11-30, `docs/design/chat-data-saving.md`):** pictures go
   at phone size (longest side 1600, JPEG quality 80, hidden details gone, "Send the original" to
   send it as picked); "Pictures on mobile data: Load them / Tap to load" (default Tap: on a metered
-  connection each picture shows its name, size and Load); a quiet sent mark on each message of
+  connection each picture shows its name, size and Load); a small green sent mark on each message of
   mine the server has (a DM's `dm_put_ok`, a room line's echo); an outbox: a message written
   offline reads "Waiting to send" and goes when the connection returns, in order, once (a DM kept
   only sealed, across restarts; a room line in memory). Desktop `src/gui/pages/chat/attach_shrink.rs`,

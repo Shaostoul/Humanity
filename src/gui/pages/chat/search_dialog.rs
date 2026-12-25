@@ -166,6 +166,13 @@ fn local_part(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, channel: &str,
     });
 }
 
+/// Who wrote what was found, their name in their own colour (person_color.rs).
+fn from_line(theme: &Theme, key: &str, name: &str) -> egui::text::LayoutJob {
+    let ink = theme.text_secondary();
+    let own = super::person_color::hue_of_key(key).map_or(ink, |h| theme.people().name(h));
+    super::person_color::sentence("chat_find.from", name, &[], theme.font_size_small, own, ink)
+}
+
 /// One result: its conversation, who wrote it and when, and its words with the found ones marked.
 /// True when it is chosen.
 fn result_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hit: &Hit) -> bool {
@@ -177,7 +184,7 @@ fn result_card(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, hit: &Hit) ->
         ui.set_width(ui.available_width());
         ui.horizontal_wrapped(|ui| {
             widgets::emoji::label(ui, RichText::new(&place).size(theme.font_size_small).color(theme.accent()).strong());
-            widgets::emoji::label(ui, RichText::new(&from).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::emoji::label(ui, from_line(theme, &hit.sender_key, &hit.sender_name));
             ui.label(RichText::new(&when).size(theme.font_size_small).color(theme.text_muted()));
         });
         widgets::marked_text::marked_text(ui, theme, &hit.snippet.text, &hit.snippet.marks, theme.font_size_body, theme.text_secondary());
@@ -212,7 +219,7 @@ fn server_part(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, enter: bo
                 ui.set_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
                     ui.label(RichText::new(format!("#{}", r.channel)).size(theme.font_size_small).color(theme.accent()).strong());
-                    widgets::emoji::label(ui, RichText::new(tf("chat_find.from", &[("name", &r.sender_name)])).size(theme.font_size_small).color(theme.text_secondary()));
+                    widgets::emoji::label(ui, from_line(theme, &r.sender_key, &r.sender_name));
                     ui.label(RichText::new(super::format_date_minute(r.timestamp_ms)).size(theme.font_size_small).color(theme.text_muted()));
                 });
                 widgets::emoji::label(ui, RichText::new(&r.content).size(theme.font_size_body).color(theme.text_secondary()));

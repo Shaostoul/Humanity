@@ -176,6 +176,7 @@ mod person_controls;
 pub(crate) mod line_limit;
 // Who can read and post in a channel: the line above the box, the pickers, plain links (2026-11-02).
 pub(crate) mod access;
+pub(crate) mod person_color; // the colour of each person's name, from their key (2026-12-25)
 // A room's history read from the server and merged into the open channel, on open, reconnect and
 // the relay's `resync` (BUG-466 (1), 2026-12-08).
 pub(crate) mod room_history;
@@ -2400,39 +2401,6 @@ pub fn generate_random_hex_key() -> String {
     let mut rng = rand::rng();
     let bytes: Vec<u8> = (0..32).map(|_| rng.random()).collect();
     bytes.iter().map(|b| format!("{:02x}", b)).collect()
-}
-
-/// Derive a consistent color from a username (for avatar circles).
-/// Parse a role's "#RRGGBB" badge color into a Color32. Falls back to
-/// the theme's primary text color if the string isn't a valid 6-digit
-/// hex (so a malformed custom-role color can't make the label invisible).
-/// v0.241 (roles Phase R2).
-pub(crate) fn name_color(name: &str) -> Color32 {
-    let hash: u32 = name.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
-    let hue = (hash % 360) as f32;
-    let s = 0.5_f32;
-    let l = 0.45_f32;
-    let c = (1.0 - (2.0 * l - 1.0).abs()) * s;
-    let x = c * (1.0 - ((hue / 60.0) % 2.0 - 1.0).abs());
-    let m = l - c / 2.0;
-    let (r, g, b) = if hue < 60.0 {
-        (c, x, 0.0)
-    } else if hue < 120.0 {
-        (x, c, 0.0)
-    } else if hue < 180.0 {
-        (0.0, c, x)
-    } else if hue < 240.0 {
-        (0.0, x, c)
-    } else if hue < 300.0 {
-        (x, 0.0, c)
-    } else {
-        (c, 0.0, x)
-    };
-    Color32::from_rgb(
-        ((r + m) * 255.0) as u8,
-        ((g + m) * 255.0) as u8,
-        ((b + m) * 255.0) as u8,
-    )
 }
 
 /// Send a slash command as a chat message (server handles moderation via slash commands).

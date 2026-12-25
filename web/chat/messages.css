@@ -84,9 +84,10 @@
   margin: 0 var(--space-sm) 0 0;
 }
 
-/* The name: native draws it at the body's size in the brightest ink (name_size,
-   white), the same for everyone; the web's font has a real bold, so it is set
-   semibold where native's single-weight font cannot be. A bot keeps its ink. */
+/* The name: native draws it at the body's size (name_size) in the person's own colour, which app.js
+   writes on it from their key (/shared/person-color.js, 2026-12-25), and in the brightest ink where
+   there is none; the web's font has a real bold, so it is set semibold where native's single-weight
+   font cannot be. A bot keeps its ink. */
 /* A person's name keeps its own direction (Arabic, Hebrew), and never turns the words round it. */
 .author, .dm-name, .mention, .peer-name, .pin-card-author, .read-who, .reply-author, .reply-indicator-author, .sr-author, .thread-msg-author { unicode-bidi: isolate; }
 .message .author {
@@ -1008,9 +1009,10 @@
 .line-send-again { background: none; border: var(--line-edge) var(--line-style) var(--danger); color: var(--danger); border-radius: 4px; padding: 0 6px; cursor: pointer; font-size: 1em; }
 
 /* The outbox and the sent mark (2026-11-30, chat-outbox.js): a line written while the connection
-   is gone waits; one the server has carries a quiet mark at its right. */
+   is gone waits; one the server has carries a small mark at its right, in the green of what went well
+   (2026-12-25: grey, it read as somebody being verified). */
 .message.line-waiting { opacity: 0.6; }
-.message > .sent-mark { position: absolute; right: var(--space-sm); bottom: 2px; font-size: 0.75em; color: var(--text-muted); pointer-events: auto; }
+.message > .sent-mark { position: absolute; right: var(--space-sm); bottom: 2px; font-size: 0.75em; color: var(--success); pointer-events: auto; }
 /* Pictures at phone size and on mobile data (chat-data-saving.js). */
 .attach-step-phone-size, .attach-step-gone { margin: var(--space-xs) 0 0; font-size: 0.9em; color: var(--text-muted); }
 .enc-attach-data { color: var(--text-muted); font-size: 0.9em; }
