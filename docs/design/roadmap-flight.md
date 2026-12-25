@@ -87,8 +87,10 @@ node scripts/roadmap-to-json.js
 ```
 
 The script refuses, by name, an item without an id, an icon that is a file of `data/gui/icons/`, or its words,
-an id used twice, and words no item uses any more. The name and the line are for someone who has never heard of
-the project; neither names a date or promises one.
+an id used twice, and words no item uses any more. The name, the line and
+the whole text are for someone who has never heard of the project; none names a date or promises one. The
+whole text says in three to six short sentences what you can do today, checked against the app, and then what is
+still to do. How it is built belongs in the design docs, and what is being decided in `docs/PRIORITIES.md`.
 
 ## 7. The pictures
 
