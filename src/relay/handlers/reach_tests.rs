@@ -111,6 +111,9 @@ fn heard_in(all: &[RelayMessage], who: &str) -> Vec<String> {
     out
 }
 
+/// The kinds by which one person reaches another.
+const REACHES: [Kind; 4] = [Kind::Message, Kind::VoiceMessage, Kind::Call, Kind::Give];
+
 /// `sender` tries to reach `target` by `kind`, presenting `cert`: (was it delivered, what the
 /// sender heard back). A message is delivered when it lands in the mailbox, a call when the ring
 /// reaches the target, a thing held out when the relay lets it (it tells the sender nothing itself). The rate limiter is reset first: it
@@ -132,6 +135,7 @@ fn try_reach(st: &Arc<RelayState>, kind: Kind, sender: &str, target: &str, cert:
             block(handle_voice_call(st, sender, target.to_string(), "ring".to_string(), cert.map(str::to_string)));
             false
         }
+        Kind::Name => unreachable!("nobody is reached by a name (names_shown_tests.rs)"),
         Kind::Give => {
             let pass = crate::relay::handlers::friend_passes::friend_pass(st, target, sender, cert);
             crate::relay::handlers::reach::allowed(st, target, sender, kind, pass.as_ref())
@@ -224,7 +228,7 @@ fn every_kind_under_every_audience_from_every_kind_of_sender() {
             Audience::Anyone => true,
         }
     };
-    for kind in Kind::ALL {
+    for kind in REACHES {
         for audience in Audience::ALL {
             set(&st, &target.key, kind, audience);
             for (who, sender, cert) in senders {
@@ -261,12 +265,12 @@ fn a_person_with_no_saved_settings_gets_the_safe_defaults() {
     assert!(st.db.reach_settings_of(&target.key).is_empty(), "precondition: nothing saved");
     assert_eq!(
         settings_of(&st, &target.key),
-        ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into() },
+        ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into(), name: "friends".into() },
         "the safe defaults, every kind filled in"
     );
     let default_pass = pass(&st, &target, &friend.key, &DEFAULT_MAY);
     let close_pass = pass(&st, &target, &close.key, &["call", "give", "invite", "message", "voice_message"]);
-    for kind in Kind::ALL {
+    for kind in REACHES {
         assert!(!try_reach(&st, kind, &stranger.key, &target.key, None).0, "a stranger cannot reach them by {kind:?} by default");
     }
     assert!(try_reach(&st, Kind::Message, &friend.key, &target.key, Some(&default_pass)).0, "a friend can message by default");
@@ -295,10 +299,10 @@ fn groups_lets_in_people_who_share_a_p2p_group_and_no_one_else() {
     }
     let gid = group(&st, &target, &[&mate], "Allotment");
     group(&st, &other_creator, &[&outsider], "Elsewhere");
-    for kind in Kind::ALL {
+    for kind in REACHES {
         set(&st, &target.key, kind, Audience::Groups);
     }
-    for kind in Kind::ALL {
+    for kind in REACHES {
         assert!(try_reach(&st, kind, &mate.key, &target.key, None).0, "someone in a group with them can {kind:?} under groups");
         assert!(!try_reach(&st, kind, &outsider.key, &target.key, None).0, "someone in another group cannot {kind:?}");
     }
@@ -335,11 +339,11 @@ fn admins_and_moderators_are_bound() {
         connect(&st, &target.key);
         connect(&st, &staff.key);
         st.db.set_role(&staff.key, role).unwrap();
-        for kind in Kind::ALL {
+        for kind in REACHES {
             assert!(!try_reach(&st, kind, &staff.key, &target.key, None).0, "a {role} without a pass cannot {kind:?} someone at the defaults");
         }
         let everything = pass(&st, &target, &staff.key, &["call", "give", "invite", "message", "voice_message"]);
-        for kind in Kind::ALL {
+        for kind in REACHES {
             set(&st, &target.key, kind, Audience::Nobody);
             assert!(!try_reach(&st, kind, &staff.key, &target.key, Some(&everything)).0, "nobody means nobody, {role} included ({kind:?})");
         }
@@ -622,7 +626,7 @@ fn a_direct_connection_offer_only_from_someone_the_target_knows() {
     for p in [&target, &stranger, &friend, &mate, &roomie] {
         connect(&st, &p.key);
     }
-    for kind in Kind::ALL {
+    for kind in REACHES {
         set(&st, &target.key, kind, Audience::Anyone);
     }
     group(&st, &target, &[&mate], "Choir");
@@ -678,7 +682,7 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
         }
         (answers, notices)
     };
-    let defaults = ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into() };
+    let defaults = ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into(), name: "friends".into() };
 
     let (answers, notices) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "call": "friends" } }));
     assert_eq!(answers, vec![ReachSettings { call: "friends".into(), ..defaults.clone() }], "{notices:?}");
@@ -692,6 +696,8 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
         serde_json::json!({ "message": "anyone", "call": "everyone" }),
         serde_json::json!({ "message": "anyone", "invite": "friends" }),
         serde_json::json!({ "message": "anyone", "give": 3 }),
+        serde_json::json!({ "message": "anyone", "name": "groups" }),
+        serde_json::json!({ "message": "anyone", "name": "chosen" }),
         serde_json::json!("anyone"),
     ] {
         let (answers, notices) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": bad }));
@@ -702,8 +708,8 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
     let (_, notices) = set_and_hear(serde_json::json!({ "type": "reach_set" }));
     assert!(notices.iter().any(|n| n.contains("missing")), "{notices:?}");
 
-    let (answers, _) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "give": "groups" } }));
-    assert_eq!(answers, vec![ReachSettings { message: "anyone".into(), voice_message: "chosen".into(), call: "nobody".into(), give: "groups".into() }]);
+    let (answers, _) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "give": "groups", "name": "anyone" } }));
+    assert_eq!(answers, vec![ReachSettings { message: "anyone".into(), voice_message: "chosen".into(), call: "nobody".into(), give: "groups".into(), name: "anyone".into() }]);
     assert_eq!(settings_of(&st, &them.key), defaults, "another person is untouched");
 }
 

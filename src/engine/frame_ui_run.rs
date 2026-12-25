@@ -359,6 +359,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world.giving.person.is_some() {
             crate::gui::pages::person_card::draw(ctx, &state.theme, &mut state.gui_state);
         }
+        // Reporting somebody met here, from their card.
+        if state.gui_state.reports_in_world() {
+            chat::draw_report_dialog(ctx, &state.theme, &mut state.gui_state);
+        }
 
         // A kept identity offered back at start (widgets/identity_restore.rs), before the passphrase
         // window its Restore opens.

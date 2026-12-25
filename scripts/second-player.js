@@ -868,25 +868,22 @@ function movesIn(g) {
 
 /** Log the OTHER players the relay tells us about, for a rig to read
  *  (scripts/verify-copresence.js --plots, the step-out-and-back check):
- *    player joined: entity N "name" at (x, y, z)   where the relay spawned them
+ *    in view: entity N "name" at (x, y, z)         they came, or came near
  *    player left: entity N
  *    saw entity N at (x, y, z)                     an update the relay passed on
- *  An update is logged when it is the first since that player joined, when it
+ *  An update is logged when it is the first since that player came into view, when it
  *  is a quarter metre or more from the last one logged, or two seconds after
  *  it: enough to see every move, never 15 lines a second. `me` is our own
  *  entity id (never logged). Returns the function that stops it. */
 function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
   const last = new Map(); // entity id -> { pos, at }
   return client.onGame((g) => {
-    if (g.type === "game_player_joined" && g.player_id !== me) {
-      last.delete(g.player_id);
-      log(`player joined: entity ${g.player_id} "${g.name || ""}" at ${fmt(g.position || [0, 0, 0])}`);
-    } else if (g.type === "game_player_left" && g.player_id !== me) {
+    if (g.type === "game_player_left" && g.player_id !== me) {
       last.delete(g.player_id);
       log(`player left: entity ${g.player_id}`);
     } else if (g.type === "game_in_view" && g.entity && g.entity.entity_type === "player" && g.entity.entity_id !== me) {
-      // Another player came into our view (increment 4: the relay sends moves only to the players
-      // who have the mover in view, src/relay/handlers/game_interest.rs).
+      // Another player came into the world, or into our view (increment 4: the relay sends moves only to the players
+      // who have the mover in view, src/relay/handlers/game_interest.rs). No name: they do not show us theirs.
       last.delete(g.entity.entity_id);
       log(`in view: entity ${g.entity.entity_id} "${(g.entity.components && g.entity.components.name) || ""}" at ${fmt((g.entity.position || [0, 0, 0]).map(Number))}`);
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
@@ -2277,6 +2274,8 @@ async function main() {
     dms.received(msg);
   });
 
+  // The rigs know a walker by its name, which people show only to their friends until they choose otherwise.
+  client.send({ type: "reach_set", settings: { name: "anyone" } });
   let welcome;
   try {
     welcome = await joinWorld(client, opts.name, { look: opts.look, ship, homeSpawn: opts.homeSpawn, start: opts.start });

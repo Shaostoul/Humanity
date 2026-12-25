@@ -2,6 +2,7 @@
 
 use super::super::attacks::{self, ShipAttacks};
 use super::super::lying;
+use super::super::names_shown::heard;
 use super::*;
 use crate::relay::relay::RelayMessage;
 use crate::relay::storage::gameplay_rules::GameplayRules;
@@ -43,15 +44,12 @@ impl Server {
     }
 
     fn told(&mut self) -> Vec<(Vec<String>, Value)> {
-        let mut out = Vec::new();
-        while let Ok(m) = self.rx.try_recv() {
-            if let RelayMessage::GameTo { to, message } = m {
-                let mut to: Vec<String> = to.iter().cloned().collect();
-                to.sort();
-                out.push((to, serde_json::from_str(message.strip_prefix("__game__:").unwrap()).unwrap()));
-            }
-        }
-        out
+        heard(&mut self.rx, &ALL)
+    }
+
+    /// What `key` would be welcomed with.
+    async fn welcomes(&self, key: &str) -> Value {
+        welcome_field(&self.state, &*self.state.game_world.read().await, key)
     }
 
     /// `key` goes down with a hammer in the right hand and a shield in the left: the ids they lie there under.
@@ -115,7 +113,7 @@ async fn what_a_downed_person_held_is_lent_until_the_fight_is_over() {
     assert_eq!(ids.len(), 2);
     let there = lying(&s.state);
     assert_eq!(there.iter().map(|t| (t.goods.item.as_str(), t.goods.wear, t.goods.quality, t.by_key.as_str(), t.lent)).collect::<Vec<_>>(), [("hammer_0", 40, 2, "ada", true), ("shield_round_0", 40, 2, "ada", true)]);
-    assert_eq!(lying::welcome_field(&s.state).as_array().unwrap().len(), 2);
+    assert_eq!(lying::all(&s.state).len(), 2);
 
     let told = s.says("ben", reach(&ids[0])).await;
     assert_eq!((told[0].0.len(), &told[0].1["gone"]), (3, &json!([ids[0]])));
@@ -215,11 +213,11 @@ async fn a_welcome_tells_of_ones_own_loans() {
     let mut s = Server::new("welcome", true).await;
     let ids = s.falls("ada", 0.5).await;
     s.says("ben", reach(&ids[0])).await;
-    let v = welcome_field(&s.state, "ben");
+    let v = s.welcomes("ben").await;
     assert_eq!((&v["borrowed"][0]["id"], &v["lent"]), (&json!(ids[0]), &json!([])));
-    assert_eq!(welcome_field(&s.state, "cyn"), json!({ "borrowed": [], "lent": [] }));
+    assert_eq!(s.welcomes("cyn").await, json!({ "borrowed": [], "lent": [] }));
     assert_eq!(lying(&s.state).len(), 1);
-    let v = welcome_field(&s.state, "ada");
+    let v = s.welcomes("ada").await;
     assert_eq!((&v["borrowed"], &v["lent"][0]["id"], &v["lent"][0]["hand"]), (&json!([]), &json!(ids[0]), &json!("grip_r")));
     assert!(lying(&s.state).is_empty());
     tokio::task::yield_now().await;

@@ -15,7 +15,7 @@ fn aboard(x: f32) -> PackPlace {
 }
 
 fn lying(id: &str) -> Lying {
-    Lying { id: id.into(), goods: goods("rope_0", 2), at: [1.0, 0.0, 0.0], by: "Ada".into(), by_key: "ada".into(), lent: false }
+    Lying { id: id.into(), goods: goods("rope_0", 2), at: [1.0, 0.0, 0.0], by: Person { who: "ada".into(), name: Some("Ada".into()), key: None }, mine: false, lent: false }
 }
 
 /// What lies in a world of one's own, by item, oldest first.

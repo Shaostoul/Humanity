@@ -775,6 +775,13 @@ test("the member list and /report report a profile; a group message is sent as s
 
 // The shared report modules answer with sentences the dialog shows as they come, so each is asked
 // for by its key when it is said: in the reader's language on a page, and in English without one.
+// Somebody in the desktop app's shared world is reported by the server's code for them, which stands first in the report as the server's own
+// note (src/relay/handlers/reports.rs): no evidence to show, let alone a piece that was not proven. RED 2026-12-25 with it shown.
+test("the code of somebody reported in the world is no evidence", () => {
+  const item = report.reportItemView({ id: 1, target: BEN, context: "world", reason: "spam", evidence: [{ kind: "world", who: "0c" }] });
+  assert.deepEqual([item.context, item.evidence], ["world", []]);
+});
+
 test("the shared report rules speak the reader's language, and change with it", () => {
   const EN = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "..", "data", "i18n", "en.json"), "utf8"));
   const groupReport = require(path.join(WEB, "shared", "group-report.js"));

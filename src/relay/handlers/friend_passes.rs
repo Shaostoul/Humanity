@@ -92,6 +92,7 @@ pub async fn handle_cert_revoke(state: &Arc<RelayState>, my_key: &str, raw: &ser
     match state.db.withdraw_friend_cert(my_key, serial, today()) {
         Ok(FriendCertWithdrawal::Recorded | FriendCertWithdrawal::AlreadyWithdrawn) => {
             let _ = state.broadcast_tx.send(RelayMessage::CertRevoked { to: my_key.to_string(), serial: serial.to_string(), org: None, org_until: None });
+            super::names_shown::taken_back(state, my_key, serial).await;
         }
         Ok(FriendCertWithdrawal::TooMany) => {
             tell("Withdrawal refused: this server already keeps the most pass and permit withdrawals it holds for one account.");

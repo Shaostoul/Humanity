@@ -740,7 +740,7 @@ const REJOIN_NUDGE_TOL_M = 0.3;
  * away, it stepped back in, and the relay spawned it afresh at its door.
  *   far          [x,y,z] where the game stood when it stepped back in.
  *   relaySpawn   [x,y,z] where the relay spawned it (the walker's log line
- *                "player joined: ... at (x, y, z)"), or null when never seen.
+ *                "in view: ... at (x, y, z)"), or null when never seen.
  *   camera       [x,y,z] the game's camera after the welcome, or null.
  *   nudged       [x,y,z] where the rig then moved the camera, or null.
  *   seen         the positions the walker saw the relay pass on for the game's

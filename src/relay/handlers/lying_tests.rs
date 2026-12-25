@@ -1,5 +1,6 @@
 //! Tests of putting things down and picking them up in the shared world (lying.rs): the three messages, and who hears what.
 
+use super::super::names_shown::heard;
 use super::*;
 use crate::relay::relay::RelayMessage;
 use crate::relay::storage::Storage;
@@ -34,15 +35,19 @@ impl Server {
     }
 
     fn told(&mut self) -> Vec<(Vec<String>, Value)> {
-        let mut out = Vec::new();
-        while let Ok(m) = self.rx.try_recv() {
-            if let RelayMessage::GameTo { to, message } = m {
-                let mut to: Vec<String> = to.iter().cloned().collect();
-                to.sort();
-                out.push((to, serde_json::from_str(message.strip_prefix("__game__:").unwrap()).unwrap()));
-            }
-        }
-        out
+        heard(&mut self.rx, &["ada", "ben", "cyn"])
+    }
+
+    /// What Ada would be welcomed with.
+    async fn lies(&self) -> Value {
+        welcome_field(&self.state, &*self.state.game_world.read().await, "ada")
+    }
+
+    /// Ada holds a rope out to `to`.
+    async fn offers(&mut self, id: &str, to: &str) -> Vec<(Vec<String>, Value)> {
+        let mut m = down(id, 0.5);
+        m["to"] = json!(self.state.game_world.read().await.names.code("ada", to));
+        self.says("ada", m).await
     }
 
     /// Ada puts a rope down at `x`: the id it lies there under.
@@ -78,10 +83,10 @@ async fn one_puts_it_down_and_another_picks_it_up() {
     let all = vec!["ada".to_string(), "ben".into(), "cyn".into()];
     let told = s.says("ada", down("d1", 0.5)).await;
     let id = told[0].1["things"][0]["id"].as_str().unwrap().to_string();
-    assert_eq!((&told[0].0, &told[0].1["type"], &told[0].1["things"][0]["by_key"], &told[0].1["things"][0]["goods"]["qty"]), (&all, &json!("game_lying"), &json!("ada"), &json!(2)));
+    assert_eq!((&told[0].0, &told[0].1["type"], &told[0].1["things"][0]["goods"]["qty"]), (&all, &json!("game_lying"), &json!(2)));
     assert_eq!((told[1].0.as_slice(), &told[1].1["home"], &told[1].1["moves"][0]["id"], &told[1].1["moves"][0]["way"]), (&["ada".to_string()][..], &json!("h-ada"), &json!("d1"), &json!("down")));
     assert_eq!(told.len(), 2);
-    assert_eq!(welcome_field(&s.state)[0]["id"], json!(id));
+    assert_eq!(s.lies().await[0]["id"], json!(id));
 
     // The answer was lost, and the game says it again, from far away by now.
     let mut far = down("d1", 0.5);
@@ -92,7 +97,7 @@ async fn one_puts_it_down_and_another_picks_it_up() {
     let told = s.says("ben", up(&id, "h-ben")).await;
     assert_eq!((&told[0].0, &told[0].1["gone"], &told[0].1["things"]), (&all, &json!([id]), &json!([])));
     assert_eq!((told[1].0.as_slice(), &told[1].1["home"], &told[1].1["moves"][0]["way"], &told[1].1["moves"][0]["goods"]["item"]), (&["ben".to_string()][..], &json!("h-ben"), &json!("up"), &json!("rope_0")));
-    assert_eq!((told.len(), welcome_field(&s.state)), (2, json!([])));
+    assert_eq!((told.len(), s.lies().await), (2, json!([])));
     // Ben's game asks for his list, and gets the same.
     let told = s.says("ben", json!({ "type": "game_moves_request", "home": "h-ben" })).await;
     assert_eq!((told.len(), &told[0].1["moves"][0]["way"], told[0].1["moves"].as_array().unwrap().len()), (1, &json!("up"), 1));
@@ -119,7 +124,7 @@ async fn what_is_refused_says_why() {
     assert_eq!(why(&s.says("ada", down("d1", 4.6)).await), ("ada", "too_far"));
     assert_eq!(why(&s.says("ada", with("at", json!([0.5, FLOOR + 6.0, 0.0]))).await), ("ada", "too_far"), "on another floor");
     assert_eq!(why(&s.says("dan", down("d1", 0.5)).await), ("dan", "too_far"), "who is not there");
-    assert_eq!(welcome_field(&s.state), json!([]));
+    assert_eq!(s.lies().await, json!([]));
 
     let id = s.put("d1", 0.5).await;
     assert_eq!(why(&s.says("cyn", up(&id, "h-cyn")).await), ("cyn", "too_far"));
@@ -133,13 +138,6 @@ async fn what_is_refused_says_why() {
     assert_eq!(why(&s.says("ada", up(&id, "h-ada")).await), ("ada", "gone"));
 }
 
-/// Ada holds a rope out to `to`, with the pass `cert` from them.
-fn out(id: &str, to: &str, cert: &str) -> Value {
-    let mut m = down(id, 0.5);
-    (m["to"], m["friend_cert"]) = (json!(to), json!(cert));
-    m
-}
-
 /// HELD OUT TO SOMEBODY, ONLY THE TWO HEAR OF IT: she that it is there, he what it is; and when he has it, that it is over. He
 /// takes it from wherever he is by then. Not taken, it is back with her.
 ///
@@ -151,13 +149,13 @@ async fn one_holds_it_out_and_the_other_takes_it() {
     s.state.db.set_reach_settings("ben", &[("give", "anyone")]).unwrap();
     let (ada, ben, two) = (vec!["ada".to_string()], vec!["ben".to_string()], vec!["ada".to_string(), "ben".into()]);
     for (n, taken) in [(0, true), (1, false), (2, false)] {
-        let told = s.says("ada", out(&format!("d{n}"), "ben", "")).await;
+        let told = s.offers(&format!("d{n}"), "ben").await;
         let id = told[0].1["id"].as_str().unwrap_or_else(|| panic!("{told:?}")).to_string();
         assert_eq!((&told[0].0, &told[0].1["type"], &told[0].1["held"]), (&ada, &json!("game_offer"), &json!(format!("d{n}"))));
-        assert_eq!((&told[1].0, &told[1].1["type"], &told[1].1["thing"]["id"], &told[1].1["thing"]["by_key"], &told[1].1["thing"]["goods"]["qty"]), (&ben, &json!("game_offer"), &json!(id), &json!("ada"), &json!(2)));
+        assert_eq!((&told[1].0, &told[1].1["type"], &told[1].1["thing"]["id"], &told[1].1["thing"]["mine"], &told[1].1["thing"]["goods"]["qty"]), (&ben, &json!("game_offer"), &json!(id), &json!(false), &json!(2)));
         assert_eq!((told.len(), &told[2].0, &told[2].1["moves"][0]["way"]), (3, &ada, &json!("down")));
-        assert_eq!(welcome_field(&s.state), json!([]), "it lies nowhere");
-        assert_eq!(why(&s.says("ada", out("more", "ben", "")).await), ("ada", "hands_full"));
+        assert_eq!(s.lies().await, json!([]), "it lies nowhere");
+        assert_eq!(why(&s.offers("more", "ben").await), ("ada", "hands_full"));
         assert_eq!(why(&s.says("cyn", up(&id, "h-cyn")).await), ("cyn", "gone"));
         assert!(s.says("cyn", json!({ "type": "game_offer_off", "id": id })).await.is_empty());
         let told = match n {
@@ -191,18 +189,18 @@ async fn one_holds_it_out_and_the_other_takes_it() {
 #[tokio::test]
 async fn to_whom_one_can_hold_something_out() {
     let mut s = Server::new("whom").await;
-    assert_eq!(why(&s.says("ada", out("d1", "ben", "")).await), ("ada", "not_from_you"), "he has given her no pass");
+    assert_eq!(why(&s.offers("d1", "ben").await), ("ada", "not_from_you"), "he has given her no pass");
     s.state.db.set_reach_settings("ben", &[("give", "anyone")]).unwrap();
     s.state.db.set_reach_settings("cyn", &[("give", "anyone")]).unwrap();
     for to in ["cyn", "ada", "dan", ""] {
-        assert_eq!(why(&s.says("ada", out("d1", to, "")).await), ("ada", "too_far"), "{to:?}");
+        assert_eq!(why(&s.offers("d1", to).await), ("ada", "too_far"), "{to:?}");
     }
     let up_to = |y: f32| (FLOOR + 1.7 + y, y);
     for (y, by) in [up_to(4.0), up_to(1.0)] {
         for e in s.state.game_world.write().await.entities.values_mut().filter(|e| e.owner.as_deref() == Some("ben")) {
             e.position[1] = y;
         }
-        let told = s.says("ada", out("d1", "ben", "")).await;
+        let told = s.offers("d1", "ben").await;
         assert_eq!(told[0].1["why"] == "too_far", by > 2.0, "{told:?}");
     }
 }

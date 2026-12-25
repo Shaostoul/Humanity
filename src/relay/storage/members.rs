@@ -360,6 +360,11 @@ impl Storage {
         })
     }
 
+    /// The keys of every member.
+    pub fn member_keys(&self) -> Result<Vec<String>, rusqlite::Error> {
+        self.with_read_conn(|conn| conn.prepare("SELECT public_key FROM server_members")?.query_map([], |r| r.get(0))?.collect())
+    }
+
     /// How many members this server has, in its directory or not (BUG-241, 2026-11-03). For the
     /// server's own admins (the dashboard's user count; `recent_joins` sees every join too) and
     /// for a proposal's electorate, which a privacy choice must not shrink (since the fix nobody

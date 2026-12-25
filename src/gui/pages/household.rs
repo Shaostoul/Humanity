@@ -41,6 +41,7 @@ use crate::gui::GuiState;
 use crate::net::household::{self as hh, Lengths, Verdict};
 use humanity_core::build_permission::{HomeGuests, PermitMay, Why};
 use humanity_core::i18n::{t, tf, tn};
+use humanity_core::person::Person;
 use humanity_ship::home_cells::address_words;
 
 // ── The words (data/i18n, `household.*`) ───────────────────────────────────────────────────────
@@ -327,13 +328,13 @@ fn draw_inside(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if door.inside.is_empty() && door.shown_out.is_empty() {
         return;
     }
-    let mut asked: Option<((String, String), bool)> = None;
+    let mut asked: Option<(Person, bool)> = None;
     widgets::subsection_label(ui, theme, t("household.inside_title"));
     let rows = door.inside.iter().map(|who| (who, true)).chain(door.shown_out.iter().map(|who| (who, false)));
     for (i, (who, inside)) in rows.enumerate() {
         ui.push_id(("inside", i), |ui| {
             ui.horizontal_wrapped(|ui| {
-                let words = if inside { who.1.clone() } else { tf("household.was_shown_out", &[("name", &who.1)]) };
+                let words = if inside { who.called().to_string() } else { tf("household.was_shown_out", &[("name", &who.called())]) };
                 widgets::emoji::label(ui, RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
                 let button = if inside {
                     Button::danger(t("household.show_out")).hint("household.show_out_hint")
@@ -348,11 +349,11 @@ fn draw_inside(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.add_space(theme.spacing_sm);
     let Some((who, out)) = asked else { return };
-    match eh::show_out(state, &who.0, out) {
+    match eh::show_out(state, &who.who, out) {
         Ok(()) => {
             let door = &mut state.homes.door;
-            door.inside.retain(|(key, _)| !out || *key != who.0);
-            door.shown_out.retain(|(key, _)| *key != who.0);
+            door.inside.retain(|p| !out || p.who != who.who);
+            door.shown_out.retain(|p| p.who != who.who);
             if out {
                 door.shown_out.push(who);
             }

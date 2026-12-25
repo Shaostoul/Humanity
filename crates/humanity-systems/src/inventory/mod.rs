@@ -126,7 +126,7 @@ pub struct DropHeld {
     pub goods: crate::giving::Goods,
     /// Where, in the ship's metres.
     pub at: [f32; 3],
-    /// The key of the person it is held out to. None: it lies there for anybody.
+    /// The server's code for the person it is held out to. None: it lies there for anybody.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
 }

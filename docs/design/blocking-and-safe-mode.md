@@ -68,6 +68,8 @@ Each line is a rule the code must keep. The section named holds the detail.
 - You decide who can reach you, separately for messages, voice messages, calls and things held out to you in the game.
   From the first minute: messages, voice messages and gifts from friends, calls only from people
   you choose. The server enforces it, for its own admins and moderators too. (10c)
+- In the game your name is for your friends until you choose otherwise. To anyone else you are "Somebody", and the server
+  does not send them your name at all. ([names-in-the-world.md](names-in-the-world.md))
 - You choose which friends count, one tick each for Message, Call and Give. (10c-ii)
 - Under those settings a stranger has one way to you: a contact request that shows you their name
   and nothing else, five a day for each sender. You accept or ignore it, and ignoring tells no one.
@@ -245,7 +247,7 @@ says and how it is taken back: section 5 and 10b.
 | The list of members in the chat | Every registered name and its identity key, to every connected app; online status is masked for people who hide it | `src/relay/handlers/member_list.rs` | Not per person (section 9) |
 | Marketplace contact | A direct message | | As a message |
 | Something held out to you in the game | Your Give setting: friends | `reach::allowed` | Nothing comes from them, and what they put down is not there for you (`src/engine/giving.rs`, `over_by_a_block` and `from_blocked`) |
-| In the game world | People near you see each other's figure and name. There is no player-to-player chat in the shared world | `src/relay/handlers/game_interest.rs` | Figure, name and the "here" list are not drawn for you. They still stand there |
+| In the game world | People near you see each other's figure, and the name of whoever shows it to them ([names-in-the-world.md](names-in-the-world.md)). There is no player-to-player chat in the shared world | `src/relay/handlers/game_interest.rs`, `names_shown.rs` | Figure, name and the "here" list are not drawn for you. They still stand there. Somebody without a name is blocked and reported from their card |
 | Building near you | Only on their own plot, or yours with a permit from you | `permit_lets_in` (`src/relay/handlers/shared_build.rs`) | Block takes the permit back (5.6) |
 | A picture or link in a message | Not contact, but it can show your address: 7.4 | | |
 
@@ -347,7 +349,7 @@ everyone who is not a current friend, new keys included.
 | Group messages | Hidden by author key | None (the creator can remove them) |
 | Being added to a group | n/a | An admit needs your own signed join |
 | Friends-only profile fields | n/a | A taken-back pass opens nothing |
-| Figure and name in the game | Not drawn (`hides_player` in `src/engine/block.rs`), nor in the "here" list | Each player's key travels beside their name; another player is sent only a player's name, look and key (`PLAYER_FIELDS_SEEN_BY_OTHERS` in `game_interest.rs`) |
+| Figure and name in the game | Not drawn (`hides_player` in `src/engine/block.rs`), nor in the "here" list | Each player's key travels beside their name, to whoever may know it, and a code to everybody ([names-in-the-world.md](names-in-the-world.md)); another player is sent only that and a player's look (`player_told` in `names_shown.rs`) |
 
 The block list is a set of identity keys, never names: names change, and the same name on another
 server is another person.
@@ -445,6 +447,7 @@ Settings > Safety (native first; web mirrors). The protected setup's values are 
 | Who can send me voice messages | Friends | Friends | Relay (a flag on `dm_put`) plus client |
 | Who can call me | People I choose (no one until you tick someone) | People I choose | Relay (`voice_call`) plus client |
 | Who can hold something out to me in the game | Friends | Friends | Relay (`give`) |
+| Who sees my name in the game | Friends | Friends | Relay (`name`) |
 | Hide my network address in calls | On ("Private"; you may choose Direct for yourself, 10p) | On, cannot be turned off | Client (relay-only connections) plus the relay's forwarder |
 | Warnings on messages (10g) | On, for people who are not friends; asking for money or your recovery phrase also for friends | On for everyone, friends too, with every kind of warning | Client |
 | Pictures and files from people who are not friends | A picture loads after a click, a file after Accept | Never shown | Client |
@@ -734,7 +737,9 @@ pass     = {"aud":"...","may":"...","serial":"...","sig":"<base64 signature over
   (`src/engine/reach.rs` `file_if_refused_in`): an app that left the flag off gains nothing;
 - `call` (`voice_call` rings and the call's `webrtc_signal`s; a call with no word of it for 12 hours closes, one that both people say goes on is opened again after a restart, as
   long as the forwarder carries one);
-- `give`: somebody near you in the game who holds a thing out to you ([game-modes.md](game-modes.md) 7.6).
+- `give`: somebody near you in the game who holds a thing out to you ([game-modes.md](game-modes.md) 7.6);
+- `name`: who is told your name in the shared world ([names-in-the-world.md](names-in-the-world.md)). Only `nobody`, `friends` and
+  `anyone`; it lets nobody reach you, so no pass and no refusal is about it.
 
 Not a setting: `invite` (group invitations travel as tickets people paste into messages, so the
 message rule covers them); it stays a valid word in a pass for later.
@@ -750,7 +755,7 @@ message rule covers them); it stays a valid word in a pass for later.
 | `anyone` | everyone (strangers still spend the daily knock budget) |
 
 **Safe defaults** (a person with no saved settings): message `friends`, voice_message `friends`,
-call `chosen`, give `friends`. New friends' passes carry `give,invite,message,voice_message`, so by
+call `chosen`, give `friends`, name `friends`. New friends' passes carry `give,invite,message,voice_message`, so by
 default no one can call until the person adds `call` to someone's pass. Admins and mods are bound too
 (10a question 5): no exemption at these gates.
 
@@ -760,10 +765,10 @@ export, deleted by the account erase. Per server for now (section 9).
 
 **Protocol (exact names):**
 - client to relay:
-  `{"type":"reach_set","settings":{"message":"friends","voice_message":"friends","call":"chosen","give":"friends"}}`
+  `{"type":"reach_set","settings":{"message":"friends","voice_message":"friends","call":"chosen","give":"friends","name":"friends"}}`
   from the signed-in socket; any subset of kinds; unknown kinds or audiences refuse the whole set
   with a Private notice and change nothing.
-- relay to client: `{"type":"reach_settings","settings":{...}}` with all four kinds filled in
+- relay to client: `{"type":"reach_settings","settings":{...}}` with all five kinds filled in
   (defaults included), sent after a successful identify and to every socket of the person after
   every `reach_set`. It is the source of truth for what the Safety page shows.
 - a sender refused for `message`, `voice_message` or `give` gets
@@ -1014,7 +1019,7 @@ admins are volunteers, not police.", and the outside lines show too (10e-ii).
 
 **Protocol:**
 - client to relay: `{"type":"report_v2","target","context","reason","note","evidence":[...],
-  "ts","sig"}`, `context` one of `dm`, `post`, `group`, `profile` or `media`; `note` at most 500
+  "ts","sig"}`, `context` one of `dm`, `post`, `group`, `profile`, `media` or `world` (then `target` is the server's code for that person, [names-in-the-world.md](names-in-the-world.md)); `note` at most 500
   characters; `sig` the reporter's signature over
   `"hum/report/v1\n{reporter}\n{target}\n{reason}\n{evidence_hash}\n{ts}"`, where
   `evidence_hash` is the lowercase hex BLAKE3 of the `evidence` array serialised exactly as sent

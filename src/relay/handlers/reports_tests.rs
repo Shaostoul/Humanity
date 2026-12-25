@@ -761,3 +761,34 @@ fn a_media_item_is_reported_as_a_pointer() {
     assert_eq!(mod_items[0]["evidence"], serde_json::json!(items), "a moderator is sent the same evidence");
     assert_eq!(mod_items[0]["context"], "media");
 }
+
+/// SOMEBODY IN THE SHARED WORLD IS REPORTED BY POINTING AT THEM (2026-12-25, names_shown.rs): the report is about the person the code
+/// stands for, whom the admins see by name, and says that it was a code. The reporter learns nobody's key or name by it: not from
+/// what their account exports, and a report of the same person by name is taken as if nothing were known.
+///
+/// RED 2026-12-25 with each of: the admins see the code only; the export says who; a second report says that it is the same person.
+#[test]
+fn somebody_in_the_world_is_reported_by_the_code_for_them() {
+    let st = fresh_state("world");
+    let (rae, sam, tom) = (person(1), person(2), person(3));
+    for (p, name) in [(&rae, "Rae"), (&sam, "Sam"), (&tom, "Tom")] {
+        st.db.join_server(&p.key, name).unwrap();
+        st.db.register_name(name, &p.key).unwrap();
+    }
+    let code = |viewer: &Person, person: &Person| block(async { st.game_world.read().await.names.code(&viewer.key, &person.key) });
+    let ev = || serde_json::json!([]);
+    let hers = code(&rae, &sam);
+    let id = received(&send(&st, &rae, frame(&rae, &hers, "spam", "world", ev())), &rae.key).expect("the report is taken");
+    let row = st.db.report_by_id(id).unwrap().unwrap();
+    assert_eq!((row.target_key.as_str(), row.context.as_str()), (sam.key.as_str(), "world"));
+    assert_eq!(kept_items(&st, id), [serde_json::json!({ "kind": "world", "who": hers })]);
+    assert_eq!(item_json(&st, &row, false, 0)["target_name"], "Sam", "a moderator is told who it was");
+    let export = st.db.export_account(&rae.key, "Rae").to_string();
+    assert!(export.contains(&hers) && !export.contains(&sam.key) && !export.contains("Sam"), "{export}");
+
+    assert!(received(&send(&st, &rae, frame(&rae, &sam.key, "spam", "profile", ev())), &rae.key).is_some(), "by name nothing is said of the other");
+    for (target, why) in [(hers, "last 24 hours"), (code(&rae, &rae), "yourself"), (code(&tom, &sam), "no longer knows"), (sam.key.clone(), "no longer knows")] {
+        let all = send(&st, &rae, frame(&rae, &target, "spam", "world", ev()));
+        assert!(heard(&all, &rae.key)[0].contains(why), "{why}: {:?}", heard(&all, &rae.key));
+    }
+}

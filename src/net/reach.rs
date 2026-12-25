@@ -2,8 +2,8 @@
 //! client's model, with no socket and no GUI, so every rule here has a unit test.
 //!
 //! The relay enforces who may reach a person; this file is what the client needs to agree with
-//! it: the four kinds of contact the relay checks today (message, voice message, call, give), the five
-//! audiences each can be set to, the safe defaults, the `reach_set` / `reach_settings` frames,
+//! it: the four kinds of contact the relay checks today (message, voice message, call, give) and who sees the
+//! person's name in the shared world (2026-12-25, docs/design/names-in-the-world.md), the five audiences each can be set to, the safe defaults, the `reach_set` / `reach_settings` frames,
 //! the "show as a request" rule the client applies to any DM that its own settings would have
 //! refused (so a modified sender gains nothing by skipping the contact-request flag), and the
 //! contact request itself: an ordinary signed sealed DM whose text is a control marker carrying
@@ -30,11 +30,18 @@ pub enum ReachKind {
     Call,
     /// Somebody near, in the game, holding a thing out by hand.
     Give,
+    /// Not a way in, but asked and kept like one: seeing the person's name in the shared world.
+    Name,
 }
 
 impl ReachKind {
     /// In the order the Safety page lists them.
-    pub const ALL: [ReachKind; 4] = [ReachKind::Message, ReachKind::VoiceMessage, ReachKind::Call, ReachKind::Give];
+    pub const ALL: [ReachKind; 5] = [ReachKind::Message, ReachKind::VoiceMessage, ReachKind::Call, ReachKind::Give, ReachKind::Name];
+
+    /// May it be set to `audience`? A name is for nobody, for friends or for everybody: a friend goes by one name.
+    pub fn takes(self, audience: Audience) -> bool {
+        self != ReachKind::Name || matches!(audience, Audience::Nobody | Audience::Friends | Audience::Anyone)
+    }
 
     /// The kinds that have a tick beside each friend in "People I choose" (10c-ii). A voice message
     /// has none of its own: it travels with the Message tick (`MESSAGE_TICK_WORDS`), so a friend
@@ -49,6 +56,7 @@ impl ReachKind {
             ReachKind::VoiceMessage => "voice_message",
             ReachKind::Call => "call",
             ReachKind::Give => "give",
+            ReachKind::Name => "name",
         }
     }
 
@@ -63,16 +71,18 @@ impl ReachKind {
             ReachKind::VoiceMessage => t("reach.kind.voice_message"),
             ReachKind::Call => t("reach.kind.call"),
             ReachKind::Give => t("reach.kind.give"),
+            ReachKind::Name => t("reach.kind.name"),
         }
     }
 
     /// The tick's name beside each friend in "People I choose" (10c-ii): one thing they may do. A
-    /// voice message is under the Message tick (`TICKS`).
+    /// voice message is under the Message tick (`TICKS`), and the name has none.
     pub fn tick_label(self) -> &'static str {
         match self {
             ReachKind::Message | ReachKind::VoiceMessage => t("reach.tick.message"),
             ReachKind::Call => t("reach.tick.call"),
             ReachKind::Give => t("reach.tick.give"),
+            ReachKind::Name => "",
         }
     }
 }
@@ -147,6 +157,9 @@ pub struct ReachSettings {
     pub voice_message: Audience,
     pub call: Audience,
     pub give: Audience,
+    /// The name in the shared world (2026-12-25): read from an older DM store as the voice messages are.
+    #[serde(default = "name_default")]
+    pub name: Audience,
 }
 
 /// The safe default for voice messages: from friends (10a, the operator's answer).
@@ -154,11 +167,16 @@ fn voice_message_default() -> Audience {
     Audience::Friends
 }
 
+/// The safe default for the name in the shared world: friends see it (the operator, 2026-12-23: "people can be anonymous by default").
+fn name_default() -> Audience {
+    Audience::Friends
+}
+
 impl Default for ReachSettings {
-    /// The safe defaults (10c): messages and gifts from friends, calls only from people the
+    /// The safe defaults (10c): messages and gifts from friends, who also see the name, calls only from people the
     /// person chooses, an empty list until they add someone.
     fn default() -> Self {
-        Self { message: Audience::Friends, voice_message: voice_message_default(), call: Audience::Chosen, give: Audience::Friends }
+        Self { message: Audience::Friends, voice_message: voice_message_default(), call: Audience::Chosen, give: Audience::Friends, name: name_default() }
     }
 }
 
@@ -169,6 +187,7 @@ impl ReachSettings {
             ReachKind::VoiceMessage => self.voice_message,
             ReachKind::Call => self.call,
             ReachKind::Give => self.give,
+            ReachKind::Name => self.name,
         }
     }
 
@@ -178,11 +197,12 @@ impl ReachSettings {
             ReachKind::VoiceMessage => self.voice_message = audience,
             ReachKind::Call => self.call = audience,
             ReachKind::Give => self.give = audience,
+            ReachKind::Name => self.name = audience,
         }
     }
 
     /// Read the relay's `{"type":"reach_settings","settings":{...}}`. The relay fills in all
-    /// four kinds; a frame missing one, or carrying a word this client does not know, is not
+    /// five kinds; a frame missing one, or carrying a word this client does not know, is not
     /// read at all (None), so the page never shows a guess as though the server had said it.
     pub fn from_frame(frame: &serde_json::Value) -> Option<Self> {
         let settings = frame.get("settings")?;
@@ -192,6 +212,7 @@ impl ReachSettings {
             voice_message: read(ReachKind::VoiceMessage)?,
             call: read(ReachKind::Call)?,
             give: read(ReachKind::Give)?,
+            name: read(ReachKind::Name)?,
         })
     }
 
@@ -319,12 +340,13 @@ impl FriendTicks {
     /// devices made and this one has not heard yet (10n N6).
     pub const NONE: FriendTicks = FriendTicks { message: false, call: false, give: false };
 
-    /// A voice message reads and sets the Message tick, which carries it (`ReachKind::TICKS`).
+    /// A voice message reads and sets the Message tick, which carries it (`ReachKind::TICKS`); the name has none.
     pub fn get(&self, kind: ReachKind) -> bool {
         match kind {
             ReachKind::Message | ReachKind::VoiceMessage => self.message,
             ReachKind::Call => self.call,
             ReachKind::Give => self.give,
+            ReachKind::Name => false,
         }
     }
 
@@ -333,6 +355,7 @@ impl FriendTicks {
             ReachKind::Message | ReachKind::VoiceMessage => self.message = on,
             ReachKind::Call => self.call = on,
             ReachKind::Give => self.give = on,
+            ReachKind::Name => {}
         }
     }
 
@@ -411,25 +434,27 @@ fn others_line(audience: Audience, rows: &str) -> String {
 /// list: which rows use the ticks now, and for each other row who gets through instead, built
 /// from the person's settings. For example "In use now: Calls. Messages and Gifts are set to
 /// Friends, so every friend gets through for those." The other rows are grouped by audience in
-/// the page's row order (Messages, Voice messages, Calls, Gifts), one sentence each. The row names are plural
+/// the page's row order (Messages, Voice messages, Calls, Gifts), one sentence each; the name in the world,
+/// which no tick is about, is left out. The row names are plural
 /// nouns, so "are" and "those" fit even a single row. Word for word as the web client builds it
 /// (web/shared/reach.js `reachTicksInUse`), so both apps say the same thing.
 pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
-    let chosen: Vec<&str> = ReachKind::ALL.into_iter().filter(|k| settings.get(*k) == Audience::Chosen).map(ReachKind::label).collect();
+    let ways = || ReachKind::ALL.into_iter().filter(|k| k.takes(Audience::Chosen));
+    let chosen: Vec<&str> = ways().filter(|k| settings.get(*k) == Audience::Chosen).map(ReachKind::label).collect();
     if chosen.is_empty() {
         return t("reach.chosen_ticks_unused").to_string();
     }
     let mut line = tf("reach.in_use", &[("rows", &list_and(&chosen))]);
     // The other rows' audiences, each once, in the order the rows first show it.
     let mut audiences: Vec<Audience> = Vec::new();
-    for kind in ReachKind::ALL {
+    for kind in ways() {
         let a = settings.get(kind);
         if a != Audience::Chosen && !audiences.contains(&a) {
             audiences.push(a);
         }
     }
     for audience in audiences {
-        let rows: Vec<&str> = ReachKind::ALL.into_iter().filter(|k| settings.get(*k) == audience).map(ReachKind::label).collect();
+        let rows: Vec<&str> = ways().filter(|k| settings.get(*k) == audience).map(ReachKind::label).collect();
         humanity_core::i18n::add_sentence(&mut line, &others_line(audience, &list_and(&rows)));
     }
     line
@@ -505,13 +530,14 @@ mod tests {
         assert_eq!(d.get(ReachKind::Call), Audience::Chosen, "safe default for calls is People I choose");
         assert_eq!(d.get(ReachKind::Give), Audience::Friends, "safe default for gifts is Friends");
         assert_eq!(d.get(ReachKind::VoiceMessage), Audience::Friends, "safe default for voice messages is Friends");
+        assert_eq!(d.get(ReachKind::Name), Audience::Friends, "and friends see the name in the world");
 
-        let frame = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "give": "groups" } });
+        let frame = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "give": "groups", "name": "anyone" } });
         let s = ReachSettings::from_frame(&frame).expect("a full frame is read");
-        assert_eq!((s.message, s.voice_message, s.call, s.give), (Audience::Anyone, Audience::Chosen, Audience::Nobody, Audience::Groups));
-        let missing = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody", "give": "groups" } });
+        assert_eq!((s.message, s.voice_message, s.call, s.give, s.name), (Audience::Anyone, Audience::Chosen, Audience::Nobody, Audience::Groups, Audience::Anyone));
+        let missing = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody", "give": "groups", "name": "friends" } });
         assert_eq!(ReachSettings::from_frame(&missing), None, "a frame missing a kind is not read");
-        let unknown = serde_json::json!({ "type": "reach_settings", "settings": { "message": "everyone", "voice_message": "friends", "call": "nobody", "give": "friends" } });
+        let unknown = serde_json::json!({ "type": "reach_settings", "settings": { "message": "everyone", "voice_message": "friends", "call": "nobody", "give": "friends", "name": "friends" } });
         assert_eq!(ReachSettings::from_frame(&unknown), None, "an unknown audience word is not read");
 
         let set = ReachSettings::reach_set_frame(&[(ReachKind::Call, Audience::Friends)]);
@@ -523,7 +549,7 @@ mod tests {
         for a in Audience::ALL {
             assert_eq!(Audience::from_wire(a.wire()), Some(a));
             assert!(!a.label().is_empty());
-            for k in ReachKind::ALL {
+            for k in ReachKind::ALL.into_iter().filter(|k| k.takes(a)) {
                 assert!(!a.meaning(k).is_empty());
                 assert_eq!(ReachKind::from_wire(k.wire()), Some(k));
             }
@@ -531,7 +557,8 @@ mod tests {
         assert_eq!(Audience::ALL.map(|a| a.label()), ["Nobody", "People I choose", "Friends", "Friends and people in my groups", "Anyone"], "the plain words of 10c");
         assert_eq!(ReachKind::TICKS.map(|k| k.tick_label()), ["Message", "Call", "Give"], "the ticks' words of 10c-ii");
         assert_eq!(ReachKind::VoiceMessage.tick_label(), "Message", "voice messages ride on the Message tick");
-        assert_eq!(ReachKind::ALL.map(|k| k.label()), ["Messages", "Voice messages", "Calls", "Gifts"], "the Safety page's four rows");
+        assert_eq!(ReachKind::ALL.map(|k| k.label()), ["Messages", "Voice messages", "Calls", "Gifts", "Your name in the world"], "the Safety page's five rows");
+        assert_eq!(Audience::ALL.map(|a| ReachKind::Name.takes(a)), [true, false, true, false, true], "a name is for nobody, for friends or for everybody");
     }
 
     /// The kinds of a `may`, as a set, to say what a change added and dropped.
@@ -652,7 +679,7 @@ mod tests {
     #[test]
     fn in_use_now_line_for_each_mix() {
         use Audience::*;
-        let s = |message, voice_message, call, give| ReachSettings { message, voice_message, call, give };
+        let s = |message, voice_message, call, give| ReachSettings { message, voice_message, call, give, name: Anyone };
         assert_eq!(chosen_in_use_line(&s(Friends, Friends, Friends, Friends)), "Not in use now: no row is set to People I choose.", "none");
         assert_eq!(chosen_in_use_line(&s(Nobody, Nobody, Anyone, Groups)), "Not in use now: no row is set to People I choose.", "none, other audiences");
         assert_eq!(
@@ -712,7 +739,7 @@ mod tests {
     fn every_kind_and_audience_has_its_sentence() {
         for kind in ReachKind::ALL {
             assert!(humanity_core::i18n::has(&format!("reach.kind.{}", kind.wire())), "{kind:?} has a name");
-            for audience in Audience::ALL {
+            for audience in Audience::ALL.into_iter().filter(|a| kind.takes(*a)) {
                 let key = format!("reach.meaning.{}.{}", kind.wire(), audience.wire());
                 assert!(humanity_core::i18n::has(&key), "{key} is in en.json");
                 assert_ne!(audience.meaning(kind), key, "{key} shows words, not the key");

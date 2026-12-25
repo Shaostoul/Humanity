@@ -684,14 +684,14 @@
   <script src="/shared/names.js"></script>
   <!-- reach.js: "who can reach me" words, defaults and rules (step B, 2026-10-09),
        shared with Node tests. Before crypto.js (contact requests) and chat-privacy.js (Safety). -->
-  <script src="/shared/reach.js?v=2026122410"></script>
+  <script src="/shared/reach.js?v=2026122508"></script>
   <!-- block.js: Block's note markers and words (step C, 2026-10-09), shared with Node
        tests that pin them to the desktop app. Before chat-privacy.js, which keeps the list. -->
-  <script src="/shared/block.js?v=2026122506"></script>
+  <script src="/shared/block.js?v=2026122508"></script>
   <!-- report.js: the words a report signs, its evidence and the Report dialog's words
        (step D, 2026-10-09), shared with Node tests that pin it to the relay. Before
        crypto.js (pqBuildReport) and chat-reports.js. -->
-  <script src="/shared/report.js?v=6"></script>
+  <script src="/shared/report.js?v=2026122508"></script>
   <!-- group-report.js: a report about a group reaches the group's creator (10j, 2026-10-10): the
        marker, the limits, the dialog's choices and words, and the creator's checks against their
        own copy of the group, shared with Node tests. After report.js (its file rule), before
@@ -925,12 +925,12 @@
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122507"></script>
+  <script src="/chat/chat-privacy.js?v=2026122508"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
   <script src="/chat/chat-game-admin.js?v=2026122410"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
        and moderators. After chat-privacy.js (Block, which the dialog can run). -->
-  <script src="/chat/chat-reports.js?v=2026122506"></script>
+  <script src="/chat/chat-reports.js?v=2026122508"></script>
   <!-- Hide and keep (2026-11-20, docs/design/hide-and-keep.md rung 5): the signed decision on a
        report and Held copies for admins, built as DOM. After chat-reports.js, which it decorates. -->
   <script src="/chat/chat-held.js?v=2026122306"></script>

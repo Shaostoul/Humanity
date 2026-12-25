@@ -32,9 +32,11 @@
 //! nothing back, on any device. A server that cannot give the list is named to the person
 //! (`say_unread`), never taken to hold none.
 //!
-//! In the game (2026-10-10), the relay sends each player's identity key with their name, and a
-//! blocked key's figure and name are not drawn (`hides_player`, read by the figure pass in
-//! lib.rs and by `net_route::nameplate_labels`). They still stand there; only we stop seeing them.
+//! In the game (2026-10-10), a blocked player's figure and name are not drawn (`hides_player`, read by the figure pass in
+//! lib.rs and by `net_route::nameplate_labels`). They still stand there; only we stop seeing them. The relay names a player to us,
+//! with their key, only if they let us know who they are; anyone else is a code of the server's (2026-12-25,
+//! docs/design/names-in-the-world.md), and is blocked by that ([`block_person`]). Once a key comes with the code, whichever was
+//! blocked or unblocked last holds for both ([`who_is_who`]).
 //!
 //! The message pump (frame_ws_poll.rs) reaches this file through `screens_out` on the line that
 //! reads each frame; it sits at its file-size budget, so nothing more goes there.
@@ -43,6 +45,7 @@ use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use humanity_core::i18n;
+use humanity_core::person::Person;
 use crate::gui::GuiState;
 use crate::net::block_list::{id_of, BlockList};
 use crate::net::dm_pq::DmInner;
@@ -98,11 +101,16 @@ pub(crate) fn date_for(gs: &GuiState, key: &str) -> u64 {
     gs.chat.block_list.as_ref().map_or(now_ms(), |l| l.after_block(key, now_ms()))
 }
 
+/// Is `p`, met in a server's world, somebody we blocked: by the server's code for them, or by their key, if we know it?
+pub(crate) fn is_blocked_person(gs: &GuiState, p: &Person) -> bool {
+    is_blocked(gs, &p.who) || p.key.as_deref().is_some_and(|k| is_blocked(gs, k))
+}
+
 /// Is `player` someone we blocked? Their figure is not drawn and their name is not shown in the
 /// game (section 4.5, "Game figure and name"). They still stand there: this only stops us seeing
-/// them. A player whose key the relay has not sent yet is drawn.
+/// them. A player of whom the relay has sent only where they are yet is drawn.
 pub(crate) fn hides_player(gs: &GuiState, player: &crate::net::sync::RemotePlayer) -> bool {
-    player.key.as_deref().is_some_and(|k| is_blocked(gs, k))
+    is_blocked_person(gs, &player.person)
 }
 
 /// Can `key` be blocked: somebody else, and a person. A server's bot is no person and has no key of
@@ -190,8 +198,53 @@ pub(crate) fn visible_reactions<'a>(gs: &GuiState, reactions: &'a HashMap<String
 
 // ── Block and Unblock ───────────────────────────────────────────────────────────────────────
 
-/// Block `key` (every Block button). No confirmation: it is undoable.
+/// Block `key` (every Block button but the one in the world). No confirmation: it is undoable.
 pub(crate) fn block(gs: &mut GuiState, key: &str) {
+    let (name, known) = crate::engine::reach::member_name(gs, key);
+    block_as(gs, key, if known { &name } else { "" });
+}
+
+/// Block `p`, met in a server's world: by their key and the server's code for them, or by that code alone when they do not let
+/// us know who they are.
+pub(crate) fn block_person(gs: &mut GuiState, p: &Person) {
+    block_as(gs, p.key.as_deref().unwrap_or(&p.who), p.called());
+    same_person(gs, p);
+}
+
+/// Of whoever is in view with their key, the ones whose key and code are not both blocked, or not both free: made so. Every
+/// frame in the shared world (engine/frame_copresence.rs): a block in chat holds in the world as well, and the other way round.
+pub(crate) fn who_is_who(gs: &mut GuiState, world: &hecs::World) {
+    let Some(list) = gs.chat.block_list.as_ref() else { return };
+    let apart = |r: &crate::net::sync::RemotePlayer| r.person.key.as_deref().is_some_and(|key| list.apart(&r.person.who, key));
+    let them: Vec<Person> = world.query::<&crate::net::sync::RemotePlayer>().iter().filter(|r| apart(r)).map(|r| r.person.clone()).collect();
+    for p in them {
+        same_person(gs, &p);
+    }
+}
+
+fn same_person(gs: &mut GuiState, p: &Person) {
+    let (Some(key), Some(list)) = (&p.key, gs.chat.block_list.as_mut()) else { return };
+    if list.same(&p.who, key, p.called(), now_ms()) {
+        act(gs, key);
+    }
+}
+
+/// The list has changed, about `key`: do all that this means.
+fn act(gs: &mut GuiState, key: &str) {
+    if let Some(list) = gs.chat.block_list.as_ref() {
+        list.save();
+    }
+    sweep(gs);
+    if is_blocked(gs, key) {
+        forget_given(gs, key);
+        forget_live(gs, key);
+    }
+    crate::engine::dm::rebuild_dm_sidebar(gs);
+    tell_servers(gs);
+}
+
+/// Block whoever `key` belongs to, who goes by `name`, if that is known.
+fn block_as(gs: &mut GuiState, key: &str, name: &str) {
     if !blockable(gs, key) {
         return;
     }
@@ -199,18 +252,12 @@ pub(crate) fn block(gs: &mut GuiState, key: &str) {
         gs.shell.pending_notices.push(i18n::t("chat.safety.block_locked").to_string());
         return;
     }
-    let (name, known) = crate::engine::reach::member_name(gs, key);
     let given = gs.chat.dm_store.as_ref().map_or(0, |s| s.given_at(key)).max(crate::engine::bg_connections::given_at(gs, key));
     let Some(list) = gs.chat.block_list.as_mut() else { return };
-    if !list.block(key, if known { &name } else { "" }, now_ms().max(given.saturating_add(1))) {
+    if !list.block(key, name, now_ms().max(given.saturating_add(1))) {
         return; // already blocked
     }
-    list.save();
-    sweep(gs);
-    forget_given(gs, key);
-    forget_live(gs, key);
-    crate::engine::dm::rebuild_dm_sidebar(gs);
-    tell_servers(gs);
+    act(gs, key);
     gs.shell.pending_notices.push(blocked_line().to_string());
 }
 
@@ -228,10 +275,7 @@ pub(crate) fn unblock_listed(gs: &mut GuiState, id: &str) {
     if !list.unblock(id, now_ms()) {
         return;
     }
-    list.save();
-    sweep(gs);
-    crate::engine::dm::rebuild_dm_sidebar(gs);
-    tell_servers(gs);
+    act(gs, "");
     gs.shell.pending_notices.push(unblocked_line().to_string());
 }
 
@@ -550,6 +594,53 @@ pub(crate) mod tests {
 
     fn default_pass(serial: &str) -> SentPass {
         SentPass { serial: serial.into(), may: "give,invite,message,voice_message".into(), at: 0 }
+    }
+
+    /// WHOEVER IS BLOCKED IN THE WORLD IS BLOCKED IN CHAT, AND THE OTHER WAY ROUND, as soon as we may know who they are; until then by
+    /// the server's code for them alone, which tells us nothing (docs/design/names-in-the-world.md).
+    ///
+    /// RED 2026-12-25 with each of: by the code alone though the key is known; what is done in one does not hold in the other; a block
+    /// by pointing does not hold in chat; the code does not count.
+    #[test]
+    fn a_block_holds_in_chat_and_in_the_world() {
+        let ((keys, me), (_, ben)) = (identity(143), identity(144));
+        let mut gs = app(&me, &keys, "block-in-the-world");
+        let nameless = Person { who: "0c".repeat(16), ..Default::default() };
+        let known = Person { name: Some("Ben".into()), key: Some(ben.clone()), ..nameless.clone() };
+        let mut world = hecs::World::new();
+        let stands = |world: &mut hecs::World, person: &Person| {
+            world.clear();
+            let still = (glam::Vec3::ZERO, glam::Quat::IDENTITY);
+            world.spawn((crate::net::sync::RemotePlayer { player_id: 7, person: person.clone(), look: None, last_position: still.0, target_position: still.0, last_rotation: still.1, target_rotation: still.1, velocity: still.0, interpolation_t: 1.0, last_update_time: 0.0, posture: Default::default(), doing: Default::default() },));
+        };
+        // He is Somebody when he is blocked by pointing at him; then he is a friend again, and shows his name.
+        block_person(&mut gs, &nameless);
+        assert!(is_blocked_person(&gs, &nameless) && is_blocked_person(&gs, &known) && !is_blocked(&gs, &ben));
+        stands(&mut world, &nameless);
+        who_is_who(&mut gs, &world);
+        assert!(!is_blocked(&gs, &ben), "we do not know who he is");
+        stands(&mut world, &known);
+        who_is_who(&mut gs, &world);
+        assert!(is_blocked(&gs, &ben), "in chat too");
+        let listed = |gs: &GuiState| gs.chat.block_list.as_ref().unwrap().entries();
+        let first = listed(&gs);
+        assert_eq!(first.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), ["Ben"]);
+        who_is_who(&mut gs, &world);
+        assert_eq!(listed(&gs), first, "once");
+        // Unblocked in chat, blocked in chat, unblocked in Safety, blocked by his card.
+        unblock(&mut gs, &ben);
+        who_is_who(&mut gs, &world);
+        assert!(!is_blocked_person(&gs, &nameless) && !is_blocked_person(&gs, &known));
+        block(&mut gs, &ben);
+        assert!(!is_blocked_person(&gs, &nameless));
+        who_is_who(&mut gs, &world);
+        assert!(is_blocked_person(&gs, &nameless));
+        let id = listed(&gs)[0].id.clone();
+        unblock_listed(&mut gs, &id);
+        assert!(!is_blocked_person(&gs, &known));
+        block_person(&mut gs, &known);
+        assert!(is_blocked(&gs, &ben) && is_blocked_person(&gs, &nameless));
+        tidy(&gs);
     }
 
     /// Block withdraws every pass we gave and unfollows (10d, item 2), clears our "People I

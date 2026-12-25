@@ -822,7 +822,7 @@
       "not_kept": "This browser could not keep that setting.",
       "open_hint": "Choose who can message you, call you and hold something out to you in the game, answer contact requests, see who you blocked, and turn warnings on messages on or off.",
       "phrase_note": "Your recovery phrase is never sent, and this has no switch: if anything you are about to send holds four or more of its words in order, it stops and nothing leaves this device. This works while your identity is unlocked.",
-      "reach_intro": "Choose who can reach you for each kind of contact. This server enforces your choice.",
+      "reach_intro": "Choose who can reach you for each kind of contact, and who sees your name in the game. This server enforces your choice.",
       "reach_kind": "Who can reach me: {{kind}}",
       "reach_offline": "Not connected, so nothing was changed. Connect to the server to change who can reach you there.",
       "reach_waiting": "Waiting for this server to send your settings. Until it does, these show the safe defaults and cannot be changed.",
@@ -2114,6 +2114,7 @@
       "lead": "This goes to this server's admins and moderators, signed with your key. {{name}} is not told who reported them.",
       "media_evidence": "The server finds this item by its number and keeps a pointer to it for its admins and moderators: its title, kind, labels and who may see it, never the file itself.",
       "messages_to_include": "Messages to include",
+      "met_in_world": "Nothing is attached. Write in the note what happened. The server knows who this is, even when it shows you no name.",
       "no_candidates": "There are no messages from them here that can be included: only messages kept on this device since reports began carry their signature.",
       "no_messages_attached": "No messages are attached. To include messages, report them from your conversation with them.",
       "no_reasons": "The list of reasons could not be loaded (data/{{file}}), so a report cannot be sent from this app right now.",
@@ -3422,6 +3423,7 @@
       "context_media": "Item on the Files page",
       "context_post": "Public post",
       "context_profile": "Profile",
+      "context_world": "In the shared world",
       "decide_note_hint": "Your note on the decision. It is kept with the report; you can leave it empty.",
       "decide_note_placeholder": "A note on your decision (optional, kept with the report)",
       "decided": "Decided: {{decision}}",
@@ -9826,13 +9828,15 @@
     "back": "{{items}} is back in your backpack.",
     "brought_home": "Nobody picked up {{items}}. It is in your home storage.",
     "card": {
+      "block_hint": "You no longer see them or what they put down, and you hear nothing from them. They are not told. Undo it in Settings > Safety.",
       "close": "Close",
       "close_hint": "Closes this card. Walking away closes it too.",
       "give": "Give",
       "give_hint": "You hold it out to them. If they do not take it within a minute, it is back in your backpack.",
       "in_hand": "in your hand",
       "intro": "Give {{name}} something you carry. It is free: they take it, or you get it back.",
-      "nothing": "You carry nothing you could give."
+      "nothing": "You carry nothing you could give.",
+      "report_hint": "Tells the people who look after this server. They can see who it is, even when you cannot."
     },
     "down": "You put down {{items}}. Tap {{key}} to pick it up again.",
     "down_shared": "You put down {{items}}. Anybody here can pick it up. Tap {{key}} to take it back.",
@@ -10125,7 +10129,7 @@
     "reach_friends": "Holders of any valid pass from you.",
     "reach_groups": "Friends, plus people who share a peer-to-peer group with you.",
     "reach_groups_name": "Friends and groups",
-    "reach_intro": "Each person picks an audience for messages, calls and gifts in the game, and the relay enforces it at the door with the pass the sender presents.",
+    "reach_intro": "Each person picks an audience for messages, calls, gifts in the game and their name in its shared world, and the relay enforces it at the door with the pass the sender presents.",
     "reach_nobody": "No one.",
     "reimport_body": " An offering is identified by provider plus your own stable SKU, so a repeat import publishes a fresh revision instead of a duplicate. Offerings expire on a time to live, 30 days by default, so the directory does not fill with ghosts.",
     "reimport_lead": "Re-running the import is the workflow.",
@@ -16622,6 +16626,11 @@
     "nothing_in_reach": "Nothing in reach",
     "opening_locked": "{{door}} [locked]",
     "others_here": "{{n}} here: {{names}}",
+    "others_more": {
+      "one": "1 other",
+      "other": "{{n}} others"
+    },
+    "others_nameless": "{{n}} here",
     "others_none": "no one else here yet",
     "pack_all_back": "You took back everything in your pack: {{items}}.",
     "pack_gone": {
@@ -17175,6 +17184,7 @@
     "quiet_allow": "Calls and messages come through quiet hours",
     "quiet_allow_hint": "Puts them on your always-allow list: their calls ring and their messages notify during your quiet hours.",
     "quiet_allow_nothing": "Notifications from them are set to Nothing, so nothing comes through.",
+    "somebody": "Somebody",
     "files": "Files from {{name}}",
     "files_hint": "Which files from them open without asking. Files in messages, in Settings, decides for everyone else.",
     "files_mine": "Use my setting",
@@ -17468,6 +17478,7 @@
       "call": "Calls",
       "give": "Gifts",
       "message": "Messages",
+      "name": "Your name in the world",
       "voice_message": "Voice messages"
     },
     "meaning": {
@@ -17491,6 +17502,11 @@
         "friends": "Your friends can message you. Anyone else can send a contact request with just their name.",
         "groups": "Friends and people who share a group with you can message you. Anyone else can send a contact request.",
         "nobody": "No one can message you here, friends included, and contact requests are turned off."
+      },
+      "name": {
+        "anyone": "In the game, everybody you meet sees your name.",
+        "friends": "In the game, your friends see your name. To anyone else you are \"Somebody\".",
+        "nobody": "In the game, nobody sees your name, your friends included. You are \"Somebody\" to everyone."
       },
       "voice_message": {
         "anyone": "Anyone on this server can send you voice messages. People who are not your friends have a small daily limit.",
@@ -18502,7 +18518,7 @@
     "blocked": "Blocked people",
     "blocked_afresh": "Is somebody missing here? This list was started again in late December 2026. Anyone you blocked before then has to be blocked once more.",
     "blocked_intro": "You see nothing from someone you block: no messages, posts, reactions, calls or contact requests, on every server you use from this device. Blocking also takes back the pass you gave them. They are not told. Every device you use with the same recovery phrase blocks them too, a new one included. The server that passes your list on cannot read it.",
-    "blocked_limits": "What blocking cannot do: it cannot stop them seeing your public posts or public profile, cannot stop someone making a new key, cannot remove them from a public channel, voice room or group you do not run, and cannot stop them standing near you in a shared world.",
+    "blocked_limits": "What blocking cannot do: it cannot stop them seeing your public posts or public profile, cannot stop someone making a new key, cannot remove them from a public channel, voice room or group you do not run, and cannot stop them standing near you in a shared world. Somebody who shows you no name there is blocked by pointing at them and choosing Block: if you blocked them only in chat, you may still meet them as \"Somebody\".",
     "blocked_locked": "Unlock your identity to see the people you blocked.",
     "blocked_lost": "The block list on this device could not be read. It is filled again from the copy your servers keep. Look through it, and block anyone who is missing.",
     "blocked_none": "Nobody. Block someone from a message's menu, their profile, a DM or a contact request.",
@@ -18513,10 +18529,11 @@
     "chosen_updating": "(updating their pass)",
     "encrypted_note": "Direct messages and group chats are end-to-end encrypted. Nobody, including server admins, can read them to look for danger. Channels are not: the server holds what is written there. Warnings are checked on this device only.",
     "links_note": "Whatever this switch says, links in a direct message from someone who is not your friend open only when you choose Open, the way their pictures wait for a click.",
+    "name_limits": "Chat always shows your name. Somebody who knows how you look may still know that it is you.",
     "not_on_member_list": "(not on this server's member list right now)",
     "phrase_note": "Your recovery phrase is never sent, and this has no switch: if anything you are about to send holds four or more of its words in order, it stops and nothing leaves this device. This works while your identity is unlocked.",
     "reach_defaults": "These are the safe defaults. The server has not sent your settings yet.",
-    "reach_intro": "Choose who may contact you on this server. The server checks every message, every call and every gift held out in the game against these choices, for everyone: admins and moderators included.",
+    "reach_intro": "Choose who may contact you on this server, and who sees your name in its shared world. The server checks every message, every call and every gift held out in the game against these choices, for everyone: admins and moderators included.",
     "reach_offline": "Connect to a server (with your identity unlocked) to choose who can reach you there. Each server keeps its own settings.",
     "reach_saving": "Saving: waiting for the server to confirm.",
     "reach_unconfirmed": "The server has not confirmed the change. It may not support these settings yet.",

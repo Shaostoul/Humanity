@@ -12,6 +12,11 @@ fn goods(item: &str, qty: u32) -> Goods {
     Goods { item: item.into(), qty, ..Goods::default() }
 }
 
+/// Somebody whose code is `who`, and who goes by that in capitals.
+fn somebody(who: &str) -> Person {
+    Person { who: who.into(), name: Some(who.to_uppercase()), key: None }
+}
+
 fn hammer() -> Goods {
     Goods { wear: 40, quality: 2, ..goods("hammer_0", 1) }
 }
@@ -129,7 +134,7 @@ fn a_thing_is_picked_up_whole_or_asked_for() {
     assert_eq!((pack(&world, p), world.contains(e)), (vec![goods("rope_0", 5), hammer()], false));
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Nothing);
 
-    giving::show(&mut world, vec![Lying { id: "s1".into(), goods: goods("rope_0", 1), at: [0.0; 3], by: "Ada".into(), by_key: "ada".into(), lent: false }], true);
+    giving::show(&mut world, vec![Lying { id: "s1".into(), goods: goods("rope_0", 1), at: [0.0; 3], by: somebody("ada"), mine: false, lent: false }], true);
     let e = world.query::<(hecs::Entity, &Dropped)>().iter().next().unwrap().0;
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s1".into(), home: "h".into() });
     assert_eq!((reach_for(&mut world, Some(&items), e), pack(&world, p).len(), world.contains(e)), (Reached::Nothing, 2, true));
@@ -137,7 +142,7 @@ fn a_thing_is_picked_up_whole_or_asked_for() {
     assert_eq!(refused(&mut world, &mut GuiState::default(), Some(&items), &mut Vec::new(), "s1", "gone"), Some((goods("rope_0", 1), false)));
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s1".into(), home: "h".into() });
     // What is lent goes into the hand, and needs no room in the backpack.
-    giving::show(&mut world, vec![Lying { id: "s2".into(), goods: hammer(), at: [0.0; 3], by: "Ada".into(), by_key: "ada".into(), lent: true }], true);
+    giving::show(&mut world, vec![Lying { id: "s2".into(), goods: hammer(), at: [0.0; 3], by: somebody("ada"), mine: false, lent: true }], true);
     let e = world.query::<(hecs::Entity, &Dropped)>().iter().next().unwrap().0;
     world.get::<&mut Inventory>(p).unwrap().volume_capacity_l = 0.1;
     assert_eq!(reach_for(&mut world, Some(&items), e), Reached::Ask { id: "s2".into(), home: "h".into() });
@@ -180,9 +185,9 @@ fn what_was_not_taken_is_back_in_the_backpack() {
 #[test]
 fn what_is_held_out_is_heard_of() {
     let mut g = Giving::default();
-    let to_me = |id: &str, by: &str| json!({ "thing": Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: by.to_uppercase(), by_key: by.into(), lent: false } });
+    let to_me = |id: &str, by: &str| json!({ "thing": Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: somebody(by), mine: false, lent: false } });
     let over = |id: &str, taken: bool| json!({ "over": id, "taken": taken });
-    let blocked = |key: &str| key == "dan";
+    let blocked = |p: &Person| p.who == "dan";
     assert_eq!((g.tap(), g.hear(&to_me("o1", "ada"), blocked), g.tap()), (Tap::Again, Heard::Came, Tap::Off("o1".into())));
     assert_eq!(g.hear(&to_me("o1", "ada"), blocked), Heard::Nothing, "it is said again");
     assert_eq!((g.hear(&to_me("o2", "dan"), blocked), g.offers.len()), (Heard::Off("o2".into()), 1));
@@ -193,7 +198,7 @@ fn what_is_held_out_is_heard_of() {
     assert_eq!((g.hear(&over("o1", false), blocked), g.tap()), (Heard::Nothing, Tap::Off("m0".into())));
     g.offers.clear();
 
-    let out = |id: Option<&str>| HeldOut { held: "d1".into(), id: id.map(str::to_string), what: "a rope".into(), name: "Ben".into(), to: Some("ben".into()) };
+    let out = |id: Option<&str>| HeldOut { held: "d1".into(), id: id.map(str::to_string), what: "a rope".into(), to: somebody("ben"), off: false };
     g.out = Some(out(None));
     assert_eq!(g.tap(), Tap::Wait, "the server has no id for it yet");
     g.hear(&json!({ "held": "d0", "id": "s0" }), blocked);
@@ -213,35 +218,38 @@ fn what_is_held_out_is_heard_of() {
 /// blocked person stays; a block ends what everybody holds out.
 #[test]
 fn a_block_ends_what_is_held_out() {
-    let thing = |id: &str, by: &str| Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: by.to_uppercase(), by_key: by.into(), lent: false };
-    let out = HeldOut { held: "d1".into(), id: None, what: "a rope".into(), name: "Dan".into(), to: Some("dan".into()) };
+    let thing = |id: &str, by: &str| Lying { id: id.into(), goods: hammer(), at: [0.0; 3], by: somebody(by), mine: false, lent: false };
+    let out = HeldOut { held: "d1".into(), id: None, what: "a rope".into(), to: somebody("dan"), off: false };
     let mut g = Giving { offers: vec![(thing("o1", "dan"), false), (thing("o2", "eve"), false)], out: Some(out), ..Default::default() };
     assert!(g.over_by_a_block(|_| false).is_empty() && g.offers.len() == 2);
-    let dan = |key: &str| key == "dan";
+    let dan = |p: &Person| p.who == "dan";
     assert_eq!((g.over_by_a_block(dan), g.offers.len(), g.offers[0].0.id.as_str()), (vec!["o1".to_string()], 1, "o2"));
     assert!(g.over_by_a_block(dan).is_empty(), "the server has no id for the rope yet");
     g.hear(&json!({ "held": "d1", "id": "s1" }), dan);
-    assert_eq!((g.over_by_a_block(|key| key == "eve"), g.offers.len()), (vec!["o2".to_string()], 0));
+    assert_eq!((g.over_by_a_block(|p| p.who == "eve"), g.offers.len()), (vec!["o2".to_string()], 0));
     assert_eq!((g.over_by_a_block(dan), g.over_by_a_block(dan)), (vec!["s1".to_string()], vec![]));
     // It was taken just before that: so it is said.
-    assert!(matches!(g.hear(&json!({ "over": "s1", "taken": true }), dan), Heard::Taken(o) if o.name == "Dan"));
+    assert!(matches!(g.hear(&json!({ "over": "s1", "taken": true }), dan), Heard::Taken(o) if o.to.called() == "DAN"));
 }
 
 /// WHAT A BLOCKED PERSON PUTS DOWN is not there for whoever blocked them: not drawn and not to be picked up, as they are not drawn
-/// themselves. What others put down is there, and so is one's own.
+/// themselves: also when they were blocked by the server's code for them. What others put down is there, and so is one's own.
 ///
 /// RED 2026-12-25 with each of: what a blocked person puts down is there; what anybody puts down is not there.
 #[test]
 fn what_a_blocked_person_puts_down_is_not_there() {
-    use crate::engine::block::{block, tests as people};
+    use crate::engine::block::{block, block_person, tests as people};
     let (keys, me) = people::identity(104);
     let mut gui = people::app(&me, &keys, "put-down-by-dan");
-    let of = |by: Option<&str>| Dropped { goods: hammer(), place: PackPlace::Aboard { at: [0.0; 3] }, lay_s: 0.0, shared: by.map(|k| giving::Shared { id: "s".into(), by: "Dan".into(), by_key: k.into(), lent: false, asked: false }) };
+    let of = |by: Option<&str>| Dropped { goods: hammer(), place: PackPlace::Aboard { at: [0.0; 3] }, lay_s: 0.0, shared: by.map(|k| giving::Shared { id: "s".into(), by: Person { who: format!("code-of-{k}"), name: None, key: Some(k.into()) }, mine: false, lent: false, asked: false }) };
     let dan = "d".repeat(64);
     assert!(!from_blocked(&gui, &of(Some(&dan))));
     block(&mut gui, &dan);
     let there = |by: Option<&str>| !from_blocked(&gui, &of(by));
     assert_eq!((there(Some(&dan)), there(Some(&"e".repeat(64))), there(Some(&me)), there(None)), (false, true, true, true));
+    let (eve, fay) = ("e".repeat(64), "f".repeat(64));
+    block_person(&mut gui, &Person { who: format!("code-of-{eve}"), ..Default::default() });
+    assert_eq!([&eve, &fay].map(|k| from_blocked(&gui, &of(Some(k)))), [true, false]);
     people::tidy(&gui);
 }
 

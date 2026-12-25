@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 use glam::{Vec2, Vec3};
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
+use humanity_core::person::Person;
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::starts::{IN_MY_HOME, KNOCK, LET_IN, SHOW_OUT};
 use serde_json::{json, Value};
@@ -53,11 +54,11 @@ pub(crate) fn frame(state: &mut EngineState) {
     after(&mut state.gui_state, now);
     if state.gui_state.homes.door.home_looked.is_none_or(|at| now.duration_since(at) >= HOME_EVERY) {
         state.gui_state.homes.door.home_looked = Some(now);
-        let (blocked, guests): (Vec<_>, Vec<_>) = in_my_home(&state.game_world.world, &state.gui_state).into_iter().partition(|k| crate::engine::block::is_blocked(&state.gui_state, k));
-        for key in blocked {
-            let _ = crate::engine::household::show_out(&state.gui_state, &key, true);
+        let (blocked, guests): (Vec<_>, Vec<_>) = in_my_home(&state.game_world.world, &state.gui_state).into_iter().partition(|p| crate::engine::block::is_blocked_person(&state.gui_state, p));
+        for p in blocked {
+            let _ = crate::engine::household::show_out(&state.gui_state, &p.who, true);
         }
-        state.gui_state.homes.door.visited.extend(guests);
+        state.gui_state.homes.door.visited.extend(guests.into_iter().map(|p| p.who));
     }
     // Whatever the use key does first, the crosshair says first (engine/frame_keys.rs).
     let gs = &state.gui_state;
@@ -77,14 +78,14 @@ pub(crate) fn frame(state: &mut EngineState) {
     (door.gate, door.prompt, door.looked) = (gate, prompt, Some(now));
 }
 
-/// Whom I see in my home: their keys. Whoever of them I blocked is shown out, and nobody is told that I blocked them, the server
+/// Whom I see in my home. Whoever of them I blocked is shown out, and nobody is told that I blocked them, the server
 /// neither: it hears that I show this one out, and only when they are there. The rest are counted, for me alone.
-fn in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<String> {
+fn in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<Person> {
     let Some((ship, mine)) = gs.build.ship_structure.as_ref().zip(gs.homes.household.my_plot.as_ref()) else { return Vec::new() };
     let Some(plot) = ship.plots.iter().find(|p| p.id == *mine) else { return Vec::new() };
     let mut there = world.query::<&RemotePlayer>();
     let there = there.iter().filter(|p| ship.off_plot(plot, (p.target_position.x, p.target_position.z)) == 0.0);
-    there.filter_map(|p| p.key.clone()).collect()
+    there.map(|p| p.person.clone()).filter(|p| !p.who.is_empty()).collect()
 }
 
 /// What time and the card's buttons ask for.
@@ -95,8 +96,8 @@ fn after(gs: &mut GuiState, now: Instant) {
     }
     // "Not now" is told to nobody.
     if let Some((who, true)) = gs.homes.door.said.take() {
-        send(gs, json!({ "type": LET_IN, "by": who.key }));
-        gs.shell.pending_toasts.push((tf("home_door.may_come_in", &[("name", &who.name)]), ToastKind::Info));
+        send(gs, json!({ "type": LET_IN, "by": who.who.who }));
+        gs.shell.pending_toasts.push((tf("home_door.may_come_in", &[("name", &who.who.called())]), ToastKind::Info));
     }
 }
 
@@ -120,10 +121,9 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
 /// Somebody knocks at my door (`game_knock`). True when it is heard: not from somebody I blocked, not with knocks
 /// switched off, and not under the protected setup, which lets nobody in. Whoever knocked cannot tell.
 fn heard(gs: &mut GuiState, v: &Value, now: Instant) -> bool {
-    let text = |k: &str| v.get(k).and_then(|v| v.as_str()).unwrap_or_default();
-    let (key, name) = (text("by"), text("name"));
-    let silent = key.is_empty() || !gs.prefs.settings.hear_knocks || !gs.chat.protected.setup.permit_allowed() || crate::engine::block::is_blocked(gs, key);
-    !silent && gs.homes.door.heard(key, name, now)
+    let by: Person = serde_json::from_value(v["by"].clone()).unwrap_or_default();
+    let silent = by.who.is_empty() || !gs.prefs.settings.hear_knocks || !gs.chat.protected.setup.permit_allowed() || crate::engine::block::is_blocked_person(gs, &by);
+    !silent && gs.homes.door.heard(by, now)
 }
 
 /// The door I knocked at opens (`game_let_in`): that home is open to me until then (engine/household_world.rs `near_open`).

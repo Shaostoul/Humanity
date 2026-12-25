@@ -528,10 +528,11 @@ fn whoever_is_in_my_home_can_be_shown_out_and_come_again() {
     assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["In your home now".into()]).len(), 1, "nobody is there");
     assert_eq!(frames(&sent).iter().filter(|f| f["type"] == "game_in_my_home").count(), 1, "asked once");
 
-    eh::heard_in_my_home(&mut gs, &serde_json::json!({ "people": [{ "key": "k-zoe", "name": "Zoe" }, { "name": "no key" }] }));
+    eh::heard_in_my_home(&mut gs, &serde_json::json!({ "people": [{ "who": "k-zoe", "name": "Zoe" }, { "name": "no code" }, { "who": "k-kim" }] }));
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
-    assert!(missing(&out, &["In your home now".into(), "Zoe".into()]).is_empty(), "{:?}", texts(&out));
-    assert_eq!(missing(&out, &["no key".into()]).len(), 1);
+    assert!(missing(&out, &["In your home now".into(), "Zoe".into(), "Somebody".into()]).is_empty(), "{:?}", texts(&out));
+    assert_eq!(missing(&out, &["no code".into()]).len(), 1);
+    eh::heard_in_my_home(&mut gs, &serde_json::json!({ "people": [{ "who": "k-zoe", "name": "Zoe" }] }));
     click(&ctx, &theme, &mut gs, "Show out");
     assert_eq!(told(&sent), [("k-zoe".into(), true.into())]);
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
@@ -574,8 +575,9 @@ fn no_security_words_on_the_card() {
     with_draft(|d| d.confirm = None);
     gs.homes.wake.usual = Some("r0-52-0".into());
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
-    gs.homes.door.inside = vec![("k-zoe".into(), "Zoe".into())];
-    gs.homes.door.shown_out = vec![("k-ned".into(), "Ned".into())];
+    let called = |who: &str, name: &str| Person { who: who.into(), name: Some(name.into()), key: None };
+    gs.homes.door.inside = vec![called("k-zoe", "Zoe")];
+    gs.homes.door.shown_out = vec![called("k-ned", "Ned")];
     gs.homes.door.visited = ["k-zoe".into(), "k-ned".into()].into();
     let there = texts(&body_frame(&ctx, &theme, &mut gs));
     for said in ["Ned was shown out.", "You have seen 2 visitors since you came aboard."] {

@@ -1,7 +1,7 @@
 //! Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09):
 //! first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs,
 //! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks
-//! (Messages, Voice messages, Calls, Gifts: `ReachKind::ALL`) with the five audiences in plain words and a line under each saying what the current choice
+//! (Messages, Voice messages, Calls, Gifts, Your name in the world: `ReachKind::ALL`) with the audiences each takes in plain words and a line under each saying what the current choice
 //! means; "People I choose" (10c-ii), the person's friends, each once with three ticks
 //! (Message, Call, Give); the Requests list (also in Chat, under DMs), where a request can
 //! also be blocked; Reports about your groups (10j), drawn by safety_group_reports.rs; Warnings
@@ -88,7 +88,7 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             ui.set_min_width(ui.available_width());
             widgets::subsection_label(ui, theme, kind.label());
             ui.horizontal_wrapped(|ui| {
-                for audience in Audience::ALL {
+                for audience in Audience::ALL.into_iter().filter(|a| kind.takes(*a)) {
                     let active = current == audience;
                     // Offline, a click says to connect (engine/reach.rs `ask`) rather than
                     // greying the choices out, so the page still reads plainly.
@@ -99,6 +99,9 @@ pub(crate) fn draw_safety_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             });
             ui.add_space(theme.spacing_xs);
             widgets::body_hint(ui, theme, current.meaning(kind));
+            if kind == ReachKind::Name {
+                widgets::body_hint(ui, theme, t("safety.name_limits"));
+            }
         });
         ui.add_space(theme.spacing_sm);
     }

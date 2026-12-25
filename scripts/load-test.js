@@ -371,11 +371,11 @@ async function crowdThread({ index, threads }) {
           if (p.turnAt) p.turnMs = performance.now() - p.turnAt;
           settle(p, "in");
           if (p.slow) p.drawn = new Set(g.world_snapshot.filter((e) => e.entity_id !== g.player_id && (e.entity_type === "player" || (e.components || {}).chore_agent)).map((e) => e.entity_id));
-        } else if (p.drawn && /^game_(in_view|out_of_view|player_joined|player_left)$/.test(kind)) {
+        } else if (p.drawn && /^game_(in_view|out_of_view|player_left)$/.test(kind)) {
           const g = JSON.parse(JSON.parse(buf.toString("utf8", start, end)).message.slice(GAME_MARK.length));
           const id = g.entity ? g.entity.entity_id : g.entity_id ?? g.player_id;
           const knew = p.drawn.has(id);
-          const here = kind === "game_in_view" || kind === "game_player_joined";
+          const here = kind === "game_in_view";
           if (here) p.drawn.add(id);
           else p.drawn.delete(id);
           if (p.asked && knew !== here) p.missed++;

@@ -20,7 +20,9 @@
 //! server sees that there is a list, when it changes, and its size to the next power of two.
 //!
 //! WHO A MARK IS ABOUT. The start of their identity key and a BLAKE3 hash of all of it ([`id_of`]):
-//! a whole key is 3,904 characters, and a list of those would not fit in a message.
+//! a whole key is 3,904 characters, and a list of those would not fit in a message. Somebody met in a server's world
+//! whose name nobody tells us is marked by the server's code for them instead (docs/design/names-in-the-world.md); once
+//! their key is known too, they have two marks with one date and one name ([`BlockList::same`]), and are listed once.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
@@ -88,6 +90,12 @@ pub struct Blocked {
     /// The name they went by when they were blocked; the start of their key when none was known.
     pub name: String,
     pub at: u64,
+}
+
+/// `name` as a mark keeps it.
+fn kept_name(name: &str) -> String {
+    let name: String = name.chars().filter(|c| !c.is_control() && !matches!(c, '"' | '\\')).collect();
+    prefix_bytes(name.trim(), NAME_MOST).to_string()
 }
 
 fn is_hex(text: &str) -> bool {
@@ -212,10 +220,37 @@ impl BlockList {
         !key.is_empty() && !key.eq_ignore_ascii_case(&self.me) && self.set(id_of(key), true, name, now)
     }
 
-    /// Unblock the person listed as `id` ([`id_of`] their key, [`Blocked::id`]). False when they
-    /// were not blocked. The mark stays, so a copy from before does not block them again.
+    /// Unblock the person listed as `id` ([`id_of`] their key, [`Blocked::id`]), by whichever marks they have. False
+    /// when they were not blocked. The marks stay, so a copy from before does not block them again.
     pub fn unblock(&mut self, id: &str, now: u64) -> bool {
-        self.set(id.to_string(), false, "", now)
+        let Some(mark) = self.marks.get(id).filter(|m| m.blocked()).cloned() else { return false };
+        let theirs = |(other, m): &(&String, &Mark)| *other == id || (!mark.2.is_empty() && m.blocked() && m.0 == mark.0 && m.2 == mark.2);
+        for id in self.marks.iter().filter(theirs).map(|(id, _)| id.clone()).collect::<Vec<_>>() {
+            self.set(id, false, "", now);
+        }
+        true
+    }
+
+    /// Is one person's code blocked and not their key, or the other way round, or at another date?
+    pub fn apart(&self, who: &str, key: &str) -> bool {
+        self.blocked_at(who) != self.blocked_at(key)
+    }
+
+    /// The code `who` and the key `key` are one person's: what was done last with either holds for both from now on, at one
+    /// date and under one name. True when anything changed.
+    pub fn same(&mut self, who: &str, key: &str, name: &str, now: u64) -> bool {
+        if !self.apart(who, key) {
+            return false;
+        }
+        let ids = [id_of(who), id_of(key)];
+        let known: Vec<Mark> = ids.iter().filter_map(|id| self.marks.get(id).cloned()).collect();
+        let blocked = known.iter().max_by_key(|m| (m.latest(), m.blocked())).is_some_and(Mark::blocked);
+        let at = known.iter().map(|m| m.latest() + 1).max().unwrap_or(0).max(now);
+        for id in ids {
+            let (was_blocked, was_lifted) = self.marks.get(&id).map_or((0, 0), |m| (m.0, m.1));
+            self.marks.insert(id, if blocked { Mark(at, was_lifted, kept_name(name)) } else { Mark(was_blocked, at, String::new()) });
+        }
+        true
     }
 
     fn set(&mut self, id: String, blocked: bool, name: &str, now: u64) -> bool {
@@ -225,13 +260,11 @@ impl BlockList {
         }
         let (was_blocked, was_lifted) = old.map_or((0, 0), |m| (m.0, m.1));
         let at = now.max(was_blocked.max(was_lifted) + 1);
-        let name: String = name.chars().filter(|c| !c.is_control() && !matches!(c, '"' | '\\')).collect();
-        let name = prefix_bytes(name.trim(), NAME_MOST).to_string();
-        self.marks.insert(id, if blocked { Mark(at, was_lifted, name) } else { Mark(was_blocked, at, name) });
+        self.marks.insert(id, if blocked { Mark(at, was_lifted, kept_name(name)) } else { Mark(was_blocked, at, String::new()) });
         true
     }
 
-    /// Everyone blocked, newest first.
+    /// Everyone blocked, newest first, each once.
     pub fn entries(&self) -> Vec<Blocked> {
         let mut out: Vec<Blocked> = self
             .marks
@@ -239,7 +272,8 @@ impl BlockList {
             .filter(|(_, m)| m.blocked())
             .map(|(id, m)| Blocked { id: id.clone(), name: if m.2.is_empty() { prefix(id, LEAD).to_string() } else { m.2.clone() }, at: m.0 })
             .collect();
-        out.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.id.cmp(&b.id)));
+        out.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| a.name.cmp(&b.name)).then_with(|| a.id.cmp(&b.id)));
+        out.dedup_by(|b, a| (b.at, &b.name) == (a.at, &a.name));
         out
     }
 

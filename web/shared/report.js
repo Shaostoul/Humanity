@@ -37,7 +37,7 @@
 
   const REPORT_DOMAIN = 'hum/report/v1';
   // Where the report was made. Must match the relay's list.
-  const REPORT_CONTEXTS = ['dm', 'post', 'group', 'profile', 'media'];
+  const REPORT_CONTEXTS = ['dm', 'post', 'group', 'profile', 'media', 'world'];
   // What an admin or mod can decide. Must match the relay's list. `hide_and_keep` (2026-11-20,
   // docs/design/hide-and-keep.md) carries the decider's signed action, so web/chat/chat-held.js
   // draws and sends it, never the plain decision buttons.
@@ -295,7 +295,8 @@
       // Only admins are sent who reported (10e); mods see "a member".
       reporter: String(it.reporter || it.reporter_key || ''),
       reporterName: String(it.reporter_name || ''),
-      evidence: evidence.filter((e) => e && typeof e === 'object').map((e) => ({
+      // In the world: the code a report was signed over, which is the server's own note, not something sent in.
+      evidence: evidence.filter((e) => e && typeof e === 'object' && e.kind !== 'world').map((e) => ({
         kind: String(e.kind || ''),
         from: String(e.from || ''),
         to: String(e.to || ''),

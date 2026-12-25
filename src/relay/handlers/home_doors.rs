@@ -161,6 +161,11 @@ impl HomeDoors {
         known
     }
 
+    /// Whom `owner` has shown out, by their keys.
+    pub fn shown_out_by(&self, owner: &str) -> Vec<String> {
+        self.shown_out.iter().filter(|(_, homes)| homes.iter().any(|s| s.owner == owner)).map(|(guest, _)| guest.clone()).collect()
+    }
+
     /// `owner` lives at `plot` now, or here no more: whom they showed out stays out of their home, not of the plot. Who
     /// that is, by their key, and the plot that is no longer shut to them, as far as they knew it was.
     pub fn owner_lives_at(&mut self, owner: &str, plot: Option<&str>) -> Vec<(String, String)> {

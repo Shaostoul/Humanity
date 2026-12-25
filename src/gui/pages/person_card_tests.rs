@@ -1,6 +1,7 @@
 use egui::{Pos2, Rect, Vec2};
 
 use super::*;
+use humanity_core::person::Person;
 use crate::gui::screen_surface::find_text_in_shapes;
 use crate::gui::GuiItemSlot;
 
@@ -25,6 +26,10 @@ fn click(ctx: &egui::Context, theme: &Theme, gs: &mut GuiState, label: &str) {
     click_at(ctx, theme, gs, pos);
 }
 
+fn ada() -> Person {
+    Person { who: "c0de".into(), name: Some("Ada".into()), key: None }
+}
+
 /// Ada's card, for somebody with a hammer in the hand and twelve beads in the backpack.
 fn adas() -> (egui::Context, Theme, GuiState) {
     let ctx = crate::gui::headless::context();
@@ -32,7 +37,7 @@ fn adas() -> (egui::Context, Theme, GuiState) {
     let theme = crate::gui::theme::load_theme();
     theme.apply_to_egui(&ctx);
     let mut gs = GuiState::default();
-    gs.world.giving.person = Some(PersonCard { key: "ada".into(), name: "Ada".into(), ..Default::default() });
+    gs.world.giving.person = Some(PersonCard { person: ada(), ..Default::default() });
     gs.player.outfit.put_on("grip_r", "hammer".into(), 40, 2);
     gs.world.inventory_items = vec![None, Some(GuiItemSlot { item_id: "beads".into(), name: "Beads".into(), quantity: 12, wear: 0, quality: 0, age_s: 0.0 })];
     frame(&ctx, &theme, &mut gs, Vec::new());
@@ -49,8 +54,7 @@ fn what_is_in_the_hand_is_held_out() {
     let y = |w: &str| find_text_in_shapes(&out.shapes, w).unwrap_or_else(|| panic!("{w} is drawn")).rect.center().y;
     assert!(y("Ada") < y("hammer") && y("hammer") < y(t("giving.card.in_hand")) && y(t("giving.card.in_hand")) < y("Beads"));
     click(&ctx, &theme, &mut gs, t("giving.card.give"));
-    let ada = Some(("ada".to_string(), "Ada".to_string()));
-    assert_eq!(gs.world.giving.ask, Some(PutDownAsk { from: Source::Hand(Some("grip_r")), to: ada }));
+    assert_eq!(gs.world.giving.ask, Some(PutDownAsk { from: Source::Hand(Some("grip_r")), to: Some(ada()) }));
     assert_eq!(gs.world.giving.person, None, "and the card is closed");
 }
 
@@ -88,6 +92,37 @@ fn it_closes_and_nothing_is_held_out() {
     assert!(gs.in_world_modal_open());
     gs.close_in_world_modals();
     assert!(!gs.in_world_modal_open() && gs.world.giving.person.is_none());
+}
+
+/// BLOCK AND REPORT are on it, for somebody without a name too, who is called Somebody. Each closes the card, and nothing is held out.
+///
+/// RED 2026-12-25 with each of: Block does nothing; Report does nothing; nobody's name.
+#[test]
+fn somebody_can_be_blocked_and_reported_from_it() {
+    use crate::net::block_list::BlockList;
+    let (keys, me) = crate::engine::block::tests::identity(145);
+    let who = "0c".repeat(16);
+    let nameless = || {
+        let (ctx, theme, mut gs) = adas();
+        gs.profile.profile_public_key = me.clone();
+        gs.chat.block_list = Some(BlockList::in_temp(&keys, &me, "card"));
+        gs.world.giving.person.as_mut().unwrap().person = Person { who: who.clone(), ..Default::default() };
+        assert!(find_text_in_shapes(&frame(&ctx, &theme, &mut gs, Vec::new()).shapes, t("person.somebody")).is_some());
+        (ctx, theme, gs)
+    };
+    let is_blocked = |gs: &GuiState| {
+        let list = gs.chat.block_list.as_ref().unwrap();
+        list.remove_file_for_test();
+        list.is_blocked(&who)
+    };
+    let (ctx, theme, mut gs) = nameless();
+    click(&ctx, &theme, &mut gs, t("chat.block"));
+    assert!(is_blocked(&gs) && gs.world.giving.person.is_none() && gs.world.giving.ask.is_none());
+    drop(gs);
+    let (ctx, theme, mut gs) = nameless();
+    click(&ctx, &theme, &mut gs, t("chat.report"));
+    assert_eq!(gs.chat.reports.dialog.as_ref().map(|d| d.target.as_str()), Some(who.as_str()));
+    assert!(!is_blocked(&gs) && gs.world.giving.person.is_none() && gs.world.giving.ask.is_none());
 }
 
 /// WITH NOTHING ON THEM it says so, and there is no Give.
@@ -146,6 +181,6 @@ fn it_lies_over_the_names_in_the_world() {
     gs.world.giving.person = None;
     world(&mut gs);
     world(&mut gs);
-    gs.world.giving.person = Some(PersonCard { key: "ada".into(), name: "Ada".into(), ..Default::default() });
+    gs.world.giving.person = Some(PersonCard { person: ada(), ..Default::default() });
     assert!([world(&mut gs), world(&mut gs)][1], "the card is over the names");
 }

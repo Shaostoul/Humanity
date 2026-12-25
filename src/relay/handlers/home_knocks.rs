@@ -1,12 +1,12 @@
 //! Knocking at a home (docs/design/who-may-come-in.md, section 3).
 //!
 //! `game_knock {plot}`: somebody at the edge of a home knocks. The person who lives there, when they are in the world, is
-//! told who (`game_knock {by, name}`); their own game drops a knock from somebody they blocked. THE ONE WHO KNOCKED IS TOLD
+//! told who (`game_knock {by}`, as far as they may know it, names_shown.rs); their own game drops a knock from somebody they blocked. THE ONE WHO KNOCKED IS TOLD
 //! NOTHING, whatever comes of it: nobody home, somebody who does not want to be disturbed, a knock too soon after the
 //! last one, having been shown out today (home_show_out.rs) and an empty house all look the same from the street. Their game says "Nobody answers" by its own
 //! clock.
 //!
-//! `game_let_in {by}`: the person who lives there opens. Whoever knocked may come in for an hour, and hears that,
+//! `game_let_in {by}`, the code of whoever knocked: the person who lives there opens. Whoever knocked may come in for an hour, and hears that,
 //! with the home's plot, which they stand at (`game_let_in {plot, for_s}`). It is kept only in memory
 //! (home_doors.rs), and ends when the visitor leaves the world.
 
@@ -49,8 +49,8 @@ pub async fn knock(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Valu
         return;
     }
     if let Some(person) = person_at(&world, plot).filter(|p| p != my_key) {
-        let name = &world.entities[&me].components["name"];
-        send_to(state, HashSet::from([person]), &serde_json::json!({ "type": KNOCK, "by": my_key, "name": name }));
+        let said = serde_json::json!({ "type": KNOCK, "by": world.person_told(&person, my_key) });
+        send_to(state, HashSet::from([person]), &said);
     }
 }
 
@@ -60,8 +60,8 @@ pub async fn let_in(state: &Arc<RelayState>, my_key: &str, raw: &serde_json::Val
     }
     let Some(by) = raw.get("by").and_then(|v| v.as_str()) else { return };
     let mut world = state.game_world.write().await;
-    let (Some(plot), Some(visitor)) = (home_of(&world, my_key).map(str::to_string), world.find_player_entity(by)) else { return };
+    let (Some(plot), Some((visitor, key))) = (home_of(&world, my_key).map(str::to_string), world.person_meant(my_key, by)) else { return };
     if world.home_doors.opens_after_knock(visitor, &plot, my_key, relay_now_s()) {
-        send_to(state, HashSet::from([by.to_string()]), &serde_json::json!({ "type": LET_IN, "plot": plot, "for_s": LET_IN_FOR_S }));
+        send_to(state, HashSet::from([key]), &serde_json::json!({ "type": LET_IN, "plot": plot, "for_s": LET_IN_FOR_S }));
     }
 }

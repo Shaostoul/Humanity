@@ -902,11 +902,11 @@ pub(crate) mod tests {
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "again")));
         assert_eq!(gs.chat.dm_store.as_ref().unwrap().requests().len(), 1, "a repeat makes no second row");
 
-        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "friends", "call": "chosen", "give": "friends" } }));
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "friends", "call": "chosen", "give": "friends", "name": "friends" } }));
         assert_eq!(current(&gs).map(|s| s.message), Some(Audience::Anyone), "the server's word is kept");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "second try")), "under Anyone a stranger's DM is a DM");
 
-        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "voice_message": "friends", "call": "chosen", "give": "friends" } }));
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "voice_message": "friends", "call": "chosen", "give": "friends", "name": "friends" } }));
         let (_o, other) = identity(94);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, "under nobody")), "under Nobody a stranger's DM is dropped");
         assert!(gs.chat.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "and nothing is listed");

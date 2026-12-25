@@ -2395,7 +2395,7 @@ pub async fn handle_project_delete(
 
 /// Handle a client joining the game world.
 /// Creates a player entity in GameWorld, sends Welcome with world snapshot,
-/// and broadcasts PlayerJoined to all other clients.
+/// and tells whoever has them in view (`game_in_view`, names_shown.rs).
 ///
 /// `conn_id` is the socket the join arrived on: it takes the identity's game
 /// seat, so that socket's close starts the game departure even while another
@@ -2522,29 +2522,19 @@ pub async fn handle_game_join(
     world.set_home_plot(player_id, home.plot.as_ref());
     super::home_shared::at_home_there(&mut world, player_id, &join_home);
 
-    // Stamp the display name onto the player entity (v0.774) so the world
-    // snapshot a LATER joiner receives carries real names for people already
-    // present -- without this they'd all read "Player" until they moved. The
-    // game_player_joined broadcast already carries the name for the join-after
-    // case; this closes the join-before (snapshot) case. Additive component,
-    // backward-compatible with existing persisted snapshots.
-    // How they look (2026-09-29): clamped here too, then kept on the entity
-    // like the name, so a later joiner's snapshot shows them as they are.
+    // Their name and how they look (clamped) stay on the entity; who is sent the name is names_shown.rs's to say.
     let look = raw.get("appearance").and_then(humanity_core::player_look::PlayerLook::from_json);
     if let Some(e) = world.entities.get_mut(&player_id) {
         if let Some(obj) = e.components.as_object_mut() {
             obj.insert("name".to_string(), serde_json::json!(player_name));
-            // Their identity key, like the name, so a player who blocked them can leave their
-            // figure and name undrawn (blocking-and-safe-mode.md 4.5). The members list already
-            // shows every key beside its name, so this tells nobody anything new.
-            obj.insert("key".to_string(), serde_json::json!(my_key));
             if let Some(l) = &look {
                 obj.insert("appearance".to_string(), l.to_json());
             }
         }
     }
-    // Entity position for the joined broadcast below: the live spot on a
-    // rejoin, the spawn point on a fresh join. (v0.779)
+    // Whom they show that name (names_shown.rs).
+    world.names.shows(my_key, super::reach::audience(state, my_key, super::reach::Kind::Name));
+    // Where they stand: the live spot on a rejoin, the spawn point on a fresh join. (v0.779)
     let entity_pos = world
         .entities
         .get(&player_id)
@@ -2562,8 +2552,7 @@ pub async fn handle_game_join(
     // them are told of them below, before the world is let go (game_interest.rs, P4).
     world.moves_on_join(player_id, super::move_check::JoinKind::of(is_rejoin, held_for_grace, seat_was, conn_id));
     let changes = world.rejudge_view(player_id);
-    let seen_by = world.viewer_keys(player_id);
-    let view_msgs = if is_rejoin { world.view_messages(&changes, Some(player_id)) } else { Vec::new() };
+    let view_msgs = world.view_messages(&changes, Some(player_id));
     let snapshot = world.snapshot_for(player_id);
     let game_time = world.game_time;
     let ship = serde_json::json!({ "id": world.ship_plots.ship_id, "hash": world.ship_plots.ship_hash });
@@ -2623,8 +2612,8 @@ pub async fn handle_game_join(
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
-        "loans": super::lending::welcome_field(state, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
-        "lying": super::lying::welcome_field(state), // what people put down there, for whoever wants it (2026-12-23)
+        "loans": super::lending::welcome_field(state, &world, my_key), // what they have borrowed or lent there, before what lies there (2026-12-23)
+        "lying": super::lying::welcome_field(state, &world, my_key), // what people put down there, for whoever wants it (2026-12-23)
         "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
         "lives_in": join_home.lives_in, // the home of a friend they live in and asked to stand in, their permit just read (home_shared.rs)
         "shown_out": world.home_doors.known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
@@ -2644,22 +2633,9 @@ pub async fn handle_game_join(
     let _ = state.broadcast_tx.send(private);
     super::shared_build::on_join(state, &mut world, player_id, my_key); // the building pieces in their view, after the welcome (increment 5)
 
-    // PlayerJoined to the players who have them in view (increment 4; it went to every socket)
-    // -- only for a FRESH join (v0.779): on a rejoin everyone else still has the entity, and
-    // one who lost it while they were away is sent it whole. Position comes from the entity
-    // (its live spot on a rejoin, the spawn point on a fresh join).
+    // Whoever has them in view now and did not before is sent them whole (increment 4), each what they may know of
+    // them (names_shown.rs). On a rejoin the others still have them.
     super::game_interest::send_each(state, view_msgs);
-    if !is_rejoin {
-        let joined = serde_json::json!({
-            "type": "game_player_joined",
-            "player_id": player_id,
-            "name": player_name,
-            "key": my_key,
-            "position": entity_pos,
-            "appearance": look.map(|l| l.to_json()),
-        });
-        super::game_interest::send_to(state, seen_by, &joined);
-    }
     // Only now let the world go: every message above went out in the order of the world it
     // describes, so no later move can be sent ahead of it (increment 4 review, P4).
     drop(world);
@@ -3342,7 +3318,7 @@ pub async fn handle_game_interact(
         "entity_type": target.entity_type,
         "action": action,
         "success": true,
-        "components": super::game_interest::components_seen_by_others(target),
+        "components": super::game_interest::components_told(&world, my_key, target),
         "position": target.position,
     });
     if let Some(line) = &dialog_line {
@@ -3364,7 +3340,7 @@ pub async fn handle_game_interact(
     let mut broadcast = serde_json::json!({
         "type": "game_entity_interacted",
         "entity_id": entity_id,
-        "player_key": my_key,
+        "player_id": player_id,
         "action": action,
     });
     if let Some(line) = dialog_line {
@@ -3544,8 +3520,7 @@ pub async fn handle_game_query_entity(
         "position": target.position,
         "rotation": target.rotation,
         "distance": eye.distance(at),
-        "components": super::game_interest::components_seen_by_others(target),
-        "owner": target.owner,
+        "components": super::game_interest::components_told(&world, my_key, target),
     });
 
     drop(world);

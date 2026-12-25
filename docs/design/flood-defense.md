@@ -893,8 +893,8 @@ walks. Ten walks of a minute each, with 20 to 50 ms of internet on either side.
 
 **What an arrival still costs.** Whoever comes into the world is sent everybody in view with their whole key, and all of
 them are sent the newcomer's: with 200 in view that is about 950 KB for the newcomer (`game_welcome`: 85 KB and 4.35 KB for
-each person, worked out from the runs at 50 and 200) and 850 KB for the others together (`game_player_joined`, 4.27 KB each).
-The key is 3.9 KB of each. The short id of section 19 in its place, and the whole key asked for when somebody is opened,
+each person, worked out from the runs at 50 and 200) and 850 KB for the others together (`game_in_view`, 4.27 KB each).
+The key is 3.9 KB of each; since 2026-12-25 it goes only to those who may know the name ([names-in-the-world.md](names-in-the-world.md)). The short id of section 19 in its place, and the whole key asked for when somebody is opened,
 would make 1,800 KB about 260. **Next**, once this work is on main, as main has changed the same messages meanwhile.
 
 **On the ring** the floor's numbers run half way round each way and then start again (`humanity_core::round_the_ring`), some

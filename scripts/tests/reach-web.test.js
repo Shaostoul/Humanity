@@ -504,8 +504,9 @@ test("the buckets match and a request is the marker and a pass", async () => {
   for (const [audience, w, want] of table) {
     assert.equal(reach.reachAllows(audience, "call", w), want, `${audience} ${JSON.stringify(w)}`);
   }
-  assert.deepEqual(reach.reachSettingsFrom(null), { message: "friends", voice_message: "friends", call: "chosen", give: "friends" }, "the safe defaults");
-  assert.deepEqual(reach.reachSettingsFrom({ message: "anyone", call: "sometimes" }), { message: "anyone", voice_message: "friends", call: "chosen", give: "friends" });
+  assert.deepEqual(reach.reachSettingsFrom(null), { message: "friends", voice_message: "friends", call: "chosen", give: "friends", name: "friends" }, "the safe defaults");
+  assert.deepEqual(reach.reachSettingsFrom({ message: "anyone", call: "sometimes", name: "groups" }), { message: "anyone", voice_message: "friends", call: "chosen", give: "friends", name: "friends" });
+  assert.deepEqual(reach.REACH_AUDIENCES.filter((a) => reach.reachSetFrame({ name: a })), ["nobody", "friends", "anyone"], "a name is for nobody, for friends or for everybody");
   assert.ok(reach.reachSetFrame({ voice_message: "anyone" }), "voice messages are a kind the relay takes");
   assert.equal(reach.reachSetFrame({ message: "anyone", bogus: "friends" }), null, "an unknown kind refuses the whole set");
   assert.equal(reach.reachSetFrame({ message: "everyone" }), null, "an unknown audience refuses the whole set");
@@ -521,19 +522,20 @@ test("reach_settings drives what the Safety page shows", async () => {
   assert.equal(m.known, false);
   assert.deepEqual(m.rows.map((r) => [r.kind, r.label, r.audience, r.disabled]), [
     ["message", "Messages", "friends", true], ["voice_message", "Voice messages", "friends", true], ["call", "Calls", "chosen", true],
-    ["give", "Gifts", "friends", true],
+    ["give", "Gifts", "friends", true], ["name", "Your name in the world", "friends", true],
   ], "before the relay speaks: the safe defaults, not changeable, voice messages the second row (2026-12-08)");
   assert.ok(html(m).includes("Waiting for this server"), "and the page says why");
 
-  await handle({ type: "reach_settings", settings: { message: "anyone", voice_message: "groups", call: "friends", give: "nobody" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", voice_message: "groups", call: "friends", give: "nobody", name: "anyone" } });
   m = model();
   assert.equal(m.known, true);
   assert.deepEqual(m.rows.map((r) => [r.kind, r.audience, r.disabled]), [
-    ["message", "anyone", false], ["voice_message", "groups", false], ["call", "friends", false], ["give", "nobody", false],
+    ["message", "anyone", false], ["voice_message", "groups", false], ["call", "friends", false], ["give", "nobody", false], ["name", "anyone", false],
   ], "the relay's word is what the rows show");
   for (const r of m.rows) {
-    assert.equal(r.explain, reach.reachExplain(r.kind, r.audience), "each row explains its choice");
-    assert.deepEqual(r.options.map((o) => o.label), ["Nobody", "People I choose", "Friends", "Friends and people in my groups", "Anyone"]);
+    const name = r.kind === "name";
+    assert.equal(r.explain, reach.reachExplain(r.kind, r.audience) + (name ? " Chat always shows your name. Somebody who knows how you look may still know that it is you." : ""), "each row explains its choice");
+    assert.deepEqual(r.options.map((o) => o.label), name ? ["Nobody", "Friends", "Anyone"] : ["Nobody", "People I choose", "Friends", "Friends and people in my groups", "Anyone"]);
   }
   const page = html(m);
   assert.ok(!page.includes("Waiting for this server"));
@@ -1095,15 +1097,17 @@ test("10c-ii: the lines above the list, and each row's help sentence", () => {
   for (const m of A) for (const v of A) for (const c of A) for (const t of A) {
     const s = S(m, v, c, t);
     const line = use(s);
-    const chosen = reach.REACH_KINDS.filter((k) => s[k] === "chosen");
+    const ways = reach.REACH_KINDS.filter((k) => k !== "name"); // no tick is about the name
+    assert.ok(!line.includes(reach.REACH_KIND_LABELS.name));
+    const chosen = ways.filter((k) => s[k] === "chosen");
     if (!chosen.length) { assert.equal(line, reach.REACH_TICKS_UNUSED); continue; }
     const head = line.slice(0, line.indexOf("."));
-    for (const k of reach.REACH_KINDS) {
+    for (const k of ways) {
       const label = reach.REACH_KIND_LABELS[k];
       assert.equal(line.split(label).length - 1, 1, `${JSON.stringify(s)}: ${label} named once in "${line}"`);
       assert.equal(head.includes(label), s[k] === "chosen", `${JSON.stringify(s)}: ${label} is in use exactly when chosen`);
     }
-    for (const a of new Set(reach.REACH_KINDS.map((k) => s[k]).filter((x) => x !== "chosen"))) {
+    for (const a of new Set(ways.map((k) => s[k]).filter((x) => x !== "chosen"))) {
       assert.ok(line.includes(through[a]), `${JSON.stringify(s)}: says what ${a} lets through`);
     }
   }
@@ -1331,12 +1335,12 @@ test("each row's help sentence is the desktop app's, read out of en.json", () =>
   const seen = new Set();
   for (const [k, row] of Object.entries(meaning)) {
     for (const [a, said] of Object.entries(row)) {
-      assert.ok(reach.REACH_KINDS.includes(k) && reach.REACH_AUDIENCES.includes(a), `${k}/${a} is a kind and an audience the web knows`);
+      assert.ok(reach.reachTakes(k, a), `${k}/${a} is a kind and an audience the web knows`);
       seen.add(k + "/" + a);
       assert.equal(reach.reachExplain(k, a), said, `${k} under ${a}: the desktop app's words`);
     }
   }
-  assert.equal(seen.size, 20, "one sentence for each kind and audience (four kinds since voice messages, 2026-12-08)");
+  assert.equal(seen.size, 23, "one sentence for each kind and audience: four kinds with five, and the name in the world with three");
   assert.equal(reach.reachExplain("message", "everyone"), "", "nothing for an audience it does not know");
 });
 

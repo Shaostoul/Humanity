@@ -17,6 +17,7 @@ use humanity_systems::equipment::EquipmentRegistry;
 use humanity_systems::giving::{self, Goods, Lying, HANDS};
 use humanity_systems::inventory::{Inventory, ItemRegistry};
 use serde::Deserialize;
+use humanity_core::person::Person;
 use serde_json::{json, Value};
 
 use crate::engine::state::EngineState;
@@ -31,9 +32,9 @@ struct Theirs {
     id: String,
     hand: String,
     goods: Goods,
-    /// The name of whoever has it. Not in a welcome.
+    /// Whoever has it. Not in a welcome.
     #[serde(default)]
-    to: String,
+    to: Person,
 }
 
 /// The grips that take both hands (data/characters/grips.ron's rows with a second hand: two_handed, staff).
@@ -93,7 +94,7 @@ fn take_in_hand(pack: &mut Inventory, outfit: &mut Outfit, thing: &Lying, (slot,
         return false;
     }
     new_outfit.put_on(slot, thing.goods.item.clone(), thing.goods.wear, thing.goods.quality);
-    new_outfit.borrowed.insert(slot.to_string(), Borrowed { id: thing.id.clone(), from: thing.by.clone() });
+    new_outfit.borrowed.insert(slot.to_string(), Borrowed { id: thing.id.clone(), from: thing.by.called().to_string() });
     (*pack, *outfit) = (new_pack, new_outfit);
     true
 }
@@ -191,10 +192,10 @@ impl Mine<'_> {
     /// The server's `game_loan`. `two`: the grips that take both hands.
     pub(crate) fn hears(&mut self, v: &Value, two: &[String]) -> Option<Says> {
         if let Ok(thing) = serde_json::from_value::<Lying>(v["borrowed"].clone()) {
-            return self.borrowed(&thing, two).then(|| Says::Borrowed { item: thing.goods.item, by: thing.by });
+            return self.borrowed(&thing, two).then(|| Says::Borrowed { by: thing.by.called().to_string(), item: thing.goods.item });
         }
         if let Ok(t) = serde_json::from_value::<Theirs>(v["lent"].clone()) {
-            return (self.with(|_, outfit, _| lend(outfit, &t)) == Some(true)).then(|| Says::Lent { item: t.goods.item, to: t.to });
+            return (self.with(|_, outfit, _| lend(outfit, &t)) == Some(true)).then(|| Says::Lent { to: t.to.called().to_string(), item: t.goods.item });
         }
         let id = v["over"].as_str()?;
         self.loans.retain(|l| l != id);
@@ -240,7 +241,7 @@ impl Mine<'_> {
 /// Could this person take `thing` in the hand now? Why not, as the key of the words for it.
 pub(crate) fn could_take(state: &EngineState, item: &str) -> Result<(), &'static str> {
     let world = &state.game_world.world;
-    let thing = Lying { id: String::new(), goods: Goods { item: item.into(), qty: 1, ..Default::default() }, at: [0.0; 3], by: String::new(), by_key: String::new(), lent: true };
+    let thing = Lying { id: String::new(), goods: Goods { item: item.into(), qty: 1, ..Default::default() }, at: [0.0; 3], by: Person::default(), mine: false, lent: true };
     let mut q = world.query::<(&Inventory, &Outfit, &Controllable)>();
     let (pack, outfit, _) = q.iter().next().ok_or("giving.loan.no_hand")?;
     let to = goes_to(state.data_store.get::<EquipmentRegistry>("equipment_registry"), &two_hand_grips(state), outfit, item)?;

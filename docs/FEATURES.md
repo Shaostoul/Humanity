@@ -1879,6 +1879,13 @@ sell orders are gone from both apps and the server. What stays is giving (docs/d
 something out to you is the Give choice under Who can reach me. What you need comes from "The ship's stores", below.
 - Checks: `tests/no_game_money_lint.rs`, `tests/market_merge_lint.rs`
 
+### Your name in the world: nobody, friends or everybody (both, 2026-12-25)
+Safety > Who can reach me has a row for who sees your name in a server's shared world; friends until you choose. Whoever may not see it is
+sent neither the name nor the key, only a code that is another one for every other person, and sees no name over the head, "Somebody" in
+an offer, at the door and in the list of who is in a home, and a count in the list of who is here. Somebody without a name is blocked
+and reported from their card (face them, E), and the admins still learn who it was. The whole of it: `docs/design/names-in-the-world.md`.
+- Code: `src/relay/handlers/names_shown.rs`, `crates/humanity-core/src/person.rs`, `src/engine/block.rs`, `src/net/block_list.rs`
+
 ---
 
 ## Social

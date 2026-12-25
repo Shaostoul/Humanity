@@ -164,6 +164,12 @@ impl Storage {
         fingerprint(&self.erase_secret, key)
     }
 
+    /// The secret from which the shared world makes the codes it tells people of each other by (handlers/names_shown.rs). Kept as
+    /// this one is: a server that loses the file makes new codes, and who was blocked by theirs is no longer.
+    pub fn names_secret(&self) -> [u8; 32] {
+        blake3::derive_key("hum/names-in-the-world/v1", &self.erase_secret)
+    }
+
     /// False when this run could not read or keep its fingerprint secret (`load_secret`), so
     /// the erases it remembers are forgotten at the next start. /health says so.
     pub fn erase_memory_kept(&self) -> bool {

@@ -30,6 +30,7 @@ fn context_words(context: &str) -> &str {
         "group" => t("server_settings.reports.context_group"),
         "profile" => t("server_settings.reports.context_profile"),
         "media" => t("server_settings.reports.context_media"),
+        "world" => t("server_settings.reports.context_world"),
         // A context this app does not know yet: the relay's own word for it.
         other => other,
     }

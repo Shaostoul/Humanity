@@ -13,6 +13,7 @@ use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::round_the_ring::counted_near;
 use glam::{Quat, Vec3};
+use humanity_core::person::Person;
 use humanity_core::stance::{Doing, Posture};
 use super::protocol::NetMessage;
 
@@ -25,13 +26,10 @@ use super::protocol::NetMessage;
 /// read it without knowing how the buffer works.
 pub struct RemotePlayer {
     pub player_id: u32,
-    pub name: String,
+    /// Who they are, as far as we may know that: nothing yet for one we have only heard the place of.
+    pub person: Person,
     /// How they look, when their client sent it (2026-09-29).
     pub look: Option<humanity_core::player_look::PlayerLook>,
-    /// Their identity key, when the relay sent it (2026-10-10): someone we blocked is not drawn
-    /// and their name is not shown (engine/block.rs `hides_player`). None until their join or a
-    /// snapshot names it (a lazy spawn from a position update knows only the number).
-    pub key: Option<String>,
     /// Start of the step the figure is being drawn across: the older of the
     /// two updates the drawn moment falls between.
     pub last_position: Vec3,
@@ -1134,35 +1132,24 @@ impl System for NetSyncSystem {
                     }
                 }
 
-                NetMessage::PlayerJoined { player_id, name, position, look, key } => {
+                NetMessage::PlayerJoined { player_id, person, position, look } => {
                     // Never spawn a remote avatar for ourselves (the relay echoes our join).
                     if self.local_player_id == Some(player_id) {
                         continue;
                     }
                     // In view (again): its updates count from here (`gone`).
                     self.gone.remove(&u64::from(player_id));
-                    // Idempotent for SPAWNING, but a duplicate join still carries the
-                    // real display name -- and that matters (v0.796): position updates
-                    // can arrive before the welcome snapshot / joined broadcast (they
-                    // stream at 15 Hz while the join is one message), so the player
-                    // lazy-spawns below as a "Player N" placeholder and the real name
-                    // then bounced off this exists-check FOREVER. Found in the
-                    // two-instance co-presence proof: the roster stayed on the
-                    // placeholder instead of the game_join player_name.
+                    // One of them is drawn once, and who they are is what this says, all of it: a
+                    // move of theirs may have come first and spawned them below with nobody's name
+                    // (v0.796), and somebody may show us their name later, or show it no longer.
                     let mut exists = false;
                     for (r, called) in world.query_mut::<(&mut RemotePlayer, &mut Name)>() {
                         if r.player_id == player_id {
                             exists = true;
-                            if !name.is_empty() && r.name != name {
-                                r.name = name.clone();
-                                called.0 = name.clone();
-                            }
-                            // Same for the look: a lazy-spawned figure has none. And the key.
+                            called.0 = person.called().to_string();
+                            r.person = person.clone();
                             if look.is_some() {
                                 r.look = look.clone();
-                            }
-                            if key.is_some() {
-                                r.key = key.clone();
                             }
                             break;
                         }
@@ -1171,6 +1158,7 @@ impl System for NetSyncSystem {
                         continue;
                     }
                     let pos = Vec3::from_array(position);
+                    let called = Name(person.called().to_string());
                     // Spawn a remote player entity, with its jitter buffer
                     // starting from the join position. A join message has no
                     // sender clock (0), so the buffer starts in local time and
@@ -1183,9 +1171,8 @@ impl System for NetSyncSystem {
                         },
                         RemotePlayer {
                             player_id,
-                            name: name.clone(),
+                            person,
                             look,
-                            key,
                             last_position: pos,
                             target_position: pos,
                             last_rotation: Quat::IDENTITY,
@@ -1199,9 +1186,9 @@ impl System for NetSyncSystem {
                         SnapshotBuffer::new(pos, Quat::IDENTITY, Vec3::ZERO, now, 0.0),
                         // Somebody a swing can hit, by name (engine/people_blows.rs).
                         OtherPerson(player_id.into()),
-                        Name(name.clone()),
+                        called,
                     ));
-                    log::info!("Player {} ({}) joined", name, player_id);
+                    log::info!("Player {player_id} is in view");
                 }
 
                 NetMessage::PlayerLeft { player_id } => {
@@ -1281,9 +1268,8 @@ impl System for NetSyncSystem {
                         Transform { position: pos, rotation: rot, scale: Vec3::ONE },
                         RemotePlayer {
                             player_id,
-                            name: format!("Player {player_id}"),
+                            person: Person::default(),
                             look: None,
-                            key: None,
                             last_position: pos,
                             target_position: pos,
                             last_rotation: rot,
@@ -1296,7 +1282,7 @@ impl System for NetSyncSystem {
                         },
                         buffer,
                         OtherPerson(player_id.into()),
-                        Name(format!("Player {player_id}")),
+                        Name(Person::default().called().to_string()),
                     ));
                 }
 
@@ -1546,12 +1532,17 @@ pub(crate) mod tests {
     use super::*;
     use humanity_core::ecs::systems::System;
 
-    /// The lazy-spawn name race from the two-instance co-presence proof
-    /// (v0.796): a position update arriving BEFORE the join/welcome spawns
-    /// the player as a "Player N" placeholder; the real name in the later
-    /// PlayerJoined must UPDATE it, not bounce off the exists-check.
+    fn ada() -> Person {
+        Person { who: "a5".into(), name: Some("Ada".into()), key: None }
+    }
+
+    /// WHO SOMEBODY IS IS WHAT THE SERVER SAID LAST. A move of theirs may come before their entry (the co-presence proof of v0.796):
+    /// they are drawn then, as nobody we know, and the entry names them. When they show us their name no longer, the next entry has none,
+    /// and neither have we.
+    ///
+    /// RED 2026-12-25 with a name that was known stays.
     #[test]
-    fn a_late_join_message_fixes_a_lazy_spawned_placeholder_name() {
+    fn who_somebody_is_is_what_the_server_said_last() {
         let mut sys = NetSyncSystem::new();
         let mut world = hecs::World::new();
         let data = humanity_core::hot_reload::data_store::DataStore::new();
@@ -1570,43 +1561,34 @@ pub(crate) mod tests {
             },
         ]);
         sys.tick(&mut world, 0.016, &data);
-        let placeholder: Vec<String> = world
-            .query_mut::<&RemotePlayer>()
-            .into_iter()
-            .map(|r| r.name.clone())
-            .collect();
-        assert_eq!(placeholder, vec!["Player 42".to_string()], "lazy-spawn placeholder");
+        let people = |w: &mut hecs::World| -> Vec<(u32, Person, String)> { w.query_mut::<(&RemotePlayer, &Name)>().into_iter().map(|(r, n)| (r.player_id, r.person.clone(), n.0.clone())).collect() };
+        assert_eq!(people(&mut world), [(42, Person::default(), "Somebody".to_string())], "drawn, and nobody we know");
+        let pilot = Person { who: "c0de".into(), name: Some("Test Pilot A".into()), key: Some("pilot-a-key".into()) };
 
         let look = humanity_core::player_look::PlayerLook { skin: [0.7, 0.5, 0.4], hair: [0.1, 0.1, 0.1], height: 1.05, body: String::new(), shape: Default::default(), ..Default::default() };
         sys.queue_messages(vec![NetMessage::PlayerJoined {
             player_id: 42,
-            name: "Test Pilot A".to_string(),
+            person: pilot.clone(),
             position: [1.0, 0.0, 2.0],
             look: Some(look.clone()),
-            key: Some("pilot-a-key".into()),
         }]);
         sys.tick(&mut world, 0.016, &data);
-        let named: Vec<(String, u32)> = world
-            .query_mut::<&RemotePlayer>()
-            .into_iter()
-            .map(|r| (r.name.clone(), r.player_id))
-            .collect();
-        assert_eq!(named.len(), 1, "no duplicate spawn from the late join");
-        assert_eq!(named[0].0, "Test Pilot A", "the real name replaced the placeholder");
+        assert_eq!(people(&mut world), [(42, pilot, "Test Pilot A".to_string())], "one of them, by name, and with the key that Block needs (2026-10-10)");
         // And the look arrived with the join (2026-09-29).
         let looks: Vec<Option<humanity_core::player_look::PlayerLook>> =
             world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.look.clone()).collect();
         assert_eq!(looks, vec![Some(look.clone())], "the look replaced the placeholder's none");
-        // And the key, which Block needs to leave a figure undrawn (2026-10-10).
-        let keys: Vec<Option<String>> = world.query_mut::<&RemotePlayer>().into_iter().map(|r| r.key.clone()).collect();
-        assert_eq!(keys, vec![Some("pilot-a-key".to_string())], "the key replaced the placeholder's none");
+        // They show us their name no longer.
+        let nameless = Person { who: "c0de".into(), ..Default::default() };
+        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 42, person: nameless.clone(), position: [1.0, 0.0, 2.0], look: None }]);
+        sys.tick(&mut world, 0.016, &data);
+        assert_eq!(people(&mut world), [(42, nameless, "Somebody".to_string())]);
         // A fresh join (no earlier position update) spawns with its look.
         sys.queue_messages(vec![NetMessage::PlayerJoined {
             player_id: 43,
-            name: "Test Pilot B".to_string(),
+            person: Person::default(),
             position: [0.0, 0.0, 0.0],
             look: Some(look.clone()),
-            key: None,
         }]);
         sys.tick(&mut world, 0.016, &data);
         let b = world.query_mut::<&RemotePlayer>().into_iter().find(|r| r.player_id == 43).map(|r| r.look.clone());
@@ -2498,7 +2480,7 @@ pub(crate) mod tests {
     /// AN UPDATE THAT ARRIVES AFTER ITS MOVER WENT OUT OF VIEW LEAVES NO FROZEN FIGURE (the review
     /// of increment 4, P4). A player's or crew member's last update can reach us just after the
     /// relay took it out of our view (`game_out_of_view`): the update was judged and sent before
-    /// the move that took it out. The update then lazy-spawned a "Player N" that never moved
+    /// the move that took it out. The update then lazy-spawned a figure that never moved
     /// again, and since a leave goes only to the players who see the mover, nothing ever took it
     /// away. Now an id taken out of view stays off the screen until something brings it back
     /// into view: its join, or the relay sending it whole again (`game_in_view`, which arrives as
@@ -2515,7 +2497,7 @@ pub(crate) mod tests {
         let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true, walks: None };
         sys.queue_messages(vec![
             NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() },
-            NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, key: None },
+            NetMessage::PlayerJoined { player_id: 5, person: ada(), position: [10.0, 1.7, 10.0], look: None },
             NetMessage::NpcProfile { entity_id: 9, name: "Cook Ana".to_string(), role: "cook".to_string(), position: [80.0, 1.7, 30.0], activity: String::new(), dialog: lines(&["Soup's on."]), greetings: Vec::new() },
             NetMessage::EntityDespawn { entity_id: 5 },
             NetMessage::EntityDespawn { entity_id: 9 },
@@ -2523,19 +2505,19 @@ pub(crate) mod tests {
             npc_update(),
         ]);
         sys.tick(&mut world, 0.016, &data);
-        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|r| (r.player_id, r.name.clone())).collect() };
+        let players = |w: &mut hecs::World| -> Vec<(u32, String)> { w.query_mut::<&RemotePlayer>().into_iter().map(|r| (r.player_id, r.person.called().to_string())).collect() };
         let crew = |w: &mut hecs::World| -> Vec<u64> { w.query_mut::<&RemoteNpc>().into_iter().map(|n| n.entity_id).collect() };
         assert_eq!(players(&mut world), Vec::new(), "a player out of view was drawn again by an update sent before it went");
         assert_eq!(crew(&mut world), Vec::<u64>::new(), "a crew member out of view was drawn again by an update sent before it went");
         // In view again: drawn, and its updates count again.
-        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [30.0, 1.7, 10.0], look: None, key: None }, update([31.0, 1.7, 10.0])]);
+        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 5, person: ada(), position: [30.0, 1.7, 10.0], look: None }, update([31.0, 1.7, 10.0])]);
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(players(&mut world), vec![(5, "Ada".to_string())], "back in view, drawn again under its name");
         sys.queue_messages(vec![NetMessage::NpcProfile { entity_id: 9, name: "Cook Ana".to_string(), role: "cook".to_string(), position: [80.0, 1.7, 30.0], activity: String::new(), dialog: lines(&["Soup's on."]), greetings: Vec::new() }, npc_update()]);
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(crew(&mut world), vec![9], "the crew member back in view");
         // A player never seen before still appears from its first update (join-order
-        // independence, `a_late_join_message_fixes_a_lazy_spawned_placeholder_name`).
+        // independence, `who_somebody_is_is_what_the_server_said_last`).
         sys.queue_messages(vec![NetMessage::PositionUpdate { player_id: 6, position: [0.0, 1.7, 0.0], rotation: [0.0, 0.0, 0.0, 1.0], velocity: [0.0, 0.0, 0.0], timestamp: 1.0, stance: Default::default(), doing: Default::default(), next_in_s: 0.0 }]);
         sys.tick(&mut world, 0.016, &data);
         assert!(players(&mut world).iter().any(|(id, _)| *id == 6), "a player never seen before appears from its first update");

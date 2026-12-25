@@ -19,6 +19,7 @@ use super::move_check::relay_now_s;
 use super::msg_handlers::ask_allowed;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::plot_owner_id;
+use humanity_protocol::pq_crypto::FriendPass;
 use humanity_ship::starts::{FRIENDS_ASK_EVERY_MS, FRIENDS_HOMES, PASSES_AT_ONCE, SHOW_OUT};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -65,7 +66,8 @@ fn friends_answer(asked: &[String], homes: impl Iterator<Item = (String, String)
     serde_json::json!({ "type": FRIENDS_HOMES, "asked": asked, "homes": homes })
 }
 
-/// `game_friends_homes`: which of my friends' homes may I come into? Each pass is checked as every other use of it is
+/// `game_friends_homes`: which of my friends' homes may I come into, and which of the people round me are they (names_shown.rs
+/// `passes_shown`)? Each pass is checked as every other use of it is
 /// (friend_passes.rs `friend_pass`), and before anything is looked up about its giver's home: a stranger who shows a pass
 /// that is not good must not learn from how long the answer took that a home is open to friends. Too soon after the last
 /// ask, or not in the shared world: no answer, and the game asks again.
@@ -80,15 +82,16 @@ pub async fn friends_homes(state: &Arc<RelayState>, my_key: &str, raw: &serde_js
         let text = |k: &str| p.get(k).and_then(|v| v.as_str());
         let (Some(key), Some(pass)) = (text("key"), text("pass")) else { continue };
         let Ok((said, _)) = humanity_protocol::pq_crypto::parse_friend_cert(pass) else { continue };
-        if super::friend_passes::friend_pass(state, key, my_key, Some(pass)).is_some() {
-            good.push((key.to_string(), said.serial.clone()));
+        if let Some(pass) = super::friend_passes::friend_pass(state, key, my_key, Some(pass)) {
+            good.push((key.to_string(), pass));
         }
         asked.push(said.serial);
     }
     let mut world = state.game_world.write().await;
     let Some(player) = world.find_player_entity(my_key) else { return };
+    super::names_shown::passes_shown(state, &mut world, my_key, &good);
     let (mut homes, now_s) = (Vec::new(), relay_now_s());
-    for (key, serial) in good {
+    for (key, FriendPass { serial, .. }) in good {
         // Under the lock, as they are now: a home that shut meanwhile lets nobody in.
         let Some(plot) = open(&key).filter(|p| world.ship_plots.plot(p).is_some()) else { continue };
         world.home_doors.lets_friend_in(player, &plot, &key, &serial, now_s);

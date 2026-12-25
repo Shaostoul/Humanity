@@ -481,7 +481,7 @@
       "not_kept": "Este navegador no pudo guardar ese ajuste.",
       "open_hint": "Elige quién puede enviarte mensajes, llamarte y ofrecerte algo en la mano dentro del juego, responde las solicitudes de contacto, mira a quién bloqueaste y activa o desactiva las advertencias en los mensajes.",
       "phrase_note": "Tu frase de recuperación nunca se envía, y esto no tiene interruptor: si algo que estás a punto de enviar contiene cuatro o más de sus palabras en orden, se detiene y nada sale de este dispositivo. Esto funciona mientras tu identidad está desbloqueada.",
-      "reach_intro": "Elige quién puede contactarte en cada tipo de contacto. Este servidor hace cumplir lo que elijas.",
+      "reach_intro": "Elige quién puede contactarte en cada tipo de contacto y quién ve tu nombre en el juego. Este servidor hace cumplir lo que elijas.",
       "reach_kind": "Quién puede contactarme: {{kind}}",
       "reach_offline": "Sin conexión, así que no se cambió nada. Conéctate al servidor para cambiar quién puede contactarte allí.",
       "reach_waiting": "Esperando a que este servidor envíe tus ajustes. Hasta entonces, aquí se ven los valores seguros predeterminados y no se pueden cambiar.",
@@ -1773,6 +1773,7 @@
       "lead": "Esto les llega a los admins y a quienes moderan este servidor, firmado con tu llave. A {{name}} no se le dice quién hizo el reporte.",
       "media_evidence": "El servidor encuentra este elemento por su número y guarda una referencia a él para los admins y quienes moderan: su título, su tipo, sus etiquetas y quién puede verlo, nunca el archivo en sí.",
       "messages_to_include": "Mensajes para incluir",
+      "met_in_world": "No hay nada adjunto. Escribe en la nota qué pasó. El servidor sabe quién es, aunque no te muestre ningún nombre.",
       "no_candidates": "Aquí no hay mensajes de esta persona que se puedan incluir: solo llevan su firma los mensajes guardados en este dispositivo desde que existen los reportes.",
       "no_messages_attached": "No hay mensajes adjuntos. Para incluir mensajes, haz el reporte desde tu conversación con esta persona.",
       "no_reasons": "No se pudo cargar la lista de motivos (data/{{file}}), así que en este momento no se puede enviar un reporte desde esta app.",
@@ -5120,13 +5121,15 @@
     "back": "{{items}}: de vuelta en tu mochila.",
     "brought_home": "Nadie recogió esto, así que ahora está en el almacén de casa: {{items}}.",
     "card": {
+      "block_hint": "Dejas de ver a esta persona y lo que deja en el suelo, y no te llega nada suyo. No se le avisa. Puedes deshacerlo en Ajustes > Seguridad.",
       "close": "Cerrar",
       "close_hint": "Cierra esta tarjeta. También se cierra si te alejas.",
       "give": "Dar",
       "give_hint": "Se lo ofreces. Si no lo toma en un minuto, vuelve a tu mochila.",
       "in_hand": "en tu mano",
       "intro": "Dale a {{name}} algo que llevas contigo. Es gratis: si no lo toma, vuelve a ti.",
-      "nothing": "No llevas nada que puedas dar."
+      "nothing": "No llevas nada que puedas dar.",
+      "report_hint": "Avisa a quienes cuidan este servidor. Pueden ver quién es, aunque tú no puedas."
     },
     "down": "Dejaste {{items}} en el piso. Presiona {{key}} una vez para recoger lo que dejaste.",
     "down_shared": "Dejaste {{items}} en el piso. Aquí cualquiera puede llevárselo. Presiona {{key}} una vez para recuperar lo que dejaste.",
@@ -7493,6 +7496,11 @@
     "nothing_in_reach": "Nada al alcance",
     "opening_locked": "{{door}} [con seguro]",
     "others_here": "{{n}} aquí: {{names}}",
+    "others_more": {
+      "one": "1 persona más",
+      "other": "{{n}} personas más"
+    },
+    "others_nameless": "{{n}} aquí",
     "others_none": "todavía no hay nadie más aquí",
     "pack_all_back": "Recuperaste todo lo que había en tu bolsa: {{items}}.",
     "pack_gone": {
@@ -7706,6 +7714,7 @@
     "quiet_allow": "Dejar pasar llamadas y mensajes en horas de silencio",
     "quiet_allow_hint": "Pone a esta persona en tu lista de siempre permitidas: sus llamadas suenan y sus mensajes te avisan durante tus horas de silencio.",
     "quiet_allow_nothing": "Las notificaciones de esta persona están en Nada, así que no te llega ningún aviso suyo.",
+    "somebody": "Alguien",
     "files": "Archivos de {{name}}",
     "files_hint": "Qué archivos de esta persona se abren sin preguntar. Para las demás personas decide Archivos en los mensajes, en Configuración.",
     "files_mine": "Usar mi configuración",
@@ -7830,6 +7839,7 @@
       "call": "Llamadas",
       "give": "Regalos",
       "message": "Mensajes",
+      "name": "Tu nombre en el mundo",
       "voice_message": "Mensajes de voz"
     },
     "meaning": {
@@ -7853,6 +7863,11 @@
         "friends": "Tus amistades pueden escribirte. Las demás personas pueden enviar una solicitud de contacto solo con su nombre.",
         "groups": "Pueden escribirte tus amistades y las personas que comparten un grupo contigo. Las demás personas pueden enviar una solicitud de contacto.",
         "nobody": "Nadie puede escribirte aquí, tampoco tus amistades, y las solicitudes de contacto están desactivadas."
+      },
+      "name": {
+        "anyone": "En el juego, todas las personas que encuentras ven tu nombre.",
+        "friends": "En el juego, tus amistades ven tu nombre. Para las demás personas eres “Alguien”.",
+        "nobody": "En el juego nadie ve tu nombre, tampoco tus amistades. Para todo el mundo eres “Alguien”."
       },
       "voice_message": {
         "anyone": "Cualquiera de este servidor puede enviarte mensajes de voz. Las personas que no son tus amistades tienen un pequeño límite diario.",
@@ -8140,7 +8155,7 @@
     "blocked": "Personas bloqueadas",
     "blocked_afresh": "¿Falta alguien aquí? Esta lista empezó de nuevo a fines de diciembre de 2026. Si antes de eso bloqueaste a alguien, tienes que volver a bloquear a esa persona.",
     "blocked_intro": "No ves nada de alguien a quien bloqueas: ni mensajes, ni publicaciones, ni reacciones, ni llamadas, ni solicitudes de contacto, en todos los servidores que usas desde este dispositivo. Al bloquear, también retiras el pase que le diste. No se le avisa. Todos los dispositivos que usas con la misma frase de recuperación también bloquean a esa persona, incluso uno nuevo. El servidor que hace llegar tu lista a tus dispositivos no puede leerla.",
-    "blocked_limits": "Lo que no se puede lograr al bloquear: no puedes impedir que vea tus publicaciones públicas o tu perfil público, ni que alguien cree una llave nueva, ni sacar a esa persona de un canal público, una sala de voz o un grupo que no administras, ni impedir que esté cerca de ti en un mundo compartido.",
+    "blocked_limits": "Lo que no se puede lograr al bloquear: no puedes impedir que vea tus publicaciones públicas o tu perfil público, ni que alguien cree una llave nueva, ni sacar a esa persona de un canal público, una sala de voz o un grupo que no administras, ni impedir que esté cerca de ti en un mundo compartido. A quien no te muestra su nombre allí se le bloquea mirándolo y eligiendo Bloquear: si solo lo bloqueaste en el chat, aún puedes encontrarlo como “Alguien”.",
     "blocked_locked": "Desbloquea tu identidad para ver a las personas que bloqueaste.",
     "blocked_lost": "No se pudo leer la lista de bloqueos de este dispositivo. Se vuelve a llenar con la copia que guardan tus servidores. Revísala y bloquea a quien falte.",
     "blocked_none": "Nadie. Bloquea a alguien desde el menú de un mensaje, su perfil, un mensaje directo o una solicitud de contacto.",
@@ -8151,10 +8166,11 @@
     "chosen_updating": "(actualizando su pase)",
     "encrypted_note": "Los mensajes directos y los chats de grupo tienen cifrado de extremo a extremo. Nadie, ni siquiera los admins del servidor, puede leerlos en busca de peligros. Los canales no lo tienen: el servidor guarda lo que se escribe allí. Las advertencias se comprueban solo en este dispositivo.",
     "links_note": "Diga lo que diga este interruptor, los enlaces de un mensaje directo de alguien que no es de tus amistades se abren solo cuando eliges Abrir, igual que sus imágenes esperan un clic.",
+    "name_limits": "El chat siempre muestra tu nombre. Quien sepa qué aspecto tienes aún puede reconocerte.",
     "not_on_member_list": "(no está en la lista de integrantes de este servidor en este momento)",
     "phrase_note": "Tu frase de recuperación nunca se envía, y esto no tiene interruptor: si algo que estás a punto de enviar contiene cuatro o más de sus palabras en orden, se detiene y nada sale de este dispositivo. Esto funciona mientras tu identidad está desbloqueada.",
     "reach_defaults": "Estas son las opciones seguras de fábrica. El servidor todavía no ha enviado tu configuración.",
-    "reach_intro": "Elige quién puede contactarte en este servidor. El servidor compara con estas opciones cada mensaje, cada llamada y cada regalo que se te ofrece en el juego, para todo el mundo: también para los admins y quienes moderan.",
+    "reach_intro": "Elige quién puede contactarte en este servidor y quién ve tu nombre en su mundo compartido. El servidor compara con estas opciones cada mensaje, cada llamada y cada regalo que se te ofrece en el juego, para todo el mundo: también para los admins y quienes moderan.",
     "reach_offline": "Conéctate a un servidor (con tu identidad desbloqueada) para elegir quién puede contactarte allí. Cada servidor guarda su propia configuración.",
     "reach_saving": "Guardando: esperando a que el servidor confirme.",
     "reach_unconfirmed": "El servidor no ha confirmado el cambio. Es posible que todavía no admita estas opciones.",
@@ -10660,7 +10676,7 @@
         "not_kept": "92b389",
         "open_hint": "2b6ba2",
         "phrase_note": "4e9c2f",
-        "reach_intro": "2d5291",
+        "reach_intro": "cc5459",
         "reach_kind": "cddb56",
         "reach_offline": "3720ac",
         "reach_waiting": "fbc980",
@@ -11952,6 +11968,7 @@
         "lead": "708e1a",
         "media_evidence": "393c34",
         "messages_to_include": "fd23cb",
+        "met_in_world": "fd744e",
         "no_candidates": "f2cf79",
         "no_messages_attached": "ea9fae",
         "no_reasons": "74052e",
@@ -15299,13 +15316,15 @@
       "back": "e474e1",
       "brought_home": "c38a57",
       "card": {
+        "block_hint": "cb4cf8",
         "close": "86ac0e",
         "close_hint": "c1ee27",
         "give": "787925",
         "give_hint": "1c06a3",
         "in_hand": "ac57b1",
         "intro": "433392",
-        "nothing": "79f044"
+        "nothing": "79f044",
+        "report_hint": "8d496e"
       },
       "down": "a3987f",
       "down_shared": "e99e47",
@@ -17672,6 +17691,11 @@
       "nothing_in_reach": "d9128e",
       "opening_locked": "feafff",
       "others_here": "a610e9",
+      "others_more": {
+        "one": "bed11f",
+        "other": "de875e"
+      },
+      "others_nameless": "b63321",
       "others_none": "6c986b",
       "pack_all_back": "171a76",
       "pack_gone": {
@@ -17885,6 +17909,7 @@
       "quiet_allow": "095829",
       "quiet_allow_hint": "00b4d7",
       "quiet_allow_nothing": "37a6bd",
+      "somebody": "c2ad7f",
       "files": "a22e21",
       "files_hint": "ce5f2a",
       "files_mine": "8446aa",
@@ -18009,6 +18034,7 @@
         "call": "ef940a",
         "give": "ffa600",
         "message": "611f2d",
+        "name": "9f609a",
         "voice_message": "a1ea89"
       },
       "meaning": {
@@ -18032,6 +18058,11 @@
           "friends": "70f8a5",
           "groups": "873c88",
           "nobody": "174ec8"
+        },
+        "name": {
+          "anyone": "f91005",
+          "friends": "a36f16",
+          "nobody": "4ec2e8"
         },
         "voice_message": {
           "anyone": "14f7ae",
@@ -18319,7 +18350,7 @@
       "blocked": "c1a89d",
       "blocked_afresh": "b147c0",
       "blocked_intro": "9a88c3",
-      "blocked_limits": "336d19",
+      "blocked_limits": "816327",
       "blocked_locked": "37eed5",
       "blocked_lost": "5ffaaf",
       "blocked_none": "1da445",
@@ -18330,10 +18361,11 @@
       "chosen_updating": "6bbab3",
       "encrypted_note": "a0fd77",
       "links_note": "9624e2",
+      "name_limits": "6bfdf7",
       "not_on_member_list": "c218ac",
       "phrase_note": "4e9c2f",
       "reach_defaults": "4572eb",
-      "reach_intro": "df5599",
+      "reach_intro": "959635",
       "reach_offline": "8d628b",
       "reach_saving": "005e5d",
       "reach_unconfirmed": "c20ef9",

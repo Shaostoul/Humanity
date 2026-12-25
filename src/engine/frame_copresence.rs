@@ -132,8 +132,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // round-trips (v0.779): the old code tore down every
             // RemotePlayer on any page open, then re-sent game_join
             // on return -- which the relay silently ignored as a
-            // duplicate, so the roster degraded to "Player N"
-            // placeholders and stationary players went invisible.
+            // duplicate, so the roster lost its names and stationary players went invisible.
             // Now: net_sync keeps applying remote updates in menus
             // (avatars/names survive); only position SENDING is
             // limited to actually being in the world.
@@ -157,16 +156,13 @@ pub(crate) fn run(state: &mut EngineState) {
                 // paint-only HUD can show co-presence (v0.774): who else
                 // is here right now, from the RemotePlayer entities
                 // net_sync maintains, a blocked player left out (10m R9).
-                let names = crate::engine::net_route::copresence_names(
+                crate::engine::block::who_is_who(&mut state.gui_state, &state.game_world.world);
+                let here = crate::engine::net_route::copresence_names(
                     &state.game_world.world,
                     &|r| crate::engine::block::hides_player(&state.gui_state, r),
                 );
                 state.gui_state.world_people.copresence_active = true;
-                // Compare-before-assign: the roster only changes on
-                // join/leave/rename, not every frame.
-                if names != state.gui_state.world_people.copresence_names {
-                    state.gui_state.world_people.copresence_names = names;
-                }
+                state.gui_state.world_people.copresence_here = here;
             }
         } else if state.game_joined {
             // DISCONNECTED: allow a fresh join on reconnect + clear
