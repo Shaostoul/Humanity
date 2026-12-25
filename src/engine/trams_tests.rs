@@ -96,7 +96,7 @@ fn a_way_asked_for_in_a_car() {
     for seat in [Vec3::new(-6.0, 0.0, -1.0), Vec3::new(3.0, 0.0, 0.5)] {
         let feet = t.car_pos(0, town).0 + seat;
         let MapDirections::Walk { line, rides, .. } = way(feet, town, "town-centre") else { panic!("no way out at the town") };
-        assert!(rides != Some(humanity_ship::route::By::Tram) && line[0].0.distance(feet) < 6.0, "out by the near door: from {:?}", line[0]);
+        assert!(!rides.tram && line[0].0.distance(feet) < 6.0, "out by the near door: from {:?}", line[0]);
         let MapDirections::Walk { line, legs, .. } = way(feet, town, "hub-green") else { panic!("no way on to the hub") };
         assert!(line[0].0.x - feet.x > 1000.0 && legs[0].contains("hub end"), "stay aboard: {legs:?} from {:?}", line[0]);
         // Under way, 30 s after it left.

@@ -381,8 +381,8 @@
     "theme": {
       "title": "Theme",
       "body": [
-        "How the whole app looks, in one place. The parts are listed down the side: Buttons and sizes, Colors, Icons, In the game, Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, and Themes (whole looks, ready-made or your own).",
-        "A change shows at once on every page. <strong>Save theme</strong> keeps it for the next time you open the app, <strong>Undo</strong> goes back to the look you last saved, and <strong>Back to the start</strong> to the look the app comes with. That button is always drawn in the app's own look, so you can find it even if you made everything one color.",
+        "How the whole app looks, in one place. The parts are listed down the side: Buttons and sizes, Colors, Icons, In the game (in the desktop app only), Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, and Themes (whole looks, ready-made or your own).",
+        "A change shows at once on every page. In the desktop app, <strong>Save theme</strong> keeps it for the next time you open the app, and <strong>Undo</strong> goes back to the look you last saved. On the website there is no Save button: your changes are kept in this browser as you make them, and <strong>Undo</strong> goes back to the look you had when you opened this page. In both, <strong>Back to the start</strong> goes to the look HumanityOS comes with. That button is always drawn in the app's own look, so you can find it even if you made everything one color.",
         "The strip at the top is a sample of the everyday buttons and boxes: watch it while you move a slider.",
         "In the desktop app, everything here is one text file, data/gui/theme.ron; each ready-made theme is a file in data/gui/looks and each icon a file in data/gui/icons. Edit any of them in a text editor and the app shows it."
       ]

@@ -1474,7 +1474,6 @@ model in one build. Then add one condition at a time, capturing between each,
 and the broken one names itself. Every wrong turn came from deriving a
 footprint instead of measuring one, and from changing two things per build.
 
-
 **REOPENED 2026-09-20, and the cause above is only half of it.** The edge
 widening did its job on the coverage channel: at 2000 km the marched alpha now
 comes back clean. The static did not go with it. Captured at the operator's own
@@ -8892,13 +8891,11 @@ he noticed the "2+ hour task".
 - **Fix**: the outbox (`src/gui/pages/chat/outbox.rs`, `web/chat/chat-outbox.js`): a room line waits in memory, a direct message is sealed and its sealed puts wait in the encrypted DM store; each reads "Waiting to send" and goes when the connection returns, in order, once. The sent mark shows when the server has it.
 - **Held by**, seen red first: `gui::pages::chat::outbox::tests::a_room_line_written_offline_waits_in_memory_and_goes_once` (red with the line not kept and shown as posted, as before: "waits, not shown as posted") and `a_dm_written_offline_waits_and_goes_once_when_the_connection_returns`; the website's `scripts/tests/chat-outbox-web.test.js`.
 
-
 ## BUG-440: A server provisioned by the script kept visitors' internet addresses for 14 days, while the docs said about 3 (FIXED 2026-11-30)
 
 - **Found**: writing each server's own privacy section (2026-11-30, `src/relay/server_operator.rs`), which says the web server's log is kept "about 3 days on a server set up the standard way".
 - **What happened**: `docs/admin/SELF-HOSTING.md` (Privacy) said "the provisioned rotation keeps today's file and 2 older ones, about 3 days", but `scripts/provision-vps.sh` never set it: only united-humanity.us had `rotate 2` in `/etc/logrotate.d/nginx`, set by hand. A server built by the script kept Debian's nginx default, 14 days of access and error logs, each line with a visitor's internet address.
 - **Fix**: `scripts/provision-vps.sh` sets the package's own `/etc/logrotate.d/nginx` to `daily` and `rotate 2` beside the other nginx settings, and its config assertions fail when it is not. A server provisioned before the fix keeps 14 days until its owner runs the same `sed` line (or provisions again).
-
 
 ## BUG-441: the chat outbox sent what waited faster than the relay takes it, sent before sign-in, and a crafted picture could take a phone's memory (FIXED 2026-11-30, found 2026-11-30)
 
@@ -8906,7 +8903,6 @@ he noticed the "2+ hour task".
 - **What happened**, in both apps: (1) room lines written offline all went in one frame when the connection returned; the relay's channel limiter wants at least a whole second between lines (5 s for an account under ten minutes old), so every line after the first came back "Not sent: too fast". (2) Send pressed while the socket was open but not yet signed in sent the waiting messages anyway; the relay drops everything but the identify until then, and the app counted them as on their way, so they read "Sending..." until the connection dropped. (3) A 600 KB PNG whose colour profile unpacked to 600 MB made the sender's app allocate about 1.1 GB before any size check (`PngDecoder::new` in image 0.25 has no limits); a failed allocation ends the app. (4) Pressing Send sent every waiting DM at once, past the relay's burst of 8, and a `rate` refusal was kept as "Not sent" for good; on the website the friendship-pass sweep and the outbox kept separate paces (9 puts against 8 allowed).
 - **Fix**: room lines that waited go one at a time at the relay's pace, a `too_fast` answer puts the line back first and slows to the new-account pace (`src/gui/pages/chat/outbox.rs`, `web/chat/chat-outbox.js`); nothing goes before sign-in (`ws_identified`, `ws._identityAccepted`); every outside picture is decoded through `src/gui/widgets/picture_decode.rs` (removed 2026-11-30) (packed PNG chunks dropped first, limits on every decoder, the sides read from the header, a 160 MB budget) and the website counts pixels from the header before `createImageBitmap`; pressing Send keeps the pace, one budget for every background put on both apps (`net/put_pacer.rs`, the website's `reservePace`), and a `rate` refusal waits and goes again at the new-account pace.
 - **Held by**, each seen red against b81e0e848: `gui::pages::chat::outbox::tests::a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace`, `send_pressed_before_sign_in_sends_nothing_until_signed_in`, `a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace` (the bursts against the relay's own limiters), `gui::pages::chat::attach_shrink::tests::a_png_crafted_to_unpack_huge_costs_no_memory_to_speak_of` (a counting allocator); the website's `scripts/tests/chat-outbox-web.test.js`, `chat-data-saving-web.test.js` and `friend-pass-web.test.js`.
-
 
 ## BUG-442: the picture strip let hidden data through, and pictures from others could take hundreds of megabytes to decode (FIXED 2026-11-30, found 2026-11-30)
 
@@ -9745,7 +9741,6 @@ he noticed the "2+ hour task".
 - **Fix (2026-12-19)**, after the ship generator lane's landing that laid home_cell.ron out for the 34 x 55 m plot: home_cell.ron hangs six air handlers under its ceilings, one in each greenhouse (two in the tropical one, whose sixteen towers breathe out 236 L a day, 74% of one handler's airflow just sown) and one over the living room for the home's own air; the pod's workshop, a grow room because the mushroom rack's tent stands in it, breathes the home's air and holds 50.5% with no handler of its own. Their catalog `average_watts` is what they measured, 98.2 W a unit (it was the acre's solo home's 192.3, copied). The shipped-homes test harness builds this household in the home it is laid out in (`home_ship`: on p1 of the world ship, the homestead design built in, its pod's rows with the surface's, its own air `own_home_air_m3`) and records every grow room's air. Measuring it found BUG-567: the tropical pair, judged once a slice, ran flat out and off by turns. Figures: docs/design/ship-life-support.md section 11. Not counted yet: the household's own breath, the home's air takes it from a Food loop and this household has no loops (BUG-568).
 - **Held by**: `src/engine/crossing_tests/farming_life_support.rs` `the_cell_home_holds_every_air_and_returns_its_water` (every greenhouse at 75% or under, the home's own air at 50%, nothing condensed on a wall, every litre put in the air returned to within 1%, the handlers' catalog average the measured one), seen red 2026-12-19 with home_cell.ron as it shipped, no handler placed: "pod-p1:room_1's air averaged 92% over the day, over the 75% a grow room is held at", every greenhouse at 100%; and, no longer ignored, `the_shipped_home_holds_its_own_air_at_its_setpoint` (seen red 2026-12-19: "the home's own air reached 65% humidity on day 10, over the 50% its air handlers hold") and `the_survival_chains_finish_in_the_soak`, both in src/engine/frame_sim_tests.rs.
 
-
 ## BUG-550: Your home counted the ship's Commons garden as the home's, and listed crops by internal id in text order (FIXED 2026-12-18, found 2026-12-18)
 
 - **Found by**: the operator, with a screenshot of Your home in v0.1592.0: "This your home page is just a long list. We have so much empty space on the screen." Under "Needs you in the world" it listed about 45 lines in one column: `ntower_10` before `ntower_2`, `apoth_1`, `mush_0` to `mush_5`, `grain_field_1` and `legume_field_1` as raw ids, beside what looked like duplicates ("Apothecary tower" twice, "Variety tower 1" to 9).
@@ -9856,14 +9851,12 @@ he noticed the "2+ hour task".
 - **Fix**: the test never reads the process-wide preview: this thread sets its own preview and reads it; another thread starts with none of its own (`HERE` unset there) and the one it sets stays with it while this thread's answer stands; `None` leaves this thread with no preview of its own. That is the whole of what the test is about.
 - **Held by**: the test itself. Its race was shown with a stand-in neighbour that switched the process-wide preview without pause while the test ran 2,000 times: the old test failed 1,499 times, the new one none (2026-12-19; the stand-in was removed after). The test still goes red against the bug it was written for (`set_phone_preview_here` storing nothing): one of "this thread asked for the phone's view" or "...the desktop's view" fails whatever the process-wide preview is.
 
-
 ## BUG-561: the updater's tests gave a local test server 400 ms to answer, so a busy machine failed downloads meant to succeed (FIXED 2026-12-19, found 2026-12-18)
 
 - **Found**: by the flaky-test log, 2026-12-18: `updater::desktop::tests::the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_final` failed in a full run with "Could not fetch the release manifest: HTTP error: timeout: per read" and passed alone. The same cause explains two entries of 2026-11-30: `updater::notes_tests::a_releases_notes_are_kept_signed_only_when_they_match_its_signed_manifest` ("signed: false": the signed notes' fetch timed out, so the unsigned notes were kept) and `updater::data_sync::tests::a_stop_halfway_leaves_the_app_folder_as_it_was_and_continues` ("fetched again", 2 against 1: a read that timed out was tried again). Not reported by a person.
 - **Cause**: `src/updater/fetch.rs` `READ_TIMEOUT` (how long an answer may go silent before an attempt fails) was 60 s in the app and 400 ms under test, so the one test of a silent server would finish quickly. Every other updater test downloads from a server on 127.0.0.1 running on a thread of its own, and on a machine busy with other compiles, where tests run below normal priority (the share guard), that thread was sometimes left waiting longer than 400 ms before it answered.
 - **Fix**: `READ_TIMEOUT` is 60 s in every build, so the tests wait for a test server as the app waits for GitHub. The silent-server test checks that `agent()` carries that limit, and gives its own agent a short one to see a silent server fail the attempt (`fetch.rs` `to_part_with` already took an agent).
 - **Held by**: `src/updater/fetch_tests.rs` `a_server_slow_to_answer_is_waited_for` (the test server's new `Mode::Slow` answers after 1.5 s), seen RED 2026-12-19 with the 400 ms limit: "a server that answered after 1.5s was given up on"; and `a_server_gone_silent_fails_the_attempt`, red with the agent's read limit left off ("the app's agent has no read limit").
-
 
 ## BUG-562: a voice message test failed now and then while the voice session test held a live session (FIXED 2026-12-19, found 2026-12-15)
 
@@ -10807,7 +10800,6 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 
 ## BUG-667: your own swing reached a creature through a wall or a shut door (FIXED 2026-12-22, found 2026-12-22)
 
-
 - **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings".
 - **Cause**: the creature you face, which E, the swing and every ability go for, was picked by distance and direction alone. The swing's distance was also from your eye to its feet, which used up most of a bare hand's reach on a small creature.
 - **Fix**: `combat::faced_creature` asks what stands between, with the same rule E follows for machines and built pieces (`sight::ReachBlockers`: walls and shut doors by their height, and floors) and the pieces you built. Nothing is offered through them, so nothing is hit. A low fence is reached over. The swing is measured from feet to feet.
@@ -11749,6 +11741,60 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: `Pollination::step` said the whole advice for each area the first time it flowers, and a garden met for the first time has many in flower at once.
 - **Fix**: one area is told as before; several in one step are one short line with their number, and each bed's card in Garden says what helps it.
 - **Held by**: `farming::pollination::tests::several_beds_in_flower_at_once_are_one_short_line`.
+
+## BUG-738: a search on the How-to page with no how-to for it was a dead end (FIXED 2026-12-24, found 2026-12-22)
+
+- **Found**: by Grok, on the live site (issue 107).
+- **What a person met**: "I want to die" or "my basil is dying" gave "Nothing here matches. Clear the search, or choose All
+  how-tos." and nothing else, while the Library has "Mental Health Under Strain" and the plant guides.
+- **Fix**: on both apps How-to's search shows the Library's best five guides itself, after the how-tos that are written and
+  before the planned ones, so "I want to die" meets "Mental Health Under Strain" with no further press, and a dying basil
+  meets the plant guides and not that one. "Nothing here matches" is said only when neither has an answer. Every search ends
+  with "Search the whole Library for ...", the homepage's own link and words; in the app it opens the Library with the search
+  typed.
+- **And the guide itself**: "Mental Health Under Strain" and "First Aid Until Help Arrives" opened with 40 and 50 lines
+  about themselves and their sources before the first number to call. Both now open with the numbers, their words moved and
+  not changed, so a translation of those sections still holds.
+- **Held by**: `scripts/tests/how-to-web.test.js` 5c (all the homepage's own examples, crisis words included) and `a_search_offers_the_library_and_an_undated_source_reads_cleanly`
+  (`src/gui/pages/how_to/tests.rs`).
+
+## BUG-739: the Library's search results showed the document's formatting signs (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on the live site (issue 109).
+- **What a person met**: "...**Before you fight one, answer five questions.**", stars and all; links and tables showed theirs too.
+- **Cause**: the search file keeps the markup, which finds a passage by its heading, and the page showed the piece as it was.
+- **Fix**: `web/pages/library-app.js` `plainPassage` takes the signs out of the piece a result shows. The app shows no such
+  pieces.
+- **Held by**: `scripts/tests/library-order-web.test.js` 5d, on a made-up text and on the shipped search file.
+
+## BUG-740: the ship's directions said "by lift and tram" where no lift is ridden (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on the live Maps page (issue 111): station to station, five legs, no lift.
+- **Cause**: a way knew only one thing it rides, a tram before a lift, so a tram's words had to cover both. The app had it too.
+- **Fix**: a way knows both (`humanity_ship::route::Rides`, ship-find.js `rides`), and a tram alone reads "the rest by tram".
+- **Held by**: `scripts/tests/ship-find-web.test.js` ("a way names what it rides and nothing it does not") and
+  `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-741: a how-to written for the website said its first step was "Written for the desktop app." (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on "Publish your server's books" (issue 112).
+- **Cause**: the How-to page keeps the web address of each page a step can open, and Server settings was not among them. Nor
+  were Bugs, Organisations and Play's Market.
+- **Fix**: all four are there, and a test holds the list to the menu's own (`data/gui/navigation.json`) for every page a how-to opens.
+- **Held by**: `scripts/tests/how-to-web.test.js` 5d.
+
+## BUG-742: a how-to's source without a date read "dated undated" (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok (issue 113). On both apps.
+- **Fix**: such a source has words of its own, "undated, read 2026-12-23" (`data/how_to/words.json` `source_undated`).
+- **Held by**: the tests of BUG-741 and BUG-738.
+
+## BUG-743: the Files page's report still said "Country" over a list with Hong Kong, Macao and Taiwan in it (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok (issue 108), after 504dc282d changed the chat's report to "Place".
+- **Cause**: the Files page had a word of its own for the same box.
+- **Fix**: it uses the chat's (`chat.report_web.country`), in every language, and its own is gone.
+- **Held by**: `scripts/tests/files-web-round2.test.js` L.
 
 ## BUG-746: a vehicle's recipe asked for a skill and offered a Craft button, though only the dock's printer makes one (FIXED 2026-12-24, found 2026-12-24)
 
