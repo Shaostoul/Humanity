@@ -1949,6 +1949,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
             None => log::warn!("Showcase: zone_look \"{t}\" is not zones or materials - left as it is"),
         }
     }
+    // {"ship_roof":"pale_sky"} holds the ship's roof by day at that row of data/ship/sunline.ron's `roofs`, "auto" is Settings.
+    if let Some(t) = grab("ship_roof") {
+        log::info!("Showcase: ship_roof -> {t}");
+        state.zone_view.roof_pin = (t != "auto").then_some(t);
+    }
     // {"tram":"town"} holds the trams where a car stands at that stop with its doors open, {"tram":"70"}
     // 70 s into its round (engine/trams.rs `hold`); "auto" lets them run.
     if let Some(t) = grab("tram") {

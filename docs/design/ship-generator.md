@@ -764,19 +764,23 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        The camera uniform's two `ring_light` rows carry the ring's axis, and each surface has the
        light from its own up (`key_light_dir`), so the far side is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
        editor's own sun still wins. Vantage `far-side-up`.
-     - **By day the roof is a sky (2026-12-25).** Clear panes left space overhead at noon, so the brightest ground
-       lay under a black roof and the shade was black. The panes are now a little milky, as good greenhouse glass is, so
-       that light reaches a plant's lower leaves too: a tenth of the day's light leaves them in every direction (`sky` in
-       `data/ship/sunline.ron`: how much, and its colour, a pale blue), and the light straight down has what is left of
+     - **By day the roof can be a sky (2026-12-25).** The ship comes with clear panes, the homes overhead and the stars in
+       view, so at noon the brightest ground lies under a dark roof. Settings > Graphics > Light and sky > The ship's roof by
+       day offers each row of `roofs` in `data/ship/sunline.ron`: with a pale sky or milk glass the panes are a little milky,
+       as good greenhouse glass is, so that light reaches a plant's lower leaves too. A tenth of the day's light (`share`)
+       then leaves them in every direction, in the row's colour, and the light straight down has what is left of
        the day's colour, warmer. A surface has it from overhead by how open it stands (`ring_env`), the pane itself shows it
        (`ring_sky`, for a look with `milky` in `looks.ron`), and it hides the stars as a day on Earth does
-       (`sky_frame::under_panes`), so by day none are drawn. In the evening and at night the panes are clear. Tests:
+       (`sky_frame::under_panes`), so by day none are drawn. In the evening and at night the panes are clear. A pale sky costs
+       what clear panes do: on an RTX 4070 at 2560 by 1387, everything at its best, noon took 0.1 ms less to 0.6 ms more of 35 to 43
+       (the town square, Main Street, a kitchen, the Commons). Tests:
        `sunline_the_panes_are_a_sky_by_day_and_clear_at_night`, `the_roof_is_a_sky_from_under_it`,
        `under_shining_panes_there_are_no_stars`.
      - **Its shadows are as soft as it is wide (2026-12-25).** The lit strip is 300 m to either side of the axis, 2,286 m
        up, so a shadow's edge blurs by 13 cm for each metre between the thing and what its shadow falls on
        (`RingShade::strip_slope`; `shadow_soft` in 00-bindings-vertex.wgsl), in all the views that look down on the deck.
-       The looks round a place lie the denser the nearer it, so a cup still stands on its own dark spot. Test:
+       The looks round a place lie the denser the nearer it, so a cup still stands on its own dark spot. It costs 0.4 to 0.8 ms
+       in the same four places. Test:
        `under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it`.
      - **Not yet:** the source drawn (a light strip on the axis, or lamps on the ribs: the discs' and
        hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far
