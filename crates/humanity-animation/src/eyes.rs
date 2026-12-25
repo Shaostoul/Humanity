@@ -21,8 +21,44 @@ impl Lids {
         [[self.nose.x, self.nose.y, self.far.x, self.far.y], [self.up.x, self.up.y, self.low.x, self.low.y]]
     }
 
-    fn between(a: Lids, b: Lids) -> Lids {
+    pub(crate) fn between(a: Lids, b: Lids) -> Lids {
         Lids { nose: (a.nose + b.nose) * 0.5, far: (a.far + b.far) * 0.5, up: (a.up + b.up) * 0.5, low: (a.low + b.low) * 0.5 }
+    }
+}
+
+/// What the lids leave open of a ball: from its corner by the temple to the one by the nose, how far down and up it goes.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Opening {
+    pub lids: Lids,
+    /// Where the first upright line is, and each one's lower and upper end.
+    from: f32,
+    edge: Vec<Vec2>,
+}
+
+/// From one upright line to the next, and how far past a corner the lids' edges still count, radians.
+const STEP: f32 = 2.0 * REACH / (STEPS - 1) as f32;
+const PAST: f32 = 0.12;
+
+impl Opening {
+    /// Where its upright lines are.
+    pub fn columns(&self) -> impl Iterator<Item = f32> + '_ {
+        (0..self.edge.len()).map(|k| self.from + k as f32 * STEP)
+    }
+
+    /// Its lower and upper edge at `x`; past a corner, where that corner is.
+    pub fn at(&self, x: f32) -> (f32, f32) {
+        let f = ((x - self.from) / STEP).clamp(0.0, (self.edge.len() - 1) as f32);
+        let k = f as usize;
+        let e = self.edge[k].lerp(self.edge[(k + 1).min(self.edge.len() - 1)], f - k as f32);
+        (e.x, e.y)
+    }
+
+    /// How far open it stands at `x`, closing to nothing a little past its corners.
+    pub fn gap(&self, x: f32) -> f32 {
+        let last = self.from + (self.edge.len() - 1) as f32 * STEP;
+        let past = (self.from - x).max(x - last).max(0.0);
+        let (low, high) = self.at(x);
+        (high - low) * (1.0 - past / PAST).max(0.0)
     }
 }
 
@@ -54,7 +90,7 @@ impl Ball {
     }
 
     /// The opening the skin leaves over it; None where there is none (a ball with no lids, or shut eyes).
-    pub fn opening(&self, skin: impl Iterator<Item = [Vec3; 3]>) -> Option<Lids> {
+    pub fn opening(&self, skin: impl Iterator<Item = [Vec3; 3]>) -> Option<Opening> {
         let across = |k: usize| (k as f32 / (STEPS - 1) as f32 * 2.0 - 1.0) * REACH;
         // What the skin covers of each upright line over the ball: skin that stands out of it, in front.
         let mut covered: Vec<Vec<Vec2>> = vec![Vec::new(); STEPS];
@@ -113,17 +149,13 @@ impl Ball {
             // Half a step on, about where the two lids meet.
             *end = Vec2::new(across((k - step) as usize) + step as f32 * REACH / (STEPS - 1) as f32, (last.x + last.y) * 0.5);
         }
+        edge.sort_by(|a, b| a.0.total_cmp(&b.0));
         let up = edge.iter().max_by(|a, b| a.1.y.total_cmp(&b.1.y))?;
         let low = edge.iter().min_by(|a, b| a.1.x.total_cmp(&b.1.x))?;
         let lids = Lids { nose: ends[0], far: ends[1], up: Vec2::new(up.0, up.1.y), low: Vec2::new(low.0, low.1.x) };
         // The shader measures from each lid's furthest point to the corners, which must lie to its two sides.
-        (lids.nose.x > lids.up.x.max(lids.low.x) + CLOSED && lids.far.x < lids.up.x.min(lids.low.x) - CLOSED).then_some(lids)
+        (lids.nose.x > lids.up.x.max(lids.low.x) + CLOSED && lids.far.x < lids.up.x.min(lids.low.x) - CLOSED).then(|| Opening { lids, from: edge[0].0, edge: edge.iter().map(|e| e.1).collect() })
     }
-}
-
-/// Both eyes' opening, or the one's that has one.
-pub fn both(balls: &[Ball], skin: &[[Vec3; 3]]) -> Option<Lids> {
-    balls.iter().filter_map(|b| b.opening(skin.iter().copied())).reduce(Lids::between)
 }
 
 #[cfg(test)]
@@ -155,10 +187,14 @@ mod tests {
                 skin.push([on(q.0, q.1), on(u.0, u.1), on(r.0, r.1)]);
             }
         }
-        let l = ball.opening(skin.iter().copied()).expect("an opening");
+        let open = ball.opening(skin.iter().copied()).expect("an opening");
+        let l = open.lids;
         for (what, is, want) in [("nose", l.nose, Vec2::new(0.7, 0.0)), ("far", l.far, Vec2::new(-0.8, 0.0)), ("up", l.up, Vec2::new(0.0, 0.3)), ("low", l.low, Vec2::new(0.0, -0.4))] {
             assert!((is - want).length() < 0.05, "{what}: {is:?}, made at {want:?}");
         }
+        // As high as the slit is, and none past its corners.
+        assert!((open.gap(0.0) - 0.7).abs() < 0.05 && (open.gap(0.35) - 0.35).abs() < 0.05, "{} and {} open", open.gap(0.0), open.gap(0.35));
+        assert!(open.gap(1.1) == 0.0 && open.gap(-1.1) == 0.0);
         assert!(ball.opening(std::iter::empty()).is_none(), "no skin, no lids");
         // Shut: the frame without the slit.
         let shut: Vec<[Vec3; 3]> = (0..4).map(|k| [on(0.0, 0.0), on(frame[k].0 * 0.7, frame[k].1 * 0.7), on(frame[(k + 1) % 4].0 * 0.7, frame[(k + 1) % 4].1 * 0.7)]).collect();

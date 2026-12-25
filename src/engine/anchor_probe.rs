@@ -150,15 +150,21 @@ pub(crate) fn skinned(model: &SkinnedModelData, verts: &[(usize, usize)], weight
             if w <= 0.0 {
                 continue;
             }
-            let j = v.joints[k] as usize;
-            if j * 3 + 2 >= rows.len() {
-                continue;
-            }
+            let Some(j) = in_rows(model, v.joints[k] as usize, rows) else { continue };
             s += humanity_animation::pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
         }
         out.push(world.transform_point3(s));
     }
     out
+}
+
+/// The joint whose rows move what hangs on joint `j`: its own, or where the rows are the body's alone, the one that
+/// carries it (a lid goes with the head: `humanity_animation::face`).
+pub(crate) fn in_rows(model: &SkinnedModelData, mut j: usize, rows: &[[f32; 4]]) -> Option<usize> {
+    while j * 3 + 2 >= rows.len() {
+        j = model.joints.get(j)?.parent?;
+    }
+    Some(j)
 }
 
 /// Every drawn vertex of a mesh (those a triangle uses) as the GPU draws them, world metres, every

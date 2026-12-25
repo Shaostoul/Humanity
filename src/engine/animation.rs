@@ -2985,6 +2985,38 @@ pub(crate) fn draw_people(
             let dt = if posed.is_some() { POSED_LOOK_S } else { dt };
             humanity_animation::interact::look_at(h, skel, &mut rt.pose, &mut rt.model, look, target, 1.0, dt);
         }
+        // A FACE THAT LIVES (2026-12-25, humanity_animation::face): the lids blink and go with the eyes, the eyes look
+        // about and now and then meet those of whoever looks at this screen. A near person's own mesh has the joints for it.
+        let face = mine.and_then(|o| o.mesh.face.as_ref());
+        let mut face_now = humanity_animation::face::Moves::default();
+        if let (Some(h), Some(_), true) = (hand_rig, face, rung2b_on && (tier[i] == DrawTier::Near || p.key == FigureKey::Me)) {
+            if posed.is_none() {
+                let turn = |j: usize| (rt.model[j].to_scale_rotation_translation().1 * skel.rest_world_rotation(j).inverse()).normalize();
+                // You do not meet your own eye; nor does whoever is looking at something.
+                let viewer = match (h.head, h.eyes) {
+                    (Some(head), [Some(l), Some(r)]) if p.key != FigureKey::Me && p.look.is_none() => {
+                        let between = (rt.model[l].w_axis + rt.model[r].w_axis).truncate() * 0.5;
+                        Some(turn(head).inverse() * (to_model.transform_point3(cam) - between) * scale)
+                    }
+                    _ => None,
+                };
+                face_now = humanity_animation::face::moves(&lib.characters.face, figure_seed(p.key), rt.clock.rem_euclid(4096.0), viewer);
+                if p.look.is_some() {
+                    face_now.gaze = face_now.gaze.map(|g| g * 0.3);
+                }
+                // Asleep.
+                if act_kind == Some(humanity_animation::AnchorKind::Lie) {
+                    face_now.shut = face_now.shut.max(engage_w);
+                }
+            }
+            face_now.gaze = humanity_animation::face::turn_eyes(h, skel, &mut rt.pose, &mut rt.model, face_now.gaze);
+        }
+        // Their face's joints, after the body's, on the head as it is in `model`.
+        let with_face = |model: &[Mat4], rows: &mut Vec<[f32; 4]>| {
+            if let Some(f) = face {
+                f.rows(&(model[f.head()] * skel.inverse_bind[f.head()]), &face_now, &lib.characters.face, rows);
+            }
+        };
         if let (Some(h), true) = (hand_rig, posed.is_some()) {
             posing.hold(p.key, humanity_animation::poses::palms(h, skel, &rt.model).map(|at| world.transform_point3(at)), rotation);
         }
@@ -3010,6 +3042,7 @@ pub(crate) fn draw_people(
                         if shadow_twin || mirror_me {
                             let mut whole = Vec::new();
                             pose::palette_rows(skel, &rt.model, &mut whole);
+                            with_face(&rt.model, &mut whole);
                             shadow_rows = Some(whole);
                         }
                         humanity_animation::interact::collapse_subtree(skel, &mut rt.model, neck);
@@ -3019,6 +3052,7 @@ pub(crate) fn draw_people(
         }
         rt.rows.clear();
         pose::palette_rows(skel, &rt.model, &mut rt.rows);
+        with_face(&rt.model, &mut rt.rows);
         let morph = pose::morph_rows(gpu_weights, body.model.vertex_count() as u32);
         // The person's key lets the renderer find their rows on the last frame, for the motion target
         // of temporal anti-aliasing (renderer/taa.rs; the previous palette, renderer/skinning.rs).
@@ -3134,7 +3168,8 @@ pub(crate) fn draw_people(
                                     let finish = region_finish(renderer, lib, region, p, under, c);
                                     if renderer.surface_finishes.is_eye(finish.0) {
                                         let iris = super::eyes::iris_of(p.iris.unwrap_or_else(|| figure_seed(p.key)));
-                                        let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids: o.mesh.lids.map(|l| l.rows()).unwrap_or_default() };
+                                        let lids = face.and_then(|f| f.lids(&face_now)).map(|l| l.rows()).unwrap_or_default();
+                                        let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids, gaze: face_now.gaze_together() };
                                         rt.eyes.material(renderer, p.key, rt.clock, r, (c, region.roughness), finish.0, own)
                                     } else {
                                         tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)

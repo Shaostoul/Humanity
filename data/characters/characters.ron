@@ -24,6 +24,20 @@
     // skinned once a frame by a compute pass; the rest skin in the vertex shader out to middle_m
     // and, until rung 4's baked far tier, beyond it. 40 m is where the crew nameplate retires too.
     tiers: (near_m: 15.0, middle_m: 40.0, near_cap: 16),
+    // A FACE THAT LIVES (crates/humanity-animation/src/face.rs): what the faces of people near you do of their own.
+    // Worked out on each computer for itself; nothing of it is sent.
+    face: (
+        // From one blink to the next, seconds, on the average; how long it takes to close, stays shut and opens; and
+        // how many come twice (0 to 1).
+        blink_every_s: 4.0, blink_s: (0.08, 0.03, 0.17), twice: 0.12,
+        // How long the eyes rest on one thing, seconds, and how far off the next mostly is, sideways and up or down, degrees.
+        looks_s: 1.7, wanders_deg: (7.0, 3.5),
+        // Come this near, metres, and stand within this many degrees of straight ahead of them, and their eyes meet
+        // yours for about that share of the time (0: never).
+        meets_m: 5.0, meets_deg: 24.0, meets: 0.45,
+        // How far the corners of the mouth then go up and out, millimetres.
+        smile_mm: (2.2, 0.8),
+    ),
     // FEET ON THE WORLD (rung 2a, 2026-11-09; crates/humanity-animation/src/feet.rs): the near
     // bodies' feet go onto the ground under them (two-bone leg IK, the pelvis lowered by the larger
     // drop, the foot turned to the slope about a toe pivot, foot locking, stair footsteps on tread

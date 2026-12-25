@@ -151,6 +151,10 @@ Each entry has:
 | `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them. Without it, everyone has `skin`, `hair` and `eyes`. |
 | `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`), the ages of their skin (`"young"`, `"middle"`, `"old"`; an empty list is one plain colour) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
 
+Beside `wearers` stands `face`: how often people near you blink, how far their eyes wander, how often
+they meet yours and how much they then smile. `meets: 0.0` and nobody ever looks at you;
+`blink_every_s: 1.0` and everybody is nervous.
+
 Save, and the game reads every file in `characters/` again at once. So a change shows while you
 watch, which makes this a good file to experiment with.
 

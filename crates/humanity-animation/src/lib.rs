@@ -43,6 +43,7 @@
 pub mod clip;
 pub mod ease;
 pub mod eyes;
+pub mod face;
 pub mod feet;
 pub mod gesture;
 pub mod graph;

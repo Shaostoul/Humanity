@@ -17,7 +17,7 @@ use humanity_core::embedded_data::load_data_or_embedded;
 pub const FILE: &str = "materials/surface_finishes.ron";
 
 /// What the shader is given: `material.finish`. All zero is no finish.
-pub type Packed = [[f32; 4]; 7];
+pub type Packed = [[f32; 4]; 8];
 
 /// What is somebody's own in a finish: their colour there (a skin's, an iris's), and for an eye which iris it is and
 /// where the opening between the lids lies on the ball (`humanity_animation::eyes::Lids::rows`; zero = not known).
@@ -26,6 +26,9 @@ pub struct Own {
     pub colour: [f32; 3],
     pub iris: u16,
     pub lids: [[f32; 4]; 2],
+    /// How far the eyes are turned from straight ahead of the head, radians: to the person's left, up, and each toward the
+    /// nose. The lids do not turn with them.
+    pub gaze: [f32; 3],
 }
 
 type Rgb = (f32, f32, f32);
@@ -72,10 +75,10 @@ impl Finish {
             Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness } => {
                 let d = |s, a, c| spread_m(s, a, c);
                 let far = [d(s.0, a.0, colour[0]), d(s.1, a.1, colour[1]), d(s.2, a.2, colour[2]), oil];
-                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, reflects, 0.0, 0.0], NONE, NONE, NONE, NONE]
+                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, reflects, 0.0, 0.0], NONE, NONE, NONE, NONE, NONE]
             }
-            Self::Cloth { shine, own: by_tone, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, by_tone, rough, 0.0], NONE, NONE, NONE, NONE],
-            Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE, NONE, NONE],
+            Self::Cloth { shine, own: by_tone, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, by_tone, rough, 0.0], NONE, NONE, NONE, NONE, NONE],
+            Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE, NONE, NONE, NONE],
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 // What the wet front of it throws back, from how much it bends light.
                 let back = ((bends - 1.0) / (bends + 1.0)).powi(2);
@@ -88,6 +91,7 @@ impl Finish {
                     [colour[0], colour[1], colour[2], f32::from(own.iris)],
                     own.lids[0],
                     own.lids[1],
+                    [own.gaze[0], own.gaze[1], own.gaze[2], 0.0],
                 ]
             }
         }

@@ -201,6 +201,9 @@ pub struct CharactersDef {
     /// the shipped values.
     #[serde(default)]
     pub feet: crate::feet::FeetDef,
+    /// What a near person's face does of its own (2026-12-25, `face`): blinks, glances, a small smile.
+    #[serde(default)]
+    pub face: crate::face::FaceDef,
     /// The look (2026-11-09): the base mesh both MakeHuman bodies share (`makehuman_base.bin`),
     /// beside which `details.ron` and `garments.ron` are read. None draws every body as made, with
     /// its shape on the GPU and its clothes as tinted regions.
@@ -379,6 +382,10 @@ pub struct BodyDef {
     /// body converter): what a person's own mesh is built from. None draws the body as made.
     #[serde(default)]
     pub base: Option<String>,
+    /// How much wider open the eyes of people with this body stand than its mesh has them, degrees round the eyeball (the
+    /// upper lid; a near person's own mesh, `face`).
+    #[serde(default)]
+    pub eyes_open_deg: f32,
 }
 
 /// One row of `data/characters/clips.ron`.

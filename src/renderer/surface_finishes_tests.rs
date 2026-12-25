@@ -283,14 +283,14 @@ fn a_finish_keeps_its_number() {
 fn an_eye_brings_its_iris_and_its_lids() {
     let mut t = FinishTable::default();
     let (eye, skin) = (t.number("eye"), t.number("skin"));
-    let own = Own { colour: [0.1, 0.2, 0.3], iris: 700, lids: [[0.7, -0.1, -0.8, 0.0], [0.1, 0.2, 0.0, -0.3]] };
+    let own = Own { colour: [0.1, 0.2, 0.3], iris: 700, lids: [[0.7, -0.1, -0.8, 0.0], [0.1, 0.2, 0.0, -0.3]], gaze: [0.2, -0.1, 0.05] };
     t.given.insert(1, (eye, own));
     t.given.insert(2, (skin, own));
     let (e, s) = (t.packed(1), t.packed(2));
-    assert_eq!((e[4], e[5], e[6]), ([0.1, 0.2, 0.3, 700.0], own.lids[0], own.lids[1]));
-    assert_eq!(s[4..], [[0.0; 4]; 3]);
+    assert_eq!((e[4], e[5], e[6], e[7]), ([0.1, 0.2, 0.3, 700.0], own.lids[0], own.lids[1], [0.2, -0.1, 0.05, 0.0]));
+    assert_eq!(s[4..], [[0.0; 4]; 4]);
     let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
-    for reads in ["material.finish[4].rgb", "i32(material.finish[4].w)", "material.finish[5].xy", "material.finish[5].zw", "material.finish[6].xy", "material.finish[6].zw"] {
+    for reads in ["material.finish[4].rgb", "i32(material.finish[4].w)", "material.finish[5].xy", "material.finish[5].zw", "material.finish[6].xy", "material.finish[6].zw", "material.finish[7].xyz"] {
         assert!(shader.contains(reads), "the shader no longer reads {reads}");
     }
 }

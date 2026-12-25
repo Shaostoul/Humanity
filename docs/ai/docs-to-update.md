@@ -888,8 +888,9 @@ smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
 
-- **People up close** (`claude/hair-light`, `claude/eyes`): hair shines by every lamp and in the shade, waves and ringlets
-  are round, and everybody has an iris of their own. When they land: the player guide of the character page
+- **People up close** (`claude/hair-light`, `claude/eyes`, `claude/living-face`): hair shines by every lamp and in the shade,
+  waves and ringlets are round, everybody has an iris of their own, and people near you blink, look about and now and then
+  meet your eye. When they land: the player guide of the character page
   (eyes, hair) and `docs/FEATURES.md`.
 
 - **Bug fixes**: each fix adds its own entry when it lands.

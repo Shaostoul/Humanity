@@ -36,7 +36,8 @@ names one or none. (A room's trim and wall choices are "room finishes", a differ
   room. The white is not white: fine vessels run in from the corners.
   Where somebody is near enough to have a body mesh of their own, the opening between their lids is measured on it
   (`eyes::Ball::opening`), so the shader draws what lies along it: the upper lid's shade, tears along the lower lid that
-  catch the light, and the pink corner by the nose. Until 2026-12-25 the iris was drawn for a ball of 12 mm on
+  catch the light, and the pink corner by the nose. The ball turns behind the lids and the lids blink (`face.rs`,
+  [character-animation.md](character-animation.md) section 20), so each frame the shader is told where both are. Until 2026-12-25 the iris was drawn for a ball of 12 mm on
   eyeballs of 15 to 16 mm, so it was about a quarter too wide, and people looked like dolls. The dome's curve, 7.83 mm, is from
   [Navarro's review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707). Pupils are wide in the dark and small
   in the Sun, by how bright the picture is.
@@ -55,7 +56,7 @@ says so beside each.
 `Renderer::set_finish` puts the row's numbers, worked out once for that person's colour, into the material's own
 block. The surface shader asks `material.finish[0].x` and nothing else when there is none, and the whole part is
 behind the switch `HAS_FINISHES`, so ground, water, plants and clouds are compiled without it. No pictures, no
-extra pass, no video memory past 112 bytes a material. Eyes near you have materials nobody shares, handed on when their
+extra pass, no video memory past 128 bytes a material. Eyes near you have materials nobody shares, handed on when their
 person has gone.
 
 The softness is a short formula in place of a look-up picture: light's flat edge run through the published
@@ -74,8 +75,6 @@ Settings > Graphics > Skin, cloth and paint: on, or off (colour and gloss alone,
 
 - Light that crosses from one feature to the next (a nostril's edge into the cheek) needs the skin's light in a
   picture of its own, blurred. It waits for the reflections' targets (roadmap rung 3b).
-- The men's upper lid lies low, 1.7 mm over the middle of the eye where the women's has 3.4 mm: it comes up with the lids that
-  blink. Until then the shade of a lid does not follow it when it moves.
 - Teeth and tongue: the bodies have no inside of a mouth.
 - Varnish on wood and lacquer on furniture: the coat is there, but no furniture names it.
 

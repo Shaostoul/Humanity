@@ -65,8 +65,7 @@ fn skin_all(model: &SkinnedModelData, rows: &[[f32; 4]], world: &Mat4) -> Vec<Ve
                     let mut s = Vec3::ZERO;
                     for k in 0..4 {
                         let w = v.weights[k] as f32 / 65535.0;
-                        let j = v.joints[k] as usize;
-                        if w > 0.0 && j * 3 + 2 < rows.len() {
+                        if let (true, Some(j)) = (w > 0.0, crate::engine::anchor_probe::in_rows(model, v.joints[k] as usize, rows)) {
                             s += pose::apply_rows(&[rows[j * 3], rows[j * 3 + 1], rows[j * 3 + 2]], pos) * w;
                         }
                     }
@@ -1486,7 +1485,7 @@ fn the_lids_lie_where_the_skin_leaves_the_eye_open() {
         for (what, v) in [("as made", 0.0), ("wide", 0.8), ("narrow", -0.35)] {
             let detail = std::collections::BTreeMap::from(["eye_height1", "eye_height2", "eye_height3"].map(|id| (id.to_string(), v)));
             let m = build(&lib, bi, &detail, &[], true, true);
-            let lids = m.lids.unwrap_or_else(|| panic!("{choice}, {what}: no lids found"));
+            let lids = m.face.as_ref().and_then(|f| f.made()).unwrap_or_else(|| panic!("{choice}, {what}: no lids found"));
             let of = |finish: &str| -> Vec<&humanity_core::skin_data::SkinnedPrimitiveData> {
                 m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish)).map(|(_, prim)| prim).collect()
             };
@@ -1521,4 +1520,100 @@ fn the_lids_lie_where_the_skin_leaves_the_eye_open() {
         let [made, wide, narrow] = seen[seen.len() - 3..] else { unreachable!() };
         assert!(wide.up.y > made.up.y + 0.1 && narrow.up.y < made.up.y - 0.03, "{choice}: the upper lid goes with its slider: {:?}, {:?}, {:?}", narrow.up, made.up, wide.up);
     }
+}
+
+/// A FACE THAT LIVES (2026-12-25, `humanity_animation::face`), on both bodies as they are drawn: a blink shuts both eyes
+/// over their whole width, and the lids tell the shader where they are while they move, while the eye looks up and while
+/// it looks down; a smile lifts the corners of the mouth and leaves the rest of the face alone. Asked with rays from the
+/// middle of each eyeball against the skin as the rows move it.
+#[test]
+fn a_face_blinks_looks_and_smiles() {
+    use humanity_animation::face::Moves;
+    let lib = read_library(&repo_data()).unwrap();
+    let def = &lib.characters.face;
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let m = build(&lib, bi, &Default::default(), &[], true, true);
+        let face = m.face.as_ref().unwrap_or_else(|| panic!("{choice}: no face"));
+        let is = |finish: &'static str| move |p: &Part| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish);
+        // Everything on the body's own joints at rest, and the face's own where these moves put them.
+        let moved = |moves: &Moves| {
+            let mut rows: Vec<[f32; 4]> = (0..m.skeleton.joint_count()).flat_map(|_| pose::affine_rows(&Mat4::IDENTITY)).collect();
+            face.rows(&Mat4::IDENTITY, moves, def, &mut rows);
+            assert_eq!(rows.len(), m.model.joints.len() * 3, "{choice}: as many rows as joints");
+            skin_all(&m.model, &rows, &Mat4::IDENTITY)
+        };
+        let skin = |at: &[Vec<Vec3>]| -> Vec<[Vec3; 3]> {
+            let mut out = Vec::new();
+            for ((part, prim), at) in m.parts.iter().zip(&m.model.primitives).zip(at) {
+                if is("skin")(part) {
+                    out.extend(prim.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at[t[k] as usize])).filter(|t| t[0].y > 1.3));
+                }
+            }
+            out
+        };
+        let rest = moved(&Moves::default());
+        for side in [1.0_f32, -1.0] {
+            let ball: Vec<(f32, Vec3)> = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| is("eye")(p)).flat_map(|(_, p)| &p.vertices).filter(|v| v.position[0] * side > 0.0).map(|v| ((v.uv[0] - 0.5).hypot(v.uv[1] - 0.5), Vec3::from(v.position))).collect();
+            let front = ball.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+            let back = ball.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+            let (middle, radius) = ((front + back) * 0.5, (front - back).length() * 0.5);
+            let covered = |skin: &[[Vec3; 3]], x: f32, y: f32| {
+                let a = x.hypot(y).max(1.0e-6);
+                let d = Vec3::new(-side * x / a * a.sin(), y / a * a.sin(), a.cos());
+                skin.iter().any(|t| (t[0] - middle).length() < 0.04 && ray_hit(middle, d, t[0], t[1], t[2]).is_some_and(|t| t > radius && t < 1.7 * radius))
+            };
+            let made = face.made().expect("lids");
+            // Shut: skin before every place of the opening, from corner to corner.
+            let shut = skin(&moved(&Moves { shut: 1.0, ..Default::default() }));
+            let mut open = Vec::new();
+            for i in 0..=24 {
+                let x = made.far.x + 0.04 + (made.nose.x - made.far.x - 0.08) * i as f32 / 24.0;
+                for k in 0..=30 {
+                    let y = made.low.y - 0.05 + (made.up.y - made.low.y + 0.1) * k as f32 / 30.0;
+                    if !covered(&shut, x, y) {
+                        open.push((x, y));
+                    }
+                }
+            }
+            assert!(open.is_empty(), "{choice}, side {side}: a shut eye shows at {} of 775 places, {:?} the first", open.len(), open[0]);
+            // The lids lie where they say, however they move.
+            for (what, moves) in [
+                ("at rest", Moves::default()),
+                ("half shut", Moves { shut: 0.5, ..Default::default() }),
+                ("looking up", Moves { gaze: up_all(0.25), ..Default::default() }),
+                ("looking down", Moves { gaze: up_all(-0.3), ..Default::default() }),
+                ("smiling", Moves { smile: 1.0, ..Default::default() }),
+            ] {
+                let (now, lids) = (skin(&moved(&moves)), face.lids(&moves).expect("lids"));
+                for (edge, out, at) in [("upper", 1.0, lids.up), ("lower", -1.0, lids.low)] {
+                    assert!(!covered(&now, at.x, at.y - out * 0.045), "{choice}, {what}, side {side}: skin inside the {edge} lid at {at:?}");
+                    assert!(covered(&now, at.x, at.y + out * 0.06), "{choice}, {what}, side {side}: no skin outside the {edge} lid at {at:?}");
+                }
+            }
+        }
+        // The man's eyes stand as open as his body's file says, the woman's as she was made.
+        let raised = face.lids(&Moves::default()).unwrap().up.y - face.made().unwrap().up.y;
+        assert!((raised - b.def.eyes_open_deg.to_radians()).abs() < 1.0e-4, "{choice}: the upper lid is raised by {raised}");
+        // A smile: the corners go up, the chin and the forehead stay.
+        let smiles = moved(&Moves { smile: 1.0, ..Default::default() });
+        let mut most = [0.0_f32; 2];
+        for (now, was) in smiles.iter().flatten().zip(rest.iter().flatten()) {
+            let by = *now - *was;
+            if by.y > most[usize::from(was.x < 0.0)] {
+                most[usize::from(was.x < 0.0)] = by.y;
+            }
+            assert!(by.length() < 0.0035, "{choice}: a smile moves the skin at {was:?} by {:.1} mm", by.length() * 1000.0);
+            assert!(by.length() < 1.0e-5 || (was.y > 1.35 && was.z > 0.0), "{choice}: a smile moves {was:?}");
+        }
+        assert!(most.iter().all(|m| *m > 0.0017 && *m < 0.0026), "{choice}: the corners of the mouth go up by {:.1} and {:.1} mm", most[0] * 1000.0, most[1] * 1000.0);
+        // And everybody blinks and looks about with nothing of the body's own moved.
+        let below = moved(&Moves { shut: 0.7, gaze: up_all(0.2), smile: 0.5 });
+        assert!(below.iter().flatten().zip(rest.iter().flatten()).all(|(n, w)| w.y > 1.3 || (*n - *w).length() < 1.0e-5), "{choice}: a face moves what is under the neck");
+    }
+}
+
+fn up_all(y: f32) -> [glam::Vec2; 2] {
+    [glam::Vec2::new(0.0, y); 2]
 }

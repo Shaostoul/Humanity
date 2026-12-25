@@ -1033,8 +1033,8 @@ pub struct PersonMesh {
     /// (rung 2b): the interaction probe and the seat's contact measure them.
     pub seat_vertices: Vec<(usize, usize)>,
     pub hand_vertices: [Vec<(usize, usize)>; 2],
-    /// Where the opening between their lids lies on their eyeballs.
-    pub lids: Option<crate::eyes::Lids>,
+    /// Their lids and the corners of their mouth, which move (`face`).
+    pub face: Option<crate::face::FaceRig>,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1455,7 +1455,17 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     }
     let balls: Vec<crate::eyes::Ball> = balls.iter().filter(|[f, b]| f.0 < 0.01 && b.0 > 0.49).map(|[f, b]| crate::eyes::Ball::new(f.1, b.1)).collect();
     let near: Vec<[Vec3; 3]> = skin_tris.iter().map(|t| t.map(|k| shaped[k as usize])).filter(|t| balls.iter().any(|b| (t[0] - b.middle).length() < b.radius * 2.0)).collect();
-    let lids = crate::eyes::both(&balls, &near);
+    let first = body.model.joints.len();
+    let face = skeleton.joint_by_role(humanoid, "head").map(|head| {
+        // The corners of the mouth: what MakeHuman's own smile lifts the most on each side.
+        let corners = [1.0, -1.0].map(|side| {
+            let smile = look.details.index("mouth-angles-up").map(|t| &look.details.targets[t].1)?;
+            let most = smile.iter().filter(|(vi, _)| look.shared.raw[*vi as usize][0] * side > 0.0).max_by_key(|(_, d)| d[1])?;
+            shaped.get(most.0 as usize).copied()
+        });
+        let size = skeleton.rest_position(head).y / body.skeleton.rest_position(head).y.max(0.1);
+        crate::face::FaceRig::new(&balls, &near, corners, head, first, body.def.eyes_open_deg.to_radians(), size)
+    });
     // Grown hair has a hairline of its own: the painted scalp is cut along it, and what lies outside is drawn as skin.
     let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
     let skin = body.def.regions.iter().position(|r| r.material == "skin").unwrap_or(0);
@@ -1605,7 +1615,23 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // 7. What rests on a seat and each hand (rung 2b), drawn vertices only.
     let seat_vertices = crate::library::vertices_bound_to(&model, &crate::library::seat_joints(&skeleton, humanoid));
     let hand_vertices = [0, 1].map(|side| crate::library::vertices_bound_to(&model, &crate::library::hand_joints(&skeleton, humanoid, side)));
-    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, lids, key }
+    // 8. The face's own joints, and what of the skin and the lashes goes with them.
+    if let Some(face) = &face {
+        let kinds: Vec<Option<bool>> = parts
+            .iter()
+            .map(|part| match *part {
+                Part::Region(r) => body.def.regions.get(r).is_some_and(|r| r.finish != "eye").then_some(false),
+                Part::Garment(g) => look.garments.get(g).and_then(|g| match g.def.kind {
+                    GarmentKind::Lashes => Some(true),
+                    GarmentKind::Brows => Some(false),
+                    _ => None,
+                }),
+                Part::Legs(_) | Part::Ply(..) => None,
+            })
+            .collect();
+        face.hang(&mut model, |k| kinds.get(k).copied().flatten());
+    }
+    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, key }
 }
 
 /// Which way the limb runs at each joint: from it towards its farthest child on an arm or a leg, straight up on the

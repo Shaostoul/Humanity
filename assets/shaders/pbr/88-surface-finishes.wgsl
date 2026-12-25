@@ -437,16 +437,20 @@ fn eye_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>,
     // by the nose the eye is pink.
     let nose = material.finish[5].xy * ball;
     if (nose.x > 0.0) {
+        // The ball turns behind them: from here on, measured from straight ahead of the head. (`hand` is 1 on the
+        // person's right eye, whose nose is to their left.)
+        let turned = material.finish[7].xyz * ball;
+        let place = arc + vec2<f32>(turned.x * hand + turned.z, turned.y);
         let far = material.finish[5].zw * ball;
         let up = material.finish[6].xy * ball;
         let low = material.finish[6].zw * ball;
-        let under = max(-lid_off(arc, up, select(far, nose, arc.x > up.x), 2.6), 0.0);
-        let over = max(lid_off(arc, low, select(far, nose, arc.x > low.x), 3.2), 0.0);
-        let bed = arc - nose + vec2<f32>(1.2, 0.0);
+        let under = max(-lid_off(place, up, select(far, nose, place.x > up.x), 2.6), 0.0);
+        let over = max(lid_off(place, low, select(far, nose, place.x > low.x), 3.2), 0.0);
+        let bed = place - nose + vec2<f32>(1.2, 0.0);
         let pink = 1.0 - smoothstep(0.8, 2.1, length(bed * vec2<f32>(0.8, 1.1)));
-        let fold = 0.4 * (1.0 - smoothstep(1.5, 5.0, nose.x - arc.x));
+        let fold = 0.4 * (1.0 - smoothstep(1.5, 5.0, nose.x - place.x));
         colour = mix(colour, material.finish[3].rgb * vec3<f32>(0.92, 0.66, 0.62), fold * (1.0 - pink));
-        colour = mix(colour, vec3<f32>(0.46, 0.18, 0.15) * (0.75 + 0.5 * value_noise(arc * 2.6)), 0.9 * pink);
+        colour = mix(colour, vec3<f32>(0.46, 0.18, 0.15) * (0.75 + 0.5 * value_noise(place * 2.6)), 0.9 * pink);
         let lash = exp(-under / 2.3);
         colour = colour * (1.0 - 0.72 * lash) * (1.0 - 0.35 * exp(-over / 0.9));
         let thin = max(0.2, 0.5 * px);
