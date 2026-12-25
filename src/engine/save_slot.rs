@@ -571,7 +571,8 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
     // The mode and what is picked in it: whose the home standing now is says nothing about the one coming.
     let dev = crate::config::stands_the_default_home(&state.gui_state);
     let own = state.gui_state.world.own_home.clone();
-    let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
+    let mut ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
+    crate::engine::home_look::homes_round(&mut ship, &active.slot, &state.data_dir);
     state.gui_state.world.own_home_live = false; // that one is gone; the next line says whose the new one is
     reload_household(state);
     state.gui_state.build.construction_zone = ship.home_zone_index();

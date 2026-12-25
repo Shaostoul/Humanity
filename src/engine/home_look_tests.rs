@@ -74,6 +74,30 @@ fn a_copy_looked_round_is_never_written() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A COPY STANDS BY ITSELF beside the town centre: no other home round it, near or far, the parks and shared places all there;
+/// back in your own world the others stand again.
+#[test]
+fn a_copy_stands_by_itself_on_the_ring() {
+    use humanity_ship::ring_plots::shared_cell_plot;
+    let mut ship = ShipStructure::load_and_assemble_shipped(&data(), None).expect("the ship");
+    let standing = |s: &ShipStructure| {
+        let (shared, homes): (Vec<_>, Vec<_>) = s.standing_neighbours().into_iter().map(|p| p.id.clone()).partition(|id| shared_cell_plot(id).is_some());
+        (shared, homes)
+    };
+    let was = standing(&ship);
+    assert!(!was.0.is_empty() && !was.1.is_empty());
+    homes_round(&mut ship, &SaveSlot::Shown { n: 1 }, &data());
+    assert_eq!(standing(&ship), (was.0.clone(), Vec::new()));
+    // The next home is built on this same ship (save_slot::build_home).
+    homes_round(&mut ship, &SaveSlot::Offline, &data());
+    assert_eq!(standing(&ship), was);
+
+    let mut gui = looking();
+    assert!(by_itself(&gui));
+    leave(&mut gui, true);
+    assert!(!by_itself(&gui));
+}
+
 /// WHILE YOU LOOK, the copy goes before the world picked, the shared world is not joined, and nothing built there is the
 /// home everyone starts with, in the Dev mode too. Back again, your own world is the one you left, as you left it.
 #[test]

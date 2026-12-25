@@ -13,7 +13,10 @@
 //! the two files, and nothing is sent before the person sends that.
 //!
 //! YOU ARE ALONE THERE. The copy stands on the ship as only you see it, on the first plot of its kind, beside the town
-//! centre: standing in the shared world you leave it first, and join it again when you are back.
+//! centre: standing in the shared world you leave it first, and join it again when you are back. AND THE HOME STANDS THERE BY
+//! ITSELF (operator, 2026-12-24: "the home by itself with no other homes on the ring in a spot next to a ... town hall. That way
+//! users can see a size comparison"): the ring's floor, its streets, parks and town centres are your own ship's, and no other home stands on
+//! it, near (`homes_round`) or far (`by_itself`, read by far_plots.rs and plot_copies.rs).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -24,7 +27,8 @@ use crate::gui::home_look::{refused as words, Ask, Back, HomeLook, Looking, Post
 use crate::gui::GuiState;
 use humanity_core::ecs::components::{Controllable, CropInstance, Transform};
 use humanity_core::i18n;
-use humanity_ship::ship_structure::HomeDesign;
+use humanity_ship::home_cells::Homes;
+use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use humanity_ship::starts::{Growing, Start, Starts};
 use humanity_systems::farming::PlantRegistry;
 use humanity_systems::home_copy::{HomeCopy, ENDING};
@@ -213,6 +217,21 @@ pub(crate) fn held(gui: &GuiState, saves_dir: &Path, data_dir: &Path, slot: &Sav
         _ => gui.homes.look.returning.as_ref().filter(|b| b.slot == *slot)?.save.clone(),
     };
     Some((save, slot_path(saves_dir, slot)))
+}
+
+/// Whether a copy is being looked round: then no other home of the ring is drawn.
+pub(crate) fn by_itself(gui: &GuiState) -> bool {
+    gui.homes.look.now.is_some()
+}
+
+/// How many homes stand round the one on `ship`, the home of `slot`: none round a copy, and as many as the ship's data says
+/// round your own once you are back.
+pub(crate) fn homes_round(ship: &mut ShipStructure, slot: &SaveSlot, data_dir: &Path) {
+    match slot {
+        SaveSlot::Shown { .. } => ship.stand = Some(0),
+        _ if ship.stand == Some(0) => ship.stand = Homes::load(data_dir).ok().map(|h| h.stand),
+        _ => {}
+    }
 }
 
 /// After `slot` was put on the world: a person who came back stands where they stood.

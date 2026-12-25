@@ -56,8 +56,9 @@ The **example home** is the homestead a new person starts with, with every bed a
 
 1. **The copy** and the tests that read it for anything of a person's. Built 2026-12-25.
 2. **Walking through one** on your own computer: your own, or the example. Built 2026-12-25.
-3. **By itself beside a town hall**: no other homes around it, the visitor's own town hall next to it, one person standing by
-   for size. Today it stands on the first plot of its kind, with the ring around it.
+3. **By itself beside a town hall**. Built 2026-12-25: it stands on the first plot of its kind, at the visitor's own town
+   centre, and no other home stands on the ring, near or far. The floor, the streets, the parks and the town hall are the
+   visitor's own ship's, so the hall beside it says how large it is.
 4. **Posting it**. Built 2026-12-25: from inside the copy, "Put it in #showcase"
    takes a picture from where they stand (every screen in the home is dark for it, since a screen shows the pages of whoever
    stands there) and opens the Files page's own form with the copy and the picture. The preview is the copy itself: they are
@@ -92,6 +93,7 @@ built from a list of what may go in. `HomeCopy` is that copy for both, so there 
 
 - **Shut rooms** are built (`HomeCopy::but_for`): a shut room's door is there, and its walls inside, furniture, machines and
   plants are not in the copy at all.
-- **The animals** are still to come, by kind and number, never by the names they were given.
+- **The animals** are the ones every homestead starts with, standing where the home has a place for them. How many the
+  owner has left is not in the copy: it would tell strangers which of them died.
 
 A guest's copy may leave its name empty, and is packed and sealed for the people it is for; a posted one is for anybody.
