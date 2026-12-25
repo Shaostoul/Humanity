@@ -4408,6 +4408,8 @@
       "rotate_piece_right_hint": "En el editor de construcción, gira 15 grados hacia el otro lado la pieza que tienes en la mano.",
       "save_bookmark": "Guardar marcador de lugar (desarrollo)",
       "save_bookmark_hint": "Guarda dónde está la cámara y hacia dónde mira, para volver a tomar la misma imagen.",
+      "screenshot": "Tomar una captura",
+      "screenshot_hint": "Guarda una imagen de la pantalla, con la fecha y el lugar en su nombre, en la carpeta elegida en Configuración > Gráficos > Imagen.",
       "ship_look": "Aspecto de la nave",
       "ship_look_hint": "Cambia cómo la vista de zonas de la nave dibuja las naves colonia generadas: cada superficie con el color liso de su tipo de zona, o como el material del que está hecha (las placas blancas de los tanques del escudo de agua por fuera, los vidrios, la hierba y la tierra, y el agua donde un corte abre la nave).",
       "shoulder_swap": "Cambiar de hombro / ladearse",
@@ -5986,6 +5988,24 @@
     "open_app_hint": "Abre la tarjeta de esa persona en la app de HumanityOS de este teléfono, donde Agregar le envía una solicitud.",
     "reveals": "Esta página muestra solo su nombre y su llave pública, nunca sus mensajes. Agregar le envía una solicitud, y esa persona elige Aceptar o Ignorar.",
     "someone": "Alguien"
+  },
+  "pictures": {
+    "choose": "Elegir una carpeta",
+    "choose_hint": "Las imágenes van a la carpeta que elijas, a partir de la próxima. Las que ya tomaste se quedan donde están.",
+    "clean": "Dejar fuera la interfaz del juego",
+    "clean_hint": "En el mundo, la tecla guarda solo lo que te rodea: sin barras, sin botones y sin palabras encima. La imagen de una página siempre muestra la página.",
+    "folder": "Se guardan en: {{path}}",
+    "key": "{{key}} guarda una imagen de la pantalla en cualquier lugar del juego.",
+    "pick_verb": "Usar esta carpeta",
+    "picker_title": "Dónde se guardan las imágenes",
+    "place_ship": "La nave",
+    "place_space": "Espacio",
+    "show": "Abrir la carpeta",
+    "show_hint": "Muestra la carpeta en el administrador de archivos de esta computadora. Se crea cuando tomas la primera imagen.",
+    "steam": "F12 también es la tecla de Steam para tomar capturas. Si abres el juego desde Steam, Steam guarda además una propia.",
+    "title": "Imágenes",
+    "usual": "Usar la carpeta de siempre",
+    "usual_hint": "Vuelve a una carpeta HumanityOS dentro de tu carpeta Imágenes."
   },
   "play_mode": {
     "creative": "Creativo",
@@ -7809,6 +7829,7 @@
   "graphics": {
     "section_light": "Luz y cielo",
     "mirror_reflections": "Espejos y portales",
+    "section_image": "Imagen",
     "outlines": "Marcar lo que puedes usar",
     "effects": "Efectos",
     "effects_choice": {
@@ -12623,6 +12644,8 @@
         "rotate_piece_right_hint": "a4825d",
         "save_bookmark": "40812c",
         "save_bookmark_hint": "863bc2",
+        "screenshot": "81588b",
+        "screenshot_hint": "44a7e2",
         "ship_look": "8fe940",
         "ship_look_hint": "f649e6",
         "shoulder_swap": "d7bbc8",
@@ -14201,6 +14224,24 @@
       "open_app_hint": "ac993d",
       "reveals": "677161",
       "someone": "acf970"
+    },
+    "pictures": {
+      "choose": "f1c4e2",
+      "choose_hint": "6ded9a",
+      "clean": "5e011f",
+      "clean_hint": "5a9a4b",
+      "folder": "c77e92",
+      "key": "07296b",
+      "pick_verb": "ae5785",
+      "picker_title": "50781d",
+      "place_ship": "b5c12d",
+      "place_space": "c432e4",
+      "show": "d7e2d5",
+      "show_hint": "bea730",
+      "steam": "0df9c0",
+      "title": "70fea3",
+      "usual": "63968c",
+      "usual_hint": "fb4d8a"
     },
     "play_mode": {
       "creative": "952b21",
@@ -16024,6 +16065,7 @@
     "graphics": {
       "section_light": "84fabb",
       "mirror_reflections": "b5bd53",
+      "section_image": "0ca7c3",
       "outlines": "bef2e8",
       "effects": "2fdd5c",
       "effects_choice": {
