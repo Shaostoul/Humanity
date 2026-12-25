@@ -1292,7 +1292,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"covers":"0"}: garments hide nothing under them (the poke-through check's red arm).
     // {"soles":"0"}: a shod person's soles measured as the body as made (the foot probe's red arm).
     // {"garment_textures":"0"}: garments in their mean colour (the textures' cost A/B).
-    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3)] {
+    // {"shared_clothes":"0"}: past the near tier clothes painted on the shared body, as until 2026-12-25.
+    for (verb, slot) in [("own_mesh", 0usize), ("covers", 1), ("soles", 2), ("garment_textures", 3), ("shared_clothes", 4)] {
         if let Some(v) = grab(verb) {
             let on = v != "0";
             let rt = &mut state.animation;
@@ -1300,7 +1301,8 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                 0 => rt.look_on = on,
                 1 => rt.covers_on = on,
                 2 => rt.soles_on = on,
-                _ => rt.textures_on = on,
+                3 => rt.textures_on = on,
+                _ => rt.clothes_on = on,
             }
             log::info!("Showcase: {verb} -> {on}");
         }

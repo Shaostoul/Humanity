@@ -18,13 +18,15 @@
 // SHAPE TARGETS first (2026-11-09, the MakeHuman body's morph targets, which the look's height
 // drives): the body's morph block in the palette (`morph_base`, in matrices; pose.rs MORPH_SLOTS)
 // says how many targets are on and, two to a row after its first, each target's index and weight;
-// each adds its position and normal delta (two vec4 per vertex per target in `morphs`, at
-// (target * vertex count + vertex) * 2) to the vertex before it is skinned.
+// each adds its position and normal delta (six half floats in three words per vertex per target in
+// `morphs`, at (vertex * targets + target) * 3) to the vertex before it is skinned. Vertex by vertex
+// (2026-12-25), so that a garment sewn for the body can stand behind the body's own vertices in the
+// same buffers (src/renderer/skin_wardrobe.rs), whatever it has of them.
 //
 // THE OWN-MESH POOL (2026-11-10, src/renderer/mesh_pool.rs): a near person's own mesh is a range of
 // the pool's buffers, so a body's vertices start at `vertex_base` in `source` and its skinned copy
 // at the same place in `skinned` (0 for a body with buffers of its own). The morph targets are read
-// by the body's own vertex number (a pooled body has none on: its shape is in its vertices).
+// by the vertex's place in `source` (a pooled body has none on: its shape is in its vertices).
 //
 // THE SHADOW POOL (2026-11-14, rung 4 of the room light shadows, src/renderer/shadow_pool.rs): a
 // middle-tier body that casts into a shadow view is skinned here once a frame into the shadow pool,
@@ -50,7 +52,7 @@ struct SkinParams {
 @group(0) @binding(1) var<storage, read> source: array<u32>;
 @group(0) @binding(2) var<storage, read_write> skinned: array<f32>;
 @group(0) @binding(3) var<uniform> params: SkinParams;
-@group(0) @binding(4) var<storage, read> morphs: array<vec4<f32>>;
+@group(0) @binding(4) var<storage, read> morphs: array<u32>;
 // TEMPORAL ANTI-ALIASING (renderer/taa.rs): the previous palette (each person's rows from the last
 // frame, renderer/skinning.rs `skin_upload_prev`) and the vertices skinned by it, in the same layout
 // as `skinned`: the region meshes' vertex slot 2, where each vertex WAS for the motion target.
@@ -80,7 +82,7 @@ fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
     let mb = params.morph_base * 3u;
     let head = palette[mb];
     let on = u32(head.x);
-    let vcount = u32(head.y);
+    let targets = u32(head.y);
     for (var a = 0u; a < on; a = a + 1u) {
         let row = palette[mb + 1u + a / 2u];
         var target_index = row.x;
@@ -89,9 +91,12 @@ fn cs_skin(@builtin(global_invocation_id) gid: vec3<u32>) {
             target_index = row.z;
             weight = row.w;
         }
-        let k = (u32(target_index) * vcount + i) * 2u;
-        shaped_p = shaped_p + morphs[k].xyz * weight;
-        shaped_n = shaped_n + morphs[k + 1u].xyz * weight;
+        let k = ((params.vertex_base + i) * targets + u32(target_index)) * 3u;
+        let d0 = unpack2x16float(morphs[k]);
+        let d1 = unpack2x16float(morphs[k + 1u]);
+        let d2 = unpack2x16float(morphs[k + 2u]);
+        shaped_p = shaped_p + vec3<f32>(d0, d1.x) * weight;
+        shaped_n = shaped_n + vec3<f32>(d1.y, d2) * weight;
     }
     let pos = vec4<f32>(shaped_p, 1.0);
     let nrm = vec4<f32>(shaped_n, 0.0);

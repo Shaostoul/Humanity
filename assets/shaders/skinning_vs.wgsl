@@ -15,13 +15,15 @@
 
 // THE MORPH BLOCK (2026-11-09): between a body's model matrix and its joints, SKIN_MORPH_SLOTS matrix
 // slots say which of its shape targets are on and how much (pose.rs MORPH_SLOTS: row 0 is (count,
-// vertex count), then two (target, weight) pairs a row); binding 2 holds the body's targets, two vec4
-// (position delta, normal delta) per vertex per target at (target * vertex count + vertex) * 2. The
-// vertex is shaped by them before it is skinned, as the compute path does.
+// how many targets the body has), then two (target, weight) pairs a row); binding 2 holds the body's
+// targets, six half floats (position delta, normal delta) in three words per vertex per target at
+// (vertex * targets + target) * 3. The vertex is shaped by them before it is skinned, as the compute
+// path does. A garment of the shared wardrobe (src/renderer/skin_wardrobe.rs) is more vertices of the
+// same buffers, with the same targets: nothing here knows skin from cloth.
 const SKIN_MORPH_SLOTS: u32 = 2u;
 
 @group(1) @binding(1) var<storage, read> skin_palette: array<vec4<f32>>;
-@group(1) @binding(2) var<storage, read> skin_morphs: array<vec4<f32>>;
+@group(1) @binding(2) var<storage, read> skin_morphs: array<u32>;
 // The previous palette (temporal anti-aliasing, renderer/skinning.rs `skin_upload_prev`): this
 // frame's layout holding each person's rows from the last frame, the placement carried into this
 // frame's render space.
@@ -55,7 +57,7 @@ fn vs_skinned(v: SkinnedVertexInput, @builtin(instance_index) model_index: u32, 
     let mb = (model_index + 1u) * 3u;
     let head = skin_palette[mb];
     let on = u32(head.x);
-    let vcount = u32(head.y);
+    let targets = u32(head.y);
     for (var a = 0u; a < on; a = a + 1u) {
         let row = skin_palette[mb + 1u + a / 2u];
         var target_index = row.x;
@@ -64,9 +66,12 @@ fn vs_skinned(v: SkinnedVertexInput, @builtin(instance_index) model_index: u32, 
             target_index = row.z;
             weight = row.w;
         }
-        let k = (u32(target_index) * vcount + vertex) * 2u;
-        shaped_p = shaped_p + skin_morphs[k].xyz * weight;
-        shaped_n = shaped_n + skin_morphs[k + 1u].xyz * weight;
+        let k = (vertex * targets + u32(target_index)) * 3u;
+        let d0 = unpack2x16float(skin_morphs[k]);
+        let d1 = unpack2x16float(skin_morphs[k + 1u]);
+        let d2 = unpack2x16float(skin_morphs[k + 2u]);
+        shaped_p = shaped_p + vec3<f32>(d0, d1.x) * weight;
+        shaped_n = shaped_n + vec3<f32>(d1.y, d2) * weight;
     }
     let pos = vec4<f32>(shaped_p, 1.0);
     let nrm = vec4<f32>(shaped_n, 0.0);
