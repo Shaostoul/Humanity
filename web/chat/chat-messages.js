@@ -306,14 +306,13 @@ function togglePinList() {
  * behind goes. Its line above the box saying who can read it (GitHub #93: the scratch pad, opened
  * from #global, said "Anyone can read this, even without signing up."), the #rules banner, and its
  * pins, which a private view has none of (a pin would carry its words to the server, BUG-178): the
- * bar, the list and the composer's count (seen 2026-10-22: "📌 1" from #global in a DM with Ada).
+ * pinned text, the list and the composer's count (seen 2026-10-22: "📌 1" from #global in a DM with Ada).
  * Called once the new view is the one open (app.js roomViewOpen, isScratchPad).
  */
 function leaveRoomForPrivateView() {
   renderAudienceLine(); // app.js, and the next
   updateRulesBanner();
-  const bar = document.getElementById('pin-bar');
-  if (bar) bar.style.display = 'none';
+  renderPinnedText();
   const list = document.getElementById('pin-list');
   if (list) list.classList.remove('open');
   const count = document.getElementById('composer-pin-count');
@@ -327,32 +326,37 @@ function leaveRoomForPrivateView() {
 }
 window.leaveRoomForPrivateView = leaveRoomForPrivateView;
 
-function renderPinBar() {
-  const bar = document.getElementById('pin-bar');
-  const countEl = document.getElementById('pin-count');
+/** The text pinned at the open room's top (pinned-text.js), or nothing over a private view. */
+function renderPinnedText() {
+  const box = document.getElementById('room-pinned');
+  if (!box || !window.HosPinnedText) return;
+  const ch = !roomViewOpen() || isScratchPad() ? null : channelList.find((c) => c.id === activeChannel);
+  HosPinnedText.draw(box, ch, currentPins, () => {
+    document.getElementById('pin-list').classList.add('open');
+  });
+}
+
+function renderPins() {
+  renderPinnedText();
   const serverSection = document.getElementById('server-pins-section');
   const serverContainer = document.getElementById('server-pins');
   const mySection = document.getElementById('my-pins-section');
   const myContainer = document.getElementById('my-pins');
   const myPins = getMyPins();
   const total = currentPins.length + myPins.length;
-  // The composer's pin button carries the count, as native's "📌 N" (wider than a phone the pin
-  // bar is hidden, messages.css); its list says so when there is nothing pinned.
+  // The composer's pin button carries the count, as native's "📌 N"; its list says so when there is
+  // nothing pinned.
   const composerCount = document.getElementById('composer-pin-count');
   if (composerCount) composerCount.textContent = total ? String(total) : '';
   const empty = document.getElementById('pins-empty');
   if (empty) empty.style.display = total ? 'none' : 'block';
 
   if (total === 0) {
-    bar.style.display = 'none';
     document.getElementById('pin-list').classList.remove('open');
     serverSection.style.display = 'none';
     mySection.style.display = 'none';
     return;
   }
-
-  bar.style.display = 'block';
-  countEl.textContent = total;
 
   // Determine if user is admin/mod for showing server unpin buttons.
   const myRole = (peerData[myKey] && peerData[myKey].role) ? peerData[myKey].role : '';
@@ -399,7 +403,7 @@ function renderPinBar() {
     myContainer.innerHTML = '';
   }
 
-  if (window.hosEmoji) { hosEmoji.parse(bar); hosEmoji.parse(serverContainer); hosEmoji.parse(myContainer); }
+  if (window.hosEmoji) { hosEmoji.parse(serverContainer); hosEmoji.parse(myContainer); }
 }
 
 function unpinServer(index) {
@@ -412,7 +416,7 @@ function removeMyPin(index) {
   let pins = getMyPins();
   pins.splice(index, 1);
   setMyPins(pins);
-  renderPinBar();
+  renderPins();
 }
 
 async function loadPinsForChannel(channelId) {
@@ -423,12 +427,12 @@ async function loadPinsForChannel(channelId) {
     // (BUG-590, as loadHistory's answer: chat-room-history.js, OPENING A ROOM).
     if (channelId !== activeChannel) return;
     currentPins = data.pins || [];
-    renderPinBar();
+    renderPins();
   } catch (e) {
     console.warn('Failed to load pins:', e);
     if (channelId !== activeChannel) return;
     currentPins = [];
-    renderPinBar();
+    renderPins();
   }
 }
 
@@ -463,7 +467,7 @@ function toggleMyPin(fromKey, fromName, content, timestamp) {
     pins.push({ from_key: fromKey, from_name: fromName, content: content, original_timestamp: Number(timestamp), pinned_at: Date.now() });
   }
   setMyPins(pins);
-  renderPinBar();
+  renderPins();
 }
 
 // ── Typing Indicator ──

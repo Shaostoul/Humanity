@@ -762,6 +762,7 @@ async function loadChat(me, opts = {}) {
   run("chat/view/messageRow.js");
   run("chat/chat-files-card.js"); // a Media item posted in chat, as a card (2026-10-17)
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/video-poster.js"); // a posted video's poster picture (2026-11-06), before app.js
   run("shared/video-dock.js"); // the dock a playing video scrolled away moves into (2026-11-06, rung 3), before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js

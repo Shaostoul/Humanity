@@ -898,25 +898,28 @@ impl Storage {
             ) WITHOUT ROWID;
             -- A linked server's post whose copy was removed here (BUG-580, 2026-12-20): filling in a
             -- shared room's history (handlers/federation_history.rs) never copies it again, so a
-            -- removal here stays one. Written by the trigger below on every delete of a copy (a
-            -- moderator, an admin's clear, a hold), so no delete path can forget it; the origin's
-            -- own delete or erase takes its trace away again, and the expiry of old messages takes
-            -- the traces older than it keeps (storage/federation_log.rs, channels.rs).
+            -- removal here stays one. Written by the trigger `fed_copy_removed` on every delete of a
+            -- copy (a moderator, an admin's clear, a hold), so no delete path can forget it; the
+            -- origin's own delete or erase takes its trace away again, and the expiry of old messages
+            -- takes the traces older than their room keeps (storage/federation_log.rs, keep_time.rs).
             CREATE TABLE IF NOT EXISTS fed_removed (
                 origin TEXT NOT NULL,
                 author TEXT NOT NULL DEFAULT '',
                 stamp INTEGER NOT NULL,
+                channel TEXT NOT NULL DEFAULT '',
                 PRIMARY KEY (origin, author, stamp)
-            ) WITHOUT ROWID;
-            CREATE TRIGGER IF NOT EXISTS fed_copy_removed AFTER DELETE ON messages
-            WHEN OLD.msg_type = 'federated_chat' BEGIN
-                INSERT OR IGNORE INTO fed_removed (origin, author, stamp) VALUES (
-                    COALESCE(OLD.from_key, ''),
-                    COALESCE(CASE WHEN json_valid(OLD.raw_json) THEN json_extract(OLD.raw_json, '$.from_key') END, ''),
-                    OLD.timestamp
-                );
-            END;"
+            ) WITHOUT ROWID;"
         )?;
+        // The room a trace is about (2026-12-24), so that it goes by that room's own time
+        // (keep_time.rs). A database from before writes them without one: the trigger is made anew
+        // below, once `messages` has its channel too.
+        if conn.prepare("SELECT channel FROM fed_removed LIMIT 0").is_err() {
+            conn.execute_batch(
+                "ALTER TABLE fed_removed ADD COLUMN channel TEXT NOT NULL DEFAULT '';
+                 DROP TRIGGER IF EXISTS fed_copy_removed;"
+            )?;
+            info!("Migration: added channel (fed_removed)");
+        }
 
         // DM mailbox — sealed-sender store-and-forward (v2, 2026-08-23).
         // Deliberately NO sender column and only day-granularity arrival:
@@ -951,6 +954,18 @@ impl Storage {
             )?;
             info!("Migration: added channel_id column to messages");
         }
+        // The trace of a linked server's post whose copy is deleted here (`fed_removed`, above).
+        conn.execute_batch(
+            "CREATE TRIGGER IF NOT EXISTS fed_copy_removed AFTER DELETE ON messages
+            WHEN OLD.msg_type = 'federated_chat' BEGIN
+                INSERT OR IGNORE INTO fed_removed (origin, author, stamp, channel) VALUES (
+                    COALESCE(OLD.from_key, ''),
+                    COALESCE(CASE WHEN json_valid(OLD.raw_json) THEN json_extract(OLD.raw_json, '$.from_key') END, ''),
+                    OLD.timestamp,
+                    COALESCE(OLD.channel_id, '')
+                );
+            END;"
+        )?;
 
         // Create index on channel_id for efficient per-channel queries: by row (a poll for what
         // arrived) and by time (a channel's pages of history, read by time since BUG-580,
@@ -1048,16 +1063,6 @@ impl Storage {
                  ON user_uploads(filename);"
         )?;
 
-        // Channel categories for Discord-like grouping.
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS channel_categories (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                position INTEGER NOT NULL DEFAULT 0,
-                collapsed INTEGER NOT NULL DEFAULT 0
-            );"
-        )?;
-
         // Persistent voice channels.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS voice_channels (
@@ -1139,17 +1144,6 @@ impl Storage {
                 "ALTER TABLE channels ADD COLUMN position INTEGER DEFAULT 100;"
             )?;
             info!("Migration: added position column to channels");
-        }
-
-        // Migration: add category_id column to channels if missing.
-        let has_category_id: bool = conn
-            .prepare("SELECT category_id FROM channels LIMIT 0")
-            .is_ok();
-        if !has_category_id {
-            conn.execute_batch(
-                "ALTER TABLE channels ADD COLUMN category_id INTEGER DEFAULT NULL;"
-            )?;
-            info!("Migration: added category_id column to channels");
         }
 
         // Full-PQ cutover (v0.262.33): the ecdh_public + dilithium_public
@@ -1464,6 +1458,34 @@ impl Storage {
                 steps.push(format!("UPDATE channels SET max_chars = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
             }
         }
+        // The text pinned at a channel's top (2026-12-24, docs/design/chat-channels.md section 8).
+        // Empty as it comes: relay/default_channels.rs writes the default channels' at the start.
+        if lacks("pinned_text") {
+            steps.push("ALTER TABLE channels ADD COLUMN pinned_text TEXT NOT NULL DEFAULT '';".to_string());
+        }
+        // How long a room keeps its messages, in minutes (2026-12-24, keep_time.rs): 0 forever, NULL
+        // as the server. A default channel already made here takes the file's as the column comes:
+        // #announcements, whose posts the front page and the Devlog show, is kept forever, and must
+        // say so before the first clean-up runs.
+        if lacks("keep_minutes") {
+            steps.push("ALTER TABLE channels ADD COLUMN keep_minutes INTEGER;".to_string());
+            for ch in crate::relay::default_channels::all() {
+                if let Some(n) = ch.keep_minutes.and_then(humanity_protocol::keep_time::room_time) {
+                    steps.push(format!("UPDATE channels SET keep_minutes = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
+                }
+            }
+        }
+        // The heading a room stands under (2026-12-24, docs/design/chat-channels.md section 10): the
+        // room's own words. Before, a table of categories only a chat command could fill, which no app
+        // ever showed: a category somebody made becomes its rooms' heading.
+        if lacks("heading") {
+            steps.push("ALTER TABLE channels ADD COLUMN heading TEXT NOT NULL DEFAULT '';".to_string());
+            if !lacks("category_id") {
+                steps.push("UPDATE channels SET heading = COALESCE((SELECT name FROM channel_categories c WHERE c.id = category_id), '');".to_string());
+                steps.push("ALTER TABLE channels DROP COLUMN category_id;".to_string());
+                steps.push("DROP TABLE channel_categories;".to_string());
+            }
+        }
         if !lacks("read_only") {
             steps.push("UPDATE channels SET post_level = 'mods' WHERE COALESCE(read_only, 0) = 1;".to_string());
             steps.push("ALTER TABLE channels DROP COLUMN read_only;".to_string());
@@ -1525,7 +1547,7 @@ impl Storage {
                 server_description        TEXT    NOT NULL DEFAULT '',
                 server_name               TEXT    NOT NULL DEFAULT '',
                 dm_mailbox_ttl_days       INTEGER NOT NULL DEFAULT 30,
-                message_retention_days    INTEGER NOT NULL DEFAULT 365,
+                message_keep_minutes      INTEGER NOT NULL DEFAULT 525600,
                 erased_accounts_ttl_days  INTEGER NOT NULL DEFAULT 30,
                 erased_accounts_cap       INTEGER NOT NULL DEFAULT 100000,
                 world_time_scale          REAL    NOT NULL DEFAULT 1,
@@ -1617,13 +1639,23 @@ impl Storage {
             info!("Migration: added dm_mailbox_ttl_days (server_settings)");
         }
 
-        // Guarded ALTER (message retention, 2026-08-24): the days a room keeps its messages, one
-        // year unless the owner says otherwise (BUG-469). 0 = keep forever.
-        if conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_err() {
+        // Guarded ALTER (how long rooms keep their messages, in minutes, 2026-12-24): one year unless
+        // the owner says otherwise (BUG-469). 0 = keep forever. A server from before kept it in days
+        // (`message_retention_days`, 2026-08-24): its owner's number carries over, and the days go.
+        let days = conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_ok();
+        if conn.prepare("SELECT message_keep_minutes FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
-                "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 365;"
+                "ALTER TABLE server_settings ADD COLUMN message_keep_minutes INTEGER NOT NULL DEFAULT 525600;"
             )?;
-            info!("Migration: added message_retention_days (server_settings)");
+            if days {
+                conn.execute_batch("UPDATE server_settings SET message_keep_minutes = message_retention_days * 1440;")?;
+            }
+            info!("Migration: added message_keep_minutes (server_settings)");
+        }
+        // Also when both are there: a release from before ran on this database in between and put its
+        // own back at one year, which is nobody's choice.
+        if days {
+            conn.execute_batch("ALTER TABLE server_settings DROP COLUMN message_retention_days;")?;
         }
         // After the ALTER, so the column is there on a table of any age (BUG-046): a server that
         // still kept its room messages for ever keeps them one year from now on, once (BUG-469).
@@ -3401,6 +3433,9 @@ pub mod backup_crypto;
 pub mod backups;
 pub mod erased_accounts;
 mod expiry;
+/// How long each room keeps its messages, and the clean-up that goes by it (2026-12-24).
+mod keep_time;
+pub use keep_time::Expired;
 /// Federation's numbered outbox, places in linked servers' outboxes, and their bans (2026-10-22).
 pub mod federation_log;
 mod board;

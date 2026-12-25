@@ -88,6 +88,11 @@ ssh humanity-vps "journalctl -u humanity-relay --no-pager -n 30 | grep -E 'ERROR
    before.) The upgrade after it (BUG-262, 2026-11-07) deletes the mailbox rows still numbered in
    arrival order, on purpose and on every start, so a backup restored to recover them gives
    nothing back: those envelopes are gone.
+   **Going back past the rooms' keep times** (2026-12-24, `docs/design/chat-channels.md` section 9)
+   starts, and deletes: the release before knows no room's own time and no server time in minutes. It
+   puts its own back at 365 days and cleans at that very start, so everything older than a year goes
+   except pinned messages and #announcements. With any room or the server set to keep longer than a
+   year, **roll forward, never back**.
 2. **`could not be checked`: SQLite could not read the file.** Not damage; nothing was moved.
    ```
    ERROR humanity_engine::relay: The relay did not start: /opt/Humanity/data/relay.db could not be checked (unable to open database file).

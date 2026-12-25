@@ -97,7 +97,7 @@ async fn only_the_owner_changes_it_and_the_route_serves_exactly_what_is_stored()
     let names: Vec<&str> = served["regulators"].as_array().unwrap().iter().map(|r| r["name"].as_str().unwrap()).collect();
     assert_eq!(names, vec!["Personal Data Protection Commission", "National Privacy Commission"], "each regulator named from the data file");
     assert_eq!(served["keeps"]["private_message_days"], 14, "this server's own mailbox days");
-    assert_eq!(served["keeps"]["room_message_days"], 365, "a new server keeps room messages for one year (BUG-469)");
+    assert_eq!(served["keeps"]["room_message_minutes"], 525_600, "a new server keeps room messages for one year (BUG-469)");
     assert_eq!(served["keeps"]["report_days_after_decision"], 90);
     assert!(!served.to_string().contains(&owner.key), "the owner's key is not served");
 }

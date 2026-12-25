@@ -357,6 +357,10 @@ pub struct ChatArea {
     /// servers (the operator is on 36 Discord servers) the list stays one line a server.
     /// Persisted.
     pub chat_server_folds: std::collections::HashMap<String, bool>,
+    /// The pinned texts folded to one line on this device (chat/pinned_text.rs): "<normalized
+    /// server URL>#<room>" -> the fingerprint of the words that were folded, so a room's new text is
+    /// shown open once more. Persisted.
+    pub pinned_folded: std::collections::HashMap<String, String>,
     /// URL of the server row currently being dragged for reordering, if any.
     /// Session-only; the resulting ORDER is what persists (saved_servers).
     pub server_drag: Option<String>,
@@ -542,6 +546,7 @@ impl Default for ChatArea {
             chat_servers_collapsed: false,
             chat_commons_collapsed: false,
             chat_server_folds: std::collections::HashMap::new(),
+            pinned_folded: std::collections::HashMap::new(),
             server_drag: None,
             show_commons_info: false,
             chat_connected_server_collapsed: false,

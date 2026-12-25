@@ -690,11 +690,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string(),
-                    category: ch
-                        .get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string(),
+                    heading: ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     voice_enabled: ch.get("voice_enabled").and_then(|v| v.as_bool()).unwrap_or(true),
                     read_level: humanity_protocol::chat_access::ReadLevel::from_stored(ch.get("read_level").and_then(|v| v.as_str()).unwrap_or("")),
                     post_level: humanity_protocol::chat_access::PostLevel::from_stored(ch.get("post_level").and_then(|v| v.as_str()).unwrap_or("")),
@@ -702,6 +698,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                     local_only: ch.get("local_only").and_then(|v| v.as_bool()).unwrap_or(false),
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     max_chars: ch.get("max_chars").and_then(|v| v.as_u64()).map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32),
+                    pinned_text: ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    keep_minutes: ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time),
                     unread: unread_ids.contains(&id),
                     id,
                     ..Default::default()
@@ -845,6 +843,11 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             if let Some(c) = notice {
                 notices.push(c);
             }
+        }
+        // What was past its room's time is gone from that server: from its lines here too.
+        Some("messages_expired") => {
+            let conn = &mut gs.chat.connections[ci];
+            crate::gui::pages::chat::keep_time::take_off(&mut conn.messages, &conn.channels, &conn.pins, &val);
         }
         // Sealed-sender DMs on a parked server: only its own fetch pages count, and a live DM moves
         // its read position only once that fetch is done (10o O1), and only to the very next

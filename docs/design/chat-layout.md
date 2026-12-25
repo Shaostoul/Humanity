@@ -70,6 +70,7 @@ rather than a 1:1 twin. Native paths are under `src/gui/`; web paths under `web/
 | `draw_members_section` (`right_panel.rs`) | `chat-voice-rooms.js` (`renderUnifiedRightSidebar`, into `#peer-list`), from `chat-members.js` | Members (collapsible): the count is all of the server's, the rows a hundred at a time |
 | `draw_user_row` (`right_panel.rs`) | `chat-voice-rooms.js` (`userRow`); clicks in `chat-ui.js` (`openMemberMenu`) | one friend/member row |
 | `draw_panel_lock_button` (`pages/chat.rs:1685`) | `chat-ui.js` (`togglePanelLock`) | rail lock toggle |
+| `pinned_text::draw` (`pages/chat/pinned_text.rs`) | `pinned-text.js` | the text pinned at a room's top (chat-channels.md section 8) |
 | `draw_pins_modal` (`pages/chat/modals.rs:47`) | `chat-messages.js` / `chat-ui.js` | pinned messages |
 | `search_dialog::draw` (`pages/chat/search_dialog.rs`) | `chat-local-search.js` + the search bar in `chat-ui.js` | message search: on this device, or a room on its server (2026-12-08) |
 | `draw_user_modal` (`pages/chat/modals.rs:153`) | `chat-profile.js` (`showViewProfileCard`) | user profile/context |

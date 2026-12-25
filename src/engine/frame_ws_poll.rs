@@ -323,10 +323,7 @@ pub(crate) fn on_frame(
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string();
-                    let category = ch.get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string();
+                    let heading = ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     // Read the persisted flags from the server so admin
                     // toggles in Server Settings → Channels survive
                     // restarts. Pre-v0.192 servers omit voice_enabled
@@ -349,12 +346,14 @@ pub(crate) fn on_frame(
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     let max_chars = ch.get("max_chars").and_then(|v| v.as_u64())
                         .map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32);
+                    let pinned_text = ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    let keep_minutes = ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time);
                     gs.chat.chat_channels.push(
                         crate::gui::ChatChannel {
                             id,
                             name,
                             description,
-                            category,
+                            heading,
                             voice_joined: false,
                             voice_enabled,
                             read_level,
@@ -364,6 +363,8 @@ pub(crate) fn on_frame(
                             voice_participants: Vec::new(),
                             unread: false,
                             max_chars,
+                            pinned_text,
+                            keep_minutes,
                         },
                     );
                 }
@@ -576,7 +577,6 @@ pub(crate) fn on_frame(
                                 id: vc_id,
                                 name: vc_name,
                                 description: String::new(),
-                                category: "Text".to_string(),
                                 voice_joined: false,
                                 voice_enabled: true,
                                 federated: false,
@@ -1130,6 +1130,8 @@ pub(crate) fn on_frame(
                 }
             }
         }
+        // What was past its room's time is gone from the server: off the screen too.
+        Some("messages_expired") => crate::gui::pages::chat::keep_time::take_off(&mut gs.chat.chat_messages, &gs.chat.chat_channels, &gs.chat.chat_pins, &val),
         Some("pins_sync") => {
             // Replace the channel's pin list.
             let channel = val.get("channel").and_then(|v| v.as_str()).unwrap_or("").to_string();

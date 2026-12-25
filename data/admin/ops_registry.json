@@ -238,11 +238,11 @@
       ]
     },
     {
-      "name": "Manage channel categories",
-      "what": "Creates, renames, or deletes the category headings that group channels in the sidebar, and moves channels between them. No GUI yet; chat commands only.",
-      "where": "chat-command",
+      "name": "Put channels under a heading",
+      "what": "Rooms with the same heading stand together in the list, below the rooms without one.",
+      "where": "native-app",
       "audience": "any-admin",
-      "how": "/category-create <name>, /category-delete <name>, /category-rename <old> <new>, /channel-category <channel> <category> (src/relay/relay.rs:4817-4883)."
+      "how": "Server Settings > Channels > Heading, under each channel's row (src/gui/pages/server_settings.rs); the website's Server settings page has the same box."
     },
     {
       "name": "Pin and unpin messages",

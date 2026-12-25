@@ -92,18 +92,27 @@ test('a button that shows only a symbol, with no name, is a fault', async (t) =>
 });
 
 // The operator keeps a share of his PC: 214 browser processes at normal priority starved a game on
-// 2026-12-23. Seen red with the SystemInfo step out of openBrowser: "gpu-process runs at -7".
+// 2026-12-23. Seen red with the SystemInfo step out of openBrowser: "gpu-process runs at -7"; and with it
+// done once, at the start (2026-12-25): a page opened later drew at normal priority.
 test('the test browser and every process it starts run below normal priority', async (t) => {
   const os = require('node:os');
   const browser = await PW.openBrowser();
   if (!browser) return t.skip('no Chromium browser on this computer');
   try {
-    const { processInfo } = await browser.cdp('SystemInfo.getProcessInfo');
-    assert.ok(processInfo.some((p) => p.type === 'browser'), 'the browser lists itself');
-    for (const p of processInfo) {
-      const at = os.getPriority(p.id);
-      assert.ok(at >= os.constants.priority.PRIORITY_BELOW_NORMAL, `${p.type} runs at ${at}`);
+    await browser.cdp('Target.createTarget', { url: 'about:blank' });
+    // A process is lowered within half a second of its start: longer on a busy computer.
+    let above = ['not looked yet'];
+    for (let i = 0; i < 20 && above.length; i++) {
+      await new Promise((r) => setTimeout(r, 750));
+      const { processInfo } = await browser.cdp('SystemInfo.getProcessInfo');
+      assert.ok(processInfo.some((p) => p.type === 'browser'), 'the browser lists itself');
+      above = processInfo.flatMap((p) => {
+        let at;
+        try { at = os.getPriority(p.id); } catch { return []; } // gone since it was listed
+        return at >= os.constants.priority.PRIORITY_BELOW_NORMAL ? [] : [`${p.type} runs at ${at}`];
+      });
     }
+    assert.deepStrictEqual(above, []);
   } finally {
     await browser.close();
   }

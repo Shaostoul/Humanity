@@ -373,7 +373,9 @@ async function openBrowser() {
       toBrowser.write(JSON.stringify(msg) + '\0');
     });
   }
+  let lowering = null;
   async function close() {
+    clearInterval(lowering);
     try { await Promise.race([cdp('Browser.close'), sleep(3000)]); } catch { /* going */ }
     for (let i = 0; i < 50 && !exited; i++) await sleep(100);
     if (!exited) PLAT.killTree(child.pid, { force: true });
@@ -383,10 +385,17 @@ async function openBrowser() {
     }
   }
   // Chromium raises its drawing and network processes above the one that starts them (seen 10 and 8
-  // beside a parent at 6), and with no graphics card in use the drawing one does the most work.
-  try {
+  // beside a parent at 6), and with no graphics card in use the drawing one does the most work. It starts
+  // more of them later, for a page opened and one kept ready (2026-12-25: at normal in 8 starts of 8), so
+  // this looks twice a second for as long as the browser is open.
+  async function lower() {
     const { processInfo } = await cdp('SystemInfo.getProcessInfo');
     for (const p of processInfo) PLAT.lowerPriority(p.id);
+  }
+  try {
+    await lower();
+    lowering = setInterval(() => lower().catch(() => {}), 500);
+    lowering.unref();
   } catch { /* a browser that cannot say keeps its own priorities */ }
   return { cdp, close, events, exe };
 }

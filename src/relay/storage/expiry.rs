@@ -3,8 +3,9 @@
 //! the erased-accounts cull was wired into two places by hand, nothing showed the wiring, and
 //! a settings change culled nothing until the next six-hour pass):
 //!   - sealed DM envelopes past `dm_mailbox_ttl_days` (storage/dms.rs);
-//!   - public messages past `message_retention_days` (one year unless the owner says otherwise,
-//!     BUG-469; 0 = keep forever; pins and #announcements always kept; storage/channels.rs);
+//!   - rooms' messages past their room's time, or the server's (`message_keep_minutes`: one year
+//!     unless the owner says otherwise, BUG-469; 0 = keep forever; pins always kept; keep_time.rs);
+//!     the rooms that keep a day or less are also cleaned every minute (handlers/keep_time.rs);
 //!   - erased accounts past their window or over the cap (storage/erased_accounts.rs);
 //!   - reports decided more than 90 days ago (storage/reports.rs; open reports are kept);
 //!   - the name, contact and statement of copyright reports decided more than 90 days ago,
@@ -33,15 +34,24 @@ use super::Storage;
 
 impl Storage {
     /// Run every expiry with this server's current settings. Errors are logged, never fatal:
-    /// one failing sweep must not stop the others.
-    pub fn run_expiry_sweeps(&self) {
+    /// one failing sweep must not stop the others. What it took from the rooms, for the apps
+    /// (handlers/keep_time.rs).
+    pub fn run_expiry_sweeps(&self) -> Vec<super::Expired> {
         self.run_expiry_sweeps_in(super::files::Folders::live())
     }
 
     /// [`Self::run_expiry_sweeps`] with the Media folders named, so a test deletes files in
     /// folders of its own rather than in the checkout's data folder.
-    pub fn run_expiry_sweeps_in(&self, folders: super::files::Folders) {
-        let s = self.get_server_settings().unwrap_or_default();
+    pub fn run_expiry_sweeps_in(&self, folders: super::files::Folders) -> Vec<super::Expired> {
+        // A server whose settings cannot be read deletes nothing: the defaults may be shorter than
+        // what its owner chose. The next pass is six hours away.
+        let s = match self.get_server_settings() {
+            Ok(s) => s,
+            Err(e) => {
+                tracing::error!("Expiry: this server's settings could not be read, so nothing was cleaned: {e}");
+                return Vec::new();
+            }
+        };
         match self.mailbox_expire(s.dm_mailbox_ttl_days, s.org_mail_ttl_days) {
             Ok(0) => {}
             Ok(n) => tracing::info!("DM mailbox: expired {n} envelope(s) past the {}-day TTL (door notes {})", s.dm_mailbox_ttl_days, s.org_mail_ttl_days),
@@ -53,10 +63,13 @@ impl Storage {
             Ok(n) => tracing::info!("Organisation passes: {n} withdrawal row(s) past their day deleted"),
             Err(e) => tracing::error!("Organisation pass row sweep failed: {e}"),
         }
-        match self.expire_messages_in(s.message_retention_days, folders) {
-            Ok(0) => {}
-            Ok(n) => tracing::info!("Messages: expired {n} past the {}-day retention", s.message_retention_days),
-            Err(e) => tracing::error!("Message retention sweep failed: {e}"),
+        let taken = self.expire_rooms_in(s.message_keep_minutes, folders).unwrap_or_else(|e| {
+            tracing::error!("Rooms' messages: the sweep failed: {e}");
+            Vec::new()
+        });
+        let gone: usize = taken.iter().map(|t| t.removed).sum();
+        if gone > 0 {
+            tracing::info!("Messages: deleted {gone} past their room's time");
         }
         match self.erased_accounts_sweep(s.erased_accounts_ttl_days, s.erased_accounts_cap) {
             Ok((0, 0)) => {}
@@ -132,6 +145,7 @@ impl Storage {
         if lone > 0 {
             tracing::info!("Poster pictures: removed {lone} whose video was gone");
         }
+        taken
     }
 }
 
@@ -169,15 +183,16 @@ mod tests {
             })
             .unwrap();
         }
-        db.run_expiry_sweeps();
+        let _ = db.run_expiry_sweeps();
         assert_eq!(db.erased_accounts_count().unwrap(), 1, "the maintenance pass left erased accounts on disk");
         assert!(db.erased_account_remembered("newest"), "the pass dropped the newest instead of the oldest");
     }
 
     /// The pass is what every caller runs: relay start and the six-hour pass in relay/mod.rs,
     /// and the settings update (handlers/server_settings_update.rs, which relay.rs hands every
-    /// `server_settings_update` to), after it saved. (The storage test above shows the pass
-    /// culls; this shows the relay runs it.)
+    /// `server_settings_update` to), after it saved; the last two through handlers/keep_time.rs, which
+    /// tells the apps what went. (The storage test above shows the pass culls; this shows the relay
+    /// runs it.)
     ///
     /// Seen red 2026-10-04 with the call taken out of the settings update: "relay.rs: a saved
     /// settings change does not run the expiry pass". The update moved into its own handler
@@ -189,7 +204,11 @@ mod tests {
         let mod_rs = std::fs::read_to_string(root.join("src/relay/mod.rs")).unwrap();
         let start = mod_rs.find("pub async fn run_relay()").expect("run_relay");
         let body = &mod_rs[start..];
-        assert!(body.matches("run_expiry_sweeps()").count() >= 2, "relay/mod.rs: the start or the six-hour pass does not run the expiry pass");
+        assert!(body.contains("db.run_expiry_sweeps()"), "relay/mod.rs: the start does not run the expiry pass");
+        assert!(body.contains("handlers::keep_time::sweep_all(&"), "relay/mod.rs: the six-hour pass does not run the expiry pass");
+        assert!(body.contains("handlers::keep_time::watch("), "relay/mod.rs: the rooms that keep minutes are not cleaned every minute");
+        let sweeps = std::fs::read_to_string(root.join("src/relay/handlers/keep_time.rs")).unwrap();
+        assert!(sweeps.contains("run_expiry_sweeps()"), "handlers/keep_time.rs: sweep_all does not run the expiry pass");
         assert!(!mod_rs.contains("mailbox_expire("), "relay/mod.rs expires the mailbox by hand instead of through the pass");
         let relay_rs = std::fs::read_to_string(root.join("src/relay/relay.rs")).unwrap();
         let arm = relay_rs.find("RelayMessage::ServerSettingsUpdate { .. } =>").expect("relay.rs: the settings update arm");
@@ -203,6 +222,6 @@ mod tests {
         let upd = handler.find("RelayMessage::ServerSettingsUpdate {").expect("the settings update handler");
         let saved = upd + handler[upd..].find("Ok(true) =>").expect("its saved branch");
         let next_arm = saved + handler[saved..].find("Ok(false) =>").expect("its next branch");
-        assert!(handler[saved..next_arm].contains("run_expiry_sweeps()"), "server_settings_update.rs: a saved settings change does not run the expiry pass");
+        assert!(handler[saved..next_arm].contains("keep_time::sweep_all("), "server_settings_update.rs: a saved settings change does not run the expiry pass");
     }
 }

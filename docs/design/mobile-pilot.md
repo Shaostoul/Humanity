@@ -732,8 +732,8 @@ about 15 days longer, plus the newest ten made by hand; the relay's log writes k
 every sign-in and an address when it refuses one for rate (`src/relay/relay.rs`,
 `src/relay/handlers/sign_ups.rs`); the logs' times on united-humanity.us (web server about three
 days, the rate-limit guard about five weeks, the relay's log no limit); room messages kept forever
-by default (one year since 2026-12-24, BUG-469: `message_retention_days` 365, pinned ones and
-#announcements kept); groups' names, members,
+by default (one year since 2026-12-24, BUG-469, or the time an admin gives the server or one room:
+`docs/design/chat-channels.md` section 9; pinned ones and #announcements kept); groups' names, members,
 times and sealed messages copied to linked servers and kept until an erasure (`src/relay/api_v2_objects.rs`,
 `src/relay/storage/account.rs`); the photo gaps (an MP4's recording time, WebM and MKV, TIFF, DNG,
 BMP and raw, the website's HEIC and AVIF to public places, the switch remembered off:
