@@ -163,9 +163,10 @@
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
         // The grounds that grass and flowers grow on (data/ship/lawns.ron says what grows; the gardens' plans,
         // data/homes/gardens/, where each is laid). Close by you see the blades, past them this.
-        // A mown lawn: a deep green and a lighter one, in patches of 6 m. Their average is the green the website's small model
+        // A mown lawn: a deep green and a lighter one, in patches of 6 m, with near a real leaf's share of red and blue to its
+        // green (2026-12-25: with less, the light a lawn throws back turned the walls and rooms beside it green). Their average is the green the website's small model
         // of the ship has (web/shared/sheets/ship.glb): change that and the model wants writing again.
-        (material: "mown_lawn", pattern: Lawn, colour: (60, 102, 35), second: Some((91, 132, 60)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
+        (material: "mown_lawn", pattern: Lawn, colour: (66, 92, 44), second: Some((92, 122, 66)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
         // A meadow, let grow under fruit trees: green, and straw where it has gone to seed, in patches of 10 m.
         (material: "meadow", pattern: Lawn, colour: (78, 112, 44), second: Some((142, 144, 76)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
         // A flower bed's dark earth, leaf and soil in patches of half a metre.

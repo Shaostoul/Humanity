@@ -340,23 +340,23 @@ impl Finishing {
 
     /// Everything over and round a design in its own finish that its walls are not: its roofs, the
     /// frames of its outside doors and windows, the flowers beside them, and the hedge or wall on its plot's edges, less
-    /// the shell's `cuts`, each part in its look, in the design's metres. A part
+    /// the shell's `cuts` and where it is `walled` (`home_fence::Lines::taken`), each part in its look, in the design's metres. A part
     /// nobody picked is in its design's own colour (the gables' walls under a roof alone). With the
     /// walls (`HomeStructure::generate_meshes_open`) it is what a zone the player walks in wears.
-    pub fn own_outside(&self, body: &HomeStructure, cuts: &[ShellCut]) -> Vec<TrimGroup> {
+    pub fn own_outside(&self, body: &HomeStructure, cuts: &[ShellCut], walled: &[crate::home_fence::Stretch]) -> Vec<TrimGroup> {
         let Some(finish) = self.of_design(body) else { return Vec::new() };
         let roofs = self.roof(&finish).map_or_else(Vec::new, |shape| body.bake_roof(shape));
         let frames = finish.trim.is_some().then(|| body.outside_frames()).unwrap_or_default();
-        let fence = self.fence(&finish).map_or_else(Vec::new, |shape| body.bake_fence(shape, cuts, true));
+        let fence = self.fence(&finish).map_or_else(Vec::new, |shape| body.bake_fence(shape, cuts, walled, true));
         let flowers = self.flowers(&finish).map_or_else(Vec::new, |row| body.bake_flowers(row, true));
         roofs.into_iter().chain(frames).chain(flowers).chain(fence).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
     }
 
-    /// The thick fences on `body`'s edges in `finish`, less its shell's `cuts`, in the design's metres
+    /// The thick fences on `body`'s edges in `finish`, less its shell's `cuts` and where it is `walled`, in the design's metres
     /// (`HomeStructure::fence_runs`): none for a finish with boards there.
-    pub fn fence_runs(&self, finish: &PlotFinish, body: &HomeStructure, cuts: &[ShellCut]) -> Vec<crate::home_fence::FenceRun> {
+    pub fn fence_runs(&self, finish: &PlotFinish, body: &HomeStructure, cuts: &[ShellCut], walled: &[crate::home_fence::Stretch]) -> Vec<crate::home_fence::FenceRun> {
         let fence = self.fence(finish).zip(finish.fence.as_ref());
-        fence.map_or_else(Vec::new, |(shape, s)| body.fence_runs(shape, &s.look, cuts))
+        fence.map_or_else(Vec::new, |(shape, s)| body.fence_runs(shape, &s.look, cuts, walled))
     }
 
     /// What each pick is (`FINISHES_FILE`).
@@ -922,7 +922,7 @@ mod tests {
             }
             // Its roofs as drawn, from above: the covering's faces over each slab add up to its area.
             let slate = f.of_design(body).and_then(|p| Some(f.look(p.roof.as_ref()?).as_group()));
-            let drawn = f.own_outside(body, &[]);
+            let drawn = f.own_outside(body, &[], &[]);
             for s in body.floors.iter().filter(|s| s.roof_eaves.is_some()) {
                 let (x0, z0, x1, z1) = s.rect();
                 let mut area = 0.0;
@@ -963,7 +963,7 @@ mod tests {
         };
         let made = |picks: &[(&str, &str)]| {
             let body = HomeStructure { finishes: picks.iter().map(|(c, p)| (c.to_string(), p.to_string())).collect(), ..design.clone() };
-            let m = body.generate_meshes_open(&[], &[], Some(&f));
+            let m = body.generate_meshes_open(&[], &[], Some((&f, &[])));
             let walls: f32 = m.material_walls.iter().map(|(v, i, _)| area(v, i)).sum();
             let look = |row: &str, paint: Option<[u8; 3]>| {
                 let l = f.look(&Surface { look: row.into(), paint }).as_group();
@@ -990,7 +990,7 @@ mod tests {
         let house: Vec<&crate::home_structure::InteriorWall> = design.walls.iter().filter(|w| w.part == ShellPart::Walls).collect();
         let wood = HomeStructure::material_color(house[0].exposed_material());
         let body = HomeStructure { finishes: [("walls".to_string(), "brick_slips".to_string())].into(), ..design.clone() };
-        let m = body.generate_meshes_open(&[], &[], Some(&f));
+        let m = body.generate_meshes_open(&[], &[], Some((&f, &[])));
         let inside: f32 = m.material_walls.iter().filter(|g| g.2 == wood).map(|(v, i, _)| area(v, i)).sum();
         assert!(inside > 40.0, "the rooms keep their walls: {inside:.0} m2");
     }

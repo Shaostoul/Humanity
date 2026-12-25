@@ -1352,7 +1352,7 @@ impl Renderer {
         let t_unit = std::time::Instant::now();
         // The two cloud PSOs compile on a background thread wherever the
         // other bakes do (`background_bakes`, native): pipeline_new is now
-        // bounded by the slowest of the OTHER eighteen, and the frame draws
+        // bounded by the slowest of the OTHER twenty, and the frame draws
         // no clouds until `poll_deferred_pipelines` installs the pair.
         // Under FXC (no DXC dlls beside the exe) the cloud pair is not built
         // at all: FXC overflows its thread stack on the cloud march whatever

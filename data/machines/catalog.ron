@@ -3445,6 +3445,27 @@
             container_type: Some("wardrobe_cabinet"),
             model: Some("assets/models/simready/storage_locker_double_bench_b01/storage_locker_double_bench_b01.glb"),
         ),
+        "book_box": (
+            shape: "box",
+            // A LITTLE LIBRARY ON A POST, out of doors: take a book, leave a book (home-grid.md 13.7). SIZE, ours: its
+            // door at an eye's height, its roof wide enough to keep the rain off. Its front is toward +Z.
+            size: (0.58, 1.58, 0.49),
+            color: (0.45, 0.66, 0.78),
+            label: "Book box",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "take a book, leave a book",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/book_box/book_box.glb"), // scripts/blender/models/book_box.py
+        ),
         "bookshelf": (
             shape: "box",
             // SIZE: a tall bookcase is 0.9 m (36 in) wide and about 2.0 m tall. Deeper than a real one (0.30 to
@@ -3484,6 +3505,49 @@
             auto_recipe: None,
             container_type: None,
             model: None,
+        ),
+        "cafe_chair": (
+            shape: "box",
+            // A chair for a terrace, bright painted steel and oak. SIZE: a seat 0.47 m up, as the dining chair's, so a
+            // person sits on it the same way. Its front is toward -Z, as the dining chair's.
+            size: (0.42, 0.84, 0.42),
+            color: (0.45, 0.66, 0.78),
+            label: "Café chair",
+            anchors: ["chair_seat"],
+            stats: [
+                (
+                    kind: "storage",
+                    value: "seats one",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/cafe_chair/cafe_chair.glb"), // scripts/blender/models/cafe_chair.py
+        ),
+        "cafe_table": (
+            shape: "box",
+            // A round table 0.72 m across and 0.74 m up, with a pole through it that the "parasol" sits on: put one
+            // of those 1.98 m over the same spot.
+            size: (0.72, 2.42, 0.72),
+            color: (0.9, 0.89, 0.86),
+            label: "Café table",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "surface",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/cafe_table/cafe_table.glb"), // scripts/blender/models/cafe_table.py
         ),
         "chair": (
             shape: "box",
@@ -3576,6 +3640,28 @@
             container_type: None,
             model: Some("assets/models/machines/dining_table/dining_table.glb"), // scripts/blender/models/dining_table.py
         ),
+        "market_stall": (
+            shape: "box",
+            // A STALL for what the gardens grew, under a striped cloth: nothing has a price, people bring what they have
+            // too much of and take what they like. SIZE, ours: a board 0.88 m up, room for one behind it, the cloth over
+            // a tall person's head. Its front is toward +Z.
+            size: (2.40, 2.54, 1.58),
+            color: (0.86, 0.72, 0.42),
+            label: "Market stall",
+            stats: [
+                (
+                    kind: "storage",
+                    value: "bring what you have too much of, take what you like",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/market_stall/market_stall.glb"), // scripts/blender/models/market_stall.py
+        ),
         "mirror": (
             shape: "box",
             // The model's own proportions at 0.8 m tall (bathroommirror.gltf, 0.301 x 0.435 x 0.144 m as
@@ -3648,6 +3734,43 @@
             auto_recipe: None,
             container_type: Some("pantry_cabinet_bin"),
             model: Some("assets/models/machines/pantry_cabinet/pantry_cabinet.glb"), // scripts/blender/models/pantry_cabinet.py
+        ),
+        "parasol": (
+            shape: "box",
+            // Only the cloth and its ribs, in five colours, for the pole of a "cafe_table": it hangs over people's heads, so
+            // they walk under it (a piece whose foot is over 1.7 m stops nobody).
+            size: (2.40, 0.55, 2.40),
+            color: (0.93, 0.62, 0.5),
+            label: "Parasol",
+            stats: [],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/parasol/parasol.glb"), // scripts/blender/models/parasol.py
+        ),
+        "picnic_table": (
+            shape: "box",
+            // A table with its two benches in one, for the greens. SIZE: a top 0.75 m up and seats 0.45 m up. People sit
+            // on it facing out, two a side: sitting with your legs under the top needs a step over the bench, not made yet.
+            size: (1.80, 0.89, 1.50),
+            color: (0.58, 0.42, 0.26),
+            label: "Picnic table",
+            anchors: ["picnic_seat_1", "picnic_seat_2", "picnic_seat_3", "picnic_seat_4"],
+            stats: [
+                (
+                    kind: "storage",
+                    value: "seats four",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/picnic_table/picnic_table.glb"), // scripts/blender/models/picnic_table.py
         ),
         "rug": (
             shape: "box",
@@ -3805,6 +3928,28 @@
             auto_recipe: None,
             container_type: Some("dry_goods_crate"),
             model: Some("assets/models/simready/shelve_steel_heavyduty_a06/shelve_steel_heavyduty_a06.glb"),
+        ),
+        "street_bench": (
+            shape: "box",
+            // A BENCH out of doors, oak on two bent iron frames. SIZE: a seat 0.44 m up, room for three at 0.5 m each
+            // between its arms. Its front is toward +Z.
+            size: (1.80, 0.85, 0.64),
+            color: (0.58, 0.42, 0.26),
+            label: "Bench",
+            anchors: ["street_bench_left", "street_bench_middle", "street_bench_right"],
+            stats: [
+                (
+                    kind: "storage",
+                    value: "seats three",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: Some("assets/models/machines/street_bench/street_bench.glb"), // scripts/blender/models/street_bench.py
         ),
         "tool_rack": (
             shape: "box",

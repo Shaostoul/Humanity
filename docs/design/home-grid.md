@@ -1417,7 +1417,7 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
 | Cladding (`walls`) | timber boards, painted boards, painted render (2026-12-25), lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
-| Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
+| Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23), and never where the next home's house stands on the line (2026-12-25) | the garden's and the hens' fences; a street fence stays the owner's own pick |
 | Tint (`tint`) | a palette of 18: 12 earth and garden colours and six bright ones (coral, lavender, mint, raspberry, sky blue, sunflower; 2026-12-25), dealt twice as often; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards and render, steel and fences |
 | Flowers (`flowers`) | daisies, geraniums, lobelias, marigolds, petunias, all kinds together, or none (2026-12-25) | what grows in the boxes under the windows and the tubs beside the doors (13.7) |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
@@ -1656,6 +1656,17 @@ Checked against the code 2026-12-22.
      one; 2 MB of meshes for all 24 stones, one draw for each stone and level (about 90). A home's own mesh
      loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
      compare, and the log says how many were drawn.
+   - **Cheaper far off (planned 2026-12-25, not built; first the measurement).** The orchestrator: "the shape only near the
+     viewer, the picture of it beyond, with no visible switch." A made-up stone pattern would give the switch away, since no
+     stone in it would stand where the real one does. So the picture is taken of the wall itself: as a wall is laid, the
+     processor also draws its stones flat, once, one dot a centimetre, each dot the stone's colour and how far it stands out
+     of the wall. The wall's core wears it, slope and dark joints from the heights, and from 12 to 14 m off the stones
+     dissolve into the same stones on the picture, a screen's dot or two to each of its own. Only the row on edge along
+     the top stays stones to 40 m, because it is the wall's outline against the garden. A picture is 2 MB for a wall of 55
+     m with both its faces, compressed as the models' pictures are, and eight walls keep one. It takes away the blocks from
+     14 to 40 m and their dark, by a sum over the stones about a fifth of what is drawn beside a wall and a third from 6 m
+     off. What is left is the shape close by, so if the walls prove dear next to one, the reach of the dents (4 m) is the
+     number to turn down, and this is not the cure.
 7. Families (13.4).
 
 ### 13.7 What grows on the ground (2026-12-24)
@@ -1666,7 +1677,10 @@ Hence all the plants and art and animals."
 
 - **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
   play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
-  town square, the mall and the courtyards. Kitchen beds and market gardens keep `soil_on_steel_deck`.
+  town square, the mall and the courtyards. Every homestead's own ground is mown near the
+  house, along the walk and between its kitchen beds, and tall with flowers at its edges: under the far trees, along
+  the street and by the fences (2026-12-25; two of its four gardens were all soil, so many a home had no blade of
+  grass). A market garden's long beds stand on `soil_on_steel_deck`.
 - **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
   distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
   read again when it is saved.
@@ -1686,15 +1700,16 @@ Hence all the plants and art and animals."
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
   stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
   flower has its petals, to 34 m it is a dot of its colour.
-- **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: 2.0 ms a frame on the Fore
-  Green's mown lawn of 68 m, and **10.2 ms in the Commons' meadow, over the budget** and to be brought down; most
-  likely because tall blades stand one before another and each is lit before the next is drawn over it, which is not
-  measured on its own yet. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
+- **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: **3.2 ms a frame in the Commons'
+  meadow** at noon, and 2.0 ms at most on the Fore Green's mown lawn of 68 m (measured before the change that follows).
+  The meadow took 10.2 ms that morning, because of tall blades one before another each was lit before the next was drawn
+  over it. Now all of them are drawn for their depth first, with a fragment entry of their own (`fs_grass`), and only the
+  nearest is lit: the same picture. What is left is that light. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
   middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
   3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
-  out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
+  out. The showcase switch `lawns` "0" does too, to compare.
 - **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
 
@@ -1762,6 +1777,32 @@ round and have an outside of their own now: their outer walls are marked `part: 
 house's are, so the side that looks out wears the place's own finish with painted frames round its doors and windows, and
 the rooms stay wood. The town hall is sunflower yellow, the mall coral, the Commons sky blue, the South Commons brick, and
 the neighbourhoods' commons barn red. Every one is a word in a text file.
+
+**Somewhere to sit (2026-12-25).** The square was bare paving round a fountain, and the greens had steel benches made for a
+refuge. The operator: "fun lively beautiful and morale boosting". Seven new kinds, made here in the way of blender-models.md
+and rows of `data/machines/catalog.ron`, so a home can have them too:
+
+| Kind | Where |
+|---|---|
+| Bench | three round the fountain and one at the reading room's wall; four in the mall's arcade, each with its back to a planter; four along the Commons' green, the flower beds behind them; three before the South Commons' lawn |
+| Café table, parasol, café chair | three tables and seven chairs where the square meets Main Street |
+| Picnic table | four on the Commons' terrace, in place of the mess hall's tables and the refuge benches; four on the playing field, between its trees |
+| Book box | one, by the reading room: take a book, leave a book |
+| Market stall | two on the square; six in the Commons' market, in turn with its tables |
+
+- **You sit on them** as on a chair or a couch: three on a bench, four on a picnic table, one on a café chair
+  (`data/characters/interactions.ron`). At a picnic table people sit facing out: sitting with your legs under the top takes a
+  step over the bench, and there is no movement for that yet.
+- **You walk under a parasol**: it is a piece of its own over the table's pole, its lowest edge 1.98 m up.
+- **Kept clear**: the way from Main Street to the station's doors and from there to the town hall, the camera's view of the
+  fountain, and the floor map's place from x 46.5 on (11.5).
+- **A stall is for giving**: nothing has a price. What is on it is only seen for now; the stores hatches between the stalls are where
+  food is really handed out.
+- **What it costs, stated before it was built** and not measured yet: 2,300 triangles for a chair, about 4,000 for a bench, a table
+  or the book box, 12,900 for a stall. On the square 86,000 in all, 0.2 ms a frame; on the Commons 124,000, 0.3 ms with every
+  one in view.
+- **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
+  crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
 **Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
 and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there

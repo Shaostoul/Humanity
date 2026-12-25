@@ -170,6 +170,10 @@
                 layers: [],
             ),
             (a: (23.55, 10.0), b: (28.35, 10.0), height: 3.5, material: 3, openings: [], thickness: Some(0.1), layers: []),
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (11.95, 17.0), b: (12.05, 17.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (21.45, 17.0), b: (21.55, 17.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (29.45, 6.6), b: (29.55, 6.6), height: 2.3, material: 1, thickness: Some(0.1)),
         ],
         floors: [
             // The hall's roof, 3.5 m over its floor: `finishes` says what lies on it.

@@ -320,7 +320,7 @@ pub fn flower_pieces(body: &HomeStructure, row: &FlowerRow) -> Vec<Piece> {
 /// every detail.
 pub fn fence_pieces(body: &HomeStructure, shape: &FenceShape) -> Vec<Piece> {
     let mut out = Vec::new();
-    for ShellGroup { part, vertices, indices, colour } in body.bake_fence(shape, &[], false) {
+    for ShellGroup { part, vertices, indices, colour } in body.bake_fence(shape, &[], &[], false) {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
     out

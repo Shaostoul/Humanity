@@ -471,7 +471,7 @@ impl<'a> Worn<'a> {
     /// What stands on and round `body`'s shell in this finish: its roof, and its hedge or wall.
     fn over(&self, body: &HomeStructure) -> Vec<ShellGroup> {
         let roof = self.roof().map(|shape| body.bake_roof(shape));
-        let fence = self.fence().map(|shape| body.bake_fence(shape, &[], false));
+        let fence = self.fence().map(|shape| body.bake_fence(shape, &[], &[], false));
         roof.into_iter().chain(fence).flatten().collect()
     }
 }

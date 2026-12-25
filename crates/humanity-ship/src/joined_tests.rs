@@ -173,6 +173,22 @@ fn a_person_walks_from_one_house_to_the_other() {
     }
 }
 
+/// THE GROUND THE ROOM STANDS ON IS THE GROUND IT WAS BUILT FOR, whichever way the home lies on the ship.
+#[test]
+fn the_room_stands_on_the_ground_it_was_built_for() {
+    for mine in ["r0-32-0", "r0-33-0"] {
+        let ship = aboard(mine);
+        let half = Half::of(&ship.home_design().unwrap().body).unwrap();
+        let ((lo, hi), (a, b)) = (own_ground(&ship).unwrap(), ground(&ship, &half).unwrap());
+        // The roof goes over the walls.
+        for (is, was) in [(lo.0, a.0), (lo.1, a.1), (hi.0, b.0), (hi.1, b.1)] {
+            assert!((is - was).abs() < 0.3, "{mine}: it stands on {lo:?} to {hi:?} and was built for {a:?} to {b:?}");
+        }
+    }
+    let bare = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-33-0")).unwrap();
+    assert_eq!(own_ground(&bare), None, "a home that shares no room");
+}
+
 /// A HOME HAS ANOTHER BEHIND IT, of its kind and as long, the two sharing a side, and that one's is the first again. A few have a cell the ring
 /// shares there instead (a park, a public stair), and then the player has no home behind them.
 #[test]

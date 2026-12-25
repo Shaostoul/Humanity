@@ -8,21 +8,22 @@
 // P2 switched the three heavyweight shell branches off per pipeline with
 // override constants; P3 finishes the job structurally. Each material
 // CLASS has its own entry point in 90-fragment-main.wgsl (fs_surface,
-// fs_terrain, fs_vegetation, fs_water, fs_shell, fs_cloud), and a pipeline
+// fs_terrain, fs_vegetation, fs_grass, fs_water, fs_shell, fs_cloud), and a pipeline
 // compiles ONLY the entry of the class it draws, so the backend never
 // budgets registers or private storage for a path that pipeline cannot
 // take. Which class a material type belongs to is `shader_class` in
 // src/renderer/pipeline.rs, pinned to the type tests in the entries by
 // its tests.
 //
-// What the six entries share lives here, as two functions:
+// What the entries share lives here, as two functions:
 //   frag_prologue  the per-fragment setup every entry runs FIRST and
 //                  unconditionally: the instance-data hand-off, the
 //                  screen-space derivatives (taken in uniform control flow,
 //                  before any discard or type branch, so textureSampleGrad
-//                  is legal inside the branches), the LOD-crossfade Bayer
-//                  discard, the normal and view direction, and the material
-//                  reads with their defaults.
+//                  is legal inside the branches), the normal and view
+//                  direction, and the material reads with their defaults
+//                  (frag_setup), then the LOD crossfade's discard (dissolve).
+//                  fs_grass takes frag_setup alone.
 //   frag_tail      the shared PBR lighting every surface class ends with:
 //                  the shadowed and gated sun, the fill, the point-light
 //                  loop (tiled or not), the sky-irradiance indirect term
@@ -89,10 +90,16 @@ struct FragSetup {
     emissive_strength: f32,
 }
 
-// The setup every class entry runs first, in uniform control flow. Returns
-// the defaults a fragment starts from; the entry's blocks then rewrite the
-// fields their material needs. May `discard` (the LOD crossfade dither).
+// The setup every class entry runs first, in uniform control flow, and what a copy or a patch that is coming or going
+// leaves out (`dissolve`, which may `discard`). The grass's entry takes `frag_setup` alone, and drops no pixel.
 fn frag_prologue(in: VertexOutput) -> FragSetup {
+    let s = frag_setup(in);
+    dissolve(in);
+    return s;
+}
+
+// Returns the defaults a fragment starts from; the entry's blocks then rewrite the fields their material needs.
+fn frag_setup(in: VertexOutput) -> FragSetup {
     // Route the per-instance data to the obj_* accessors (flat varying;
     // zero for classic draws, the batched patch's translation + fade for
     // terrain-batch draws).
@@ -100,7 +107,7 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // Whose light falls here: the ship's own or the Sun's.
     stand_at(in.world_position);
     // Screen-space derivatives of the world position, taken FIRST - before
-    // the Bayer discard below or any non-uniform branch - so they are valid
+    // any discard or non-uniform branch - so they are valid
     // wherever they are later consumed (v0.977: the ground textures rotate
     // these into the pinned domain for textureSampleGrad anisotropy).
     // A world drawn smaller than it is shown (render_scale.rs) reads its textures as finely as the window's
@@ -137,42 +144,6 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     g_turns = dot(gsaa_dx, gsaa_dx) + dot(gsaa_dy, gsaa_dy);
     g_gsaa_kernel = select(0.0, min(2.0 * 0.25 * g_turns, 0.18), camera.taa.z > 1.5);
     g_turns = g_turns * shown * shown;
-    // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
-    // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
-    // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep
-    // pixels at/above f. A rising patch at t and its falling partner at -t
-    // partition the screen per-pixel, so terrain LOD swaps dissolve instead
-    // of popping - with opaque depth intact and zero overdraw holes.
-    var lod_fade = obj_lod_fade();
-    if (lod_fade > 1.5) {
-        // A distance (RenderObject::fade): whole to four fifths of it, gone at all of it.
-        lod_fade = clamp((lod_fade - length(in.world_position - camera.view_pos.xyz)) / (0.2 * lod_fade), 1.0e-4, 1.0);
-        lod_fade = select(lod_fade, 0.0, lod_fade >= 1.0);
-    }
-    if (lod_fade != 0.0 && taa_hashed()) {
-        // Under temporal anti-aliasing (rung 1b, renderer/hashed_alpha.rs `fade_kept`) the threshold
-        // changes per pixel AND per frame, so the resolve turns the dissolve into a smooth blend
-        // instead of a still screen door; the two levels share it, so they still cover each pixel
-        // once. The Bayer table below stays for Off (and is what fs_shadow mirrors).
-        let h = taa_hash_threshold(in.clip_position.xy);
-        if (lod_fade > 0.0) {
-            if (h >= lod_fade) { discard; }
-        } else {
-            if (h < -lod_fade) { discard; }
-        }
-    } else if (lod_fade != 0.0) {
-        let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
-        // 4x4 Bayer matrix via bit interleaving: thresholds (0.5..15.5)/16.
-        let bx = px.x % 4u;
-        let by = px.y % 4u;
-        let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;
-        let b = (f32(bayer_i) + 0.5) / 16.0;
-        if (lod_fade > 0.0) {
-            if (b >= lod_fade) { discard; }
-        } else {
-            if (b < -lod_fade) { discard; }
-        }
-    }
     // var (not let) since v0.907: the ground PBR pass perturbs the terrain
     // normal with the material's normal map before the lighting below.
     var normal = normalize(in.world_normal);
@@ -248,6 +219,46 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     s.out_alpha = out_alpha;
     s.emissive_strength = emissive_strength;
     return s;
+}
+
+// Leaves out of a fragment's mesh what its fade says. Asks `g_inst_data`, which `frag_setup` sets.
+fn dissolve(in: VertexOutput) {
+    // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
+    // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
+    // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep
+    // pixels at/above f. A rising patch at t and its falling partner at -t
+    // partition the screen per-pixel, so terrain LOD swaps dissolve instead
+    // of popping - with opaque depth intact and zero overdraw holes.
+    var lod_fade = obj_lod_fade();
+    if (lod_fade > 1.5) {
+        // A distance (RenderObject::fade): whole to four fifths of it, gone at all of it.
+        lod_fade = clamp((lod_fade - length(in.world_position - camera.view_pos.xyz)) / (0.2 * lod_fade), 1.0e-4, 1.0);
+        lod_fade = select(lod_fade, 0.0, lod_fade >= 1.0);
+    }
+    if (lod_fade != 0.0 && taa_hashed()) {
+        // Under temporal anti-aliasing (rung 1b, renderer/hashed_alpha.rs `fade_kept`) the threshold
+        // changes per pixel AND per frame, so the resolve turns the dissolve into a smooth blend
+        // instead of a still screen door; the two levels share it, so they still cover each pixel
+        // once. The Bayer table below stays for Off (and is what fs_shadow mirrors).
+        let h = taa_hash_threshold(in.clip_position.xy);
+        if (lod_fade > 0.0) {
+            if (h >= lod_fade) { discard; }
+        } else {
+            if (h < -lod_fade) { discard; }
+        }
+    } else if (lod_fade != 0.0) {
+        let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
+        // 4x4 Bayer matrix via bit interleaving: thresholds (0.5..15.5)/16.
+        let bx = px.x % 4u;
+        let by = px.y % 4u;
+        let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;
+        let b = (f32(bayer_i) + 0.5) / 16.0;
+        if (lod_fade > 0.0) {
+            if (b >= lod_fade) { discard; }
+        } else {
+            if (b < -lod_fade) { discard; }
+        }
+    }
 }
 
 // ── THE SUN A BODY IN THE SKY IS LIT BY (2026-10-21) ──
