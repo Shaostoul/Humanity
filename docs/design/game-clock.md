@@ -163,7 +163,7 @@ and every body in the sky is placed and turned by that.
 - **A season's words** in the data files are `spring`, `summer`, `autumn` and `winter`
   (`Season::id`). Any other word is said in the log. `data/plants.csv` said "fall" until 2026-12-24,
   which the game knows no season by, so every autumn crop grew at a quarter of its pace in autumn
-  (BUG-NEW-7).
+  (BUG-NEW-11).
 - **The Sun's height goes by the date too** (2026-12-24): Earth leans (`cosmos::earth_equator`), so on
   its ground the days are short in December and long in June. What stands on a planet's ground asks
   `solar::sun_over_ground` (a built solar panel, the Sun's warmth on a person). Aboard the ship the day

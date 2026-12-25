@@ -12330,7 +12330,7 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
-## BUG-NEW-7: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
+## BUG-NEW-11: every autumn crop grew out of season in autumn (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** none that anyone reported. A field crop that `data/plants.csv` says grows in autumn (90 rows: kale, garlic, spinach and
 others) grew at a quarter of its pace through the game's autumn, as it does out of season.
