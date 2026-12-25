@@ -62,6 +62,8 @@
   }
 
   document.getElementById('menu-back').addEventListener('click', function () { nav.menuBack(); });
+  // The language button at the header's end, a phone's place for it (the app's mod.rs `header`).
+  document.querySelector('.menu-head').appendChild(nav.languageButton());
 
   // ── A chapter per category: its page first, then its items ──
   function row(e) {
@@ -136,7 +138,7 @@
       var a = el('a', 'menu-realm-btn' + (lit === r ? ' menu-realm-lit' : ''));
       a.href = '#' + r.id;
       a.setAttribute('data-corner', corner);
-      a.style.setProperty('--realm', 'var(' + r.colour + ')');
+      nav.paintRealm(a, r);
       a.setAttribute('data-tip-desc', nav.hint(r));
       if (lit === r) a.setAttribute('aria-current', 'true');
       var icon = el('span', 'menu-realm-icon');

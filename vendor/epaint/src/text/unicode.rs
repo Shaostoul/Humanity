@@ -108,3 +108,20 @@ pub(super) fn is_combining_mark(c: char) -> bool {
             | GeneralCategory::EnclosingMark
     )
 }
+
+/// HumanityOS patch (text spacing, vendor/README.md): a script whose letters are joined, so room put
+/// between them would tear the word apart (CSS Text 3, 8.2.1: "cursive scripts").
+pub(super) fn is_cursive(c: char) -> bool {
+    matches!(c,
+        '\u{0600}'..='\u{077F}' // Arabic, Syriac, Arabic Supplement
+        | '\u{07C0}'..='\u{07FF}' // N'Ko
+        | '\u{0840}'..='\u{08FF}' // Mandaic, Syriac Supplement, Arabic Extended
+        | '\u{1800}'..='\u{18AF}' // Mongolian
+        | '\u{A840}'..='\u{A87F}' // Phags-pa
+        | '\u{FB50}'..='\u{FDFF}' // Arabic Presentation Forms-A
+        | '\u{FE70}'..='\u{FEFE}' // Arabic Presentation Forms-B
+        | '\u{10D00}'..='\u{10D3F}' // Hanifi Rohingya
+        | '\u{10F30}'..='\u{10FAF}' // Sogdian, Old Uyghur
+        | '\u{1E900}'..='\u{1E95F}' // Adlam
+    )
+}

@@ -7,8 +7,9 @@
 //! (`furnish`), and by the same rule's `HouseMove::point` the pieces built with the hammer, the parked
 //! vehicles, a pack left lying and the person, who is stood inside the new front door.
 //!
-//! It is an edit of the home like the build editor's: kept where the play mode keeps those
-//! (engine/own_home.rs), by the same autosave. Walls, doors and lamps the person changed belong to the old
+//! The house is the character's own from then on, in every play mode: kept in their save, by the same
+//! autosave as the build editor's edits (engine/own_home.rs `make_own`), and never in the home everyone
+//! starts with, which is the Dev mode's build editor's alone. Walls, doors and lamps the person changed belong to the old
 //! house and stay behind with it, which the page says before they move.
 
 use humanity_core::i18n::{t, tf, tn};
@@ -51,9 +52,11 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     let laid_in = shipped(&file.body)?;
     let path = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
     let laid = humanity_systems::grow_machines::load_home(&path).ok_or_else(|| format!("{} does not read", path.display()))?;
-    let moved = furnish(&mut machines, &laid, laid_in, shipped(&from.body)?, &from, &to);
+    let lives_in = shipped(&from.body)?;
+    crate::engine::own_home::make_own(&mut state.gui_state)?;
+    let moved = furnish(&mut machines, &laid, laid_in, lives_in, &from, &to);
 
-    let before = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
+    let before = crate::engine::home_plot::Anchors::of(&state.gui_state);
     state.gui_state.homes.home_machines = Some(machines);
     state.gui_state.build.construction_zone = next.home_zone_index();
     state.gui_state.build.ship_structure = Some(next);
@@ -61,13 +64,13 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     // each drawn body to its place in the list: make them again.
     state.machine_pick.clear();
     crate::engine::home_meshes::rebuild_homestead(state);
-    let after = crate::engine::home_meshes::current_placements(state).unwrap_or_default();
-    crate::engine::home_plot::carry_anchored_things(state, &crate::engine::home_plot::machine_shifts(&before, &after));
+    crate::engine::home_plot::carry_anchored_things(state, &before);
 
     // What else stands on the plot, by the same rule.
     let (corner, end) = plot.aabb();
     let mv = HouseMove { from: &from, to: &to };
-    crate::engine::home_plot::carry_built_pieces_to(&mut state.game_world.world, (corner, end), |p| corner + mv.carried(p - corner));
+    let goes = |p| plot.home_to_ship(mv.carried(plot.ship_to_home(p)));
+    crate::engine::home_plot::carry_built_pieces_to(&mut state.game_world.world, (corner, end), goes, |r| r);
 
     let door = state.gui_state.build.ship_structure.as_ref().and_then(crate::engine::home_plot::own_door);
     if let Some(door) = door {
@@ -80,9 +83,6 @@ fn move_into(state: &mut EngineState, id: &str) -> Result<Moved, String> {
     crate::engine::home_plot::history_after_move(&mut state.construction_history, snap);
     crate::engine::save_slot::refresh_household_views(&mut state.gui_state, &state.data_dir);
     state.gui_state.build.construction_unsaved = true;
-    if !crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode) {
-        state.gui_state.world.own_home_live = true;
-    }
     log::info!("Moving house: into {id} on plot {}, {} things out on the grass", plot.id, moved.outside);
     Ok(moved)
 }

@@ -117,8 +117,9 @@ fn world_current_to() -> u64 {
     with_world_hold(|h| h.current_to(now_secs()))
 }
 
-/// Where the player's home stands: the box (min, max) of the plot it stands on, in ship metres
-/// (increment 1b of docs/design/ship-homes-and-logistics.md). The engine keeps it in the
+/// Where the player's home stands: the box of the plot it stands on, in ship metres, the home's own corner
+/// first (engine/home_plot.rs `PlotBox`: the greater one of a home turned half round;
+/// increment 1b of docs/design/ship-homes-and-logistics.md). The engine keeps it in the
 /// DataStore under `HOME_FRAME_KEY`, current with the live ship (engine/home_plot.rs: the world
 /// load publishes it, and every rebuild of the home republishes it when the home's plot
 /// changed, carrying what the home holds along, `follow_home_box`), and every save records it
@@ -2460,7 +2461,7 @@ mod tests {
         use humanity_systems::construction::shared::SharedPiece;
         use humanity_systems::construction::{Construction, Structure};
         let tf = |x: f32| Transform { position: glam::Vec3::new(x, 0.0, 140.0), rotation: glam::Quat::IDENTITY, scale: glam::Vec3::new(4.0, 3.0, 0.2) };
-        let kept = |piece_id: u64, mine: bool| SharedPiece { piece_id, frame: "plot:p2".into(), mine };
+        let kept = |piece_id: u64, mine: bool| SharedPiece { piece_id, frame: "plot:r0-30-0".into(), mine };
         let mut world = hecs::World::new();
         world.spawn((tf(10.0), Structure { blueprint_id: "storage_chest".into(), health: 80.0, max_health: 80.0, provides: Some("storage".into()), uid: 3 }));
         world.spawn((tf(20.0), Structure { blueprint_id: "wood_wall".into(), health: 150.0, max_health: 150.0, provides: Some("shelter".into()), uid: 0 }, kept(42, true)));

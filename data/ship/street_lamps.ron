@@ -12,9 +12,9 @@
     light: (
         // Linear RGB, the brightest channel 1: 2,700 K, the evening's own (sunline.ron).
         colour: (1.0, 0.85, 0.6),
-        // How strong, in the units data/lighting/light_types.ron's lamps have (its "post_lamp" is this
-        // lamp: 30 and 16 m). RAISE THIS ONE NUMBER for brighter streets.
-        strength: 30.0,
+        // How much light one gives, lumens (data/lighting/light_types.ron's "post_lamp" is this lamp: 4,800
+        // and 16 m). RAISE THIS ONE NUMBER for brighter streets.
+        lumens: 4800.0,
         // Past this many metres a lamp gives nothing. At most the distance between two of a row's lamps.
         reach_m: 16.0,
     ),
@@ -38,7 +38,7 @@
     // roof column (crates/humanity-ship/src/street_lamps.rs).
     //
     // The streets that run round the ring, between two rows of homes.
-    //   across_m  from the street's fore edge (0 to 6). The paving is 0 to 5, the grass verge 5 to 6.
+    //   across_m  from the street's fore edge (0 to 6). The paving is 1 to 5, with a grass verge on each side.
     //   first_m   metres round from the start of each block of four homes to its first lamp
     //   count     lamps to a block and its cross path (228 m), evenly apart: 8 is one every 28.5 m
     streets: [

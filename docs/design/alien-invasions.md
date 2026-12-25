@@ -546,7 +546,7 @@ explains. So four things are always true:
 |---|---|---|---|
 | Set off a breaching charge | It clamps on and shows a steady green SAFE: "It hears the ship. It will not arm here." | Its fuse has two locks. One opens only out of reach of the fleet's beacon. The other opens only once everybody in the crew has moved back. Real fuses have two separate safeties too, and one waits until the thing is well away. Charges are kept in one locked store on the still disc and handed out for a raid | The Arena, the practice wreck, a derelict |
 | Cut the hull or a bulkhead | The cutter stays cold and shows the plate's mark: "Pressure wall. Needs a hull permit from Engineering." | Real yards inspect and sign a permit before anyone cuts. On a repair job the permit comes with the job. In an alarm it lights on any inner door, so nobody is left trapped | A job, the practice wreck, a derelict. In your own home, the builder |
-| Hit a person | Your character pulls the blow short, and says so. Nobody is hurt | The fleet's people do not hit each other. Weapons know a fleet badge and will not fire at one | The Arena's simulation, a drill |
+| Hit a person | In Peaceful it lands and hurts nobody. In Combat it is real ([game-modes.md](game-modes.md) section 7; the operator, 2026-12-23: "accidents and friendly fire happens") | The world is Peaceful or Combat, and everybody there was told so before they joined | Combat, the Arena's simulation |
 | Smash shared things | It thuds and leaves a scuff the crew wipe off next day. Cups and crates do break | Walls are steel, and shared glass is in layers | The practice wreck |
 | Ram the ship with a craft | The dock takes the controls, brings you in and tells you so | A harbour pilot does the same | Open space, well away |
 | Open the inner and outer doors of an airlock together | The second stays shut and its lamp shows why | One door at a time is what makes it an airlock | Nowhere |
@@ -573,6 +573,7 @@ explains. So four things are always true:
 - **Anyone can call one** for their own home, crew or section. The ship holds one regularly, and
   joining is a choice.
 - Drills train the same skills as the real work.
+- **Fire, power and light, and an air leak** get drills of the same kind: [drills.md](drills.md), a plan of 2026-12-23.
 
 ## 6. Two modes, and how much of it you meet
 
@@ -602,6 +603,15 @@ server's shared world the server's rules decide both, as they do today.
 | Repair | One patch, one material | Clean, brace, weld, test |
 | Crew | Hold on their own | Can be ordered, and tire |
 
+**Peaceful or Combat** stands above both (2026-12-23; [game-modes.md](game-modes.md), section 7). Everything in this plan
+about being hurt, dying, wreckage and holes is Combat's. In Peaceful the same attack comes with the same warning and the
+same jobs, and:
+
+- **a blow takes nothing.** Whoever has taken too many rests for half a minute, and attackers leave them alone meanwhile;
+- **no attacker dies.** One that has had enough goes back the way it came. It leaves no body and no loot, so what a
+  person learns from a kind comes from watching it and from what it drops while it is alive;
+- **the air stays in.** Whatever a kind does to a wall is drawn and closes again.
+
 **Comfort, separate from both.** These are your own even on a server:
 
 - Leave out demon-like kinds, spider-like bodies, crawling swarms, things that appear from nowhere, or
@@ -612,8 +622,8 @@ server's shared world the server's rules decide both, as they do today.
 
 ## 7. Servers and budgets
 
-All of these are targets. None has been measured in the game, because creatures are not on the
-network at all today.
+All of these are targets for waves of hundreds. What rung 5 measured with the six attackers that can come today is in
+section 10, 5c.
 
 | Shared, decided by the server | Worked out on each computer |
 |---|---|
@@ -749,8 +759,8 @@ And three rules about being away:
 
 Each works by itself and is checked before the next. The first five use one attacker kind.
 
-**Built so far: rungs 1 to 3 (2026-12-22) and rung 4 (2026-12-23).** How they work is
-[creatures-and-combat.md](creatures-and-combat.md) sections 2.4, 2.7, 2.8 and 2.11.
+**Built so far: rungs 1 to 3 (2026-12-22), rungs 4 and 5 (2026-12-23).** How they work is
+[creatures-and-combat.md](creatures-and-combat.md) sections 2.4 and 2.7 to 2.12.
 
 **Rung 2, the first attack.** Something came aboard in a crate of salvage in the mall's service yard.
 Ten minutes after the first noises, hive drones come out, cross the yard to the provisions market's
@@ -857,8 +867,9 @@ it, and press the key you strike with to fire. Press Use again, or walk away, an
 
 - **By hand it fires more than twice as often** (J), and where it points is up to you. It turns no faster, so you still
   have to lead it.
-- **It never fires through one of ours,** by hand or by itself. With a person or an animal in its line it holds its
-  fire, and says so.
+- **By itself it never fires through one of ours.** With a person or an animal in its line it holds its fire, and says
+  so. By hand it stops for nobody: a round hits whoever is in its way, and whether that hurts them is Peaceful's or
+  Combat's to say (game-modes.md, 7.5).
 - **Your body stays at the cabinet,** looking the way it did, and can be hurt there.
 - **Hitting somebody with it teaches gunnery.**
 
@@ -888,45 +899,64 @@ broken. It has its own thread and its own lock, so a fight never holds up the se
 computer then stops running attacks of its own and fills the same `Attacks` from what the server says, so the card,
 the alarm, the braces and the gun work as they do now. An attack is not written twice.
 
-*5a. One attack for everybody.* The server decides when, how big, which step it is in, the door, its braces, the gun
-and the hurt. It sends that record, about a quarter of a kilobyte, when somebody joins, at each change of step and at most
-once a second in between.
+*5a. One attack for everybody (built 2026-12-23).* The server decides when, how big, which step it is in, the door, its
+braces, the gun and the hurt. It sends that record whole, under 300 bytes, when somebody joins, at once when it goes into
+another step, and once a second while a number in it moves. A clock that only runs down is never sent: every game runs it.
+What happened (one is coming, somebody was hurt, it is over) is sent once as news, and each game puts it into its own
+person's language.
 
-- **Work is asked for:** "I am at this door and start on a brace." The server looks where that person stands and
-  does the work as time goes by, so two people can brace one door. Each has their own work, and each can be marked
-  out of a drill by themselves.
-- **It starts only when enough people are on,** and is sized from them and the crew (3.1). A restart ends it as a retreat
-  (section 8).
-- *Checked by:* two games on one server read the same record all through an attack, as they do now for the ship's air.
+- **Work is asked for:** "I am at this door and start on a brace." The server looks where that person stands, then
+  and all the while, and does the work as time goes by. Two people can brace one door; anything else is one person's
+  at a time. Each has their own work, is marked out of a drill by themselves, and is thanked for what they did.
+- **It starts only when enough people are on:** `enough_on` in data/attacks/schedule.ron, 2 (J), and its clock runs only
+  then. At 0 none comes by itself. The server's owner can start one, or call a drill, whenever there is somebody (Admin).
+- **Sized from everybody who is on.** Each counts as a healthy person with bare hands, whatever they carry, until the
+  server knows what they have ([loadouts.md](loadouts.md) section 11).
+- **A restart ends it as a retreat** (section 8): a door they had forced stays broken until it is mended, and a drill
+  leaves nothing.
+- *Checked by:* two games on one server show the same step, door and clock at every tenth of a second from the
+  warning to the end, and somebody who comes in half way shows the same.
 
-*5b. The attackers walk on the server.* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
+*5b. The attackers walk on the server (built 2026-12-23).* It keeps the walls, floors, furniture and doors of the place that is attacked, read from
 the ship it already loads, and where everybody's feet are. A door that is not held opens there by the same rule as
 in the game.
 
 - **In the ship's metres.** Your own game counts from your home and each home is somewhere else, so whatever is sent
   is counted from the attacked place's own corner.
-- **A grid first:** today every creature looks at every other one (section 7).
-- *Checked by:* the same attack, seed for seed, ends the same way on a server as in your own world.
+- **The grid waits.** Every creature looks at every other one, which is nothing with the six that can come today. It has to be
+  there before a wave is bigger than that (section 7).
+- *Checked by:* four attackers with nobody near take as long over every step on a server as in your own world, and it ends
+  the same way. The walls, doors and furniture round the door are the same for both.
 
-*5c. Where they are, in the short form.* Twelve bytes a body: which one, where (three numbers, to the
+*5c. Where they are, in the short form (built 2026-12-23).* Twelve bytes a body: which one, where (three numbers, to the
 centimetre), which way it faces, what it is doing, how hurt it is and how fast it goes. They go straight to each person near, not
 through the one channel that carries the chat, with the server's time on each batch. The nearest 30 go ten times a second and
 the rest twice, to people within 250 m (section 7).
 
-- **Drawn a moment late, by the server's clock.** Every computer shows them as they were 150 ms ago, as it does with other
-  people. Without that, one computer's slower line would put a running attacker more than half a metre from where the
-  other sees it.
-- *Checked by:* two games with lines of 20 and 180 ms draw the same attacker within half a metre at the same moment, and
-  the bytes and the server's time are measured against section 7.
+- **Drawn a moment late, by the server's clock,** as other people are: 150 ms, so that a word that is held up a little
+  does not show. It is always somewhere the attacker really was, never a guess.
+- **A slower line sees it a little later.** Two people see the same attacker as far apart as it goes in the difference between
+  their lines: with 20 and 180 ms, 1.1 m at most when it runs at full speed. The plan had promised half a metre
+  for that, which holds only at a walk. It does not decide a fight, because each is judged by what they saw (5d).
+- **Nothing that has to arrive goes this way.** Whoever falls behind is sent the newest and never the ones between.
+- *Checked by:* two games with those lines draw all six on the way they went, smoothly, from the crate to the door. Measured:
+  about 740 bytes a second for each person with six about, and 0.07 ms for a step of the server's. The one step in which
+  they come out and look for their way takes 7 ms, on the attack's own thread.
 
-*5d. Hits are asked for and judged.* You say whom you struck, with what and when. The server checks that you were near
-enough, that you are not swinging faster than you can, and that no wall was between at the moment you saw, up to a
-quarter of a second back. The damage comes from the server's own copy of the weapon's row, not from what you say.
+*5d. Hits are asked for and judged (built 2026-12-23).* You say whom you struck, with what and when. The server checks that
+you were near enough, that you are not swinging faster than you can, and that no wall was between, at the moment you saw,
+up to 0.4 s back: the 150 ms, and a line of 125 ms each way. The damage comes from the server's own copy
+of the weapon's row, not from what you say.
 
 - **A blow on you** is the server's to decide too. What your armour stops and what health you have left stay on your own
   computer for now, as they are today for everything else. So on an open server somebody could cheat about their
-  own hurt, and nobody else's. Health kept by the server is [loadouts.md](loadouts.md) section 11's work.
-- *Checked by:* a blow from too far, through a wall or too soon does nothing, and two people hitting one attacker both count.
+  own hurt. They could also say that they hold a better weapon than they do, or know an ability they do not. Health and
+  gear kept by the server are [loadouts.md](loadouts.md) section 11's work.
+- **Whoever strikes the last blow has what it carried,** and everybody who struck one that went down is thanked for it.
+- **They leave the dead alone.** Your game says when you have died, and when you are up again.
+- **The gun by hand** works there too, for one person at a time. Whoever comes to it after them is told that somebody has it.
+- *Checked by:* a blow from too far, through a wall or too soon does nothing; two people hitting one attacker both count;
+  and somebody with a line of 180 ms fights two of them while somebody else watches, and both see the same.
 
 Two things building rung 1 showed, for the rungs after it:
 
@@ -934,7 +964,8 @@ Two things building rung 1 showed, for the rungs after it:
   attacker would have opened the front door by walking up to it. Doors now stay shut to anything
   hostile. A hen can still open a door that an attacker then comes in by.
 - **An attacker stays on its own floor.** It does not climb stairs or ladders or ride a lift yet, so a
-  person upstairs is safe from it. Rung 2's gate is on one level and does not need it.
+  person upstairs is safe from it. Rung 2's gate is on one level and does not need it. The way up is rung 3a of
+  [crowd-navigation.md](crowd-navigation.md), worth building soon; walls, ceilings and the hull's outside are its rung 7.
 
 | # | What is built | How we know it works |
 |---|---|---|
@@ -942,7 +973,7 @@ Two things building rung 1 showed, for the rungs after it:
 | 2 | **One attack at one gate.** Warning, approach, breach, retreat, from one row of data, against one wall and one door. The Attacks setting | Off gives none. Few gives one, with its warning first. It ends by itself, held or not |
 | 3 | **The other jobs, and the drill.** The broken door is patched and welded, the hurt are treated, and the same row runs as a drill with crew as raiders | A person who never strikes a blow finishes the attack and is credited. After a drill, nothing is changed |
 | 4 | **A turret**, from the turret design's first slice, fed with power and looked after | It stops a set wave when powered and not when unpowered |
-| 5 | **On a server.** The server runs the attackers, in the short binary form | Two players see the same attacker within half a metre. Bytes and frame times are measured against section 7 |
+| 5 | **On a server.** The server runs the attackers, in the short binary form | Two players see the same attacker, as far apart as it goes in the difference between their lines. Bytes and times are measured against section 7 |
 | 6 | **Species from parts.** The generator and one family, animal-like, with one body plan properly modelled | 100,000 seeds: none stuck, all with two kinds of answer. Two computers agree. A part added in Notepad appears |
 | 7 | **Sections held and lost**, crew holding the ones without players, on top of the ship's sealing layers (rungs 1, 2 and 5 of [ship-life-support.md](ship-life-support.md) 13.9) | A section is lost and taken back. A player away the whole time finds their home untouched |
 | 8 | **Machine-like, then demon-like, then fungus-like and crystal-like**, each with its own way in: the network, the tear | Each family has one attack that is won without weapons |
@@ -1261,7 +1292,7 @@ up, but never past 5 cm.
 `data/combat/hit_feel.ron`: a row for each size (how far, how long, how much lighter, how far it leans) and a
 row for each event that says which size it is, how far off it is noticed, its sound, its mark and its words.
 The movements of an arm are rows of `data/characters/gestures.ron`. All of it can be changed in
-Notepad while the game runs. **Settings > Animations** gets one slider, Camera shake, 0 to 100%, beside the
+Notepad while the game runs. **Theme > Movement** gets one slider, Camera shake, 0 to 100%, beside the
 attack glow that is there now. Reduce motion sets it to nothing.
 
 ### 14.4 What it costs

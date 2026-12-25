@@ -4,13 +4,17 @@
 //! (`frame`, once a frame), the Use key (`activate`), the braces across the door and the plate on its
 //! torn frame (`push_steel`), the sparks (`sparks`) and the hurt crew sitting where they were taken (`the_hurt`, `seated`).
 //!
+//! IN A SERVER'S WORLD the work starts here at once, as in your own, and the server is asked for it in the same
+//! moment (`ask`): it checks where the person stands, and its next word says whether they are at it.
+//!
 //! Its cost with no attack on, no door broken and nobody hurt: a few looks into the data store a frame.
 
 use glam::Vec3;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_systems::attack_jobs::{self as jobs, Fighting, Hurt, Jobs, Target};
-use humanity_systems::attacks::{self, AttackGround, Attacks, Way, Ways};
+use humanity_systems::attacks::{self, AttackGround, Attacks, Way, Ways, ME};
 
+use crate::engine::attack_guns::{can_aim, Aim};
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::JobView;
 
@@ -42,6 +46,9 @@ const PLATE_PAST_M: f32 = 0.02;
 /// chair's own label.
 const RING_UP_M: f32 = 1.65;
 
+/// What a cabinet says while somebody else is at the gun.
+const GUN_THEIRS: &str = "attack.gun_theirs";
+
 /// Every way in with its ground, and how things stand; None in a world that has no attacks.
 fn at_the_ways<R>(state: &EngineState, f: impl FnOnce(&mut Attacks, &Ways, &AttackGround, &Jobs) -> R) -> Option<R> {
     let d = &state.data_store;
@@ -61,12 +68,6 @@ fn at_it(ground: &AttackGround, way: &Way, feet: Vec3, eye: Vec3, look: Vec3) ->
         && crate::engine::death_pack::faces(eye.as_dvec3(), look.as_dvec3(), (door + Vec3::Y * LOOK_AT_M).as_dvec3(), 6.0, FACING_COS).is_some()
 }
 
-/// Where one of the hurt sits: the way's seat, on its floor, in the home's metres.
-fn seat_of(ground: &AttackGround, ways: &Ways, h: &Hurt) -> Option<Vec3> {
-    let way = ways.get(&h.way)?;
-    ground.at(way, *way.seats.get(h.seat)?)
-}
-
 /// Is that person near the one sitting at `seat`, and facing them?
 fn at_them(seat: Vec3, feet: Vec3, eye: Vec3, look: Vec3) -> bool {
     (seat.y - feet.y).abs() < 1.0
@@ -77,34 +78,34 @@ fn at_them(seat: Vec3, feet: Vec3, eye: Vec3, look: Vec3) -> bool {
 /// Once a frame, with the other walk-up prompts: what there is to do where the person stands. Work
 /// they have walked away from stops.
 pub(crate) fn frame(state: &mut EngineState) {
-    let here = place(state);
+    let (here, me) = (place(state), crate::engine::attack_guns::me(state));
     let view = here.and_then(|(feet, eye, look)| {
         at_the_ways(state, |a, ways, ground, all| {
             if a.now.is_none() && a.broken.is_empty() && a.hurt.is_empty() {
                 return None;
             }
-            let them = a.hurt.iter().filter(|h| h.well_s.is_none()).find(|h| seat_of(ground, ways, h).is_some_and(|s| at_them(s, feet, eye, look)));
+            let them = a.hurt.iter().filter(|h| h.well_s.is_none()).find(|h| jobs::seat_of(ground, ways, h).is_some_and(|s| at_them(s, feet, eye, look)));
             let gun = || crate::engine::attack_guns::at_cabinet(state, a.now.as_ref()?, ways, ground, (feet, eye, look));
             let target = match (them, gun()) {
                 (Some(h), _) => Target::Hurt(h.name.clone()),
                 (None, Some(gun)) => Target::Gun(gun),
                 (None, None) => Target::Door(ways.ways.iter().find(|w| at_it(ground, w, feet, eye, look))?.id.clone()),
             };
-            let Some(job) = jobs::offer(a, all, ways, &target, ground.fighting) else {
-                let aim = crate::engine::attack_guns::can_aim(a, &target);
-                return aim.then(|| (target, false, "attack.gun_aim".to_string(), "attack.gun_aim_why".to_string(), false, 0.0, 0.0));
+            let Some(job) = jobs::offer(a, ME, all, ways, &target, ground.fighting) else {
+                let (what, why) = match can_aim(a, &target, me)? {
+                    Aim::Free => ("attack.gun_aim", "attack.gun_aim_why"),
+                    Aim::Theirs => (GUN_THEIRS, "attack.gun_theirs_why"),
+                };
+                return Some((target, false, what.to_string(), why.to_string(), false, 0.0, 0.0));
             };
-            let work = a.work.as_ref().filter(|w| w.at == target && w.job == job.id);
+            let work = a.part(ME).work.as_ref().filter(|w| w.at == target && w.job == job.id);
             Some((target, work.is_some(), job.what.clone(), job.why.clone(), job.sparks, work.map_or(0.0, |w| w.done_s), job.work_s))
         })?
     });
     let at_work = view.as_ref().is_some_and(|v| v.1);
-    if !at_work {
-        attacks::with(&state.data_store, |a| {
-            if a.work.is_some() {
-                jobs::stop(a);
-            }
-        });
+    if !at_work && attacks::with(&state.data_store, |a| a.part(ME).work.is_some()).unwrap_or(false) {
+        attacks::with(&state.data_store, |a| jobs::stop(a, ME));
+        ask(state, None);
     }
     let key = pretty_key_name(state.gui_state.prefs.keybinds.pair(GameAction::Interact).0);
     state.gui_state.world.attack_job = view.map(|(at, working, what, why, sparks, done_s, work_s)| JobView {
@@ -114,7 +115,7 @@ pub(crate) fn frame(state: &mut EngineState) {
         },
         at,
         why: humanity_core::i18n::t_dyn(&why).to_string(),
-        key: key.to_string(),
+        key: if what == GUN_THEIRS { String::new() } else { key.to_string() },
         left_s: (work_s - done_s).max(0.0),
         done: working.then(|| (done_s / work_s).clamp(0.0, 1.0)),
         sparks,
@@ -138,16 +139,30 @@ pub(crate) fn activate(state: &mut EngineState) -> bool {
     if state.at_gun.take().is_some() {
         return true;
     }
-    let working = at_the_ways(state, |a, ways, ground, all| {
-        if view.done.is_some() {
-            jobs::stop(a);
-            return true;
+    let at = view.done.is_none().then_some(&view.at);
+    let working = at_the_ways(state, |a, ways, ground, all| match at {
+        Some(at) => jobs::start(a, ME, all, ways, at, ground.fighting),
+        None => {
+            jobs::stop(a, ME);
+            true
         }
-        jobs::start(a, all, ways, &view.at, ground.fighting)
     })
     .unwrap_or(false);
+    if working {
+        ask(state, at);
+    }
     // With nothing to do to it, a gun can be aimed.
     working || crate::engine::attack_guns::take(state, &view.at)
+}
+
+/// In a server's world: ask it for work at `at`, or say that it has stopped.
+fn ask(state: &EngineState, at: Option<&Target>) {
+    if !attacks::with(&state.data_store, |a| a.told).unwrap_or(false) {
+        return;
+    }
+    if let Some(ws) = state.gui_state.chat.ws_client.as_ref() {
+        ws.send(&crate::engine::attack_events::work_message(at).to_string());
+    }
 }
 
 /// The setting, for `attacks::refresh`.
@@ -186,7 +201,7 @@ pub(crate) fn the_hurt(state: &EngineState) -> Vec<(String, Option<String>, Vec3
     at_the_ways(state, |a, ways, ground, all| {
         let one = |h: &Hurt| {
             let says = h.well_s.is_none().then(|| humanity_core::i18n::t_dyn(jobs::says(all, &h.hurt)).to_string());
-            Some((h.name.clone(), says, seat_of(ground, ways, h)?))
+            Some((h.name.clone(), says, jobs::seat_of(ground, ways, h)?))
         };
         a.hurt.iter().filter_map(one).collect()
     })

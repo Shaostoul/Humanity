@@ -61,6 +61,7 @@ const STRIP_Z = (() => {
 const EXEMPT = {
   '.hos-wip-strip': 'the strip itself',
   '#hos-space-bg': 'the starfield painted behind every page (z-index -1)',
+  ':root[data-ground]::before': 'the pattern or picture painted behind every page (z-index -1; the Theme page)',
   '.files-edit-foot': 'sticky to the foot of the Files page\'s own scrolling pane, not the window; the pane is page content, which the strip\'s spacer clears',
   // The four corners (2026-12-17): with them the strip is hidden and the WIP badge on System's
   // corner says it, the bottom bar stands where the strip stood (--hos-wip-h is its height then, so

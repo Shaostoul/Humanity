@@ -1,0 +1,2920 @@
+{
+ "about": "A server's books (docs/design/money-page.md), invented numbers and names. Held by crates/humanity-protocol/src/server_books_tests.rs and scripts/tests/server-books-web.test.js: the two apps read the same bytes, refuse the same things and work out the same sums.",
+ "today": "2026-12-22",
+ "was_day": "2026-12-20",
+ "books": {
+  "books": [
+   {
+    "id": "running",
+    "title": "Running the example server",
+    "counts_for_server": true
+   },
+   {
+    "id": "garden",
+    "title": "The example owner's garden stall",
+    "note": "A separate thing the owner does. None of it is part of running this server."
+   },
+   {
+    "id": "prints",
+    "title": "The example owner's sample prints",
+    "note": "A sample note.\nThe prints are not part of the server."
+   },
+   {
+    "id": "coin",
+    "title": "The example owner's sample coin",
+    "note": "SMPL is a sample coin that somebody else made and named after this example server. When you buy SMPL, almost all of the money goes to whoever sells the coin, and the example owner gets a small commission on the trade. They also hold some SMPL, so they gain when people trade it. That money is their own, and is kept apart from what this server costs and receives.\n\nHolding SMPL gives you no share of this server and no claim on its money. Nothing is promised about the coin. The example owner may buy or sell it at any time without saying so first. They don't control its price, which can fall to nothing.",
+    "note_in": {
+     "zh": "SMPL 是一个示例币，由别人制作，用这个示例服务器的名字命名。你买 SMPL 时，几乎所有的钱都归卖出这个币的人，示例所有者从这笔交易中得到一小笔佣金。他们也持有一些 SMPL，所以别人交易它时他们会得利。这些钱是他们自己的，与这个服务器的支出和收入分开。\n\n持有 SMPL 不会让你得到这个服务器的任何份额，也不能对它的钱提出任何要求。没有对这个币作出任何承诺。示例所有者随时可能买卖它，不会事先说明。他们不控制它的价格，它可能跌到零。"
+    },
+    "coin": "SMPL",
+    "covers": "Every wallet the example owner uses",
+    "complete_since": "2026-10-01"
+   }
+  ],
+  "items": [
+   {
+    "id": "i-names",
+    "book": "running",
+    "name": "Web addresses",
+    "paid_to_or_by": "Sample Names",
+    "in_or_out": "out",
+    "amount": "43.21",
+    "currency": "USD",
+    "every": "year",
+    "next_due": "2027-03-09",
+    "link": "https://names.example/prices"
+   },
+   {
+    "id": "i-mail",
+    "book": "running",
+    "name": "Email",
+    "paid_to_or_by": "Sample Names",
+    "in_or_out": "out",
+    "amount": "3.5",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2026-11-30"
+   },
+   {
+    "id": "i-host-old",
+    "book": "running",
+    "name": "The server",
+    "paid_to_or_by": "Sample Hosting",
+    "in_or_out": "out",
+    "amount": "17",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2026-06-01",
+    "ended": "2026-06-14",
+    "replaced_by": "i-host"
+   },
+   {
+    "id": "i-host",
+    "book": "running",
+    "name": "The server",
+    "paid_to_or_by": "Sample Hosting",
+    "in_or_out": "out",
+    "amount": "19.25",
+    "currency": "EUR",
+    "usd_about": "22.31",
+    "every": "month",
+    "next_due": "2027-01-01"
+   },
+   {
+    "id": "i-tips",
+    "book": "running",
+    "name": "Monthly supporters",
+    "paid_to_or_by": "Sample Tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "11.4",
+    "currency": "USD",
+    "every": "month"
+   },
+   {
+    "id": "i-video-in",
+    "book": "running",
+    "name": "Adverts",
+    "paid_to_or_by": "Sample Video",
+    "in_or_out": "in",
+    "kind": "ads",
+    "amount": "4.02",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2026-12-22"
+   },
+   {
+    "id": "i-video-out",
+    "book": "running",
+    "name": "Subscription",
+    "paid_to_or_by": "Sample Video",
+    "in_or_out": "out",
+    "amount": "8",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2027-01-15"
+   },
+   {
+    "id": "i-stall",
+    "book": "garden",
+    "name": "Vegetable boxes",
+    "paid_to_or_by": "Sample Market",
+    "in_or_out": "in",
+    "kind": "other",
+    "amount": "1234.56",
+    "currency": "USD",
+    "every": "month",
+    "next_due": "2026-12-31"
+   }
+  ],
+  "entries": [
+   {
+    "id": "e-1",
+    "book": "running",
+    "date": "2026-03-09",
+    "name": "Web addresses",
+    "paid_to_or_by": "Sample Names",
+    "in_or_out": "out",
+    "amount": "43.21",
+    "currency": "USD",
+    "regular_item": "i-names"
+   },
+   {
+    "id": "e-2",
+    "book": "running",
+    "date": "2026-05-01",
+    "name": "The server",
+    "paid_to_or_by": "Sample Hosting",
+    "in_or_out": "out",
+    "amount": "17",
+    "currency": "USD",
+    "regular_item": "i-host-old"
+   },
+   {
+    "id": "e-3",
+    "book": "running",
+    "date": "2026-06-01",
+    "name": "The server",
+    "paid_to_or_by": "Sample Hosting",
+    "in_or_out": "out",
+    "amount": "170",
+    "currency": "USD",
+    "regular_item": "i-host-old",
+    "corrected": "2026-06-03",
+    "replaced_by": "e-4"
+   },
+   {
+    "id": "e-4",
+    "book": "running",
+    "date": "2026-06-01",
+    "name": "The server",
+    "paid_to_or_by": "Sample Hosting",
+    "in_or_out": "out",
+    "amount": "17",
+    "currency": "USD",
+    "regular_item": "i-host-old",
+    "note": "The first line had a zero too many."
+   },
+   {
+    "id": "e-5",
+    "book": "running",
+    "date": "2026-07-01",
+    "name": "The server",
+    "paid_to_or_by": "Sample Hosting",
+    "in_or_out": "out",
+    "amount": "19.25",
+    "currency": "EUR",
+    "usd_then": "22.6",
+    "regular_item": "i-host"
+   },
+   {
+    "id": "e-6",
+    "book": "running",
+    "date": "2026-06-20",
+    "name": "A spare disk",
+    "paid_to_or_by": "Sample Parts",
+    "in_or_out": "out",
+    "amount": "61.07",
+    "currency": "USD"
+   },
+   {
+    "id": "e-7",
+    "book": "running",
+    "date": "2026-06-05",
+    "name": "Monthly supporters",
+    "paid_to_or_by": "Sample Tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "9.12",
+    "currency": "USD",
+    "regular_item": "i-tips"
+   },
+   {
+    "id": "e-8",
+    "book": "running",
+    "date": "2026-07-05",
+    "name": "Monthly supporters",
+    "paid_to_or_by": "Sample Tips",
+    "in_or_out": "in",
+    "kind": "tips",
+    "amount": "11.4",
+    "currency": "USD",
+    "regular_item": "i-tips"
+   },
+   {
+    "id": "e-9",
+    "book": "prints",
+    "date": "2026-08-18",
+    "name": "Prints sold",
+    "paid_to_or_by": "Sample Gallery",
+    "in_or_out": "in",
+    "kind": "other",
+    "amount": "2.345",
+    "currency": "KWD",
+    "usd_then": "7.77"
+   },
+   {
+    "id": "e-11",
+    "book": "prints",
+    "date": "2026-09-02",
+    "name": "Its part of a sale",
+    "paid_to_or_by": "Sample Gallery",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "3.05",
+    "currency": "USD"
+   },
+   {
+    "id": "c-1",
+    "book": "coin",
+    "date": "2026-10-03",
+    "name": "Creator fees",
+    "paid_to_or_by": "Sample Launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "1.25",
+    "currency": "SOL"
+   },
+   {
+    "id": "c-2",
+    "book": "coin",
+    "date": "2026-11-03",
+    "name": "Creator fees",
+    "paid_to_or_by": "Sample Launchpad",
+    "in_or_out": "in",
+    "kind": "commission",
+    "amount": "0.750000001",
+    "currency": "SOL",
+    "usd_then": "88.2"
+   },
+   {
+    "id": "c-3",
+    "book": "coin",
+    "date": "2026-10-10",
+    "name": "",
+    "paid_to_or_by": "",
+    "in_or_out": "out",
+    "amount": "0.4",
+    "currency": "SOL",
+    "coin_amount": "150000",
+    "held_after": "900000"
+   },
+   {
+    "id": "c-4",
+    "book": "coin",
+    "date": "2026-11-20",
+    "name": "",
+    "paid_to_or_by": "",
+    "in_or_out": "in",
+    "amount": "0.3",
+    "currency": "SOL",
+    "coin_amount": "100000.5",
+    "held_after": "799999.5"
+   },
+   {
+    "id": "c-5",
+    "book": "coin",
+    "date": "2026-10-12",
+    "name": "A pinned post",
+    "paid_to_or_by": "Sample Channel",
+    "in_or_out": "out",
+    "amount": "0.2",
+    "currency": "SOL",
+    "promotion": true,
+    "post_says_paid": true,
+    "link": "https://social.example/sample-channel/12"
+   },
+   {
+    "id": "c-6",
+    "book": "coin",
+    "date": "2026-10-30",
+    "name": "Three posts",
+    "paid_to_or_by": "Sample Group",
+    "in_or_out": "out",
+    "amount": "30",
+    "currency": "USD",
+    "promotion": true
+   },
+   {
+    "id": "c-7",
+    "book": "coin",
+    "date": "2026-10-30",
+    "name": "Three posts",
+    "paid_to_or_by": "Sample Group",
+    "in_or_out": "out",
+    "amount": "300",
+    "currency": "USD",
+    "promotion": true,
+    "corrected": "2026-11-01",
+    "replaced_by": "c-6"
+   },
+   {
+    "id": "c-8",
+    "book": "coin",
+    "date": "2026-11-25",
+    "name": "A drawing",
+    "paid_to_or_by": "Sample Studio",
+    "in_or_out": "out",
+    "amount": "45",
+    "currency": "USD"
+   }
+  ],
+  "holdings": [
+   {
+    "id": "h-1",
+    "book": "prints",
+    "what": "Prints in the store",
+    "amount": "1234567.5",
+    "as_of": "2026-08-18"
+   },
+   {
+    "id": "h-2",
+    "book": "prints",
+    "what": "Prints in the store",
+    "amount": "1200000",
+    "as_of": "2026-12-01"
+   },
+   {
+    "id": "h-3",
+    "book": "coin",
+    "what": "SMPL",
+    "amount": "799999.5",
+    "as_of": "2026-12-02"
+   }
+  ]
+ },
+ "payload_hex": "a465626f6f6b7384a36269646772756e6e696e67657469746c65781a52756e6e696e6720746865206578616d706c652073657276657271636f756e74735f666f725f736572766572f5a36269646667617264656e646e6f7465784b41207365706172617465207468696e6720746865206f776e657220646f65732e204e6f6e65206f662069742069732070617274206f662072756e6e696e672074686973207365727665722e657469746c657820546865206578616d706c65206f776e657227732067617264656e207374616c6ca3626964667072696e7473646e6f74657835412073616d706c65206e6f74652e0a546865207072696e747320617265206e6f742070617274206f6620746865207365727665722e657469746c657821546865206578616d706c65206f776e657227732073616d706c65207072696e7473a762696464636f696e64636f696e64534d504c646e6f746579025d534d504c20697320612073616d706c6520636f696e207468617420736f6d65626f647920656c7365206d61646520616e64206e616d65642061667465722074686973206578616d706c65207365727665722e205768656e20796f752062757920534d504c2c20616c6d6f737420616c6c206f6620746865206d6f6e657920676f657320746f2077686f657665722073656c6c732074686520636f696e2c20616e6420746865206578616d706c65206f776e65722067657473206120736d616c6c20636f6d6d697373696f6e206f6e207468652074726164652e205468657920616c736f20686f6c6420736f6d6520534d504c2c20736f2074686579206761696e207768656e2070656f706c652074726164652069742e2054686174206d6f6e6579206973207468656972206f776e2c20616e64206973206b6570742061706172742066726f6d207768617420746869732073657276657220636f73747320616e642072656365697665732e0a0a486f6c64696e6720534d504c20676976657320796f75206e6f207368617265206f6620746869732073657276657220616e64206e6f20636c61696d206f6e20697473206d6f6e65792e204e6f7468696e672069732070726f6d697365642061626f75742074686520636f696e2e20546865206578616d706c65206f776e6572206d617920627579206f722073656c6c20697420617420616e792074696d6520776974686f757420736179696e6720736f2066697273742e205468657920646f6e277420636f6e74726f6c206974732070726963652c2077686963682063616e2066616c6c20746f206e6f7468696e672e657469746c65781f546865206578616d706c65206f776e657227732073616d706c6520636f696e66636f76657273782345766572792077616c6c657420746865206578616d706c65206f776e65722075736573676e6f74655f696ea1627a68790264534d504c20e698afe4b880e4b8aae7a4bae4be8be5b881efbc8ce794b1e588abe4babae588b6e4bd9cefbc8ce794a8e8bf99e4b8aae7a4bae4be8be69c8de58aa1e599a8e79a84e5908de5ad97e591bde5908de38082e4bda0e4b9b020534d504c20e697b6efbc8ce587a0e4b98ee68980e69c89e79a84e992b1e983bde5bd92e58d96e587bae8bf99e4b8aae5b881e79a84e4babaefbc8ce7a4bae4be8be68980e69c89e88085e4bb8ee8bf99e7ac94e4baa4e69893e4b8ade5be97e588b0e4b880e5b08fe7ac94e4bda3e98791e38082e4bb96e4bbace4b99fe68c81e69c89e4b880e4ba9b20534d504cefbc8ce68980e4bba5e588abe4babae4baa4e69893e5ae83e697b6e4bb96e4bbace4bc9ae5be97e588a9e38082e8bf99e4ba9be992b1e698afe4bb96e4bbace887aae5b7b1e79a84efbc8ce4b88ee8bf99e4b8aae69c8de58aa1e599a8e79a84e694afe587bae5928ce694b6e585a5e58886e5bc80e380820a0ae68c81e69c8920534d504c20e4b88de4bc9ae8aea9e4bda0e5be97e588b0e8bf99e4b8aae69c8de58aa1e599a8e79a84e4bbbbe4bd95e4bbbde9a29defbc8ce4b99fe4b88de883bde5afb9e5ae83e79a84e992b1e68f90e587bae4bbbbe4bd95e8a681e6b182e38082e6b2a1e69c89e5afb9e8bf99e4b8aae5b881e4bd9ce587bae4bbbbe4bd95e689bfe8afbae38082e7a4bae4be8be68980e69c89e88085e99a8fe697b6e58fafe883bde4b9b0e58d96e5ae83efbc8ce4b88de4bc9ae4ba8be58588e8afb4e6988ee38082e4bb96e4bbace4b88de68ea7e588b6e5ae83e79a84e4bbb7e6a0bcefbc8ce5ae83e58fafe883bde8b78ce588b0e99bb6e380826e636f6d706c6574655f73696e63656a323032362d31302d3031656974656d7388aa62696467692d6e616d657364626f6f6b6772756e6e696e67646c696e6b781c68747470733a2f2f6e616d65732e6578616d706c652f707269636573646e616d656d57656220616464726573736573656576657279647965617266616d6f756e746534332e32316863757272656e637963555344686e6578745f6475656a323032372d30332d303969696e5f6f725f6f7574636f75746d706169645f746f5f6f725f62796c53616d706c65204e616d6573a962696466692d6d61696c64626f6f6b6772756e6e696e67646e616d6565456d61696c656576657279656d6f6e746866616d6f756e7463332e356863757272656e637963555344686e6578745f6475656a323032362d31312d333069696e5f6f725f6f7574636f75746d706169645f746f5f6f725f62796c53616d706c65204e616d6573ab6269646a692d686f73742d6f6c6464626f6f6b6772756e6e696e67646e616d656a5468652073657276657265656e6465646a323032362d30362d3134656576657279656d6f6e746866616d6f756e746231376863757272656e637963555344686e6578745f6475656a323032362d30362d303169696e5f6f725f6f7574636f75746b7265706c616365645f627966692d686f73746d706169645f746f5f6f725f62796e53616d706c6520486f7374696e67aa62696466692d686f737464626f6f6b6772756e6e696e67646e616d656a54686520736572766572656576657279656d6f6e746866616d6f756e746531392e32356863757272656e637963455552686e6578745f6475656a323032372d30312d303169696e5f6f725f6f7574636f7574697573645f61626f75746532322e33316d706169645f746f5f6f725f62796e53616d706c6520486f7374696e67a962696466692d7469707364626f6f6b6772756e6e696e67646b696e646474697073646e616d65724d6f6e74686c7920737570706f7274657273656576657279656d6f6e746866616d6f756e746431312e346863757272656e63796355534469696e5f6f725f6f757462696e6d706169645f746f5f6f725f62796b53616d706c652054697073aa6269646a692d766964656f2d696e64626f6f6b6772756e6e696e67646b696e6463616473646e616d656741647665727473656576657279656d6f6e746866616d6f756e7464342e30326863757272656e637963555344686e6578745f6475656a323032362d31322d323269696e5f6f725f6f757462696e6d706169645f746f5f6f725f62796c53616d706c6520566964656fa96269646b692d766964656f2d6f757464626f6f6b6772756e6e696e67646e616d656c537562736372697074696f6e656576657279656d6f6e746866616d6f756e7461386863757272656e637963555344686e6578745f6475656a323032372d30312d313569696e5f6f725f6f7574636f75746d706169645f746f5f6f725f62796c53616d706c6520566964656faa62696467692d7374616c6c64626f6f6b6667617264656e646b696e64656f74686572646e616d656f566567657461626c6520626f786573656576657279656d6f6e746866616d6f756e7467313233342e35366863757272656e637963555344686e6578745f6475656a323032362d31322d333169696e5f6f725f6f757462696e6d706169645f746f5f6f725f62796d53616d706c65204d61726b657467656e747269657392a962696463652d3164626f6f6b6772756e6e696e6764646174656a323032362d30332d3039646e616d656d5765622061646472657373657366616d6f756e746534332e32316863757272656e63796355534469696e5f6f725f6f7574636f75746c726567756c61725f6974656d67692d6e616d65736d706169645f746f5f6f725f62796c53616d706c65204e616d6573a962696463652d3264626f6f6b6772756e6e696e6764646174656a323032362d30352d3031646e616d656a5468652073657276657266616d6f756e746231376863757272656e63796355534469696e5f6f725f6f7574636f75746c726567756c61725f6974656d6a692d686f73742d6f6c646d706169645f746f5f6f725f62796e53616d706c6520486f7374696e67ab62696463652d3364626f6f6b6772756e6e696e6764646174656a323032362d30362d3031646e616d656a5468652073657276657266616d6f756e74633137306863757272656e63796355534469636f727265637465646a323032362d30362d303369696e5f6f725f6f7574636f75746b7265706c616365645f627963652d346c726567756c61725f6974656d6a692d686f73742d6f6c646d706169645f746f5f6f725f62796e53616d706c6520486f7374696e67aa62696463652d3464626f6f6b6772756e6e696e6764646174656a323032362d30362d3031646e616d656a54686520736572766572646e6f74657823546865206669727374206c696e65206861642061207a65726f20746f6f206d616e792e66616d6f756e746231376863757272656e63796355534469696e5f6f725f6f7574636f75746c726567756c61725f6974656d6a692d686f73742d6f6c646d706169645f746f5f6f725f62796e53616d706c6520486f7374696e67aa62696463652d3564626f6f6b6772756e6e696e6764646174656a323032362d30372d3031646e616d656a5468652073657276657266616d6f756e746531392e32356863757272656e637963455552687573645f7468656e6432322e3669696e5f6f725f6f7574636f75746c726567756c61725f6974656d66692d686f73746d706169645f746f5f6f725f62796e53616d706c6520486f7374696e67a862696463652d3664626f6f6b6772756e6e696e6764646174656a323032362d30362d3230646e616d656c41207370617265206469736b66616d6f756e746536312e30376863757272656e63796355534469696e5f6f725f6f7574636f75746d706169645f746f5f6f725f62796c53616d706c65205061727473aa62696463652d3764626f6f6b6772756e6e696e6764646174656a323032362d30362d3035646b696e646474697073646e616d65724d6f6e74686c7920737570706f727465727366616d6f756e7464392e31326863757272656e63796355534469696e5f6f725f6f757462696e6c726567756c61725f6974656d66692d746970736d706169645f746f5f6f725f62796b53616d706c652054697073aa62696463652d3864626f6f6b6772756e6e696e6764646174656a323032362d30372d3035646b696e646474697073646e616d65724d6f6e74686c7920737570706f727465727366616d6f756e746431312e346863757272656e63796355534469696e5f6f725f6f757462696e6c726567756c61725f6974656d66692d746970736d706169645f746f5f6f725f62796b53616d706c652054697073aa62696463652d3964626f6f6b667072696e747364646174656a323032362d30382d3138646b696e64656f74686572646e616d656b5072696e747320736f6c6466616d6f756e7465322e3334356863757272656e6379634b5744687573645f7468656e64372e373769696e5f6f725f6f757462696e6d706169645f746f5f6f725f62796e53616d706c652047616c6c657279a962696464652d313164626f6f6b667072696e747364646174656a323032362d30392d3032646b696e646a636f6d6d697373696f6e646e616d65724974732070617274206f6620612073616c6566616d6f756e7464332e30356863757272656e63796355534469696e5f6f725f6f757462696e6d706169645f746f5f6f725f62796e53616d706c652047616c6c657279a962696463632d3164626f6f6b64636f696e64646174656a323032362d31302d3033646b696e646a636f6d6d697373696f6e646e616d656c43726561746f72206665657366616d6f756e7464312e32356863757272656e637963534f4c69696e5f6f725f6f757462696e6d706169645f746f5f6f725f62797053616d706c65204c61756e6368706164aa62696463632d3264626f6f6b64636f696e64646174656a323032362d31312d3033646b696e646a636f6d6d697373696f6e646e616d656c43726561746f72206665657366616d6f756e746b302e3735303030303030316863757272656e637963534f4c687573645f7468656e6438382e3269696e5f6f725f6f757462696e6d706169645f746f5f6f725f62797053616d706c65204c61756e6368706164aa62696463632d3364626f6f6b64636f696e64646174656a323032362d31302d3130646e616d656066616d6f756e7463302e346863757272656e637963534f4c69696e5f6f725f6f7574636f75746a68656c645f6166746572663930303030306b636f696e5f616d6f756e74663135303030306d706169645f746f5f6f725f627960aa62696463632d3464626f6f6b64636f696e64646174656a323032362d31312d3230646e616d656066616d6f756e7463302e336863757272656e637963534f4c69696e5f6f725f6f757462696e6a68656c645f6166746572683739393939392e356b636f696e5f616d6f756e74683130303030302e356d706169645f746f5f6f725f627960ab62696463632d3564626f6f6b64636f696e64646174656a323032362d31302d3132646c696e6b782868747470733a2f2f736f6369616c2e6578616d706c652f73616d706c652d6368616e6e656c2f3132646e616d656d412070696e6e656420706f737466616d6f756e7463302e326863757272656e637963534f4c69696e5f6f725f6f7574636f75746970726f6d6f74696f6ef56d706169645f746f5f6f725f62796e53616d706c65204368616e6e656c6e706f73745f736179735f70616964f5a962696463632d3664626f6f6b64636f696e64646174656a323032362d31302d3330646e616d656b546872656520706f73747366616d6f756e746233306863757272656e63796355534469696e5f6f725f6f7574636f75746970726f6d6f74696f6ef56d706169645f746f5f6f725f62796c53616d706c652047726f7570ab62696463632d3764626f6f6b64636f696e64646174656a323032362d31302d3330646e616d656b546872656520706f73747366616d6f756e74633330306863757272656e63796355534469636f727265637465646a323032362d31312d303169696e5f6f725f6f7574636f75746970726f6d6f74696f6ef56b7265706c616365645f627963632d366d706169645f746f5f6f725f62796c53616d706c652047726f7570a862696463632d3864626f6f6b64636f696e64646174656a323032362d31312d3235646e616d6569412064726177696e6766616d6f756e746234356863757272656e63796355534469696e5f6f725f6f7574636f75746d706169645f746f5f6f725f62796d53616d706c652053747564696f68686f6c64696e677383a562696463682d3164626f6f6b667072696e74736477686174735072696e747320696e207468652073746f72656561735f6f666a323032362d30382d313866616d6f756e7469313233343536372e35a562696463682d3264626f6f6b667072696e74736477686174735072696e747320696e207468652073746f72656561735f6f666a323032362d31322d303166616d6f756e746731323030303030a562696463682d3364626f6f6b64636f696e647768617464534d504c6561735f6f666a323032362d31322d303266616d6f756e74683739393939392e35",
+ "ordinary_month": {
+  "in": 1542,
+  "out": 3741
+ },
+ "groups": [
+  {
+   "book": "running",
+   "way": "out",
+   "month": 3741,
+   "total": 16088,
+   "by_total": true,
+   "bars": [
+    {
+     "who": "Sample Parts",
+     "month": 0,
+     "total": 6107,
+     "share": 3796,
+     "items": [],
+     "entries": [
+      5
+     ],
+     "kinds": []
+    },
+    {
+     "who": "Sample Hosting",
+     "month": 2231,
+     "total": 5660,
+     "share": 3518,
+     "items": [
+      3,
+      2
+     ],
+     "entries": [
+      4,
+      3,
+      2,
+      1
+     ],
+     "kinds": []
+    },
+    {
+     "who": "Sample Names",
+     "month": 710,
+     "total": 4321,
+     "share": 2686,
+     "items": [
+      1,
+      0
+     ],
+     "entries": [
+      0
+     ],
+     "kinds": []
+    },
+    {
+     "who": "Sample Video",
+     "month": 800,
+     "total": 0,
+     "share": 0,
+     "items": [
+      6
+     ],
+     "entries": [],
+     "kinds": []
+    }
+   ]
+  },
+  {
+   "book": "running",
+   "way": "in",
+   "month": 1542,
+   "total": 2052,
+   "by_total": true,
+   "bars": [
+    {
+     "who": "Sample Tips",
+     "month": 1140,
+     "total": 2052,
+     "share": 10000,
+     "items": [
+      4
+     ],
+     "entries": [
+      7,
+      6
+     ],
+     "kinds": [
+      "tips"
+     ]
+    },
+    {
+     "who": "Sample Video",
+     "month": 402,
+     "total": 0,
+     "share": 0,
+     "items": [
+      5
+     ],
+     "entries": [],
+     "kinds": [
+      "ads"
+     ]
+    }
+   ]
+  },
+  {
+   "book": "garden",
+   "way": "in",
+   "month": 123456,
+   "total": 0,
+   "by_total": false,
+   "bars": [
+    {
+     "who": "Sample Market",
+     "month": 123456,
+     "total": 0,
+     "share": 10000,
+     "items": [
+      7
+     ],
+     "entries": [],
+     "kinds": [
+      "other"
+     ]
+    }
+   ]
+  },
+  {
+   "book": "prints",
+   "way": "in",
+   "month": 0,
+   "total": 1082,
+   "by_total": true,
+   "bars": [
+    {
+     "who": "Sample Gallery",
+     "month": 0,
+     "total": 1082,
+     "share": 10000,
+     "items": [],
+     "entries": [
+      9,
+      8
+     ],
+     "kinds": [
+      "commission",
+      "other"
+     ]
+    }
+   ]
+  }
+ ],
+ "coin_bars": [
+  {
+   "kind": "in",
+   "who": "Sample Launchpad",
+   "count": 2,
+   "sums": [
+    [
+     "SOL",
+     "2.000000001"
+    ]
+   ],
+   "coins": "",
+   "entries": [
+    11,
+    10
+   ],
+   "kinds": [
+    "commission"
+   ]
+  },
+  {
+   "kind": "bought",
+   "who": "",
+   "count": 1,
+   "sums": [
+    [
+     "SOL",
+     "0.4"
+    ]
+   ],
+   "coins": "150000",
+   "entries": [
+    12
+   ],
+   "kinds": []
+  },
+  {
+   "kind": "sold",
+   "who": "",
+   "count": 1,
+   "sums": [
+    [
+     "SOL",
+     "0.3"
+    ]
+   ],
+   "coins": "100000.5",
+   "entries": [
+    13
+   ],
+   "kinds": []
+  },
+  {
+   "kind": "promotions",
+   "who": "",
+   "count": 2,
+   "sums": [
+    [
+     "SOL",
+     "0.2"
+    ],
+    [
+     "USD",
+     "30"
+    ]
+   ],
+   "coins": "",
+   "entries": [
+    16,
+    15,
+    14
+   ],
+   "kinds": []
+  },
+  {
+   "kind": "out",
+   "who": "Sample Studio",
+   "count": 1,
+   "sums": [
+    [
+     "USD",
+     "45"
+    ]
+   ],
+   "coins": "",
+   "entries": [
+    17
+   ],
+   "kinds": []
+  }
+ ],
+ "held": {
+  "coin": [
+   {
+    "what": "SMPL",
+    "amount": "799999.5",
+    "as_of": "2026-12-02",
+    "corrected": "",
+    "stale": false
+   },
+   {
+    "what": "SMPL",
+    "amount": "799999.5",
+    "as_of": "2026-11-20",
+    "corrected": "",
+    "stale": false
+   },
+   {
+    "what": "SMPL",
+    "amount": "900000",
+    "as_of": "2026-10-10",
+    "corrected": "",
+    "stale": false
+   }
+  ],
+  "prints": [
+   {
+    "what": "Prints in the store",
+    "amount": "1200000",
+    "as_of": "2026-12-01",
+    "corrected": "",
+    "stale": false
+   },
+   {
+    "what": "Prints in the store",
+    "amount": "1234567.5",
+    "as_of": "2026-08-18",
+    "corrected": "",
+    "stale": false
+   }
+  ]
+ },
+ "by_month": [
+  {
+   "month": "2026-07",
+   "total": 2260,
+   "entries": [
+    4
+   ]
+  },
+  {
+   "month": "2026-06",
+   "total": 1700,
+   "entries": [
+    3,
+    2
+   ]
+  },
+  {
+   "month": "2026-05",
+   "total": 1700,
+   "entries": [
+    1
+   ]
+  }
+ ],
+ "kinds": [
+  {
+   "why": "two kinds under one name",
+   "book": "prints",
+   "who": "Sample Gallery",
+   "change": [],
+   "kinds": [
+    "commission",
+    "other"
+   ]
+  },
+  {
+   "why": "a corrected line is not one of them",
+   "book": "prints",
+   "who": "Sample Gallery",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-11",
+     "set": {
+      "corrected": "2026-12-01"
+     }
+    }
+   ],
+   "kinds": [
+    "other"
+   ]
+  },
+  {
+   "why": "a line that ended is not one of them",
+   "book": "running",
+   "who": "Sample Video",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-video-in",
+     "set": {
+      "ended": "2026-12-01"
+     }
+    },
+    {
+     "list": "entries",
+     "add": {
+      "id": "e-12",
+      "book": "running",
+      "date": "2026-07-05",
+      "name": "Monthly supporters",
+      "paid_to_or_by": "Sample Video",
+      "in_or_out": "in",
+      "kind": "tips",
+      "amount": "11.4",
+      "currency": "USD",
+      "regular_item": "i-tips"
+     }
+    }
+   ],
+   "kinds": [
+    "tips"
+   ]
+  },
+  {
+   "why": "when none stands, all of them",
+   "book": "running",
+   "who": "Sample Video",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-video-in",
+     "set": {
+      "ended": "2026-12-01"
+     }
+    }
+   ],
+   "kinds": [
+    "ads"
+   ]
+  },
+  {
+   "why": "a cost has none",
+   "book": "running",
+   "who": "Sample Parts",
+   "change": [],
+   "kinds": []
+  },
+  {
+   "why": "a coin's fee",
+   "book": "coin",
+   "who": "Sample Launchpad",
+   "change": [],
+   "kinds": [
+    "commission"
+   ]
+  },
+  {
+   "why": "a coin's fee, every line of it taken back",
+   "book": "coin",
+   "who": "Sample Launchpad",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-1",
+     "set": {
+      "corrected": "2026-12-01"
+     }
+    },
+    {
+     "list": "entries",
+     "id": "c-2",
+     "set": {
+      "corrected": "2026-12-01"
+     }
+    }
+   ],
+   "kinds": [
+    "commission"
+   ]
+  }
+ ],
+ "refused": [
+  {
+   "why": "a book id used twice",
+   "change": [
+    {
+     "list": "books",
+     "add": {
+      "id": "running",
+      "title": "Again"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "book",
+   "id": "running"
+  },
+  {
+   "why": "a payment id used twice",
+   "change": [
+    {
+     "list": "entries",
+     "add": {
+      "id": "e-1",
+      "book": "running",
+      "date": "2026-04-09",
+      "name": "Web addresses",
+      "paid_to_or_by": "Sample Names",
+      "in_or_out": "out",
+      "amount": "43.21",
+      "currency": "USD",
+      "regular_item": "i-names"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "books",
+   "id": ""
+  },
+  {
+   "why": "an item id used twice",
+   "change": [
+    {
+     "list": "items",
+     "add": {
+      "id": "i-mail",
+      "book": "running",
+      "name": "Email",
+      "paid_to_or_by": "Sample Names",
+      "in_or_out": "out",
+      "amount": "3.5",
+      "currency": "USD",
+      "every": "month",
+      "next_due": "2026-11-30"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "books",
+   "id": ""
+  },
+  {
+   "why": "a holding id used twice",
+   "change": [
+    {
+     "list": "holdings",
+     "add": {
+      "id": "h-1",
+      "book": "prints",
+      "what": "Prints in the store",
+      "amount": "1234567.5",
+      "as_of": "2026-08-18"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "holding",
+   "id": "h-1"
+  },
+  {
+   "why": "an item id with a space",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "id": "i tips"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "item",
+   "id": "i tips"
+  },
+  {
+   "why": "a holding id with a capital",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-2",
+     "set": {
+      "id": "H-2"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "holding",
+   "id": "H-2"
+  },
+  {
+   "why": "an id with a capital",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-1",
+     "set": {
+      "id": "E-1"
+     }
+    }
+   ],
+   "code": "id",
+   "list": "entry",
+   "id": "E-1"
+  },
+  {
+   "why": "a title with a space at the end",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "title": "Garden "
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "a name that turns the text round",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "name": "Tips ‮00.05"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "item",
+   "id": "i-tips"
+  },
+  {
+   "why": "a name with a line break",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "name": "Tips\nand more"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "item",
+   "id": "i-tips"
+  },
+  {
+   "why": "a company of spaces of no width",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "paid_to_or_by": "Sample​Parts"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a name over the longest",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "no name",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "name": ""
+     }
+    }
+   ],
+   "code": "words",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a payment in a book that is not there",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "book": "elsewhere"
+     }
+    }
+   ],
+   "code": "no_book",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "an item in a book that is not there",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "book": "elsewhere"
+     }
+    }
+   ],
+   "code": "no_book",
+   "list": "item",
+   "id": "i-tips"
+  },
+  {
+   "why": "a holding in a book that is not there",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-2",
+     "set": {
+      "book": "elsewhere"
+     }
+    }
+   ],
+   "code": "no_book",
+   "list": "holding",
+   "id": "h-2"
+  },
+  {
+   "why": "a holding of something with no name",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-2",
+     "set": {
+      "what": ""
+     }
+    }
+   ],
+   "code": "words",
+   "list": "holding",
+   "id": "h-2"
+  },
+  {
+   "why": "a holding with a name over the longest",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-2",
+     "set": {
+      "what": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "holding",
+   "id": "h-2"
+  },
+  {
+   "why": "a payment of nothing",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "amount": "0"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a payment below nothing",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "amount": "-5"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "dollars to a tenth of a cent",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "amount": "5.001"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "more than ten million dollars",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "amount": "10000000.01"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "another currency with no value in dollars",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-5",
+     "set": {
+      "usd_then": ""
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-5"
+  },
+  {
+   "why": "dollars with a second value in dollars",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "usd_then": "5"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "an item with a currency that is not one",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-host",
+     "set": {
+      "currency": "eur"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "item",
+   "id": "i-host"
+  },
+  {
+   "why": "a payment dated ahead",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "date": "2026-12-24"
+     }
+    }
+   ],
+   "code": "date",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a day that is not in the calendar",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "date": "2026-02-30"
+     }
+    }
+   ],
+   "code": "date",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a next day that is not one",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "next_due": "soon"
+     }
+    }
+   ],
+   "code": "date",
+   "list": "item",
+   "id": "i-tips"
+  },
+  {
+   "why": "a correction dated ahead",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-3",
+     "set": {
+      "corrected": "2027-01-01"
+     }
+    }
+   ],
+   "code": "date",
+   "list": "entry",
+   "id": "e-3"
+  },
+  {
+   "why": "a holding dated ahead",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-2",
+     "set": {
+      "as_of": "2027-01-01"
+     }
+    }
+   ],
+   "code": "date",
+   "list": "holding",
+   "id": "h-2"
+  },
+  {
+   "why": "a holding of nothing",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-2",
+     "set": {
+      "amount": "0.0"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "holding",
+   "id": "h-2"
+  },
+  {
+   "why": "income that does not say what kind it is",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "kind": ""
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "item",
+   "id": "i-tips"
+  },
+  {
+   "why": "money received that does not say what kind it is",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-7",
+     "set": {
+      "kind": ""
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "entry",
+   "id": "e-7"
+  },
+  {
+   "why": "a coin's fee that does not say what kind of income it is",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-1",
+     "set": {
+      "kind": ""
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "entry",
+   "id": "c-1"
+  },
+  {
+   "why": "a cost that says it is a kind of income",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "kind": "tips"
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "item",
+   "id": "i-names"
+  },
+  {
+   "why": "a payment made that says it is a kind of income",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "kind": "tips"
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a trade that says it is a kind of income",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-4",
+     "set": {
+      "kind": "commission"
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "entry",
+   "id": "c-4"
+  },
+  {
+   "why": "a kind of income that is no id",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "kind": "Tips and more"
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "item",
+   "id": "i-tips"
+  },
+  {
+   "why": "a payment's kind of income over the longest",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-7",
+     "set": {
+      "kind": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   ],
+   "code": "kind",
+   "list": "entry",
+   "id": "e-7"
+  },
+  {
+   "why": "a book's note over the longest",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "a book's note over the longest, in another language",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note_in": {
+       "zh": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "a link that is not https",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "link": "http://names.example"
+     }
+    }
+   ],
+   "code": "link",
+   "list": "item",
+   "id": "i-names"
+  },
+  {
+   "why": "a link that is code",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "link": "javascript:alert(1)"
+     }
+    }
+   ],
+   "code": "link",
+   "list": "item",
+   "id": "i-names"
+  },
+  {
+   "why": "a link with a quote in it",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "link": "https://names.example/\"x"
+     }
+    }
+   ],
+   "code": "link",
+   "list": "item",
+   "id": "i-names"
+  },
+  {
+   "why": "a payment for an item of another book",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "regular_item": "i-stall"
+     }
+    }
+   ],
+   "code": "no_item",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a line replaced that was never corrected",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-4",
+     "set": {
+      "replaced_by": "e-1"
+     }
+    }
+   ],
+   "code": "replaced",
+   "list": "entry",
+   "id": "e-4"
+  },
+  {
+   "why": "a line replaced by one that is not there",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-3",
+     "set": {
+      "replaced_by": "e-99"
+     }
+    }
+   ],
+   "code": "replaced",
+   "list": "entry",
+   "id": "e-3"
+  },
+  {
+   "why": "an item replaced by itself",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-host-old",
+     "set": {
+      "replaced_by": "i-host-old"
+     }
+    }
+   ],
+   "code": "replaced",
+   "list": "item",
+   "id": "i-host-old"
+  },
+  {
+   "why": "a currency of eleven letters",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-5",
+     "set": {
+      "currency": "ABCDEFGHIJK"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "e-5"
+  },
+  {
+   "why": "a coin's book that counts for the server",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "counts_for_server": true
+     }
+    }
+   ],
+   "code": "coin_book",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "a coin's book with no note",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "note": ""
+     }
+    }
+   ],
+   "code": "coin_note",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "a coin's book that does not say which wallets it counts",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "covers": ""
+     }
+    }
+   ],
+   "code": "coin_covers",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "which wallets, in a book of no coin",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "covers": "Every wallet"
+     }
+    }
+   ],
+   "code": "coin_book",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "which wallets, in 121 characters",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "covers": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "a coin's name that is not one",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "coin": "the coin"
+     }
+    }
+   ],
+   "code": "coin_book",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "a day everything is listed since, in a book of no coin",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "complete_since": "2026-10-01"
+     }
+    }
+   ],
+   "code": "coin_book",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "everything listed since a day to come",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "complete_since": "2027-10-01"
+     }
+    }
+   ],
+   "code": "date",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "a note in a language that is not one",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note_in": {
+       "ZH": "x"
+      }
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "an empty note in a language",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note_in": {
+       "zh": ""
+      }
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "a note that turns the text round, in another language",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "note_in": {
+       "zh": "x‮y"
+      }
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "coin"
+  },
+  {
+   "why": "notes in more languages than there may be",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note_in": {
+       "la": "x",
+       "lb": "x",
+       "lc": "x",
+       "ld": "x",
+       "le": "x",
+       "lf": "x",
+       "lg": "x",
+       "lh": "x",
+       "li": "x",
+       "lj": "x",
+       "lk": "x",
+       "ll": "x",
+       "lm": "x",
+       "ln": "x",
+       "lo": "x",
+       "lp": "x",
+       "lq": "x",
+       "lr": "x",
+       "ls": "x",
+       "lt": "x",
+       "lu": "x"
+      }
+     }
+    }
+   ],
+   "code": "words",
+   "list": "book",
+   "id": "garden"
+  },
+  {
+   "why": "a regular cost paid from a coin's book",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "book": "coin"
+     }
+    }
+   ],
+   "code": "coin_book",
+   "list": "item",
+   "id": "i-names"
+  },
+  {
+   "why": "a paid promotion among the server's costs",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-5",
+     "set": {
+      "book": "running"
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-5"
+  },
+  {
+   "why": "a trade among the server's costs",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-3",
+     "set": {
+      "book": "running"
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-3"
+  },
+  {
+   "why": "a trade that does not say what is held after it",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-4",
+     "set": {
+      "held_after": ""
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-4"
+  },
+  {
+   "why": "what is held after a payment that is no trade",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-8",
+     "set": {
+      "held_after": "5"
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-8"
+  },
+  {
+   "why": "a coin traded for itself",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-3",
+     "set": {
+      "currency": "SMPL"
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-3"
+  },
+  {
+   "why": "a trade that is a promotion too",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-3",
+     "set": {
+      "promotion": true
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-3"
+  },
+  {
+   "why": "a promotion that brought money in",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-5",
+     "set": {
+      "in_or_out": "in"
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-5"
+  },
+  {
+   "why": "a payment that says what a post says",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-8",
+     "set": {
+      "post_says_paid": true
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "c-8"
+  },
+  {
+   "why": "a link on a payment that is no promotion",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "link": "https://receipts.example/1"
+     }
+    }
+   ],
+   "code": "coin_line",
+   "list": "entry",
+   "id": "e-6"
+  },
+  {
+   "why": "a promotion with a link that is not https",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-5",
+     "set": {
+      "link": "http://social.example/12"
+     }
+    }
+   ],
+   "code": "link",
+   "list": "entry",
+   "id": "c-5"
+  },
+  {
+   "why": "a promotion that names nobody",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-5",
+     "set": {
+      "paid_to_or_by": ""
+     }
+    }
+   ],
+   "code": "words",
+   "list": "entry",
+   "id": "c-5"
+  },
+  {
+   "why": "a trade with a name",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-3",
+     "set": {
+      "name": "Bought"
+     }
+    }
+   ],
+   "code": "words",
+   "list": "entry",
+   "id": "c-3"
+  },
+  {
+   "why": "a trade of nothing",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-3",
+     "set": {
+      "coin_amount": "0"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "c-3"
+  },
+  {
+   "why": "a coin's book with a worth in dollars that is not one",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-2",
+     "set": {
+      "usd_then": "some"
+     }
+    }
+   ],
+   "code": "amount",
+   "list": "entry",
+   "id": "c-2"
+  }
+ ],
+ "allowed": [
+  {
+   "why": "the day after, for a zone ahead",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "date": "2026-12-23"
+     }
+    }
+   ]
+  },
+  {
+   "why": "a commission among the server's own income",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-video-in",
+     "set": {
+      "kind": "commission"
+     }
+    }
+   ]
+  },
+  {
+   "why": "a kind of income no app has words for yet",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "kind": "something-new-2"
+     }
+    },
+    {
+     "list": "entries",
+     "id": "c-1",
+     "set": {
+      "kind": "something-new-2"
+     }
+    }
+   ]
+  },
+  {
+   "why": "the longest note, in two languages",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "note_in": {
+       "zh": "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "why": "the most dollars",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "amount": "10000000"
+     }
+    }
+   ]
+  },
+  {
+   "why": "a name in another alphabet with a joiner",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "name": "می‌خواهم"
+     }
+    }
+   ]
+  },
+  {
+   "why": "nine digits after the dot in another currency",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-9",
+     "set": {
+      "amount": "0.123456789",
+      "currency": "XYZ"
+     }
+    }
+   ]
+  },
+  {
+   "why": "everything sold",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-4",
+     "set": {
+      "held_after": "0"
+     }
+    }
+   ]
+  },
+  {
+   "why": "a promotion paid for in the coin itself",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-6",
+     "set": {
+      "amount": "5000",
+      "currency": "SMPL"
+     }
+    }
+   ]
+  },
+  {
+   "why": "a promotion with no link",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-5",
+     "set": {
+      "link": "",
+      "post_says_paid": false
+     }
+    }
+   ]
+  },
+  {
+   "why": "notes in twenty languages",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "note_in": {
+       "la": "x",
+       "lb": "x",
+       "lc": "x",
+       "ld": "x",
+       "le": "x",
+       "lf": "x",
+       "lg": "x",
+       "lh": "x",
+       "li": "x",
+       "lj": "x",
+       "lk": "x",
+       "ll": "x",
+       "lm": "x",
+       "ln": "x",
+       "lo": "x",
+       "lp": "x",
+       "lq": "x",
+       "lr": "x",
+       "ls": "x",
+       "lt": "x"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "why": "the longest name",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "name": "🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱"
+     }
+    }
+   ]
+  }
+ ],
+ "after": [
+  {
+   "why": "nothing changed",
+   "change": [],
+   "refusal": null
+  },
+  {
+   "why": "a new payment",
+   "change": [
+    {
+     "list": "entries",
+     "add": {
+      "id": "e-10",
+      "book": "running",
+      "date": "2026-12-21",
+      "name": "Email",
+      "paid_to_or_by": "Sample Names",
+      "in_or_out": "out",
+      "amount": "3.5",
+      "currency": "USD",
+      "regular_item": "i-mail"
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "the next day and the link of an item",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "next_due": "2028-03-09",
+      "link": ""
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "a book's title and note",
+   "change": [
+    {
+     "list": "books",
+     "id": "garden",
+     "set": {
+      "title": "Garden",
+      "note": "Another note."
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "a coin's note in every language, and the day it is complete since",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "note": "Another note.",
+      "note_in": {},
+      "complete_since": ""
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "a paid promotion marked corrected",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-6",
+     "set": {
+      "corrected": "2026-12-22"
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "a payment marked corrected",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "corrected": "2026-12-22"
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "an item ended",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "ended": "2026-12-21"
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "a holding marked corrected",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-1",
+     "set": {
+      "corrected": "2026-12-22"
+     }
+    }
+   ],
+   "refusal": null
+  },
+  {
+   "why": "a coin's book that becomes an ordinary one",
+   "change": [
+    {
+     "list": "books",
+     "id": "coin",
+     "set": {
+      "coin": "",
+      "covers": "",
+      "complete_since": ""
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "book",
+    "id": "coin"
+   }
+  },
+  {
+   "why": "who a promotion was paid to",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-5",
+     "set": {
+      "paid_to_or_by": "Somebody Else"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "c-5"
+   }
+  },
+  {
+   "why": "whether the post says it was paid",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-6",
+     "set": {
+      "post_says_paid": true
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "c-6"
+   }
+  },
+  {
+   "why": "what was held after a sale",
+   "change": [
+    {
+     "list": "entries",
+     "id": "c-4",
+     "set": {
+      "held_after": "1"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "c-4"
+   }
+  },
+  {
+   "why": "a book taken out from under its lines",
+   "change": [
+    {
+     "list": "books",
+     "id": "prints",
+     "remove": true
+    }
+   ],
+   "refusal": {
+    "code": "missing",
+    "list": "book",
+    "id": "prints"
+   }
+  },
+  {
+   "why": "a payment taken out",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "remove": true
+    }
+   ],
+   "refusal": {
+    "code": "missing",
+    "list": "entry",
+    "id": "e-6"
+   }
+  },
+  {
+   "why": "an item taken out",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-mail",
+     "remove": true
+    }
+   ],
+   "refusal": {
+    "code": "missing",
+    "list": "item",
+    "id": "i-mail"
+   }
+  },
+  {
+   "why": "a holding taken out",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-1",
+     "remove": true
+    }
+   ],
+   "refusal": {
+    "code": "missing",
+    "list": "holding",
+    "id": "h-1"
+   }
+  },
+  {
+   "why": "the amount of a payment",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "amount": "61.08"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "e-6"
+   }
+  },
+  {
+   "why": "what kind of income a payment was",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-7",
+     "set": {
+      "kind": "other"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "e-7"
+   }
+  },
+  {
+   "why": "what kind of income a regular line is",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "kind": "commission"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "item",
+    "id": "i-tips"
+   }
+  },
+  {
+   "why": "the date of a payment",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "date": "2026-06-21"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "e-6"
+   }
+  },
+  {
+   "why": "the note of a payment",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-4",
+     "set": {
+      "note": ""
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "e-4"
+   }
+  },
+  {
+   "why": "who a payment went to",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "paid_to_or_by": "Sample Others"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "entry",
+    "id": "e-6"
+   }
+  },
+  {
+   "why": "the price of an item",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "amount": "44"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "item",
+    "id": "i-names"
+   }
+  },
+  {
+   "why": "how often an item comes round",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-names",
+     "set": {
+      "every": "month"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "item",
+    "id": "i-names"
+   }
+  },
+  {
+   "why": "the amount of a holding",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-1",
+     "set": {
+      "amount": "1"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "changed",
+    "list": "holding",
+    "id": "h-1"
+   }
+  },
+  {
+   "why": "a correction taken back",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-3",
+     "set": {
+      "corrected": "",
+      "replaced_by": ""
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "entry",
+    "id": "e-3"
+   }
+  },
+  {
+   "why": "the day of a correction moved",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-3",
+     "set": {
+      "corrected": "2026-06-04"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "entry",
+    "id": "e-3"
+   }
+  },
+  {
+   "why": "what a corrected line points at",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-3",
+     "set": {
+      "replaced_by": "e-5"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "entry",
+    "id": "e-3"
+   }
+  },
+  {
+   "why": "a correction dated before the last version",
+   "change": [
+    {
+     "list": "entries",
+     "id": "e-6",
+     "set": {
+      "corrected": "2026-12-18"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "entry",
+    "id": "e-6"
+   }
+  },
+  {
+   "why": "a holding's correction dated before the last version",
+   "change": [
+    {
+     "list": "holdings",
+     "id": "h-1",
+     "set": {
+      "corrected": "2026-12-18"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "holding",
+    "id": "h-1"
+   }
+  },
+  {
+   "why": "an end dated before the last version",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-tips",
+     "set": {
+      "ended": "2026-01-01"
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "item",
+    "id": "i-tips"
+   }
+  },
+  {
+   "why": "an ended item running again",
+   "change": [
+    {
+     "list": "items",
+     "id": "i-host-old",
+     "set": {
+      "ended": "",
+      "replaced_by": ""
+     }
+    }
+   ],
+   "refusal": {
+    "code": "mark",
+    "list": "item",
+    "id": "i-host-old"
+   }
+  }
+ ],
+ "bytes": [
+  {
+   "why": "the one form",
+   "hex": "a465626f6f6b7381a26269646162657469746c656154656974656d738067656e74726965738068686f6c64696e677380",
+   "code": null
+  },
+  {
+   "why": "an empty note written out",
+   "hex": "a465626f6f6b7381a36269646162646e6f746560657469746c656154656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a switch that is off written out",
+   "hex": "a465626f6f6b7381a36269646162657469746c65615471636f756e74735f666f725f736572766572f4656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a note that is null",
+   "hex": "a465626f6f6b7381a36269646162646e6f7465f6657469746c656154656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a coin named by an empty text",
+   "hex": "a465626f6f6b7381a3626964616264636f696e60657469746c656154656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "no languages written out",
+   "hex": "a465626f6f6b7381a36269646162657469746c656154676e6f74655f696ea0656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "languages in a list",
+   "hex": "a465626f6f6b7381a36269646162657469746c656154676e6f74655f696e81627a68656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a number for a note in a language",
+   "hex": "a465626f6f6b7381a36269646162657469746c656154676e6f74655f696ea1627a6807656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a coin's own address, which no field is for yet",
+   "hex": "a465626f6f6b7381a36269646162657469746c6561546c636f696e5f616464726573736135656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a fifth list",
+   "hex": "a565626f6f6b7381a26269646162657469746c65615465657874726180656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a book with no title",
+   "hex": "a465626f6f6b7381a16269646162656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "only three lists",
+   "hex": "a365626f6f6b7380656974656d738067656e747269657380",
+   "code": "shape"
+  },
+  {
+   "why": "a number where the title goes",
+   "hex": "a465626f6f6b7381a26269646162657469746c6507656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "a map where a list goes",
+   "hex": "a465626f6f6b73a0656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "nothing where a line goes",
+   "hex": "a465626f6f6b7381f6656974656d738067656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "an item that comes round every week",
+   "hex": "a465626f6f6b7381a26269646162657469746c656154656974656d7381a8626964616964626f6f6b6162646e616d65616e656576657279647765656b66616d6f756e7461316863757272656e63796355534469696e5f6f725f6f7574636f75746d706169645f746f5f6f725f6279617767656e74726965738068686f6c64696e677380",
+   "code": "shape"
+  },
+  {
+   "why": "one byte left over",
+   "hex": "a465626f6f6b7381a26269646162657469746c656154656974656d738067656e74726965738068686f6c64696e67738000",
+   "code": "shape"
+  },
+  {
+   "why": "not CBOR at all",
+   "hex": "68656c6c6f",
+   "code": "shape"
+  }
+ ],
+ "due": [
+  {
+   "next_due": "2026-12-22",
+   "every": "month",
+   "due": "2026-12-22"
+  },
+  {
+   "next_due": "2026-12-21",
+   "every": "month",
+   "due": "2027-01-21"
+  },
+  {
+   "next_due": "2026-11-30",
+   "every": "month",
+   "due": "2026-12-30"
+  },
+  {
+   "next_due": "2026-01-31",
+   "every": "month",
+   "due": "2026-12-31"
+  },
+  {
+   "next_due": "2024-02-29",
+   "every": "year",
+   "due": "2027-02-28"
+  },
+  {
+   "next_due": "2026-03-09",
+   "every": "year",
+   "due": "2027-03-09"
+  },
+  {
+   "next_due": "2025-12-22",
+   "every": "year",
+   "due": "2026-12-22"
+  },
+  {
+   "next_due": "2019-12-23",
+   "every": "year",
+   "due": "2026-12-23"
+  },
+  {
+   "next_due": "2027-05-05",
+   "every": "year",
+   "due": "2027-05-05"
+  },
+  {
+   "next_due": "",
+   "every": "month",
+   "due": ""
+  }
+ ],
+ "amounts": [
+  {
+   "text": "0.01",
+   "cents": 1
+  },
+  {
+   "text": "12",
+   "cents": 1200
+  },
+  {
+   "text": "12.5",
+   "cents": 1250
+  },
+  {
+   "text": "12.05",
+   "cents": 1205
+  },
+  {
+   "text": "10000000",
+   "cents": 1000000000
+  },
+  {
+   "text": "0",
+   "cents": null
+  },
+  {
+   "text": "0.00",
+   "cents": null
+  },
+  {
+   "text": ".5",
+   "cents": null
+  },
+  {
+   "text": "5.",
+   "cents": null
+  },
+  {
+   "text": "05",
+   "cents": null
+  },
+  {
+   "text": "1e3",
+   "cents": null
+  },
+  {
+   "text": "1,000",
+   "cents": null
+  },
+  {
+   "text": "+1",
+   "cents": null
+  },
+  {
+   "text": " 1",
+   "cents": null
+  },
+  {
+   "text": "1.005",
+   "cents": null
+  },
+  {
+   "text": "100000000",
+   "cents": null
+  }
+ ],
+ "dollars": [
+  {
+   "cents": 0,
+   "text": "$0"
+  },
+  {
+   "cents": 5,
+   "text": "$0.05"
+  },
+  {
+   "cents": 1200,
+   "text": "$12"
+  },
+  {
+   "cents": 123450,
+   "text": "$1,234.50"
+  },
+  {
+   "cents": 1000000000,
+   "text": "$10,000,000"
+  }
+ ]
+}

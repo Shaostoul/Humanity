@@ -781,7 +781,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   RED Games, GREEN HumanityOS tools, BLUE Other programs, CYAN Help, MAGENTA Services, YELLOW Added by you. Red,
   green and blue are the chat sidebar's section tints (`dm_bg`, `group_bg`, `server_bg`) with the nav's group
   colours for their edges; cyan, magenta and yellow are new theme tokens (`section_cyan_bg`/`section_cyan` and their
-  magenta and yellow kin, editable in Settings > Appearance, mirrored in `web/shared/theme.css`;
+  magenta and yellow kin, editable in Theme > Menu and corners, mirrored in `web/shared/theme.css`;
   `widgets::tint_section::Tint` grew the three).
 - **One toolbar** across the parts: search (every word, case aside), sort (Name; Recently played, Most played, Size
   for the games; Installed first for the programs; Category for the programs, Help and Services; only the sorts that
@@ -1437,6 +1437,14 @@ Encrypted cloud backup of settings/keys (AES-256-GCM + PBKDF2-SHA-256 at 600,000
 Fibonacci backoff per public key to prevent spam.
 - Server: `src/relay/relay.rs`, `src/relay/handlers/chat_rate.rs`
 - Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > ADMIN > Flood defense (native) and the Server settings page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/server-settings-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
+- Who is here (2026-12-24, docs/design/flood-defense.md section 19). An app is told of itself, the owner and the people in front of it (whoever it writes with or follows, a group's members, whoever wrote what is on the screen), and is sent the list of members a hundred at a time while it is on the screen, searched on the server. A row has a short id (the code of the person's DID and add link) and no key; the whole key is asked for when somebody is opened and checked against the id. A name in a private message is never asked about. `src/relay/handlers/member_list.rs`; the app `src/engine/member_rows.rs`, the website `web/chat/chat-members.js`
+- Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14 and 16). The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/handlers/game_moves.rs`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
+- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15). The world takes 200 people at once (Server Settings, Line for the shared world; `data/server/world_line.ron`), apart from the chat. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
+- Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes of people who stay away; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
+- New accounts from one address (2026-12-24, docs/design/flood-defense.md section 3). Five in an hour come in freely; each further one answers the sign-in puzzle, a bit harder at each doubling, up to 100 an hour, so a school or a phone company's customers behind one address are not refused at the sixth. Both numbers are in Server Settings, Flood defense; code: `src/relay/handlers/sign_ups.rs`.
+- This month's traffic (2026-12-24, docs/design/flood-defense.md section 17). The owner types the host's allowance and the day its month begins (Server Settings, Traffic this month; `data/server/traffic.ron`); the server counts what its network cards send, says how long that lasts at the present rate, tells staff at half, three quarters and nine tenths, and when it would run out early the shared world takes fewer people at once; the chat and the website keep the rest. `src/relay/traffic.rs`, `src/relay/admin/traffic.rs`
+- After a slow moment (2026-12-24, docs/design/flood-defense.md section 20). When somebody's connection falls so far behind that messages are skipped, the app tells the server whom it draws in the shared world and is sent only what is not so, so nobody stays invisible or stands there after they left (relay `game_view_again`, `handlers/game_interest.rs`; app `engine/net_route.rs`). A server's owner sees how far behind the slowest connection is and how many times in the last hour one missed messages (Server Settings, System health; Servers you run, Health; relay `queue_watch.rs`).
+- The load test (2026-12-23): `just load-test` (`scripts/load-test.js`) starts a relay of its own on 127.0.0.1, brings in 25 to 600 scripted people who sign in, read, write and walk in the town square, and reports who got in, waits, position age, bytes, processor, memory and database growth. It takes no server address. On GitHub: Actions, "Load test" (`.github/workflows/load-test.yml`)
 - The onion door (2026-11-29, docs/design/flood-defense.md section 5, docs/admin/tor-onion-service.md): with `ONION_PORT` set the relay also listens on 127.0.0.1 (only) for Tor's onion service, taking only connections that begin with the PROXY protocol v1 line Tor writes under `HiddenServiceExportCircuitID haproxy` (read strictly: 107 bytes, exact format, 5 s, TCP6 from fc00:dead:beef:4dad::/96, at most 256 waiting); each Tor circuit then counts as its own address in every per-address limit (the edge, the flood defense, new accounts an hour) at an ordinary address's allowance, never the trusted proxy's tenfold, never "this computer" for reach, no header believed; the main port never reads a PROXY line and an address in Tor's range there counts as none; Files views and downloads and the copyright form's three a day count the whole onion as one person; the new-account table holds at most 50,000 addresses as 16-byte key digests and, full, drops its least recently active address (never a shared count that would lock newcomers out), the drops shown in `flood.status` (`new_accounts`). `src/relay/onion.rs`, `src/relay/client_addr.rs` (`decide`, `bucket`), `scripts/tor-onion-setup.sh` (refuses a port the relay uses before changing anything, backs up the torrc, rewrites only its own three lines in place, checks it, sets ONION_PORT; `scripts/tests/tor-onion-setup.test.js`).
 - Per-address limits on every HTTP route (2026-10-22): one edge layer decides the client's address (headers believed only from a trusted proxy, `TRUSTED_PROXIES`, loopback by default) and takes each request from that address's allowance for the route's class (bot, costly, write, upload, read, socket, static); 429 with `Retry-After`, Fibonacci holds for an address that keeps asking; a bounded table. `src/relay/client_addr.rs`, `src/relay/ip_limit.rs`; summary in the admin stats (`ip_limits`)
 
@@ -1547,9 +1555,9 @@ the game; "Keep HumanityOS running in the background" (off by default, needs the
 base service beside the clock after it, with Stay connected's duty. A close from another program
 (taskkill) quits the game, saved. When the game stops unexpectedly (any exit code but 0) the icon
 stays and says so, offering Start Project Universe again and Open the crash log; after two crashes in
-a row, also Start with the simplest settings (`--simplest`: the lowest graphics for that run only,
-never saved) and Report this crash (the Bugs page in a window of its own, Send my log open). No icon
-for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
+a row, also Go back to the version before (after an update that never worked here), Start with the
+simplest settings (`--simplest`: the lowest graphics for that run only, never saved) and Report this
+crash (the Bugs page in a window of its own, Send my log open). No icon for a base service a script started (`HUMANITY_TRAY=1` asks for one). Until 2026-12-15 the game
 itself hid in the tray ("Closing the window keeps HumanityOS running in the tray"), retired with the
 base service.
 - Native: `src/base/tray.rs` (the icon, its clicks; `tray-icon` 0.28), `src/base/mod.rs` (`tray_line`,
@@ -2119,6 +2127,19 @@ The wallet's Ed25519 key is derived from the identity seed under its own label (
 - Native: `src/net/identity.rs` (`wallet_address`), `src/gui/pages/wallet.rs`, Settings > Wallet
 - Relay: `src/relay/api_v2_solana.rs` (`/api/v2/solana/read` and `/pay`)
 
+### Coin checker (2026-12-22)
+In the Wallet, "Check a coin": paste any Solana coin's address and read, in plain words, who can make more of it,
+freeze it, rename it, take it back, charge a fee on every transfer or stop them all, who gets its creator fee and who
+can change that, how many there are, which accounts hold the most, and what it trades for with the money really behind
+that price. It opens on an example (HOS, with the notice of who earns from it), and what is shown is read again about
+once a minute. Facts with what each does not rule out: no score, no link to trade, the same for everybody, and "not known" for whatever could not be read. It needs
+no wallet and no unlocking. The largest accounts show only on a server whose owner named a Solana server of their
+own (`SOLANA_RPC_URL`). Design: docs/design/wallet.md, "Checking a coin".
+- Reading: `crates/humanity-protocol/src/coin_facts.rs` and `coin_facts/`; launch sites, pools, the example, where dollar figures come from and who here earns from a coin: `data/coins/known_programs.json`
+- Relay: `src/relay/coin_check.rs` (`/api/v2/solana/read`, `coin`)
+- Native: `src/gui/pages/coin_check.rs`, `src/gui/widgets/coin_facts.rs`
+- Web: `web/shared/coin-facts.js`, `web/shared/coin-facts.css`, `web/pages/wallet.html`
+
 ### Token Swaps (not offered)
 Jupiter's terms rule it out (docs/reference/findings/2026-12-22-jupiter-trades.md); the Swap tab says so.
 
@@ -2149,7 +2170,7 @@ Step-by-step beginner guide for all wallet operations (receive, send, buy, sell,
 - Access: "?" help icon on wallet page tab bar
 
 ### Admin Donation Address Management
-Admin settings UI for adding, editing, removing, and reordering donation addresses.
+Admin settings UI for adding, editing, removing, and reordering the addresses for tips shown on the Donate page.
 - Native: `src/gui/pages/settings.rs` (Donation Addresses section)
 
 ---
@@ -2801,16 +2822,19 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   `scripts/tests/hints-web.test.js`.
 
 ### Accessibility
-High contrast, reduced motion, font scaling, colorblind mode filters.
+High contrast, reduced motion. Reduced motion is the person's choice, or the device's own setting while none is made: one
+attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to reduce motion").
+Colours that stay apart to color-blind eyes are on the Theme page, Maps and charts (they took the place of the website's
+colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
-- Native: Settings > Appearance > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
+- Native: Settings > Basics > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
   and saved; Ctrl+Plus / Ctrl+Minus step it by ten, Ctrl+0 puts it back to 100%. The in-world
-  screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_appearance_100/150/200`
+  screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_basics_100/150/200`
   and `top_row_150_at_720` / `top_row_200_at_720`.
 - Native: the attack alert (2026-12-20, BUG-569; since v0.745 a recoloured menu line only): hit while
   a page is open, and for 3 real seconds the screen's edges glow and every line, edge and border of
-  the UI takes the alert's colour, so damage reads without sound. Settings > Animations picks the
+  the UI takes the alert's colour, so damage reads without sound. Theme > Movement picks the
   style (Pulse red, Pulse yellow, Flash white, Solid with no motion, or None for sound only), its
   speed, the glow's strength and depth, and "Test attack pulse for 3s" shows it. Colours from the
   theme's danger, warning and strong text tokens; Solid and the Animations master switch's Off hold
@@ -3072,7 +3096,7 @@ steps). In testing on the operator's phone (2026-12-01: BUG-444 was found holdin
   through `auto_unlock::remember` (keeps the new mode's secret, forgets every other mode's) via
   `set_unlock_mode` in `src/gui/widgets/passphrase_modal.rs`; at start-up `auto_unlock::start_up`
   treats a mode whose secret is gone as Always ask, so Remember works again in one click.
-- Touch: theme token `touch_target` (44 points, Settings > Widgets) as the smallest control height on
+- Touch: theme token `touch_target` (44 points, Theme > Buttons and sizes) as the smallest control height on
   a phone. `HUMANITY_PHONE_PREVIEW=1` shows the phone's view on a desktop; a test lays one thread out
   as a phone with `device::set_phone_preview_here` (2026-11-27).
 - The tester's path on a phone (2026-11-27, docs/design/phone-tester-path.md): `Theme::touch_style`
@@ -3275,6 +3299,19 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
   `src/release_update.rs` tests, `scripts/tests/program-fingerprint.test.js`, `data-manifest.test.js`,
   `build-android.test.js`, `publish-release.test.js`.
 
+### An update that does not work on this computer is left out, or left again (2026-12-23)
+Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
+here; one that keeps stopping can be left for the version before, always after a question in the system's own
+window, and with a copy of the person's files, saves and messages made first.
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+  release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
+- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+  two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
+  `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
+- Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
+  `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
+  `way_back_tests.rs`, `desktop_tests.rs`.
+
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the
 hint says a notification stays in the bar and it uses some battery) runs a foreground service that
@@ -3357,6 +3394,86 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 13 widgets: badge, detail_row, search_bar, sidebar_nav, category_filter, stat_card, button, data_table, icons, item_list, modal, row, toolbar.
 - Native: `src/gui/widgets/` (button.rs, data_table.rs, icons.rs, item_list.rs, modal.rs, row.rs, search_bar.rs, stat_display.rs, toolbar.rs, mod.rs)
 
+### The Theme page (2026-12-23)
+How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
+System corner beside Settings, with a button at the top of Settings. Eleven parts: Buttons and sizes,
+Colors, Icons (every icon of data/gui/icons/ with a search, seven sizes and its file), In the game, Lines and borders,
+Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, Themes. A strip of samples stays in view with Save theme, Undo and Back to the start (always drawn in
+the app's own look); each part can be put back alone; it says when words are hard to read. The theme file
+is read and saved in the data folder the app uses, and an edit in a text editor shows at once. Settings
+keeps text size, Reduce motion, hints, language, times and Developer mode, under Basics.
+- Web: `/theme` (`web/pages/theme.html`, `theme-app.js`), the same parts, each with its address, and a row for every
+  colour and size of the app's theme that the website draws (`web/shared/theme-values.js`). A choice
+  shows at once on every page and is kept in the browser by `web/shared/settings.js`, only while it differs
+  from what the website comes with, dark pages and light ones each with colours of their own; Undo goes back to how the page
+  was opened. The list, bands, groups and
+  rows it shares with Settings are `web/shared/sections.css`.
+- **How the icons are drawn** (the operator: "Maybe someone wants a hard black 3px border around sharp white icons.
+  Maybe someone else wants a 9px border that smoothly fades in transparency to nothingness"): thickness, size, fill,
+  sharp or round, one colour everywhere, a border with its fade, a glow, a shadow; for every icon or for one, with
+  six ready-made looks (`data/gui/looks/icons.json`). Native: `src/gui/theme/icon_look.rs`,
+  `src/gui/widgets/icons/look.rs`, `src/gui/pages/theme_page/icon_rows.rs`; web: `hosIconLook` in
+  `web/shared/icons.js`.
+- **How the words are drawn** ("We could do icons and Text"): any font of the computer and its weight, the space
+  between letters (words with it) and lines, a border, a shadow; five ready-made looks (`data/gui/looks/text.json`).
+  Reading Comfort on the website is the same spacing. Native: `src/gui/theme/text_look.rs`, `src/gui/fonts/`,
+  `theme_page/text.rs`.
+- **How the lines are drawn** ("customize vector art in the GUI like the border lines"): thickness, dashes, a fade, a
+  glow, colours and round corners for every box, button and separator; six ready-made looks (`data/gui/looks/lines.json`).
+  A thickness of 0 never hides a control. Native: `src/gui/theme/line_look.rs`, `src/gui/theme/drawing.rs` (both, over
+  the whole app), `theme_page/lines.rs`; web: `--line` in `web/shared/theme.css`, `web/shared/settings.js`.
+- **Buttons when pointed at, pressed or off** ("how they look when pointed at, pressed or off"): a shade, an outline and a glow, a
+  shade while held down, how solid one that is off is, and how filled a plain button is, with samples that stay in each state;
+  and an icon's size and colour when it is pointed at or chosen. Native: `src/gui/theme/pointed.rs` (over every control),
+  `theme_page/controls.rs`, `icon_rows.rs`; web: `--pointed-glow`, `--pressed-fill`, `--off-solid` in `web/shared/theme.css`.
+- **What lies behind the pages** ("See-through amount, tint, a picture or pattern"): seven patterns, a picture of the galaxy or a
+  picture of your own behind every page, with its colour, size and strength, a tint, and how solid the boxes are; windows, menus and
+  hints stay plain, and the page says when words are hard to read on it. Files of `data/gui/backgrounds/`. Native:
+  `src/gui/theme/ground.rs`, `theme_page/panels.rs`; web: `web/shared/ground.js`, `web/pages/theme-panels.js`.
+- **The game's screen** ("The crosshair, the bars and the hint cards"): four crosshairs, the bars, the cards and the edge of words on
+  the world, five ready-made looks (`data/gui/looks/game.json`), a sample in the dark, on rock and on snow. Native only:
+  `src/gui/theme/game_look.rs`, `src/gui/pages/hud_look.rs`, `theme_page/game.rs`.
+- **Colours for color-blind eyes** ("with sets that work for colour-blind people"): three sets for the graphs, the maps, the music
+  parts and the four messages, checked by calculation, kept whatever theme is on; "Seen by" shows a sample as each kind of eye sees
+  it (`data/gui/looks/charts.json`). Native: `src/gui/theme/eyes.rs`, `theme_page/charts.rs`; web: the same part of `/theme`.
+- **Whole themes** (the plan's "Pick one, save your own, undo, go back to the start, share one as a file"): six ready-made
+  (HumanityOS, High contrast, Light, Midnight, Neon, Paper; `data/gui/looks/themes.json`) and six accents
+  (`accents.json`), your own under a name, and one from someone else by a file or by pasting, the same file for the app and
+  the website. Values only, each checked (`ranges.json`), the rest named and left out; the size of the words, the room between them
+  and movement stay a person's own. Native: `src/gui/theme/share.rs`, `theme_page/themes.rs`; web:
+  `web/pages/theme-share.js`.
+- Tests: `src/gui/pages/theme_page/tests.rs`, `src/gui/widgets/icons/look_tests.rs`,
+  `src/gui/theme/drawing_tests.rs`, `src/gui/theme/pointed_tests.rs`, `src/gui/theme/share_tests.rs`, `src/gui/theme/ground_tests.rs`,
+  `src/gui/theme/eyes_tests.rs`, `src/gui/pages/hud_look_tests.rs`, `scripts/tests/theme-page-web.test.js`,
+  `scripts/tests/theme-share-web.test.js`
+
+### The page's tabs, the bell and the language button in the top bar (2026-12-23, both apps; navigation-redesign.md 13.28)
+The operator: "Let's move the other pages to the top to the right of the back/forward arrows. Make sure to put a
+diagnol border between those." and "add the language selector to the left of the WIP button with a darker yellow
+background. Then to the left of that the notifcation bell with an even dark yellow background while there's a new
+notification. Black background while no new notification." With the four corners, pages that share a button
+(Profile and Wallet; Tasks, Calendar and Notes) are slanted tabs in the top bar, by their icons in a narrower
+window, in a strip under the bar where not even those fit and on a phone. The bell is yellow with a number while a
+notice waits, black with none, and opens the chat at the Notices; the chat button keeps its dot for a conversation
+unread. The two yellows follow the theme's warning colour. From Life's corner the bar fades to the right the same way
+(13.29; "We should have this fade with red like the yellow of the top right corner"): the clock, Back, Forward and each
+tab are slanted bands end to end, each darker than the one before. A corner's column of icons stands a step darker than
+its word (13.30; "Just different from the life button"), so the word reads as a button of its own.
+- Native: `src/gui/pages/menu/parts_strip.rs` (`draw_in_bar`), `src/gui/pages/menu/bell.rs`, `src/gui/pages/menu/language_button.rs`, `src/gui/pages/menu/corners.rs` (`TopRightBands`, `TopLeftBands`), `src/gui/theme/realm_shades.rs` (`warning_steps`, `faded`, `tab`), `src/gui/chat_box.rs` (`press_bell`)
+- Web: `web/shared/shell.js` (`navPartsPlace`, `navCornersTop`, `chatPressBell`), `web/shared/theme-values.js` (`warningCss`), `web/chat/chat-notify.js`
+- Tests: `parts_strip_tests.rs`, `bell_tests.rs`, `language_button_tests.rs`; `scripts/tests/top-bar-web.test.js`
+
+### Pop-up notices from under the bell (2026-12-23)
+A short line that says something happened ("Theme saved", "Could not reach the server"), gone by itself: 2.6
+seconds, 12 for one to read or an error (docs/design/navigation-redesign.md 13.27; the operator: "Oh, what if we
+have the notifications cascade off to the left of the WIP button?"). With the four corners the newest slides out
+from under the bell along the top bar and pushes the older ones left; one too long for a line stands under
+the bar. With another top bar, and on a phone, they stand at the bottom middle. They take no click, and the same
+words are never there twice. Try them: Theme > Buttons and sizes, the test bench; the website's `/widgets`.
+- Native: `src/gui/widgets/toasts.rs` (`GuiState::toast`, `GuiState::notice`), tests `toasts_tests.rs`
+- Web: `web/shared/notices.js` (`hosNotice(words, kind)`), in the place of the browser's own boxes, tests
+  `scripts/tests/notices-web.test.js`
+
 ### Theme System (v0.90.0)
 6 new theme colors (bg_panel, bg_sidebar, bg_sidebar_dark, badge styling). Slider widget with blue-green-red gradient + animated RGB knob.
 - Native: `src/gui/theme.rs`
@@ -3403,7 +3520,7 @@ From the operator on his phone: "Let's turn the main menu into a hamburger that'
 
 ### The four corners on a computer and the website (2026-12-14; docs/design/navigation-redesign.md 13.8, rung 1, 13.11 to 13.23)
 The operator's four realms, each in a corner of a computer's window in its own colour (13.5 to 13.7): Life top left (red: your things and money, home plans, notes, calendar, learning), System top right (grey: settings, the dev tools, cheats, the servers you run), Play bottom left (green: the game: characters, worlds, servers, crafting, inventory, quests, your ship and home), Society bottom right (blue: chat, people, groups and organisations, rules, laws, governance, sharing, HumanityOS itself). A THIRD CHOICE OF THE TOP BAR, "Four corners" (Top bar, in the Menu's last chapter and Settings > Appearance; a computer's only, a phone keeps its Menu page): the one-row bar runs between the top two corners, a new bar along the bottom holds the bottom two, and the chat button (the notices bell until 2026-12-18, 13.17) stands in it, on a light cyan band of its own along Society's slanted end (13.12, the operator: "the bell could be in a slanted sliver like the WIP badge"); it opens the chat box over the page. A CORNER OPENS ITS REALM'S OWN PAGE AND EVERY PAGE OF THE REALM IS A BUTTON IN ITS CORNER (2026-12-21, 13.22, the entry below). A realm's TABLE OF CONTENTS (System's More, and every corner with the words slanted): the Menu page holding that realm alone, its groups and their pages A to Z in the words shown, a page chosen there taking the Menu's place in the history; System's ends with the Menu's Help and How buttons show (13.19: the corners have no Menu button; `menu.chapters_after[].realm` in the file). A table of contents has no "You are here" line: its heading names the realm (2026-12-19; it had named the page it was opened over, "You are here: Humanity · Chat" over Play's pages), and the page listing every page at once is the other bars' (13.19, point 6: where each of the Menu page's pieces went). SECTIONS, NOT A LINE ACROSS (13.11, the operator: "What if we got rid of the full line and instead added slanted end caps to the life/play/etc. sections"): both bars are the page's own colour, and each corner holds its part of a bar, edged in its realm's colour and ended at 45 degrees back to the window's edge; after Life's come the clock, then Back and Forward, each half as wide again as it is tall (13.25; the Menu button and the path are the other top bars' only, 13.19). WHITE WORDS (13.12, the operator: "Let's do white text on all text by default"): every corner's icon and word are white (the corner ink, a colour of its own in Settings > Appearance since 2026-12-17, so a light theme keeps it white), the red and grey darkened so white reads on them at 4.5 to 1; the two bands keep dark ink, the only one that reads on yellow and light cyan. THE TINT (13.12, the operator: "add a vignette to the interior window area of the color of the page"; 13.13: "that vignette should be into those black bar spots so the window looks fuller. The vignette should adjust to fit the corner widget shape/size"): the window takes the colour of the realm you are in at its edges, into the bars between the sections, and along every corner's section, band and triangle, never over them, fading inward; strength and depth are sliders in Settings > Appearance (0 turns it off); lightning, fire and smoke designs are planned in 13.12 with their budgets. THE REALM YOU ARE IN has its corner in full colour, its word underlined and cycling through the menu's colours (13.12: the RGB cycle by default, kept readable, stilled by the theme's active border animation or animations switch); the other corners are dimmed. EVERY CORNER'S BORDER (13.13, the operator: "The corner widgets should all have active borders where the vignette runs along"): each section's edge is its realm's full colour at the active width, lit or not. THE WIP BADGE (13.11): the unfinished-software warning becomes a yellow band with the letters WIP on the slanted end of System's corner, the letters turned 45 degrees along it (13.13: "rotate the wip text 45 degrees so it looks in line with its spot"); resting the pointer on it shows the warning's sentence, pressing it opens the sentence ("WIP: work in progress", the glossary's card on warranty, the version) with What this means, which opens the Library's page on it; Escape or a click outside closes it. The warning strip along the bottom is gone with the corners; the title screen keeps the whole strip at every start, and phones and the other top bars keep it everywhere. THE CLOCK (13.14, the operator: "Let's do the clock on life. Form YYYY:MM:DD:HH:MM:SS"): the date and time, `2026:12:15:14:03:09`, on a light pink band along the slanted end of Life's corner, in the time zone of Settings > Appearance > Time zone (UTC written after the time when that is the zone, 13.16), its form in the language file; pressing it opens the Calendar on the day it shows. THE DOOR INTO THE WORLD (13.14, the operator: "for play I like the idea of the door for immediate entry on the sliver"): a door on a light pear band along the slanted end of Play's corner; one press goes straight into the world as the character played last and where (the character picker first when nothing has been played), while Play's corner opens Play's own page, Avatar. The two band colours have their rows in Settings > Appearance under The four corners. Play's pages that the operator asked for the same day (characters, worlds and their settings, a save editor, the aim upgrade) are planned in docs/design/play-pages.md. Each corner is a keyboard stop with its hint (what it opens), named "selected" for screen readers when lit; Tab reads the two bars left to right, the top one first (13.15). ON A NARROW WINDOW the clock gives way, and nothing in the bars overlaps down to 640 points wide (13.15). THE CHAT BUTTON'S whole band takes the press, as the other bands do. UNDER THE POINTER (13.16, the operator: "so people with poor vision see it clearly"): every corner, band and button of the bars takes the hover outline and fill, the app-wide hover tokens (Settings > Appearance). THE WEBSITE (rung 8, 2026-12-17, 13.15): the same four corners from the same file on a screen wider than 768 pixels when Four corners is chosen on the Menu page (a phone keeps its Menu bar): the sections, the clock (this computer's time or UTC, opening the Calendar), the WIP badge and its popup, the door (opening the download page: the world is in the desktop app), the lit realm's word and tint; a corner opens its realm's own page (13.22), and System's More /menu#system, the realm's groups and pages A to Z; the chat button on its band (13.17, the chat box on the website too). TWO WAYS TO SET THE WORD (question 1 of 13.9, still the operator's): `level` (the default: the icon in a triangle in the very corner, the word beside it inside the bar, nothing over the page) or `diagonal` (the operator's drawing: the word at 45 degrees on a larger triangle that reaches over the page's corner, its click area the triangle itself). Windows anchored to the bottom (dialogs, toasts, the chat videos' dock, the first minutes' card) stand on the bottom bar. THE WEBSITE STARTS IN THE CORNERS (13.21, 2026-12-19): with nothing chosen, a computer's website shows the four corners (it showed the two rows); its Settings > Appearance has the How buttons show choices too. A PHONE KEEPS ITS REALMS (13.21): the one-row bar stays, in the app with the corners chosen and on the website, but the Menu opens on four big buttons (Life, System, Play, Society, placed as the corners stand, the one you are in lit), each page shows its realm's colour at the screen's edges and the line under the bar is in that colour; the Four corners choice is offered on a phone. Not yet: the corners as the computer's own, the world and the title screen (rungs 2 to 6 of 13.8).
-- Data: `data/gui/navigation.json` `realms` (`label_style`, each realm's id, words, icon, colour token, corner and groups of entry ids; every page in exactly one group, the file refused whole otherwise and read again when saved; modder guide `docs/user/creating/top-menu.md`), theme tokens `realm_life`, `realm_system`, `realm_play`, `realm_society`, `realm_bell`, `realm_clock`, `realm_door`, `realm_corner_size`, `realm_area_alpha`, `realm_area_depth` in `data/gui/theme.ron` (red `#BB5566`, grey `#767676`, green `#228833`, blue `#4477AA`, the bell's cyan `#66CCEE`, the clock's light pink `#FFAABB`, the door's light pear `#BBCC33`, each editable in Settings > Appearance; the sections' edges use `nav_active_border_width` and `border_width`, the badge `warning`), words `realm.*`, `nav.top_bar_corners`, `wip.badge`, `wip.badge_heading`, `settings.theme_realm_bell`, `settings.theme_realm_clock`, `settings.theme_realm_door`, `realm.clock_format`, `realm.clock_label`, `realm.clock_hint`, `realm.door_label`, `realm.door_hint`, `settings.theme_realm_area_*` in `data/i18n/en.json`
+- Data: `data/gui/navigation.json` `realms` (`label_style`, each realm's id, words, icon, colour token, corner and groups of entry ids; every page in exactly one group, the file refused whole otherwise and read again when saved; modder guide `docs/user/creating/top-menu.md`), theme tokens `realm_life`, `realm_system`, `realm_play`, `realm_society` (each with a `_bright` and a `_deep` shade since 2026-12-23, 13.26: the corner itself brightest, the piece beside it, then its icons darkest; `src/gui/theme/realm_shades.rs` keeps the order and the inks readable), `realm_corner_size`, `realm_area_alpha`, `realm_area_depth` in `data/gui/theme.ron` (red `#BB5566`, grey `#767676`, green `#228833`, blue `#4477AA`, each editable in Settings > Appearance; the sections' edges use `nav_active_border_width` and `border_width`, the badge `warning`), words `realm.*`, `nav.top_bar_corners`, `wip.badge`, `wip.badge_heading`, `settings.theme_realm_bright`, `settings.theme_realm_middle`, `settings.theme_realm_deep`, `realm.clock_format`, `realm.clock_label`, `realm.clock_hint`, `realm.door_label`, `realm.door_hint`, `settings.theme_realm_area_*` in `data/i18n/en.json`
 - Native: `src/gui/pages/menu/corners.rs` (the corners, the bottom bar, the sections `section`, `sliver`, `paint_sections`, `top_right_start`, `sorted`, `ink_on`; 13.12's `ink`, `lit_word`, `bell_band`, `band_rect`, `band_shape`, `vignette`), `src/gui/pages/menu/wip_badge.rs` (the badge and the warning under it), `src/gui/pages/menu/clock.rs` (13.14's clock), `src/gui/pages/menu/door.rs` (13.14's door, `icons::paint_door`), `src/gui/navigation.rs` (`Realms`, `check_realms`, `Menu::realm_of`, `realm_button`), `menu/prefs.rs` (`TopBar::Corners`, `top_bar`, `corners_on`), `menu/mod.rs` (`realm_chapters`), `menu/bar.rs` (the bar between the corners, the realm in the breadcrumb, the top sections painted under its buttons), `escape_menu.rs` (`bell_rect`), `notice_panel.rs` (the bell's place and its band, the list opening upward), `widgets/notice_bell.rs` (`notice_bell_on`, the bell on a band), `bottom_strip.rs` (`add_height`: the bottom bar counts in the strip's height; `draw_at` leaves the warning to the badge)
 - Tests: `src/gui/pages/menu/corners_tests.rs` (every page in one realm and each realm in its corner, a bad file refused saying why, A to Z in the words shown, the corners' places and what a click opens, the lit realm, the bell, windows standing on the bottom bar, the slanted corners' click area, the ink's contrast, phones, the frame cost and one frame a second when idle (the clock's, 13.14); 13.11: the operator's colours, the sections' 45-degree ends, the bars holding sections and no line across, the badge and the warning it opens, the strip giving way to it; 13.12: white ink on every corner and dark on both bands, the bell on its band, the lit word's colour cycle staying readable; 13.13: the tint to the window's edges and round every corner's section and band, cut round a slanted corner's triangle, every section's edge full and at the active width, the WIP letters along the slant; 13.14: the clock's form, band and press, the door's band and press, both bands' colours and ink)
 - Snapshots: `tests/snapshots/corners.png` (Notes under the corners, level words), `corners_slanted.png` (the same with the words at 45 degrees), `corners_realm.png` (Play's table of contents), `corners_wip.png` (Notes with the WIP badge's warning open), 2560 x 1440
@@ -3413,8 +3530,8 @@ The operator, 2026-12-21, asked whether to fold the corners' 45 buttons down to 
 that belong together share one button in their corner: Planner (Tasks, Calendar, Notes), Library (and
 How-to), Apps (and Calculator, Music, Websites), Profile (and Wallet), Dev (and AI, Claude, Journal,
 Performance, Planet Tuner, Testing), Servers (the ones you run, and Server settings), Humanity (and
-Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, a strip under the top bar
-has a button for every one of them, the page on screen marked; on a phone too, a finger tall. The
+Mission), Roadmap (and Devlog), Rules (and Laws), Watch (and Studio). On each, tabs in the top bar (13.28;
+on a phone a strip under it, a finger tall) have a button for every one of them, the page on screen marked. The
 corners' buttons are their icons alone unless "How buttons show" says otherwise, a choice of their own
 (`corner_display_mode`). The two rows and the one-row bar are unchanged: they list every page.
 - Data: an item's `parts` and `icon` in `data/gui/navigation.json` `realms`; words `realm.planner`, `realm.servers`, `realm.parts_label` and the folded buttons' hints; modder guide `docs/user/creating/top-menu.md`
@@ -3429,7 +3546,7 @@ themselves, mouse over shows horizontal text then description continue right. Ea
 top remains the life button but, after that becomes the clock horizontally. Then extrapolate to all 4
 corners." Each corner keeps its button and label; its realm's pages stand as icons in a column down the
 window's side from a top corner and up it from a bottom one, the first nearest the corner. The bars are
-one row tall: Life, the clock, Back and Forward, the WIP badge and System along the top; Play, the door,
+one row tall: Life, the clock, Back and Forward, then (13.28) the page's tabs, the bell and the language button, the WIP badge and System along the top; Play, the door,
 the chat and Society along the bottom. Resting on an icon, or landing on it with the keyboard, opens one
 line in its own row: its name in bold, then what it does (leftwards on the right side, the name still
 next to the icon). Each icon stands 44 points tall where the window has room (`realms.icon_height`),
@@ -3437,7 +3554,7 @@ less on a lower window, down to 28, then each column's last place is More, the r
 contents. With names chosen under "How buttons show" the columns are as wide as their longest name.
 Phones keep the one-row bar and the Menu page, a phone held sideways too.
 THE LANGUAGE BUTTON (the operator: "How is someone supposed to change the language on the web
-presently?") is the first icon under System, over the lock: a list of every language file by its own
+presently?") stands left of the WIP badge on a darker yellow (13.28): a list of every language file by its own
 name in its own script, and a choice keeps the page. It stands beside the button style in the two rows,
 and on the Menu page for a phone.
 - Data: `data/gui/navigation.json` `realms.icon_height`; modder guide `docs/user/creating/top-menu.md`
@@ -3723,7 +3840,7 @@ DMs (red), Groups (green cards), Servers (blue), message feed, input bar. DMs/Gr
   and strip, and menu in `src/gui/pages/chat/org_chat.rs`; see Organisations.
 
 ### Compact Theme (v0.90.3)
-All spacing/sizes halved for actual visual density. 35+ theme variables editable in Settings > Widgets.
+All spacing/sizes halved for actual visual density. 35+ theme variables editable in Theme > Buttons and sizes.
 - Native: `src/gui/theme.rs`
 - Data: `data/gui/theme.ron`
 
@@ -3817,7 +3934,7 @@ orbits, v0.647.0).
   sky behind the solar system (`ViewPasses::SkyOnly`, `engine/map_view.rs`) and
   the whole world out to the edge of near space. A Diagram switch (log-spaced
   orbits, enlarged bodies, labelled not to scale, `maps/diagram.rs`). Theme tokens
-  `map_*` (Settings > Appearance "Maps colors", Widgets "Maps: ..."). Cost stage
+  `map_*` (Theme > Colors "Maps colors", Buttons and sizes "Maps: ..."). Cost stage
   `cpu.maps_symbology`. Rig verbs `map: overview`, `map_layer`, `map_diagram`
   (`engine/map_rig.rs`); vantages `maps-system-overview` and its control with the
   `map_overview` check (`scripts/lib/map-overview-check.js`); snapshots
@@ -4107,7 +4224,8 @@ sized for its 225 m end vaults.
   (`drums.ron`'s `far_plots`, `plot_bake.rs`, `plot_floor.rs`, `src/engine/far_plots.rs`).
 - **The street goes on past the last home** (2026-12-22, rung 3c): on those plots out to 1.5 km the
   homes stand, each in its plot's own walls, roof and paint, with doors, windows and greenhouses, their
-  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Past
+  rooms lit at night, and their trees to 500 m, each on its own picture and its own paved street. Within
+  40 m of you every plant of their gardens and greenhouses stands itself (2026-12-23). Past
   120 m their greenhouses' bars are a tint of the glass, past 300 m their walls are plain, then the
   picture stands alone. A mod changes the distances in
   `drums.ron`'s `far_plots` (`bars_m`, `whole_m`, `plain_m`, `trees_m`;
@@ -4144,8 +4262,14 @@ sized for its 225 m end vaults.
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
-  0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
+  0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
+  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
+  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
+  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
+  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
+  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -4202,10 +4326,15 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
-- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
-  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
-  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
-  seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
+  one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
+  rows' homes are the same home turned half round, facing the even rows' across their street;
+  data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
+  front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
+  (crates/humanity-ship/src/home_cells.rs). The dozen nearest to where you are stand whole, and change as you walk
+  (src/engine/surroundings.rs); the rest are copies that look the same from outside, for every homestead is one of fourteen
+  model homes (data/homes/variety/homestead.ron); the spine (the cross path at the floor's lowest point) joining every street, and with more columns open the other cross
+  paths doing the same ("Avenue 2" and on); and the seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
   town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
   cell that the grid puts across Main Street from the homes stands as a plot of its design's kind
@@ -4931,7 +5060,7 @@ beside it were removed on 2026-12-15; the list takes any network). Since 2026-10
 leads with the giving routes (`data/donate/routes.json`, see "Donation Page"
 above), and the old fallback that offered an address derived from the VIEWER'S
 OWN key as the place to send money is gone.
-- Native: `src/gui/pages/donate.rs` (`build_donation_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
+- Native: `src/gui/pages/donate.rs` (`build_tip_sources`), `src/gui/mod.rs` (`ServerInfo.funding`, `DonateAddress::from_funding_json`, `GuiState::apply_server_funding`), `src/lib.rs` (connect-time fetch in the `peer_list` handler + per-frame drain)
 
 ---
 
@@ -4960,6 +5089,7 @@ Reading `data/planets/*.ron`, loading or synthesizing each elevation grid, loadi
 Indirect light inside the ship. Each detected room gets its own lattice of DDGI irradiance probes (Majercik et al., JCGT 2019), about 1 m apart, updated on the GPU every frame: 64 rotated rays per probe traced against the room's own box, each hit lit by that room's lights with exactly the fragment loop's attenuation, by the sun where it comes in through a glass roof, and by the previous frame's probes for every further bounce. A fragment reads only its own room's probes (DDGI's 8-probe sample with backface weights), so one room's lamp never leaks through a wall into the next. Before this the whole indirect term indoors was a 0.005 floor: at `25b-mushroom-racks` a wall no lamp faced read sRGB 4 beside a floor of 146; it now reads 46 (wall/floor 0.17 before the tone map, where interreflection predicts 0.24 to 0.31 for a 10 x 10 x 3 m room), and the shelf undersides at `25c-oyster-rack-close` go from 2 to 76. Screens and clear panes keep the old floor; the fruiting tents' frosted film, which does reflect diffusely, reads its room's probes (2026-11-13). Cost at `great-room-face-6` about 0.6 ms (update 0.21, sampling about 0.4). Storage is DDGI's format (8x8 octahedral irradiance plus 16x16 depth moments per probe in one atlas), so rung 2 (tracing each room's contents, with DDGI's visibility test switched on per room) changes only the intersection. Dev switches `showcase {"room_gi":"0"}` (A/B, the old floor) and `{"room_gi_vis":"1"}` (force the visibility test on); GPU timer `gpu.room_probes`.
 - Native: `src/renderer/room_probes.rs` (layout, math, CPU twin + tests), `src/renderer/room_probes_gpu.rs` (atlas, room table, compute update), `src/engine/room_gi.rs` (rooms to probe boxes from `data/blueprints/wall_materials.ron`), `assets/shaders/pbr/85-room-gi.wgsl` (the sample, behind the `HAS_ROOM_GI` feature switch in `frag_tail`), `assets/shaders/room_probes_update.wgsl`
 - **Bounced light detail (2026-10-20):** Settings > Graphics > Light and sky picks how finely the probes are laid out, live, no restart: Low, Medium, High (the default, the design's 1 m and 32,768 probes) and Ultra, each shown with its probe cap and its video memory (the cap x 3,392 bytes, about 27 to 212 MB). The frame's work is the same at every level. The page names the graphics card and its own memory (read from its driver's install record on Windows) and warns when a level would take more than a twentieth of it. The levels are data (`data/gui/bounced_light_detail.json`); the setting persists (`bounced_light_detail` in config.json); dev request `showcase {"bounced_light_detail":"low"}`. Native: `src/renderer/bounced_light_detail.rs` (the levels, their memory and words, the card's memory), `room_probes_gpu.rs` (`RoomGi::set_budget`, the atlas resize), `room_probes.rs` (`ProbeBudget`, `lattice_for`), `engine/room_gi.rs` (applies it each frame), `gui/pages/settings/graphics.rs` (`draw_bounced_light_detail`). Design: `docs/design/room-gi.md`.
+- **Furniture and people in the bounced light (rung 2, 2026-12-23):** on High and Ultra a room's light no longer passes through what stands in it: darker under a table, behind a cupboard and in a crowd, and a coloured thing tints the wall beside it. Things are dropped every frame into a grid of 25 cm blocks round the eye that the probes' rays walk through, so doors, moved furniture and walking people are where they are drawn. Tuning: `data/lighting/room_things.ron`; levels: `data/gui/bounced_light_detail.json` (`things`). Native: `src/renderer/room_blocks.rs`, `assets/shaders/room_blocks.wgsl`, `src/engine/room_gi.rs`. Dev switch `showcase {"room_things":"0"}`.
 - Rigs: `node scripts/photograph-home.js --ab room_gi`; vantages `25c-oyster-rack-close` (home) and `great-room-face-6-room-gi-off` (probe sweep)
 - Design: `docs/design/room-gi.md` (destination, rung 1 as built, measured, limits, next)
 
@@ -4967,7 +5097,10 @@ Indirect light inside the ship. Each detected room gets its own lattice of DDGI 
 Before this the room lights cast no shadows at all and the near world (the homes, furniture, every person's body) was never drawn into the sun's shadow map, which only the celestial list fills (measured from the rendered pixels: the design doc, section 1). One depth ATLAS a frame, drawn before the celestial pass: the room lights that matter most where you look (brightness times the light each puts at the eye and 2, 4 and 8 m ahead of it, up to a budget: 8 on Full, 4 on Simplified) each get six cube faces (a spot light one view), sized by rank and packed largest first in Morton order; a face with nothing in it, or that nothing in view can look up, gets no tile. Each lamp's shadow reaches only as far as its light stays above a twentieth of its value a metre away (5.2 m for the homestead's 15 m panels), fading out over the last fifth, so a lamp's shadow work stays in the room it lights. Plain opaque casters draw through a FAST PATH (2026-11-11): sorted by mesh, one instanced draw a run with each caster's matrix as an instance attribute, which (with one upload for every view's camera) cut the CPU cost of the ground hall's shadows from 3.4 ms to about 1.7 to 2.0 ms (1.0 in the mess hall); what sways or cuts out keeps the classic path. Measured costs, and the scene pass's share that is paid even at Off until rung 1b: the design doc's section 10. The NEAR SUN VIEW, an orthographic tile around you along the sun that lights the scene (the hull-frame sun aboard), shades the sunlight through a glass roof and outdoors on a planet, multiplied into every sun term after the far map, so the terrain under you and the floor under a chair both get it. Every opaque caster: structure, furniture and model packs, the compute-skinned near bodies (a bounding sphere per mesh, `Mesh::bounds`), card hair and cluster cards through `fs_shadow`, the middle tier and the first-person body's UNFOLDED twin through two skinned shadow PSOs (your shadow keeps the head the eye camera's copy folds away). A surface that gives off light (a lamp's bulb, a screen) never casts. 16 bilinear comparisons on a Vogel disk (Full) or 4 (Simplified), normal-offset bias in world units. Line lights (strips) are not shadowed yet (rung 3). Nothing is kept across frames except which lamps were shadowed (a 1.3x preference against flicker), which obeys the reuse switch.
 - Native: `src/renderer/local_shadows.rs` (levels, light choice, views, packing, culling, table, the pass), group 0 bindings 8-10 (`pipeline::camera_bind_group`), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`shadow_atlas_view`, `local_light_visibility`, `near_sun_visibility`) and the light loop in `80-fragment-shared.wgsl`, behind the feature switch `HAS_SHADOW_ATLAS` (surface, vegetation, terrain); `renderer/skinning.rs` (`skin_shadow_only`, `draw_skinned_shadow`); `engine/animation.rs` (the first-person twin).
 - Settings > Graphics > Light and sky > **Room light shadows** (Off, Simplified, Full; levels in `data/gui/shadow_levels.json`): each level's lamps, face size, near-sun texel and video memory worked out beside it, the measured cost (`gpu.shadow_local`, `gpu.shadow_near`, `cpu.shadow_local`, `cpu.shadow_near`, `vram.shadow_atlas`), the card's memory against the level, and how many lamps cast shadows this frame. Sun shadows also switches the near sun view.
+- A small map kept for every near lamp (2026-12-23): lamps past the budget no longer shine through walls. `src/renderer/kept_lamps.rs`: the 160 lamps nearest you (40 on Simplified) each have six 128-texel faces of what stands still round them in the atlas's second layer, a few drawn again each frame in turn, all of them with reuse off; showcase `kept_lamps`; cost `gpu.shadow_kept`.
+- Softer with distance (2026-12-23): on Full a shadow is sharp where a thing stands and blurs the farther it falls, by how large its lamp is drawn (`RoomLight::radius_m`) or the Sun's half degree (`shadow_soft` in `00-bindings-vertex.wgsl`, `soft` in `data/gui/shadow_levels.json`); showcase `soft_shadows`.
 - Rung 1b (2026-11-12): Off is free (while the level is Off the surface, vegetation and terrain PSOs are twins with the atlas lookups compiled out, `pipeline::ATLAS_TWINS`, built in the background when the level crosses Off; the Settings line says "Off costs nothing in the scene pass", or that the shading is still rebuilding), and a caster is drawn into a lamp's face only if its shadow can reach the view (the shadow-caster cull, `local_shadows::shadow_reaches_view`). `scripts/home-shadow-metrics.mjs --gate` judges the shelves and the hut by the light they keep with and without the shadows.
+- The Sun's shadows of people and furniture reach 240 m on a planet and 128 m on the ship's deck (2026-12-23): `renderer/sun_steps.rs`, two more tiles of the atlas, each handing on to the next (`mid_*`, `far_*` in `data/gui/shadow_levels.json`; docs/design/sun-cascades.md section 5).
 - GPU-driven casters (2026-11-13): the plain casters' meshes copied once into one arena (`renderer/shadow_gpu.rs`, `ArenaBook`, keyed by the serial `add_mesh` and `replace_mesh` give each mesh, behind the reuse switch), a compute cull (`assets/shaders/shadow_cull.wgsl`: the same rule as `local_shadows::face_keeps` / `sun_keeps`) writing each face's indirect draws, and ONE `multi_draw_indexed_indirect_count` per face. Devices without multi-draw indirect, its count variant or a first instance in indirect draws keep the per-draw loop, and Settings > Graphics says so under Room light shadows, naming what the card lacks. Since 2026-11-14 the draws are DRAW SETS (`shadow_gpu::DrawSet`: one pipeline over one vertex source, one command a set a face): plain surfaces, card-hair cutouts per material (`assets/shaders/shadow_atlas_cutout.wgsl`, `fs_shadow`'s type 26 test written again) and the see-through sheets (into the transmittance atlas through shadow_transmit's own pipeline), from the arena or from a compute-skinned body's own buffers (the vertices the main view draws, skinned this frame; never an arena copy), and the caster upload writes only the casters that changed (`changed_runs`, everything with the reuse switch off). Since rung 4 (2026-11-14) the swaying plants (types 19 to 22: photoscanned leaves, procedural plants, cluster cards, baked bark) are sway sets of their own (`assets/shaders/shadow_atlas_sway.wgsl`: vs_main's `wind_displace` copied verbatim and held equal to it by `the_sway_sets_wind_is_vs_mains`, fed the per-draw loop's own wind and clock; fs_shadow's LOD dither and type 19 and 21 cuts), and the middle-tier bodies and the first-person twin are compute-skinned once a frame into a shadow pool (`renderer/shadow_pool.rs`; `skinning.wgsl` gained an output base and a no-motion-target flag; a body's regions are ranges of one index buffer) and drawn as plain and card-hair sets. The sprite tree cards and grass stay on the per-draw loop.
 - Partial casters (2026-11-13): glass and the tents' frosted film cast faint, tinted shadows. A transmittance atlas beside the depth atlas (`renderer/shadow_transmit.rs`, `assets/shaders/shadow_transmit.wgsl`; the same faces and tiles at half the texels, Rgba16Float, group 0 binding 11) holds what the sheets in front let through (multiplied) and how far from the light the nearest is (Min), read in `shadow_atlas_view` (`shadow_transmit_at`, four texels each tested on its own) and coloured into the light loop and the sun term (`g_shadow_tint`). The film passes its `light_transmittance` (0.8 face-on, `data/garden/grow_media.ron`), less at a slant, counted where the light enters the cover; glass (any see-through pane of the procedural types: the home's roof and windows are type 1) its Fresnel (0.92 face-on) on both faces, tinted by its opacity; the see-through list joins the casters as `CasterList::SeeThrough`, whose sheets alone cast. The near sun tile too. Sheets stay on the per-draw loop (`gpu.shadow_partial`); the transmittance atlas is 32 MB at Full and 8 MB at Simplified, counted in the level's memory and said on its own line under Room light shadows. Showcase `partial_shadows` "0" is the red twin.
 - Showcase: `local_shadows` ("0", a level id, "auto"), `near_levels` ("0", "auto"), `fp_shadow_twin` ("0" drops the first-person twin), `shadow_fast` ("0" draws every caster the classic way), `shadow_gpu` ("0" sends every plain caster's draw from the processor, the GPU-driven path's red twin), `shadow_gpu_more` ("0" puts the skinned bodies, the card hair and the sheets back on the per-draw loop, the 2026-11-14 rung's red twin), `shadow_gpu_sway` ("0" puts the swaying plants back on the per-draw loop) and `shadow_gpu_crowd` ("0" puts the middle tier back on it; rung 4's red twins), `shadow_cull` ("0" draws every caster in a face, no shadow-caster cull), `atlas_code` ("1" keeps the lookups compiled in at Off); vantages `shadow-racks-night` (the picture gate: one lamp over the racks), `shadow-hall-chair-night`, `shadow-racks-noon`, `shadow-planet-third`, `shadow-fp-racks-noon` and their `-off` red twins; scored by `node scripts/shadow-metrics.mjs`.
@@ -5052,7 +5185,7 @@ Before this the 3D world had no anti-aliasing at all: every edge stair-stepped a
 - Native: `src/renderer/taa.rs` (jitter, the CPU twin of the motion, the floating origin's `frame_delta`, the per-object `MotionBook`, the resolve), `assets/shaders/taa.wgsl` (resolve and sharpen), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`taa_jitter`, `taa_motion`, `FragOut`/`frag_out`, `wind_displace` evaluated at both clocks, the water at both clocks), `skinning_vs.wgsl`, `renderer/scene_draw.rs` (`colour_uniform`, the motion attachments), `renderer/celestial.rs`, `renderer/view_depth.rs` (the off-screen views' motion target), `engine/planet_build.rs` (`note_body` feeds the floating origin)
 - What writes motion: the camera (each pass with its own previous view-projection), the floating origin (the celestial pass through the locked body's placement, so a planet turning under you does not streak; the scene pass through the home's offset), wind-moved vegetation (classes 19 to 23, the wind at the previous clock), the ocean (its displacement at the previous clock), objects that moved (last frame's model of every mesh drawn once a frame) and the bodies' poses (a previous palette of each person's rows from the last frame, by key: the near tier skins a last-frame copy bound at vertex slot 2, the middle tier skins by it in `vs_skinned`). The sky sentinel (motion w = 0) reprojects by the camera's turn alone. The responsive mask (motion z) lowers the history under blended surfaces (glass, water, atmosphere, the cloud shell). Geometric specular anti-aliasing (the GGX lobe widened by the normal's screen-space change) rides Temporal.
 - Measured (2026-11-13, same boot, medians, RTX 4070 at 2560 x 1387): `gpu.taa` 0.25 to 0.28 ms on the ground hall, the crowd, a planet horizon and a hair close-up; history 54 MiB.
-- Settings > Graphics > Image > **Anti-aliasing** (Off, Temporal) with what each changes, the history's video memory at this window's size against the card's, and why DLSS, XeSS and FSR 4 are not offered (the project's own open-source rule); **Sharpening** under Temporal. Cost rows: `gpu.taa`, `vram.taa_history`, the motion's share of `gpu.scene` and `gpu.celestial`.
+- Settings > Graphics > Image > **Anti-aliasing** (Off, Edges only since 2026-12-23, Temporal) with what each changes, the history's video memory at this window's size against the card's, and why DLSS, XeSS and FSR 4 are not offered (the project's own open-source rule); **Sharpening** under Temporal. Cost rows: `gpu.taa`, `vram.taa_history`, the motion's share of `gpu.scene` and `gpu.celestial`.
 - The reuse switch (Performance page, `HUMANITY_NO_REUSE=1`): the history and the motion book are discarded every frame, so the picture aliases as Off does.
 - Dev page > Image: the motion target, the history's weight and the responsive mask drawn in place of the picture. Showcase: `taa` ("off", "temporal", "auto"; "off" is the red twin), `taa_view` (0 to 3), `taa_reset`. A rig window capture resets the history and waits `taa::SETTLE_FRAMES` resolved frames (the deterministic capture mode).
 - Design: `docs/design/renderer-roadmap.md` sections 2, 3 and 12 (rung 1a as built); engine rules: `docs/ai/renderer.md` (Temporal anti-aliasing)
@@ -5093,9 +5226,15 @@ A far tree card was the whole square of its picture while the tree fills only a 
 - Measured (same boot, medians of four against the square, RTX 4070 at 2560 x 1387, default 1,500 m, the eight-vertex arm; six is cheaper still): the world surface pass 0.4 to 0.8 ms faster and the sun shadow pass 0.1 to 0.2 ms faster at the four forest vantages; the outlines cover 30 to 38% of the square. Pictures equal within capture noise except the near-tree shadow correction.
 - Engine rules: `docs/ai/renderer.md` (the outline and sun-hide bullets under the tree card stage).
 
+### Everything at its best, and new packs by themselves (2026-12-23)
+The operator, 2026-12-23: "I want everything on my PC. If we add new instrument set for the procedural music, I want. If we add higher res textures, I want them." Settings > Graphics > Presets has a third button that stays chosen: each start draws every setting at the highest level of its own list that the graphics card can hold, so a level an update adds is taken by itself. It lies over the person's own settings and never replaces them; a row changed while it is on is held back and listed, with one press to give it back; a level that alone would take more than a quarter of the card's memory is passed over and named. Anything that blurs with depth or movement stays off until it is turned on by hand. Beside it, off for everybody until turned on, "Download new packs as they come": clothes, furniture, instruments, the largest star catalogue, the Milky Way picture and the maps, one at a time and the smallest first, never on a connection paid by the amount (Windows and Android can say; Linux and Mac cannot, and the page says so), always leaving room on the disk, never again what a person removed, never an AI model. Its list says what is missing and how large it is before anything is turned on, and a button brings it once without the switch. The star catalogues and the Milky Way picture go on where they stopped and are used only when their SHA-256 is the published one.
+- Native: `src/gui/graphics_presets.rs` (the choice), `src/gui/pages/settings/best.rs`, `src/gui/new_packs.rs` (the switch), `src/gui/pages/settings/new_packs.rs`, `src/engine/sky_downloads.rs`, `src/config.rs` (`graphics_best`, `graphics_held`, `new_packs`, `new_packs_left_out`)
+- Data: `data/gui/graphics_presets.json` (the preset `best`: `"highest"` in place of a value, `most_share`), `data/gui/new_packs.ron` (the room left on the disk, how often it looks)
+- Design: `docs/design/graphics-settings.md`, "Everything at its best"
+
 ### Graphics presets: Ultra (reference) and Extreme (v0.1289)
 Settings > Graphics > Presets applies a named preset from data. "Ultra (reference)" is what the probe rig measures and what every performance number in PRIORITIES means by Ultra (cloud march at half resolution, constructed bodies, every surface and lighting feature at its physical strength); "Extreme" is every slider at its limit (full-resolution cloud march, 4x the reference). Unknown keys are logged and skipped so the file can grow ahead of the code.
-- Native: `src/gui/pages/settings.rs` (`graphics_presets`, `apply_graphics_preset`)
+- Native: `src/gui/graphics_presets.rs` (`listed`, `choose`)
 - Data: `data/gui/graphics_presets.json`
 
 ### Graphics settings say what they change and what they cost (2026-11-10)
@@ -5166,15 +5305,151 @@ Settings, Graphics, Look shows the whole world as a cartoon, a comic, a pencil s
 
 ### Effects row (2026-12-22)
 In Developer mode, every effect in `data/particles.ron` and `data/effects/` runs on stands along the first street outside the player's own gate, in three rows: calm, as it is, and strong. The stands are low and their signs lean back, so a near one does not hide the names behind it. Each stand's sign gives the effect's name and what it costs a frame on the graphics card. Two portals stand on the street, by the gate and where it meets Main Street, each showing what is at the other. The use key at a stand opens a panel that changes the effect while it runs (amount, size, speed, life, spread, rise or fall, wind, light, colours, and each layer of an effect file, whose particles open from its panel); Save writes that effect into its file with every note and other effect left as it was, and Put back returns it to the file. "Try it on me" plays it full size round you. The Dev page's card shows or hides the row, stops them all, and takes you there. A new effect gets its stands by itself.
-- Bursts go off one stand at a time, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
+- With more effects than the street holds 0.9 m apart (37), the row comes in even parts: the first stand by the gate, "More effects", and a button on the Dev page show the next one.
+- Bursts go off one stand at a time, first the stand you come to, then those of the effect you look at, then those by you, and the whole screen never flashes more than three times in one second (`src/renderer/flash_guard.rs`).
 - Native: `src/engine/effects_row.rs`, `src/gui/effects_row.rs`. Native only: it stands in the 3D world, which the website does not have.
 - Data: `data/dev/effects_row.ron` (where the stands go, what each row multiplies, how an effect too big for a stand is shown), read live.
 - Design: docs/design/visual-effects.md, section 3a. For rigs: `{"effects_row":"go:fire"}` and the verbs beside it (`dev_verb`).
 
-### Bloom Post-Process (v0.90.0, built but not run)
-Half-resolution bright-pixel extraction, Gaussian blur, composite. The pass is built at startup and resized with the window, but nothing calls `BloomPass::apply`: the call site was removed when `bloom_intensity` was set to 0.0 (`src/renderer/mod.rs`), so there is no bloom in the frame and no setting that turns it on. Switching it back on means restoring the call site; the `gpu.bloom` timing row is kept for that (`crates/humanity-core/src/frame_costs.rs`).
+### Films that do not flash (2026-12-23)
+A film or a live stream never flashes more than once in a second: on a wall screen, in the chat, on the Media page and on the Watch page. Where it would, the whole picture is darker for a moment, or its red weaker, and it plays on. All films and the game's own effects share one count for the whole screen, never more than three in a second. There is no off switch, because fast flashing can cause seizures; Settings, Audio, Videos says so and names what is not held yet, in the app and on the website.
+- Native: `src/media/flash_limit.rs`, asked in `VideoPlayer::poll` (`src/media/mod.rs`) and `LiveViewer::take_latest` (`src/net/live_viewer.rs`).
+- Website: `web/shared/flash-limit.js` on the Chat, Files, Watch and Settings pages. A video that flashes is shown at a third of its light until it was calm for a second; a moving picture (GIF) that flashes stands still and says why.
+- The app's own pages: `src/gui/page_flash_tests.rs` draws each one for three seconds and counts, so that none flashes by itself on a wall screen.
+- What counts as a flash: docs/reference/findings/2026-12-23-flash-and-pattern-limits.md. Design: docs/design/visual-effects.md, section 4.
+
+### Glow Around Bright Lights (bloom, rebuilt 2026-12-23)
+A few parts in a hundred of every pixel's light lands round it, as in a lens and an eye, so a lamp reads as brighter than a white wall. No threshold: an evenly lit wall is unchanged. One compute pass halves the finished picture into up to eight smaller ones and mixes them back up (Jimenez 2014); the present pass mixes the result into the light before the tone curve. Settings > Graphics > Image > "Glow around bright lights", 0 (off) to 2. The first version (v0.90.0) was built and never applied.
 - Native: `src/renderer/bloom.rs`
-- Shaders: `assets/shaders/bloom.wgsl`
+- Shaders: `assets/shaders/bloom.wgsl`, mixed in by `assets/shaders/present.wgsl`
+- Data: `data/lighting/bloom.ron` (share, spread, ceiling), read again when saved
+
+### Light in Real Units, and Eyes That Adapt (2026-12-22)
+Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
+- Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
+- Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
+- Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
+- Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
+- Design: docs/design/lighting.md 2.8
+
+### Glass in Front of Glass (2026-12-23)
+Windows, glass walls and roofs, garden film and holograms are drawn farthest first, pane by pane, so a curtain of film behind a window no longer dulls the window's shine. It used to depend on the order they were listed in.
+- Native: `src/renderer/see_through.rs`. Native only: it orders the 3D picture's glass.
+- Design: docs/design/see-through-order.md
+
+### Render Scale (2026-12-23)
+For a computer whose graphics card cannot keep up: the world is drawn smaller than the window (Quality, Balanced or Performance) and built up to its size over the next frames, so more frames fit in a second for a little sharpness. Settings > Graphics > Image, under Temporal anti-aliasing. Each level says how many pixels it draws for your window. Native, every pixel, is where everyone starts; menus and text are never drawn smaller.
+- Native: `src/renderer/render_scale.rs`. Native only: the website does not draw the 3D world.
+- Shader: `assets/shaders/upscale.wgsl`
+- Data: `data/lighting/render_scale.ron` (reloads live)
+- Design: docs/design/render-scale.md
+
+### HDR Displays (2026-12-23)
+On a display with HDR turned on in Windows, the Sun, lamps, fire and their shine are as bright as the display can make them, while the rest of the picture and the menus look as they always did. The brightness comes from Windows, or from two sliders of your own. Settings > Graphics > Image > HDR display, which also says why when it is not in use. Screenshots stay ordinary pictures. Not yet seen on a real HDR display.
+- Native: `src/renderer/hdr_display.rs`. Native only: it is about the 3D picture, which the website does not have.
+- Shaders: `fs_bright` in `assets/shaders/present.wgsl`, `assets/shaders/hdr_display.wgsl`
+- Data: `data/lighting/hdr_display.ron` (reloads live)
+- Design: docs/design/hdr-display.md
+
+### The Colour Look of the Picture (2026-12-23)
+Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old photograph, as strong as you like, over Natural, which changes nothing and is where everyone starts. Settings > Graphics > Image, and in photo mode's panel. A look is four numbers in a text file, so anyone can add their own and it is in the list at once.
+- Native: `src/renderer/picture_look.rs`. Native only: it finishes the 3D picture, which the website does not have.
+- Shader: `looked` in `assets/shaders/present.wgsl`
+- Data: `data/lighting/picture_looks.ron` (reloads live)
+- Design: docs/design/picture-looks.md
+
+### Photo Mode, and a Camera's Blur (2026-12-23)
+Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a PNG in your Pictures folder without the interface on it. Your body stays where it was. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
+- Native: `src/engine/photo_mode.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`. Native only: it photographs the 3D world, which the website does not have.
+- Shaders: `assets/shaders/camera_blur.wgsl`
+- Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
+- Design: docs/design/camera-blur.md
+
+### Lakes and Rivers That Are Water (2026-12-23)
+A lake on the map is water you can look into, like the sea: its bottom shows near the shore and fades with depth, the far shore stands in its mirror, and the Sun glitters on it. A pond ripples where a big lake has waves, and each lake is as clear as a text file says, which names measured ones (Lake Washington: 4.6 metres). Until now a lake was a sheet of dark paint. Settings > Graphics > Water surface.
+- Native: `src/engine/map_lakes.rs`, `src/engine/map_meshes.rs`, `src/renderer/clear_water.rs`
+- Shaders: `assets/shaders/pbr/93-lakes.wgsl`
+- Data: `data/water/lakes.ron` (reloads live)
+- Design: docs/design/water-rendering.md 2.8
+
+### Lightning and Thunder (2026-12-23)
+In a storm the clouds light up from inside, a bolt strikes now and then, and for a moment the land, the sea and the rain are lit. The thunder comes three seconds later for every kilometre: a crack from near by, a long roll from far off, made from the very channel that flashed. Never more than three flashes a second; with Reduce motion on the clouds only glow and fade. Settings > Graphics > Lightning in storms.
+- Native: `src/engine/lightning.rs`, `src/renderer/lightning.rs`, `crates/humanity-core/src/audio/thunder.rs`
+- Shaders: `assets/shaders/lightning.wgsl`; `flash_on` in `assets/shaders/pbr/08-sky-light.wgsl`
+- Data: `data/weather/lightning.ron` (reloads live)
+- Design: docs/design/lightning.md
+
+### Real Waves: a Sea the Wind Makes (2026-12-23)
+The sea takes the waves the wind really raises: glass with an old swell under it in a calm, two metres in a fresh breeze, six and more in a gale, with sharp crests that break white. When the wind turns, the waves turn, and from the air no pattern repeats. A swimmer rides the very water that is drawn. Settings > Graphics > Real waves; off, the sea is the simple one of six fixed waves
+- Native: `crates/humanity-terrain/src/sea_waves.rs`, `src/renderer/sea_waves.rs`, `src/engine/sea.rs`
+- Shaders: `assets/shaders/sea_waves.wgsl`, `assets/shaders/pbr/94-sea-waves.wgsl`
+- Data: `data/water/sea_waves.ron` (reloads live)
+- Design: docs/design/sea-waves.md
+
+### Clear Water: a Sea You Can Look Into (2026-12-23)
+Near the sea you see the bottom through the water, bent as water bends it, with a moving net of light on the sand. The shore, boats and people in view stand in its mirror, and whoever wades in is cut by the surface. Dive, and daylight fades with depth, red first, while a lamp in your hand keeps its colours; look up, and the world above is one bright circle. Settings > Graphics > Water surface: Full, Simplified or Off.
+- Native: `src/renderer/clear_water.rs`, `src/renderer/scene_copy.rs`
+- Shaders: `assets/shaders/pbr/92-clear-water.wgsl`, `assets/shaders/scene_copy.wgsl`
+- Data: `data/water/clear_water.ron` (reloads live)
+- Design: docs/design/water-rendering.md 2.5 and 2.7
+
+### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
+Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
+- Native: `src/renderer/surface_relief.rs`
+- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`
+- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
+- Design: docs/design/surface-relief.md
+
+### Screens Light the Room (2026-12-23)
+A wall screen, a television or a control panel throws the colours of what it shows on the floor, the walls and whoever is near, with real shadows, and a polished table shows its shape. Settings > Graphics > Screens light the room.
+- Native: `src/renderer/screen_light.rs`, `src/engine/screens/light.rs`
+- Shaders: `assets/shaders/screen_light.wgsl`, `assets/shaders/pbr/86-shiny.wgsl`
+- Data: `data/lighting/screen_light.ron` (reloads live)
+- Design: docs/design/lighting.md 2.4c
+
+### Near Shade: Corners, Under Tables, and Where a Cup Stands (2026-12-23)
+The soft dark that says where a thing stands: in corners, under furniture, along a skirting board and at the foot of a cup on its shelf, aboard the ship and on a planet's ground alike. Only the light that is really in the way is dimmed: a crevice in sunlight keeps its Sun. It took the place of an ambient occlusion that only terrain had. Settings > Graphics > Near shade: Full, Simplified or Off.
+- Native: `src/renderer/near_shade.rs`, `src/renderer/view_distance.rs`
+- Shaders: `assets/shaders/near_shade.wgsl`, `assets/shaders/view_distance.wgsl`
+- Data: `data/lighting/near_shade.ron` (reloads live)
+- Design: docs/design/near-shade.md
+
+### Skin, Cloth, Paint and Eyes (2026-12-23)
+People stop looking like painted plaster. Light soaks into skin, so shade on a face has a soft red edge and an ear glows with the Sun behind it. Cloth catches light along its edges, polished shoes and a car's paint have a clear shine over their colour, and an eye has an iris set back behind a clear, wet front, with a pupil that opens in the dark. A material names a row in a data file. Settings > Graphics > Skin, cloth and paint turns it off.
+- Native: `src/renderer/surface_finishes.rs`
+- Shaders: `assets/shaders/pbr/88-surface-finishes.wgsl`
+- Data: `data/materials/surface_finishes.ron` (reloads live)
+- Design: docs/design/surface-finishes.md
+
+### Light in the Air: Dust, Fog and Smoke (2026-12-23)
+Air is seen when something in it catches light: dust in a sunbeam through a window, a glow round lamps in fog, and smoke over every burning fire, lit from below by its own flames and leaning with the wind. How thick the smoke is follows from the grams a fire gives off. Settings > Graphics > Light and sky > "Light in the air": Full, Simplified or Off.
+- Native: `src/renderer/lit_air.rs`, `src/engine/air.rs`
+- Shaders: `assets/shaders/lit_air.wgsl`, `assets/shaders/lit_air_through.wgsl`
+- Data: `data/air/kinds.ron` (reloads live), `data/air/levels.ron`
+- Design: docs/design/lit-air.md
+
+### Marks on Surfaces (2026-12-23)
+Places show they are lived in: a ring where a cup stood, a splash by the sink, scuffs in a doorway, black ground under a campfire. Feet leave prints in snow and wet ground, and carry mud onto the next floor, fainter each step. Grass leans away from them, springs back, and keeps a path for some minutes. A mark is part of the surface before light falls on it, so a wet one shines and a print has a lit side. No pictures: each kind is a shape in data, sharp at any distance. Settings > Graphics > Light and sky > "Surface marks".
+- Native: `src/renderer/surface_marks.rs`, `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
+- Shaders: `assets/shaders/pbr/87-marks.wgsl`
+- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron` reload live; `levels.ron`)
+- Design: docs/design/surface-marks.md
+
+### Open Sky, Wet Ground and Snow (2026-12-23)
+On a planet every place is lit by the part of the sky it can see: a closed hut is dark inside, a porch has shade, and ground in full sun lights the wall over it. Rain darkens and shines the ground that is open to the sky, fills its hollows with puddles that ring under the drops, and dries by the air, the wind and the Sun there; snow settles on what faces up and melts when it thaws. Under a roof the ground stays dry. Settings > Graphics > Light and sky > "Shade under roofs and trees".
+- Native: `src/renderer/open_sky.rs` (17 views of what stands around, in the shadow atlas), `crates/humanity-systems/src/ground_cover.rs` (the sums), `src/engine/frame_ground_cover.rs`
+- Shaders: `assets/shaders/pbr/83-open-sky.wgsl`, `assets/shaders/pbr/84-ground-cover.wgsl`
+- Data: `data/weather/ground_cover.ron`, `data/gui/shadow_levels.json` (`sky_views`)
+- Design: docs/design/open-sky.md
+
+### A Real Twilight (2026-12-22, BUG-141)
+After sunset the sky stays lit from above for an hour: blue overhead (the ozone layer takes out the orange), a band of orange and yellow where the Sun went, the stars coming out in their real order. Each star has the light it really sends, so a full Moon, a dusk or a lit street hides the faint ones and leaves the bright. The same light falls on the ground, the sea, the clouds and into rooms, brighter and warmer on the side that faces the glow.
+- Native: `src/renderer/atmo_luts.rs` (the model, tested against published light levels), `src/renderer/sky_view.rs`
+- Shaders: `assets/shaders/sky_view_lut.wgsl`, `assets/shaders/pbr/08-sky-light.wgsl`
+- Data: `ozone`, `haze`, `atmosphere_color` and `scale_height_m` in `data/planets/<world>.ron`
+- Design: docs/design/atmosphere-and-sky.md 2.2
 
 ### Sun Direction Uniform (v0.90.8)
 Data-driven sun direction passed as shader uniform instead of hardcoded in WGSL.
@@ -5513,8 +5788,8 @@ danger music and comes back at its bar) and your music returns. Keys S shuffle, 
   `src/gui/widgets/transport_icons.rs`; `src/engine/music.rs` (`danger_now`, `danger_choice`, a
   choice's `length_s`); crate `settings.rs` (`MusicSettings::minutes`); tests
   `src/gui/pages/music/tests_v3.rs`, `src/engine/music_tests_v3.rs`
-- Web: `web/pages/music.html` (the Now playing tab, the bar's controls as our own SVG icons, named and
-  greyed), `web/shared/transport-icons.js`; test `scripts/tests/music-web.test.js`
+- Web: `web/pages/music.html` (the Now playing tab, the bar's controls with the app's icon files, named
+  and greyed); test `scripts/tests/music-web.test.js`
 
 ### The score player: written music stored as MEI (rung 1, 2026-11-20)
 The goal of 2026-11-16 ("save orchestral music in a file format everyone can easily modify"), with MEI
@@ -5845,7 +6120,7 @@ Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared 
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12, on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (112 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
 The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
@@ -5924,10 +6199,15 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `gardens::tests::a_garden_s_ground_stands_only_in_an_open_garden`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::every_planted_plot_stands_on_its_ground`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**Every neighbour's house has walls, a roof and colours of its own, and its greenhouses are planted (2026-12-22, docs/design/home-grid.md 13.1 and 13.6 rung 4).** The operator, 2026-12-22: "how difficult would it be to clone to all the other plots with a bit of variation so it's not all exactly the same? They just kind of look like cement slabs for houses." Each homestead but the player's own is dealt walls (timber, painted boards, lime render, brick, steel sheet or cob), a roof (green, solar on a gable or a shed, shingles or a steel barrel), a fence and one of twelve paints for its frames, edges and painted boards, by the same deal as its garden; a cob house never gets a steel roof. The roofs are real shapes standing on the house's flat ceiling, and every outside door and window has a frame. The finished pieces of all the neighbours are one mesh a look. The slabs seen from outside the ring were mostly the greenhouses' bare floors, 361 m2 a plot, so each greenhouse now has a floor and planted beds from a garden plan of its own, near, far and in the far pictures. Saving a finishes or recipe file draws the neighbours again at once.
+**Every neighbour's house has walls, a roof and colours of its own, and its greenhouses are planted (2026-12-22, docs/design/home-grid.md 13.1 and 13.6 rung 4).** The operator, 2026-12-22: "how difficult would it be to clone to all the other plots with a bit of variation so it's not all exactly the same? They just kind of look like cement slabs for houses." Each homestead but the player's own is dealt walls (timber, painted boards, lime render, brick, steel sheet or cob), a roof (green, solar on a gable or a shed, shingles or a steel barrel), a fence and one of twelve paints for its frames, edges and painted boards, by the same deal as its garden; a cob house never gets a steel roof, and no wall or fence is painted darker than brick, so none reads as black in the shade (2026-12-23). The roofs are real shapes standing on the house's flat ceiling, and every outside door and window has a frame. The finished pieces of all the neighbours are one mesh a look. The slabs seen from outside the ring were mostly the greenhouses' bare floors, 361 m2 a plot, so each greenhouse now has a floor and planted beds from a garden plan of its own, near, far and in the far pictures. Saving a finishes or recipe file draws the neighbours again at once.
 - Data: `data/homes/finishes.ron`, `data/homes/variety/homestead.ron` (`walls`, `roof`, `fence`, `tint`, `unless`), `data/homes/gardens/under_glass_*.ron`, 15 rows in `data/ship/looks.ron`, and `part` and `roof_eaves` in `data/homes/homestead.ron`
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
+
+**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones; far off each is its outline. Since 2026-12-24 a wall's stones are real shapes: round edges, flat breaks, corners off, and dents within dents down to chips of a centimetre, laid as a waller lays them, with wedges, long stones through the wall and a row on edge along the top.
+- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, the stones in `data/homes/stones.ron`, `clipped_hedge`, `field_stone` and `stone_inside` in `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`, `each_once`), `crates/humanity-ship/src/stones.rs` (`Stone::mesh`), `crates/humanity-ship/src/stone_wall.rs` (`lay`, `inside`), `src/engine/stones.rs` (`prepare`, `place`), `src/renderer/copies.rs` (`CopyInstance::stretched`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
+- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`, `stones::tests::every_stone_is_whole_at_every_detail`, `stones::tests::a_stone_has_soft_edges_and_a_dented_face`, `stone_wall::tests::a_walls_face_is_filled_with_stones`, `stone_wall::tests::a_walls_joints_are_broken`, `stone_wall::tests::a_wall_is_laid_on_its_line`, `engine::stones::tests::a_wall_near_by_keeps_to_its_budget`
 
 **The homesteads' greenhouses are greenhouses (2026-12-22, docs/design/home-grid.md 13.1).** The operator, 2026-12-22: "Are those supposed to be the green houses? Should we have real green houses instead of cubes?" The four glass boxes of every homestead now stand on low solid walls, with walls of panes between bars and posts, glazed doors that slide on a rail, and pitched glass roofs with gutters, girders and ridge vents. How one is built is a data file (pane, bar, post and gutter sizes, bays, pitch), and a glass slab in Build Mode has a Roof choice, flat or greenhouse, with the way its ridge runs. Each greenhouse's room holds the air under its own roof.
 - Data: `data/homes/greenhouses.ron`, `greenhouse` on a floor slab in `data/homes/homestead.ron`, material 11 in `data/blueprints/wall_materials.ron`
@@ -5964,13 +6244,22 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 **The mall: a covered walk of shops, a food hall and a provisions market (2026-12-22, docs/design/home-grid.md section 11 and its rung 6).** Across the middle street from the town centre's square, on the ring's next row pair, 68 x 55 m: a walk 8 m wide with five lemon trees and lamps down its middle, open at both ends; a cafe, a food hall for 120 at six counters, six shops (apothecary, clothing, furniture, garden, repair, tools) and a provisions market with a service yard behind. A trading post stands by each shop's door and three in the market, where goods are bought and sold as at the Commons'. One storey for now.
 - Data: `data/ship/shared_places.ron` (`mall`), `data/homes/gardens/mall_arcade.ron`, `data/machines/ship.ron` (its furniture), `data/rooms.ron` (`food_hall`, `market`, `service_yard`, `shop`), `data/blueprints/zone_types.ron`, `data/ships/room_equipment.ron`; its rooms' names in `data/i18n/en.json` (`ship_zones.mall`, `ship_rooms.mall.*`)
 - Vantage: `mall-arcade-noon` (tests/visual/vantages.json)
-- Tests: `furniture_fit_tests::the_town_centre_s_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
+- Tests: `furniture_fit_tests::the_shared_places_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
 
-**The public stair, two lifts and the central station: the first way between the decks for everyone (2026-12-22, docs/design/home-grid.md sections 12.3 and 12.6, and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." On the town centre's square stands a glass head with three doors. Behind one a public stair goes down 18 m in six flights with a landing and a lamp every 3 m; behind the other two are lifts, 18 m in about 11 s, two so that one stopped strands nobody. At the foot is the central station, a lit hall with seats, whose door to the platform stays locked until the trams run. Until now the only way down was a home's own lift. A floor is open wherever a lift or a stair from below comes up through it, taken from the piece itself, so what is drawn and what is walked cannot differ; the house's floor over the home's lift opened the same way.
-- Data: `data/ship/shared_places.ron` (`below` on `town-centre`: `town-station`), `data/blueprints/structure_types.ron` (`public_lift`, `stairs_public`, `stair_landing`), `data/machines/ship.ron` (its seats)
-- Native: `crates/humanity-ship/src/lifts.rs` (`WayUp`, `ways_up`, `floor_openings`), `crates/humanity-ship/src/home_structure.rs` (`generate_meshes_open`, `rect_without`), `crates/humanity-ship/src/ring_plots.rs` (`SharedPlace::below`), `src/engine/footing.rs` (the same openings underfoot)
+**The two Commons as whole places: a market, gardens, an orchard and rooms with roofs (2026-12-23, docs/design/home-grid.md section 11.6).** The Commons and the South Commons fill their cells, 68 x 55 m each. The Commons: a timber mess hall with a kitchen, open to a court with fruit trees; first aid, a mending room, a potting shed, a mushroom room and a glasshouse in one row; the recreation room; a covered market; a playing field and an orchard. The South Commons: a brick mess hall and a wing of lockers, mending room, first aid and tool shed round a court of figs, 45 allotment beds and an orchard of 48 trees. Until then they were ten empty rooms with no ceiling and three tables on bare deck.
+- Data: `data/ship/shared_places.ron` (`commons`, `commons-2`), `data/homes/gardens/commons_court.ron`, `data/homes/gardens/south_orchard.ron`, `data/machines/ship.ron` (their furniture); words `ship_rooms.commons.*`, `ship_rooms.commons_2.*`
+- Tests: `shared_places_tests` (a place fills its cells, its lamps hang in it, a room's name covers most of it), `furniture_fit_tests::the_shared_places_pieces_are_flush_with_their_walls_and_in_none`, `gardens::tests::every_place_s_garden_fits_it`
+
+**The public stair, two lifts and the central station: the first way between the decks for everyone (2026-12-22, docs/design/home-grid.md sections 12.3 and 12.6, and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." On the town centre's square stands a glass head with three doors. Behind one a public stair goes down 18 m in six flights with a landing and a lamp every 3 m; behind the other two are lifts, 18 m in about 11 s, two so that one stopped strands nobody. At the foot is the central station, a lit hall with seats and the platform of the tram beside it. Until now the only way down was a home's own lift. A floor is open wherever a lift or a stair from below comes up through it, taken from the piece itself, so what is drawn and what is walked cannot differ; the house's floor over the home's lift opened the same way.
+- Data: `data/ship/tram_stop.ron` (the head, the hall and the platform every stop is built from), `data/ship/shared_places.ron` (`tram_stop` on `town-centre`: `town-station`), `data/blueprints/structure_types.ron` (`public_lift`, `stairs_public`, `stair_landing`), `data/machines/ship.ron` (its seats)
+- Native: `crates/humanity-ship/src/lifts.rs` (`WayUp`, `ways_up`, `floor_openings`), `crates/humanity-ship/src/home_structure.rs` (`generate_meshes_open`, `rect_without`), `crates/humanity-ship/src/tram.rs` (`TramStop`), `crates/humanity-ship/src/ring_plots.rs` (`SharedPlace::tram_stop`), `src/engine/footing.rs` (the same openings underfoot)
 - Vantages: `town-station-head-noon`, `town-station-hall` (tests/visual/vantages.json)
 - Tests: `footing::tests::the_public_stair_is_walked_from_the_station_to_the_square_and_back`, `home_structure::tests::a_floor_less_its_holes_covers_the_rest_once`, `ring_plots::tests::ring_plots_stand_on_the_floor`
+
+**The first tram: a ride under Main Street, end to end (2026-12-23, docs/design/home-grid.md section 12.6 and its rung 7).** The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails around the ship. All that stuff." One car goes there and back between three stops, the glass front, the town centre and the hub end, 2.4 km in about two and a half minutes of riding. Each end has a green of its own over its stop: lawns, 42 fruit trees and the glass head with its two lifts and stair. You wait behind a glass wall, its doors open when the car stands behind them, you walk on, stand or walk about inside while the tunnel goes by, and walk off. The card in the corner says where it goes and when, in the car and on the platform; Directions on the map ride it when that is quicker than walking, and Find lists its stops under "tram". It runs by a timetable from the shared clock, so everyone aboard sees one car in one place and it costs the server nothing.
+- Data: `trams` in `data/ship/shared_places.ron` (its stops, cars, speed, times and the car's own size and doors), `data/ship/tram_stop.ron`, `data/homes/gardens/fore_green.ron`, `data/homes/gardens/hub_green.ron`; words `tram.*`, `tram_stops.*` and `ship_zones.*` in `data/i18n/en.json`
+- Native: `crates/humanity-ship/src/tram.rs` (`TramLine`, `Track`, `WayOff`), `src/engine/trams.rs` (the clock, a rider carried, the card, the lamps, the drawing), `src/engine/tram_look.rs` (the car, its doors and the tunnel), `src/engine/doors.rs` (the platforms' doors), `src/relay/handlers/move_check.rs` (`MoveDecl::OffTheTrack`)
+- Tests: `tram::tests` (the timetable, getting on, riding and getting off, the ship's own line), `engine::trams::tests` (the clock, a ride from the town, the boards, the car in its tunnel), `move_check::tests::a_tram_goes_no_faster_than_the_walk_is_allowed`, `move_check::tests::off_the_track_is_only_from_a_track_to_its_platforms`
 
 **A neighbour's glass is glass: their yards in the sun like your own (2026-11-14, BUG-307, docs/design/sun-cascades.md "a neighbour's roof is glass").** A neighbour's home used to be baked all opaque, its glass roof drawn as the concrete ceiling over its whole plot, house and yard, and the hull's top plating, open over every glass zone roof (your own home's among them), closed over every neighbour's plot; since the near sun view draws the homes and the hull near you into the sun's shadow map, the two put every neighbour's yard and upper rooms in shade at noon (82.6 of 255 against your own yard's 199.8). Now a neighbour's glass roof is drawn with the zones' glass roofs (the transparent ceiling pass), its glass slabs with the glass floors, and the hull is open over it, so the sun comes through as through your own; its walls, solid slabs, trim and an opaque roof (the cabin's steel, under shut plating) still cast, so each house's shadow across its own yard at a low sun stays. Showcase `{"neighbour_glass":"0"}` brings back the opaque bake and the shut plating (the red twin, same boot). Since 2026-12-18 the seed ship's hull plating is gone with it (ship generator goal 3, on the operator's "Yes, delete them"); the generated ship's shell is drawn by `engine/zone_view.rs`, so only the neighbour's glass half of this entry stands.
 - Native: `crates/humanity-ship/src/home_structure.rs` (`HomeStructure::bake_shell`, `ShellBake`; `bake_shell_groups` is the all-opaque bake), `crates/humanity-ship/src/neighbours.rs` (`GLASS_DRAWN`, `glass_drawn`, `set_glass_drawn`, the bake routing the glass), `crates/humanity-ship/src/hull.rs` (removed; `hull_geom` opens the plating over a neighbour's glass roof), `crates/humanity-ship/src/ship_structure.rs` (`any_glass_roof` counts a neighbour's), `src/engine/ipc.rs` (showcase `neighbour_glass`)
@@ -6152,10 +6441,32 @@ Data: `data/attacks/jobs.ron`; code: `crates/humanity-systems/src/attack_jobs.rs
 `src/engine/attack_jobs.rs`.
 **The yard gun (2026-12-23, alien invasions rung 4):** a gun on the wall over the mall's service yard. In an attack,
 switch it on at its cabinet inside, by the goods door; it then turns and fires by itself at whatever is attacking,
-never at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
+never by itself at people or animals, as long as the ship has power. In a drill it fires paint. Its lamp is green while it guards.
 By itself it only just stops the largest wave. Press the Use key at the cabinet again to see through its camera and aim it
 yourself, which is quicker. With Fighting on Realistic it has to be loaded, gets too hot and jams. Data: `data/attacks/guns.ron`; code:
 `crates/humanity-systems/src/attack_guns.rs`, `src/engine/attack_guns.rs`.
+**An attack for everybody on a server (2026-12-23, alien invasions rung 5):** in a shared world the server runs one
+attack for all who are on: the same alarm, card, door, braces, hurt crew and attackers for everybody. Two people can brace
+one door or fight one attacker, and the server judges every blow by what the person who struck saw. One comes by itself
+while two or more are on. The server's owner can start one, hold a drill, or end either (Admin, Attacks on the ship). Code:
+`src/relay/handlers/attacks.rs`, `src/engine/attack_events.rs`, `src/engine/attackers.rs`, and
+`attack_told.rs`, `attack_news.rs`, `attack_seen.rs` and `attack_strikes.rs` in `crates/humanity-systems/src/`.
+**People can strike each other on a server (2026-12-23, game-modes.md 7.5):** swing, shoot with the yard gun or cast at another
+player. On a Combat server it takes health, friend or not; on a Peaceful one it is seen on their body and hurts nobody. The
+server judges reach, speed and walls. Nobody can be hurt at a home, whosever it is, nor for ten seconds after they come in,
+come back or wake up; and whoever cannot be hurt hurts nobody. Nothing comes through from somebody you have blocked. Data: `data/combat/people.ron`; code: `crates/humanity-systems/src/people_blows.rs`,
+`src/engine/people_blows.rs`, `src/relay/handlers/attacks.rs`.
+**Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
+Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
+which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and
+you rest for half a minute, attackers go home when they have had enough, and the ship cannot be holed. In Combat a fight wounds
+and kills, holes leak, and the word COMBAT stays on the screen in a server's world. Code: `crates/humanity-systems/src/harm.rs`,
+`src/relay/handlers/gameplay_rules.rs`, `src/relay/storage/gameplay_rules.rs`; data: `data/gameplay/levels.json` (`harm`),
+`data/gameplay/presets.json` (`apart`), `data/attacks/schedule.ron` (`peaceful`).
+**Nobody steals (2026-12-23, the same section):** a trade's offers hold only items the game knows, shown with their wear, grade
+and state, and a confirmation counts only for the two offers the person was looking at. Offers are made and confirmed in the
+game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
+`tests/whose_things_lint.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
@@ -6167,7 +6478,7 @@ level of its own, Drills only, and a button, Hold a drill now.
 **How a hit feels (2026-12-23):** a blow is heard, your arm swings or punches, what you hit leans away and gets
 lighter for a moment, and falls over when it dies. A hit on you moves the picture a little, never your aim,
 your reach or your body, and a mark at the edge of the screen shows where it came from. So does a door giving way,
-and the steps of something heavy that is after you. Settings > Animations > Camera shake: 0 to 100%; Reduce
+and the steps of something heavy that is after you. Theme > Movement > Camera shake: 0 to 100%; Reduce
 motion turns the movement off. Every sound has a mark or words beside it. Data: `data/combat/hit_feel.ron`,
 `data/characters/gestures.ron`; code: `crates/humanity-systems/src/hit_feel.rs`, `src/engine/hit_feel.rs`,
 `crates/humanity-animation/src/gesture.rs`; sounds: `scripts/make-hit-sounds.js`.
@@ -6490,7 +6801,7 @@ blueprint builds that piece where a piece in hand would go (the engine's spot,
 `abilities::BUILD_SPOT_SLOT`), through `construction::begin_build`, spending its
 energy only when the build starts. The Campfire ability builds a campfire
 (`construction::fires`: lit with its own logs, burns down, E adds a log, radiates
-heat the body heat model feels; outdoors only).
+heat the body heat model feels, lights the ground and what stands round it; outdoors only).
 - Native: `crates/humanity-systems/src/abilities.rs`, `src/gui/pages/profile.rs` (panel),
   lib.rs bridge (`pending_cast`, `ability_status`, `ability_cooldowns`),
   `src/engine/build_place.rs` (`publish_cast_spot`), `crates/humanity-systems/src/construction/fires.rs`
@@ -8096,6 +8407,14 @@ each kind of ground gets. **Data only: the ship stands by a star, and nothing dr
 - Data: `data/ship/lamps.ron`
 - Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
 
+### How Many the Barracks Hold (2026-12-23)
+For when every home is taken: 144 bunks to live in for good in one barracks, and 676 more people in an emergency. Bunks count only where a barracks
+stands, and never beyond the people the ship can feed. **Numbers only: no barracks stands yet, and no server hands out a bunk.**
+docs/design/home-grid.md section 11.7.
+- Native: `crates/humanity-ship/src/barracks.rs` (`Barracks`)
+- Data: `data/ship/barracks.ron`
+- Tests: in the same file
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
@@ -8197,6 +8516,12 @@ one draws it and says what it is; "Move into this house" makes your home that ho
 everything that stands in it carried along: each thing to its room's place in the new house, what has no
 room there out on the grass. What you changed on the old house in the build editor stays with it, and the
 card says so beforehand.
+**Two homes in the Dev mode** (2026-12-23): the card picks which one stands on your plot, "The one everyone
+starts with" or "Your own home", and that is the one the build editor there changes and says it is changing.
+The first is written to the game's data files, so its houses are only shown on the card; the second stays in
+your save, and is yours to move and finish as in any mode. The home left standing is the one the next start
+shows; leaving the Dev mode puts your own back on your plot, when you have one; and what is in the machines of the one put away waits for them (`SettingsState::dev_own_home`,
+`engine/own_home.rs` `stand_asked_home`; the rig's verb `{"dev_home":"own"}` or `"shared"`).
 Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
 and a button under them takes back all. A pick is worn in the world at once and saved with the home.
@@ -9018,6 +9343,8 @@ and a cap of hair wear them, sized by their height (`net_route::remote_figure_pa
 - Server: `src/relay/handlers/msg_handlers.rs` (`handle_game_join` resync + 48-char
   name clamp + name stamp), `src/relay/handlers/game_state.rs` (ghost reap in
   `restore_from_db`)
+- The stored world is read entry by entry, with a copy to go back to, and the owner is told when something could not be
+  read (2026-12-24): `src/relay/handlers/stored_world.rs`
 
 ### Server Join Surface (launcher + public counts)
 The character-select launcher lists the server you are connected to (virtual row,
@@ -9143,10 +9470,11 @@ waits for one funnel (docs/design/cheats.md, section 5). The Dev page keeps the 
   `snapshot_cheats`, `src/gui/navigation_tests.rs`, `scripts/tests/navigation-web.test.js`
 - Design: docs/design/cheats.md
 
-### Live funding figures on the Donate page (2026-11-22)
-The operator: "Can we update the values live? So people can see what current funding is at least via other things not my second job?" A server's owner enters, in Server Settings > ADMIN > Funding figures (mirrored in the web chat's Game Admin window), what each way of giving (Patreon, GitHub Sponsors, CashApp...) brings in each month and what each monthly cost is; the relay holds them to their shape (at most 32 rows each, https links, 0 to 1,000,000 dollars), stamps each new or changed figure with today's date, and serves them in `/api/server-info`'s `funding.channels` and `funding.costs`. The Donate page of both apps shows "This month": the sentence "Donations cover $20 of $241 a month.", each channel and cost with its date; nothing when a server publishes none (the shipped default). Rung 2 (automatic figures from GitHub Sponsors and Patreon) is design only. Design: docs/design/live-funding.md.
-- Relay: `src/relay/storage/funding_figures.rs` (`FundingFigures`, `checked`, `served`), `src/relay/storage/server_settings.rs` (`funding_figures` column), `src/relay/handlers/server_settings_update.rs`, `src/relay/api.rs` (`get_server_info`)
-- Native: `src/gui/pages/donate_figures.rs` (the card), `src/gui/pages/funding_admin.rs` (the editor), `src/gui/mod.rs` (`apply_server_funding`)
-- Web: `web/pages/donate-figures.js`, `web/pages/donate.html`, `web/chat/chat-funding-admin.js`
-- Data: `data/i18n/en.json` (`donate.figures_*`, `funding_admin.*`), `data/admin/ops_registry.json`
-- Tests: `the_shape_validation_refuses_bad_rows`, `the_as_of_date_is_the_relays`, `a_member_who_is_not_an_admin_cannot_change_the_figures` (figures), `an_admins_figures_are_saved_stamped_and_served`, `the_donate_page_shows_the_channels_the_costs_and_the_covered_sentence`, `nothing_shows_when_none_are_published`, `the_panel_shows_the_servers_figures_and_an_edit_becomes_the_update`, scripts/tests/donate-figures-web.test.js
+### A server's books: the Money part of the Donate page, at /money (2026-12-22)
+The operator: "I want people to be able to got to a single URL and see what's what." A server's owner writes down what running the server costs, what comes in and every payment, in Server Settings > ADMIN > The server's books (both apps), sees the page as others will, and publishes it as one object signed with their own key. Everyone reads it as the Money part of the Donate page: an ordinary month with one sentence comparing income and costs, then one bar for each company or way of giving that opens in steps (what is coming up, then every payment by month). Money that came in says what kind it is (tips, ad income, commission or other; `data/donate/income_kinds.json`, another kind with no code), with a plain sentence for each when the bar is open; the owner chooses it for every line of income. `/money` opens the page there, and `/money#<company>` at that bar. Only the owner can publish; a published line stays, and a correction is marked beside it; the reader's app checks the signature and the limits before drawing. A book about a coin is kept apart: its fees, purchases, sales, paid promotions and holdings never enter the server's totals, its note stands above its figures, and words that read as a promise are pointed out while it is written. It replaced the monthly funding figures of 2026-11-22. Not built: the CSV reader; the coin checker's facts in the coin's book. Design: docs/design/money-page.md.
+- Shared: `crates/humanity-protocol/src/server_books.rs` (the shape, the limits, the sums, `refusal_after`), `server_books_edit.rs` (what each press of the editor does)
+- Relay: `src/relay/storage/server_books.rs` (`put_server_books`; table `server_books`), `src/relay/server_books.rs` (`GET /api/server-books`), `POST /api/v2/objects`
+- Native: `src/gui/server_books.rs` (asked for, checked, the owner's sealed copy, publishing), `src/gui/pages/money.rs` (the page), `src/gui/pages/server_settings/books.rs` (the editor)
+- Web: `web/shared/server-books.js`, `web/shared/server-books-edit.js`, `web/shared/books-desk.js`, `web/shared/money-view.js` + `money-view.css`, `web/pages/donate.html`, `web/pages/server-settings-books.js`, `web/pages/money.html`, `docs/website/money.html`
+- Data: `data/donate/income_kinds.json`, `data/i18n/en.json` (`books.*`, `books_admin.*`), `data/admin/ops_registry.json`, `scripts/tests/fixtures/server-books-v1.json`
+- Tests: `server_books_tests.rs` (protocol and relay), `server_books_edit_tests.rs`, `src/gui/server_books_tests.rs`, `money_tests.rs`, `server_settings/books_tests.rs`, `snapshot_money`, scripts/tests/server-books-web.test.js, books-desk-web.test.js, money-web.test.js

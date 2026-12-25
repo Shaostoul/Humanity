@@ -40,7 +40,7 @@ const os = require("os");
 // these in the config it is not a usable provenance record, and the sweep says
 // so out loud instead of writing a manifest that looks complete.
 const REQUIRED_KEYS = [
-  "ssao_strength",
+  "near_shade",
   // v0.1106 split the one vegetation slider into three.
   "tree_density",
   "grass_density",
@@ -112,6 +112,10 @@ const NOT_VISUAL = new Set([
   "chat_right_panel_width",
   "hud_chat_feed_visible",
   "ingame_chat_panel_height",
+  // Download new packs as they come (2026-12-23, src/gui/new_packs.rs): a rig must never start downloading by
+  // itself because the operator does.
+  "new_packs",
+  "new_packs_left_out",
 ]);
 
 // Recorded (they change what a reading means) but NEVER mirrored, with why.
@@ -143,13 +147,20 @@ function classifyKey(key) {
 }
 
 // True for values worth recording/copying: scalars only. Objects and arrays
-// (onboarding_quest_progress, donate_addresses) are never provenance.
-function isScalar(v) {
+// (onboarding_quest_progress, donate_addresses) are never provenance, but for one:
+// the settings held back from "Everything at its best" (2026-12-23). The choice
+// itself is one switch, and without them a rig would draw what the operator does not.
+function isScalar(v, key) {
+  if (key === "graphics_held") return Array.isArray(v) && v.every((x) => typeof x === "string");
   return (
     typeof v === "boolean" ||
     (typeof v === "number" && Number.isFinite(v)) ||
     (typeof v === "string" && v.length <= 64)
   );
+}
+
+function same(a, b) {
+  return a === b || (Array.isArray(a) && JSON.stringify(a) === JSON.stringify(b));
 }
 
 function readConfig(file) {
@@ -190,7 +201,7 @@ function snapshotGraphics(cfg) {
     for (const [k, v] of Object.entries(cfg)) {
       const cls = classifyKey(k);
       if (cls !== "visual" && cls !== "record_only") continue;
-      if (!isScalar(v)) continue;
+      if (!isScalar(v, k)) continue;
       values[k] = v;
     }
   }
@@ -208,9 +219,9 @@ function diffAgainstOperator(rigCfg, opRead) {
   for (const [k, opVal] of Object.entries(opRead.cfg)) {
     const cls = classifyKey(k);
     if (cls !== "visual" && cls !== "record_only") continue;
-    if (!isScalar(opVal)) continue;
+    if (!isScalar(opVal, k)) continue;
     const rigVal = rigCfg ? rigCfg[k] : undefined;
-    if (rigVal === opVal) continue;
+    if (same(rigVal, opVal)) continue;
     diffs[k] = { rig: rigVal === undefined ? null : rigVal, operator: opVal, mirrorable: cls === "visual" };
   }
   return { ok: true, path: opRead.path, mtime: opRead.mtime, diffs };
@@ -232,7 +243,7 @@ function mirrorOperatorGraphics(rigCfg, opCfg) {
       if (rigCfg && rigCfg[k] !== opVal) skipped[k] = RECORD_ONLY[k];
       continue;
     }
-    if (!isScalar(opVal)) {
+    if (!isScalar(opVal, k)) {
       skipped[k] = `not a scalar (${Array.isArray(opVal) ? "array" : typeof opVal}), never provenance`;
       continue;
     }
@@ -244,7 +255,7 @@ function mirrorOperatorGraphics(rigCfg, opCfg) {
     // A key the classifier only calls visual because nobody has classified it:
     // copy it (the default is deliberate) but say so, loudly, every run.
     if (!KNOWN_VISUAL.has(k)) unknown.push(k);
-    if (rigVal === opVal) continue;
+    if (same(rigVal, opVal)) continue;
     next[k] = opVal;
     copied[k] = { rig_was: rigVal === undefined ? null : rigVal, operator: opVal };
   }
@@ -256,6 +267,8 @@ function mirrorOperatorGraphics(rigCfg, opCfg) {
 // here is NOT required for it to be recorded or mirrored - it only silences
 // the "new key" notice, so forgetting to update it is loud, never silent.
 const KNOWN_VISUAL = new Set([
+  "graphics_best",
+  "graphics_held",
   "fov",
   "render_distance",
   "water_detail_depth",
@@ -281,7 +294,20 @@ const KNOWN_VISUAL = new Set([
   "sun_shadows",
   "godray_intensity",
   "aerial_strength",
-  "ssao_strength",
+  "near_shade",
+  "surface_relief",
+  "clear_water",
+  "depth_of_field",
+  "picture_look",
+  "render_scale",
+  "screens_light",
+  "hdr_display",
+  "hdr_from_display",
+  "hdr_peak_nits",
+  "hdr_white_nits",
+  "picture_look_strength",
+  "motion_blur",
+  "motion_blur_strength",
   "terrain_builds_per_frame",
   "planet_chunked",
   "terrain_lod_fade",
@@ -290,7 +316,7 @@ const KNOWN_VISUAL = new Set([
   "live_weather",
   "track_station",
   "planet_surface_detail",
-  "water_fft",
+  "real_waves",
   "water_clarity",
   "precip_density",
   "fog_density",

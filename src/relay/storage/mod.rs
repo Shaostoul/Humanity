@@ -790,8 +790,8 @@ impl Storage {
         )?;
 
         // Who holds which plot of the ship (increment 1b, storage/plots.rs).
-        // Ownership only: plot geometry stays in the ship file. Its own batch,
-        // every column in the CREATE (no ALTER, so BUG-046 cannot apply).
+        // Ownership only: plot geometry stays in the ship file. Its own batch;
+        // `last_here_day` comes with the ALTER below.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS game_plots (
                 world_id    TEXT NOT NULL,
@@ -804,10 +804,9 @@ impl Storage {
         )?;
 
         // The building pieces the server keeps in its shared world (ship homes increment 5,
-        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:p3`, `zone:commons`),
+        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
-        // never sent anywhere. Its own batch, every column in the CREATE (no ALTER, so BUG-046
-        // cannot apply). AUTOINCREMENT, so a piece's number is never given to another piece,
+        // never sent anywhere. Its own batch; `packed_for` comes with the ALTER below. AUTOINCREMENT, so a piece's number is never given to another piece,
         // even after it is taken down or the relay restarts. No index: a ship holds at most
         // 4,096 pieces, read whole when the relay starts.
         conn.execute_batch(
@@ -830,6 +829,28 @@ impl Storage {
                 placed_at    INTEGER NOT NULL,
                 state_json   TEXT NOT NULL DEFAULT '{}'
             );"
+        )?;
+
+        // The homes of people who stay away (2026-12-24, homes_away.rs). 0: nobody wrote the day down, and the home
+        // counts from the day the server next starts (`home_days_pass`).
+        if conn.prepare("SELECT last_here_day FROM game_plots LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE game_plots ADD COLUMN last_here_day INTEGER NOT NULL DEFAULT 0;")?;
+            info!("Migration: added last_here_day (game_plots)");
+        }
+        if conn.prepare("SELECT packed_for FROM world_pieces LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE world_pieces ADD COLUMN packed_for TEXT;")?;
+            info!("Migration: added packed_for (world_pieces)");
+        }
+        conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_game_plots_owner ON game_plots(owner_did);
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_packed ON world_pieces(packed_for) WHERE packed_for IS NOT NULL;
+             CREATE TABLE IF NOT EXISTS homes_let_go (
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                kind      TEXT NOT NULL,
+                days      INTEGER NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+             ) WITHOUT ROWID;"
         )?;
 
         // Federation: federated server registry.
@@ -1495,7 +1516,7 @@ impl Storage {
                 server_description        TEXT    NOT NULL DEFAULT '',
                 server_name               TEXT    NOT NULL DEFAULT '',
                 dm_mailbox_ttl_days       INTEGER NOT NULL DEFAULT 30,
-                message_retention_days    INTEGER NOT NULL DEFAULT 0,
+                message_retention_days    INTEGER NOT NULL DEFAULT 365,
                 erased_accounts_ttl_days  INTEGER NOT NULL DEFAULT 30,
                 erased_accounts_cap       INTEGER NOT NULL DEFAULT 100000,
                 world_time_scale          REAL    NOT NULL DEFAULT 1,
@@ -1505,7 +1526,6 @@ impl Storage {
                 media_per_person_mb       INTEGER NOT NULL DEFAULT 512,
                 gameplay_preset           TEXT    NOT NULL DEFAULT 'forgiving',
                 gameplay_levels           TEXT    NOT NULL DEFAULT '{}',
-                funding_figures           TEXT    NOT NULL DEFAULT '',
                 operator                  TEXT    NOT NULL DEFAULT '',
                 org_mail_ttl_days         INTEGER NOT NULL DEFAULT 7,
                 door_day_mib              INTEGER NOT NULL DEFAULT 256,
@@ -1588,14 +1608,17 @@ impl Storage {
             info!("Migration: added dm_mailbox_ttl_days (server_settings)");
         }
 
-        // Guarded ALTER (message retention, 2026-08-24). 0 = keep forever
-        // (default preserves the current behavior).
+        // Guarded ALTER (message retention, 2026-08-24): the days a room keeps its messages, one
+        // year unless the owner says otherwise (BUG-469). 0 = keep forever.
         if conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
-                "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 0;"
+                "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 365;"
             )?;
             info!("Migration: added message_retention_days (server_settings)");
         }
+        // After the ALTER, so the column is there on a table of any age (BUG-046): a server that
+        // still kept its room messages for ever keeps them one year from now on, once (BUG-469).
+        let rooms_moved = server_settings::move_rooms_to_a_year(conn)?;
 
         // Guarded ALTERs (erased accounts remembered for a while, 2026-10-04, BUG-135): how
         // many days this relay remembers that an account was erased here, and the most such
@@ -1667,9 +1690,6 @@ impl Storage {
             // admin picks another in Server Settings > ADMIN > Gameplay rules.
             ("gameplay_preset", "ALTER TABLE server_settings ADD COLUMN gameplay_preset TEXT NOT NULL DEFAULT 'forgiving';"),
             ("gameplay_levels", "ALTER TABLE server_settings ADD COLUMN gameplay_levels TEXT NOT NULL DEFAULT '{}';"),
-            // A server's published funding figures (2026-11-22, storage/funding_figures.rs): none
-            // until its owner enters them in Server Settings > ADMIN > Funding figures.
-            ("funding_figures", "ALTER TABLE server_settings ADD COLUMN funding_figures TEXT NOT NULL DEFAULT '';"),
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its
             // owner fills it in under Server Settings > Who runs this server.
             ("operator", "ALTER TABLE server_settings ADD COLUMN operator TEXT NOT NULL DEFAULT '';"),
@@ -1756,6 +1776,19 @@ impl Storage {
             conn.execute_batch("ALTER TABLE friend_cert_revocations ADD COLUMN under_until INTEGER;")?;
             info!("Migration: added under_until (friend_cert_revocations)");
         }
+
+        // This server's books (2026-12-22, storage/server_books.rs): the newest version its owner
+        // signed, whole, as the object's JSON. A new table in a batch of its own, its key over its own
+        // CREATE TABLE columns, so a live database from before it simply gains it (BUG-046). It took
+        // the place of `server_settings.funding_figures` (2026-11-22): a database made before then
+        // keeps that column, unread and unwritten.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS server_books (
+                author_key   TEXT    PRIMARY KEY,
+                published_at INTEGER NOT NULL,
+                object       TEXT    NOT NULL
+            ) WITHOUT ROWID;"
+        )?;
 
         // "Who can reach me" (2026-10-09, storage/reach.rs; blocking-and-safe-mode.md 10c): the
         // audience a person chose for each kind of contact. No row means the safe default for that
@@ -2354,33 +2387,6 @@ impl Storage {
                  UPDATE roles SET max_forwarded_mb_per_day = CASE base_tier WHEN 'admin' THEN 0 ELSE 2048 END;"
             )?;
             info!("Migration: added the forwarded MB a day limit (roles)");
-        }
-
-        // ── 2026-12-23: both streaming settings start on (BUG-702) ──
-        // The server's Stream switch and a role's used to start off, and Go Live asked neither, so
-        // an "off" stored before it did says nothing about what an owner wants. A column that still
-        // has the old default (0 or none) is made again with the new one, on; a column with the new
-        // default keeps whatever is saved in it. TO BE TAKEN OUT once both live servers have started
-        // with it (docs/BUGS.md, BUG-702). `tests`: live_access_tests.rs
-        // `both_streaming_settings_start_on_and_an_off_saved_since_stays`.
-        let starts_on = |table: &str, column: &str| -> Result<bool, rusqlite::Error> {
-            let default: Option<String> =
-                conn.query_row("SELECT dflt_value FROM pragma_table_info(?1) WHERE name = ?2", [table, column], |r| r.get(0))?;
-            Ok(default.as_deref() == Some("1"))
-        };
-        if !starts_on("server_settings", "video_streaming_enabled")? {
-            conn.execute_batch(
-                "ALTER TABLE server_settings DROP COLUMN video_streaming_enabled;
-                 ALTER TABLE server_settings ADD COLUMN video_streaming_enabled INTEGER NOT NULL DEFAULT 1;"
-            )?;
-            info!("Migration: the server's Stream switch starts on");
-        }
-        if !starts_on("roles", "can_stream")? {
-            conn.execute_batch(
-                "ALTER TABLE roles DROP COLUMN can_stream;
-                 ALTER TABLE roles ADD COLUMN can_stream INTEGER NOT NULL DEFAULT 1;"
-            )?;
-            info!("Migration: every role's Stream starts on");
         }
 
         // Seed the 5 built-ins. Runs AFTER the ALTERs above so every
@@ -3366,7 +3372,7 @@ impl Storage {
 
         info!("Database opened: {}", path.display());
         let (erase_secret, erase_secret_kept) = erased_accounts::load_secret(path);
-        Ok(Self {
+        let db = Self {
             conn: Mutex::new(conn),
             read_pool,
             erase_secret,
@@ -3375,7 +3381,14 @@ impl Storage {
             held_swap: Mutex::new(()),
             #[cfg(test)]
             temp: None,
-        })
+        };
+        // Told to the owner where they look: the admin log, beside the log line above (BUG-469).
+        if rooms_moved {
+            if let Err(e) = db.admin_log_append(admin_log::THE_SERVER, server_settings::ROOMS_MOVED_ACTION, server_settings::ROOMS_MOVED_SAID, true) {
+                tracing::error!("admin log: could not record the move of room messages to one year: {e}");
+            }
+        }
+        Ok(db)
     }
 
     /// Tests only (BUG-159): a fresh database in the temp folder
@@ -3465,9 +3478,8 @@ mod members;
 // A server's gameplay rules: the realism levels its shared world plays by (2026-11-21).
 pub mod gameplay_rules;
 pub use gameplay_rules::GameplayRules;
-/// A server's published funding figures (2026-11-22, docs/design/live-funding.md).
-pub mod funding_figures;
-pub use funding_figures::FundingFigures;
+/// A server's books, signed by its owner (2026-12-22, docs/design/money-page.md).
+pub mod server_books;
 /// Who runs this server, said by its owner for the privacy page (2026-11-30).
 pub mod server_operator;
 pub use server_operator::ServerOperator;
@@ -3510,6 +3522,7 @@ mod game_persistence;
 mod game_bans;
 mod plots;
 pub use plots::plot_owner_id;
+pub mod homes_away;
 // The building pieces the server keeps in its shared world (ship homes increment 5).
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};
@@ -3547,7 +3560,7 @@ pub use civilization::CivilizationStats;
 pub use notification_prefs::{sent_or_null, NotifPrefs, NotifPrefsChange, PushKind};
 pub use bugs::BugReport;
 pub use reputation::{ReputationRecord, ReputationEventRecord};
-pub use trading::TradeRecord;
+pub use trading::{Confirmed, TradeRecord};
 // Durable game-world snapshot + per-player progress (relay game-state
 // persistence). See game_persistence.rs for the rationale + schema.
 pub use game_persistence::{GameWorldSnapshot, PlayerProgress};

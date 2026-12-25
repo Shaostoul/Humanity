@@ -11,6 +11,7 @@
 //! THE POSTS near you are drawn with the homes that stand on the far plots (engine/plot_copies.rs).
 
 use crate::det_math;
+use crate::floor::Floor;
 use crate::ship_gen::RingGrid;
 use glam::{DVec3, Vec3};
 use humanity_core::vertex::Vertex;
@@ -31,13 +32,20 @@ pub struct StreetLamps {
     pub main_streets: Vec<Row>,
 }
 
-/// What one lamp gives, in the units of data/lighting/light_types.ron.
+/// What one lamp gives, as data/lighting/light_types.ron says a lamp's.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LampLight {
     pub colour: (f32, f32, f32),
-    pub strength: f32,
+    pub lumens: f32,
     pub reach_m: f32,
+}
+
+impl LampLight {
+    /// How much it sends each way, candela: its lumens all round, as every bare lamp's (renderer/light.rs `LightType::intensity`).
+    pub fn candela(&self) -> f32 {
+        self.lumens / (4.0 * std::f32::consts::PI)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -77,7 +85,7 @@ pub struct Lattice {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Standing {
     pub foot: DVec3,
-    /// How far round it stands, as an angle, and that far from the eye.
+    /// How far it is turned from straight down, as the ground under it is, and how far from the eye it stands.
     pub angle: f64,
     pub from_eye_m: f64,
 }
@@ -98,8 +106,8 @@ impl StreetLamps {
     fn check(&self) -> Result<(), String> {
         let (l, p) = (&self.light, &self.post);
         let c = [l.colour.0, l.colour.1, l.colour.2];
-        if !(l.strength >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
-            return Err(format!("{STREET_LAMPS_FILE}: the light's strength must be 0 or more and its colour 0 to 1"));
+        if !(l.lumens >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
+            return Err(format!("{STREET_LAMPS_FILE}: the light's lumens must be 0 or more and its colour 0 to 1"));
         }
         if !(l.reach_m > p.height_m) || !(p.height_m > 0.5) {
             return Err(format!("{STREET_LAMPS_FILE}: a post is over half a metre tall, and its light (reach_m {}) must reach the ground from {} m up", l.reach_m, p.height_m));
@@ -160,11 +168,11 @@ impl StreetLamps {
         out
     }
 
-    /// Every post within `drawn_m` of `eye` (the ring's frame, its fore end at `x0`), nearest street first
-    /// in no order that matters.
-    pub fn near(&self, grid: &RingGrid, x0: f64, eye: DVec3, mut take: impl FnMut(Standing)) {
+    /// Every post within `drawn_m` of `eye` (the plan's metres), on the `floor` of the ring laid out as `grid`.
+    pub fn near(&self, grid: &RingGrid, floor: &Floor, eye: DVec3, mut take: impl FnMut(Standing)) {
         let reach = f64::from(self.post.drawn_m);
         let radius = grid.radius_m;
+        let x0 = floor.origin_x + floor.ends_x[0];
         let s = det_math::atan2(eye.z, -eye.y) * radius;
         let a = eye.x - x0;
         for l in self.lattices(grid) {
@@ -175,9 +183,7 @@ impl StreetLamps {
             };
             for along in steps(l.along, a).filter(|x| (0.0..=grid.length_m).contains(x)) {
                 for round in steps(l.round, s) {
-                    let angle = round / radius;
-                    let (sin, cos) = det_math::sin_cos(angle);
-                    let foot = DVec3::new(x0 + along, -radius * cos, radius * sin);
+                    let (foot, angle) = floor.standing(x0 + along, round / radius);
                     let from_eye_m = foot.distance(eye);
                     if from_eye_m <= reach {
                         take(Standing { foot, angle, from_eye_m });
@@ -195,7 +201,7 @@ pub fn post_meshes(post: &Post) -> [(Vec<Vertex>, Vec<u32>); 2] {
     const ROUND: u32 = 16;
     let (wide, deep) = post.shade_m;
     let (mut solid, mut light) = ((Vec::new(), Vec::new()), (Vec::new(), Vec::new()));
-    // The pole goes a little way into the ground, which curves, and up into the shade.
+    // The pole goes a little way into the ground and up into the shade.
     tube(&mut solid, SIDES, post.pole_m / 2.0, post.pole_m / 2.0, -0.1, post.height_m);
     // The shade: a shallow cone, open below, with its rim standing 3 cm past the light.
     let rim = post.height_m - 0.03;

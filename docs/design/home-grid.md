@@ -609,7 +609,7 @@ sound).
 - **Along the axis**, each ring is the same from its disc end to its hub end, mirrored about its
   middle: 36 row pairs, and the middle street, Street 19, centred on the ring's middle between the
   town centre's two pairs (0 and +1, counted from halfway the generator's way).
-- **The hub end** is the ring's door to the rest of the ship: its 18 spoke lifts rise from the top
+- **The hub end** is the ring's door to the rest of the ship: its 37 spoke lifts rise from the top
   of its edge wall to the hub (section 12.7). **The disc end** faces the dry disc 30 m off.
 - **Round the floor** a ring has no ends and no favoured side: every block is like every other, so
   the shared cells are spread evenly round it, and only the town centre's block, at Main Street,
@@ -640,7 +640,7 @@ least about 109 halls a ring, one for every 157 people (the scan's correction 8,
 generator's commons cells give twice that: about 218 over 38.4 km2 is one in every 176,000 m2, a
 square about 420 m a side, so no home is more than about 420 m by the paths from its commons
 (derived). The master plan's 167-person neighbourhood node (3.5) comes back as these cells, with no
-new kind of place. The Commons and the South Commons stay as two of them, the larger.
+new kind of place. The Commons and the South Commons stay as two of them, the larger (section 11.6).
 
 ### 11.2 Where the town centre stands, and why
 
@@ -738,6 +738,30 @@ programme roughly doubles and is still one community centre.
   - **For balance, opposite pairs cancel out.** One alone hardly matters either: a crowded square moves the ring's balance point 0.9 mm, and a full visitors' hangar 1 mm.
     What could matter is the homes' own craft: if every one left from one half of a ring, its balance tanks would have to move 53,000 t
     of water (master plan 3.22.2).
+
+### 11.6 The two Commons, rebuilt (2026-12-23)
+
+The operator, 2026-12-20: "Might as well make the greenery area actually have plants." The Commons and the
+South Commons came over from the seed ship as they were: ten empty rooms with no ceiling in a steel box 8 m
+high, an eight-sided room of six materials, six lamps left hanging over the street, and, at the other end of the
+ring, three tables on bare deck. Each stood on half its cell or less (34 x 55 m and 24 x 40 m of 68 x 55), and nothing
+else can stand on what a shared place leaves of its cell. Both are whole places now, and not alike:
+
+| | The Commons | The South Commons |
+|---|---|---|
+| Built of | timber under shingles, ochre frames | brick under solar tiles, bone frames |
+| Along Main Street | the mess hall, 31 x 8 m, open to its court over 6.8 m | the mess hall, 24 x 8 m, a wide door on its court |
+| Rooms | first aid, a mending room, a potting shed and a mushroom room in one row with a glasshouse at its end (8 x 8 m, the nine nutrition towers); the recreation room | lockers, a mending room, first aid and a tool shed in a wing 28 m long |
+| Its own thing | a market, 38 x 6 m, a roof on posts between the court and the green | allotments: 45 beds and two rows of raspberries |
+| Planted | 52 trees and 12 beds: the court, a small orchard, a playing field with trees round it, an orchard | 53 trees: a court of figs, and an orchard of 48, a kind to each row |
+
+What the crew do stayed where it was: every chore, seat and food store is where it stood, and the mess hall's
+open side is there because the crew walk in straight lines from its tables to the court. **No laundry yet**: a washer
+is plumbed to a household's water, and the checks of a home's water count the ship's with its own, for the ship's is
+not metered apart from it. Three checks hold every shared place from here on
+(`crates/humanity-ship/src/shared_places_tests.rs`): it fills the cells it takes, every lamp of it
+hangs in it, and no stall names the open ground round it. A garden's plan may now fill every part of its room (`commons-green-part-2`), so one plan plants
+a whole place.
 
 ### 11.7 The barracks (designed 2026-12-23, not built)
 
@@ -989,17 +1013,50 @@ crosses the whole 14.4 km at 7 m/s:
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.
-- **The central station's way up: built 2026-12-22.** `town-station`, the place
-  `below` the town centre in `data/ship/shared_places.ron`, is a hall 8.6 by 21.5 m under the
+- **The central station's way up: built 2026-12-22.** `town-station`, the hall of the stop the
+  town centre names (`tram_stop` in `data/ship/shared_places.ron`; every stop is built from
+  `data/ship/tram_stop.ron` since 2026-12-23), is 8.6 by 21.5 m under the
   square, in the strip between two hangar halls, with section 12.3's two public lifts and its public
   stair up to a glass head on the square. It serves Main Street's stop at pair 0, so the grid's own
   stair cell there, across Main Street, needs no design. It starts 2 m from Main Street's edge and
   ends at x 43.0, clear of the platform (z -1 to 2 of the square) and of the fire wall inside the
-  strip's edge (x 43.2). Its floor is 18 m down as the pods' is, about 1 m over the lower deck's own,
-  so its way to the platform needs a few steps and a ramp when the trams come. Until then the door to
-  the platform is locked. Where a lift or a stair of the lower zone comes up, the floor over it is
+  strip's edge (x 43.2). Its floor is 18 m down as the pods' is, about 1 m over the lower deck's own;
+  the platform is level with it and the track raised to the platform, so nobody meets a step. Where a lift or a stair of the lower zone comes up, the floor over it is
   open by the piece itself (`lifts::floor_openings`), drawn and walked from the same footprint, so no
   file says it twice; the home's floor over its own lift opened the same way.
+- **The first tram: built 2026-12-23** (rung 7a, `trams` in `data/ship/shared_places.ron`). One car
+  goes there and back under Main Street between three stops: the glass front (pair -16), the town
+  centre (pair 0) and the hub end (pair +17), 1,184 and 1,258 m apart. Each end has its stop under a
+  new green, the Fore Green and the Hub Green, a cell of lawns and 42 fruit trees with the glass head
+  in its middle. It is a car of one body, 18 by 2.65 m, with two doors on the platform's side.
+  - **By a timetable, not by calls.** Every game works out the same car at the same place from the
+    shared clock (`crates/humanity-ship/src/tram.rs`), so it costs no messages and nobody drives it.
+    The clock is real time, the relay's in a shared world, and never the game's, which a night's sleep
+    runs thousands of times faster.
+  - **20 m/s between stops** this far apart (12 is for the ten stops of the full line), easing in and
+    out with a push of 1.2 m/s2 at its most; 25 s at a stop, its doors 2 s to open and to shut. A round
+    is about seven minutes.
+  - **Glass along the platform's edge**, as on every driverless line (platform screen doors), its doors
+    opening only onto a standing car, so nobody can be on the track and the tunnel needs no floor to
+    walk. A body found there all the same (a connection lost aboard a car that has since gone on) is
+    stood on the nearest platform, and the relay checks that by its own copy of the track.
+  - **Nothing you do aboard throws you off.** A rider is carried with a page open and in the orbit camera
+    too, and the others see them ride on. The relay reads the same timetable: a move along the track to
+    where a car has been in the last 30 s is a ride (`Track::rode`), so a connection that stood still for
+    seconds costs nobody their seat, and nobody leaps along the line. A late word on the time moves no car.
+  - **Directions and Guide me go on aboard:** "Stay on this tram to The hub end platform, about 2 min",
+    then the way from there; out here when it is this stop.
+  - **Cost.** Nothing is drawn or lit but near the track's own depth. There, the tunnel is 14 blocks
+    end to end, its ribs, sleepers and lamps drawn 240 m each way, and about 14 lamps give light.
+  - **In a closed room only what reaches into it is drawn** (`src/engine/closed_rooms.rs`): the stations,
+    their platforms and the tunnel are shut in by concrete, yet the ring over them was drawn behind
+    their ceilings, 12.2 of the 19.7 ms of a frame in the first station's hall. Shadows keep every
+    caster, so the deck still keeps the sun out. The pin `closed_rooms` "0" draws it all, to hold a
+    picture against. The clouds over the planet, 4.8 ms of the rest, are still worked out there.
+  - Still to do: the second track with its far platforms (a bridge at the stair's landing 6 m up), all
+    ten stops with a car every three minutes, a stair cell's design for the stops between; other
+    riders are seen a few metres back in a moving car, by the time their place takes to arrive;
+    the generator's fire walls need a gap where the line passes.
 - **Platforms** at the car's floor, a step of 35 mm and a gap of 75 mm at most, 3.0 m wide, 1.5 m
   clear of any structure, 2.3 m headroom (Ireland's tramway guidelines, S30).
 - **Every home is within about 540 m of a stop by the paths** (`trips.js`, home by home), about 7 minutes' walk, then the stair cell's lift
@@ -1140,14 +1197,15 @@ walked, the hangar berth cannot be reached: the pod's roller door onto the works
 (section 15, rung 2), so a car kept there could not be driven out. A home design therefore names where
 its vehicles park, its `berth` (`HomeBerth` in `crates/humanity-ship/src/ship_structure.rs`), a
 rectangle in home-local metres, and the homestead's is the near half of its street: x -1.0 to -3.5 (the
-street runs from -6 to -1, past the 1 m verge), z 17.5 to 29.0, room for two cars nose to tail (the
-1975 Nova is 4.85 x 1.83 m) and 0.5 m short of the garden gate's 3 m walk. The open grass is no
+street runs from -6 to -1, past the 1 m verge), z 15.9 to 27.4, room for two cars nose to tail (the
+1975 Nova is 4.85 x 1.83 m), short of the garden gate's 3 m walk and of the plot's middle, so the home across the
+street, turned half round, parks past it. The open grass is no
 place for it: it is fenced, the hens' forage. A new home's starter vehicles park there once the home
 stands on its plot (`sim_boot::park_arrivals`), and a car on the berth goes with the home when it
 moves plots or is put away (`home_plot::carry_berth_vehicles`, `carry_saved_berth`). This follows
 open question 13's recommendation, small cars on the streets at walking pace. When vehicles reach the
-hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A mirrored pod
-(the ship generator's placement batch) mirrors the berth with the rest of the design.
+hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A home in an odd
+row stands turned half round, its berth with it (`crates/humanity-ship/src/half_turn.rs`).
 
 ### 12.11 A sale's route: from the seller's berth to the buyer's
 
@@ -1258,14 +1316,28 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
 | Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
-| Fence (`fence`) | boards, painted boards, weathered boards, wattle; later a hedge and a dry-stone wall, which are thicker than the design's 6 cm fences | the garden's and the hens' fences; a street fence stays the owner's own pick |
-| Tint (`tint`) | a palette of 12 earth and garden colours | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
+| Tint (`tint`) | a palette of 12 earth and garden colours; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards, steel and fences |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-The five choices dealt today have 5, 6, 5, 4 and 12 options: 7,200 combinations (derived), so
-neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
-never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
+The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
+there is plenty to deal from. An option can say what it never goes with (`unless`), so a cob house
+never takes a steel roof: the home dealt both trades one with another, and every option keeps
 its share.
+
+**Fourteen model homes** (2026-12-23, ship generator rung F3). The recipe is dealt to a number of model homes (`models` in
+the file), not to the plots, and every plot is one of them by its own number from the hash
+(`home_variety::model_of`), never the same one as the plot beside it, behind it or across the street. Until then a home near you
+was dealt from all the combinations and the same home far off was one of thirteen pictures, so it changed
+its house, its walls and its garden as you walked up to it. Now it is one home at every distance. What it costs: 14 different
+homes on the ring, not thousands. One more model is 4.2 MB of the graphics card's memory, for its picture.
+
+**No wall reads as black** (2026-12-23, after the operator asked why some houses were painted
+charcoal). A house stands half in the shade of the ring's frames, and there a charcoal wall came out
+as 3 of 255 on the screen while brick still showed as brick. So a paint dealt to a neighbour's
+wall or fence throws back at least the light brick does, 12% (a test holds it): barn red, moss, plum,
+slate blue and teal were darker and are lighter now, and charcoal is left to frames, to the edges of
+steel walls and to whoever picks it for their own house.
 
 **What each finish is** (built 2026-12-22): `data/homes/finishes.ron` gives every wall, roof, fence
 and tint its look (a row of `data/ship/looks.ron`), whether the plot's tint paints it, and a roof its
@@ -1339,7 +1411,10 @@ eight pictures are each dealt a house as they are dealt a roof (`far_plots::hous
 standing on every far plot that shows the picture. `home_program_tests.rs`
 `every_house_of_a_kind_fits_the_same_plot` holds each to every rule the first is held to, and to the
 shared ground above. The relay needs only the front walk, which they share. Your own home starts as the
-first design, and you can move into any of them.
+first design, and you can move into any of them. The house you move into is yours in every play mode, kept in
+your save. In the Dev mode two homes can stand on your plot, and the card picks which: the one everyone starts
+with, which the build editor there writes and whose houses the card only shows, or your own
+(2026-12-23, `SettingsState::dev_own_home`, `src/config.rs` `authors_data_files`).
 
 **Moving into another house** (built 2026-12-22; `crates/humanity-ship/src/house_move.rs`, done by
 `src/engine/moving_house.rs`). The plot stays, and with it the garden, the pod and the lift. A household's
@@ -1405,7 +1480,7 @@ Checked against the code 2026-12-22.
    generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
    solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
-   own picks go. The two big Commons still have no ceilings.
+   own picks go. The two big Commons got theirs on 2026-12-23 (section 11.6).
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
    processor's times in that run were too uneven to compare.
@@ -1428,6 +1503,45 @@ Checked against the code 2026-12-22.
 6. More designs (13.3). **Built 2026-12-22**: the tower, long, courtyard and barn houses, dealt to the
    neighbours beside the first; and on the same card of the Home page you look at each of them and move
    into one, your things with you.
+   *Cost*, on the graphics card, measured 2026-12-23 in the release build (RTX 4070), looking over your own
+   plot: each of the five takes about 17 ms a frame in all (13.2 to 13.6 of them the scene pass, 1.6 the
+   glass), against 16.5 before them. The tower is the dearest, 0.4 ms over the first house.
+   **Hedges and dry-stone walls, 2026-12-23** (`crates/humanity-ship/src/home_fence.rs`): a fence in
+   `finishes.ron` can have a `shape`, a `Hedge` or a `DryStone`, so thick, and it then stands on the plot's
+   edges in place of the design's boards, on the line two neighbours share: leaf by leaf and stone by stone near you,
+   its outline alone on the far homes. The fences inside the plot (the hens' run, a screen, a
+   balcony's rail) are the row its `within` names, because half a metre has no room there. The walk is stopped
+   at the line, as by any fence. *Cost, reckoned and not yet measured*: a hedge about 25,000 triangles and 2 MB
+   a home within the near homes, either under 200 triangles on a far one. A hedge's leaves are not in the
+   ring's air count yet (data/ship/air.ron counts the beds and the grass).
+   **Stones that are stones, 2026-12-24** (`crates/humanity-ship/src/stones.rs`, `stone_wall.rs`,
+   `src/engine/stones.rs`). The operator, on a wall whose stones had five flat faces and one shade each: "I
+   really like this but, can we apply like a shader or dynamically soften the edges to make the rocks look
+   more real instead of so low polygon? Kinda like the fractal idea we've been playing with forever? I
+   wanna make things look lived in and not so bland." This is the shape's half; the surface (soft edges
+   for every box, grain, moss, dirt and wear) is the light and surfaces lane's.
+   - **A stone is a recipe** (`data/homes/stones.ron`): a block with its edges worn round, a few flat breaks
+     across it, a corner off every other one, and dents in three sizes, one inside the other: 10 cm
+     apart, 3 cm, and chips of 1 cm. The game makes 24 of them at start. Each stone laid is one
+     of the 24, turned, stretched to its place and given one of nine colours, and no two that touch are the same one. Kerbs,
+     garden edges, steps and boulders can be made of the same file.
+   - **A wall is laid as a waller lays one**: two faces leaning in on each other, in rough courses from 16
+     cm at the foot to 9 at the top; some places two thinner stones high, now and then a big one up through two
+     courses, small ones wedged beside others, each stone's end off the joints below it, a long stone through the
+     wall about every metre, and a row on edge along the top. Filling the wall from its lowest place up, tried
+     first, left 3.6 upright joints a metre longer than 32 cm; the courses leave 0.2. What it is laid
+     of, and how, is the wall's `stones` in `finishes.ron`.
+   - **Where it is drawn.** One home's walls are some ten thousand stones, so none belong to a home. Near the
+     eye each is a copy of its kind (`renderer/copies.rs`, which can now stretch a copy): its 8 mm chips within 1.5 m of you, its
+     dents to 4 m, its breaks to 12 m, a block with cut edges to 40 m, each dissolving into the next. Past that,
+     and in mirrors and camera screens, which show no copies, there is the wall's core, a plain body just inside
+     its faces, which also casts its shadow. Two neighbours' walls on one line are one wall.
+   - **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle
+     (frame-cost-arc.md), 0.7 ms a frame looking along a wall from beside it (293,000 triangles), 0.5 ms from 2.5
+     m off (209,000), 0.4 ms from 6 m off (150,000), twice that between two walls, nothing away from
+     one; 2 MB of meshes for all 24 stones, one draw for each stone and level (about 90). A home's own mesh
+     loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
+     compare, and the log says how many were drawn.
 7. Families (13.4).
 
 ## 14. What this changes elsewhere
@@ -1457,7 +1571,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
-    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 18 a ring);
+    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 37 a ring since the spine of 2026-12-23 gave them room);
   - `plot_look` read by its far-floor bake (rung 3b, section 13.5).
 - **[mothership-master-plan.md](mothership-master-plan.md)** (the fleet-design lane): the words in
   1.12, 1.14 and 1.16 ("the deck below"); a dated note in 3.18.8's zone table that the ring's air
@@ -1527,7 +1641,9 @@ working before many"):
    **The first public stair and lifts: built 2026-12-22**, from the town centre's square down to the
    central station (section 12.6): six flights of 17 risers with a landing every 3 m, and two lifts
    at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the stair's
-   pressurized fire enclosure (its walls stand, no fan or fire door does), and the trams.
+   pressurized fire enclosure (its walls stand, no fan or fire door does).
+   **The first tram: built 2026-12-23** (section 12.6), one car under Main Street between the glass
+   front, the town centre and the hub end.
 8. **Homes that differ** (section 13.6's seven rungs).
 9. **Real plants on the topside: built next, ahead of rungs 2 to 8** (the operator, 2026-12-20:
    "I'm most interested in the homestead design and getting the drum populated with all of the stuff

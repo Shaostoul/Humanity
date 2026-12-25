@@ -11,7 +11,8 @@
 //!
 //! HOW, in order (docs/design/hot-reload.md, section 7, rung 3):
 //! - WHICH FILES: the ones this home was built from. `homes/<design>.ron` (the design in effect),
-//!   `ship/shared_places.ron` (the shared places of the generated ship the home stands on), the
+//!   `ship/shared_places.ron` (the shared places of the generated ship the home stands on),
+//!   `ship/homes.ron` (which of its homes are open, and how many stand whole), the
 //!   household's machine file (`machines/<file>.ron`, the start's household) and the ship machine
 //!   file that one names.
 //! - SETTLE: a save is read once the files have gone unreported for `registry_reload::SETTLE`
@@ -32,10 +33,12 @@
 //!   so a file never changes the home under an edit in progress.
 
 use crate::engine::state::EngineState;
+use humanity_ship::home_cells::HOMES_FILE;
 use humanity_ship::machines::catalog::CATALOG_FILE;
 use humanity_ship::machines::{MachineCatalog, MachineHome};
 use humanity_ship::ring_plots::SHARED_PLACES_FILE;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, HOME_DESIGNS_DIR};
+use humanity_ship::tram::TRAM_STOP_FILE;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Instant;
@@ -78,7 +81,13 @@ impl HomeFiles {
     /// Is `rel` one of them?
     pub(crate) fn covers(&self, rel: &str) -> bool {
         let rel = rel.replace('\\', "/");
-        rel == self.design || rel == self.ship || self.machine_files().any(|m| *m == rel)
+        rel == self.design || self.ship_files().contains(&rel.as_str()) || self.machine_files().any(|m| *m == rel)
+    }
+
+    /// The files the ship round the home is made from that a save to may change: its shared places, the
+    /// stop every tram calls at, and which homes are open and stand whole.
+    fn ship_files(&self) -> [&str; 3] {
+        [&self.ship, TRAM_STOP_FILE, HOMES_FILE]
     }
 }
 
@@ -123,11 +132,12 @@ pub(crate) fn read_saved(
     };
     // The ship: made again from the generator's files and the shared places (the saved file among
     // them), as a world load makes it.
-    let ship_file = if changed.contains(&files.ship) {
+    let ship_saved = files.ship_files().into_iter().find(|f| changed.contains(*f));
+    let ship_file = if let Some(saved) = ship_saved {
         match ShipStructure::load_ship_file(data_dir) {
             Ok(file) => Some(file),
             Err(why) => {
-                problems.push((files.ship.clone(), why));
+                problems.push((saved.to_string(), why));
                 None
             }
         }
@@ -139,10 +149,10 @@ pub(crate) fn read_saved(
         let plot = live.home_plot().map(|p| p.id.clone());
         match (live_design, plot) {
             (Some(now), Some(plot)) => {
-                let blamed = if design.is_some() { files.design.clone() } else { files.ship.clone() };
+                let blamed = ship_saved.filter(|_| design.is_none()).map_or_else(|| files.design.clone(), str::to_string);
                 let file = ship_file.unwrap_or_else(|| live.ship_file());
                 match file.assemble(design.unwrap_or(now), &plot) {
-                    Ok(new) if same(&new, live) => {}
+                    Ok(new) if same(&new, live) && new.stand == live.stand => {}
                     Ok(new) => ship = Some(new),
                     Err(why) => problems.push((blamed, format!("does not go on plot {plot}: {why}"))),
                 }
@@ -295,7 +305,7 @@ pub(crate) fn waits(joined: bool, editing: bool, files_are_home: bool) -> Option
 /// them; outside it, a character's own home in its save wins, and a server's save builds the
 /// shipped design.
 fn files_are_home(state: &EngineState) -> bool {
-    let dev = crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode);
+    let dev = crate::engine::own_home::authors_data_files(&state.gui_state);
     let server = matches!(humanity_systems::persistence::live_save::active_home().slot, humanity_systems::persistence::SaveSlot::Server { .. });
     dev || (!server && crate::engine::own_home::in_effect(&state.gui_state).is_none())
 }
@@ -405,11 +415,11 @@ pub(crate) fn reload_now(state: &mut EngineState) -> String {
     }
     // Every file of the home that is on disk (one the game reads from its built-in copy is not
     // anyone's edit).
-    let all: BTreeSet<String> = [&files.design, &files.ship]
-        .into_iter()
-        .chain(files.machine_files())
+    let all: BTreeSet<String> = std::iter::once(files.design.as_str())
+        .chain(files.ship_files())
+        .chain(files.machine_files().map(String::as_str))
         .filter(|rel| state.data_dir.join(rel).is_file())
-        .cloned()
+        .map(str::to_string)
         .collect();
     state.home_reload.pending.clear();
     state.home_reload.said_waiting = None;

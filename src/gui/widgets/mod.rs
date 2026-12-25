@@ -67,6 +67,8 @@ pub mod thumbnails;
 // A cover slot (a picture, or a plain panel with the name), a thin progress line and choice pills
 // (2026-10-19): the Apps page's tiles and toolbar.
 pub mod cover_tile;
+/// What the blockchain says about a coin, drawn from the server's report (2026-12-22).
+pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
 pub mod shelf;
@@ -155,6 +157,9 @@ pub mod emoji;
 /// carries one, its name as its accessible name and its words as its hint. See
 /// `widgets/transport_icons.rs`.
 pub mod transport_icons;
+/// The pop-up notices ("Theme saved"), out from under the bell or at the bottom.
+pub mod toasts;
+pub use toasts::{draw_toasts, toast_rects};
 /// A QR code as a texture: the device link's and My code's (widgets/qr.rs, 2026-11-30).
 pub mod qr;
 /// A link's mark on one tile (2026-11-29): a site's real logo in its brand's colour, or a neutral
@@ -184,33 +189,15 @@ pub use alert::{alert, alert_with_title, AlertKind};
 pub use dialog::{dialog, dialog_anchored, dialog_scrolling};
 pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeResponse};
 
-/// Draw + expire the confirmation toasts (v0.861). Stacked at bottom-center, each
-/// fading out over its last half-second. Call once per frame from the main render
-/// loop, ABOVE the pages, so a "Theme saved" style confirmation floats over whatever
-/// is on screen. The universal answer to "the save button doesn't show it worked".
-/// Fullscreen underwater tint (v0.903 diving v1): a translucent blue-green
-/// wash whenever the camera is below the sea surface, so being in the water
-/// LOOKS like being in water. Painted on egui's background layer - over the
-/// 3D scene, under every panel and HUD element.
-pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
+/// How deep the camera is under the sea. (Until 2026-12-23 a wash of colour over the whole screen stood in for
+/// the water; the water itself takes the light now, `underwater_apply` and `day_under` in the shaders.)
+pub fn draw_depth_readout(ctx: &egui::Context, state: &super::GuiState) {
     if !state.world.underwater {
         return;
     }
-    let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_tint"), crate::gui::layers::Layer::Page);
+    let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_depth"), crate::gui::layers::Layer::Page);
     let r = ctx.content_rect();
-    // v0.907 depth grading: light dies with depth. The wash deepens from
-    // the v0.903 surface tint to near-opaque by ~1 km and the hue slides
-    // toward abyssal navy by ~4 km, so the Marianas run actually goes
-    // DARK instead of staying snorkel-blue at 10,900 m.
     let d = state.world.underwater_depth_m.max(0.0);
-    let k = (d / 1000.0).clamp(0.0, 1.0);
-    let k2 = (d / 4000.0).clamp(0.0, 1.0);
-    let a = (110.0 + 108.0 * k) as u8;
-    let rc = (8.0 * (1.0 - k2) + 1.0 * k2) as u8;
-    let gc = (46.0 * (1.0 - k2) + 7.0 * k2) as u8;
-    let bc = (64.0 * (1.0 - k2) + 20.0 * k2) as u8;
-    // theme-exempt: environmental water tint, not a UI token.
-    painter.rect_filled(r, 0.0, crate::gui::theme::translucent(egui::Color32::from_rgb(rc, gc, bc), a)); // theme-exempt: underwater wash
     // Depth readout: divers get one number they actually want. Top-center,
     // clear of both the vitals HUD (left) and compass strip (right).
     let txt = if d >= 1000.0 {
@@ -225,117 +212,6 @@ pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
         egui::FontId::proportional(16.0),
         crate::gui::theme::translucent(egui::Color32::from_rgb(210, 235, 245), 220), // theme-exempt: underwater HUD overlay
     );
-}
-
-/// The widest a toast's text runs before it wraps, in points: about a hundred characters at
-/// the body size. A narrower window wraps it sooner (`toast_wrap_width`).
-const TOAST_TEXT_MAX_W: f32 = 760.0;
-/// What a toast adds beside its text, in points: the status dot and the gaps after it, the
-/// frame's side margins and its stroke.
-const TOAST_CHROME_W: f32 = 9.0 + 10.0 + 28.0 + 3.0;
-/// The room a toast keeps from the window's sides, in points.
-const TOAST_SIDE_GAP: f32 = 16.0;
-
-/// The width a toast's text wraps at on a window `screen_w` points wide (2026-10-04, the
-/// first-hour audit's guest notice): the text never wrapped, so a notice longer than the
-/// window ran off both edges and could not be read.
-fn toast_wrap_width(screen_w: f32) -> f32 {
-    (screen_w - 2.0 * TOAST_SIDE_GAP - TOAST_CHROME_W).clamp(120.0, TOAST_TEXT_MAX_W)
-}
-
-pub fn draw_toasts(ctx: &egui::Context, theme: &Theme, state: &mut super::GuiState) {
-    use super::ToastKind;
-    const FADE: f64 = 0.5; // fade-out window at the end of each toast's life
-
-    let now = ctx.input(|i| i.time);
-    // Adopt engine-queued toasts (v0.890): stamp them with the egui clock here,
-    // the first place both the queue and the clock are in scope.
-    for (text, kind) in state.shell.pending_toasts.drain(..).collect::<Vec<_>>() {
-        state.toast(text, kind, now);
-    }
-    for text in state.shell.pending_notices.drain(..).collect::<Vec<_>>() {
-        state.notice(text, now);
-    }
-    state.shell.toasts.retain(|t| now - t.created < t.life);
-    if state.shell.toasts.is_empty() {
-        keep_toast_rects(ctx, Vec::new());
-        return;
-    }
-    ctx.request_repaint(); // keep the fade animating even with no input
-
-    // The oldest toast sits lowest; newer ones stack upward. Each one's text is laid out
-    // here, wrapped to the window (`toast_wrap_width`), so its height is known before it is
-    // placed, and each stands above the one below by that one's real height: a fixed 40 point
-    // step assumed every toast was one line.
-    let wrap_w = toast_wrap_width(crate::gui::bottom_strip::room_above(ctx).width());
-    let font = egui::FontId::proportional(theme.font_size_body);
-    // From the top of the unfinished-software warning, which egui's anchor does not know about.
-    let mut from_bottom = 48.0_f32 + crate::gui::bottom_strip::height(ctx);
-    let mut rects = Vec::with_capacity(state.shell.toasts.len());
-    for (i, t) in state.shell.toasts.iter().enumerate() {
-        let age = now - t.created;
-        let alpha = if age > t.life - FADE {
-            (((t.life - age) / FADE) as f32).clamp(0.0, 1.0)
-        } else {
-            1.0
-        };
-        let a = |c: Color32| crate::gui::theme::translucent(c, (c.a() as f32 * alpha) as u8);
-        // Colour carries the kind (green/blue/red). No leading font glyph: the app
-        // font renders a check mark / warning sign as tofu, so we paint a small
-        // filled dot instead (a shape, never tofu).
-        let accent = match t.kind {
-            ToastKind::Success => theme.success(),
-            ToastKind::Info => theme.accent(),
-            ToastKind::Error => theme.danger(),
-        };
-        let text = ctx.fonts_mut(|f| f.layout(t.text.clone(), font.clone(), a(theme.text_primary()), wrap_w));
-        let y_off = -from_bottom;
-        // The text (never shorter than the dot), the frame's 9 point top and bottom margins,
-        // its stroke, and a small gap before the next toast up.
-        let row_h = text.size().y.max(9.0);
-        from_bottom += row_h + 2.0 * 9.0 + 3.0 + 4.0;
-        // A toast is a tooltip of the whole app (layer 1, gui/layers.rs): over everything, NO CLICK.
-        // So it is PAINTED, never an Area (BUG-316, 2026-11-15): egui gives every Area a widget
-        // rect the size of what it holds, `interactable(false)` included, and its label one more,
-        // and egui's hit test stops at the topmost layer with a widget over the pointer, so a toast
-        // took the click of whatever stood under it. A brand-new identity entering the world gets
-        // a pile of notices stacked up from the bottom, and the top one sat on the first-run
-        // privacy window's "Use this privacy level": the window could not be closed until they
-        // faded. A painter draws in the layer and registers nothing, like the HUD (BUG-076).
-        let size = egui::vec2(TOAST_CHROME_W + text.size().x, row_h + 2.0 * 9.0 + 3.0);
-        let screen = ctx.content_rect();
-        let across = crate::gui::bottom_strip::room_above(ctx).center().x;
-        let frame = Rect::from_min_size(egui::pos2(across - size.x / 2.0, screen.bottom() + y_off - size.y), size);
-        let painter = crate::gui::layers::painter(ctx, egui::Id::unique(("hos_toast", i)), crate::gui::layers::Layer::Tooltip);
-        painter.rect(
-            frame,
-            CornerRadius::same(theme.border_radius as u8),
-            a(theme.bg_card()),
-            Stroke::new(1.5_f32, a(accent)),
-            egui::epaint::StrokeKind::Inside,
-        );
-        // Inside the stroke and the 14 x 9 point margins: the status dot (painted, so it never
-        // tofus), a 10 point gap, then the text, both centred on the row.
-        let content = frame.shrink2(egui::vec2(14.0 + 1.5, 9.0 + 1.5));
-        painter.circle_filled(egui::pos2(content.left() + 4.5, content.center().y), 4.0, a(accent));
-        let text_pos = egui::pos2(content.left() + 9.0 + 10.0, content.center().y - text.size().y / 2.0);
-        painter.galley(text_pos, text, a(theme.text_primary()));
-        rects.push(frame);
-    }
-    keep_toast_rects(ctx, rects);
-}
-
-const TOAST_RECTS: &str = "hos_toast_rects";
-
-/// Where this frame's toasts were painted, oldest (lowest) first: a painted toast has no Area
-/// whose rect egui keeps (BUG-316), so a test or a check that places things round them reads
-/// these. Written by every `draw_toasts`, so never older than the last frame.
-pub fn toast_rects(ctx: &egui::Context) -> Vec<Rect> {
-    ctx.data(|d| d.get_temp::<Vec<Rect>>(egui::Id::unique(TOAST_RECTS))).unwrap_or_default()
-}
-
-fn keep_toast_rects(ctx: &egui::Context, rects: Vec<Rect>) {
-    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(TOAST_RECTS), rects));
 }
 
 /// Styled card container with background.
@@ -2010,7 +1886,7 @@ pub fn section_nav(
                 ui.label(
                     RichText::new(header)
                         .size(theme.font_size_small)
-                        .color(item.accent)
+                        .color(theme.as_ink(item.accent))
                         .strong(),
                 );
             });
@@ -2030,7 +1906,7 @@ pub fn section_nav(
 /// tinted fill and stroke from the item's accent (alpha-derived from the caller's colour, so no
 /// hardcoded palette here), and its hint by key.
 fn section_button(ui: &mut Ui, theme: &Theme, item: &SectionNavItem, is_active: bool, min_width: f32) -> egui::Response {
-    let text_color = if is_active { Color32::WHITE } else { theme.text_muted() };
+    let text_color = if is_active { theme.text_strong() } else { theme.text_muted() };
     let a = item.accent;
     let fill = if is_active {
         crate::gui::theme::translucent(a, 30)
@@ -2075,7 +1951,7 @@ pub fn section_nav_wrapped(ui: &mut Ui, theme: &Theme, items: &[SectionNavItem],
             if let Some(header) = &first.group {
                 let (dot_rect, _) = ui.allocate_exact_size(Vec2::splat(8.0), Sense::hover());
                 ui.painter().circle_filled(dot_rect.center(), 4.0, first.accent);
-                ui.label(RichText::new(header).size(theme.font_size_small).color(first.accent).strong());
+                ui.label(RichText::new(header).size(theme.font_size_small).color(theme.as_ink(first.accent)).strong());
             }
             for item in &items[start..end] {
                 if section_button(ui, theme, item, item.id == active, 0.0).clicked() {

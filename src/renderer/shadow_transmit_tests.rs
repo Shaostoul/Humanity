@@ -58,6 +58,8 @@ fn the_transmittance_of_film_and_glass_is_the_materials_own() {
     assert_eq!(partial_of(16.0, [0.1, 0.3, 0.4, 0.6], [0.0; 4], 0.0), None, "the water shell");
     assert_eq!(partial_of(14.0, [0.1, 0.3, 0.4, 0.6], [0.0; 4], 0.0), None, "the atmosphere");
     assert_eq!(partial_of(4.0, [1.0, 1.0, 1.0, 0.3], [0.0; 4], 2.0), None, "a glowing pane");
+    // An energy door gives off 80 nits, 0.04 of the unit a glow is written in.
+    assert_eq!(partial_of(1.0, [0.2, 1.0, 0.4, 0.42], [0.0; 4], 0.004), None, "a faintly glowing one");
     assert_eq!(partial_of(4.0, [1.0, 1.0, 1.0, 1.0], [0.0; 4], 0.0), None, "opaque glass is an opaque caster");
     assert_eq!(partial_of(27.0, [1.0, 1.0, 1.0, 0.5], [0.65, 0.0, 0.0, 0.0], 0.0), None, "a film with no figure for its light");
 }

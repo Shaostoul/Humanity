@@ -710,11 +710,14 @@ function check(o, log) {
     if (u !== null) problems.push(`${BUGS}:${u} opens bug-numbers:off and nothing closes it; every placeholder after it is hidden. Where the explanation ends, add a comment line that starts with bug-numbers:on (<!-- bug-numbers:on --> in Markdown, # or // in code).`);
   }
 
-  // 2. Main's tree: no placeholder. A pull request may carry them: the merge numbers them.
+  // 2. Main's tree: no placeholder. A pull request may carry them, and so may a branch whose whole
+  // Verify somebody starts by hand before it lands (2026-12-23): the merge numbers them.
   let ref = o.ref;
   if (!ref) {
-    if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
-      notes.push('a pull request may carry BUG placeholders (the orchestrator\'s merge numbers them), so only the list was checked');
+    const { GITHUB_EVENT_NAME: event, GITHUB_REF_NAME: on } = process.env;
+    const by_hand = event === 'workflow_dispatch' && on && on !== o.branch;
+    if (event === 'pull_request' || by_hand) {
+      notes.push((by_hand ? 'a branch checked by hand' : 'a pull request') + ' may carry BUG placeholders (the orchestrator\'s merge numbers them), so only the list was checked');
     } else if (process.env.GITHUB_ACTIONS === 'true') ref = 'HEAD';
     else ref = `${o.remote}/${o.branch}`;
   }

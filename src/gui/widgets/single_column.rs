@@ -3,8 +3,8 @@
 //! this'll make a lot of the other pages look better too. I guess we'd call this a single column page?"
 //!
 //! THE RULE. A page that is one column of reading or settings (Mission, Rules, Laws, Donate, Bugs...)
-//! draws itself through [`scroll`]: one column, never wider than the theme's `column_width` (Settings >
-//! Widgets > Page column width), standing in the middle of the page's own room, which is what the corner
+//! draws itself through [`scroll`]: one column, never wider than the theme's `column_width` (Theme >
+//! Buttons and sizes > Page column width), standing in the middle of the page's own room, which is what the corner
 //! menus leave it and not the window. All of the page is in it: its title, its badge, the line over it.
 //! What belongs to the menu (the tab row) is drawn by the menu and stays where it is. On a window
 //! narrower than the column it takes all the room there is, so nothing scrolls sideways.

@@ -37,6 +37,18 @@ test('every translated text keeps its placeholders, tags and line breaks', () =>
   assert.deepStrictEqual(bad, [], 'broken translations (node scripts/i18n-translate.js check --texts all):\n' + bad.join('\n'));
 });
 
+// Seen red 2026-12-23: the four corners' colour names said "{corner}: the corner itself" on the screen,
+// because a placeholder is filled in only between two braces.
+test('a place to be filled in is written with two braces, in every language', () => {
+  const bad = [];
+  const words = (v, key) => {
+    if (typeof v === 'string') { if (/(^|[^{]){[a-z_]+}([^}]|$)/.test(v)) bad.push(key + ': ' + v.slice(0, 80)); }
+    else if (v && typeof v === 'object') for (const k in v) words(v[k], key + '.' + k);
+  };
+  for (const code of ['en', ...tool.codes()]) words(JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', code + '.json'), 'utf8')), code);
+  assert.deepStrictEqual(bad, [], 'write {{name}}, not {name}:\n' + bad.join('\n'));
+});
+
 test('a document is translated a section at a time, and one that lost a link is refused', () => {
   const doc = '# Water\n\nBoil it: [how](/library#boil).\n\n## Store\n\n- Cover it.\n';
   const at = [...tool.docSections(doc)].map(([name, s]) => ({ key: 'library/w.md#' + name, en: s }));

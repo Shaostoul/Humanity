@@ -271,7 +271,9 @@ closed; push notifications cover it), the phone (its own service).
 8. **It obeys the operator's share of his PC** (CLAUDE.md): below-normal priority, never on every core.
 9. **A failure is shown, not swallowed:** the tray says what stopped and why; a crash restarts the service a
    few times at most, then stays stopped and says so.
-10. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
+10. **It works from beside the data folder, whoever started it** (`src/start_folder.rs`, BUG-725): the start at
+    sign-in begins in the system's folder, and the game it starts inherits its folder.
+11. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
     (anti-cheat treats that as an attack, and it is one way programs get hijacked). Project Universe
     draws its own notices; every other program gets the computer's own notifications.
 
@@ -984,6 +986,9 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
        crashes in a row, not "two failed starts": the first frame is no sign of a good start, since a
        pages-first start draws the Boot page before the world and its graphics, which is where a
        setting breaks it. Where no icon shows, the base service logs it and ends with the game.
+       Since 2026-12-23 two crashes in a row also bring Go back to the version before, for a version an
+       update put in place that has never ended well ([updater.md](updater.md), Going back to the version
+       before): the menu line starts `HumanityOS --way-back`, which asks, and stops the base service on a yes.
      - **Step 5, built (2026-12-15): the game's name.** The game's window title is "Project Universe
        (HumanityOS v<version>)" (`base.game_window_title`), the Title screen's heading Project Universe
        (`base.game_title`), the Crafting page's description "Project Universe, the game in HumanityOS",
@@ -1086,7 +1091,8 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      started for a game ends once that game has ended and no tool window is open, like a plain
      launch's. If the line drops while the game runs, the game starts or finds another, up to
      `RESTARTS` (3) times in a run, and sends it the whole of its settings (`SettingsKnown::forget`,
-     one whole save), so nothing set meanwhile is lost; after that it runs on its own. Decisions:
+     one whole save), so nothing set meanwhile is lost; after that it runs on its own. On Windows the pipe of one that
+     ended outlives it for a moment; `local_pipe.rs` `connect` waits until it is gone (2026-12-24, BUG-731). Decisions:
      1. *The exit code of a game taken this way* is read from its process on Windows (`OpenProcess`
         for SYNCHRONIZE and QUERY_LIMITED_INFORMATION, then `GetExitCodeProcess`), so a crash is
         offered for it as for a game the base service started. On Linux and macOS a process that is

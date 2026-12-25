@@ -133,8 +133,10 @@ fn a_fence_on_an_open_line_is_not_walked_through() {
 
 /// THE GARDEN IS OPEN TO ITS STREETS (2026-12-22, home-grid.md question 14): on the shipped ship, on
 /// every plot, a body walks straight from the street over the metre of verge onto its own garden
-/// anywhere along it, from Main Street onto the garden of the plot beside it, and round the verge's
-/// corner between the two; the ground and the ship's air are under and round it all the way. It is
+/// anywhere along it, along the street from Main Street, and, where the garden's end is on Main Street (the
+/// homes past it; those before it have their back fence there) or on another avenue, from there onto the garden and round
+/// the verge's corner between the two, and from a shared place whose far side the garden's end lies along (with more columns
+/// of homes open), wherever no building of the place's stands on that line; the ground and the ship's air are under and round it all the way. It is
 /// still stopped at the fence of the hens' grass, at the back fence, and at a neighbour's line. The
 /// front walk is a path on that ground, with no gate and no walls standing alone on the green.
 #[test]
@@ -146,20 +148,31 @@ fn the_garden_is_walked_onto_from_its_streets() {
     assert!(plots.len() >= 12, "the homesteads: {plots:?}");
     for plot in &plots {
         let s = ShipStructure::load_and_assemble_shipped(&data, Some(plot)).unwrap_or_else(|e| panic!("{plot}: {e}"));
-        let o = Vec3::from(s.home_plot().expect("the home's plot").origin);
+        let on = s.home_plot().expect("the home's plot").clone();
+        let o = Vec3::from(on.origin);
+        // The home's own metres, whichever way round it stands (half_turn.rs): its garden's end is on a cross path on
+        // the even rows just past one and on the odd rows just before one, and its hens' fence, or the next column, on the others.
+        let at = |p: (f32, f32)| on.home_to_ship(Vec3::new(p.0, 0.0, p.1));
+        let floor = s.floor.expect("the ship has its floor");
+        let plate = floor.plate_at(f64::from(on.origin.2 + on.size.2 / 2.0));
+        let past = floor.cross_path(if on.half_turn() { plate + 1 } else { plate - 1 }).is_some();
+        // In the next column round, a garden's end lies along a shared place's low far wall (the square's, 0.45 m), a step over.
+        let home = s.zone_index(crate::ship_structure::HOME_ZONE_ID).expect("the home is a zone");
+        let beside = s.open_span_joins(home).into_iter().map(|(z, _)| &s.zones[z]).find(|z| z.purpose != crate::ring_plots::STREET_PURPOSE);
         let walls = crate::wall_collision::ship_wall_segments(&s);
         let air = s.air_spaces();
         let floors = crate::crowd_nav::floor::floor_rects(&s, o.y);
-        // The first wall between two points of the plot's own metres, for a body on its deck.
+        // The first wall between two points of the home's own metres, for a body on its deck.
         let stopped = |a: (f32, f32), b: (f32, f32)| {
             let blockers: Vec<[f32; 4]> = walls.iter().filter(|w| w.y0 <= o.y + 1.0 && w.y1 >= o.y + 0.7).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
-            crate::wall_collision::sight_blocked((o.x + a.0, o.z + a.1), (o.x + b.0, o.z + b.1), &blockers)
+            let (a, b) = (at(a), at(b));
+            crate::wall_collision::sight_blocked((a.x, a.z), (b.x, b.z), &blockers)
         };
         let open = |a: (f32, f32), b: (f32, f32)| {
             assert!(!stopped(a, b), "{plot}: something unseen stands between {a:?} and {b:?}");
             for k in 0..=20 {
                 let t = k as f32 / 20.0;
-                let (x, z) = (o.x + a.0 + (b.0 - a.0) * t, o.z + a.1 + (b.1 - a.1) * t);
+                let Vec3 { x, z, .. } = at(a).lerp(at(b), t);
                 assert!(air.at(Vec3::new(x, o.y + 1.6, z)) != AirAt::Outside, "{plot}: no air at ({:.2}, {:.2})", x - o.x, z - o.z);
                 assert!(floors.iter().any(|f| x >= f.min.0 - 1e-3 && x <= f.max.0 + 1e-3 && z >= f.min.1 - 1e-3 && z <= f.max.1 + 1e-3), "{plot}: no floor at ({:.2}, {:.2})", x - o.x, z - o.z);
             }
@@ -167,11 +180,29 @@ fn the_garden_is_walked_onto_from_its_streets() {
         for z in [0.4, 5.0, 20.0, 29.7, 31.0, 32.3, 33.6] {
             open((-3.5, z), (3.0, z));
         }
-        for x in [0.4, 10.0, 33.0] {
-            open((x, -3.0), (x, 3.0));
+        if past {
+            for x in [0.4, 10.0, 33.0] {
+                open((x, -3.0), (x, 3.0));
+            }
+            open((-0.5, -2.0), (-0.5, 5.0));
+            open((-2.0, -2.0), (2.0, 2.0));
+            open((-3.5, -4.0), (-3.5, 5.0));
+        } else if let Some(place) = beside {
+            // What stands there itself, such as the back of the town hall.
+            let built: Vec<[f32; 4]> = place.body.walls.iter().map(|w| [place.origin.0 + w.a.0, place.origin.2 + w.a.1, place.origin.0 + w.b.0, place.origin.2 + w.b.1]).collect();
+            let (shut, clear): (Vec<f32>, Vec<f32>) = [0.4, 10.0, 21.0, 33.0].into_iter().partition(|&x| {
+                let (a, b) = (at((x, -3.0)), at((x, 3.0)));
+                crate::wall_collision::sight_blocked((a.x, a.z), (b.x, b.z), &built)
+            });
+            assert!(!clear.is_empty(), "{plot}: {} has a building all along its garden's end: {shut:?}", place.id);
+            for x in clear {
+                open((x, -3.0), (x, 3.0));
+            }
+        } else {
+            assert!(stopped((10.0, -3.0), (10.0, 3.0)), "{plot}: a body walks in from the next column of the ring");
+            assert!(stopped((10.0, 58.0), (10.0, 52.0)), "{plot}: a body walks in over the back fence from Main Street");
+            open((-3.5, 50.0), (-3.5, 59.0));
         }
-        open((-0.5, -2.0), (-0.5, 5.0));
-        open((-2.0, -2.0), (2.0, 2.0));
         open((-0.5, 28.0), (-0.5, 33.5));
         for (a, b, what) in [
             ((-3.5, 36.3), (3.0, 36.3), "the hens' grass, over its fence on the street"),
@@ -197,7 +228,7 @@ fn a_park_is_walked_into_from_main_street() {
     use crate::ship_space::AirAt;
     use glam::Vec3;
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let s = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let s = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
     let walls = crate::wall_collision::ship_wall_segments(&s);
     let air = s.air_spaces();
     let stopped = |o: Vec3, a: (f32, f32), b: (f32, f32)| {
@@ -205,7 +236,7 @@ fn a_park_is_walked_into_from_main_street() {
         crate::wall_collision::sight_blocked((o.x + a.0, o.z + a.1), (o.x + b.0, o.z + b.1), &blockers)
     };
     let parks: Vec<_> = s.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-    assert_eq!(parks.len(), 4, "the parks on the ring");
+    assert_eq!(parks.len(), 6, "the parks and commons on the ring");
     for p in parks {
         let o = Vec3::from(p.origin);
         let front = p.size.2;
@@ -218,8 +249,8 @@ fn a_park_is_walked_into_from_main_street() {
         }
         assert!(stopped(o, (2.0, 20.0), (-2.0, 20.0)) && stopped(o, (17.0, 2.0), (17.0, -2.0)), "{}: its low wall is walked through", p.id);
     }
-    let p3 = s.plots.iter().find(|p| p.id == "p3").expect("p3");
-    assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "p3 is walked onto with no permit");
+    let p3 = s.plots.iter().find(|p| p.id == "r0-38-0").expect("r0-38-0");
+    assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "r0-38-0 is walked onto with no permit");
 }
 
 /// Seen red (2026-11-13) with `shell_cuts_for_zone` cutting only corridors' mouths: "zone a has

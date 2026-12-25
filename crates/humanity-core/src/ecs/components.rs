@@ -370,6 +370,11 @@ pub struct Faction {
 #[derive(Debug, Clone, Default)]
 pub struct Controllable;
 
+/// Another person in the shared world, by the number the server knows them by. A blow on them is asked of the server, and
+/// nothing here takes their health (`humanity_systems::people_blows`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OtherPerson(pub u64);
+
 // ── AI & Behavior ────────────────────────────────────────────
 
 /// AI behavior for NPCs and creatures.

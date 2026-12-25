@@ -12,26 +12,8 @@ use crate::gui::GuiState;
 use crate::how_to::library::Library;
 use crate::how_to::model::Category;
 
-/// The painter for a category's `icon` name (data/how_to/categories.json).
-pub fn icon_painter(name: &str) -> Option<fn(&egui::Painter, egui::Rect, egui::Color32)> {
-    Some(match name {
-        "house" => icons::paint_house,
-        "leaf" => icons::paint_leaf,
-        "droplet" => icons::paint_droplet,
-        "heart" => icons::paint_heart,
-        "hammer" => icons::paint_hammer,
-        "bolt" => icons::paint_bolt,
-        "lifebuoy" => icons::paint_lifebuoy,
-        "wallet" => icons::paint_wallet,
-        "person" => icons::paint_person,
-        "server" => icons::paint_server,
-        "globe" => icons::paint_globe,
-        _ => return None,
-    })
-}
-
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
-    let resp = ui.add(egui::TextEdit::singleline(&mut state.tools.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui));
+    let resp = ui.add(egui::TextEdit::singleline(&mut state.tools.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui)).on_hover_text(humanity_core::i18n::t("front_door.search_hint"));
     if resp.changed() && !state.tools.how_to.search.trim().is_empty() {
         state.tools.how_to.branch = None;
     }
@@ -145,9 +127,9 @@ fn row(ui: &mut Ui, theme: &Theme, depth: usize, open: Option<bool>, title: &str
     }
     x += mark + theme.spacing_xs;
     let colour = if selected { theme.text_primary() } else { theme.text_secondary() };
-    if let Some(paint) = icon.and_then(icon_painter) {
+    if let Some(paint) = icon.and_then(icons::named) {
         let ir = egui::Rect::from_center_size(egui::pos2(x + theme.icon_small / 2.0, cy), egui::vec2(theme.icon_small, theme.icon_small));
-        paint(p, ir, colour);
+        paint.paint(p, ir, colour);
         x += theme.icon_small + theme.spacing_xs;
     }
     let font = egui::FontId::proportional(theme.font_size_body);

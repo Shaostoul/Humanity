@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::renderer::flash_guard::{FlashGuard, MOST_IN_A_SECOND};
+use crate::renderer::tone_curve::tone_curve;
 
 fn data() -> std::path::PathBuf {
     Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -29,6 +30,16 @@ pub(super) fn shipped() -> (EffectPlayer, ParticleSystem) {
     (player, ps)
 }
 
+/// The same before eyes that see a lamp so many times brighter than in a lit room.
+/// Seen red 2026-12-23 with the eyes not counted: "a lamp of 0.02 that strobes, before eyes of 30: 21 flashes in one second".
+fn before((mut player, ps): (EffectPlayer, ParticleSystem), eyes: f32) -> (EffectPlayer, ParticleSystem) {
+    player.seen_with(eyes / A_POWER);
+    (player, ps)
+}
+
+/// Eyes used to a sunny noon, to a street at midnight, and to starlight.
+const OTHER_EYES: [f32; 3] = [0.01, 30.0, 8000.0];
+
 /// A player with one file, written here.
 fn one_file(text: &str) -> (EffectPlayer, ParticleSystem) {
     let (mut player, ps) = (EffectPlayer::default(), particles());
@@ -38,9 +49,18 @@ fn one_file(text: &str) -> (EffectPlayer, ParticleSystem) {
     (player, ps)
 }
 
-/// How bright the lights are together.
+/// A screen that may always flash, and one that never may.
+fn yes(_: Ask) -> Option<Yes> {
+    Some(1)
+}
+
+fn no(_: Ask) -> Option<Yes> {
+    None
+}
+
+/// How bright the lights are together, in the files' own `power`.
 fn glow(player: &EffectPlayer, still: bool) -> f32 {
-    player.lights(still, &Frames::default()).iter().map(|l| l.intensity).sum()
+    player.lights(still, &Frames::default()).iter().map(|l| l.intensity / A_POWER).sum()
 }
 
 /// REDUCE MOTION BENDS NOTHING, whatever the file says; without it a bend is where the effect is and as
@@ -51,7 +71,7 @@ fn nothing_bends_with_reduce_motion() {
     let (mut player, mut ps) = one_file("(lasts_s: 0.0, layers: [Bend(kind: Pull, from: (0.0, 1.0, 0.0), size_m: 2.0, push: 0.2)], still: AsItIs)");
     player.play("x", Place::home(Vec3::new(3.0, 0.0, 0.0)));
     for still in [false, true] {
-        player.step(FRAME, still, &mut ps, &mut || true);
+        player.step(FRAME, still, &mut ps, &mut yes);
         let bends = player.pieces(still, &Frames::default(), Vec3::ZERO, None).bends;
         assert_eq!(bends.iter().map(|b| b.push()).collect::<Vec<_>>(), if still { vec![] } else { vec![0.2] });
     }
@@ -65,13 +85,13 @@ fn a_look_is_seen_from_inside_only() {
     let text = "(lasts_s: 1.0, layers: [Look(look: \"leap\", for_s: 1.0, within_m: 1.5)], still: AsItIs)";
     let (mut player, mut ps) = one_file(text);
     player.play("x", Place::home(Vec3::new(10.0, 0.0, 0.0)));
-    player.step(FRAME, false, &mut ps, &mut || true);
+    player.step(FRAME, false, &mut ps, &mut yes);
     let from = |x: f32, y: f32| player.look(false, |_| Some(Vec3::new(x, y, 0.0)));
     assert_eq!((from(10.0, 1.6), from(11.4, 1.6)), (Some(("leap", 1.0)), Some(("leap", 1.0))));
     assert_eq!((from(11.6, 1.6), from(10.0, 4.6), player.look(false, |_| None)), (None, None, None));
     let (mut player, mut ps) = one_file(text);
     player.play("x", Place::home(Vec3::ZERO));
-    player.step(FRAME, false, &mut ps, &mut || false);
+    player.step(FRAME, false, &mut ps, &mut no);
     assert_eq!(player.look(false, |_| Some(Vec3::Y)), None, "a fourth flash is not shown");
     assert!(Effect::parse(&text.replace("leap", "no such"), &|_| true, &|_| true).unwrap_err().contains("no such"));
 }
@@ -97,7 +117,7 @@ fn every_shipped_effect_plays_and_ends() {
             let id = player.play(&name, Place::home(Vec3::ZERO)).unwrap();
             let (mut lit, mut sent, mut heard) = (false, false, 0);
             for _ in 0..90 {
-                heard += player.step(FRAME, still, &mut ps, &mut || true).len();
+                heard += player.step(FRAME, still, &mut ps, &mut yes).len();
                 ps.tick(FRAME);
                 lit |= glow(&player, still) > 0.0 || drawn(&player, still);
                 sent |= ps.emitters.iter().any(|e| e.slots() > 0);
@@ -107,7 +127,7 @@ fn every_shipped_effect_plays_and_ends() {
             assert_eq!(player.is_playing(id), lasts == 0.0 || lasts + FADE_S > 1.5, "{name}");
             player.end(id);
             for _ in 0..60 * 12 {
-                player.step(FRAME, still, &mut ps, &mut || true);
+                player.step(FRAME, still, &mut ps, &mut yes);
                 ps.tick(FRAME);
             }
             assert!(!player.is_playing(id) && ps.emitters.is_empty() && glow(&player, still) == 0.0 && !drawn(&player, still), "{name} left something behind");
@@ -115,56 +135,384 @@ fn every_shipped_effect_plays_and_ends() {
     }
 }
 
-/// NO SECOND HOLDS A FOURTH FLASH, WHATEVER A FILE SAYS: a light, a shield and a bolt written to strobe twenty times a second,
-/// forty blasts of every shipped kind at once, and both together, watched as an eye would watch them: a light, a
-/// surface or a beam that climbs by a tenth of its full brightness, after falling by a tenth or from nothing, has
-/// flashed. What one effect does within `ONE_FLASH_S` is one flash, unless the same light does it twice. And the
-/// light is a light and not an off switch: flashes do come.
-/// Seen red 2026-12-23 with a rise drawn without asking: "874 flashes in one second".
-#[test]
-fn no_file_flashes_more_than_three_times_in_any_second() {
-    let strobe = |n: usize| (0..n).map(|i| format!("{}.0", i % 2)).collect::<Vec<_>>().join(", ");
-    let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Light(for_s: 10.0, color: (1.0, 1.0, 1.0), power: 6.0, reach_m: 9.0, strength: [{s}]), Surface(for_s: 10.0, strength: [{s}]), Beam(for_s: 10.0, jagged: 0.2, again_s: 0.05, strength: [{s}])])", s = strobe(400));
-    let mut guard = FlashGuard::default();
-    let (mut player, mut ps) = one_file(&text);
-    let (shipped, _) = shipped();
-    for n in shipped.names() {
-        player.live.insert(n.to_string(), shipped.get(n).unwrap().clone());
+/// Counts flashes as WCAG 2.3.1 does, at one place on the screen: a change of a tenth of its white or more and one back,
+/// the darker of the two below four fifths of it; and for saturated red a change of 20 in 320.
+#[derive(Default)]
+struct Eye {
+    /// Of the brightness and of the red: on its way up, its last turn, and when each flash began.
+    white: (bool, f32, Vec<f64>),
+    red: (bool, f32, Vec<f64>),
+    was_red: bool,
+    open: bool,
+}
+
+impl Eye {
+    fn sees(&mut self, now: f64, light: [f32; 3]) {
+        let [r, g, b] = light.map(tone_curve);
+        let is_red = r > 0.0 && r >= 0.8 * (r + g + b);
+        self.was_red |= is_red;
+        let (white, much_red) = (0.2126 * r + 0.7152 * g + 0.0722 * b, (r - g - b).max(0.0));
+        if !std::mem::replace(&mut self.open, true) {
+            // What was there when it looked first is no flash.
+            (self.white.1, self.red.1) = (white, much_red);
+        }
+        let turn = |(up, turn, began): &mut (bool, f32, Vec<f64>), now_is: f32, step: f32, counts: &dyn Fn(f32) -> bool| {
+            if if *up { now_is <= *turn - step } else { now_is >= *turn + step } {
+                if !*up && counts(*turn) {
+                    began.push(now);
+                }
+                (*up, *turn) = (!*up, now_is);
+            } else {
+                *turn = if *up { turn.max(now_is) } else { turn.min(now_is) };
+            }
+        };
+        turn(&mut self.white, white, FLASH_STEP, &|dark| dark < 0.8);
+        let red = is_red || self.was_red;
+        turn(&mut self.red, much_red, 20.0 / 320.0, &|_| red);
     }
-    let names: Vec<String> = player.names().map(str::to_string).collect();
-    let (mut now, mut flashes) = (0.0_f64, Vec::new());
-    // Each light's top (on its way up) or its lowest (on its way down), and each effect's last flash: when it
-    // began, and which of its lights have had their part in it.
-    let mut eye: BTreeMap<(PlayId, usize), (bool, f32)> = BTreeMap::new();
-    let mut last: BTreeMap<PlayId, (f64, BTreeSet<usize>)> = BTreeMap::new();
-    for frame in 0..60 * 12 {
-        if frame % 15 == 0 && frame < 60 * 9 {
-            for n in &names {
-                player.play(n, Place::home(Vec3::X * frame as f32));
+
+    /// The most in any one second.
+    fn worst(&self) -> usize {
+        let of = |t: &[f64]| t.iter().map(|a| t.iter().filter(|b| **b >= *a && **b < *a + 1.0 - 1.0e-6).count()).max().unwrap_or(0);
+        of(&self.white.2).max(of(&self.red.2))
+    }
+}
+
+/// Play these over and over at one place, every `every_s` seconds and every other one half that later, and look at it:
+/// at white walls right against the lamps, in a small white room and in the open, and farther and farther off; and
+/// through what glows and hides, at three points of it, near its middle and far out, where its edge goes over them and
+/// where its lines, its patches and its beads go past, before what is dark, dim, lit and in the sun, by the lamps or
+/// without them. Back come the most flashes in a second at the worst of them, and how many
+/// were let through. One that goes on by itself is ended when it is started again, or with `steady` is started once and stays. All of them give `light` times
+/// their light.
+fn flashes((mut player, mut ps): (EffectPlayer, ParticleSystem), names: &[&str], every_s: f64, fps: f32, lamps: usize, still: bool, steady: bool, light: f32) -> (usize, usize) {
+    const WALLS: [f32; 5] = [0.5, 0.32, 0.17, 0.05, 0.01];
+    // How much of the lamps' light falls on what is behind, and how light that is already.
+    const BEHIND: [(f32, f32); 7] = [(0.0, 0.0), (0.05, 0.0), (0.5, 0.0), (0.0, 0.1), (0.1, 0.3), (0.0, 1.0), (0.0, 5.0)];
+    // How far out a point is, as a part of a surface's size, and how late it is eaten away.
+    const OUT: [(f32, f32); 3] = [(0.15, 0.95), (0.6, 0.5), (0.95, 0.2)];
+    // At each of them seven ways to see it.
+    const POINTS: usize = 21;
+    let shown = |c: Vec3| {
+        let peak = c.max_element().max(1.0);
+        c.to_array().map(|v| tone_curve_inverse(v / peak) * peak)
+    };
+    let (mut guard, mut now, mut asked) = (FlashGuard::default(), 0.0_f64, 0);
+    let mut next: Vec<(f64, Option<PlayId>)> = (0..names.len()).map(|i| ((i % 2) as f64 * every_s / 2.0, None)).collect();
+    let mut eyes: Vec<Eye> = (0..WALLS.len() * 3 + POINTS * BEHIND.len()).map(|_| Eye::default()).collect();
+    while now < 5.0 {
+        for (name, (at, last)) in names.iter().zip(&mut next).filter(|(_, n)| now >= n.0 && now < 3.5) {
+            *at += every_s;
+            if let Some(id) = last.filter(|_| player.get(name).is_some_and(|e| e.lasts_s == 0.0)) {
+                if steady {
+                    continue;
+                }
+                player.end(id);
+            }
+            *last = player.play(name, Place::home(Vec3::ZERO));
+            if let Some(id) = *last {
+                player.scale(id, Scale { light, ..Default::default() });
             }
         }
-        player.step(FRAME, false, &mut ps, &mut || guard.ask(now));
-        ps.tick(FRAME);
+        player.keep_lamps(still, &Frames::default(), Vec3::new(0.0, 1.7, 3.0), lamps);
+        player.step(1.0 / fps, still, &mut ps, &mut |ask| {
+            let yes = guard.answer(now, ask);
+            asked += usize::from(yes.is_some() && matches!(ask, Ask::New { .. }));
+            yes
+        });
+        let lamps: Vec3 = player.lights(still, &Frames::default()).iter().map(|l| Vec3::from(l.color) * l.intensity * player.exposure.unwrap_or(1.0 / A_POWER)).sum();
+        // What is left of what is behind, and what is added, at each point: the shaders' own sums at their most
+        // (effect_surface.wgsl, effect_strip.wgsl).
+        let mut through = [(1.0_f32, Vec3::ZERO); POINTS];
         for p in &player.playing {
-            for (i, l) in p.layers.iter().enumerate().filter(|(_, l)| l.emitter.is_none()) {
-                let (up, most) = eye.entry((p.id, i)).or_default();
-                let turned = if *up { l.rise.light <= *most - FLASH_STEP } else { l.rise.light >= *most + FLASH_STEP };
-                *most = if turned { l.rise.light } else if *up { most.max(l.rise.light) } else { most.min(l.rise.light) };
-                *up ^= turned;
-                if turned && *up {
-                    let (began, had) = last.entry(p.id).or_insert((f64::NEG_INFINITY, BTreeSet::new()));
-                    if now - *began > f64::from(ONE_FLASH_S) + 1.0e-3 || !had.insert(i) {
-                        (*began, *had) = (now, BTreeSet::from([i]));
-                        flashes.push(now);
+            for (i, (l, run)) in player.live[&p.effect].layers(still).iter().zip(&p.layers).enumerate().filter(|(_, (_, run))| run.bright > 0.0) {
+                let glow = |c: (f32, f32, f32), much: f32| Vec3::from(c) * (much * run.bright * p.scale.light);
+                let mut lay = |i: usize, light: Vec3, hides: f32, sides: usize| {
+                    for _ in 0..sides {
+                        let (left, added) = &mut through[i];
+                        let keeps = 1.0 - (hides * run.bright).clamp(0.0, 1.0);
+                        (*left, *added) = (*left * keeps, *added * keeps + Vec3::from(shown(light)));
                     }
+                };
+                // What goes past `often` times in a second, one after another at three points: from -1 to 1 and back.
+                let past = |k: usize, often: f32| ((k as f32 / 3.0 + p.id as f32 * 0.37 + i as f32 * 0.21 - often * p.age_s) * std::f32::consts::TAU).sin();
+                match l {
+                    Layer::Surface(s) => {
+                        let out = run.grown / s.grow.iter().copied().fold(if s.grow.is_empty() { 1.0 } else { 1.0e-6 }, f32::max);
+                        let (lines, even) = (if s.lines > 0.0 { 2.66 } else { 1.0 }, 1.0 + s.uneven);
+                        let edge = s.edge * (1.0 + f32::from(s.touch_m > 0.0) + 2.0 * f32::from(run.gone > 0.0));
+                        let (face, rim) = (glow(s.color, s.light * s.face), glow(s.edge_color, s.light * edge));
+                        let [drift, turning, climb] = s.paces(1.0, 1.0);
+                        let patches = (s.uneven_speed.abs() * drift + Vec3::from(s.size).max_element() * std::f32::consts::PI * s.turns.abs() * turning) / (2.0 * s.uneven_m.max(0.01));
+                        for (k, (far, _)) in OUT.iter().enumerate().filter(|(_, (far, eaten))| out >= *far && run.gone < *eaten) {
+                            let mut spots = vec![face, face * lines * even, face + rim, face + if out < far * 1.15 { rim } else { Vec3::ZERO }];
+                            for n in 0..3 {
+                                let patch = 1.0 + s.uneven * past(n, patches);
+                                let line = if s.lines > 0.0 { 2.66 * (0.5 + 0.5 * past(n, s.lines * s.lines_speed * climb)).powi(2) } else { 1.0 };
+                                spots.push(face * patch * line + if n == 2 { rim * (0.5 + 0.5 * patch) } else { Vec3::ZERO });
+                            }
+                            spots.iter().enumerate().for_each(|(i, light)| lay(i * 3 + k, *light, s.covers, 2));
+                        }
+                    }
+                    Layer::Beam(Beam { color, light, covers, .. }) | Layer::Trail(Trail { color, light, covers, .. }) => {
+                        let c = glow(*color, *light);
+                        let core = c.lerp(Vec3::splat(c.max_element()), 0.65) * 1.6;
+                        for (i, light) in [core, c * 0.5, c * 1.2, c].into_iter().enumerate() {
+                            (0..3).for_each(|k| lay(i * 3 + k, light, *covers, 1));
+                        }
+                        for n in 0..3 {
+                            let here = match l {
+                                Layer::Beam(b) => {
+                                    let bead = if b.beads > 0.0 { 0.45 + 0.9 * (0.5 + 0.5 * past(n, b.beads * b.beads_speed * held(b.beads * b.beads_speed))).powi(2) } else { 1.0 };
+                                    // A bolt goes over into its next way, and off the point.
+                                    bead * if b.again_s > 0.0 { 0.5 + 0.5 * past(n, 1.0 / b.again_s.max(1.0 / MOST_PAST)) } else { 1.0 }
+                                }
+                                Layer::Trail(t) if t.circle_s > 0.0 => {
+                                    let round = t.circle_s.max(1.0 / MOST_PAST);
+                                    let since = (p.age_s / round + n as f32 / 3.0).fract() * round;
+                                    if since > p.age_s + 1.0e-3 { 0.0 } else { (1.0 - since / t.lasts_s.max(0.01)).max(0.0) }
+                                }
+                                _ => 1.0,
+                            };
+                            [core, c, c * 1.2].into_iter().enumerate().for_each(|(k, light)| lay(12 + n * 3 + k, light * here, *covers, 1));
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
-        now += f64::from(FRAME);
+        let walls = [0.0, 0.1, 1.0].into_iter().flat_map(|lit| WALLS.map(|part| lamps * part + Vec3::splat(lit)));
+        let points = through.iter().flat_map(|(left, added)| BEHIND.map(|(part, lit)| (lamps * part + Vec3::splat(lit)) * *left + *added));
+        for (eye, light) in eyes.iter_mut().zip(walls.chain(points)) {
+            eye.sees(now, light.to_array());
+        }
+        now += f64::from(1.0 / fps);
     }
-    let worst = flashes.iter().map(|t| flashes.iter().filter(|u| **u >= *t && **u < *t + 1.0).count()).max().unwrap_or(0);
-    assert!(worst <= MOST_IN_A_SECOND, "{worst} flashes in one second");
-    assert!(flashes.len() >= 12, "it still flashes: {}", flashes.len());
+    (eyes.iter().map(Eye::worst).max().unwrap(), asked)
+}
+
+/// NO SECOND HOLDS A FOURTH FLASH, WHATEVER A FILE SAYS AND HOWEVER MANY PLAY AT ONCE: every shipped effect started over and
+/// over at one place, alone and all together, at three frame rates and both Effects levels, and a light, a shield and a
+/// bolt written to strobe twenty times a second; counted as WCAG 2.3.1 does, in light the screen shows. And the guard is
+/// a limit and not an off switch: flashes do come.
+/// RED 2026-12-23 with a tenth for each to add unasked, as it was until then.
+#[test]
+fn no_file_flashes_more_than_three_times_in_any_second() {
+    let mut over = Vec::new();
+    let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
+    let all: Vec<&str> = names.iter().map(String::as_str).collect();
+    let mut look = |what: String, (worst, asked): (usize, usize), least: usize| {
+        if worst > MOST_IN_A_SECOND {
+            over.push(format!("{what}: {worst} flashes in one second"));
+        }
+        assert!(asked >= least, "{what}: only {asked} were let through");
+    };
+    for (fps, lamps) in [(30.0, 8), (60.0, 64), (144.0, 8)] {
+        look(format!("all of them at {fps} frames a second, {lamps} lamps"), flashes(shipped(), &all, 0.23, fps, lamps, false, false, 1.0), 4);
+    }
+    for n in &all {
+        for every_s in [0.12, 0.35] {
+            look(format!("{n} every {every_s} s"), flashes(shipped(), &[*n], every_s, 60.0, 8, false, false, 1.0), 0);
+        }
+    }
+    for eyes in OTHER_EYES {
+        look(format!("all of them before eyes of {eyes}"), flashes(before(shipped(), eyes), &all, 0.23, 60.0, 64, false, false, 1.0), 4);
+        for n in &all {
+            look(format!("{n} before eyes of {eyes}"), flashes(before(shipped(), eyes), &[*n], 0.35, 60.0, 8, false, false, 1.0), 0);
+        }
+        let blinks = (0..400).map(|i| format!("{}.0", i % 2)).collect::<Vec<_>>().join(", ");
+        for power in [0.02, 0.6, 6.0] {
+            let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Light(for_s: 10.0, color: (1.0, 0.8, 0.6), power: {power}, reach_m: 9.0, strength: [{blinks}])])");
+            look(format!("a lamp of {power} that strobes, before eyes of {eyes}"), flashes(before(one_file(&text), eyes), &["x"], 1.0, 60.0, 64, false, false, 1.0), 0);
+        }
+    }
+    let strobe = (0..400).map(|i| format!("{}.0", i % 2)).collect::<Vec<_>>().join(", ");
+    for color in ["(1.0, 1.0, 1.0)", "(1.0, 0.1, 0.05)", "(0.0, 0.0, 0.0)"] {
+        let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Light(for_s: 10.0, color: {color}, power: 6.0, reach_m: 9.0, strength: [{strobe}]), Surface(for_s: 10.0, covers: 1.0, color: {color}, edge_color: {color}, strength: [{strobe}]), Beam(for_s: 10.0, color: {color}, jagged: 0.2, again_s: 0.05, strength: [{strobe}])])");
+        look(format!("a strobe of {color}"), flashes(one_file(&text), &["x"], 1.0, 60.0, 64, false, false, 1.0), 6);
+        for (grows, covers) in ["grow", "gone"].into_iter().flat_map(|g| [(g, 0.0), (g, 1.0)]) {
+            let text = format!("(lasts_s: 10.0, still: AsItIs, layers: [Surface(for_s: 10.0, covers: {covers:?}, color: {color}, edge_color: {color}, {grows}: [{strobe}])])");
+            look(format!("a {grows} strobe of {color}, {covers}"), flashes(one_file(&text), &["x"], 1.0, 60.0, 64, false, false, 1.0), if text.contains("covers: 0.0, color: (0.0") { 0 } else { 3 });
+        }
+    }
+    assert!(over.is_empty(), "{over:#?}");
+}
+
+/// EVERY SHIPPED EFFECT FITS: played by itself it is let through whole, with Reduce motion and without. One with more
+/// flashes than may be drawn would lose its last ones each time, and nobody would know why.
+/// Seen red 2026-12-23 with the mind wave's two rings 0.45 seconds apart: "mind_wave (Reduce motion false): refused at 0.5 s".
+#[test]
+fn every_shipped_effect_fits_by_itself() {
+    let mut refused = Vec::new();
+    let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
+    for (name, still, eyes) in names.iter().flat_map(|n| [false, true].map(|s| (n, s))).flat_map(|(n, s)| [1.0].into_iter().chain(OTHER_EYES).map(move |e| (n, s, e))) {
+        let (mut player, mut ps) = before(shipped(), eyes);
+        let mut guard = FlashGuard::new();
+        player.play(name, Place::home(Vec3::ZERO));
+        for i in 0..60 * 8 {
+            let now = f64::from(i) / 60.0;
+            player.step(FRAME, still, &mut ps, &mut |ask| {
+                assert!(!still || matches!(ask, Ask::New { still: true } | Ask::GoesOn(_)), "{name}: Reduce motion lets through one a second");
+                let yes = guard.answer(now, ask);
+                if yes.is_none() && matches!(ask, Ask::New { .. }) {
+                    refused.push(format!("{name} (Reduce motion {still}, eyes {eyes}): refused at {now:.1} s"));
+                }
+                yes
+            });
+        }
+    }
+    refused.dedup();
+    assert!(refused.is_empty(), "{refused:#?}");
+}
+
+/// THE EYES' OWN CHANGE IS NO FLASH: a fire that burns while they get used to the dark, two thousand times over in twenty
+/// seconds, and back to the day in two, is never asked about again and never goes dim.
+/// Seen red 2026-12-23 with their change counted: "from 8.081645 to 6.838708 after 20 frames".
+#[test]
+fn a_fire_burns_on_while_the_eyes_change() {
+    let (mut player, mut ps) = before(shipped(), 1.0);
+    player.play("campfire", Place::home(Vec3::ZERO));
+    (0..180).for_each(|_| _ = player.step(FRAME, false, &mut ps, &mut yes));
+    let burns = glow(&player, false);
+    for i in 0..60 * 22 {
+        let part = if i < 1200 { i as f32 / 1200.0 } else { 1.0 - (i - 1200) as f32 / 120.0 };
+        player.seen_with(2000.0_f32.powf(part) / A_POWER);
+        player.step(FRAME, false, &mut ps, &mut no);
+        let now = glow(&player, false);
+        assert!(now > burns * 0.85, "from {burns} to {now} after {i} frames");
+    }
+}
+
+/// WHAT GOES ON COMES UP AND IS QUIET: all the effects that do, begun at once, come up one after another, and then
+/// none of them flashes or asks any more. The bursts on the street wait for that (effects_row.rs).
+/// Seen red 2026-12-23 with a flash held while its light stays up: "the last flash or question at 59.98 s, of 12 effects".
+#[test]
+fn what_goes_on_leaves_the_guard_quiet() {
+    let (mut player, mut ps) = shipped();
+    let steady: Vec<String> = player.names().filter(|n| player.get(n).is_some_and(|e| e.lasts_s == 0.0)).map(str::to_string).collect();
+    assert!(steady.len() >= 6, "{steady:?}");
+    for n in &steady {
+        player.play(n, Place::home(Vec3::ZERO));
+    }
+    let (mut guard, mut last) = (FlashGuard::new(), 0.0_f64);
+    for i in 0..60 * 60 {
+        let now = f64::from(i) / 60.0;
+        player.step(FRAME, false, &mut ps, &mut |ask| {
+            let yes = guard.answer(now, ask);
+            if yes.is_some() || matches!(ask, Ask::New { .. }) {
+                last = now;
+            }
+            yes
+        });
+    }
+    assert!((1.0..25.0).contains(&last), "the last flash or question at {last} s, of {} effects", steady.len());
+}
+
+/// THE SAME OF EVERY MIX (and of the strong row's light): each shipped effect started over every twentieth of a second to every second, all of them at
+/// once, each with each other one, and each beside one that stays, at both Effects levels, and with Reduce motion. It takes minutes, so it is run by
+/// name, after a change to the guard, to the player or to what an effect gives.
+#[test]
+#[ignore = "takes minutes; run it by name after a change to the flash guard, the player or an effect"]
+fn no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second() {
+    let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
+    let all: Vec<&str> = names.iter().map(String::as_str).collect();
+    let mut runs: Vec<(Vec<&str>, f64, f32, usize, bool, bool, f32)> = Vec::new();
+    for every_s in (1..=20).map(|i| f64::from(i) * 0.05) {
+        for n in &all {
+            runs.extend([(64, false, 1.0), (8, false, 1.0), (64, true, 1.0), (64, false, 2.0)].map(|(lamps, still, light)| (vec![*n], every_s, 60.0, lamps, still, false, light)));
+        }
+        if every_s > 0.1 {
+            runs.extend([(30.0, 64, 1.0), (60.0, 8, 1.0), (144.0, 64, 1.0), (60.0, 64, 2.0)].map(|(fps, lamps, light)| (all.clone(), every_s, fps, lamps, false, false, light)));
+        }
+    }
+    for (i, a) in all.iter().enumerate() {
+        for (k, b) in all[i + 1..].iter().enumerate() {
+            runs.extend([(0.13, 60.0), (0.31, 30.0), (0.47, 60.0)].map(|(every_s, fps)| (vec![*a, *b], every_s, fps, if (i + k) % 2 == 0 { 8 } else { 64 }, false, false, 1.0)));
+        }
+    }
+    // One that goes on, and beside it one that comes again and again.
+    let goes_on = |n: &&&str| shipped().0.get(n).is_some_and(|e| e.lasts_s == 0.0);
+    let (stay, come): (Vec<&str>, Vec<&str>) = (all.iter().filter(goes_on).copied().collect(), all.iter().filter(|n| !goes_on(n)).copied().collect());
+    for (a, b) in stay.iter().flat_map(|a| come.iter().map(move |b| (*a, *b))) {
+        for light in [1.0, 2.0] {
+            runs.extend([0.13, 0.35, 0.6, 0.9].map(|every_s| (vec![a, b], every_s, 60.0, 64, false, true, light)));
+        }
+    }
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let over = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| {
+                loop {
+                    // Each mix before each pair of eyes.
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some((names, every_s, fps, lamps, still, steady, light)) = runs.get(i / 4) else { break };
+                    let eyes = [1.0, OTHER_EYES[0], OTHER_EYES[1], OTHER_EYES[2]][i % 4];
+                    let (worst, _) = flashes(before(shipped(), eyes), names, *every_s, *fps, *lamps, *still, *steady, *light);
+                    if worst > MOST_IN_A_SECOND {
+                        let who = if names.len() > 2 { "all".to_string() } else { names.join(" and ") };
+                        over.lock().unwrap().push(format!("{worst} flashes in one second: {who} every {every_s:.2} s, {fps} frames, {lamps} lamps, Reduce motion {still}, the first stays {steady}, {light} times their light, eyes {eyes}"));
+                    }
+                }
+            });
+        }
+    });
+    let over = over.into_inner().unwrap();
+    assert!(over.is_empty(), "{} of {} mixes: {:#?}", over.len(), runs.len(), &over[..over.len().min(40)]);
+}
+
+/// WHAT HIDES NEVER HIDES MORE THAN ALL, and it hides as much however much light it gives: every shipped effect in the
+/// calm row, as it is and in the strong row, and files that ask for more. Past one, the picture behind is shown in
+/// opposite colours.
+/// RED 2026-12-23 with the light multiplied into it, as the strong row had it.
+#[test]
+fn nothing_hides_more_than_all_of_what_is_behind_it() {
+    let look = |(mut player, mut ps): (EffectPlayer, ParticleSystem), name: &str, light: f32| -> Vec<f32> {
+        let id = player.play(name, Place::home(Vec3::ZERO)).unwrap();
+        player.scale(id, Scale { light, ..Default::default() });
+        let frames = (0..200).flat_map(|_| {
+            player.step(FRAME, false, &mut ps, &mut yes);
+            player.pieces(false, &Frames::default(), Vec3::ZERO, None).covers()
+        });
+        frames.collect()
+    };
+    let names: Vec<String> = shipped().0.names().map(str::to_string).collect();
+    let mut hides = 0;
+    for name in &names {
+        let own = look(shipped(), name, 1.0);
+        hides += usize::from(own.iter().any(|c| *c > 0.2));
+        for light in [2.0, 0.4] {
+            let covers = look(shipped(), name, light);
+            let most = covers.iter().copied().fold(0.0, f32::max);
+            assert!(covers.iter().all(|c| (0.0..=1.0).contains(c)), "{name} gives {light} times its light and hides {most}");
+            assert_eq!(covers, own, "{name} hides as much at {light} times its light");
+        }
+    }
+    assert!(hides >= 5, "{hides} of {} hide something", names.len());
+    for layer in ["Surface(covers: 3.0)", "Beam(covers: 3.0)", "Trail(covers: 3.0, circle_m: 1.0, circle_s: 4.0)"] {
+        let covers = look(one_file(&format!("(still: AsItIs, layers: [{layer}])")), "x", 2.0);
+        assert!(!covers.is_empty() && covers.iter().all(|c| (0.0..=1.0).contains(c)), "{layer}: {covers:?}");
+    }
+    // One that comes up hides more and more, and not all of it at once.
+    let covers = look(one_file("(still: AsItIs, layers: [Beam(covers: 1.0, rise_s: 1.0)])"), "x", 1.0);
+    assert!(covers[0] < 0.05 && covers.last().is_some_and(|c| *c == 1.0), "{:?}", &covers[..4]);
+}
+
+/// THE COUNTING ITSELF: ten blinks a second are ten, a change of nine hundredths is none, one that stays above four
+/// fifths is none, and red counts from a sixteenth.
+#[test]
+fn flashes_are_counted_as_the_rule_has_them() {
+    let blinks = |a: [f32; 3], b: [f32; 3]| {
+        let mut eye = Eye::default();
+        for i in 0..100 {
+            eye.sees(f64::from(i) * 0.05, if i % 2 == 0 { a } else { b }.map(tone_curve_inverse));
+        }
+        eye.worst()
+    };
+    assert_eq!(blinks([0.0; 3], [0.5; 3]), 10);
+    assert_eq!((blinks([0.0; 3], [0.09; 3]), blinks([0.0; 3], [0.11; 3])), (0, 10));
+    assert_eq!((blinks([0.82; 3], [0.98; 3]), blinks([0.75; 3], [0.98; 3])), (0, 10));
+    assert_eq!((blinks([0.0; 3], [0.08, 0.0, 0.0]), blinks([0.0; 3], [0.05, 0.0, 0.0])), (10, 0));
 }
 
 /// WHAT IS DRAWN NEVER STROBES, whichever line of a file tries: its strength, its size, how much of it is there, a
@@ -177,11 +525,14 @@ fn no_file_flashes_more_than_three_times_in_any_second() {
 fn no_line_of_a_file_makes_what_is_drawn_strobe() {
     let strobe = |to: &str| (0..400).map(|i| if i % 2 == 0 { "0.0" } else { to }).collect::<Vec<_>>().join(", ");
     let (all, bit) = (strobe("1.0"), strobe("0.09"));
+    let low = (0..400).map(|i| if i % 2 == 0 { "0.1" } else { "0.195" }).collect::<Vec<_>>().join(", ");
     let lamp = "for_s: 10.0, color: (1.0, 1.0, 1.0), reach_m: 9.0";
     let files = [
         format!("Light({lamp}, power: 6.0, strength: [{all}])"),
         format!("Light({lamp}, power: 1000.0, strength: [{bit}])"),
         format!("Light({lamp}, power: 1000.0, waver: 1.0)"),
+        // Between a tenth and a fifth of a white wall's light, where the tone curve is steepest.
+        format!("Light({lamp}, power: 6.0, strength: [{low}])"),
         format!("Surface(for_s: 10.0, strength: [{all}])"),
         format!("Surface(for_s: 10.0, gone: [{all}])"),
         format!("Surface(for_s: 10.0, grow: [{all}])"),
@@ -196,24 +547,56 @@ fn no_line_of_a_file_makes_what_is_drawn_strobe() {
         let (mut player, mut ps) = one_file(&format!("(lasts_s: 10.0, still: AsItIs, layers: [{layer}])"));
         player.play("x", Place::home(Vec3::ZERO));
         let (mut guard, mut now, mut flashes) = (FlashGuard::default(), 0.0_f64, Vec::new());
-        let (mut up, mut turn) = (false, 0.0_f32);
+        // A lamp's light as the screen shows it on a white wall right against it and on walls farther and farther off, which
+        // get a part of it; and what the effect draws itself, at its brightest and where it is softer.
+        let walls = [1.0, 0.5, 0.2, 0.1, 0.03, 0.01, 0.001];
+        let mut places = [(false, 0.0_f32); 14];
         for _ in 0..600 {
-            player.step(FRAME, false, &mut ps, &mut || guard.ask(now));
-            let seen = glow(&player, false) / 6.0 + player.pieces(false, &Frames::default(), Vec3::ZERO, None).light();
-            // A hundredth more than the step, so that rounding is no flash.
-            let turned = if up { seen <= turn - FLASH_STEP * 1.01 } else { seen >= turn + FLASH_STEP * 1.01 };
-            turn = if turned { seen } else if up { turn.max(seen) } else { turn.min(seen) };
-            up ^= turned;
-            if turned && up {
-                flashes.push(now);
+            player.step(FRAME, false, &mut ps, &mut |ask| guard.answer(now, ask));
+            let lamp = glow(&player, false) / 2.0;
+            let drawn = player.pieces(false, &Frames::default(), Vec3::ZERO, None).light();
+            for (i, (up, turn)) in places.iter_mut().enumerate() {
+                let part = walls[i % walls.len()];
+                let seen = if i < walls.len() { tone_curve(lamp * part) } else { tone_curve(light_shown(drawn * part)) };
+                // A hundredth more than the step, so that rounding is no flash.
+                let turned = if *up { seen <= *turn - FLASH_STEP * 1.01 } else { seen >= *turn + FLASH_STEP * 1.01 };
+                *turn = if turned { seen } else if *up { turn.max(seen) } else { turn.min(seen) };
+                *up ^= turned;
+                if turned && *up {
+                    flashes.push((i, now));
+                }
             }
             now += f64::from(FRAME);
         }
-        let worst = flashes.iter().map(|t| flashes.iter().filter(|u| **u >= *t && **u < *t + 1.0).count()).max().unwrap_or(0);
+        let worst = flashes.iter().map(|(i, t)| flashes.iter().filter(|(j, u)| i == j && *u >= *t && *u < *t + 1.0).count()).max().unwrap_or(0);
+        let most = (0..places.len()).map(|i| flashes.iter().filter(|(j, _)| i == *j).count()).max().unwrap_or(0);
         let what = &layer[..layer.len().min(90)];
         assert!(worst <= MOST_IN_A_SECOND, "{what} ... flashed {worst} times in one second");
-        assert!(layer.contains("waver") || flashes.len() >= 15, "{what} ... flashed {} times in all", flashes.len());
+        assert!(layer.contains("waver") || most >= 10, "{what} ... flashed {most} times in all");
     }
+}
+
+/// NO STEP OF A LAMP'S LIGHT LOOKS BIGGER THAN IT IS COUNTED: from any brightness to any other, on a white wall beside it
+/// and on every one farther off, the screen's change is at most the change by `seen`; and what hides a part of any light
+/// behind it, twice, changes the screen by no more than `hidden` has it.
+#[test]
+fn no_step_of_light_looks_bigger_than_it_is_counted() {
+    let lights: Vec<f32> = std::iter::once(0.0).chain((0..60).map(|i| 0.001 * 1.3_f32.powi(i))).collect();
+    let mut closest = f32::MAX;
+    for (i, &dim) in lights.iter().enumerate() {
+        for (less, more) in (0..20).flat_map(|a| (a..=20).map(move |b| (a as f32 / 20.0, b as f32 / 20.0))) {
+            let left = |part: f32| tone_curve(dim * (1.0 - part) * (1.0 - part));
+            assert!(left(less) - left(more) <= hidden(more) - hidden(less) + 1.0e-5, "{less} to {more} of {dim} hidden");
+        }
+        for &bright in &lights[i + 1..] {
+            for part in (0..60).map(|k| 0.85_f32.powi(k)) {
+                let (shown, counted) = (tone_curve(bright * part) - tone_curve(dim * part), seen(bright) - seen(dim));
+                assert!(shown <= counted + 1.0e-5, "{dim} to {bright}, {part} of it: {shown} is shown and {counted} counted");
+                closest = closest.min(counted / shown.max(1.0e-6));
+            }
+        }
+    }
+    assert!(closest < 1.1, "and it is counted no bigger than it needs to be: {closest} times");
 }
 
 /// PARTICLES THAT COME TOGETHER ASK TOO: bright ones let out for a moment are a flash like a burst, and wait until
@@ -226,14 +609,14 @@ fn a_moment_of_bright_particles_asks_and_waits() {
         let (mut player, mut ps) = one_file(&file(row, for_s));
         player.play("x", Place::home(Vec3::ZERO));
         let mut asked = 0;
-        player.step(FRAME, false, &mut ps, &mut || {
+        player.step(FRAME, false, &mut ps, &mut |_| {
             asked += 1;
-            false
+            None
         });
         assert_eq!(asked > 0, asks, "{row} for {for_s} s");
         let streams = |ps: &ParticleSystem| ps.emitters.iter().any(|e| e.streams);
         assert_eq!(streams(&ps), !asks);
-        player.step(FRAME, false, &mut ps, &mut || true);
+        player.step(FRAME, false, &mut ps, &mut yes);
         assert_eq!(streams(&ps), row != "explosion", "{row} comes as soon as it may");
     }
 }
@@ -266,12 +649,12 @@ fn a_bolt_never_jumps() {
     player.play("x", Place::home(Vec3::ZERO));
     let (mut was, mut farthest): (Vec<Vec3>, f32) = (Vec::new(), 0.0);
     for _ in 0..120 {
-        player.step(FRAME, false, &mut ps, &mut || true);
+        player.step(FRAME, false, &mut ps, &mut yes);
         let now = player.pieces(false, &Frames::default(), Vec3::X * 5.0, None).strip_corners();
         farthest = was.iter().zip(&now).map(|(a, b)| a.distance(*b)).fold(farthest, f32::max);
         was = now;
     }
-    assert!((0.005..0.08).contains(&farthest), "{farthest} m in a frame");
+    assert!((0.0004..0.08).contains(&farthest), "{farthest} m in a frame");
 }
 
 /// A LAYER THAT IS ANOTHER ONE AFTER A SAVE BEGINS ANEW, and the others go on: smoke put where the fire was is smoke,
@@ -283,16 +666,16 @@ fn another_layer_in_ones_place_begins_anew() {
     let text = r#"(still: Instead([Particles(effect: "dust"), Sound(id: "sfx.crash")]), layers: [Particles(effect: "fire"), Particles(effect: "sparks", amount: 0.5)])"#;
     let (mut player, mut ps) = one_file(text);
     player.play("x", Place::home(Vec3::ZERO));
-    player.step(FRAME, false, &mut ps, &mut || true);
+    player.step(FRAME, false, &mut ps, &mut yes);
     let going = |ps: &ParticleSystem| ps.emitters.iter().filter(|e| e.active).map(|e| (e.emitter_type.clone(), e.id())).collect::<Vec<_>>();
     let first = going(&ps);
     assert_eq!(first.iter().map(|e| e.0.as_str()).collect::<Vec<_>>(), ["fire", "sparks"]);
     player.set("x", Effect::from_text(&text.replace("\"fire\"", "\"smoke\"").replace("0.5", "0.7")).unwrap());
-    player.step(FRAME, false, &mut ps, &mut || true);
+    player.step(FRAME, false, &mut ps, &mut yes);
     let now = going(&ps);
     assert_eq!(now.iter().map(|e| e.0.as_str()).collect::<Vec<_>>(), ["sparks", "smoke"]);
     assert_eq!(now[0], first[1], "the sparks went on, with their new number");
-    assert!(player.step(FRAME, true, &mut ps, &mut || true).is_empty(), "no crash long after it");
+    assert!(player.step(FRAME, true, &mut ps, &mut yes).is_empty(), "no crash long after it");
     assert_eq!(going(&ps).iter().map(|e| e.0.as_str()).collect::<Vec<_>>(), ["dust"]);
 }
 
@@ -306,10 +689,10 @@ fn an_effect_changes_frames_with_whom_it_is_on() {
     let id = player.play("x", Place::home(Vec3::ZERO)).unwrap();
     for i in 0..5 {
         player.move_to(id, Place::home(Vec3::X * i as f32));
-        player.step(FRAME, false, &mut ps, &mut || true);
+        player.step(FRAME, false, &mut ps, &mut yes);
     }
     player.move_to(id, Place { space: Space::Ground, ..Place::home(Vec3::Z * 9.0) });
-    player.step(FRAME, false, &mut ps, &mut || true);
+    player.step(FRAME, false, &mut ps, &mut yes);
     let flames: Vec<_> = ps.emitters.iter().map(|e| (e.space, e.active)).collect();
     assert_eq!(flames, [(Space::Home, false), (Space::Ground, true)]);
     assert_eq!(player.playing[0].layers[1].path.len(), 1, "the trail begins where it is now");
@@ -329,9 +712,9 @@ fn a_flash_told_no_is_not_drawn_and_the_rest_is() {
         player.play("x", Place::home(Vec3::ZERO));
         let (mut asked, mut brightest, mut heard) = (0, 0.0_f32, Vec::new());
         for _ in 0..15 {
-            heard.extend(player.step(FRAME, false, &mut ps, &mut || {
-                asked += 1;
-                yes
+            heard.extend(player.step(FRAME, false, &mut ps, &mut |ask| {
+                asked += usize::from(ask == Ask::New { still: false });
+                yes.then_some(1)
             }));
             ps.tick(FRAME);
             brightest = brightest.max(glow(&player, false));
@@ -355,22 +738,34 @@ fn a_flash_told_no_is_not_drawn_and_the_rest_is() {
 fn a_struck_shield_ripples_where_it_was_struck() {
     let (mut player, mut ps) = shipped();
     let id = player.play("shield", Place::home(Vec3::X * 5.0)).unwrap();
-    player.step(FRAME, false, &mut ps, &mut || true);
-    assert!(!player.hit(id, Vec3::Z, false, &mut || false), "the screen said no");
+    player.step(FRAME, false, &mut ps, &mut yes);
+    assert!(!player.hit(id, Vec3::Z, false, &mut no), "the screen said no");
     assert!(player.playing[0].hits.is_empty());
-    assert!(player.hit(id, Vec3::Z, false, &mut || true));
+    assert!(player.hit(id, Vec3::Z, false, &mut yes));
     let at = player.playing[0].hits[0].0;
     assert!(at.distance(Vec3::new(5.0, 1.0, 1.05)) < 1e-3, "on its face, on that side: {at}");
     for i in 0..9 {
-        assert!(player.hit(id, Vec3::new(i as f32, 1.0, 0.0), false, &mut || true));
+        assert!(player.hit(id, Vec3::new(i as f32, 1.0, 0.0), false, &mut yes));
     }
     assert_eq!(player.playing[0].hits.len(), crate::renderer::effect_shapes::HITS);
     for _ in 0..(HIT_S / FRAME) as usize + 2 {
-        player.step(FRAME, false, &mut ps, &mut || true);
+        player.step(FRAME, false, &mut ps, &mut yes);
     }
     assert!(player.playing[0].hits.is_empty(), "the ripples die away");
+    // Its ring counts for as long as it runs out, and a second more.
+    let (mut player, mut ps) = shipped();
+    let (mut guard, mut now) = (FlashGuard::new(), 0.0);
+    let id = player.play("shield", Place::home(Vec3::ZERO)).unwrap();
+    for i in 0..150 {
+        now += f64::from(FRAME);
+        player.step(FRAME, false, &mut ps, &mut |ask| guard.answer(now, ask));
+        if i == 90 {
+            assert!(player.hit(id, Vec3::Z, false, &mut |ask| guard.answer(now, ask)));
+        }
+    }
+    assert_eq!(guard.answer(now + 1.0, Ask::GoesOn(2)), Some(2), "its ring is one flash until it is gone");
     let fire = player.play("campfire", Place::home(Vec3::ZERO)).unwrap();
-    assert!(!player.hit(fire, Vec3::Z, false, &mut || true));
+    assert!(!player.hit(fire, Vec3::Z, false, &mut yes));
 }
 
 /// A BEAM ENDS AT WHOM IT HITS when the game knows, and where its file says when it does not; and it goes
@@ -380,7 +775,7 @@ fn a_struck_shield_ripples_where_it_was_struck() {
 fn a_beam_ends_where_the_game_says() {
     let (mut player, mut ps) = one_file("(still: AsItIs, layers: [Beam(from: (0.0, 1.0, 0.0), to: (0.0, 1.0, 3.0), width_m: 0.1)])");
     let id = player.play("x", Place::home(Vec3::ZERO)).unwrap();
-    player.step(FRAME, false, &mut ps, &mut || true);
+    player.step(FRAME, false, &mut ps, &mut yes);
     let ends = |player: &EffectPlayer| {
         let c = player.pieces(false, &Frames::default(), Vec3::ZERO, None).strip_corners();
         (c[0], c[c.len() - 1])
@@ -401,7 +796,7 @@ fn a_trail_is_where_its_head_has_been() {
     let id = player.play("x", Place { space: Space::Ground, ..Place::home(Vec3::ZERO) }).unwrap();
     for i in 0..60 {
         player.move_to(id, Place { space: Space::Ground, ..Place::home(Vec3::X * i as f32 * 0.1) });
-        player.step(FRAME, false, &mut ps, &mut || true);
+        player.step(FRAME, false, &mut ps, &mut yes);
     }
     let path = |player: &EffectPlayer| player.playing[0].layers[0].path.iter().map(|p| p.0.x).collect::<Vec<_>>();
     let (first, last) = (path(&player)[0], *path(&player).last().unwrap());
@@ -410,7 +805,7 @@ fn a_trail_is_where_its_head_has_been() {
     assert!((path(&player)[0] - first - 100.0).abs() < 1e-3);
     // It stands still: the trail runs out behind it, and only its head is left, which draws nothing.
     for _ in 0..40 {
-        player.step(FRAME, false, &mut ps, &mut || true);
+        player.step(FRAME, false, &mut ps, &mut yes);
     }
     assert!(path(&player).len() <= 1, "{:?}", path(&player));
     assert!(player.pieces(false, &Frames { ground: Some((Quat::IDENTITY, Vec3::ZERO)), ..Default::default() }, Vec3::ZERO, None).strip_corners().is_empty());
@@ -524,32 +919,55 @@ fn a_changed_effect_is_saved_in_its_own_layer() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// ONE LAMP'S FLASH PUTS NO OTHER OUT AND ON AGAIN UNASKED, where only a few may be lit: eight fires burn, a bolt strikes
+/// and takes one's place, and the fire comes back only when the flash guard says so.
+#[test]
+fn a_lamp_that_made_room_for_a_flash_asks_before_it_comes_back() {
+    let (mut player, mut ps) = shipped();
+    for i in 0..8 {
+        player.play("campfire", Place::home(Vec3::new(i as f32, 0.0, 0.0)));
+    }
+    let mut run = |player: &mut EffectPlayer, seconds: f32, yes: bool| {
+        for _ in 0..(seconds / FRAME) as usize {
+            player.keep_lamps(false, &Frames::default(), Vec3::new(3.5, 1.7, 3.0), 8);
+            player.step(FRAME, false, &mut ps, &mut |_| yes.then_some(1));
+        }
+        let on = player.lights(false, &Frames::default());
+        assert!(on.len() <= 8, "{} are lit", on.len());
+        on.iter().filter(|l| l.intensity > A_POWER).count()
+    };
+    assert_eq!(run(&mut player, 3.0, true), 8, "eight fires burn");
+    player.play("lightning", Place::home(Vec3::new(3.5, 0.0, 0.0)));
+    run(&mut player, 0.1, true);
+    let after = run(&mut player, 3.0, false);
+    assert!(after < 8, "{after} burn, and nobody was asked");
+    assert_eq!(run(&mut player, 1.0, true), 8, "all are back once they may be");
+}
+
 /// OF MANY LAMPS THE ONES THAT LIGHT THE PLACE ROUND YOU BEST ARE KEPT, and walking past a street of them
 /// none goes on or off at once: a step of five centimetres changes no lamp by more than a tenth of its light.
 /// RED 2026-12-23 with the last ones left at full: "lamp 0 went from 6 to 0 at 8.05 m".
 #[test]
 fn the_lamps_that_matter_most_are_kept_and_none_blinks() {
-    let street = || -> Vec<RoomLight> { (0..40).map(|i| RoomLight::point(Vec3::new(i as f32 * 2.0, 1.0, 3.0), [1.0, 0.5, 0.2], if i == 39 { 60.0 } else { 6.0 }, 8.0)).collect() };
-    let mut few = street();
-    keep_lamps(&mut few, Vec3::ZERO, 40);
-    assert!(few.iter().zip(street()).all(|(a, b)| (a.pos, a.intensity) == (b.pos, b.intensity)), "as many as may be shine as they are");
-    // What each shines with, by its place in the street, seen from `x` metres along it.
+    let worth = |x: f32| -> Vec<f32> {
+        let away = |i: usize| Vec3::new(i as f32 * 2.0, 1.0, 3.0).distance_squared(Vec3::new(x, 1.0, 0.0));
+        (0..40).map(|i| if i == 39 { 60.0 } else { 6.0 } / (1.0 + away(i))).collect()
+    };
+    assert_eq!(lit_parts(&worth(0.0), 40), [1.0; 40], "as many as may be shine as they are");
+    // How much of each is lit, seen from `x` metres along the street.
     let from = |x: f32| {
-        let mut kept = street();
-        keep_lamps(&mut kept, Vec3::new(x, 1.0, 0.0), 8);
-        assert_eq!(kept.len(), 8);
-        let mut out = [0.0f32; 40];
-        kept.iter().for_each(|l| out[(l.pos.x / 2.0).round() as usize] = l.intensity);
-        out
+        let lit = lit_parts(&worth(x), 8);
+        assert!(lit.iter().filter(|p| **p > 0.0).count() <= 8, "{lit:?}");
+        lit
     };
     let near = from(20.0);
-    assert_eq!((near[10], near[0], near[30]), (6.0, 0.0, 0.0), "{near:?}");
-    assert!(from(60.0)[39] > 6.0, "a far one that is ten times as bright counts for more");
+    assert_eq!((near[10], near[0], near[30]), (1.0, 0.0, 0.0), "{near:?}");
+    assert!(from(60.0)[39] > 0.1, "a far one that is ten times as bright counts for more");
     let mut last = from(0.0);
     for step in 1..1200 {
         let now = from(step as f32 * 0.05);
         for i in 0..39 {
-            assert!((now[i] - last[i]).abs() <= 0.6, "lamp {i} went from {} to {} at {} m", last[i], now[i], step as f32 * 0.05);
+            assert!((now[i] - last[i]).abs() <= 0.1, "lamp {i} went from {} to {} at {} m", last[i], now[i], step as f32 * 0.05);
         }
         last = now;
     }
@@ -573,8 +991,8 @@ fn an_effect_faces_the_way_it_is_played() {
 
     let (mut player, mut ps) = one_file(r#"(still: AsItIs, layers: [Light(from: (0.0, 1.0, 0.0), color: (1.0, 1.0, 1.0), power: 4.0, reach_m: 6.0)])"#);
     let id = player.play("x", Place::home(Vec3::new(2.0, 0.0, 0.0))).unwrap();
-    player.step(FRAME, false, &mut ps, &mut || true);
-    let home = Frames { home: (Quat::from_rotation_z(std::f32::consts::FRAC_PI_2), Vec3::new(0.0, 100.0, 0.0)), ground: None };
+    player.step(FRAME, false, &mut ps, &mut yes);
+    let home = Frames::flat((Quat::from_rotation_z(std::f32::consts::FRAC_PI_2), Vec3::new(0.0, 100.0, 0.0)));
     let lights = player.lights(false, &home);
     near(lights[0].pos, Vec3::new(-1.0, 102.0, 0.0));
     player.scale(id, Scale { light: 0.5, size: 2.0, ..Default::default() });

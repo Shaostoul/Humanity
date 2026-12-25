@@ -6,7 +6,7 @@
 // ("commons", "street") or a labelled volume's zone type ("mess_hall"). The game does not draw
 // these; AI agents see them, and the survey_storage quest counts the lockers, cabinets and bins
 // among them (game_state.rs `is_storage_equipment`). Add a room type or a fixture by adding a
-// line here. Disk-first with an embedded fallback.
+// line here. Disk-first with an embedded fallback. A room in several parts, as a street is, is furnished once, in its first.
 [
     (
         room_type: "commons",
@@ -93,5 +93,23 @@
     (
         room_type: "shop",
         items: ["notice_board"],
+    ),
+    // The two Commons (docs/design/home-grid.md section 11.6, 2026-12-23): the first-aid rooms, the
+    // mending rooms and sheds, the glasshouse and the lockers.
+    (
+        room_type: "room_utility",
+        items: ["first_aid_kit", "cabinet", "wash_basin"],
+    ),
+    (
+        room_type: "room_workshop",
+        items: ["workbench", "tool_cabinet"],
+    ),
+    (
+        room_type: "room_garden",
+        items: ["harvest_bin"],
+    ),
+    (
+        room_type: "room_entry",
+        items: ["locker", "locker", "bench_seating"],
     ),
 ]

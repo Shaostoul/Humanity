@@ -41,8 +41,17 @@ pub mod notices;
 /// What a person can do about an attack without fighting (alien invasions rung 3a, 2026-12-22).
 pub mod attack_guns;
 pub mod attack_jobs;
+/// What happened in one, for whoever it is for, and a server's word of it (rung 5a, 2026-12-23).
+pub mod attack_news;
+pub mod attack_seen;
+pub mod attack_strikes;
+pub mod attack_told;
 /// What a blow does to the picture, the bodies and the ear (2026-12-23).
 pub mod hit_feel;
+// Peaceful or Combat (2026-12-23): what a blow does.
+pub mod harm;
+/// One person strikes another: what a server lets through, and what it says of it.
+pub mod people_blows;
 /// An attack on the ship, from its warning to its end (alien invasions rung 2, 2026-12-22).
 pub mod attacks;
 pub mod farming;
@@ -102,6 +111,7 @@ pub mod body_environment;
 pub mod env_layer1;
 /// What falls, and whether as rain or snow: the air where it falls decides
 /// (2026-09-27, Jennings et al. 2018). Every precipitation reader goes here.
+pub mod ground_cover;
 pub mod precipitation;
 pub mod disasters;
 pub mod electrical;

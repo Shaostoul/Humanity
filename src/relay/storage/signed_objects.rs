@@ -275,6 +275,19 @@ impl Storage {
             };
         }
 
+        // This server's books (2026-12-22, storage/server_books.rs): the newest version is kept in a
+        // table of its own, only when this server's owner signed it, from a submission and from a
+        // linked server alike.
+        if object.object_type == humanity_protocol::server_books::OBJECT_TYPE {
+            return match self.put_server_books(object, current_unix_millis() as u64) {
+                Ok(new) => Ok(new),
+                Err(super::server_books::BooksRefusal::Db(e)) => Err(e),
+                // From a linked server neither is a fault: it has an owner of its own, or it is behind.
+                Err(super::server_books::BooksRefusal::NotOwner | super::server_books::BooksRefusal::Older) if source_server.is_some() => Ok(false),
+                Err(other) => Err(rusqlite::Error::ToSqlConversionFailure(Box::new(SignedObjectError(other.to_string())))),
+            };
+        }
+
         let object_id = object.object_id().map_err(|e| {
             rusqlite::Error::ToSqlConversionFailure(Box::new(SignedObjectError(format!(
                 "object_id computation failed: {e}"

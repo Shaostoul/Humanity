@@ -28,8 +28,21 @@ pub fn announce(state: &Arc<RelayState>, before: &GameplayRules, now: &GameplayR
     if before == now || !state.features.enabled(crate::relay::features::Feature::Game) {
         return;
     }
-    tracing::info!("The shared world's gameplay rules are now {}", now.preset);
+    tracing::info!("The shared world's gameplay rules are now {}, {:?}", now.preset, now.harm());
     let _ = state.broadcast_tx.send(RelayMessage::System { message: format!("__game__:{}", rules_message(now)) });
+}
+
+/// In Peaceful the ship keeps its air (humanity_systems::harm): whatever hole it had when the owner chose it is
+/// closed, and every game is told.
+pub async fn close_holes(state: &Arc<RelayState>, now: &GameplayRules) {
+    if now.harm() != humanity_systems::harm::Harm::Peaceful {
+        return;
+    }
+    let mut world = state.game_world.write().await;
+    let open: Vec<u32> = world.air_holes.iter().filter(|h| h.mended.is_none()).map(|h| h.id).collect();
+    if open.iter().fold(false, |any, id| world.air_patch(*id) || any) {
+        super::ship_air_events::announce(state, &world);
+    }
 }
 
 #[cfg(test)]
@@ -100,5 +113,36 @@ mod tests {
         // A preset the file does not list changes nothing.
         super::super::server_settings_update::handle(&state, "op", frame(serde_json::json!({ "type": "server_settings_update", "gameplay_rules": { "preset": "nightmare" } }))).await;
         assert_eq!(state.db.get_server_settings().unwrap().gameplay_rules.preset, "realistic", "not a preset: nothing changed");
+    }
+
+    /// A PEACEFUL SERVER'S SHIP KEEPS ITS AIR (2026-12-23): its owner cannot hole it, and is told why; in Combat they
+    /// can; and the hole is closed, and every game told, when the owner goes back to Peaceful. What anybody reads of
+    /// the server before they join says which of the two it is.
+    ///
+    /// RED 2026-12-23 with each of: the ship can be holed in peaceful; an old hole stays open.
+    #[tokio::test]
+    async fn a_peaceful_servers_ship_keeps_its_air() {
+        use crate::relay::admin::{air, Caller, Inputs};
+        let state = std::sync::Arc::new(RelayState::new(Storage::open_temp("gameplay_rules_air")));
+        state.db.set_role("op", "admin").unwrap();
+        let who = || Caller { key: "op".into(), role: "admin".into() };
+        let ask = || Inputs(serde_json::json!({ "kind": "hall", "ring": 1, "number": 3, "wide": "4" }).as_object().unwrap().clone());
+        let set = |level: &str| frame(serde_json::json!({ "type": "server_settings_update", "gameplay_rules": { "preset": "forgiving", "levels": { "harm": level } } }));
+        let read = || async { crate::relay::api::get_server_info(axum::extract::State(state.clone())).await.0.rules["levels"]["harm"].clone() };
+        let open = || async { state.game_world.read().await.air_holes.iter().filter(|h| h.mended.is_none()).count() };
+        let no = air::hole(state.clone(), who(), ask()).await.expect_err("a Peaceful ship was holed");
+        assert!(no.message.contains("Peaceful"), "{}", no.message);
+        super::super::server_settings_update::handle(&state, "op", set("combat")).await;
+        assert_eq!(read().await, "combat");
+        air::hole(state.clone(), who(), ask()).await.expect("holed");
+        assert_eq!(open().await, 1);
+        let mut rx = state.broadcast_tx.subscribe();
+        super::super::server_settings_update::handle(&state, "op", set("peaceful")).await;
+        assert_eq!((read().await, open().await), ("peaceful".into(), 0));
+        let mut told = false;
+        while let Ok(m) = rx.try_recv() {
+            told |= matches!(m, RelayMessage::System { message } if message.contains("game_ship_air"));
+        }
+        assert!(told, "no game heard that it is closed");
     }
 }

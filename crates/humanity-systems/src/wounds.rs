@@ -186,6 +186,9 @@ pub struct Wounds {
     /// The wounds a creature's bite leaves.
     #[serde(default)]
     pub bite: Vec<String>,
+    /// The wounds a blow with a thing or a round leaves.
+    #[serde(default)]
+    pub cut: Vec<String>,
     pub burns: Burns,
     #[serde(default)]
     pub wounds: Vec<Wound>,
@@ -210,6 +213,7 @@ impl Default for Wounds {
                 new_wound: String::new(),
             },
             bite: Vec::new(),
+            cut: Vec::new(),
             burns: Burns { health_per_s: 0.0, cause: String::new(), new_burn_after_s: 0.0, steps: Vec::new() },
             wounds: Vec::new(),
             falls: crate::falls::Falls::default(),
@@ -222,6 +226,8 @@ impl Default for Wounds {
 pub enum Injury {
     /// A creature's bite (the combat system).
     Bite,
+    /// A blow with a thing in another person's hand, or a round (people_blows.rs).
+    Cut,
     /// Heat on the skin: seconds of fire at full intensity (the fire system).
     Heat { dose_s: f64 },
     /// A landing: the speed the floor stopped the body at, m/s (`falls::player_landed`).
@@ -369,10 +375,11 @@ impl Wounds {
         let mut heated = false;
         for injury in std::mem::take(&mut inj.pending) {
             match injury {
-                Injury::Bite => {
-                    let told: Vec<String> = self.bite.iter().filter_map(|e| self.wound(effects, e, registry, mode)).collect();
+                Injury::Bite | Injury::Cut => {
+                    let (leaves, said) = if injury == Injury::Bite { (&self.bite, "wounds.bitten") } else { (&self.cut, "wounds.cut") };
+                    let told: Vec<String> = leaves.iter().filter_map(|e| self.wound(effects, e, registry, mode)).collect();
                     if !told.is_empty() {
-                        out.notices.push(words::tf("wounds.bitten", &[("wounds", &words::sentences_of(&told))]));
+                        out.notices.push(words::tf(said, &[("wounds", &words::sentences_of(&told))]));
                     }
                 }
                 Injury::Heat { dose_s } => {

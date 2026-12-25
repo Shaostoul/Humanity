@@ -88,15 +88,14 @@
   <style>
     /* ── The front door: a title screen with tools in it (docs/design/front-door.md, adopted by the
        operator 2026-11-02, "Let's do it"). ONE page column for everything (the title, the menu, the
-       update cards, Start here), the site's standard 1,100 px with a 16 px gutter, so every block
+       question, the update cards), the site's standard 1,100 px with a 16 px gutter, so every block
        lines up with every other: "standard page width aligned with other elements". On his screen
        (2560 x 1440 at 100%) and on a laptop the row shows four cards; on a tablet three; on a phone
        a swipe row. No chat on this page: the operator, 2026-11-02, "Let's exclude it from the front
        page. It's not worth the hassle." Theme tokens only: no colour is written here.
        Since 2026-12-22 it is dressed as the app's own title screen (src/gui/pages/title.rs draw_hub):
        the name in the title size and the accent, the mission under it in the body size, the facts
-       small, one button the width of Enter World, nothing bold; its cards, buttons and text boxes
-       are the shared widgets (docs/design/web-native-parity.md). ── */
+       small, nothing bold; its cards, buttons and text boxes are the shared widgets (docs/design/web-native-parity.md). ── */
     :root { --fd-col: 1100px; --fd-gap: var(--space-md); }
     body { background: var(--bg); color: var(--text); font-size: var(--text-base); line-height: 1.45; }
     .fd { max-width: var(--fd-col); margin: 0 auto; padding: 0 16px 32px; }
@@ -106,7 +105,7 @@
     .fd-welcome { max-width: var(--fd-col); margin: 16px auto 0; padding: 0 16px; }
     .fd-welcome-box { max-width: 720px; margin: 0 auto; padding: var(--space-xl) var(--space-lg); text-align: center; border-color: var(--accent); }
     .fd-welcome-kicker { color: var(--text-secondary); }
-    .fd-welcome h2 { font-size: var(--text-3xl); font-weight: 400; line-height: 1.2; color: var(--accent); margin: 0 0 var(--space-sm); }
+    .fd-welcome h2 { font-size: var(--text-3xl); font-weight: var(--text-weight); line-height: 1.2; color: var(--accent); margin: 0 0 var(--space-sm); }
     .fd-welcome p { color: var(--text-secondary); margin: 0 0 var(--space-sm); }
     .fd-welcome-form { display: flex; gap: var(--space-sm); justify-content: center; flex-wrap: wrap; max-width: 480px; margin: var(--space-md) auto 0; }
     .fd-welcome-form input { flex: 1; min-width: 220px; padding: 0 var(--space-sm); }
@@ -117,7 +116,7 @@
 
     /* The title */
     .fd-title { text-align: center; padding: var(--space-xl) 0 0; }
-    .fd-brand { font-size: var(--text-3xl); font-weight: 400; line-height: 1.2; color: var(--accent); margin: 0; }
+    .fd-brand { font-size: var(--text-3xl); font-weight: var(--text-weight); line-height: 1.2; color: var(--accent); margin: 0; }
     .fd-mission { color: var(--text-secondary); margin: var(--space-xs) 0 0; }
     .fd-what { max-width: 46rem; margin: var(--space-md) auto 0; }
     .fd-facts { color: var(--text-muted); font-size: var(--text-sm); margin: var(--space-sm) auto 0; }
@@ -137,33 +136,32 @@
       position: absolute; left: 0; right: 0; top: 100%; z-index: var(--z-page-float);
       margin-top: var(--space-sm); max-height: min(60vh, 520px); overflow-y: auto;
     }
-    .fd-results h3, .fd-answer h3 { font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); margin: 0 0 var(--space-xs); }
+    .fd-results h3, .fd-answer h3 { font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--text-muted); margin: 0 0 var(--space-xs); }
     .fd-results ul { list-style: none; margin: 0 0 var(--space-sm); padding: 0; }
     .fd-results li a { display: block; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius); color: var(--text); text-decoration: none; }
-    .fd-results li a:hover, .fd-results li a:focus-visible { background: var(--bg-card-hover); outline: 1px solid var(--accent); }
+    .fd-results li a:hover, .fd-results li a:focus-visible { background: var(--bg-card-hover); outline: var(--line-edge) var(--line-style) var(--accent); }
     .fd-r-sub { display: block; color: var(--text-muted); font-size: var(--text-sm); }
     .fd-r-planned { color: var(--text-secondary); }
     .fd-r-more { display: inline-block; padding: 0 var(--space-sm); color: var(--accent); }
     .fd-r-none { display: block; color: var(--text-secondary); padding: 0 var(--space-sm) var(--space-xs); }
 
-    /* New here? Start here: the app's Enter World, 300 wide in the heading size */
-    .fd-start-row { text-align: center; margin: var(--space-lg) 0 0; }
-    .fd-start { width: min(100%, 300px); font-size: var(--text-xl); }
-
     /* The title screen's menu: buttons to the in-depth areas (data/front_door/destinations.json) */
-    .fd-menu { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--fd-gap); margin: var(--space-xl) 0 0; }
+    .fd-menu, .fd-goals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--fd-gap); }
+    /* A heading of their own, and more room over it than a section's: seven choices and eight buttons
+       read as one wall of fifteen (2026-12-22). */
+    .fd-menu-head { margin-top: var(--space-3xl); }
     .fd-tile { display: flex; gap: var(--space-md); align-items: flex-start; color: var(--text); font: inherit; text-align: left; text-decoration: none; }
     .fd-tile:focus-visible { border-color: var(--accent); outline: none; }
     .fd-tile .pg-ico { color: var(--accent); flex-shrink: 0; display: flex; margin-top: 2px; }
     .fd-tile-name { display: block; }
     .fd-tile-line { display: block; color: var(--text-muted); font-size: var(--text-sm); }
 
-    /* The sections under the title screen: the update cards, Start here. */
+    /* The sections under the title screen: the question, the update cards. */
     .fd-privacy { text-align: center; margin: var(--space-xl) 0 0; font-size: var(--text-sm); }
     .fd-privacy a { color: var(--text-muted); }
     .fd-privacy a:hover, .fd-privacy a:focus-visible { color: var(--accent); }
     .fd-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-md); flex-wrap: wrap; margin: var(--space-xl) 0 var(--space-sm); }
-    .fd-head h2 { font-size: var(--text-xl); font-weight: 400; color: var(--text); margin: 0; }
+    .fd-head h2 { font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); margin: 0; }
     .fd-head-sub { color: var(--text-muted); font-size: var(--text-sm); margin-left: var(--space-md); }
     .fd-head a { color: var(--accent); text-decoration: none; white-space: nowrap; }
     .fd-head a:hover, .fd-head a:focus-visible { text-decoration: underline; }
@@ -175,18 +173,19 @@
     .fd-cards.fd-swipe .update-card { flex: 0 0 var(--fd-swipe-w, 280px); scroll-snap-align: start; }
     .fd-note { color: var(--text-muted); font-size: var(--text-sm); margin: var(--space-xs) 0 0; }
 
-    /* Start here */
+    /* What brought you here? Its choices stand in the menu's columns. */
     /* A link ending in #start makes the browser focus the whole section: no ring round it. What can be
        pressed inside it keeps its own. */
     #start:focus { outline: none; }
     .fd-start-intro { color: var(--text-secondary); max-width: 52rem; margin: 0; }
-    .fd-goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--fd-gap); margin-top: var(--space-md); }
+    .fd-goals { margin-top: var(--space-md); }
     .fd-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-dim); }
     .fd-answer { margin-top: var(--space-md); border-color: var(--accent); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg); }
     .fd-answer.fd-one { grid-template-columns: minmax(0, 1fr); }
     .fd-answer p { margin: 0; }
     .fd-answer .hos-alert { margin-bottom: var(--space-sm); }
     .fd-open { margin-top: var(--space-md); }
+    .fd-answer .fd-also { margin-top: var(--space-lg); }
     .fd-chain-count { color: var(--text-muted); font-size: var(--text-sm); margin-left: var(--space-sm); }
     .fd-meter { display: flex; gap: 4px; height: 8px; margin: var(--space-sm) 0; }
     .fd-meter i { flex: 1; border-radius: var(--pill-radius); background: var(--border); }
@@ -197,10 +196,18 @@
     .fd-back-row { display: flex; gap: var(--space-md); align-items: center; flex-wrap: wrap; margin-top: var(--space-sm); }
 
     @media (max-width: 900px) {
-      .fd-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .fd-menu, .fd-goals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .fd-answer { grid-template-columns: minmax(0, 1fr); }
     }
-    @media (max-width: 340px) { .fd-menu { grid-template-columns: minmax(0, 1fr); } }
+    /* On a phone the choices are their names only, a finger's height each: people scroll past them to the rest
+       (212 px in all at 375 wide, where names with their lines took 344, and 446 in one column). */
+    @media (max-width: 600px) {
+      .fd-goals { gap: var(--space-sm); }
+      .fd-goal { align-items: center; min-height: 44px; }
+      .fd-goal .pg-ico { margin-top: 0; }
+      .fd-goal .fd-tile-line { display: none; }
+    }
+    @media (max-width: 340px) { .fd-menu, .fd-goals { grid-template-columns: minmax(0, 1fr); } }
   </style>
 <script src="/shared/safe-markup.js"></script>
 </head>
@@ -211,6 +218,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 
 <!-- The welcome step (since v0.196.0): shown only when the chat sent a visitor with no key here
@@ -223,10 +231,10 @@
     <p data-i18n="front_door.welcome_intro">One free app where anyone can learn to provide for themselves, share what they know, trade and build together. No ads, no email or password, no owner. Pick a name and go straight into the community.</p>
     <p class="fd-welcome-note" data-i18n="front_door.welcome_name_note">Your name is just a label other members see: no password, no email, no profile to fill in. Your computer makes a private signing key so your messages prove they are yours, and the key never leaves this device. Next you are shown a 24-word recovery phrase: that phrase is your account. Until you set up another way back in, such as trusted friends, it is the only one if you lose this device, so write it down when it appears.</p>
     <div class="fd-welcome-form">
-      <input id="fd-welcome-name" class="hos-text" type="text" maxlength="24" autocomplete="nickname"
+      <input id="fd-welcome-name" class="hos-text" type="text" maxlength="160" autocomplete="nickname"
              data-i18n-placeholder="front_door.welcome_name_placeholder" placeholder="Your chosen name (letters, numbers, _ -)"
              data-i18n-aria-label="front_door.welcome_name_label" aria-label="Your chosen name"
-             data-i18n-tip="front_door.welcome_name_hint" data-tip-desc="The name other members see. 1 to 24 letters, numbers, underscores or dashes.">
+             data-i18n-tip="front_door.welcome_name_hint" data-tip-desc="The name other members see. 1 to 24 characters: letters of any one alphabet, numbers, underscores or dashes.">
       <button type="button" class="hos-button primary" id="fd-welcome-join"
               data-i18n-tip="front_door.welcome_join_hint" data-tip-desc="Saves the name on this device and opens the chat, which makes your key and shows your recovery phrase."
               data-i18n="front_door.welcome_join">Join the community</button>
@@ -263,31 +271,28 @@
       </div>
       <div class="fd-results hos-card" id="fd-results" hidden aria-live="polite"></div>
     </div>
-
-    <div class="fd-start-row">
-      <a class="fd-start hos-button primary" href="#start" id="fd-start" aria-controls="start" aria-expanded="false"
-         data-i18n-tip="front_door.start_hint" data-tip-desc="Asks one question, what brought you here, and shows the first useful thing for it."
-         data-i18n="front_door.start">New here? Start here</a>
-    </div>
   </header>
 
-  <!-- ══ Start here: one question, answered within one click. It opens right here, under the
-       button that opens it (2026-11-04; it used to sit at the page's foot, 3,700 px down, and the
-       button's jump read as nothing happening). Shown at once for #start or a choice made before. ══ -->
-  <section id="start" aria-labelledby="fd-start-h" tabindex="-1" hidden>
+  <!-- ══ What brought you here? One question, answered within one click, its choices shown at once right
+       under the search (the operator, 2026-12-22: "Yeah, let's try that"; a button, "New here? Start here",
+       stood in front of them until then). /#start is this section's address, for a link to share. ══ -->
+  <section id="start" aria-labelledby="fd-start-h" tabindex="-1">
     <div class="fd-head"><h2 id="fd-start-h" data-i18n="front_door.start_title">What brought you here?</h2></div>
-    <p class="fd-start-intro" data-i18n="front_door.start_intro">Pick one. The first useful thing for it is one click away, with no sign-up. What you pick, and how far you get, stays on this device.</p>
+    <p class="fd-start-intro" data-i18n="front_door.start_intro">Pick one to see the first useful thing for it. What you pick stays on this device.</p>
     <div class="fd-back-row" id="fd-back" hidden>
       <span id="fd-back-words"></span>
       <button type="button" class="hos-button secondary" id="fd-change"
-              data-i18n-tip="front_door.start_change_hint" data-tip-desc="Shows every choice again. Your progress so far is kept."
+              data-i18n-tip="front_door.start_change_hint" data-tip-desc="Clears your choice. Your progress so far is kept."
               data-i18n="front_door.start_change">Pick something else</button>
     </div>
     <div class="fd-goals" id="fd-goals"></div>
     <div class="fd-answer hos-card" id="fd-answer" hidden aria-live="polite"></div>
   </section>
 
-  <nav class="fd-menu" id="fd-menu" data-i18n-aria-label="front_door.menu_label" aria-label="Where to go"></nav>
+  <nav aria-labelledby="fd-menu-h">
+    <div class="fd-head fd-menu-head"><h2 id="fd-menu-h" data-i18n="front_door.menu_title">Or go straight to</h2></div>
+    <div class="fd-menu" id="fd-menu"></div>
+  </nav>
 
   <!-- ══ What changed lately: one card per release, from this server (/api/front-door) ══ -->
   <section aria-labelledby="fd-updates-h">
@@ -305,7 +310,9 @@
 
 </main>
 
+<script src="/shared/plain-words.js"></script>
 <script src="/shared/front-door.js"></script>
+<script src="/shared/names.js"></script>
 <script src="/pages/index-app.js"></script>
 </body>
 </html>

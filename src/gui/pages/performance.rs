@@ -77,25 +77,11 @@ pub fn systems() -> &'static [BudgetSystem] {
     })
 }
 
-/// Resolve a registry colour name to a theme token. Unknown names fall back to
-/// the muted text colour, which makes a typo visible without crashing.
+/// The theme's chart colour a row names, "chart_1" to "chart_8" (the Theme page's Maps and charts). Unknown
+/// names fall back to the muted text colour, which makes a typo visible without crashing.
 pub fn token_color(theme: &Theme, name: &str) -> egui::Color32 {
-    match name {
-        "accent" => theme.accent(),
-        "success" => theme.success(),
-        "warning" => theme.warning(),
-        "danger" => theme.danger(),
-        "info" => theme.info(),
-        "nav_reality" => theme.nav_reality(),
-        "nav_sim" => theme.nav_sim(),
-        "nav_tools" => theme.nav_tools(),
-        "nav_dev" => theme.nav_dev(),
-        "orbit_line" => theme.orbit_line(),
-        "constellation_line" => theme.constellation_line(),
-        "badge_donor" => theme.badge_donor(),
-        "badge_verified" => theme.badge_verified(),
-        _ => theme.text_muted(),
-    }
+    let at = name.strip_prefix("chart_").and_then(|n| n.parse::<usize>().ok()).and_then(|n| n.checked_sub(1));
+    at.and_then(|at| theme.chart_colors().get(at).copied()).unwrap_or_else(|| theme.text_muted())
 }
 
 /// Sum a row's sources out of the snapshot.
@@ -464,11 +450,9 @@ mod tests {
     /// first row included, since the ring closes; and every row's colour shows on the page (BUG-254).
     /// Two wedges side by side in one colour read as one, and the operator could not match the CPU
     /// pie's wedges to its rows. "Look different" is measured as the eye sees it: each colour laid
-    /// over the page's background (some tokens are nearly transparent: orbit_line and
-    /// constellation_line are drawn at a tenth), then their distance in 0..255 RGB, at least
-    /// `APART`. Several tokens are near twins (info, nav_tools and badge_verified are one blue to
-    /// the eye; accent and nav_dev one orange), so a different token name is not enough. Only
-    /// neighbours, so a pie may have more rows than the theme has colours.
+    /// over the page's background, then their distance in 0..255 RGB, at least `APART`. Only
+    /// neighbours, so a pie may have more rows than the theme has chart colours; held with each set of
+    /// colours for color-blind eyes too (gui/theme/eyes.rs), since those change the same eight.
     ///
     /// Seen red 2026-11-06 with the registry as it was: "cpu: \"Maps: where you are\" and \"Maps:
     /// symbols\" are neighbours in one colour (nav_tools and nav_tools)" (by token name, its first
@@ -478,42 +462,46 @@ mod tests {
     #[test]
     fn neighbouring_rows_differ_in_colour() {
         const APART: f32 = 50.0;
-        let theme = crate::gui::theme::load_theme();
-        let bg = theme.bg_panel();
-        let seen = |c: egui::Color32| -> [f32; 3] {
-            // egui's colours are premultiplied: over the page, a colour is itself plus what of the
-            // page its alpha lets through.
-            let through = 1.0 - f32::from(c.a()) / 255.0;
-            [
-                f32::from(c.r()) + f32::from(bg.r()) * through,
-                f32::from(c.g()) + f32::from(bg.g()) * through,
-                f32::from(c.b()) + f32::from(bg.b()) * through,
-            ]
-        };
-        let apart = |a: egui::Color32, b: egui::Color32| {
-            let (x, y) = (seen(a), seen(b));
-            ((x[0] - y[0]).powi(2) + (x[1] - y[1]).powi(2) + (x[2] - y[2]).powi(2)).sqrt()
-        };
-        for (cat, _) in CATEGORIES.iter() {
-            let mut ring: Vec<(&str, &str, egui::Color32)> = systems()
-                .iter()
-                .filter(|r| r.category == *cat)
-                .map(|r| (r.display.as_str(), r.color.as_str(), token_color(&theme, &r.color)))
-                .collect();
-            ring.push(("the remainder", "text_muted", theme.text_muted()));
-            for (i, a) in ring.iter().enumerate() {
-                let off_page = apart(a.2, bg);
-                assert!(off_page >= APART, "{cat}: {:?} ({}) barely shows on the page, {off_page:.0} from its background", a.0, a.1);
-                let b = &ring[(i + 1) % ring.len()];
-                let d = apart(a.2, b.2);
-                assert!(
-                    d >= APART,
-                    "{cat}: {:?} and {:?} look alike side by side ({} and {}, {d:.0} apart)",
-                    a.0,
-                    b.0,
-                    a.1,
-                    b.1
-                );
+        let sets = crate::gui::theme::eyes::sets();
+        for set in std::iter::once(None).chain(sets.iter().map(|s| Some(s.id.as_str()))) {
+            let mut theme = crate::gui::theme::load_theme();
+            theme.put_color_set(set);
+            let bg = theme.bg_panel();
+            let seen = |c: egui::Color32| -> [f32; 3] {
+                // egui's colours are premultiplied: over the page, a colour is itself plus what of the
+                // page its alpha lets through.
+                let through = 1.0 - f32::from(c.a()) / 255.0;
+                [
+                    f32::from(c.r()) + f32::from(bg.r()) * through,
+                    f32::from(c.g()) + f32::from(bg.g()) * through,
+                    f32::from(c.b()) + f32::from(bg.b()) * through,
+                ]
+            };
+            let apart = |a: egui::Color32, b: egui::Color32| {
+                let (x, y) = (seen(a), seen(b));
+                ((x[0] - y[0]).powi(2) + (x[1] - y[1]).powi(2) + (x[2] - y[2]).powi(2)).sqrt()
+            };
+            for (cat, _) in CATEGORIES.iter() {
+                let mut ring: Vec<(&str, &str, egui::Color32)> = systems()
+                    .iter()
+                    .filter(|r| r.category == *cat)
+                    .map(|r| (r.display.as_str(), r.color.as_str(), token_color(&theme, &r.color)))
+                    .collect();
+                ring.push(("the remainder", "text_muted", theme.text_muted()));
+                for (i, a) in ring.iter().enumerate() {
+                    let off_page = apart(a.2, bg);
+                    assert!(off_page >= APART, "{cat}: {:?} ({}) barely shows on the page, {off_page:.0} from its background", a.0, a.1);
+                    let b = &ring[(i + 1) % ring.len()];
+                    let d = apart(a.2, b.2);
+                    assert!(
+                        d >= APART,
+                        "{cat}: {:?} and {:?} look alike side by side ({} and {}, {d:.0} apart) in the set {set:?}",
+                        a.0,
+                        b.0,
+                        a.1,
+                        b.1
+                    );
+                }
             }
         }
     }
@@ -602,15 +590,7 @@ mod tests {
     /// Ids the registry may name before (or after) their recorder exists:
     /// the page shows them at zero until the call site is wired. Each entry
     /// states its debt rather than hiding it.
-    const PENDING_IDS: &[&str] = &[
-        // Wired for timing in `renderer/bloom.rs` (`BloomPass::apply` takes
-        // the slot pair) but DORMANT: nothing calls `apply` today, because
-        // bloom_intensity defaults to 0 and the call site was removed with
-        // it. The row stays so switching bloom back on needs no registry
-        // edit; the source scan cannot see an id that only a doc comment
-        // and a dead parameter carry.
-        "gpu.bloom",
-    ];
+    const PENDING_IDS: &[&str] = &[];
 
     /// One per registered ECS system (`cpu.system.<slug>`), interned at
     /// registration by `ecs::systems::SystemRunner` from the system's own
@@ -703,8 +683,8 @@ mod tests {
 
     /// `frame_costs::GPU_IDS_WITHOUT_CPU_TWIN` is a list ABOUT ids (which
     /// passes have no CPU stage), not a recorder: its literals must not
-    /// count as "the engine records this", or the dormant `gpu.bloom` it
-    /// names would look recorded. The block from its declaration to the
+    /// count as "the engine records this", or an id nothing times any more
+    /// would look recorded. The block from its declaration to the
     /// closing `];` is dropped before scanning.
     fn strip_twin_list(src: &str) -> String {
         let mut out = String::with_capacity(src.len());

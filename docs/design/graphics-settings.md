@@ -66,7 +66,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Control | Sees | Cost (before) | Now |
 |---|---|---|---|
 | Window mode | yes | none | Free: only how the window sits |
-| Presets | names and hover notes (the presets file's own words) | Extreme "4x the reference cost" only | Free: what the controls it sets cost, each under its control |
+| Presets | names and hover notes (the presets file's own words) | Extreme "4x the reference cost" only | Free: what the controls it sets cost, each under its control. Since 2026-12-23 one of them stays chosen: "Everything at its best" below |
 | VSync | yes | "frame rate capped" | Frame, measured |
 | Foreground frame-rate cap (switch and slider) | yes | "saves power and heat" | Frame, measured |
 | Background frame-rate cap (switch and slider) | yes | "frees your GPU and CPU" | Free, with why |
@@ -98,10 +98,15 @@ it costs; "Now" is how its cost is known since this audit.
 | Shadow strength | yes | none | Free: a number the shading uses |
 | Aerial haze strength | yes | "almost free" | Free: a number the shading uses |
 | Light shafts (was "God ray intensity") | partly | none | Gpu (light shafts pass), measured; "god rays" marked for the glossary |
+| Glow round bright lights (new 2026-12-23, renderer/bloom.rs) | yes, each level | (new) | Gpu (the glow's passes) and Memory (its pictures), measured |
 | Sun glare: camera opening | yes | "costs nothing" | Free |
+| Brightness; Eyes adapt gradually (new 2026-12-22, renderer/exposure.rs) | yes | (new) | Gpu (the exposure meter), measured |
+| Eyes get used to a light's colour (new 2026-12-23, renderer/eye_white.rs) | yes | (new) | Free: nine numbers in a pass that runs anyway |
+| Colours fade in the dark (new 2026-12-23, renderer/eye_night.rs) | yes | (new) | Free: a few sums in the same pass |
 | Ambient occlusion | yes | none | Gpu (contact shading pass), measured; marked |
 | Scattering atmosphere | yes | none | Shares (world surface, sky table), measured |
 | Cloud layer | yes | vague ("very old GPUs") | Gpu (cloud passes), measured |
+| Lightning in storms (new 2026-12-23, engine/lightning.rs) | yes, with the flash limit and Reduce motion | (new) | Gpu (one pass, while there is a flash), measured |
 | Live weather | yes | "needs internet once" | Free, with the download worked out from the code: 1440 by 720 pixels a session, capped at 16 MB |
 | Cloud quality | yes, each level | none per level | Gpu (cloud passes), measured at the chosen level |
 | Surface detail | yes | vague ("very old GPUs") | Shares (world surface, water), measured |
@@ -113,7 +118,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Star halos | yes | none | Shares (star pass), measured |
 | Star catalogue to load | yes | none | Shares (star pass), measured; memory computed |
 | Star catalogue downloads | yes | **wrong**: Ultra "~350 MB" for a 241 MB file | Download, sizes from the release record (37,412,217 and 252,662,356 bytes); memory computed (12 bytes a star: about 29 and 286 MB) |
-| Ocean wave spectrum (was "FFT ocean") | yes, jargon | none | Shares (water pass), measured |
+| Real waves (2026-12-23, in place of "Ocean wave spectrum") | yes | none | Gpu and Memory, measured; shares (water pass) |
 | Effects (2026-12-22, in place of "Rain and snow on the graphics card") | yes, each level | none | Gpu, Memory, measured |
 | Look (2026-12-22) | yes, each look | none | Gpu, measured; nothing with none chosen |
 | Outline what you can use (2026-12-22) | yes | none | Gpu, measured |
@@ -124,8 +129,8 @@ it costs; "Now" is how its cost is known since this audit.
 | Machine label distances (three sliders) | yes, but the description sat above the sliders | none | Shares (labels pass), measured; description under them |
 | Show roof, Show hull | yes | none | Shares (scene pass), measured |
 
-Elsewhere: the Dev page's graphics controls are developer tools and exempt (the brief); Settings >
-Appearance and Animations shape the interface, not the 3D world. Every control on Settings > Graphics
+Elsewhere: the Dev page's graphics controls are developer tools and exempt (the brief); the
+Theme page shapes the interface, not the 3D world. Every control on Settings > Graphics
 now takes its words from `data/i18n/en.json` (`settings.rs` 420 to 280 literal words; the new
 `settings/graphics.rs` none), and five more controls have their description straight after them.
 
@@ -155,15 +160,105 @@ that place and those settings: the line on the page is the reading where the per
 ## Anti-aliasing and Sharpening (2026-11-13)
 
 Settings > Graphics > Image (renderer roadmap rung 1a, `src/renderer/taa.rs`). Anti-aliasing is a
-choice of modes from `taa::MODES` (Off, Temporal; "Edges only" joins in rung 1c), each with its own
+choice of modes from `taa::MODES` (Off, Edges only, Temporal), each with its own
 line saying what you will see (`graphics.anti_aliasing_says.<id>`); under Temporal the page works out
 the history's video memory at this window's size (two frames of 8 bytes a pixel: 54 MiB at 2560 x
 1387) against the card's own and warns past an eighth, and Sharpening (0 to 1) appears. Cost rows:
-`anti_aliasing` is `Gpu(["gpu.taa"])` (the resolve and the sharpen, measured 0.25 to 0.28 ms on the
+`anti_aliasing` is `Gpu(["gpu.taa", "gpu.edges_only"])` (whichever is chosen; the resolve and the sharpen, measured 0.25 to 0.28 ms on the
 RTX 4070 at 2560 x 1387), `Shares(["gpu.scene", "gpu.celestial"])` (the motion every opaque pass
-writes) and `Memory(["vram.taa_history"])`; `sharpening` is `Gpu(["gpu.taa"])`. The page also says
+writes) and `Memory(["vram.taa_history", "vram.edges_only"])`; `sharpening` is `Gpu(["gpu.taa"])`. `render_scale` ([render-scale.md](render-scale.md)) is `Gpu(["gpu.taa"])`, `Shares` of the scene
+and celestial passes, whose pixels it leaves out, and `Memory(["vram.render_scale"])`. `hdr_display` ([hdr-display.md](hdr-display.md)) is `Gpu(["gpu.hdr_display"])` and
+`Memory(["vram.hdr_display"])`, both nothing unless Windows says the display is in HDR. The page also says
 plainly why DLSS, XeSS and FSR 4 are not offered: the project's own open-source rule, not a law, a
 patent or a platform holder's rule.
+
+## Everything at its best, and new packs by themselves (2026-12-23)
+
+The operator, 2026-12-23: "Just assume I want max graphics. I want everything on my PC. If we add new
+instrument set for the procedural music, I want. If we add higher res textures, I want them. Whatever we
+can to do maximize visual fidelity."
+
+**What was missing.** Ultra and Extreme are lists of fixed values, copied into the settings once, when
+the button is pressed. They left out the clothes, the mirrors, the furniture, the glow picture and more,
+and a higher level added later reached nobody who had chosen them.
+
+### The choice: kept as a choice, never as numbers
+
+A third button in the same row, **Everything at its best**. config.json keeps `graphics_best: true` and
+the rows the person holds back (`graphics_held`); what "best" means is worked out again at every start
+(`src/gui/graphics_presets.rs`), so a level added by an update is taken at the next start.
+
+- **What it covers** is the preset `best` in `data/gui/graphics_presets.json` (`"kept": true`), in the
+  same shape as the others. `"highest"` in place of a value means the highest level of that setting's own
+  list, by what a level does and not by its place in the file: the most probes (bounced light), the
+  biggest shadow picture, the sharpest reflection, the most particles, the full furniture textures, the
+  largest clothes textures a published pack or the app itself holds. A number or a switch there is read
+  from the file at each start too, so a better value reaches everybody who made the choice.
+- **It lies over the person's own settings and never replaces them.** Turned off, or another preset
+  pressed, each setting is what it was before. A run with the simplest settings, and a rig's, does not lay
+  it over, and what somebody changes in such a run is held back from then on.
+- **Holding one back needs no new control**: a row changed while the choice is on stays as it was set and
+  is listed under the button as held back, with one press to give it back to the best. The choice stays on.
+  A setting that belongs to another (`"with"`: the clouds' picture size to the clouds' quality) goes with it.
+- **Realistic, not exaggerated.** Haze, light shafts, contact shading and grass stay at their true
+  strength; Extreme is the one that goes past it.
+- **Left to the person, since more is not better there**: the window, the frame caps, the field of view,
+  sharpening, the sun's camera opening, underwater clarity, the lines in the sky, the looks and outlines,
+  the experimental sheet of far trees, and **any depth of field or motion blur: they stay off until
+  somebody turns them on, whatever preset is chosen**.
+
+**What this computer can hold.** A level that alone would take more than a quarter of the graphics card's
+own memory (`most_share`) is passed over for the next one down, and the page says which and why. Under the
+button the page says what the choice needs (the video memory that can be worked out, added up), what this
+computer has, and how long a frame takes now; past half the card's memory it names the setting that would
+give the most back, and that Ultra asks less of everything. A computer whose card shares the main memory
+is told so, since nothing can be measured against it.
+
+### The switch: Download new packs as they come
+
+Beside it, off for everybody until they turn it on. It says how much is missing now, pack by pack, before
+it is turned on. On, the app fetches what its own lists hold and this computer does not
+(`src/gui/new_packs.rs`, `data/gui/new_packs.ron`): clothes textures, furniture models, instruments, the star
+catalogue and the glow picture, the maps.
+
+- **One at a time, the smallest first**, each checked against the SHA-256 its list names before it is used,
+  and continued where it stopped after a break.
+- **Never on a connection that is paid by the amount.** Windows says so, for a phone's hotspot or a
+  connection the person marked as metered. Linux and Mac cannot be asked, and the page says so there. One
+  that is under way is stopped when the connection becomes such a one (asked every `watch_every_s`) or the
+  switch is turned off, what arrived is kept, and it goes on from there later.
+- **Never the same megabytes over and over.** One that breaks off goes on from where it was, after a longer
+  wait each time and not past `most_tries` in one run; one that arrived as something else than was published,
+  or that the disk did not take, waits for the next start.
+- **Room is left on the disk** (`keep_free_gb`); a pack that would go below it waits, and the page says so.
+- **What a person removes stays removed**, until they download it again themselves.
+- **Never an AI model** (AI is optional: each is a download a person chooses), and never a program.
+- **On a phone** only the maps have such a setting, their own (Settings > Data), since the phone app does
+  not draw the 3D world.
+
+For somebody who wants the packs once and not the switch, two buttons stand under the list while it is off:
+all of it, or only what the 3D world draws (clothes, furniture, the stars, the Milky Way), each with its size.
+A press is the person's own yes, so it is not held back by a connection paid by the amount. With Everything at
+its best chosen, the page says that the next lower level is drawn until these are here.
+
+What comes by itself changes no other choice: the clothes stay at the level that was picked, the sky at its
+picture. Everything at its best uses each as soon as it is here. A test run never has the switch on, whatever
+the player's own settings say (`scripts/lib/rig-gameplay.js`).
+
+### What it costs
+
+Nothing by itself: the frame costs what its settings cost, each measured under its own control. The clouds
+drawn at the window's full size are the dearest of them, about four times Ultra's; a person who holds the
+clouds back gives up the least for the most frame time. To be measured in the game on the operator's card:
+the frame at Ultra, at this choice, and at this choice with the clouds held at High.
+
+### Rungs
+
+1. The two sky downloads use the app's own checked and continued download, with their SHA-256. Built
+   2026-12-23 (`src/engine/sky_downloads.rs`).
+2. The choice, its held rows and what this computer can hold. Built 2026-12-23.
+3. The switch and what is still missing. Built 2026-12-23.
+4. The figures from the game, and the choice on the operator's own PC (the orchestrator sets it).
 
 ## Garment textures
 

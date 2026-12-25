@@ -42,11 +42,14 @@ pub(crate) mod held;
 pub(crate) mod owner;
 /// Who runs this server (2026-11-30): what its owner said, for everyone, and the owner's form.
 pub(crate) mod operator;
+/// The server's books (2026-12-22, docs/design/money-page.md): the owner writes down what the server
+/// costs and what comes in, and publishes it as the Money part of the Donate page.
+pub(crate) mod books;
 
 /// An admin erases another person's data (10i, 2026-10-10): the Members tab's "Erase their data",
 /// its confirm and the server's receipt.
 pub(crate) mod admin_erase;
-use crate::net::admin_erase as admin_erase_rules;
+use crate::engine::member_rows;
 
 /// Each role's upload limits, under the roles table (the Media follow-ups B1 to B5, 2026-10-11).
 pub(crate) mod role_limits;
@@ -57,6 +60,11 @@ pub(crate) mod admin_api;
 pub(crate) mod alerts;
 // Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
 pub(crate) mod flood;
+// What an owner sets of the shared world (docs/design/flood-defense.md sections 15 and 17, and the homes on the ship):
+// the registry's `line.*`, `traffic.*` and `homes.*` actions.
+pub(crate) mod homes;
+pub(crate) mod traffic;
+pub(crate) mod world_line;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
 /// Continuous backup, under Backups (2026-10-22): status, the restore drill, where the copies go,
@@ -131,7 +139,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                                 ui.add_space(theme.spacing_lg);
                             }
                             if is_admin {
-                                draw_admin_section(ui, theme, state);
+                                draw_admin_section(ui, theme, state, &role);
                                 ui.add_space(theme.spacing_lg);
                             }
                         }
@@ -672,7 +680,7 @@ fn draw_system_health_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
 
 // ── Admin Section ───────────────────────────────────────────────────────────
 
-fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, role: &str) {
     widgets::tinted_section(ui, theme, t("server_settings.page.section_admin"), theme.nav_legacy_blue(), |ui, theme| {
         widgets::body_hint(ui, theme, t("server_settings.page.admin_intro"));
         ui.add_space(theme.spacing_sm);
@@ -695,6 +703,27 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
         // ── Flood defense (2026-11-27): the reserved room, allowances by role, the puzzle ──
         flood::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── The line for the shared world (2026-12-23): how many at once, how the rest wait ──
+        world_line::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Traffic this month (2026-12-23): what the host allows, what is used, how long it lasts ──
+        traffic::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Homes of people who stay away (2026-12-24): how long one is kept once the ship is full ──
+        homes::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
         ui.separator();
@@ -971,8 +1000,8 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.separator();
         ui.add_space(theme.spacing_sm);
 
-        // ── Funding figures (2026-11-22): what donations bring in against what the project costs ──
-        super::funding_admin::draw(ui, theme, state);
+        // ── The server's books (2026-12-22): costs, income and their history; the owner's to write ──
+        books::draw(ui, theme, state, role);
 
         ui.add_space(theme.spacing_md);
         ui.separator();
@@ -2761,8 +2790,8 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
     // The erase sent and not answered yet, or the server's receipt (10i).
     admin_erase::draw_receipt(ui, theme, state);
 
-    // The search box: at most MEMBER_ROWS_SHOWN rows are drawn, so this is how anyone
-    // after them is reached (found 2026-10-10: "Erase their data" stopped at the 50th).
+    // The search box: the server looks through all of its members (found 2026-10-10: "Erase their data"
+    // stopped at the 50th).
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("server_settings.page.find_label")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.add(
@@ -2794,49 +2823,35 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
     ui.separator();
 
     let _ = is_mod;
-    // The relay's full user list (online and offline), with each member's role, which
+    // The server's members (online and offline), a hundred at a time, with each one's role, which
     // decides where "Erase their data" is offered (10i).
     let viewer_role = current_user_role(state);
-    let peers: Vec<(String, String, String)> = state.chat.chat_users
-        .iter()
-        .map(|p| (p.name.clone(), p.public_key.clone(), p.role.clone()))
-        .collect();
-    if peers.is_empty() {
+    let search = state.identity.admin_erase.member_search.clone();
+    member_rows::shows(state, &search);
+    let found = member_rows::listed(state, &search);
+    if found.is_empty() {
         ui.add_space(theme.spacing_md);
-        ui.label(
-            RichText::new(t("server_settings.page.members_none"))
-                .size(theme.font_size_small)
-                .color(theme.text_muted())
-                .italics(),
-        );
+        let words = if member_rows::waiting(state, &search) {
+            t("common.loading")
+        } else if search.trim().is_empty() {
+            t("server_settings.page.members_none")
+        } else {
+            t("server_settings.page.members_no_match")
+        };
+        ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()).italics());
     } else {
-        let named: Vec<(String, String)> = peers.iter().map(|(n, k, _)| (n.clone(), k.clone())).collect();
-        let found = admin_erase_rules::members_matching(&named, &state.identity.admin_erase.member_search);
-        let shown = found.len().min(admin_erase_rules::MEMBER_ROWS_SHOWN);
-        if found.is_empty() {
-            ui.label(RichText::new(t("server_settings.page.members_no_match")).size(theme.font_size_small).color(theme.text_muted()).italics());
-        } else if shown < found.len() {
-            ui.label(
-                RichText::new(tf("server_settings.page.members_showing", &[("shown", &shown), ("total", &found.len())]))
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-        }
-        for (name, key, role) in found.iter().take(shown).map(|&i| &peers[i]) {
+        for member in &found {
+            let (name, role) = (&member.name, &member.role);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 ui.add_sized(
                     Vec2::new(160.0, CHANNEL_ROW_H),
                     crate::gui::widgets::emoji::Label::new(RichText::new(name).color(theme.text_primary())),
                 );
-                // Cut between characters: a key is hex, but a row must never panic on one that is not.
-                let chars: Vec<char> = key.chars().collect();
-                let short = if chars.len() > 16 {
-                    format!("{}…{}", chars[..6].iter().collect::<String>(), chars[chars.len() - 6..].iter().collect::<String>())
-                } else { key.clone() };
                 ui.add_sized(
                     Vec2::new(200.0, CHANNEL_ROW_H),
-                    egui::Label::new(RichText::new(short).monospace().color(theme.text_muted()).size(theme.font_size_small)),
+                    // The part of their DID after `did:hum:`, which is what the list has them under.
+                    egui::Label::new(RichText::new(&member.id).monospace().color(theme.text_muted()).size(theme.font_size_small)),
                 );
                 ui.add_sized(
                     Vec2::new(90.0, CHANNEL_ROW_H),
@@ -2847,9 +2862,10 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
                     // A dash for "not known": the v0.364 em-dash sweep had turned the old one into ", ".
                     egui::Label::new(RichText::new("-").color(theme.text_muted()).size(theme.font_size_small)),
                 );
-                admin_erase::draw_row_action(ui, theme, state, &viewer_role, key, name, role);
+                admin_erase::draw_row_action(ui, theme, state, &viewer_role, member);
             });
         }
+        crate::gui::pages::chat::end_of_list(ui, state);
     }
 }
 
@@ -3077,19 +3093,23 @@ mod tests {
 
     /// One headless frame of the Members tab, tall enough for every row it draws.
     fn members_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
-        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 2400.0))), ..Default::default() };
+        members_frame_with(ctx, theme, state, Vec::new())
+    }
+
+    fn members_frame_with(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 6000.0))), events, ..Default::default() };
         ctx.run_pass(input, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_members_tab(ui, theme, state, true)));
         })
     }
 
-    /// ANY MEMBER CAN BE REACHED (the 2026-10-10 review, item 3): the list draws at most 50 rows,
-    /// says so when there are more, and its search box finds anyone by name or by part of their
-    /// key, so "Erase their data" reaches the 100th member as it does the first.
-    /// Seen red 2026-10-10 with the rows drawn from `peers.iter().take(50)` again (the search
-    /// ignored): "the search finds the 100th member" failed.
+    /// ANY MEMBER CAN BE REACHED (the 2026-10-10 review, item 3): the list goes on as its end comes near, a hundred
+    /// at a time, and its search box has the server look through everybody, so "Erase their data" reaches the
+    /// 9,000th member as it does the first. (Until 2026-12-24 the app was sent everybody and drew the first 50.)
+    /// Seen red 2026-10-10 with the search ignored: "the search finds them" failed.
     #[test]
     fn the_member_list_finds_anyone_past_the_rows_it_draws() {
+        use crate::engine::member_rows::{id_of, on_key, on_page, pump};
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
@@ -3097,27 +3117,54 @@ mod tests {
         let mut state = GuiState::default();
         state.profile.profile_public_key = "a".repeat(64);
         state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "a".repeat(64), role: "admin".into(), status: "online".into() });
-        for i in 0..120u32 {
-            state.chat.chat_users.push(crate::gui::ChatUser { name: format!("Walker {i:03}"), public_key: format!("{i:064x}"), role: "member".into(), status: "offline".into() });
-        }
+        let (client, sent) = crate::net::ws_client::WsClient::recording();
+        state.chat.ws_client = Some(client);
+        state.chat.ws_identified = true;
+        let key = |i: u32| format!("{i:08x}").repeat(8);
+        let page = |search: &str, from: usize, who: std::ops::Range<u32>, more: bool| {
+            let rows: Vec<_> = who.map(|i| serde_json::json!({ "id": id_of(&key(i)), "name": format!("Walker {i:04}") })).collect();
+            serde_json::json!({ "type": "members_page", "search": search, "from": from, "rows": rows, "more": more, "total": 9_001, "online": 1 })
+        };
+        // What the app asks of the list after a frame of it (its other questions left out).
+        let asks = |state: &mut GuiState, at: std::time::Instant| -> Vec<(String, u64)> {
+            pump(state, at);
+            let said = sent.try_iter().map(|s| serde_json::from_str::<serde_json::Value>(&s).unwrap());
+            said.filter(|m| m["type"] == "members_list").map(|m| (m["search"].as_str().unwrap().to_string(), m["from"].as_u64().unwrap())).collect()
+        };
+        let now = std::time::Instant::now;
+        members_frame(&ctx, &theme, &mut state);
+        assert_eq!(asks(&mut state, now()), [(String::new(), 0)]);
+        on_page(&mut state, &page("", 0, 0..100, true));
         let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_some(), "the first rows are drawn");
-        assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_none(), "but not past the 50th");
-        let showing = tf("server_settings.page.members_showing", &[("shown", &50), ("total", &121)]);
-        assert!(find_text_in_shapes(&out.shapes, &showing).is_some(), "and it says so");
+        assert!(find_text_in_shapes(&out.shapes, "Walker 0099").is_some(), "the hundred that came are drawn");
+        assert_eq!(asks(&mut state, now()), [(String::new(), 100)], "and with their end on the screen the next are asked for");
 
-        state.identity.admin_erase.member_search = " walker 099 ".into();
+        state.identity.admin_erase.member_search = " walker 8999 ".into();
+        members_frame(&ctx, &theme, &mut state);
+        assert_eq!(asks(&mut state, now() + std::time::Duration::from_secs(1)), [("walker 8999".to_string(), 0)]);
+        on_page(&mut state, &page("walker 8999", 0, 8999..9000, false));
         let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_some(), "the search finds the 100th member");
-        assert!(find_text_in_shapes(&out.shapes, crate::net::admin_erase::action_label()).is_some(), "with Erase their data on the row");
-        assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_none(), "and only them");
+        let action = find_text_in_shapes(&out.shapes, crate::net::admin_erase::action_label()).expect("with Erase their data on the row").rect.center();
+        assert!(find_text_in_shapes(&out.shapes, "Walker 8999").is_some(), "the search finds them");
+        assert!(find_text_in_shapes(&out.shapes, "Walker 0000").is_none(), "and only them");
 
-        state.identity.admin_erase.member_search = format!("{:x}", 0x69u32 + 0x1000_0000); // no one's key
+        // Their whole key is not here until it is needed: the click asks for it, and the confirm opens with it.
+        let m = egui::Modifiers::default();
+        let press = |pressed| egui::Event::PointerButton { pos: action, button: egui::PointerButton::Primary, pressed, modifiers: m };
+        members_frame_with(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(action)]);
+        members_frame_with(&ctx, &theme, &mut state, vec![press(true)]);
+        members_frame_with(&ctx, &theme, &mut state, vec![press(false)]);
+        assert!(state.identity.admin_erase.confirm.is_none());
+        on_key(&mut state, &serde_json::json!({ "type": "member_key", "id": id_of(&key(8999)), "public_key": key(8999) }));
+        let confirm = state.identity.admin_erase.confirm.clone().expect("the confirm opens");
+        assert_eq!((confirm.target, confirm.name.as_str()), (key(8999), "Walker 8999"));
+
+        state.identity.admin_erase.member_search = "nobody".into();
+        members_frame(&ctx, &theme, &mut state);
+        asks(&mut state, now() + std::time::Duration::from_secs(1));
+        on_page(&mut state, &page("nobody", 0, 0..0, false));
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, t("server_settings.page.members_no_match")).is_some(), "nothing found says so");
-        state.identity.admin_erase.member_search = humanity_core::text::suffix(&format!("{:064x}", 105u32), 14).to_string(); // part of a key
-        let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Walker 105").is_some(), "a part of a key finds them too");
     }
 
     /// One headless frame of the Channels table, wide enough for all its columns, with `events`.

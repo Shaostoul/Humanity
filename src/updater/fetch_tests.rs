@@ -175,3 +175,34 @@ fn a_server_gone_silent_fails_the_attempt() {
     let got = rx.recv_timeout(std::time::Duration::from_secs(30)).expect("the fetch from a silent server never ended");
     assert!(got.is_err(), "a silent server's fetch succeeded: {got:?}");
 }
+
+/// WHAT IS JUDGED IS THE FINISHED FILE, READ BACK FROM THE DISK (BUG-715), whichever way it came: in one
+/// go, or carried on from a part; here something else writes into it while the last bytes arrive.
+///
+/// Seen red 2026-12-23 with the bytes hashed as they arrived: "in one go: the hash is not the file's".
+#[test]
+fn the_hash_is_the_finished_files_own() {
+    let body = sample(300_000);
+    let dir = humanity_core::test_temp::dir("fetch_finished");
+    for (way, there) in [("in one go", 0), ("carried on", 120_000)] {
+        let server = serve(vec![("/f", body.clone())], Mode::Ranges);
+        let part = dir.path().join(format!("{there}.part"));
+        if there > 0 {
+            std::fs::write(&part, &body[..there]).unwrap();
+        }
+        let mut meddled = false;
+        let got = to_part(&format!("{}/f", server.base), &part, body.len() as u64, &mut |share| {
+            if share >= 1.0 && !meddled {
+                meddled = true;
+                std::fs::OpenOptions::new().append(true).open(&part).unwrap().write_all(b"something else").unwrap();
+            }
+            true
+        })
+        .unwrap();
+        assert!(meddled);
+        let file = std::fs::read(&part).unwrap();
+        assert_ne!(file, body);
+        assert_eq!(got.sha256, sha256_hex(&file), "{way}: the hash is not the file's");
+        assert_eq!(got.size, file.len() as u64, "{way}: the size is not the file's");
+    }
+}

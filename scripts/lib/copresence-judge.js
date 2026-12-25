@@ -1,13 +1,9 @@
-// PARKED (2026-12-18). The walk's stage (scripts/verify-copresence.js POSE in the home's vehicle
-// bay, SPAWN in the middle of plot p2) and the --plots run's plots (readShipPlots over
-// data/blueprints/ship_structure.ron) were the seed ship's First Street of 55 x 89 m acres, which
-// went on the operator's yes of 2026-12-18 ("Yes, delete them"): homes now stand on 21 x 34 m
-// cells of the generated ring (crates/humanity-ship/src/ring_plots.rs). So both refuse with
-// PARKED below, after the rig's freshness gate, and boot nothing; --dry-verdict still judges a
-// saved run. The judge's checks are unchanged and still tested on made-up samples. RE-STAGING
-// needs a pose inside the game's own home cell and where the relay now puts the second player
-// (read from the ring, not typed in), and for --plots the plots read from where the game makes
-// them; then set the mode's PARKED to null.
+// STAGED ON THE RING since 2026-12-23. The walk's stage and --plots' places were numbers of the seed
+// ship, which went on the operator's yes of 2026-12-18 ("Yes, delete them"), and both modes were
+// parked for five days. Now where everyone stands is planned from what the game reports and the tree's
+// own files (scripts/lib/copresence-stage.js), and the judge's own reading of a ship knows a ship of
+// more than one level: the ring has pods and a station 18 m under its deck (`deckFloor`). A mode that
+// loses its stage again says why in PARKED, below, and refuses after the rig's freshness gate.
 //
 // THE CO-PRESENCE JUDGE: did a real game draw a second player walking past
 // smoothly? Pure: it reads samples and returns checks, so it can be tested
@@ -49,12 +45,15 @@
 
 "use strict";
 
-/** Why the walk and --plots refuse (see the note at the top of this file): null once re-staged. */
+/** Why the walk or --plots refuses, in a sentence, or null: null while it is staged (the note at the
+ *  top of this file). */
 const PARKED = {
-  walk: "verify-copresence: PARKED - its stage was the seed ship's 55 x 89 m acre (the camera in the home's vehicle bay, the second player arriving in the middle of plot p2), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs a pose inside the game's own home cell there and the place the relay now puts the second player, read from the ring rather than typed in (scripts/lib/copresence-judge.js PARKED). Nothing was booted.",
-  plots: "verify-copresence --plots: PARKED - it read the ship's plots from data/blueprints/ship_structure.ron (the seed ship's First Street of 55 x 89 m acres), which went on 2026-12-18, and it waits to be re-staged on the generated ring, which needs the plots read from where the game now makes them (crates/humanity-ship/src/ring_plots.rs) and its places and routes moved onto the ring's cells (scripts/lib/copresence-judge.js PARKED). Nothing was booted.",
+  walk: null,
+  plots: null,
 };
 
+const fs = require("node:fs");
+const path = require("node:path");
 const HF = require("./home-furniture.js");
 
 /// The limits, each with its reason.
@@ -544,9 +543,9 @@ function forwardLegStart(onLineEpochMs, speed, radius, atMs) {
 }
 
 /** The plots of the ship file's text (data/blueprints/ship_structure.ron), in
- *  order: [{ id, kind, origin: [x,y,z], size: [w,h,d] }]. For a game too old
- *  to report its plots (the 1a build the red run uses); a game that reports
- *  them is believed instead. */
+ *  order: [{ id, kind, origin: [x,y,z], size: [w,h,d] }]. The ring's plots come
+ *  from its generator and --plots takes them from the game's own report; this is
+ *  read only by the parked --starts judge (starts-judge.js), until it is re-staged. */
 function readShipPlots(text) {
   const i = text.indexOf("plots: [");
   if (i < 0) return [];
@@ -584,7 +583,10 @@ const boxText = (pl) =>
 /**
  * Judge one --plots run.
  *   order       "walker-first" or "game-first": who claimed a plot first.
- *   plots       the ship's plots in order (the game's report, else the file).
+ *   plots       the ship's plots in order, as the game reports them. The parks are among them.
+ *   homeKind    the kind of plot a player who asks for no start is given (data/homes/starts.ron):
+ *               who holds which is counted among these, as the relay counts. Every plot, when a run
+ *               recorded none.
  *   gamePlot    the plot id the game says its home stands on (null for none).
  *   walkerPlot  the plot id the relay gave the walker (null for none).
  *   camera      [x, y, z] of the game's camera after joining.
@@ -596,22 +598,27 @@ const boxText = (pl) =>
  *               "inside" would be too strict). Things the world load placed
  *               for the home and the rebuild does not redo used to stay on
  *               the default plot when the home moved.
+ *   carries     what the home a new player is given comes with (starts.ron `home_content`):
+ *               { animals, plants }. What it comes with must be there to judge. Both, when a run
+ *               recorded neither, as every home did until the ring's homestead (2026-12-18), which
+ *               grows its plants in beds and decorates with none.
  *   frames, walker  the recorder's frames and who the walker is (as above).
  * The plots each SHOULD hold come from the join order alone: the first to
  * join holds the first plot and the second the second (the relay's rule), so
  * a build that hands out no plots fails here with where things really were.
  * Returns { pass, checks }.
  */
-function judgePlots({ order, plots, gamePlot, walkerPlot, camera, homeThings, frames, walker }) {
+function judgePlots({ order, plots, homeKind = null, gamePlot, walkerPlot, camera, homeThings, carries = null, frames, walker }) {
   const checks = [];
   const add = (id, ok, detail) => checks.push({ id, ok: !!ok, detail });
-  if (!Array.isArray(plots) || plots.length < 2) {
-    add("plots_known", false, `the ship's plots are unknown (${JSON.stringify(plots)}); two are needed`);
+  const homes = (plots || []).filter((p) => !homeKind || p.kind === homeKind);
+  if (homes.length < 2) {
+    add("plots_known", false, `the ship's plots are unknown (${homes.length}${homeKind ? ` of kind ${homeKind}` : ""} in ${JSON.stringify(plots)}); two are needed`);
     return { pass: false, checks };
   }
   const gameFirst = order === "game-first";
-  const expGame = gameFirst ? plots[0] : plots[1];
-  const expWalker = gameFirst ? plots[1] : plots[0];
+  const expGame = gameFirst ? homes[0] : homes[1];
+  const expWalker = gameFirst ? homes[1] : homes[0];
   add(
     "plot_ids_differ",
     gamePlot && walkerPlot && gamePlot !== walkerPlot,
@@ -647,13 +654,15 @@ function judgePlots({ order, plots, gamePlot, walkerPlot, camera, homeThings, fr
   const strays = things.filter(([, p]) => !Array.isArray(p) || nearestPlot(p.map(Number), plots) !== expGame);
   const nA = h ? (h.animals || []).length : 0;
   const nP = h ? (h.plants || []).length : 0;
+  const c = carries || { animals: true, plants: true };
+  const without = [...(c.animals && !nA ? ["animals"] : []), ...(c.plants && !nP ? ["plants"] : [])];
   add(
     "home_things_on_its_plot",
-    h && nA > 0 && nP > 0 && strays.length === 0,
+    h && without.length === 0 && strays.length === 0,
     !h
       ? "the game reported none of its home's things (a build from before the fix)"
-      : !nA || !nP
-        ? `the game reported ${nA} animals and ${nP} plants; the shipped home has both, so nothing would be checked`
+      : without.length
+        ? `the game reported ${nA} animals and ${nP} plants, and the home a new player is given comes with ${without.join(" and ")}: they are not there to be judged`
         : strays.length
           ? `${strays.length} of ${things.length} of the home's things are not on ${expGame.id}: ` +
             strays
@@ -843,27 +852,48 @@ function judgeEditorClose({ buildSpot, held, camera, nudged, seen }) {
 // step on the other. (Until increment 2 the rig's walks used a hard-coded copy
 // of the ship's corridors, `respawnRoute`.)
 
-/** The place `p` stands in (its box across the floor, x and z, a few cm of
- *  slack), or null. Pure. */
+/** The place `p` stands in (its box, a few cm of slack), or null. The height counts: under every
+ *  home of the generated ring lies its pod, and under the town square the station, eighteen metres
+ *  down over the same floor plan (2026-12-23), and a walk planned to the place under a person's feet
+ *  went nowhere. Pure. */
 function placeAt(report, p, tol = 0.05) {
-  return (report.places || []).find((pl) => p[0] >= pl.min[0] - tol && p[0] <= pl.max[0] + tol && p[2] >= pl.min[2] - tol && p[2] <= pl.max[2] + tol) || null;
+  return (report.places || []).find((pl) => [0, 1, 2].every((k) => p[k] >= pl.min[k] - tol && p[k] <= pl.max[k] + tol)) || null;
 }
 
-/** The place nearest `p` across the floor (for a point in a corridor tube, say). */
+/** The place nearest `p` (for a point in a corridor tube, say), its height counted too. */
 function nearestPlace(report, p) {
   let best = null;
   let bestGap = Infinity;
   for (const pl of report.places || []) {
-    const dx = Math.max(pl.min[0] - p[0], 0, p[0] - pl.max[0]);
-    const dz = Math.max(pl.min[2] - p[2], 0, p[2] - pl.max[2]);
-    const gap = Math.hypot(dx, dz);
+    const gap = Math.hypot(...[0, 1, 2].map((k) => Math.max(pl.min[k] - p[k], 0, p[k] - pl.max[k])));
     if (gap < bestGap) [best, bestGap] = [pl, gap];
   }
   return best;
 }
 
+/** The height of the deck, metres: the floor the homes' doors open onto, which is the floor every
+ *  street, shared place and route of the rig is on. The game's own plot says it, else any plot, else
+ *  null (a report of no plots). It was "the lowest storey" until the ring, whose lowest is the pods'
+ *  and the station's, 18 m under the deck. Pure. */
+function deckFloor(report) {
+  const plots = ((report && report.places) || []).filter((pl) => pl.kind === "plot" && Array.isArray(pl.min));
+  const pl = plots.find((x) => x.own) || plots[0];
+  return pl && Number.isFinite(Number(pl.min[1])) ? Number(pl.min[1]) : null;
+}
+
+/** How far a shared place's floor may lie from the deck and still be walked onto from it, metres: a
+ *  low step up or down, never a storey. */
+const DECK_STEP_M = 0.5;
+
+/** The shared zones on the deck: the ones a person walks to from their own door (the ring's station
+ *  and pods are reached by lift). Every shared zone, in a report that names no plot. Pure. */
+function deckZones(report) {
+  const deck = deckFloor(report);
+  return ((report && report.places) || []).filter((pl) => pl.kind === "zone" && (deck === null || Math.abs(Number(pl.min[1]) - deck) <= DECK_STEP_M));
+}
+
 /** Cut a walk through `points` (from `from`) into steps of at most `maxStep`
- *  metres across the floor; the points after `from`. Pure. */
+ *  metres across the floor (Infinity: not cut); the points after `from`. Pure. */
 function stepsAlong(from, points, maxStep) {
   const out = [];
   let a = from;
@@ -884,20 +914,22 @@ function stepsAlong(from, points, maxStep) {
  *              verb; until increment 4 it was moved there with `cam` teleports
  *              the relay's old 100 m rule let through)
  *   doors      "from->to" for each door crossed
+ *   crossings  the two steps of each door crossed, [on this side, on that side], in order
  *   error      why there is no route (an unknown place, no doors between)
  * Inside a place each leg is a straight line. When the report carries its
  * walls (`storeys`, every wall a person walks against, by storey: a route walks
- * the deck, so the ground storey's, `groundWalls`) a leg that would cross one
+ * the deck, so the deck's, `groundWalls`) a leg that would cross one
  * goes round by one corner instead, along x then z or along z then x, whichever
  * is clear (`detourRound`): the game's way in from p1 went straight through the
  * Commons' room block (increment 2 review, finding 14; found by `routeWalls`).
  * A leg with no clear corner stays straight, and `routeWalls` then says so.
+ * A wide opening is crossed where a body fits (`openCrossing`), not always at its middle.
  * Pure.
  */
 function doorRoute(report, from, to, maxStep = 40) {
   const a = placeAt(report, from) || nearestPlace(report, from);
   const b = placeAt(report, to) || nearestPlace(report, to);
-  if (!a || !b) return { waypoints: [], points: [], doors: [], error: "the report has no places" };
+  if (!a || !b) return { waypoints: [], points: [], doors: [], crossings: [], error: "the report has no places" };
   // Breadth first over the places, doors both ways.
   const prev = new Map([[a.id, null]]);
   const queue = [a.id];
@@ -910,18 +942,49 @@ function doorRoute(report, from, to, maxStep = 40) {
       queue.push(there);
     }
   }
-  if (!prev.has(b.id)) return { waypoints: [], points: [], doors: [], error: `no doors lead from ${a.id} to ${b.id}` };
+  if (!prev.has(b.id)) return { waypoints: [], points: [], doors: [], crossings: [], error: `no doors lead from ${a.id} to ${b.id}` };
   const crossings = [];
   for (let id = b.id; prev.get(id); id = prev.get(id).from) crossings.unshift(prev.get(id));
-  const straight = [...crossings.flatMap((c) => c.steps.map((s) => s.slice())), to.slice()];
-  const waypoints = [];
   const walls = groundWalls(report);
+  const steps = crossings.map((c) => openCrossing(c.door, c.steps, to, walls));
+  const straight = [...steps.flat(), to.slice()];
+  const waypoints = [];
   let at = from;
   for (const p of straight) {
     waypoints.push(...detourRound(at, p, walls, report));
     at = p;
   }
-  return { waypoints, points: stepsAlong(from, waypoints, maxStep), doors: crossings.map((c) => `${c.door.from}->${c.door.to}`), error: null };
+  return { waypoints, points: stepsAlong(from, waypoints, maxStep), doors: crossings.map((c) => `${c.door.from}->${c.door.to}`), crossings: steps, error: null };
+}
+
+/** Where a walk crosses a door: its two steps as the report gives them, or, for an opening wider than
+ *  a doorway whose middle something stands in, the same two steps slid along it to the clear place
+ *  nearest where the walk is going. The ring's town square is open to Main Street along its whole 68 m
+ *  side and the report's steps are at the middle of that, a hand's breadth from the end of the wall
+ *  between the square and General Services (2026-12-23), where the game's walk would stop. The steps
+ *  as they are when nowhere along it is clear. Pure. */
+function openCrossing(door, steps, to, walls, stepM = 0.5) {
+  const as = steps.map((s) => s.slice());
+  const k = door.axis === "x" ? 2 : 0;
+  const clear = (p) => (walls || []).every((w) => legToWall(p[0], p[1], w) >= BODY_FITS_M);
+  if (!Array.isArray(walls) || !Array.isArray(door.tube) || clear(as)) return as;
+  const [lo, hi] = [Number(door.tube[0][k]) + PATH_CLEAR_M, Number(door.tube[1][k]) - PATH_CLEAR_M];
+  const at = [];
+  for (let v = lo; v <= hi + 1e-9; v += stepM) at.push(v);
+  at.sort((a, b) => Math.abs(a - to[k]) - Math.abs(b - to[k]));
+  for (const v of at) {
+    const slid = as.map((s) => s.map((c, i) => (i === k ? v : c)));
+    if (walls.every((w) => legToWall(slid[0], slid[1], w) >= PATH_CLEAR_M)) return slid;
+  }
+  return as;
+}
+
+/** How close the straight leg p-q ([x, y, z] each) comes to the wall `w` ([ax, az, bx, bz]) across
+ *  the floor, metres: 0 when they cross. Pure. */
+function legToWall(p, q, w) {
+  if (routeWalls([p, q], [w])) return 0;
+  const leg = [p[0], p[2], q[0], q[2]];
+  return Math.min(wallDistXZ(p, w), wallDistXZ(q, w), wallDistXZ([w[0], 0, w[1]], leg), wallDistXZ([w[2], 0, w[3]], leg));
 }
 
 /** The points to walk from `a` to `b` (b last): [b] when the straight leg crosses
@@ -932,18 +995,71 @@ function doorRoute(report, from, to, maxStep = 40) {
  *  straight at the room block's wall, and stopped there; the rig only knew once it
  *  checked that every walk arrives); [b] when none is found (`doorRoute`). Pure. */
 function detourRound(a, b, walls, report = null) {
-  if (!Array.isArray(walls) || !routeWalls([a, b], walls)) return [b];
-  for (const corner of [[b[0], a[1], a[2]], [a[0], a[1], b[2]]]) {
-    if (!routeWalls([a, corner, b], walls)) return [corner, b];
-  }
-  return clearPath(a, b, walls, { inside: report ? (q) => aboardFloor(report, q) : null }) || [b];
+  if (!Array.isArray(walls)) return [b];
+  // A body has to fit past the walls of the way, not only miss their lines (2026-12-23: the ring
+  // home's front door is a metre wide, and the straight way out of it scraped the jamb).
+  const fits = (points) => !routeWalls(points, walls) && bodyFits(points, walls);
+  const corners = [[b[0], a[1], a[2]], [a[0], a[1], b[2]]];
+  if (fits([a, b])) return [b];
+  for (const corner of corners) if (fits([a, corner, b])) return [corner, b];
+  const inside = report ? (q) => aboardFloor(report, q) : null;
+  // The roomy path first; then the close one, through a home's own doorways. Kept for this report's
+  // walls: a stage search asks for the same way out of a home for every spot it tries.
+  if (!PATHS.has(walls)) PATHS.set(walls, new Map());
+  const known = PATHS.get(walls);
+  const key = JSON.stringify([a, b, !!report]);
+  if (!known.has(key)) known.set(key, clearPath(a, b, walls, { inside }) || clearPath(a, b, walls, { inside, ...CLOSE_PATH }));
+  const path = known.get(key);
+  if (path) return path.map((p) => p.slice());
+  // Nothing a body fits through: a way that at least crosses no wall, else straight at it, and
+  // `routeWalls` then says so.
+  if (!routeWalls([a, b], walls)) return [b];
+  for (const corner of corners) if (!routeWalls([a, corner, b], walls)) return [corner, b];
+  return [b];
 }
 
-/** True when `p` stands, across the floor, inside one of the report's places or a door's tube:
+/** How near a wall's line the middle of a walking body passes without touching it, metres: the
+ *  body's 0.3 m (PLAYER_RADIUS, crates/humanity-ship/src/wall_collision.rs), the half thickness of a
+ *  home's wall (0.05) and three centimetres over. */
+const BODY_FITS_M = 0.38;
+
+/** The grid paths `detourRound` found, by the wall list they were found on (which is never changed). */
+const PATHS = new WeakMap();
+
+/** A path through a home's own doorways, which are 0.9 to 1.2 m wide: `clearPath`'s 0.75 m from
+ *  every wall fits no body through one. Tried only when the roomy path finds no way. */
+const CLOSE_PATH = { cellM: 0.1, padM: 6, clearM: BODY_FITS_M + 0.01 };
+
+/** True when a body walking `points` keeps BODY_FITS_M from every one of `walls`. The first
+ *  BODY_FITS_M from the start and the last to the end do not count: where a walk starts and ends is
+ *  given, not chosen. Pure. */
+function bodyFits(points, walls) {
+  const [a, b] = [points[0], points[points.length - 1]];
+  for (let i = 1; i < points.length; i++) {
+    const [p, q] = [points[i - 1], points[i]];
+    const near = walls.filter(
+      (w) =>
+        Math.max(w[0], w[2]) >= Math.min(p[0], q[0]) - 1 && Math.min(w[0], w[2]) <= Math.max(p[0], q[0]) + 1 && Math.max(w[1], w[3]) >= Math.min(p[2], q[2]) - 1 && Math.min(w[1], w[3]) <= Math.max(p[2], q[2]) + 1,
+    );
+    // Only the walls the whole leg comes too near are worth walking it for: where along it is what the
+    // two ends' exemption turns on.
+    const tight = near.filter((w) => legToWall(p, q, w) < BODY_FITS_M - 1e-9);
+    if (!tight.length) continue;
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.1));
+    for (let s = 0; s <= n; s++) {
+      const x = [0, 1, 2].map((k) => p[k] + ((q[k] - p[k]) * s) / n);
+      if ([a, b].some((e) => Math.hypot(x[0] - e[0], x[2] - e[2]) <= BODY_FITS_M)) continue;
+      if (tight.some((w) => wallDistXZ(x, w) < BODY_FITS_M - 1e-9)) return false;
+    }
+  }
+  return true;
+}
+
+/** True when `p` stands inside one of the report's places or a door's tube, on its floor or above it:
  *  where a walk aboard may go (a path found on a grid never leaves the ship through a doorway
- *  and round the outside). Pure. */
+ *  and round the outside, nor counts the pod under a home as its floor). Pure. */
 function aboardFloor(report, p) {
-  const inBox = (min, max) => p[0] >= min[0] && p[0] <= max[0] && p[2] >= min[2] && p[2] <= max[2];
+  const inBox = (min, max, tol = 0.05) => p[0] >= min[0] && p[0] <= max[0] && p[2] >= min[2] && p[2] <= max[2] && p[1] >= min[1] - tol && p[1] <= max[1] + tol;
   return (report.places || []).some((pl) => inBox(pl.min, pl.max)) || (report.doors || []).some((d) => Array.isArray(d.tube) && inBox(d.tube[0], d.tube[1]));
 }
 
@@ -962,17 +1078,20 @@ function clearPath(a, b, walls, { cellM = 0.5, padM = 40, clearM = PATH_CLEAR_M,
   const at = (i, k) => [lo[0] + i * cellM, a[1], lo[1] + k * cellM];
   const cellOf = (p) => [Math.round((p[0] - lo[0]) / cellM), Math.round((p[2] - lo[1]) / cellM)];
   const near = (walls || []).filter((w) => Math.max(w[0], w[2]) >= lo[0] && Math.min(w[0], w[2]) <= hi[0] && Math.max(w[1], w[3]) >= lo[1] && Math.min(w[1], w[3]) <= hi[1]);
-  const clearAt = (p) => (!inside || inside(p)) && near.every((w) => wallDistXZ(p, w) >= clearM);
   const [si, sk] = cellOf(a);
   const [ti, tk] = cellOf(b);
   const key = (i, k) => k * nx + i;
-  const free = new Map();
+  // The cells too near a wall, marked once from the walls (each marks only the cells round it).
+  const shut = new Uint8Array(nx * nz);
+  for (const w of near) {
+    const [i0, i1] = [Math.max(0, Math.floor((Math.min(w[0], w[2]) - clearM - lo[0]) / cellM)), Math.min(nx - 1, Math.ceil((Math.max(w[0], w[2]) + clearM - lo[0]) / cellM))];
+    const [k0, k1] = [Math.max(0, Math.floor((Math.min(w[1], w[3]) - clearM - lo[1]) / cellM)), Math.min(nz - 1, Math.ceil((Math.max(w[1], w[3]) + clearM - lo[1]) / cellM))];
+    for (let k = k0; k <= k1; k++) for (let i = i0; i <= i1; i++) if (!shut[key(i, k)] && wallDistXZ(at(i, k), w) < clearM) shut[key(i, k)] = 1;
+  }
   const isFree = (i, k) => {
     if (i < 0 || k < 0 || i >= nx || k >= nz) return false;
     if ((i === si && k === sk) || (i === ti && k === tk)) return true;
-    const kk = key(i, k);
-    if (!free.has(kk)) free.set(kk, clearAt(at(i, k)));
-    return free.get(kk);
+    return !shut[key(i, k)] && (!inside || inside(at(i, k)));
   };
   const prev = new Map([[key(si, sk), -1]]);
   const queue = [[si, sk]];
@@ -995,13 +1114,17 @@ function clearPath(a, b, walls, { cellM = 0.5, padM = 40, clearM = PATH_CLEAR_M,
   pts[0] = a.slice();
   pts[pts.length - 1] = b.slice();
   // Cut to straight legs: from each point, the farthest later one reached by a clear leg (sampled
-  // every quarter metre; the start and end may sit nearer a wall than the rest).
+  // every quarter metre, or twice a cell on a finer grid: a quarter metre apart, a leg planned to keep
+  // 38 cm off a wall's end came within 37 of it between two samples; the start and end may sit nearer
+  // a wall than the rest).
   const legClear = (p, q) => {
     if (routeWalls([p, q], near)) return false;
-    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / 0.25));
+    const tight = near.filter((w) => legToWall(p, q, w) < clearM);
+    if (!tight.length && !inside) return true;
+    const n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[2] - p[2]) / Math.min(0.25, cellM / 2)));
     for (let s = 1; s < n; s++) {
       const x = [p[0] + ((q[0] - p[0]) * s) / n, p[1], p[2] + ((q[2] - p[2]) * s) / n];
-      if (!clearAt(x) && Math.hypot(x[0] - a[0], x[2] - a[2]) > clearM && Math.hypot(x[0] - b[0], x[2] - b[2]) > clearM) return false;
+      if (((inside && !inside(x)) || tight.some((w) => wallDistXZ(x, w) < clearM)) && Math.hypot(x[0] - a[0], x[2] - a[2]) > clearM && Math.hypot(x[0] - b[0], x[2] - b[2]) > clearM) return false;
     }
     return true;
   };
@@ -1081,20 +1204,21 @@ function storeyWalls(report, floorY = 0) {
   return at.walls;
 }
 
-/** The ground storey's walls (`storeyWalls` at the lowest floor): what every route through the
- *  door points walks against, since every door, every shared zone and every plot's door is on the
- *  deck. null for a report with none. Pure. */
+/** The deck's walls (`storeyWalls` at `deckFloor`): what every route through the door points walks
+ *  against, since every door, every street and every plot's door is on the deck. The lowest storey's
+ *  for a report that names no plot; null for one with no walls. Pure. */
 function groundWalls(report) {
-  return storeyWalls(report, -Infinity);
+  const deck = deckFloor(report);
+  return storeyWalls(report, deck === null ? -Infinity : deck);
 }
 
-/** Places on the floor of every shared zone of the report: each zone's four
+/** Places on the floor of every shared zone on the deck (`deckZones`): each zone's four
  *  corners, a metre in from both walls, at eye height. The rig moves the game
  *  to the one farthest from its door (the step out and back, Respawn, the build
  *  editor). Pure. */
 function farPlaces(report) {
   const out = [];
-  for (const pl of (report.places || []).filter((p) => p.kind === "zone")) {
+  for (const pl of deckZones(report)) {
     const y = pl.min[1] + 1.7;
     for (const x of [pl.min[0] + 1, pl.max[0] - 1]) for (const z of [pl.min[2] + 1, pl.max[2] - 1]) out.push([x, y, z]);
   }
@@ -1120,13 +1244,13 @@ function inViewM(ronText) {
  *  game walking away is still in view at the far place by this much. */
 const FAR_VIEW_MARGIN_M = 25;
 
-/** Places on the floor of every shared zone of the report: `farPlaces`' corners, and the points
+/** Places on the floor of every shared zone on the deck: `farPlaces`' corners, and the points
  *  every `stepM` along each of a zone's four sides between them, a metre in from its walls. A
  *  long zone (First Street, 1.1 km since the twelve plots of 2026-10-04) offers far places along
  *  its length, not only at its ends. Pure. */
 function farPlacesAlong(report, stepM = 5) {
   const out = [];
-  for (const pl of (report.places || []).filter((p) => p.kind === "zone")) {
+  for (const pl of deckZones(report)) {
     const y = pl.min[1] + 1.7;
     const [x0, x1, z0, z1] = [pl.min[0] + 1, pl.max[0] - 1, pl.min[2] + 1, pl.max[2] - 1];
     const span = (a, b) => {
@@ -1149,13 +1273,15 @@ function farPlacesAlong(report, stepM = 5) {
  * on two plots every place was within 209 m of every other, inside the view, so the farthest
  * corner served; with First Street 1.1 km long its far end is out of every walker's view, where
  * the relay sends them nothing at all, and a jump leaking out there would reach nobody to be
- * caught. Null when no place is in view of them all. Pure.
+ * caught. `fits(p)`: a further condition (clear of what stands there, a way to walk to it); the
+ * farthest that meets it is taken. Null when no place is in view of them all. Pure.
  */
-function farPlaceInView(report, from, watchers, viewM, stepM = 5) {
+function farPlaceInView(report, from, watchers, viewM, { stepM = 5, fits = null } = {}) {
   if (!Array.isArray(from) || !Number.isFinite(viewM)) return null;
   const seen = (p) => (watchers || []).every((w) => Math.hypot(p[0] - w[0], p[2] - w[2]) <= viewM);
-  const cands = farPlacesAlong(report, stepM).filter(seen);
-  return cands.length ? farthestFrom(cands, from) : null;
+  const off = (p) => Math.hypot(p[0] - from[0], p[2] - from[2]);
+  const cands = farPlacesAlong(report, stepM).filter(seen).sort((a, b) => off(b) - off(a));
+  return cands.find((p) => !fits || fits(p)) || null;
 }
 
 /** The longest step the game is moved in on its way into the Commons, metres:
@@ -1164,10 +1290,11 @@ function farPlaceInView(report, from, watchers, viewM, stepM = 5) {
 const MEET_MAX_STEP_M = 90;
 
 /**
- * Judge the meeting in the Commons (verify-copresence --plots, increment 2)
+ * Judge the meeting in a shared place (verify-copresence --plots, increment 2: "Meet in the Commons")
  * beyond the walk itself (judgeCopresence, with the view, and the pictures, are
  * judged beside it). `meet`:
- *   commons      the Commons place from the door points ({ min, max })
+ *   place        the shared place they meet in, from the door points ({ id, min, max }): the one the
+ *                stage was planned in (copresence-stage.js `meetingStage`)
  *   gameFrom     where the game started (its door)
  *   gameSteps    every point the game was moved to, in order, the meeting pose last
  *   gameCamera   the game's camera, read back at the meeting pose
@@ -1179,8 +1306,8 @@ const MEET_MAX_STEP_M = 90;
  *                game: the relay's word on joining ("player present") and any
  *                move after it
  * Checks: each step of the game's way in is one the relay accepts and the
- * relay holds it in the Commons; the walker came out through its own corridor
- * and into the Commons, as the game drew it; and the walker saw the game there.
+ * relay holds it in the place; the walker came out through its own corridor
+ * and into the place, as the game drew it; and the walker saw the game there.
  * Returns { pass, checks }.
  */
 function judgeMeet(meet) {
@@ -1190,6 +1317,7 @@ function judgeMeet(meet) {
   const fmt3 = (p) => (Array.isArray(p) ? `(${p.map((v) => Number(v).toFixed(2)).join(", ")})` : "(never)");
   const d3 = (a, b) => (Array.isArray(a) && Array.isArray(b) ? Math.hypot(...[0, 1, 2].map((k) => Number(a[k]) - Number(b[k]))) : Infinity);
   const inBox = (p, box, tol = 0.05) => Array.isArray(p) && box && [0, 2].every((k) => p[k] >= box.min[k] - tol && p[k] <= box.max[k] + tol);
+  const where = m.place && m.place.id ? m.place.id : "the meeting place";
   const steps = Array.isArray(m.gameSteps) ? m.gameSteps : [];
   let longest = 0;
   for (let i = 0; i < steps.length; i++) longest = Math.max(longest, d3(i ? steps[i - 1] : m.gameFrom, steps[i]));
@@ -1209,8 +1337,14 @@ function judgeMeet(meet) {
   const relayed = Array.isArray(m.gameRelayed) ? m.gameRelayed : null;
   let from = 0;
   const missed = [];
+  // Told only every so often (`toldEveryS`, the listener stands far away), the game's corners fall
+  // between two rows: a step then counts when the straight way between two rows in a row passes it, a
+  // right-angled corner being cut by at most 0.36 of the way walked between them.
+  const every = Number(m.toldEveryS) || 0;
+  const cutM = 0.5 + 0.36 * every * (Number(m.gameWalkMps) || 0);
+  const passes = (r, i, s) => d3(r, s) <= 0.5 || (every > 0 && i + 1 < relayed.length && offTheWay(s, r, relayed[i + 1]) <= cutM);
   for (const s of steps) {
-    const at = relayed ? relayed.findIndex((r, i) => i >= from && d3(r, s) <= 0.5) : -1;
+    const at = relayed ? relayed.findIndex((r, i) => i >= from && passes(r, i, s)) : -1;
     if (at < 0) missed.push(s);
     else from = at;
   }
@@ -1224,10 +1358,10 @@ function judgeMeet(meet) {
         : `the relay passed on every one of the ${steps.length} planned steps, in order (${relayed.length} position(s) logged)`,
   );
   add(
-    "game_in_commons",
-    inBox(m.gameCamera, m.commons),
-    `the game's camera at ${fmt3(m.gameCamera)} is ${inBox(m.gameCamera, m.commons) ? "inside" : "OUTSIDE"} the Commons` +
-      (m.commons ? ` (x ${m.commons.min[0]}..${m.commons.max[0]}, z ${m.commons.min[2]}..${m.commons.max[2]})` : ""),
+    "game_in_place",
+    inBox(m.gameCamera, m.place),
+    `the game's camera at ${fmt3(m.gameCamera)} is ${inBox(m.gameCamera, m.place) ? "inside" : "OUTSIDE"} ${where}` +
+      (m.place ? ` (x ${m.place.min[0]}..${m.place.max[0]}, z ${m.place.min[2]}..${m.place.max[2]})` : ""),
   );
   const held = d3(m.gameHeld, m.gameCamera);
   add(
@@ -1277,21 +1411,21 @@ function judgeMeet(meet) {
       ? `${inTube} of ${drawn.length} drawn positions of the walker inside its own corridor (x ${m.walkerTube.min[0]}..${m.walkerTube.max[0]}, z ${m.walkerTube.min[2]}..${m.walkerTube.max[2]})`
       : "the walker's corridor is unknown",
   );
-  const firstIn = drawn.findIndex((p) => inBox(p, m.commons));
+  const firstIn = drawn.findIndex((p) => inBox(p, m.place));
   const tubeAt = drawn.findIndex((p) => inBox(p, m.walkerTube, 0.05));
   add(
-    "walker_into_commons",
+    "walker_into_place",
     firstIn >= 0 && tubeAt >= 0 && tubeAt < firstIn,
-    firstIn < 0 ? "the walker was never drawn in the Commons" : `the walker was drawn in the Commons from frame ${firstIn}${tubeAt >= 0 ? `, after its corridor (frame ${tubeAt})` : ", never in its corridor first"}`,
+    firstIn < 0 ? `the walker was never drawn in ${where}` : `the walker was drawn in ${where} from frame ${firstIn}${tubeAt >= 0 ? `, after its corridor (frame ${tubeAt})` : ", never in its corridor first"}`,
   );
   const saw = Array.isArray(m.walkerSawGame) ? m.walkerSawGame : [];
   const last = saw.length ? saw[saw.length - 1] : null;
   const seen = d3(last, m.gameCamera);
   add(
     "walker_sees_game",
-    !!last && seen <= 0.5 && inBox(last, m.commons),
+    !!last && seen <= 0.5 && inBox(last, m.place),
     last
-      ? `the walker last saw the game at ${fmt3(last)}, ${seen.toFixed(2)} m from where it stands, ${inBox(last, m.commons) ? "in" : "NOT in"} the Commons`
+      ? `the walker last saw the game at ${fmt3(last)}, ${seen.toFixed(2)} m from where it stands, ${inBox(last, m.place) ? "in" : "NOT in"} ${where}`
       : "the walker never saw the game",
   );
   return { pass: checks.every((c) => c.ok), checks };
@@ -1703,7 +1837,8 @@ const CREW_WALL_CLEAR_M = 0.3;
 
 /** Distance across the floor from `p` ([x, y, z]) to the wall `w` ([ax, az, bx, bz]). */
 function wallDistXZ(p, w) {
-  const [ax, az, bx, bz] = w.map(Number);
+  // (No copy of the wall: a stage search asks this millions of times.)
+  const [ax, az, bx, bz] = [Number(w[0]), Number(w[1]), Number(w[2]), Number(w[3])];
   const dx = bx - ax;
   const dz = bz - az;
   const l2 = dx * dx + dz * dz;
@@ -1724,7 +1859,9 @@ function onPlotXZ(p, plot, tol = 0.01) {
  *   commons     the Commons' box from the door points ({ min, max }).
  *   walls       every wall a person walks against, from the door points ([ax, az, bx, bz] each).
  *               A recording with `after` set (the step back in, Respawn) must also draw the
- *               whole crew.
+ *               crew again: those named in its `expect`, or the whole crew when it names none. From
+ *               one end of the ship the relay tells a player only of the crew at work within its
+ *               view (copresence-stage.js `crewInView`), and a mess hall 250 m off is past it.
  *   expectCrew  how many crew the tree's data/npc/crew.ron has (the relay stands every one).
  *   look        the crew look: the game in the Commons, facing up its east aisle toward the
  *               mess hall. { cam: [x, y, z, yaw, pitch] (where it stood), frames (its own
@@ -1748,7 +1885,7 @@ function onPlotXZ(p, plot, tol = 0.01) {
  *                        passed every other crew check, inside the Commons and on no plot)
  *   crew_back_after_rejoin  each recording made after the step back into the world and after
  *                        Respawn (net::sync drops every crew figure and stands it again) draws
- *                        the whole crew (finding 16)
+ *                        the crew the relay tells of there (finding 16)
  *   crew_in_the_commons  in the look's recording every crew figure stands in the Commons
  *   crew_seen            AT LEAST ONE CREW FIGURE VISIBLE in the look's picture: a crew member's
  *                        nameplate on screen, its figure drawn in the Commons in front of the
@@ -1836,16 +1973,20 @@ function judgeCrew({ recordings, plots, commons, walls, expectCrew, look }) {
   const afters = (recordings || []).filter((r) => r && r.after);
   const short = afters.map((r) => {
     const fr = Array.isArray(r.frames) ? r.frames : [];
-    const seenIds = new Set(fr.flatMap((x) => (x.crew || []).map((c) => c.id)));
-    return { r, frames: fr.length, crew: seenIds.size };
+    const drawnCrew = fr.flatMap((x) => x.crew || []);
+    const crew = new Set(drawnCrew.map((c) => c.id)).size;
+    const names = new Set(drawnCrew.map((c) => c.name));
+    const want = Array.isArray(r.expect) ? r.expect.length : expectCrew;
+    const lost = Array.isArray(r.expect) ? r.expect.filter((n) => !names.has(n)) : [];
+    return { r, frames: fr.length, crew, want, lost };
   });
-  const missingAfter = short.filter((x) => !x.frames || !(Number.isFinite(expectCrew) && x.crew >= expectCrew));
+  const missingAfter = short.filter((x) => !x.frames || !(Number.isFinite(x.want) && x.want > 0 && x.crew >= x.want) || x.lost.length);
   add(
     "crew_back_after_rejoin",
     afters.length > 0 && missingAfter.length === 0,
     !afters.length
       ? "nothing was recorded after the step back in or after Respawn"
-      : short.map((x) => `after ${x.r.after}: ${x.frames ? `${x.crew} of ${expectCrew} crew drawn over ${x.frames} frames` : "NO RECORDING"}${missingAfter.includes(x) ? " (NOT the whole crew)" : ""}`).join("; "),
+      : short.map((x) => `after ${x.r.after}: ${x.frames ? `${x.crew} crew drawn over ${x.frames} frames, ${x.want} at work within the relay's view of there` : "NO RECORDING"}${missingAfter.includes(x) ? ` (NOT all of them${x.lost.length ? `: no ${x.lost.join(", ")}` : ""})` : ""}`).join("; "),
   );
   const lk = look || null;
   const lookRows = [];
@@ -2202,9 +2343,10 @@ function padApproach(padAt, walls, stepM = 1.5, eye = 1.7) {
 function editorJumpTarget(report, door, allowanceM, { aimM = 60, maxM = 80, clearM = 1.0, grid = 1 } = {}) {
   const lo = Number(allowanceM) + 6;
   if (!Number.isFinite(lo) || !Array.isArray(door)) return { error: "no allowance or no build spot" };
-  // The shared zones' floors are the deck: the ground storey's walls.
+  // Only the shared zones on the deck, and the deck's walls: a point at eye height over a pod is
+  // no place to stand.
   const walls = groundWalls(report) || [];
-  const zones = (report.places || []).filter((pl) => pl.kind === "zone");
+  const zones = deckZones(report);
   const cands = [];
   for (const z of zones) {
     for (let x = Math.ceil(z.min[0]) + 0.5; x < z.max[0]; x += grid) {
@@ -2358,8 +2500,55 @@ function furnitureNearTargets(targets, furniture, body, slackM = 0.1) {
   return out;
 }
 
+/** The least time between two rows about somebody `metres` away, seconds, by the server's own rule
+ *  (data/ship/shared_world.ron `paces`, `others_every_s`): 0 near by, more for people farther off,
+ *  so a crowd costs little. The figure is drawn that much later (src/net/sync.rs step 7). */
+function toldEveryS(metres, ron = fs.readFileSync(path.join(__dirname, "..", "..", "data", "ship", "shared_world.ron"), "utf8")) {
+  const said = ron.replace(/\/\/.*$/gm, "");
+  const paces = [...said.matchAll(/within_m:\s*([\d.]+)\s*,\s*every_s:\s*([\d.]+)/g)].map((m) => ({ within: Number(m[1]), every: Number(m[2]) }));
+  const others = Number((said.match(/others_every_s:\s*([\d.]+)/) || [])[1]);
+  if (!paces.length || !Number.isFinite(others)) throw new Error("data/ship/shared_world.ron: no paces and others_every_s to read");
+  const near = paces.sort((a, b) => a.within - b.within).find((p) => metres <= p.within);
+  return near ? near.every : others;
+}
+
+/** What judgeCopresence takes for a walker `metres` away (2026-12-24, the first run on the ring, where
+ *  two homes stand 110 m apart): told of them only every so often, the game draws them that much
+ *  later (`lateS`, on top of MAX_LAG_S), so the judged leg begins once the drawing has turned round
+ *  too, and the part of the line round each turn, where one row to the next goes there and back, is
+ *  left out. Near by it is the plain rule, unchanged. */
+function farWalk(metres, speed) {
+  const lateS = toldEveryS(metres);
+  const turnM = speed * lateS;
+  return {
+    lateS,
+    waitMs: lateS > 0 ? (LIMITS.MAX_LAG_S + lateS) * 1000 : 0,
+    limits: { MAX_LAG_S: LIMITS.MAX_LAG_S + lateS, START_MARGIN_M: LIMITS.START_MARGIN_M + turnM, END_MARGIN_M: LIMITS.END_MARGIN_M + turnM },
+  };
+}
+
+/** How near `p` comes to the straight way from `a` to `b`, metres. */
+function offTheWay(p, a, b) {
+  const ab = [0, 1, 2].map((k) => Number(b[k]) - Number(a[k]));
+  const ap = [0, 1, 2].map((k) => Number(p[k]) - Number(a[k]));
+  const l2 = ab.reduce((s, x) => s + x * x, 0);
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ab.reduce((s, x, k) => s + x * ap[k], 0) / l2)) : 0;
+  return Math.hypot(...[0, 1, 2].map((k) => ap[k] - t * ab[k]));
+}
+
 module.exports = {
   PARKED,
+  toldEveryS,
+  farWalk,
+  offTheWay,
+  bodyFits,
+  BODY_FITS_M,
+  deckFloor,
+  deckZones,
+  legToWall,
+  openCrossing,
+  stepsAlong,
+  readShipPlots,
   furnitureNearTargets,
   turnInPlace,
   TURN_IN_PLACE_M,
@@ -2401,7 +2590,6 @@ module.exports = {
   FIGURE_MIN_PX,
   approachClear,
   forwardLegStart,
-  readShipPlots,
   inPlot,
   nearestPlot,
   judgePlots,

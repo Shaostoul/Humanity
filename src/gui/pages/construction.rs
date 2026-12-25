@@ -720,6 +720,11 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
                     ui.separator();
                     ui.add_space(theme.spacing_xs);
+                    // Two homes can stand here in the Dev mode (engine/own_home.rs): say which one this is.
+                    if state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring) {
+                        let which = if crate::config::authors_data_files(state) { "construction.keep.changes_shared" } else { "construction.keep.changes_own" };
+                        ui.label(RichText::new(t(which)).size(theme.font_size_small).color(theme.text_secondary()));
+                    }
                     if ui.button(RichText::new(t("construction.page.walls_save_home")).color(theme.text_primary())).hint("construction.page.walls_save_home_hint").clicked() {
                         state.build.construction_save = true;
                         // "Save home" means the WHOLE home (v0.735, operator field
@@ -1344,7 +1349,7 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         // `ty`, not `t`: `t` is the words-by-key function this panel calls.
         let ty = crate::renderer::light::light_type(&hs.lights[li].type_id);
         let name = ty.map(|ty| ty.name.clone()).unwrap_or_else(|| hs.lights[li].type_id.clone());
-        let (def_i, def_r) = ty.map(|ty| (ty.intensity, ty.range)).unwrap_or((4.0, 4.0));
+        let (def_i, def_r) = ty.map(|ty| (ty.lumens, ty.range)).unwrap_or((900.0, 4.0));
         ui.label(RichText::new(tf("construction.page.light_detail_title", &[("name", &name)])).strong().size(theme.font_size_body).color(theme.text_primary()));
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(tf("construction.page.type_line", &[("id", &hs.lights[li].type_id)])).size(theme.font_size_small).color(theme.text_muted()));
@@ -1360,15 +1365,15 @@ fn draw_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             changed |= ui.add(egui::DragValue::new(&mut light.pos.2).speed(0.2).prefix("z ").suffix(" m")).hint("construction.page.light_detail_z_hint").changed();
         });
         // NO upper caps (v0.782, operator: "we don't want to introduce
-        // arbitrary limits"). Only physical floors remain (intensity >= 0,
-        // range > 0); the shader has no clamp either -- the ACES tonemap
+        // arbitrary limits"). Only physical floors remain (lumens >= 0,
+        // range > 0); the shader has no clamp either -- the tone curve's
         // shoulder and GPU fill cost are the real, physical ceilings. The
-        // falloff is intensity/(1+d^2) * (1 - d/range).
+        // falloff is light::falloff.
         ui.horizontal(|ui| {
-            ui.label(RichText::new(t("construction.page.light_detail_intensity")).size(theme.font_size_small).color(theme.text_muted()));
-            let mut v = light.intensity.unwrap_or(def_i);
-            if ui.add(egui::DragValue::new(&mut v).speed(0.5).range(0.0..=f32::INFINITY)).hint("construction.page.light_detail_intensity_hint").changed() {
-                light.intensity = Some(v);
+            ui.label(RichText::new(t("construction.page.light_detail_lumens")).size(theme.font_size_small).color(theme.text_muted()));
+            let mut v = light.lumens.unwrap_or(def_i);
+            if ui.add(egui::DragValue::new(&mut v).speed(10.0).range(0.0..=f32::INFINITY).suffix(" lm")).hint("construction.page.light_detail_lumens_hint").changed() { // i18n-exempt: the SI symbol for lumens, the same in every language
+                light.lumens = Some(v);
                 changed = true;
             }
         });
@@ -1952,7 +1957,7 @@ pub fn exec_construction_command(state: &mut GuiState, line: &str) -> String {
             }
             let Some(h) = zone_body_mut(&mut state.build.ship_structure, state.build.construction_zone) else { return "No home loaded.".into(); };
             h.lights.push(humanity_ship::home_structure::PlacedLight {
-                type_id: tid.to_string(), pos: (x, y, z), dir: (0.0, -1.0, 0.0), on: true, color: None, intensity: None, range: None, path: Vec::new(), subdivision: humanity_ship::home_structure::default_strip_subdivision(),
+                type_id: tid.to_string(), pos: (x, y, z), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: Vec::new(), subdivision: humanity_ship::home_structure::default_strip_subdivision(),
             });
             state.build.construction_structure_dirty = true;
             format!("added light #{} ({tid}) at ({x},{y},{z})", h.lights.len())
@@ -3072,8 +3077,8 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             let selected = state.build.construction_machine_selected.as_deref() == Some(inst.id.as_str());
             let removable = direct.contains(&inst.id);
-            let mo = state.build.ship_structure.as_ref().map_or(glam::Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
-            rows.push(Row { tag: "Machine", key: Key::Machine(inst.id.clone()), name: short(&inst.machine), pos: inst.offset, selected, removable, on: None, at: world(inst.offset, mo) });
+            let at = state.build.ship_structure.as_ref().and_then(|s| s.machine_zone(&inst.zone)).map_or(inst.offset, |zr| zr.to_ship(inst.offset));
+            rows.push(Row { tag: "Machine", key: Key::Machine(inst.id.clone()), name: short(&inst.machine), pos: inst.offset, selected, removable, on: None, at });
         }
         for cn in &h.conduit_nodes {
             if h.ship_part.locked && h.ship_part.conduit_nodes.contains(&cn.id) {
@@ -3471,7 +3476,9 @@ fn group_nudge(state: &mut GuiState, dx: f32, dz: f32) {
             let Some((tag, rest)) = k.split_once(':') else { continue };
             match tag {
                 "Machine" => if let Some(m) = h.instances.iter_mut().find(|m| m.id == rest) {
-                    m.offset.0 += dx; m.offset.2 += dz; mach_dirty = true;
+                    let zr = state.build.ship_structure.as_ref().and_then(|s| s.machine_zone(&m.zone));
+                    let (x, _, z) = zr.map_or((dx, 0.0, dz), |zr| zr.laid((dx, 0.0, dz)));
+                    m.offset.0 += x; m.offset.2 += z; mach_dirty = true;
                 },
                 "Pipe" => if let Some(n) = h.conduit_nodes.iter_mut().find(|n| n.id == rest) {
                     n.pos.0 += dx; n.pos.2 += dz; mach_dirty = true;

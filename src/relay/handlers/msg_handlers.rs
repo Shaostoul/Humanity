@@ -8,6 +8,7 @@ use std::sync::Arc;
 use rand::RngExt;
 
 use crate::relay::relay::*;
+use crate::relay::storage::Confirmed;
 // The handler test modules below reach it through `use super::*`.
 #[cfg(test)]
 use crate::relay::storage::Storage;
@@ -1457,7 +1458,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                     public_key: target.to_string(),
                     reason: action.to_string(),
                 });
-                crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+                crate::relay::handlers::member_list::tell_of_key(state, target).await;
                 // Past-tense verb, spelled out so "ban" -> "banned"
                 // (not "baned") and "kick" -> "kicked".
                 let past = if action == "ban" { "Banned" } else { "Kicked" };
@@ -1548,7 +1549,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
-            crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: format!("✓ Promoted {target_name} to moderator."),
@@ -1601,7 +1602,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
             crate::relay::handlers::broadcast::send_line_limit(state, target);
             // Push the fresh role to every client NOW -- without this the V
             // badge only appeared after a reconnect (range-review follow-up).
-            crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let verbed = if action == "verify" { "Verified" } else { "Unverified" };
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
@@ -1616,7 +1617,7 @@ async fn mod_action_carry_out(state: &Arc<RelayState>, my_key: &str, action: &st
                 return false;
             }
             crate::relay::handlers::broadcast::send_line_limit(state, target); // their new role's line limit
-            crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, target).await;
             let private = RelayMessage::Private {
                 to: my_key.to_string(),
                 message: format!("✓ Demoted {target_name} to member."),
@@ -2418,6 +2419,7 @@ fn trade_to_payload(t: &crate::relay::storage::TradeRecord) -> TradeDataPayload 
         status: t.status.clone(),
         initiator_items,
         recipient_items,
+        offers: t.offers(),
         initiator_confirmed: t.initiator_confirmed,
         recipient_confirmed: t.recipient_confirmed,
         created_at: t.created_at,
@@ -2616,20 +2618,15 @@ pub async fn handle_trade_update_items(
         Some(id) => id,
         None => return,
     };
-    let items = match raw.get("items") {
-        Some(v) => v.to_string(),
-        None => return,
+    let Some(items) = raw.get("items") else { return };
+    let read = serde_json::from_value::<Vec<TradeItem>>(items.clone()).map_err(|_| "Invalid items format.".to_string());
+    let items = match read.and_then(super::trade_offers::checked) {
+        Ok(items) => serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string()),
+        Err(message) => {
+            let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
+            return;
+        }
     };
-
-    // Validate items JSON parses as an array.
-    if serde_json::from_str::<Vec<TradeItem>>(&items).is_err() {
-        let private = RelayMessage::Private {
-            to: my_key.to_string(),
-            message: "Invalid items format.".to_string(),
-        };
-        let _ = state.broadcast_tx.send(private);
-        return;
-    }
 
     if let Ok(Some(trade)) = state.db.get_trade(trade_id) {
         let side = if my_key == trade.initiator_key {
@@ -2673,9 +2670,22 @@ pub async fn handle_trade_confirm(
         None => return,
     };
 
-    match state.db.confirm_trade(trade_id, my_key) {
-        Ok((true, both_confirmed)) => {
-            if both_confirmed {
+    let tell = |message: String| {
+        let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
+    };
+    if let Some(Err(why)) = state.db.get_trade(trade_id).ok().flatten().filter(|t| t.status == "active").map(|t| super::trade_offers::both_hold(&t)) {
+        return tell(why);
+    }
+    let seen = raw.get("seen").and_then(|v| v.as_str()).unwrap_or("");
+    match state.db.confirm_trade(trade_id, my_key, seen) {
+        Ok(Confirmed::Changed) => {
+            if let Ok(Some(now)) = state.db.get_trade(trade_id) {
+                send_trade_data(state, &now);
+            }
+            tell("The trade changed before you confirmed it. Look at both offers again.".to_string());
+        }
+        Ok(done @ (Confirmed::One | Confirmed::Both)) => {
+            if done == Confirmed::Both {
                 // Both confirmed — complete the trade.
                 match state.db.complete_trade(trade_id) {
                     Ok(true) => {
@@ -2704,13 +2714,7 @@ pub async fn handle_trade_confirm(
                 }
             }
         }
-        Ok((false, _)) => {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Trade not active, not found, or you're not part of it.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-        }
+        Ok(Confirmed::No) => tell("Trade not active, not found, or you're not part of it.".to_string()),
         Err(e) => tracing::error!("Trade confirm error: {e}"),
     }
 }
@@ -2771,12 +2775,14 @@ pub async fn handle_trade_list_request(
 ///
 /// `conn_id` is the socket the join arrived on: it takes the identity's game
 /// seat, so that socket's close starts the game departure even while another
-/// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`).
+/// socket of theirs (a web tab) stays open (2026-10-02, `live_conns`). `from` is
+/// their address and tier, for the line when the world is full (world_line.rs).
 pub async fn handle_game_join(
     state: &Arc<RelayState>,
     my_key: &str,
     conn_id: u64,
     raw: &serde_json::Value,
+    from: (&str, crate::relay::flood::Tier),
 ) {
     let character = raw.get("player_name").and_then(|v| v.as_str()).unwrap_or("");
     let player_name = crate::relay::handlers::names::in_the_game(state, my_key, character).await;
@@ -2817,17 +2823,24 @@ pub async fn handle_game_join(
 
     // A join naming ANOTHER ship, or naming one when this relay has none, is refused before
     // anything is spawned (home_plots.rs).
-    let join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);
+    let mut join_home = crate::relay::handlers::game_state::JoinHome::from_join(raw);
     if crate::relay::handlers::home_plots::refused_join(state, my_key, &join_home).await {
         return;
     }
     let mut world = state.game_world.write().await;
     // Again under the lock (BUG-135): an erase records before it takes this lock, so a join whose first check raced it is refused here (sign_ups.rs).
     if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) { drop(world); crate::relay::handlers::sign_ups::refused_erased_join(state, my_key).await; return; }
+    // Room for them, or their place in the line for it (world_line.rs).
+    if !crate::relay::world_line::let_in(state, &world, my_key, from) {
+        return;
+    }
     // Their home on the ship (increment 1b): for a join naming this ship, the plot they hold,
     // else the first free one; else a guest spot in the Commons; at their own door
-    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it.
+    // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
+    // stays away goes to them, and whoever comes back finds their things again (homes_away.rs).
+    super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
     let home = world.assign_home(&state.db, my_key, &join_home);
+    let went = super::homes_away::settle(state, &mut world, my_key, home.plot.as_ref().map(|p| p.id.as_str()));
 
     // A join for an ALREADY-PRESENT player is a RESYNC, not an error (v0.779).
     // The native client re-sends game_join after a local menu round-trip (it
@@ -2936,8 +2949,9 @@ pub async fn handle_game_join(
         .cloned();
     // Surface the room list so AI agents can navigate the explore_ship
     // quest without a separate query — each entry has id, name, type,
-    // position, size, and the player-spawnable center point.
-    let rooms_summary: Vec<serde_json::Value> = world.rooms.iter().map(|r| {
+    // position, size, and the player-spawnable center point. Of the
+    // streets, those in view of where they stand (`rooms_told`).
+    let rooms_summary: Vec<serde_json::Value> = world.rooms_told(entity_pos).into_iter().map(|r| {
         let center = [
             r.position[0] + r.size[0] / 2.0,
             r.position[1] + 1.0,
@@ -2981,8 +2995,13 @@ pub async fn handle_game_join(
         "ranks": super::shared_build::ranks_of(state, my_key), // what they may build or take down beyond their own plot (increment 5)
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
+        "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
+        "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
+    if let Some(went) = went {
+        welcome["home_went"] = serde_json::json!(went); // their old home went to somebody else while they were away (2026-12-24)
+    }
     if let Some(q) = current_quest {
         welcome["current_quest"] = q;
     }
@@ -3163,6 +3182,14 @@ pub async fn handle_game_look(state: &Arc<RelayState>, my_key: &str, raw: &serde
     super::game_interest::send_to(state, viewers, &msg);
 }
 
+/// `N` numbers a game sent, each of them finite: JSON's 1e39 is a number, and infinite as the 32 bits a place is kept in. One
+/// infinite number of one player's is written into the stored world as nothing, and that world could then not be read again
+/// by anybody.
+fn finite_numbers<const N: usize>(v: Option<&serde_json::Value>) -> Option<[f32; N]> {
+    let read: Option<Vec<f32>> = v?.as_array()?.iter().map(|n| n.as_f64().map(|n| n as f32).filter(|n| n.is_finite())).collect();
+    read?.try_into().ok()
+}
+
 /// Handle a position update from a game client.
 /// Validates the update, applies it server-side, and relays to other clients.
 pub async fn handle_game_position_update(
@@ -3170,39 +3197,9 @@ pub async fn handle_game_position_update(
     my_key: &str,
     raw: &serde_json::Value,
 ) {
-    let position: [f32; 3] = match raw.get("position").and_then(|v| {
-        let arr = v.as_array()?;
-        if arr.len() != 3 { return None; }
-        Some([
-            arr[0].as_f64()? as f32,
-            arr[1].as_f64()? as f32,
-            arr[2].as_f64()? as f32,
-        ])
-    }) {
-        Some(p) => p,
-        None => return,
-    };
-
-    let rotation: [f32; 4] = raw.get("rotation").and_then(|v| {
-        let arr = v.as_array()?;
-        if arr.len() != 4 { return None; }
-        Some([
-            arr[0].as_f64()? as f32,
-            arr[1].as_f64()? as f32,
-            arr[2].as_f64()? as f32,
-            arr[3].as_f64()? as f32,
-        ])
-    }).unwrap_or([0.0, 0.0, 0.0, 1.0]);
-
-    let velocity: [f32; 3] = raw.get("velocity").and_then(|v| {
-        let arr = v.as_array()?;
-        if arr.len() != 3 { return None; }
-        Some([
-            arr[0].as_f64()? as f32,
-            arr[1].as_f64()? as f32,
-            arr[2].as_f64()? as f32,
-        ])
-    }).unwrap_or([0.0, 0.0, 0.0]);
+    let Some(position) = finite_numbers::<3>(raw.get("position")) else { return };
+    let rotation: [f32; 4] = finite_numbers(raw.get("rotation")).unwrap_or([0.0, 0.0, 0.0, 1.0]);
+    let velocity: [f32; 3] = finite_numbers(raw.get("velocity")).unwrap_or([0.0; 3]);
 
     let timestamp = raw.get("timestamp")
         .and_then(|v| v.as_f64())
@@ -3232,7 +3229,6 @@ pub async fn handle_game_position_update(
     world.update_position(player_id, position, rotation);
     // Who sees them now, and who just came into or went out of their view (game_interest.rs).
     let changes = world.rejudge_view(player_id);
-    let viewers = world.viewer_keys(player_id);
     let view_msgs = world.view_messages(&changes, None);
 
     // Quest progress on the explore_ship quest: a first visit to a room of the ship (with its
@@ -3240,32 +3236,18 @@ pub async fn handle_game_position_update(
     // ("find your home", increment 3). Some(progress) only when something actually changed.
     let (quest_progress, greeting) = world.quest_step_at(player_id, position);
 
-    // Relay to the players who have them in view, and nobody else (increment 4).
-    let mut update = serde_json::json!({
-        "type": "game_position_update",
-        "player_id": player_id,
-        "position": position,
-        "rotation": rotation,
-        "velocity": velocity,
-        "timestamp": timestamp,
-    });
-    // How they stand (character animation rung 2a, 2026-11-09: crouching, off the ground), clamped
-    // by the shared reader and passed on only when it is not plain standing, so a standing player's
-    // update is the same bytes as before (humanity_core::stance).
-    if let Some(stance) = humanity_core::stance::Posture::from_json(raw.get("stance")).to_json() {
-        update["stance"] = stance;
-    }
-    // Where they look and what they are using (character animation rung 2b, 2026-11-10): the look's
-    // pitch (whole degrees, clamped) and the act (an anchor the shipped game knows and a phase 0 to
-    // 2), each through its one reader and passed on only when it says something, so an idle
-    // player's update is still the same bytes (humanity_core::stance::Doing).
-    humanity_core::stance::Doing::from_json(raw, humanity_core::stance::AnchorIds::shipped()).write_json(&mut update);
-    // Whoever just came into view is sent whole first, so their game draws them before the move.
-    // Both go out before the world is let go (increment 4 review, P4): sent after it, another
-    // player's move could take this one out of a viewer's view in between, and this update would
-    // then reach them after their `game_out_of_view` and stand a figure there for good.
+    // To the players who have them in view, and nobody else (increment 4), with the next beat
+    // (game_moves.rs). How they stand (rung 2a: crouching, off the ground), where they look and what
+    // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
+    use humanity_core::stance::{AnchorIds, Doing, Posture};
+    let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
+    let round_m = world.round_m;
+    world.moves_out.note(humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing }, round_m);
+    // Whoever just came into view is sent whole first, so their game draws them before the move:
+    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
+    // player's move could take this one out of a viewer's view in between, and this would reach
+    // them after their `game_out_of_view` and stand a figure there for good.
     super::game_interest::send_each(state, view_msgs);
-    super::game_interest::send_to(state, viewers, &update);
     super::shared_build::on_move(state, &mut world, player_id); // building pieces in frames that came into or left their view (increment 5)
     drop(world);
 
@@ -3460,6 +3442,8 @@ pub async fn sweep_link_dead(state: &Arc<RelayState>) {
     };
     for key in expired {
         tracing::info!("Game: a player's grace period expired; despawning");
+        // Their place in the world is theirs for some minutes more, however long the line (world_line.rs).
+        state.line().keep(&key, std::time::Instant::now());
         despawn_player_now(state, &key).await;
     }
 }
@@ -3629,8 +3613,9 @@ pub async fn handle_game_interact(
 
     // Within the reach of every interaction (5 m) and on the player's storey: the shared reach
     // rule (crates/humanity-ship/src/moves.rs `in_reach`, ship homes increment 7), so nothing on the floor above
-    // or below is in reach through the slab between.
-    let (eye, at) = (glam::Vec3::from(player_pos), glam::Vec3::from(target.position));
+    // or below is in reach through the slab between. Past half way round the ring too (`counted_near`).
+    let eye = glam::Vec3::from(player_pos);
+    let at = humanity_core::round_the_ring::counted_near(target.position.into(), eye, world.round_m);
     if !humanity_ship::moves::in_reach(eye, at, humanity_ship::moves::INTERACT_REACH_M) {
         let dist = eye.distance(at);
         let same_floor = humanity_ship::moves::on_my_storey(eye.y, at.y);
@@ -3868,7 +3853,8 @@ pub async fn handle_game_query_entity(
 
     // Within 20 m and on the player's storey (the shared reach rule, crates/humanity-ship/src/moves.rs
     // `in_reach`, ship homes increment 7): what stands on another floor is out of range.
-    let (eye, at) = (glam::Vec3::from(player_pos), glam::Vec3::from(target.position));
+    let eye = glam::Vec3::from(player_pos);
+    let at = humanity_core::round_the_ring::counted_near(target.position.into(), eye, world.round_m);
     if !humanity_ship::moves::in_reach(eye, at, ENTITY_DETAIL_RANGE_M) {
         drop(world);
         send_game_private(state, my_key, &serde_json::json!({
@@ -3944,6 +3930,21 @@ mod mod_action_tests;
 #[cfg(test)]
 #[path = "msg_handlers_voice_name_tests.rs"]
 mod voice_name_tests;
+
+#[cfg(test)]
+mod number_tests {
+    /// AN INFINITE NUMBER IS NO NUMBER (2026-12-24): the stored world is written as JSON, which has no word for it, and one
+    /// person's would keep the server from reading any of it back.
+    #[test]
+    fn only_finite_numbers_are_taken() {
+        let read = |t: &str| super::finite_numbers::<3>(Some(&serde_json::from_str(t).unwrap()));
+        assert_eq!(read("[1, 2.5, -3]"), Some([1.0, 2.5, -3.0]));
+        for bad in ["[1e39, 0, 0]", "[0, -1e300, 0]", "[0, 0]", "[0, 0, 0, 0]", "[0, null, 0]", "[0, \"1\", 0]", "7"] {
+            assert_eq!(read(bad), None, "{bad}");
+        }
+        assert_eq!(super::finite_numbers::<4>(None), None);
+    }
+}
 
 // THE LOOK AT THE RELAY (2026-11-09, character animation's "the look").
 #[cfg(test)]

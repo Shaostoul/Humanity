@@ -25,7 +25,6 @@
 //!   where they fit, less on a lower window, down to [`ROW_LEAST`]; where even that is too tall, the last place in each column is More, which opens
 //!   the realm's table of contents. A realm whose table of contents ends in the Menu's chapters
 //!   (System's: Help and How buttons show, 13.19) always ends in More ([`holds_chapters`]).
-//! - **The language button** is the first in System's column (language_button.rs), next to its corner.
 //! - **The keyboard**: Tab goes from the corner along its column, away from the corner, then on to the
 //!   band on the section's end (they are made right after their corner).
 //!
@@ -41,9 +40,10 @@ use humanity_core::i18n::t_dyn;
 use super::corners;
 use crate::gui::navigation::{LabelStyle, Menu, NavButton, NavRealm};
 use crate::gui::pages::escape_menu as em;
-use crate::gui::theme::Theme;
+use crate::gui::theme::{RealmShades, Theme};
 use crate::gui::widgets::hint::Hint;
-use crate::gui::{GuiPage, GuiState, NavDisplayMode};
+use crate::gui::widgets::icons::Icon;
+use crate::gui::{GuiPage, NavDisplayMode};
 
 /// A page's button's egui id, with the page's.
 const BUTTON_ID: &str = "nav_realm_buttons";
@@ -135,20 +135,17 @@ pub fn in_column<'a>(menu: &Menu, r: &'a NavRealm) -> Option<Vec<&'a NavButton>>
     (all.len() >= 2).then_some(all)
 }
 
-/// A place in a corner's column: the language button, one of its pages (by its place in [`pages`]),
-/// or More.
+/// A place in a corner's column: one of its pages (by its place in [`pages`]), or More.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Slot {
-    Language,
     Page(usize),
     More,
 }
 
-/// What a corner's column holds: the language button first (System's), its pages, and More always
-/// last where the realm holds the Menu's chapters.
+/// What a corner's column holds: its pages, and More always last where the realm holds the Menu's
+/// chapters.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Holds {
-    pub language: bool,
     pub pages: usize,
     pub chapters: bool,
 }
@@ -156,25 +153,19 @@ pub struct Holds {
 impl Holds {
     /// How many buttons that is.
     pub fn count(self) -> usize {
-        usize::from(self.language) + self.pages + usize::from(self.chapters)
+        self.pages + usize::from(self.chapters)
     }
 
     /// Its buttons with `shown` of its pages, from the corner on: More where not every page shows too.
     pub fn slots(self, shown: usize) -> Vec<Slot> {
         let more = self.chapters || shown < self.pages;
-        let language = self.language.then_some(Slot::Language);
-        language.into_iter().chain((0..shown.min(self.pages)).map(Slot::Page)).chain(more.then_some(Slot::More)).collect()
+        (0..shown.min(self.pages)).map(Slot::Page).chain(more.then_some(Slot::More)).collect()
     }
 }
 
-/// What `r`'s column holds: with the slanted words, or for a realm of one page, the language button
-/// alone where it is System's.
+/// What `r`'s column holds: nothing with the slanted words, or for a realm of one page.
 pub fn holds(menu: &Menu, r: &NavRealm) -> Holds {
-    let language = r.corner == crate::gui::navigation::Corner::TopRight;
-    match in_column(menu, r) {
-        Some(p) => Holds { language, pages: p.len(), chapters: holds_chapters(menu, r) },
-        None => Holds { language, ..Holds::default() },
-    }
+    in_column(menu, r).map_or(Holds::default(), |p| Holds { pages: p.len(), chapters: holds_chapters(menu, r) })
 }
 
 /// How tall every button of one side's two columns stands (the top corner's and the bottom one's), and
@@ -195,7 +186,7 @@ pub fn columns(top: Holds, bottom: Holds, room: f32, most: f32) -> (f32, [usize;
     let a = ((fit as f32 * top.count() as f32 / all as f32).round() as usize).min(top.count());
     let b = (fit - a.min(fit)).min(bottom.count());
     let share = [(fit - b).min(top.count()), b];
-    let shown = |c: Holds, n: usize| if n >= c.count() { c.pages } else { n.saturating_sub(1 + usize::from(c.language)) };
+    let shown = |c: Holds, n: usize| if n >= c.count() { c.pages } else { n.saturating_sub(1) };
     (ROW_LEAST, [shown(top, share[0]), shown(bottom, share[1])])
 }
 
@@ -205,7 +196,6 @@ pub fn names_width(ctx: &egui::Context, theme: &Theme, r: &NavRealm, slots: &[Sl
     slots
         .iter()
         .map(|s| match s {
-            Slot::Language => words_width(ctx, theme, t_dyn(super::language_button::NAME), icon),
             Slot::Page(i) => all.get(*i).map_or(0.0, |b| button_width(ctx, theme, b, true, icon)),
             Slot::More => button_width(ctx, theme, &more, true, icon),
         })
@@ -251,27 +241,23 @@ pub enum Pressed {
 /// names or the `icons` alone; `here`: the page on screen's button, marked. What was pressed, if
 /// anything. Made in order, so Tab goes along them from the corner.
 #[allow(clippy::too_many_arguments)]
-pub fn column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>) -> Option<Pressed> {
-    let colour = corners::colour(theme, r);
+pub fn column(ui: &mut egui::Ui, theme: &Theme, r: &NavRealm, spots: &[(Slot, Rect)], rect: Rect, icons: bool, here: Option<&str>) -> Option<Pressed> {
+    let ground = Ground::Corner(corners::shades(theme, r));
     let font = FontId::proportional(theme.font_size_body);
     let (all, more) = (pages(r), more_button());
     let pictures = icons || display(ui.ctx()).show_icon();
     let side = Beside { column: rect, right: !r.corner.left() };
     let mut pressed = None;
     for (slot, at) in spots {
-        let (b, id, icon): (&NavButton, Id, Option<IconFn>) = match slot {
-            Slot::Language => {
-                super::language_button::draw(ui, theme, state, *at, super::language_button::At::Column(side, !icons, pictures));
-                continue;
-            }
+        let (b, id, icon): (&NavButton, Id, Option<Icon>) = match slot {
             Slot::Page(i) => match all.get(*i) {
                 Some(b) => (b, button_id(&b.id), crate::gui::widgets::icons::named(&b.icon)),
                 None => continue,
             },
-            Slot::More => (&more, more_id(&r.id), Some(super::bar::paint_lines)),
+            Slot::More => (&more, more_id(&r.id), Some(Icon::from(super::bar::paint_lines as crate::gui::widgets::icons::Painter))),
         };
         let marked = matches!(slot, Slot::Page(_)) && here == Some(b.id.as_str());
-        if paint_button(ui, theme, b, id, *at, icon.filter(|_| pictures), !icons, marked, colour, &font, Some(side)).clicked() {
+        if paint_button(ui, theme, b, id, *at, icon.filter(|_| pictures), !icons, marked, ground, &font, Some(side)).clicked() {
             pressed = Some(match slot {
                 Slot::More => Pressed::More,
                 _ => Pressed::Page(b.clone()),
@@ -284,7 +270,7 @@ pub fn column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, r: &NavRea
 /// The column a button stands in, for what opens beside it: the column's rect, and whether it runs
 /// along the window's right side, so what is beside it is on its left.
 #[derive(Clone, Copy, Debug)]
-pub(crate) struct Beside {
+pub(super) struct Beside {
     pub column: Rect,
     pub right: bool,
 }
@@ -301,8 +287,15 @@ impl Beside {
     }
 }
 
-/// A painter of an icon in a rect, in an ink.
-pub(super) type IconFn = fn(&Painter, Rect, egui::Color32);
+/// What a button stands on, which says how it looks and how the page on screen is marked.
+#[derive(Clone, Copy)]
+pub(crate) enum Ground {
+    /// The page (a strip, a list): the mark is this colour's tint and a bar of it.
+    Page(egui::Color32),
+    /// A corner's column, its deep shade (13.26): the mark is the corner's own colour and a bar of its
+    /// bright one, and what is written keeps to the corner's ink, in a light theme too.
+    Corner(RealmShades),
+}
 
 /// A page's button in a corner's column, by egui id.
 pub(crate) fn button_id(page: &str) -> Id {
@@ -315,10 +308,10 @@ pub(crate) fn more_id(realm: &str) -> Id {
 }
 
 /// One button in `rect`: its icon (`icon`, its painter; None with the names alone), its name (`name`), its hint; marked in the
-/// realm's `colour` when it is the page on screen (`here`). Its screen-reader name is its words either
+/// realm's colour when it is the page on screen (`here`; `ground` says how). Its screen-reader name is its words either
 /// way. `side`: the column it stands in, beside which its hint opens; None for one in a strip.
 #[allow(clippy::too_many_arguments)]
-pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<IconFn>, name: bool, here: bool, colour: egui::Color32, font: &FontId, side: Option<Beside>) -> Response {
+pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: Id, rect: Rect, icon: Option<Icon>, name: bool, here: bool, ground: Ground, font: &FontId, side: Option<Beside>) -> Response {
     let words = t_dyn(&b.label);
     let resp = em::named(ui.interact(rect, id, Sense::click()), true, Some(here), words);
     let resp = if name { resp } else { resp.called(words) };
@@ -326,31 +319,42 @@ pub(super) fn paint_button(ui: &mut egui::Ui, theme: &Theme, b: &NavButton, id: 
         Some((at, pivot)) => resp.hint_at(at, pivot, &b.hint),
         None => resp.hint_dyn(&b.hint),
     };
-    face(ui.painter(), theme, rect, &resp, icon, name.then_some((words, font)), here.then_some(colour), side.is_some_and(|s| s.right));
+    face(ui.painter(), theme, rect, &resp, icon, name.then_some((words, font)), here, ground, side.is_some_and(|s| s.right));
     resp
 }
 
 /// How a button in a column or a strip looks in `rect`: its icon, its name after it (with its font),
-/// marked in `mark`'s colour when it is the one on screen (or open), lit under the pointer and ringed
+/// `marked` when it is the one on screen (or open), as its `ground` says, lit under the pointer and ringed
 /// while it holds the keyboard. From the right end leftward where `right` (a column at the window's
 /// right side: the icon and the mark at the window's edge). The language button and its list look so
 /// too (language_button.rs).
 #[allow(clippy::too_many_arguments)]
-pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon: Option<IconFn>, name: Option<(&str, &FontId)>, mark: Option<egui::Color32>, right: bool) {
+pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon: Option<Icon>, name: Option<(&str, &FontId)>, marked: bool, ground: Ground, right: bool) {
     let under = resp.hovered() || resp.has_focus();
-    if let Some(colour) = mark {
-        p.rect_filled(rect, CornerRadius::same(5), em::tint(colour, 40));
-        let bar = if right { rect.with_min_x(rect.right() - 4.0) } else { rect.with_max_x(rect.left() + 4.0) };
-        p.rect_filled(bar, CornerRadius::same(2), colour);
+    // The mark's fill and its bar at the window's edge; the fill under the pointer; the ink on either,
+    // and at rest.
+    let (fill, bar, lit, ink, quiet) = match ground {
+        Ground::Page(colour) => (em::tint(colour, 40), colour, theme.hover_fill(), theme.text_strong(), theme.text_secondary()),
+        Ground::Corner(s) => (s.middle, s.bright, s.under(), theme.realm_ink_on(if marked { s.middle } else { s.under() }), theme.realm_quiet_on(s.column())),
+    };
+    if marked {
+        p.rect_filled(rect, CornerRadius::same(5), fill);
+        let at = if right { rect.with_min_x(rect.right() - 4.0) } else { rect.with_max_x(rect.left() + 4.0) };
+        p.rect_filled(at, CornerRadius::same(2), bar);
     } else if under {
-        p.rect_filled(rect, CornerRadius::same(5), theme.hover_fill());
+        p.rect_filled(rect, CornerRadius::same(5), lit);
     }
-    if resp.has_focus() {
-        p.rect_stroke(rect, CornerRadius::same(5), Stroke::new(2.0, theme.border_focus()), egui::StrokeKind::Inside);
-    } else if resp.hovered() {
-        p.rect_stroke(rect, CornerRadius::same(5), theme.hover_stroke(), egui::StrokeKind::Inside);
+    if under {
+        // The keyboard's ring, else the pointer's outline.
+        let edge = match (ground, resp.has_focus()) {
+            (Ground::Page(_), true) => Stroke::new(2.0, theme.border_focus()),
+            (Ground::Page(_), false) => theme.hover_stroke(),
+            (Ground::Corner(s), true) => theme.focus_stroke_on(if marked { s.middle } else { s.under() }),
+            (Ground::Corner(s), false) => theme.hover_stroke_on(if marked { s.middle } else { s.under() }),
+        };
+        p.rect_stroke(rect, CornerRadius::same(5), edge, egui::StrokeKind::Inside);
     }
-    let ink = if mark.is_some() || under { theme.text_strong() } else { theme.text_secondary() };
+    let ink = if marked || under { ink } else { quiet };
     let size = theme.nav_icon_size;
     // Alone it stands in the middle; with its name, at the end the button starts from.
     let ix = match (name.is_some(), right) {
@@ -358,12 +362,13 @@ pub(super) fn face(p: &Painter, theme: &Theme, rect: Rect, resp: &Response, icon
         (true, false) => rect.left() + PAD,
         (true, true) => rect.right() - PAD - size,
     };
-    if let Some(paint) = icon {
-        paint(p, Rect::from_min_size(egui::pos2(ix, rect.center().y - size * 0.5), Vec2::splat(size)), ink);
+    let pictured = icon.is_some();
+    if let Some(icon) = icon {
+        icon.paint_as(p, Rect::from_min_size(egui::pos2(ix, rect.center().y - size * 0.5), Vec2::splat(size)), ink, marked);
     }
     if let Some((words, font)) = name {
         let g = p.layout_no_wrap(words.to_string(), font.clone(), ink);
-        let after = if icon.is_some() { size + 2.0 * PAD } else { PAD };
+        let after = if pictured { size + 2.0 * PAD } else { PAD };
         let x = if right { rect.right() - after - g.size().x } else { rect.left() + after };
         p.galley(egui::pos2(x, rect.center().y - g.size().y * 0.5), g, ink);
     }

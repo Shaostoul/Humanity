@@ -329,7 +329,7 @@ async function loadMarketPage({ storage, idb, members }) {
   const timers = new Map();
   let timerId = 0;
   const fetches = [];
-  const alerts = [];
+  const notices = [];
   const ctx = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
     document,
@@ -346,7 +346,7 @@ async function loadMarketPage({ storage, idb, members }) {
       }
       return { ok: true, status: 200, json: async () => ({ id: 1, status: "open" }) };
     },
-    alert: (m) => { alerts.push(String(m)); },
+    hosNotice: (m) => { notices.push(String(m)); },
     prompt: () => null,
     holdConfirm: async () => true,
     crypto: globalThis.crypto,
@@ -390,7 +390,7 @@ async function loadMarketPage({ storage, idb, members }) {
     sockets,
     timers,
     fetches,
-    alerts,
+    notices,
     el,
     get ws() { return sockets[sockets.length - 1]; },
     status: () => el("mt-status").textContent,
@@ -489,7 +489,6 @@ test("the page answers the challenge with a real signature over the exact words,
   page.el("trade-target-input").value = "c3".repeat(40);
   await page.call("sendTradeRequest");
   page.call("respondToTrade", "trade_1", true);
-  page.call("confirmTrade", "trade_1");
   await page.call("cancelTrade", "trade_1");
   await page.call("createSellOrder");
   await settle();
@@ -745,6 +744,10 @@ test("the band shows the trades in progress, a finished one drops into the histo
   assert.equal(page.el("trade-detail-modal").style.display, "", "the trade box opens");
   const box = page.el("trade-detail-content").textContent;
   assert.ok(box.includes("Your offer") && box.includes("Wheat x20") && box.includes("Their offer"), "with what each side offers");
+  // Offers are made and confirmed in the game, where the backpack is (2026-12-23): here there is nothing to type a
+  // line into and no Confirm, and it says where to go.
+  assert.ok(/in the game/.test(box) && buttonSaying(page.el("trade-detail-content"), "Cancel trade"), "it says where, and can be cancelled");
+  assert.ok(!buttonSaying(page.el("trade-detail-content"), "Confirm trade") && !buttonSaying(page.el("trade-detail-content"), "Add"), "nothing to confirm or add here");
 });
 
 test("the list says where it stands: an empty one stays empty when the socket's state changes after it, and a late one offers Try again (GitHub #54)", async () => {
@@ -840,7 +843,7 @@ test("buying from a sell order says the sale is only recorded and nothing change
   await page.call("fillOrder", 7, 3);
   await settle();
   assert.ok(page.fetches.some((f) => f.url === "/api/trade/orders/7/fill"), "the fill is sent");
-  const said = page.alerts[0] || "";
+  const said = page.notices[0] || "";
   const words = page.call("(k, v) => i18n.t(k, v)", "market.orders.sale_recorded", { n: 3 });
   assert.equal(said, words, "the words say the sale is only recorded");
   assert.match(said, /Nothing has changed hands/, "it says nothing moved");

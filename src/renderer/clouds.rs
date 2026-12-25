@@ -180,6 +180,15 @@ pub const CLOUD_POWDER_STRENGTH: f32 = 0.92;
 /// slab base/top (tops see the sky dome, bases their own shadow).
 pub const CLOUD_AMB_BASE: f32 = 0.03;
 pub const CLOUD_AMB_TOP: f32 = 0.14;
+/// Mirrors `CLOUD_SKY_HUE` and `cloud_sky_hue`: the colour of the sky's light on a cloud's shaded side,
+/// its brightest channel 1, from the sky's light on level ground (`atmo_luts::SkyLight`); a
+/// clear day's where the camera has no sky over it.
+pub const CLOUD_SKY_HUE: [f32; 3] = [0.73, 0.86, 1.0];
+pub fn cloud_sky_hue(level: [f32; 3]) -> [f32; 3] {
+    let l: [f32; 3] = std::array::from_fn(|c| level[c] + CLOUD_SKY_HUE[c] * 1.0e-9);
+    let peak = l[0].max(l[1]).max(l[2]);
+    l.map(|x| x / peak)
+}
 /// Mirrors `CLOUD_AMB_BOUNCE` (clouds depth increment): ground-bounce
 /// ambient lighting cloud undersides from below, fading to zero at the top.
 pub const CLOUD_AMB_BOUNCE: f32 = 0.05;
@@ -236,6 +245,10 @@ pub const CLOUD_NIGHT_FLOOR: f32 = 0.006;
 pub fn cloud_seed(terrain_seed: u64) -> f32 {
     (terrain_seed % 1024) as f32
 }
+
+/// The levels of Settings > Graphics > Cloud quality, the plainest first (words:
+/// `graphics.cloud_quality_choice.<id>`): the page, the saved settings and the presets all read them here.
+pub const QUALITIES: &[&str] = &["low", "medium", "high", "ultra"];
 
 /// Settings string -> the material params.y quality selector the shader
 /// dispatches on (clouds increment 3): 0 = Low (increment-1 painted deck),

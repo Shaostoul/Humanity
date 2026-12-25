@@ -12,6 +12,7 @@
 //! list (`near`), so a ring's 13,000 cost nothing to have.
 
 use crate::det_math;
+use crate::floor::Floor;
 use crate::ship_gen::{CellKind, GenRules, RingGrid};
 use crate::street_lamps::Standing;
 use glam::{DVec3, Vec3};
@@ -70,7 +71,6 @@ pub struct Panel {
 #[derive(Debug, Clone, PartialEq)]
 pub struct RingFence {
     pub panels: Vec<Panel>,
-    radius_m: f64,
 }
 
 impl PastureFence {
@@ -131,7 +131,7 @@ impl PastureFence {
         }
         self.gates(grid, rules, &mut panels);
         panels.sort_by(|a, b| a.round.total_cmp(&b.round).then(a.along.total_cmp(&b.along)));
-        RingFence { panels, radius_m: grid.radius_m }
+        RingFence { panels }
     }
 
     /// Turn a panel into a gate on each side of each block that has a fence: the one nearest its middle.
@@ -199,9 +199,9 @@ impl PastureFence {
 }
 
 impl RingFence {
-    /// Every panel within `reach_m` of `eye` (the ring's frame, its fore end at `x0`).
-    pub fn near(&self, x0: f64, eye: DVec3, reach_m: f64, mut take: impl FnMut(Kind, Standing)) {
-        let r = self.radius_m;
+    /// Every panel within `reach_m` of `eye` (the plan's metres), on its ring's `floor`.
+    pub fn near(&self, floor: &Floor, eye: DVec3, reach_m: f64, mut take: impl FnMut(Kind, Standing)) {
+        let (r, x0) = (floor.radius_m, floor.origin_x + floor.ends_x[0]);
         let turn = std::f64::consts::TAU * r;
         let s = det_math::atan2(eye.z, -eye.y) * r;
         // What is within reach stands within this much of the floor's own way round: an arc is at most pi / 2 chords.
@@ -211,9 +211,7 @@ impl RingFence {
             let (from, to) = (s - wide + k * turn, s + wide + k * turn);
             let first = self.panels.partition_point(|p| p.round < from);
             for p in self.panels[first..].iter().take_while(|p| p.round < to).filter(|p| (x0 + p.along - eye.x).abs() <= reach_m) {
-                let angle = p.round / r;
-                let (sin, cos) = det_math::sin_cos(angle);
-                let foot = DVec3::new(x0 + p.along, -r * cos, r * sin);
+                let (foot, angle) = floor.standing(x0 + p.along, p.round / r);
                 let from_eye_m = foot.distance(eye);
                 if from_eye_m <= reach_m {
                     take(p.kind, Standing { foot, angle, from_eye_m });

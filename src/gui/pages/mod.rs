@@ -5,6 +5,8 @@ pub mod escape_menu;
 /// The Menu page and the one-row top bar that opens it (docs/design/navigation-redesign.md, 2026-11-30).
 pub mod menu;
 pub mod settings;
+/// How the whole app looks, in one place (docs/design/theme-page.md).
+pub mod theme_page;
 pub mod settings_time;
 pub mod settings_garden;
 /// Settings > Gameplay's settings with levels, drawn from data/gameplay/levels.json (2026-11-11).
@@ -27,6 +29,7 @@ pub mod screen_settings;
 pub mod keymap;
 pub mod diagnostics;
 pub mod weather_panel;
+pub mod photo;
 pub mod cloud_dev;
 pub mod tasks;
 pub mod privacy;
@@ -97,6 +100,10 @@ pub mod stuff; // your stuff: what you own and where it is kept (docs/design/stu
 pub mod wallet;
 #[cfg(test)]
 mod wallet_tests;
+/// The Wallet's coin checker: what the blockchain says about any coin (2026-12-22).
+pub mod coin_check;
+#[cfg(test)]
+mod coin_check_tests;
 pub mod crafting;
 /// The cooking card on the Crafting page: heat, time and doneness (cooking rung 1, 2026-11-21).
 pub mod cooking_panel;
@@ -137,9 +144,8 @@ pub mod game_admin;
 pub mod world_clock_admin;
 // Server Settings > ADMIN > Gameplay rules (2026-11-21), drawn by game_admin.
 pub mod gameplay_rules_admin;
-// The Donate page's "This month" card and its editor, Server Settings > ADMIN > Funding figures (2026-11-22).
-pub mod donate_figures;
-pub mod funding_admin;
+// The Donate page's Money part (2026-12-22); its editor is server_settings/books.rs.
+pub mod money;
 // The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply.
 pub mod fleet_ledger;
 /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server, who looks

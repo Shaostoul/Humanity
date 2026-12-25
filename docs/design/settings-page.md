@@ -55,10 +55,8 @@ the name in lower case (`pages/how_to.rs`). The scroll draws each section with t
 
 | Section | Drawn by | What it holds |
 |---|---|---|
-| Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), donation addresses; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
-| Appearance | `draw_appearance_content` (1487) | Basics (Font Size, how hints are shown, language, the menu bar choices, timestamps), the theme editor (every colour token) |
-| Animations | `draw_animations_content` (2022) | The animated border's style (RGB cycle, solid, pulse, off) and speeds |
-| Widgets | `draw_widgets_content` (2302) | Every sizing token of the theme (radii, padding, slider sizes) |
+| Account | `draw_account_content` (settings.rs:683) | Your data, Identity (the key, the recovery phrase behind its gate, Restore from recovery phrase), Security (passphrase, how it unlocks), addresses for tips; `settings/recovery.rs` (Recovery through trusted people), `own_fingerprint.rs`, `start_at_sign_in.rs` |
+| Basics | `draw_basics_content` | Font Size, Reduce motion, how hints are shown, language, the tour, timestamps, Developer mode. How the app looks (the colours, sizes, corners and movement that were Appearance, Animations and Widgets) is the Theme page since 2026-12-23 ([theme-page.md](theme-page.md)); a button at the top of Settings opens it |
 | Notifications | `settings/notifications.rs` | This device's choices, synced switches, quiet hours, the muted list |
 | Wallet | `draw_wallet_content` (2840) | The Solana address derived from the key |
 | Audio | `draw_audio_content` (2931) | Volumes, voice, videos; `settings/sound_levels.rs` (each shipped sound's level), `settings/instruments.rs` (instrument packs) |
@@ -123,12 +121,10 @@ and view (`files_folders`, `files_layout`) and the Apps page's added programs (`
 
 ### 2.5 The theme editor
 
-Appearance holds "Theme colors": a swatch for every colour token of `src/gui/theme.rs`, edited
-live (every page changes at once), and Save writes `data/gui/theme.ron` (`Theme::save`,
-theme.rs:721: the working folder's `data/gui/theme.ron` first, else the one beside the exe). Widgets
-does the same for the sizing tokens. Because `data/gui/theme.ron` is the one theme source
-(CLAUDE.md, "One theme source"), the website's `theme.css` is regenerated from it by
-`node scripts/gen-theme-css.js`, never edited by hand.
+It is a page of its own since 2026-12-23, the Theme page (`src/gui/pages/theme_page/`,
+[theme-page.md](theme-page.md)); `theme_link` draws the button to it at the top of Settings. Developer mode
+is one of the theme file's values, so its switch in Basics asks for that file to be saved
+(`prefs.pending_theme_save`).
 
 ### 2.6 Restore from recovery phrase
 
@@ -140,10 +136,12 @@ same function once the pieces rebuild the phrase.
 
 ### 2.7 The website's mirror
 
-`web/pages/settings.html` has 16 sections, shown one at a time (`showSection`): Appearance,
+`web/pages/settings.html` has 16 sections, shown one at a time (`showSection`): Basics (Appearance until
+2026-12-23, when how the website looks moved to its Theme page, `web/pages/theme.html`),
 Notifications, Privacy, Chat, App, Account, Advanced, Shortcuts, Accessibility, Audio & Video,
 Security, Storage, AI, Wallet, Vault, Server Info. Preferences are kept in the browser's
-`localStorage` under `humanity_settings` (`settings-app.js` `loadPrefs`); the Vault encrypts in the
+`localStorage` under `humanity_settings` (`settings-app.js` `loadPrefs`, `shared/settings.js`), each only
+while it differs from what the website comes with; the Vault encrypts in the
 page and syncs through `/api/vault/sync`. Settings > Privacy on the website (`settings-privacy.js`,
 BUG-237, 2026-11-03) uses the same words by key as the desktop's.
 
@@ -189,13 +187,13 @@ The section list itself (`SECTIONS`) and each section's controls are code.
   since its last entry, `dark_mode` (BUG-234), went with its switch on 2026-12-17; it stays empty.
 - **Every theme token is editable in-app.** `tests/theme_editor_coverage.rs`
   (`every_theme_color_token_has_editor_row`, `every_theme_size_token_has_editor_row`) fails when a
-  token in theme.rs has no row in settings.rs.
+  token in theme.rs has no row on the Theme page.
 - **No settings save can touch the identity** (identity_file.rs; `skip_serializing`).
 - **Words by key** (`t("settings.…")`), and a control has a hint (CLAUDE.md, "One word source").
   Many older rows in settings.rs still write English in the code (the section names in `SECTIONS`,
   "Theme colors"), held by the `tests/i18n_lint.rs` budget.
 
-Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_appearance_100/150/200`,
+Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_basics_100/150/200`,
 `settings_privacy`, `settings_recovery`, `settings_ai*`, `settings_music`, and others), rendered by
 `just snapshot`.
 

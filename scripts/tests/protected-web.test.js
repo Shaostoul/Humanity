@@ -162,6 +162,7 @@ const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
 const report = require(path.join(WEB, "shared", "report.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 const SHIPPED_PRESETS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "safety_presets.json"), "utf8"));
 const SHIPPED_WARNINGS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "safety", "warnings.json"), "utf8"));
@@ -504,6 +505,7 @@ async function loadChat(opts = {}) {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -557,7 +559,7 @@ async function loadChat(opts = {}) {
   assert.ok(await store.init(me, "localhost"), "the store loads");
   store.setPassServer(SERVER);
   const users = [[me, "Me_1"], [ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"], [DAN, "Dan"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   // The relay's word on "Who can reach me": the safe defaults.
   await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(opts.channels || CHANNELS));
@@ -1444,7 +1446,7 @@ test("the setup's state stays on this device: not in the self notes, the account
   const code = settings.slice(start, settings.indexOf("// ── Keyboard Shortcuts", start));
   const ls = fakeStorage();
   const ictx = vm.createContext({
-    localStorage: ls, JSON, i18n: { t: (k) => k }, holdConfirm: async () => true, alert() {}, loadPrefs() {}, applyPrefs() {},
+    localStorage: ls, JSON, i18n: { t: (k) => k }, holdConfirm: async () => true, hosNotice() {}, loadPrefs() {}, applyPrefs() {},
     FileReader: class { readAsText(f) { this.onload({ target: { result: f.text } }); } },
   });
   vm.runInContext(code + "\n;this.importData = importData;", ictx);
@@ -1625,7 +1627,7 @@ test("showing the recovery phrase from the chat needs the PIN while it is on, an
   for (const c of [off, chat]) {
     c.exports = 0;
     c.ctx.exportIdentityJSON = async () => { c.exports++; return null; };
-    c.ctx.alert = () => {};
+    c.ctx.hosNotice = () => {};
   }
   const copies = [
     { name: "the encrypted backup file", run: (c) => c.fn("openEncryptedBackupModal")(), count: (c) => bodyKids(c, "encrypted-backup-overlay").length },

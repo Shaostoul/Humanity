@@ -5,7 +5,9 @@
 //! HUD says (`settle`, after the systems), the lamp over the door (`lamps`, `push_lamp`) and the
 //! music's danger (`danger`).
 //!
-//! Solo only: in a server's world there is no `AttackGround`, and nothing here has anything to show.
+//! In a server's world the server runs the attacks, for everybody there (rung 5a, engine/attack_events.rs),
+//! and what is shown here is what it said last. Between the two, on the way in or out of one, there is
+//! no `AttackGround`, and nothing here has anything to show.
 //!
 //! Its cost with no attack on: a look at the ship's places and one lock a step.
 
@@ -13,16 +15,11 @@ use std::collections::HashMap;
 
 use glam::Vec3;
 use humanity_systems::attack_jobs::{self, Heard, Jobs};
-use humanity_systems::attacks::{self, AttackGround, BodyIs, DoorHold, Level, Schedule, Sound, Stage, Way, Ways};
+use humanity_systems::attacks::{self, AttackGround, DoorHold, Level, Runs, Schedule, Sound, Stage, Way, Ways, ME};
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::AttackView;
 
-/// How near a way in's door point a door's middle has to be to be that door, metres.
-const THE_DOOR_M: f32 = 0.6;
-/// How far a struck door gives, as a share of its way open: about 3 cm of a goods door. Under 0.02,
-/// where a door is taken to be opening.
-const GIVE: f32 = 0.013;
 /// How far off the fighting is heard, metres.
 const HEARD_M: f32 = 45.0;
 /// The lamp over the door: how far above it and out from its wall, its size, and how far it lights.
@@ -35,11 +32,14 @@ const BROKEN_SHOWN_M: f32 = 40.0;
 /// How long the ship's klaxon sounds when the warning starts, seconds.
 const KLAXON_S: f32 = 12.0;
 
-/// Is this world the person's own, not a server's?
-fn solo(state: &EngineState) -> bool {
+/// Whose attacks this world has: the person's own, or those of the server they are in the world of. None between
+/// the two.
+fn runs(state: &EngineState) -> Option<Runs> {
     use humanity_systems::persistence::{live_save::active_home, SaveSlot};
-    let joined = state.game_joined && !state.gui_state.world_people.copresence_solo;
-    !joined && active_home().slot == SaveSlot::Offline
+    if state.game_joined && !state.gui_state.world_people.copresence_solo {
+        return state.game_welcomed.then_some(Runs::Told);
+    }
+    (active_home().slot == SaveSlot::Offline).then_some(Runs::Alone)
 }
 
 /// Where the attacks can happen, into the data store for this step.
@@ -47,33 +47,25 @@ pub(crate) fn refresh(state: &mut EngineState) {
     if let Some(ask) = state.gui_state.acting.pending_attack_ask.take() {
         attacks::with(&state.data_store, |a| a.ask = Some(ask));
     }
-    let ship = state.gui_state.build.ship_structure.as_ref().filter(|_| solo(state));
-    let (Some(ship), Some(ways)) = (ship, state.data_store.get::<Ways>(attacks::WAYS_KEY)) else {
+    let ship = state.gui_state.build.ship_zones();
+    let (Some(runs), Some(ship), Some(ways)) = (runs(state), ship, state.data_store.get::<Ways>(attacks::WAYS_KEY)) else {
         state.data_store.remove(AttackGround::KEY);
         return;
     };
+    let feet = crate::engine::crowd_walk::can_walk_here(state).then(|| (ME, crate::engine::creature_ground::player_feet(state)));
     let ground = AttackGround {
+        runs,
         level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
         fighting: crate::engine::attack_jobs::fighting(state),
-        aboard: crate::engine::crowd_walk::can_walk_here(state),
-        feet: state.aboard_station.then(|| crate::engine::creature_ground::player_feet(state)),
-        places: ways.ways.iter().filter_map(|w| ship.zones.iter().find(|z| z.id == w.zone)).map(|z| (z.id.clone(), z.origin_vec())).collect(),
+        people: feet.into_iter().collect(),
+        places: humanity_systems::attack_told::places(ways, |id| ship.index_of(id).map(|zi| ship.ship.zones[zi].origin_vec())),
     };
     state.data_store.insert(AttackGround::KEY, ground);
 }
 
 /// The door panel at `at` (home metres), by its place in `door_panels`.
 pub(crate) fn door_at(state: &EngineState, at: Vec3) -> Option<usize> {
-    let far = |p: &humanity_ship::door_panels::PanelPlacement| glam::Vec2::new(p.center.x - at.x, p.center.z - at.z).length();
-    state
-        .door_panels
-        .iter()
-        .enumerate()
-        .filter(|(_, (p, _))| !p.is_window && (p.center.y - at.y).abs() < 1.0)
-        .map(|(i, (p, _))| (i, far(p)))
-        .filter(|(_, d)| *d < THE_DOOR_M)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(i, _)| i)
+    attacks::door_at(state.door_panels.iter().map(|(p, _)| p), at)
 }
 
 /// Every door an attack holds one way or the other now, by its place in `door_panels`.
@@ -83,18 +75,6 @@ pub(crate) fn door_holds(state: &EngineState) -> HashMap<usize, DoorHold> {
     };
     let held = attacks::with(&state.data_store, |a| a.doors(ways)).unwrap_or_default();
     held.into_iter().filter_map(|(way, door, hold)| Some((door_at(state, ground.at(way, door)?)?, hold))).collect()
-}
-
-/// How far open a door that is held stands after this step, from `open`.
-pub(crate) fn held_open(hold: DoorHold, open: f32, now_s: f32, dt: f32) -> f32 {
-    use humanity_systems::door_anim::ease_open;
-    match hold {
-        DoorHold::Shut => ease_open(open, 0.0, dt),
-        DoorHold::Forced => ease_open(open, 1.0, dt),
-        // It gives a little at each blow and springs back.
-        DoorHold::Struck if open > GIVE => ease_open(open, 0.0, dt),
-        DoorHold::Struck => GIVE * humanity_core::det_math::sin(now_s * 9.0).max(0.0),
-    }
 }
 
 /// The attack under way with its row, its way in and its door's place, if there is one.
@@ -140,7 +120,8 @@ pub(crate) fn settle(state: &mut EngineState) {
     let species = state.data_store.get::<humanity_systems::livestock::CreatureRegistry>("creature_registry");
     let jobs = state.data_store.get::<Jobs>(attack_jobs::KEY);
     let key = humanity_core::input::bindings::pretty_key_name(state.gui_state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
-    let (wait, out_s) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), a.out_s)).unwrap_or_default();
+    let peaceful = state.gui_state.prefs.settings.harm() == humanity_systems::harm::Harm::Peaceful;
+    let (wait, (out_s, taken), about) = attacks::with(&state.data_store, |a| (a.hurt.iter().any(|h| h.well_s.is_none()), (a.part(ME).out_s, a.part(ME).taken), a.about())).unwrap_or_default();
     let view = under_way(state, |now, row, way, door| {
         let view = AttackView {
             stage: now.stage,
@@ -150,8 +131,10 @@ pub(crate) fn settle(state: &mut EngineState) {
             wants: humanity_core::i18n::t_dyn(&row.wants).to_string(),
             who: if now.drill { humanity_core::i18n::t("attack.raider").to_string() } else { species.and_then(|s| s.get(&row.species)).map_or_else(|| row.species.clone(), |d| d.name.clone()) },
             drill: now.drill,
-            out_s: if now.drill { out_s } else { 0.0 },
-            about: if now.stage == Stage::Warning { now.count as usize } else { now.bodies.iter().filter(|b| b.is == BodyIs::Here).count() },
+            peaceful,
+            taken: if now.drill || !peaceful { 0.0 } else { taken },
+            out_s,
+            about: if now.stage == Stage::Warning { now.count as usize } else { about },
             door: (now.door / way.strength).clamp(0.0, 1.0),
             braces: jobs.map_or(0, |j| attack_jobs::braces(now, j)),
             hurt_place: wait.then(|| humanity_core::i18n::t_dyn(&way.hurt_place).to_string()),
@@ -212,7 +195,7 @@ fn lamp_places(state: &EngineState) -> Vec<(Vec3, glam::Quat, [f32; 3])> {
 
 /// The light the lamps give, for the frame's point lights (engine/frame_world_passes.rs).
 pub(crate) fn lamps(state: &EngineState) -> Vec<crate::renderer::light::RoomLight> {
-    lamp_places(state).into_iter().map(|(at, _, color)| crate::renderer::light::RoomLight::point(at, color, 6.0, LAMP_REACH_M)).collect()
+    lamp_places(state).into_iter().map(|(at, _, color)| crate::renderer::light::RoomLight::lamp(at, color, 800.0, LAMP_REACH_M)).collect()
 }
 
 /// The lamps themselves, lit from within, for the frame's draw list (engine/frame_lists_home.rs).
@@ -224,17 +207,17 @@ pub(crate) fn push_lamps(state: &mut EngineState, out: &mut Vec<crate::renderer:
     let (mesh, material) = *state.attack_lamp.get_or_insert_with(|| {
         (
             gpu.renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&gpu.renderer.device, LAMP_SIZE.x, LAMP_SIZE.y, LAMP_SIZE.z)),
-            gpu.renderer.add_material_full(color, 0.0, 0.4, 1.0, 3.0),
+            gpu.renderer.add_material_full(color, 0.0, 0.4, 1.0, 0.3),
         )
     });
-    gpu.renderer.update_material_full(material, color, 0.0, 0.4, 1.0, 3.0);
+    gpu.renderer.update_material_full(material, color, 0.0, 0.4, 1.0, 0.3);
     out.extend(places.into_iter().map(|(position, rotation, _)| crate::renderer::RenderObject { position, rotation, scale: Vec3::ONE, mesh, material, fade: 0.0 }));
 }
 
 /// The attack for the rigs (engine/ipc.rs `recorder_frame`), null when there is none.
 pub(crate) fn json(state: &EngineState) -> serde_json::Value {
-    let now = attacks::with(&state.data_store, |a| a.now.clone()).flatten();
-    now.map_or(serde_json::Value::Null, |n| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": n.did, "guns": n.guns }))
+    let now = attacks::with(&state.data_store, |a| a.now.clone().map(|n| (n, a.part(ME).did.clone()))).flatten();
+    now.map_or(serde_json::Value::Null, |(n, did)| serde_json::json!({ "row": n.row, "way": n.way, "drill": n.drill, "stage": n.stage, "left_s": n.left_s, "door": n.door, "braced": n.braced, "here": n.here(), "bodies": n.bodies, "did": did, "guns": n.guns }))
 }
 
 /// The crew who are hurt, for the rigs.

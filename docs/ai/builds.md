@@ -149,8 +149,14 @@ dev tooling), and main's own Verify runs the lib tests. Three limits:
   open on the live servers; test that one here.
 - **One full run per lane at a time.** GitHub gives the whole account about 20 machines at once, and the
   servers' deploys wait in the same line: on 2026-12-22 fifteen test jobs held up a security fix's
-  deploy. Cancel a run your newer one replaces (`gh run cancel <id>`), and prove a test red on a broken
-  copy with a filtered run here (`just test-lib <name>`) or after your main run has finished.
+  deploy. Cancel a run your newer one replaces (`gh run cancel <id>`).
+
+**A few tests instead of all of them (2026-12-23):** to prove a test red, or a repaired test green:
+`gh workflow run verify.yml --ref claude/<your lane>-red -f tests="cut_away labels_follow"` runs only
+the tests whose names hold one of those pieces, in one job instead of five (the build and those tests,
+about 10 minutes); `-f tests="--crate humanity-ship recipe"` builds one member only. Break every guarded
+thing at once in ONE throwaway commit and expect every named test red: never a run a test. Use a branch
+of its own, since a newer run on a branch cancels the older one's tests. It is no landing check.
 
 **Pictures of the app's pages, the same way (2026-12-23).** When the line here is long and you need to
 see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners menu_page"` draws what
@@ -184,8 +190,8 @@ the same numbers two and three times in one afternoon. The full rules are at the
 - **The guards**: a `git push` by hand from a Claude session gets a warning first when its commits
   still hold a placeholder (`scripts/hook-push-guard.js`). `node scripts/bug-numbers.js --check` (in
   `just lints` and GitHub's Verify) fails when main holds a placeholder or when `docs/BUGS.md` heads
-  two entries with one number; your own unpushed placeholders never fail it, and a pull request may
-  carry them. Tests: `scripts/tests/bug-numbers.test.js`.
+  two entries with one number; your own unpushed placeholders never fail it, and a pull request, or a
+  branch whose Verify you start by hand before it lands, may carry them. Tests: `scripts/tests/bug-numbers.test.js`.
 <!-- bug-numbers:on -->
 
 ## The build slot: compiles of our crate take turns for memory

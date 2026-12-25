@@ -103,13 +103,13 @@
       .map((r) => [r[0], Number(r[1])]);
   }
 
-  /** The erased person's name as the receipt may show it: only an honest one (/shared/key-card.js
-   *  honestName: 1 to 24 letters, digits, _ or -, none of the app's or the server's own names), else
-   *  "this person". The desktop's twin is src/net/admin_erase.rs `receipt_words`. */
+  /** The erased person's name as the receipt may show it: only one a person may take
+   *  (/shared/names.js check: letters of one alphabet, digits, _ or -, none of the app's or the
+   *  server's own names), else "this person". The desktop's twin is src/net/admin_erase.rs `receipt_words`. */
   function adminEraseShownName(name) {
     const n = typeof name === 'string' ? name.trim() : '';
-    const K = (typeof globalThis !== 'undefined' && globalThis.HosKeyCard) || (typeof require === 'function' ? (() => { try { return require('./key-card.js'); } catch (_) { return null; } })() : null);
-    return n && K && typeof K.honestName === 'function' && K.honestName(n) ? n : say('chat.admin_erase.this_person');
+    const N = (typeof globalThis !== 'undefined' && globalThis.HosNames) || (typeof require === 'function' ? (() => { try { return require('./names.js'); } catch (_) { return null; } })() : null);
+    return n && N && N.check(n) === '' ? n : say('chat.admin_erase.this_person');
   }
 
   /** Did part of the erase fail? `partial`, or a `<table>_FAILED` row. */

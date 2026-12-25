@@ -1,0 +1,16 @@
+// THE HOMES PEOPLE CAN LIVE IN (docs/design/ship-homes-and-logistics.md section 10, 2026-12-23), read by
+// crates/humanity-ship/src/home_cells.rs. The ring's grid says which of its cells are homes
+// (data/ship/gen_rules.ron); this says which of those somebody can be given, and how many are drawn whole.
+//
+//   columns   how many columns of plots people can live in, the nearest to Main Street first: 2 is one on each
+//             side of it, and 252 is the whole ring. A column holds up to 72 homes, two a street: one on each
+//             side of it, facing each other. Each one makes the ship slower to read, so only two are open for
+//             now. A server and everyone on it need the same number.
+//   stand     how many homes stand as themselves, with their rooms, lamps, doors and gardens: that many, the
+//             nearest to where you are, and your own. Every other home of the ring is a copy, drawn from
+//             outside alone, and stands whole when you come near. More of them cost more each frame. This is
+//             a matter of drawing, so it may differ from one computer to the next.
+(
+    columns: 2,
+    stand: 12,
+)

@@ -195,9 +195,8 @@ pub(crate) fn on_frame(
             crate::gui::pages::chat::room_history::trim(&mut gs.chat, 200); // the bound, sparing the room read back (BUG-552)
         }
         Some("peer_list") => {
-            let peer_count = val.get("peers").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-            log::info!("peer_list received: {} peers", peer_count);
-            humanity_core::debug::push_debug(format!("Identified OK, {} peers online", peer_count));
+            log::info!("peer_list received: signed in");
+            humanity_core::debug::push_debug(format!("Identified OK, {} members online", val["online"].as_u64().unwrap_or(0)));
             gs.chat.chat_users.clear();
             crate::gui::pages::chat::note_upload_limit(gs, &val); // this person's own upload limit here
             gs.chat.ws_status = humanity_core::i18n::t("chat.connected").to_string();
@@ -223,11 +222,11 @@ pub(crate) fn on_frame(
                 // This account's devices, for the words under Unfollow and Block (BUG-437).
                 if let Some(ref c) = gs.chat.ws_client { c.send(r#"{"type":"device_list_request"}"#); }
             }
-            // Fetch this server's real donation info (GET /api/server-info's
+            // Fetch this server's real addresses for tips (GET /api/server-info's
             // `funding` field) so the Donate page shows the connected server's
             // actual addresses instead of relying on the user (or a self-hosting
             // operator) having hand-typed them into Settings -- native previously
-            // never fetched this at all (only the web client did). Donation info
+            // never fetched this at all (only the web client did). Where tips go
             // is money-routing data, so (adversarial review 2026-07-01): funding
             // carried over from a DIFFERENT server is cleared immediately, and an
             // in-flight fetch aimed at a different server is replaced (dropping
@@ -239,7 +238,6 @@ pub(crate) fn on_frame(
                     gs.governance.donate_funding_server.clear();
                     gs.governance.donate_addresses_server.clear();
                     gs.governance.donate_funding_goal = None;
-                    gs.governance.donate_figures = Default::default();
                 }
                 let already_fetching = gs
                     .governance.donate_info_rx
@@ -305,33 +303,8 @@ pub(crate) fn on_frame(
                     );
                 }
             }
-        }
-        Some("peer_joined") => {
-            let name = val.get("display_name")
-                .and_then(|v| v.as_str())
-                .unwrap_or("Anonymous")
-                .to_string();
-            let key = val.get("public_key")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
-            let role = val.get("role")
-                .and_then(|v| v.as_str())
-                .unwrap_or("")
-                .to_string();
-            // Their key card's time (engine/key_cards.rs).
-            crate::engine::key_cards::note_listed(gs, &key, val.get("key_card_at").and_then(|v| v.as_u64()));
-            // Add if not already present
-            if !gs.chat.chat_users.iter().any(|u| u.public_key == key) {
-                gs.chat.chat_users.push(
-                    crate::gui::ChatUser { name, public_key: key.clone(), role, status: "online".into() },
-                );
-            }
-        }
-        Some("peer_left") => {
-            if let Some(key) = val.get("public_key").and_then(|v| v.as_str()) {
-                gs.chat.chat_users.retain(|u| u.public_key != key);
-            }
+            // Everybody else, this app asks for as the person comes to them.
+            crate::engine::member_rows::signed_in(gs, &val);
         }
         Some("channel_list") => {
             if let Some(channels) = val.get("channels").and_then(|v| v.as_array()) {
@@ -554,61 +527,11 @@ pub(crate) fn on_frame(
                 crate::engine::friend_code::server_line(gs, msg);
             }
         }
-        Some("full_user_list") => {
-            let user_count = val.get("users").and_then(|v| v.as_array()).map(|a| a.len()).unwrap_or(0);
-            log::info!("full_user_list received: {} users", user_count);
-            // Full user list includes online + offline users
-            if let Some(users) = val.get("users").and_then(|v| v.as_array()) {
-                // One row per name: a second device's online row is kept with its name (BUG-454).
-                let listed: Vec<(&str, &str)> =
-                    users.iter().filter_map(|u| Some((u.get("public_key")?.as_str()?, u.get("name")?.as_str()?))).collect();
-                let kept = crate::engine::member_rows::kept_across_full_list(std::mem::take(&mut gs.chat.chat_users), &listed);
-                // Each member's public "I'm live" time (2026-11-29, the relay's `UserInfo::live`):
-                // the member list's live badge (pages/profile_links.rs `live_now`).
-                gs.chat.chat_live = users
-                    .iter()
-                    .filter_map(|u| Some((u.get("public_key")?.as_str()?.to_string(), u.get("live")?.as_u64()?)))
-                    .collect();
-                for user in users {
-                    let name = user.get("name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Anonymous")
-                        .to_string();
-                    let key = user.get("public_key")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    let role = user.get("role")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    let online = user.get("online")
-                        .and_then(|v| v.as_bool())
-                        .unwrap_or(false);
-                    let status = if online {
-                        user.get("status")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("online")
-                            .to_string()
-                    } else {
-                        "offline".to_string()
-                    };
-                    // Their key card's time (engine/key_cards.rs).
-                    crate::engine::key_cards::note_listed(gs, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
-                    gs.chat.chat_users.push(
-                        crate::gui::ChatUser { name, public_key: key, role, status },
-                    );
-                }
-                gs.chat.chat_users.extend(kept);
-                log::info!("Received full user list: {} users", gs.chat.chat_users.len());
-                // Re-derive the friends mirror now that names/keys
-                // are known (follows removal 2026-08-24: the local
-                // store holds the sets; chat_users supplies rows).
-                crate::engine::dm::refresh_social_mirrors(gs);
-                crate::engine::dm::sweep_friend_passes(gs); // passes owed, withdrawals unconfirmed
-                crate::engine::owner::on_users(gs); // a check that waited to know the owner
-            }
-        }
+        // Who is here, as asked for (engine/member_rows.rs).
+        Some("members") => crate::engine::member_rows::on_members(gs, &val),
+        Some("members_page") => crate::engine::member_rows::on_page(gs, &val),
+        Some("members_named") => crate::engine::member_rows::on_named(gs, &val),
+        Some("member_key") => crate::engine::member_rows::on_key(gs, &val),
         // The organisation door (engine/org_door.rs): my own rows, read and changed; a row written
         // is confirmed by the next read, so its cert_revoked needs nothing more.
         Some("cert_revoked") if val.get("org").is_some() => {}
@@ -808,7 +731,7 @@ pub(crate) fn on_frame(
         // position only once that fetch is done (10o O1), and only when it is
         // the very next number; one past that fetches again (BUG-466).
         Some("dm_new") => {
-            if let Some(c) = crate::engine::mailbox::on_new(gs, &val) {
+            if let Some(c) = crate::engine::mailbox::on_new(gs, &val).and_then(|c| crate::engine::member_rows::when_named(gs, c)) {
                 out.push(Deferred::Notify(c));
             }
         }
@@ -817,8 +740,10 @@ pub(crate) fn on_frame(
         // (its lines, reactions, edits and pins) and the server's board are read again.
         Some("resync") => {
             crate::engine::mailbox::on_resync(gs);
+            crate::engine::member_rows::on_resync(gs);
             crate::gui::pages::chat::room_history::on_resync(gs);
             crate::gui::pages::tasks::ask_board_again(gs);
+            out.push(Deferred::Game(val.to_string())); // who is in view in the shared world (net_route.rs `missed`)
         }
         // (legacy group_msg/group_history arms removed 2026-08-23)
         Some("reaction") => {

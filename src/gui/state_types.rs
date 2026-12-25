@@ -473,6 +473,7 @@ mod listing_mapping_tests {
                     quality: Some(2),
                 }],
                 recipient_items: vec![],
+                offers: "5e1f".into(),
                 initiator_confirmed: true,
                 recipient_confirmed: false,
                 created_at: 1_720_000_000_000,
@@ -497,7 +498,7 @@ mod listing_mapping_tests {
         assert_eq!((i.reference_id.as_deref(), i.wear, i.quality), (Some("iron_beads_g"), 3, 2));
         assert!(t.initiator_confirmed);
         assert!(!t.recipient_confirmed);
-        assert_eq!(t.message, "swap for wheat?");
+        assert_eq!((t.message.as_str(), t.offers.as_str()), ("swap for wheat?", "5e1f"));
     }
 
     /// Wire pin for the v0.757 civilization stats: the REAL nested shape the
@@ -1192,6 +1193,8 @@ pub struct ServerConnection {
     /// The room the user had open on this server; restored on switch-back.
     pub active_channel: String,
     pub users: Vec<ChatUser>,
+    /// What else this app knows of its members (engine/member_rows.rs).
+    pub members: crate::engine::member_rows::Members,
     pub dms: Vec<ChatDm>,
     pub pins: std::collections::HashMap<String, Vec<ChatPin>>,
     pub friends: Vec<ChatUser>,
@@ -1243,6 +1246,12 @@ pub struct RelayAdminStats {
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,
+    /// The slowest connection: how many messages it is behind, of how many the server keeps for it, and how many
+    /// times in the last hour one was so far behind that it missed some (relay: queue_watch.rs).
+    pub queue: Option<[u64; 3]>,
+    /// What the server could not read of its stored world when it started (relay: handlers/stored_world.rs): which
+    /// case, and how many things were left out.
+    pub world_unread: Option<(String, u64)>,
 }
 
 /// Studio source type variants.
@@ -1728,7 +1737,7 @@ impl ConstructionRoom {
 /// A transient confirmation toast (v0.861). Reusable feedback so an action like
 /// "Save theme" is never silent -- the universal answer to the operator's complaint
 /// that save buttons "don't change when clicked". Any code path can push one; they
-/// stack bottom-center and fade out. Replaces the one-off per-button "Saved" notes.
+/// come out from under the bell or stack at the bottom (widgets/toasts.rs) and fade out. Replaces the one-off per-button "Saved" notes.
 #[cfg(feature = "native")]
 pub struct Toast {
     pub text: String,

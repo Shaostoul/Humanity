@@ -39,6 +39,10 @@ Project Universe again**, **Start with the simplest settings** (useful if the ga
 for example because of a graphics setting), **Open the crash log** (opens the log in your text
 editor) and **Report this crash** (opens the Bugs page in a small window, ready to send).
 
+If that keeps happening right after HumanityOS was updated, there is one line more: **Go back to the version
+before**. It asks first, and keeps a copy of your files, saves and messages before anything changes. More:
+[If HumanityOS will not open after an update](getting-started.md#if-humanityos-will-not-open-after-an-update-computers).
+
 ## Quitting fully
 
 Closing the game's window closes the game. Whether the helper and its icon stay depends on your

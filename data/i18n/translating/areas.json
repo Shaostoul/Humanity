@@ -37,17 +37,17 @@
       "name": "keys, privacy and money",
       "who": "someone about to do what may not be undone: to their account, their files, their privacy or their money",
       "mood": "Calm, exact and plain. Say what happens, to what, who can see it, and what cannot be brought back. Neither frighten nor reassure beyond the English, and never leave out a \"not\", an \"only\" or a \"never\".",
-      "keys": ["identity", "identity_restore", "passphrase", "phrase_cover", "phrase_typed", "unlock", "protected", "protected_page", "lock_gate", "secret_field", "recovery_page", "key_card", "privacy", "privacy_page", "reach", "hidden_details", "upload_keep", "files_policy", "storage_card", "kept_files", "owner", "wallet", "wallet_guide", "donate", "release_hold", "settings.account", "settings.backup", "settings.recovery", "settings.recovery_net", "settings.wallet"],
+      "keys": ["identity", "identity_restore", "passphrase", "phrase_cover", "phrase_typed", "unlock", "protected", "protected_page", "lock_gate", "secret_field", "recovery_page", "key_card", "privacy", "privacy_page", "reach", "hidden_details", "upload_keep", "files_policy", "storage_card", "kept_files", "owner", "wallet", "wallet_guide", "donate", "books", "release_hold", "settings.account", "settings.backup", "settings.recovery", "settings.recovery_net", "settings.wallet"],
       "texts": ["wallet", "donate", "gui/safety_presets.json", "net", "library/what_is_protected.md", "library/privacy_policy.md", "library/who_can_read_your_messages.md", "how_to/humanityos"],
-      "files": ["src/gui/pages/wallet", "src/gui/pages/privacy", "src/gui/pages/donate", "web/pages/wallet", "web/pages/recovery-app.js", "web/pages/privacy", "web/shared/recovery.js", "web/shared/protected.js", "web/shared/phrase-cover.js"]
+      "files": ["src/gui/pages/wallet", "src/gui/pages/privacy", "src/gui/pages/donate", "src/gui/pages/money.rs", "web/pages/donate", "web/shared/money-view.js", "web/pages/wallet", "web/pages/recovery-app.js", "web/pages/privacy", "web/shared/recovery.js", "web/shared/protected.js", "web/shared/phrase-cover.js"]
     },
     {
       "name": "running a server",
       "who": "a server's owner, admin or moderator: not always a technical person",
       "mood": "Precise and even. Say what the control does to the server and to the people on it. A technical word is fine where there is no plain one, and then the hint explains it.",
-      "keys": ["server_settings", "server_admin_page", "admin", "game_admin", "funding_admin", "relay_control", "ops_page", "host_node", "flood", "held", "server_rules", "shared_world", "group_report", "files.admin", "files.takedown", "chat_owner", "server_operator"],
+      "keys": ["server_settings", "server_admin_page", "admin", "game_admin", "books_admin", "relay_control", "ops_page", "host_node", "flood", "held", "server_rules", "shared_world", "group_report", "files.admin", "files.takedown", "chat_owner", "server_operator"],
       "texts": ["admin", "federation"],
-      "files": ["src/gui/pages/server_settings", "src/gui/pages/game_admin.rs", "src/gui/pages/funding_admin.rs", "src/gui/pages/relay_control.rs", "src/gui/pages/host_node", "src/gui/pages/gameplay_rules_admin.rs", "web/pages/server-settings", "web/pages/ops", "web/pages/files-admin.js", "web/pages/files-takedown.js", "web/pages/backups-admin.js", "web/shared/admin-", "web/chat/chat-game-admin.js", "web/chat/chat-funding-admin.js"]
+      "files": ["src/gui/pages/server_settings", "src/gui/pages/game_admin.rs", "src/gui/pages/relay_control.rs", "src/gui/pages/host_node", "src/gui/pages/gameplay_rules_admin.rs", "web/pages/server-settings", "web/pages/ops", "web/pages/files-admin.js", "web/pages/files-takedown.js", "web/pages/backups-admin.js", "web/shared/admin-", "web/chat/chat-game-admin.js"]
     },
     {
       "name": "playing",

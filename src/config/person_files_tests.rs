@@ -41,6 +41,7 @@ const STORES: &[(&str, &str, &str, Kept)] = &[
     ("src/gui/stuff_store.rs", "config_path().with_file_name(\"stuff\")", "stuff", Kept::Dir),
     ("src/gui/calendar_mine.rs", "config_path().with_file_name(\"calendar\")", "calendar", Kept::Dir),
     ("src/gui/notes_store.rs", "config_path().with_file_name(\"notes\")", "notes", Kept::Dir),
+    ("src/gui/server_books.rs", "config_path().with_file_name(\"books\")", "books", Kept::Dir),
     ("src/engine/synced_folders.rs", "config_path().with_file_name(\"synced\")", "synced", Kept::Dir),
     ("src/gui/pages/host_node.rs", "dir.join(\"relay\").join(\"relay.db\")", "relay", Kept::Dir),
     ("src/gui/pages/music/mod.rs", ".join(\"music\").join(\"favourites.json\")", "music", Kept::Dir),
@@ -56,6 +57,7 @@ const KEEPS_NOTHING_OF_ITS_OWN: &[(&str, &str)] = &[
     ("src/gui/widgets/identity_restore.rs", "reads identity_file's kept copies in that folder"),
     ("src/media/ffmpeg.rs", "deletes a folder an older version kept there"),
     ("src/net/local_pipe.rs", "says in a comment which folder the pipe's address follows; it keeps nothing"),
+    ("src/updater/way_back.rs", "copies the person's things from that folder before a version is left; the copy goes in the backups folder, which the switch carries"),
 ];
 
 fn repo(rel: &str) -> std::path::PathBuf {

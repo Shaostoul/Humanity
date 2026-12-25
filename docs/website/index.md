@@ -109,8 +109,8 @@ Civilizational cooperation principles without domination as the default.
 
 ## Support the Mission
 
-- **To the maintainer directly, not tax-deductible:** [Patreon](https://www.patreon.com/Shaostoul). Your gift goes to Shaostoul, who receives it personally, so it is not tax-deductible.
-- More ways to give to him directly (GitHub Sponsors, PayPal, Cash App): [united-humanity.us/donate](https://united-humanity.us/donate)
+- **To the maintainer directly, not tax-deductible:** [Patreon](https://www.patreon.com/Shaostoul). Your tip goes to Shaostoul, who receives it personally, so it is not tax-deductible.
+- More ways to tip him directly (GitHub Sponsors, PayPal, Cash App): [united-humanity.us/donate](https://united-humanity.us/donate)
 
 ---
 

@@ -9,11 +9,9 @@
 //! hour; the engine (engine/frame_sky_light.rs) turns it on while the camera is inside a ring, and
 //! the shader (80-fragment-shared.wgsl `key_light_dir`) points it at each fragment's own up.
 //!
-//! The levels' `lux` is what each stands for, and what the health rules are checked against;
-//! `strength` is what is drawn: what an eye adapted to the level sees, on the renderer's one fixed
-//! exposure, until light in real units and eye adaptation arrive (docs/design/renderer-roadmap.md
-//! section 6). The file's header says where every number comes
-//! from.
+//! Each level's `lux` is the light itself, drawn as it is and seen by an eye that adapts
+//! (src/renderer/exposure.rs), and what the health rules are checked against. The file's header says
+//! where every number comes from.
 
 use std::path::Path;
 
@@ -26,11 +24,9 @@ pub const SUNLINE_FILE: &str = "ship/sunline.ron";
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Level {
-    /// The key light's strength, in the units the Sun's has (2.5 at full day).
-    pub strength: f32,
     /// Linear RGB, the brightest channel 1.
     pub colour: (f32, f32, f32),
-    /// The illuminance it stands for at the floor, lux.
+    /// How much falls on the floor, lux.
     pub lux: f32,
 }
 
@@ -54,7 +50,7 @@ pub struct Sunline {
 /// The light at one moment: what the key light is set to.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
-    pub strength: f32,
+    pub lux: f32,
     pub colour: [f32; 3],
 }
 
@@ -103,11 +99,11 @@ impl Sunline {
         let levels = [("day", self.day), ("evening", self.evening), ("night", self.night)];
         for (name, l) in levels {
             let c = [l.colour.0, l.colour.1, l.colour.2];
-            if !(l.strength >= 0.0) || !(l.lux >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
-                return Err(format!("{SUNLINE_FILE}: the {name}'s strength and lux must be 0 or more and its colour 0 to 1"));
+            if !(l.lux >= 0.0) || c.iter().any(|v| !(0.0..=1.0).contains(v)) {
+                return Err(format!("{SUNLINE_FILE}: the {name}'s lux must be 0 or more and its colour 0 to 1"));
             }
         }
-        if !(self.day.strength >= self.evening.strength && self.evening.strength >= self.night.strength) {
+        if !(self.day.lux >= self.evening.lux && self.evening.lux >= self.night.lux) {
             return Err(format!("{SUNLINE_FILE}: the light must fall from the day to the evening to the night"));
         }
         Ok(())
@@ -116,13 +112,13 @@ impl Sunline {
     /// How far the streets' lamps are up at `hour`, 0 to 1: off by day, up over the change to the evening
     /// and down over the dawn's (street_lamps.rs).
     pub fn lamps_at(&self, hour: f32) -> f32 {
-        let share = |from: f32| if self.day.strength > from { ((self.day.strength - self.light_at(hour).strength) / (self.day.strength - from)).clamp(0.0, 1.0) } else { 0.0 };
+        let share = |from: f32| if self.day.lux > from { ((self.day.lux - self.light_at(hour).lux) / (self.day.lux - from)).clamp(0.0, 1.0) } else { 0.0 };
         // Whole from the evening on, whose light the night falls below.
-        share(self.evening.strength)
+        share(self.evening.lux)
     }
 
     /// The light at `hour` (a 24-hour dial): each level, eased into the next over `ramp_h` centred
-    /// on the hour it changes, colour and strength together.
+    /// on the hour it changes, colour and lux together.
     pub fn light_at(&self, hour: f32) -> Light {
         let h = hour.rem_euclid(24.0);
         // How far through the change at `at` the hour is: 0 before, 1 after, eased between.
@@ -137,7 +133,7 @@ impl Sunline {
             t * t * (3.0 - 2.0 * t)
         };
         let mix = |a: Level, b: Level, t: f32| Light {
-            strength: a.strength + (b.strength - a.strength) * t,
+            lux: a.lux + (b.lux - a.lux) * t,
             colour: [
                 a.colour.0 + (b.colour.0 - a.colour.0) * t,
                 a.colour.1 + (b.colour.1 - a.colour.1) * t,
@@ -208,21 +204,21 @@ mod tests {
     #[test]
     fn the_light_follows_the_dial_without_a_step() {
         let s = shipped();
-        let near = |h: f32, l: Level| (s.light_at(h).strength - l.strength).abs() < 1e-5;
+        let near = |h: f32, l: Level| (s.light_at(h).lux - l.lux).abs() < 1e-2;
         assert!(near(12.0, s.day), "noon is the day");
         assert!(near(0.0, s.night), "midnight is the night");
         assert!(near(20.5, s.evening), "half past eight in the evening is the evening");
         assert!(near(24.0 + 12.0, s.day), "the dial wraps");
         // Halfway through dawn's change, halfway between the night and the day.
-        let half = s.light_at(s.dawn_h).strength;
-        assert!((half - (s.night.strength + s.day.strength) / 2.0).abs() < 1e-4, "dawn's middle is halfway: {half}");
-        let mut last = s.light_at(0.0).strength;
+        let half = s.light_at(s.dawn_h).lux;
+        assert!((half - (s.night.lux + s.day.lux) / 2.0).abs() < 0.1, "dawn's middle is halfway: {half}");
+        let mut last = s.light_at(0.0).lux;
         let steps = 24 * 60;
-        let worst_ramp = (s.day.strength - s.evening.strength).max(s.day.strength - s.night.strength);
+        let worst_ramp = (s.day.lux - s.evening.lux).max(s.day.lux - s.night.lux);
         // An eased ramp is steepest at its middle, 1.5 times the straight line's slope.
-        let allowed = worst_ramp * 1.5 / (s.ramp_h * 60.0) + 1e-4;
+        let allowed = worst_ramp * 1.5 / (s.ramp_h * 60.0) + 0.1;
         for m in 1..=steps {
-            let now = s.light_at(m as f32 / 60.0).strength;
+            let now = s.light_at(m as f32 / 60.0).lux;
             assert!((now - last).abs() <= allowed, "a step of {} at minute {m}", (now - last).abs());
             last = now;
         }
@@ -237,7 +233,7 @@ mod tests {
         assert!(Sunline::from_ron(&out_of_order).unwrap_err().contains("in that order"));
         let long_ramp = good.replace("ramp_h: 0.5", "ramp_h: 4.0");
         assert!(Sunline::from_ron(&long_ramp).unwrap_err().contains("shorter than a change"));
-        let bright_evening = good.replace("evening: (strength: 0.5", "evening: (strength: 2.0");
+        let bright_evening = good.replace("lux: 10.0", "lux: 40000.0");
         assert!(Sunline::from_ron(&bright_evening).unwrap_err().contains("must fall"));
     }
 }

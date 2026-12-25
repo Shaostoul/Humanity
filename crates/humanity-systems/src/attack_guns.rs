@@ -7,12 +7,13 @@
 //!     `Does::SwitchOn`), and off again when the attack is over: what it is doing is part of the attack.
 //!   - It is a machine of the ship's (`machine`, a row of data/machines/ship.ron) on the ship's supply. Without
 //!     power it stops where it is and fires nothing.
-//!   - It fires only at the bodies of the attack under way, so never at a person, a crew member or an
+//!   - By itself it fires only at the bodies of the attack under way, so never at a person, a crew member or an
 //!     animal. In a drill its rounds are paint: they mark a raider out and hurt nobody.
 //!   - A wall or a shut door between it and somebody stops its fire (`ai::CreatureGround::between`).
-//!   - It does not fire while one of ours is in its line.
-//!   - Somebody at its controls (`Hand`, rung 4b) turns it and fires it instead, and is quicker at it. All of the
-//!     above still holds.
+//!   - By itself it does not fire while one of ours is in its line.
+//!   - Somebody at its controls (`Hand`, rung 4b) turns it and fires it instead, and is quicker at it. Then nothing checks
+//!     whom it points at (docs/design/game-modes.md, section 7): a round lands on whoever is in its way, and what it does
+//!     to one of ours is Peaceful's or Combat's to say (harm.rs).
 //!
 //! LOOKED AFTER (rung 4c), with Settings > Gameplay > Fighting on Realistic: its rounds run out until somebody
 //! loads it, it gets hot and rests, and it jams until somebody clears it (`GunNow::stuck`; the work is
@@ -30,9 +31,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::ai;
 use crate::attack_jobs::Fighting;
-use crate::attacks::{Attack, Attacker, Body, BodyIs, Sound};
+use crate::attacks::{who_is, Attack, Attacker, Body, BodyIs, Sound, Who};
 use crate::combat::damage::{DamageEvent, DamageType};
+use crate::harm::Harm;
 use crate::hit_feel::{self, Hit, What};
+use crate::people_blows::{self, Blow};
 use crate::{det_math, words};
 
 /// data/attacks/guns.ron and its key in the data store.
@@ -45,11 +48,13 @@ const TIP_DEG: f32 = 80.0;
 /// How far past one of ours its line has to go, metres, and how long it says that it held its fire, seconds.
 const CLEAR_OF_OURS_M: f32 = 0.5;
 const HELD_S: f32 = 1.5;
+/// How tall and how wide a person is to a round, metres.
+const PERSON_M: (f32, f32) = (1.8, 0.5);
 /// Too hot, it rests until it is this much of it. And it can be loaded once this much of what it holds is left.
 const COOL_ENOUGH: f32 = 0.5;
 const LOW: f32 = 0.34;
 /// What hitting somebody with it by hand teaches (data/skills/practice.json).
-const HIT_PRACTICE: &str = "gun.hit";
+pub const HIT_PRACTICE: &str = "gun.hit";
 
 /// data/attacks/guns.ron; its own words say what each number is.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -142,6 +147,7 @@ impl Guns {
 /// Somebody at a gun's controls: the way they want it to point, as `GunNow` has it, and whether they ask for a burst.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Hand {
+    pub who: Who,
     pub yaw: f32,
     pub pitch: f32,
     pub fire: bool,
@@ -181,9 +187,14 @@ pub struct GunNow {
     /// Whoever is at its controls, said anew for each step by what reads their hands; else it guards by itself.
     #[serde(skip)]
     pub hand: Option<Hand>,
+    /// And who was in the last step: one person at a time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manned: Option<Who>,
     /// Seconds left to say that it did not fire because one of ours was in its line.
-    #[serde(skip)]
     pub held_s: f32,
+    /// Where a server's points, by its last picture (`attack_seen::guns`): a person's own game turns it there.
+    #[serde(skip)]
+    pub toward: Option<(f32, f32)>,
 }
 
 /// How long a gun takes to come back from the kick of a round, seconds.
@@ -201,6 +212,22 @@ impl GunNow {
         self.yaw += dy.clamp(-most, most);
         self.pitch += dp.clamp(-most, most);
         dy.abs().max(dp.abs())
+    }
+
+    /// `dt` seconds in a person's own game, for one that is a server's: it turns to where that has it, a little faster
+    /// than it can, so it is never left behind. Under this person's own hand it turns to where they want it at once, as
+    /// the server's will.
+    pub(crate) fn play(&mut self, gun: Option<&Gun>, dt: f32) {
+        self.since_s += dt;
+        self.held_s = (self.held_s - dt).max(0.0);
+        let hand = self.hand.take();
+        let Some(gun) = gun else { return };
+        let most = gun.turn_deg_s.to_radians() * dt;
+        if let Some(h) = hand.filter(|_| self.powered) {
+            self.turn(gun.within((h.yaw, h.pitch)), most);
+        } else if let Some(to) = self.toward {
+            self.turn(to, most * 1.5);
+        }
     }
 
     /// Can it not fire for want of somebody looking after it?
@@ -308,6 +335,14 @@ fn met(from: Vec3, dir: Vec3, to: Vec3, half: f32) -> Option<f32> {
     (along > 0.0 && (to - from - dir * along).length() <= half).then_some(along)
 }
 
+/// The same for a body that stands with its feet at `feet`, `tall` and `wide` metres.
+fn meets(from: Vec3, dir: Vec3, feet: Vec3, tall: f32, wide: f32) -> Option<f32> {
+    let half = wide * 0.5;
+    let balls = ((tall - wide) / half).ceil().max(0.0) as usize;
+    let up = |i: usize| half + (tall - wide).max(0.0) * i as f32 / balls.max(1) as f32;
+    (0..=balls).filter_map(|i| met(from, dir, feet + Vec3::Y * up(i), half)).min_by(f32::total_cmp)
+}
+
 /// The shortest way round from one direction to another, radians.
 fn round(from: f32, to: f32) -> f32 {
     let turn = std::f32::consts::TAU;
@@ -336,9 +371,9 @@ fn power(world: &hecs::World, machine: &str, draws_w: f32) -> bool {
 
 /// Every gun over the way `now` comes by, one step on. `goal` is the door it keeps; `place` turns a point
 /// (x, up, z) of the way's place into the home's metres; `roll` draws a number from 0 to 1. What is heard
-/// goes to `sounds`.
+/// goes to `sounds`, and whom of ours a round hit that somebody aimed, to `on_ours`.
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f32, f32, f32)) -> Option<Vec3>, world: &hecs::World, data: &DataStore, mode: Fighting, dt: f32, sounds: &mut Vec<(Sound, Vec3)>, mut roll: impl FnMut() -> f32) {
+pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f32, f32, f32)) -> Option<Vec3>, world: &hecs::World, data: &DataStore, mode: Fighting, dt: f32, sounds: &mut Vec<(Sound, Vec3)>, on_ours: &mut Vec<Blow>, mut roll: impl FnMut() -> f32) {
     let ground = data.get::<ai::CreatureGround>(ai::CreatureGround::KEY);
     for gun in guns.guns.iter().filter(|g| g.way == now.way) {
         let (Some(at), Some(rest)) = (place(gun.at), place(gun.rests_on)) else { continue };
@@ -348,6 +383,7 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
         g.since_s += dt;
         g.held_s = (g.held_s - dt).max(0.0);
         let hand = g.hand.take();
+        g.manned = hand.map(|h| h.who);
         g.cool(gun, mode, dt);
         let cared_for = mode == Fighting::Realistic;
         if g.powered {
@@ -367,14 +403,17 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
                     && round(toward(at, rest).0, toward(at, to).0).abs() <= gun.arc_deg.to_radians()
                     && !walled(Vec3::from_array(b.at))
             };
-            // The badges of everybody of ours it could hit, nearer than `far` the way `dir` points: the person's own, and
-            // every animal's.
+            // Everybody of ours, the people and every animal: who, where their feet are, how tall and how wide.
+            let ours = || {
+                let people = ai::people(world, data).into_iter().map(|(e, feet)| (e, feet, PERSON_M.0, PERSON_M.1));
+                let mut q = world.query::<(hecs::Entity, &Transform, &Creature)>().without::<&Attacker>();
+                let animals = q.iter().map(|(e, t, c)| (e, t.position, c.body_side, c.body_side));
+                people.chain(animals).collect::<Vec<_>>()
+            };
+            // Does the badge of one of them say that it could hit them, nearer than `far` the way `dir` points?
             let ours_in = |dir: Vec3, far: f32| {
-                let person = data.get::<Vec3>(ai::PLAYER_FEET_KEY).map(|f| (*f, 1.8));
-                let mut q = world.query::<(&Transform, &Creature)>().without::<&Attacker>();
-                let animals = q.iter().map(|(t, c)| (t.position, c.body_side));
-                let hit = |(p, tall): (Vec3, f32)| met(at, dir, p + Vec3::Y * tall * 0.5, tall * 0.5 + CLEAR_OF_OURS_M).is_some_and(|m| m < far) && !walled(p);
-                person.into_iter().chain(animals).any(hit)
+                let hit = |(_, p, tall, _): (hecs::Entity, Vec3, f32, f32)| met(at, dir, p + Vec3::Y * tall * 0.5, tall * 0.5 + CLEAR_OF_OURS_M).is_some_and(|m| m < far) && !walled(p);
+                ours().into_iter().any(hit)
             };
             if let Some(h) = hand {
                 if g.follows.take().is_some() {
@@ -386,10 +425,6 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
                 }
                 while g.to_come > 0 && g.next_s <= 0.0 {
                     let dir = way_of((g.yaw, g.pitch));
-                    if ours_in(dir, gun.reach_m) {
-                        (g.to_come, g.held_s) = (0, HELD_S);
-                        break;
-                    }
                     g.fire(gun, gun.hand_every_s);
                     if cared_for {
                         g.wear(gun, &mut roll);
@@ -400,13 +435,27 @@ pub(crate) fn step(now: &mut Attack, guns: &Guns, goal: Vec3, place: impl Fn((f3
                     let turn = std::f32::consts::TAU * roll();
                     let side = dir.cross(Vec3::Y).normalize_or_zero();
                     let flies = (dir + side * off * det_math::cos(turn) + side.cross(dir) * off * det_math::sin(turn)).normalize();
-                    let struck = now.bodies.iter().filter(|b| sees(b)).filter_map(|b| {
+                    let struck = now.bodies.iter().enumerate().filter(|(_, b)| sees(b)).filter_map(|(i, b)| {
                         let (to, side) = middle(b);
-                        met(at, flies, to, side * 0.5).map(|far| (far, b))
+                        met(at, flies, to, side * 0.5).map(|far| (far, i))
                     });
-                    if let Some((_, b)) = struck.min_by(|a, b| a.0.total_cmp(&b.0)) {
+                    let struck = struck.min_by(|a, b| a.0.total_cmp(&b.0));
+                    // One of ours who stands nearer is hit instead, where the walls are known.
+                    let far = struck.map_or(gun.reach_m, |s| s.0);
+                    let nearer = |(e, p, tall, wide): (hecs::Entity, Vec3, f32, f32)| {
+                        let who = who_is(world, e);
+                        let m = meets(at, flies, p, tall, wide).filter(|m| *m < far && who != Some(h.who) && ground.is_some() && !walled(p))?;
+                        Some((m, e, p, who))
+                    };
+                    if let Some((_, e, p, on)) = ours().into_iter().filter_map(nearer).min_by(|a, b| a.0.total_cmp(&b.0)) {
+                        match on {
+                            Some(on) => on_ours.push(Blow { on, by: h.who, share: gun.damage / people_blows::WHOLE, kind: DamageType::Kinetic, cuts: true, hurts: !now.drill }),
+                            None => strike_animal(e, p, gun, at, !now.drill && Harm::from_store(data) == Harm::Combat, data),
+                        }
+                    } else if let Some((_, i)) = struck {
                         g.hits += 1;
-                        strike(b, now.drill, gun, at, world, data);
+                        strike(&now.bodies[i], now.drill, gun, at, world, data);
+                        now.bodies[i].struck_by(h.who);
                         crate::skills::practice(data, HIT_PRACTICE, None);
                     }
                 }
@@ -469,7 +518,15 @@ fn strike(who: &Body, drill: bool, gun: &Gun, from: Vec3, world: &hecs::World, d
     }
     if let Some(Ok(mut all)) = data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").map(|m| m.lock()) {
         let source_name = Some(words::t_dyn(&gun.name).to_string());
-        all.push((e.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: gun.damage, source_name, source_is_player: false, by: None }));
+        all.push((e.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: gun.damage, source_name, source_is_player: false, by: None, with: None }));
+    }
+}
+
+/// One round lands on an animal of ours, and takes something from it if it `hurts`.
+fn strike_animal(e: hecs::Entity, at: Vec3, gun: &Gun, from: Vec3, hurts: bool, data: &DataStore) {
+    hit_feel::push(data, Hit { from: Some(from), share: ai::PRACTICE_SHARE, struck: Some(e), ..Hit::new(What::Shot, at) });
+    if let Some(Ok(mut all)) = data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").filter(|_| hurts).map(|m| m.lock()) {
+        all.push((e.to_bits().into(), DamageEvent { damage_type: DamageType::Kinetic, amount: gun.damage, source_name: None, source_is_player: false, by: None, with: None }));
     }
 }
 

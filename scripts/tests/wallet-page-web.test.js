@@ -30,7 +30,7 @@ async function open(server, kept, more) {
   const el = (id) => els[id] || (els[id] = {
     id, value: '', textContent: '', innerHTML: '', title: '', disabled: false, className: '', style: { display: '' }, dataset: {},
     classList: { on: new Set(), add(c) { this.on.add(c); }, remove(c) { this.on.delete(c); }, toggle() {}, contains(c) { return this.on.has(c); } },
-    replaceChildren() {}, appendChild() {}, scrollIntoView() {}, querySelector: (q) => el(id + ' ' + q),
+    addEventListener() {}, replaceChildren() {}, appendChild() {}, scrollIntoView() {}, querySelector: (q) => el(id + ' ' + q),
   });
   let start;
   const window = Object.assign({
@@ -38,7 +38,7 @@ async function open(server, kept, more) {
     console: { log() {}, warn() {}, error() {} }, navigator: {}, setTimeout, Date, encodeURIComponent,
     document: { getElementById: el, querySelector: el, querySelectorAll: () => [], createElement: () => el('made'), addEventListener: (name, f) => { start = f; } },
     i18n: { t: (key, values) => key + (values ? ' ' + JSON.stringify(values) : ''), apply() {} },
-    hosOn: { attr: () => '' }, hosArg: String, holdConfirm: async () => true, prompt: () => null, alert() {},
+    hosOn: { attr: () => '' }, hosArg: String, holdConfirm: async () => true, prompt: () => null, hosNotice() {},
     qrcode: () => ({ addData() {}, make() {}, createDataURL: () => '' }),
   }, more);
   window.window = window; // what the page sets on it is a global, as in a browser

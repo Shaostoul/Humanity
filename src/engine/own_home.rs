@@ -20,6 +20,13 @@
 //!     point; the whole home zone's body) and the household's MACHINES (instances, arrays,
 //!     connections, conduit graph, and what was paid for each). The precedent is
 //!     `WorldSave::constructions`, the blueprint builds moved into the save for the same reason.
+//!   - A home that is already the character's own stays theirs when the mode changes to Dev under it
+//!     (2026-12-23, `authors_data_files`): what stands in the world is not the default home, so nothing of
+//!     it is written there.
+//!   - Dev stands either home on the plot, and its build editor changes the one that stands (2026-12-23,
+//!     `SettingsState::dev_own_home`): the default home until the person picks their own on the Home
+//!     page (gui/pages/home_outside.rs, `stand_asked_home`), then whichever stood last
+//!     (`follow_the_mode`). While the default home stands, its houses and finishes are only looked at.
 //!
 //! STRUCTURAL EDITS GO INTO THE SAVE TOO, with the machines, because the home's two halves are
 //! one thing to the player and to the world: machines stand at zone-local metres inside the
@@ -38,26 +45,32 @@
 //! back takes the item again, and is refused when the player no longer has it
 //! (`settle_restore`).
 
-use crate::config::{Capability, PlayMode};
+pub(crate) use crate::config::authors_data_files;
+use crate::config::Capability;
 use crate::engine::state::EngineState;
 use crate::gui::GuiState;
 use humanity_core::i18n;
 use humanity_ship::machines::MachineHome;
+use humanity_systems::machine_levels::{self, MachineLevels};
 use humanity_systems::persistence::SavedHome;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// Whether this play mode's build edits are written to the shared data files (the Dev mode) or
-/// kept in the character's own save (Normal, Creative).
-pub(crate) fn authors_data_files(mode: PlayMode) -> bool {
-    mode.allows(Capability::DefaultHomeAuthoring)
+/// The home standing in the world becomes the character's own: moving house (engine/moving_house.rs).
+/// Err, in the words that say why, while the home everyone starts with stands there in the Dev mode.
+pub(crate) fn make_own(gui: &mut GuiState) -> Result<(), String> {
+    if authors_data_files(gui) {
+        return Err(i18n::t("home_outside.not_yours").to_string());
+    }
+    gui.world.own_home_live = true;
+    Ok(())
 }
 
 /// The character's own home that applies now: the save's, unless the Dev mode is authoring the
-/// data files (Dev always builds and sees the default home).
+/// data files (`SettingsState::dev_own_home` off).
 pub(crate) fn in_effect(gui: &GuiState) -> Option<&SavedHome> {
-    gui.world.own_home.as_ref().filter(|_| !authors_data_files(gui.prefs.settings.play_mode))
+    gui.world.own_home.as_ref().filter(|_| !authors_data_files(gui))
 }
 
 /// The home design the world load puts on the player's plot in place of the design file's, if
@@ -90,13 +103,13 @@ pub(crate) enum Kept {
     Save(String),
 }
 
-/// Keep the build editor's edits where this play mode keeps them. Dev: the shared data files,
+/// Keep the build editor's edits where they belong (`authors_data_files`). Dev: the shared data files,
 /// exactly as before 2026-10-04 (the home design always, the ship file and the ship's machines
 /// offline, the household's machines at `machines_path`). Normal and Creative: the home captured
 /// into `gui.own_home`, and NO file written (the caller writes the save, `keep_edits_now`). Pure
 /// on `gui` and the files under `data_dir`.
 pub(crate) fn keep_editor_edits(gui: &mut GuiState, data_dir: &Path, machines_path: &Path) -> Result<Kept, String> {
-    if authors_data_files(gui.prefs.settings.play_mode) {
+    if authors_data_files(gui) {
         return write_data_files(gui, data_dir, machines_path).map(Kept::DataFiles);
     }
     keep_own_home(gui).map(Kept::Save)
@@ -146,25 +159,104 @@ pub(crate) fn write_data_files(gui: &GuiState, data_dir: &Path, machines_path: &
     }
 }
 
-/// Capture the character's own home into `gui.own_home` (Normal and Creative): from now on it is
+/// Capture the character's own home into `gui.own_home`: from now on it is
 /// their home, written into every save that keeps progress. The line the editor shows says
 /// where it went, and that it is kept for this session only while "Start every session from the
-/// default home" is on.
+/// default home" is on. In the Dev mode it says that the ship's own changes are not saved with it.
 pub(crate) fn keep_own_home(gui: &mut GuiState) -> Result<String, String> {
     let own = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()).ok_or_else(|| i18n::t("construction.keep.not_kept").to_string())?;
     gui.world.own_home = Some(own);
     gui.world.own_home_live = true;
-    let key = if gui.prefs.settings.fresh_world_each_launch { "construction.keep.this_session" } else { "construction.keep.in_save" };
+    let dev = gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring);
+    let key = match gui.prefs.settings.fresh_world_each_launch {
+        true => "construction.keep.this_session",
+        false if dev => "construction.keep.own_in_dev",
+        false => "construction.keep.in_save",
+    };
     Ok(i18n::t(key).to_string())
+}
+
+/// Which home stands on the plot when the play mode changes under it. Every frame, before anything is saved.
+///
+/// To Dev: a home of the character's own that stands there, however it came there, is the one the next start
+/// shows too (`SettingsState::dev_own_home`), so nobody's home is gone after a restart.
+///
+/// Out of Dev, with the home everyone starts with standing there: what was built on it and not yet written is
+/// that home's, and goes into the data files as it would have in Dev; and the character's own home, when their
+/// save holds one, is asked for in its place. Without that the next thing they built made the default home
+/// theirs and wrote it over the one in their save.
+///
+/// `machines_path`: the household's file, looked up only when it is written.
+pub(crate) fn follow_the_mode(gui: &mut GuiState, data_dir: &Path, machines_path: impl FnOnce() -> std::path::PathBuf) {
+    if gui.world.own_home_live && crate::config::stands_the_default_home(gui) {
+        gui.prefs.settings.dev_own_home = true;
+        gui.prefs.settings_dirty = true;
+    }
+    let stands = authors_data_files(gui) && gui.build.ship_structure.is_some();
+    let stood = std::mem::replace(&mut gui.homes.default_home_stood, stands);
+    if !stood || stands || gui.world.own_home_live || gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) {
+        return;
+    }
+    if std::mem::take(&mut gui.build.construction_unsaved) {
+        let mode = std::mem::replace(&mut gui.prefs.settings.play_mode, crate::config::PlayMode::Dev);
+        let written = write_data_files(gui, data_dir, &machines_path());
+        gui.prefs.settings.play_mode = mode;
+        if let Err(e) = written {
+            log::warn!("Construction: what was built in the Dev mode was not all written: {e}");
+            gui.shell.pending_notices.push(i18n::tf("construction.keep.failed", &[("error", &e)]));
+        }
+    }
+    if gui.world.own_home.is_some() {
+        gui.homes.dev_home = Some(true);
+    }
+}
+
+/// Stand the home asked for on the plot, if one was (`HomesArea::dev_home`: the Home page in the Dev mode, or
+/// `follow_the_mode`), and say which one stands, or why it can't.
+pub(crate) fn stand_asked_home(state: &mut EngineState) {
+    let Some(own) = state.gui_state.homes.dev_home.take() else { return };
+    let said = match stand(state, own) {
+        Ok(()) if own => i18n::t("home_outside.stands_own").to_string(),
+        Ok(()) => i18n::t("home_outside.stands_shared").to_string(),
+        Err(why) => {
+            log::warn!("Dev home: {why}");
+            i18n::tf("home_outside.stands_failed", &[("why", &why)])
+        }
+    };
+    state.gui_state.shell.pending_notices.push(said);
+}
+
+/// The home standing is kept where it belongs, then the other is built in its place from its own source
+/// (`save_slot::build_home`). Err leaves the one standing.
+fn stand(state: &mut EngineState, own: bool) -> Result<(), String> {
+    if std::mem::take(&mut state.gui_state.build.construction_unsaved) {
+        if let Err(e) = keep_edits_now(state) {
+            state.gui_state.build.construction_unsaved = true;
+            return Err(e);
+        }
+    }
+    refresh_own_home(&mut state.gui_state);
+    let levels = machine_levels::levels(&state.game_world.world);
+    let was = std::mem::replace(&mut state.gui_state.prefs.settings.dev_own_home, own);
+    if let Err(e) = crate::engine::save_slot::build_home(state) {
+        state.gui_state.prefs.settings.dev_own_home = was;
+        return Err(e);
+    }
+    state.gui_state.build.construction_active = false; // the editor was open on the other home
+    // The rebuild took away the machines only the other home has, with what was in them.
+    let left = machine_levels::apply(&mut state.game_world.world, &levels);
+    let (waiting, _) = waiting_levels(&state.gui_state, left);
+    machine_levels::restore(&mut state.game_world.world, &waiting);
+    state.gui_state.prefs.settings_dirty = true;
+    Ok(())
 }
 
 /// Before a save that keeps progress: while the live home is the character's own (it came from
 /// their save, or they changed it outside Dev this session), record it as it stands, so a save
 /// never pairs a backpack that paid for a machine with a home that does not have it yet. Leaves
-/// the own home as it is in the Dev mode, before the world has loaded, and for a character in
-/// the default home.
+/// the own home as it is before the world has loaded and while the default home stands.
 pub(crate) fn refresh_own_home(gui: &mut GuiState) {
-    if !gui.world.own_home_live || authors_data_files(gui.prefs.settings.play_mode) {
+    if !gui.world.own_home_live {
         return;
     }
     if let Some(now) = capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref()) {
@@ -192,8 +284,19 @@ pub(crate) fn keep_edits_now(state: &mut EngineState) -> Result<String, String> 
     }
 }
 
+/// The levels left over when a home was built (`machine_levels::apply`), told apart: those of the
+/// character's own home while the default one stands in its place in the Dev mode, which wait in the
+/// world, and in every save, until their machines are back; and the rest, gone with their machines.
+pub(crate) fn waiting_levels(gui: &GuiState, left: Vec<MachineLevels>) -> (Vec<MachineLevels>, Vec<MachineLevels>) {
+    let own = gui.world.own_home.as_ref().filter(|_| !gui.world.own_home_live);
+    let (Some(own), Some(mut home)) = (own, gui.homes.home_machines.clone()) else { return (Vec::new(), left) };
+    overlay_machines(&mut home, Some(own));
+    let theirs: std::collections::HashSet<String> = home.all_instances().into_iter().map(|i| i.id).collect();
+    left.into_iter().partition(|l| theirs.contains(&l.id))
+}
+
 /// At startup, once the save's progress has been applied (lib.rs): the save's own home becomes
-/// the session's, and outside the Dev mode its machines take the household's place in the layout
+/// the session's, and when it is the one to stand on the plot its machines take the household's place in the layout
 /// loaded from the data files, so the Home page, the offline catch-up and the menu's live power
 /// count the character's own machines. True when the layout changed (the caller respawns the
 /// menu's machine entities). The design goes on the plot at world load (`design_in_effect`).
@@ -228,7 +331,7 @@ pub(crate) fn machines_for_world(gui: &mut GuiState, path: &Path) -> Option<Mach
 /// home is taken up (to be written back), and the home standing is left as it is.
 pub(crate) fn reapply_saved_home(state: &mut EngineState, save: &humanity_systems::persistence::WorldSave) {
     state.gui_state.world.own_home = save.home.clone();
-    if authors_data_files(state.gui_state.prefs.settings.play_mode) {
+    if authors_data_files(&state.gui_state) {
         return;
     }
     let path = humanity_systems::persistence::live_save::active_home_machines_path(&state.data_dir);
@@ -371,6 +474,7 @@ pub(crate) fn settle_restore(state: &mut EngineState, target: Option<&MachineHom
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config::PlayMode;
     use humanity_ship::machines::MachineInstance;
     use humanity_ship::ship_structure::ShipStructure;
 
@@ -573,10 +677,13 @@ mod tests {
     }
 
     /// The own home is the save's only outside Dev: in the Dev mode a save's own home is kept as
-    /// it is but not applied (Dev builds and sees the default home), and a character with none
+    /// it is but not applied until it is picked (Dev builds and sees the default home), and a character with none
     /// keeps the data files' layout.
+    ///
+    /// Seen red 2026-12-23 with the save's home never applied in Dev: "Dev applies the save's home when it
+    /// is the one picked".
     #[test]
-    fn a_saved_home_applies_outside_dev_only() {
+    fn a_saved_home_applies_outside_dev_and_when_picked_there() {
         let dir = data_dir("dev_skips");
         let machines_path = dir.join(HOUSEHOLD);
         let mut normal = session(&dir, PlayMode::Normal);
@@ -591,6 +698,152 @@ mod tests {
         assert!(dev.world.own_home.is_some(), "but keeps it, to write back into the save");
         assert!(!dev.homes.home_machines.as_ref().unwrap().instances.iter().any(|i| i.id == id));
         assert!(design_in_effect(&dev).is_none());
+
+        // The two homes of the Dev mode (2026-12-23): their own, picked on the Home page, is the one that
+        // applies, and what is built on it goes to the save.
+        let before = data_files(&dir);
+        dev.prefs.settings.dev_own_home = true;
+        assert!(adopt_saved_home(&mut dev, &save), "Dev applies the save's home when it is the one picked");
+        assert!(dev.homes.home_machines.as_ref().unwrap().instances.iter().any(|i| i.id == id));
+        assert!(design_in_effect(&dev).is_some());
+        dev.build.ship_structure = session(&dir, PlayMode::Dev).build.ship_structure;
+        let more = place_and_build(&mut dev, None);
+        let kept = keep_editor_edits(&mut dev, &dir, &machines_path).expect("kept");
+        assert!(matches!(kept, Kept::Save(_)), "{kept:?}");
+        assert!(before == data_files(&dir), "building on their own home in Dev went into the shared files");
+        assert!(dev.world.own_home.as_ref().unwrap().machines.instances.iter().any(|i| i.id == more));
+    }
+
+    /// Nobody's home is gone after a restart: their own standing in Dev, whichever way it came there, is what
+    /// the next start stands again; and outside Dev nothing is remembered for it.
+    ///
+    /// Seen red 2026-12-23 with nothing remembered: "Dev, own home standing: true, left: (false, false),
+    /// right: (true, true)".
+    #[test]
+    fn their_own_home_standing_in_dev_is_remembered() {
+        let dir = data_dir("remembered");
+        let mut gui = GuiState::default();
+        for (mode, live, remembered) in [(PlayMode::Creative, true, false), (PlayMode::Dev, false, false), (PlayMode::Dev, true, true)] {
+            gui.prefs.settings.play_mode = mode;
+            gui.world.own_home_live = live;
+            gui.prefs.settings_dirty = false;
+            follow_the_mode(&mut gui, &dir, || dir.join(HOUSEHOLD));
+            assert_eq!((gui.prefs.settings.dev_own_home, gui.prefs.settings_dirty), (remembered, remembered), "{mode:?}, own home standing: {live}");
+        }
+    }
+
+    /// Leaving the Dev mode with the home everyone starts with on the plot costs nobody a home (2026-12-23):
+    /// what was just built on it in Dev goes into the data files, not the save, and the home of their own that
+    /// the save holds is asked for. With none in the save, the default home stays standing.
+    ///
+    /// Seen red 2026-12-23 with nothing written on leaving: "nothing is left to write into the save".
+    #[test]
+    fn leaving_dev_writes_the_shared_home_and_asks_for_their_own() {
+        let dir = data_dir("leaving_dev");
+        let machines_path = dir.join(HOUSEHOLD);
+        let mut theirs = session(&dir, PlayMode::Creative);
+        move_into_the_tower(&mut theirs).unwrap();
+        keep_own_home(&mut theirs).unwrap();
+        for saved in [theirs.world.own_home.clone(), None] {
+            let mut gui = session(&dir, PlayMode::Dev);
+            gui.world.own_home = saved.clone();
+            follow_the_mode(&mut gui, &dir, || machines_path.clone());
+            assert!(gui.homes.dev_home.is_none(), "nothing changes while Dev goes on");
+            let id = place_and_build(&mut gui, None);
+            gui.build.construction_unsaved = true;
+            gui.prefs.settings.play_mode = PlayMode::Creative;
+            follow_the_mode(&mut gui, &dir, || machines_path.clone());
+            assert_eq!(gui.prefs.settings.play_mode, PlayMode::Creative);
+            assert!(!gui.build.construction_unsaved, "nothing is left to write into the save");
+            let file = humanity_systems::grow_machines::load_home(&machines_path).unwrap();
+            assert!(file.instances.iter().any(|i| i.id == id), "what was built in Dev is the shared home's");
+            assert_eq!(gui.homes.dev_home, saved.as_ref().map(|_| true), "their own home is asked for when there is one");
+            let kept = gui.world.own_home.as_ref().map(|o| o.design.body.finishes.clone());
+            assert_eq!(kept, saved.as_ref().map(|o| o.design.body.finishes.clone()), "and is as it was");
+            gui.homes.dev_home = None;
+            follow_the_mode(&mut gui, &dir, || machines_path.clone());
+            assert!(gui.homes.dev_home.is_none(), "it is asked for once");
+        }
+    }
+
+    /// What is in the machines of their own home waits while the default one stands in its place, and what
+    /// was in a machine of neither home goes with it.
+    ///
+    /// Seen red 2026-12-23 with no level kept waiting: "left: ([], ["smelter_0", "sold"]), right:
+    /// (["smelter_0"], ["sold"])".
+    #[test]
+    fn the_levels_of_their_own_home_wait_while_the_default_one_stands() {
+        let dir = data_dir("waiting_levels");
+        let mut gui = session(&dir, PlayMode::Dev);
+        gui.prefs.settings.dev_own_home = true;
+        let id = place_and_build(&mut gui, None);
+        keep_own_home(&mut gui).unwrap();
+        let level = |id: &str| MachineLevels { id: id.into(), charge_wh: None, water_l: Some(7.0), vessel: None, stove_burned_kg: None };
+        let ids = |l: &[MachineLevels]| l.iter().map(|l| l.id.clone()).collect::<Vec<_>>();
+        let (waiting, gone) = waiting_levels(&gui, vec![level(&id)]);
+        assert!(waiting.is_empty() && gone.len() == 1, "their own home stands: a machine it no longer has is gone");
+        gui.world.own_home_live = false;
+        gui.homes.home_machines = humanity_systems::grow_machines::load_home(&dir.join(HOUSEHOLD));
+        let (waiting, gone) = waiting_levels(&gui, vec![level(&id), level("sold")]);
+        assert_eq!((ids(&waiting), ids(&gone)), (vec![id], vec!["sold".to_string()]));
+    }
+
+    /// Every home of the character's own on the way to the Dev mode leaves the shared files alone
+    /// (2026-12-23): they moved into the tower house in Creative, changed the play mode to Dev under it
+    /// and built something. What stands is their home, so all of it goes to their save.
+    #[test]
+    fn a_house_moved_into_in_creative_stays_in_the_save_when_the_mode_changes_to_dev() {
+        let dir = data_dir("creative_then_dev");
+        let machines_path = dir.join(HOUSEHOLD);
+        let mut gui = session(&dir, PlayMode::Creative);
+        let before = data_files(&dir);
+        move_into_the_tower(&mut gui).expect("a person moves house in Creative");
+        keep_editor_edits(&mut gui, &dir, &machines_path).expect("kept");
+
+        gui.prefs.settings.play_mode = PlayMode::Dev;
+        let id = place_and_build(&mut gui, None);
+        let kept = keep_editor_edits(&mut gui, &dir, &machines_path).expect("kept");
+        for ((rel, was), (_, now)) in before.iter().zip(data_files(&dir)) {
+            assert!(*was == now, "a home of their own went into {rel}");
+        }
+        assert!(matches!(kept, Kept::Save(_)), "it is kept in the save: {kept:?}");
+        let own = design_in_effect(&gui).expect("their home is in effect in Dev too, while it stands");
+        assert_eq!(own.body.finishes.get("design").map(String::as_str), Some("homestead_tower"));
+        assert!(gui.world.own_home.as_ref().unwrap().machines.instances.iter().any(|i| i.id == id), "with what they built in Dev");
+    }
+
+    /// The page control that moves house (the showcase's `move_into`, for tools and pictures) writes no
+    /// shared file in the Dev mode: it is refused while the home everyone starts with stands on the plot, and
+    /// with their own picked the house moved into is the character's own from then on.
+    ///
+    /// Seen red 2026-12-23 with the move let through: "nobody moves house in the home everyone starts with".
+    #[test]
+    fn moving_house_by_the_page_control_in_dev_writes_no_shared_file() {
+        let dir = data_dir("control_in_dev");
+        let machines_path = dir.join(HOUSEHOLD);
+        let mut gui = session(&dir, PlayMode::Dev);
+        let before = data_files(&dir);
+        assert!(move_into_the_tower(&mut gui).is_err(), "nobody moves house in the home everyone starts with");
+        assert!(!gui.world.own_home_live);
+        gui.prefs.settings.dev_own_home = true;
+        move_into_the_tower(&mut gui).expect("their own home is theirs to move");
+        place_and_build(&mut gui, None);
+        let kept = keep_editor_edits(&mut gui, &dir, &machines_path).expect("kept");
+        for ((rel, was), (_, now)) in before.iter().zip(data_files(&dir)) {
+            assert!(*was == now, "moving house in Dev went into {rel}");
+        }
+        assert!(matches!(kept, Kept::Save(_)), "it is kept in the save: {kept:?}");
+    }
+
+    /// What engine/moving_house.rs does to the home standing in the world, without the machines' places.
+    fn move_into_the_tower(gui: &mut GuiState) -> Result<(), String> {
+        let ship = gui.build.ship_structure.as_ref().expect("a ship");
+        let mut tower = HomeDesign::built_in("homestead_tower").expect("the tower house is built in");
+        tower.body.finishes.insert("design".into(), "homestead_tower".into());
+        let next = ship.ship_file().assemble(tower, "r0-32-0").expect("it fits the plot");
+        make_own(gui)?;
+        gui.build.ship_structure = Some(next);
+        Ok(())
     }
 
     /// Removing a paid machine gives its payment back, by any path (the ledger is pruned against

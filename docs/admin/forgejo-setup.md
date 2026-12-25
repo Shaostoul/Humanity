@@ -44,7 +44,8 @@ repository") and push to it directly.
 - **SSH clone**: `forgejo@git.united-humanity.us:shaostoul/humanity.git` (system sshd on port 22; Forgejo's `RUN_USER=forgejo` so SSH user is `forgejo`, NOT `git`, there is no `git` system user on the VPS)
 - **Self-registration**: disabled. Only the admin (`shaostoul`) can create accounts.
 - **OpenID sign-in**: disabled.
-- **API**: anonymous read access on public repos via `https://git.united-humanity.us/api/v1/...`
+- **API**: only `https://git.united-humanity.us/api/v1/repos/shaostoul/Humanity` since 2026-12-23
+  (see [What the mirror answers](#what-the-mirror-answers-2026-12-23); other web pages go to GitHub too)
 
 ## Nothing pushes to it
 
@@ -69,6 +70,88 @@ first (see the top of this page).
 | Upgrade Forgejo | replace `/usr/local/bin/forgejo` with new release binary, restart service. Read release notes for migrations. |
 
 
+## What the mirror answers (2026-12-23)
+
+The site's config is `scripts/nginx/git.united-humanity.us.conf` in the repo,
+installed by hand as `/etc/nginx/sites-available/git.united-humanity.us` (no
+deploy or provisioning step copies it).
+
+**A browser goes to GitHub.** Forgejo answers only:
+
+- `git clone`, `git fetch` and LFS over https (the repo tracks no LFS files today);
+- the repository's front page with its README, which our site and docs link to,
+  and what that page loads (`/` redirects to it);
+- `/robots.txt`, and `/api/v1/repos/shaostoul/Humanity` (for `just brief`).
+
+Every other address is a 302 to the same page on GitHub: `src` to `tree`
+(GitHub turns it into `blob` for a file), `raw`, `blame`, `commits`,
+`commit`, `compare`, `archive` (zip and tar.gz), `releases`, `tags`,
+`branches` and the feeds. What GitHub has no page for (search, activity,
+`.bundle` files, the rest of the API, sign-in) goes to the repository's front
+page. 302 is temporary, so no browser remembers it. The mirror's own pull from
+GitHub does not pass through nginx.
+
+**Why the earlier limits were not enough** (BUG-169, BUG-650): they counted
+requests, not bytes, and left a lot open. One old page a second is still 86,400
+a day; a plain commit page (about 400 KB) and compare pages had no limit (2.2 GB
+on 23 December from plain commit pages alone); an archive a minute came to
+1.8 GB. robots.txt already asks crawlers to skip all of these, and they do not.
+
+**Size.** 23 December had 499,513 requests (8.5 GB) under `/shaostoul`, from
+295,698 different addresses. A redirect is about 450 bytes, so the same requests
+would be about 0.22 GB of answers. Each new connection also costs a TLS
+handshake that the log does not count (estimated 3 to 4 KB, so up to about 1.2 GB
+more when almost every address asks once or twice).
+
+**Why not something else.** Forgejo 16 has no setting for this
+(`REQUIRE_SIGNIN_VIEW` would stop anonymous cloning;
+[cheat sheet](https://forgejo.org/docs/v16.0/admin/config-cheat-sheet/)), and a
+proof-of-work gate such as [Anubis](https://github.com/TecharoHQ/anubis) (MIT)
+is a second service that asks readers for JavaScript and cookies by default and
+still serves every heavy page to a crawler that solves it.
+
+**If GitHub is gone:** in the site's file change `set $to_github 1;` to `0`,
+then `nginx -t && systemctl reload nginx`. Forgejo answers every page again,
+with no limit on old commits' pages.
+
+**Signing in** (for "Synchronize now" or the repository's settings) now goes
+through a tunnel: `ssh -L 3000:127.0.0.1:3000 humanity-vps`, then
+http://localhost:3000/user/login.
+
+### Apply, test, undo
+
+From the repo's root on your PC. Apply (keeps the old file, and puts it back if
+`nginx -t` refuses the new one):
+
+```bash
+scp scripts/nginx/git.united-humanity.us.conf humanity-vps:/root/nginx-git.new
+ssh humanity-vps 'cd /etc/nginx/sites-available && cp -n git.united-humanity.us /root/nginx-git.before-allow-list && cp /root/nginx-git.new git.united-humanity.us && if nginx -t; then systemctl reload nginx; else cp /root/nginx-git.before-allow-list git.united-humanity.us; fi'
+```
+
+Test. `nginx -t` must say "test is successful", then six requests:
+
+```bash
+ssh humanity-vps 'nginx -t'
+# 1. front page: 200
+curl -s -o /dev/null -w "%{http_code}\n" https://git.united-humanity.us/shaostoul/Humanity
+# 2. git itself: one line, a commit id and HEAD
+git ls-remote https://git.united-humanity.us/shaostoul/Humanity.git HEAD
+# 3. a file: 302 https://github.com/Shaostoul/Humanity/tree/main/README.md
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://git.united-humanity.us/shaostoul/Humanity/src/branch/main/README.md
+# 4. a commit page: 302 https://github.com/Shaostoul/Humanity/commit/7019df1b1e
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" "https://git.united-humanity.us/shaostoul/Humanity/commit/7019df1b1e?style=split"
+# 5. a page GitHub has not: 302 https://github.com/Shaostoul/Humanity
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" https://git.united-humanity.us/shaostoul/Humanity/activity
+# 6. what `just brief` reads: 200
+curl -s -o /dev/null -w "%{http_code}\n" https://git.united-humanity.us/api/v1/repos/shaostoul/Humanity
+```
+
+Undo:
+
+```bash
+ssh humanity-vps 'cp /root/nginx-git.before-allow-list /etc/nginx/sites-available/git.united-humanity.us && nginx -t && systemctl reload nginx'
+```
+
 ## Archive downloads and crawlers (incident 2026-10-05, BUG-169)
 
 Every commit page offers its source as a `.zip`, `.tar.gz` or `.bundle`.
@@ -82,12 +165,8 @@ space came back, until a restart).
 
 What protects the disk now (applied 2026-10-09):
 
-- **nginx limits archive requests**, for everyone together: one a minute with
-  a burst of five; past that the answer is 429 (too many requests, try later).
-  Browsing and cloning are not limited. The site's config is
-  `scripts/nginx/git.united-humanity.us.conf` in the repo, installed as
-  `/etc/nginx/sites-available/git.united-humanity.us`; after editing, copy it
-  there, `nginx -t`, `systemctl reload nginx`.
+- **nginx sends archive requests to GitHub** (2026-12-23; before that one a
+  minute was allowed, which still applies with the redirect off): see [What the mirror answers](#what-the-mirror-answers-2026-12-23).
 - **Forgejo deletes each archive ten minutes after building it** (a zip is
   downloaded right after it is built, so nobody loses one), added to
   `/etc/forgejo/app.ini`:
@@ -105,16 +184,6 @@ What protects the disk now (applied 2026-10-09):
 - **The disk guard** (`scripts/humanity-disk-guard.sh`) clears
   `repo-archive/` at 88% and logs a `WHERE:` line naming the biggest folders.
   The files are a cache: Forgejo builds an archive again when one is asked for.
-- **nginx limits old commits' pages too** (2026-12-22, BUG-650), for everyone
-  together: the files, blame and history of an old commit, and the blame of an
-  old release, at one a second (burst ten), and a commit page with display options (`?style=...`) at six a
-  minute (burst five); past that, 429. A scraper on about 14,000 addresses had
-  kept Forgejo above a whole core for days. The current code, a plain commit
-  page and cloning are not limited.
-- **robots.txt does not help here.** Forgejo's built-in one (served at
-  `/robots.txt`) already asks crawlers to skip `/*/*/archive/`, `.bundle`
-  files, the source tree and every per-commit page. The crawler ignored it, so
-  the limits above are what count.
 - **If the mirror stops syncing after a full disk:** `gitea.log` shows
   `MirrorsIterate: ... no space left on device` even with the disk below 90%.
   Restart Forgejo; the queue reopens and the next sync runs within the 8-hour

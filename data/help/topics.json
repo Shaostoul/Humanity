@@ -144,7 +144,7 @@
       "title": "Notifications",
       "body": [
         "A notice tells you something happened while you were looking elsewhere: a direct message, a mention of you (@ and your name), a reply to something you wrote, or someone asking to reach you. By default a notice says who it is from, never what they said; Settings > Notifications > A notice shows changes that.",
-        "<strong>The chat button</strong> (at the top; with the four corners, at the bottom beside Society) shows how many notices you have not opened yet, and a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
+        "<strong>The bell</strong> (with the four corners, at the top right beside the language button) is yellow with a number while there are notices you have not opened yet, and black when there are none. Pressing it opens the chat at them. With the other top bars and on a phone there is no bell: the chat button shows the number. <strong>The chat button</strong> (at the top; with the four corners, at the bottom beside Society) has a dot when a conversation is unread. On a computer it opens the chat in a box at the bottom right of whatever page you are on (Alt+C does the same); on a phone it opens Chat. The notices themselves are <strong>Notices</strong>, a place in the chat's list just under the scratch pad: the last 100, each opening its conversation. The list is kept until you close HumanityOS (or the browser tab) and is never saved.",
         "<strong>Muting:</strong> right-click a room or a direct message (on the website, its bell) to mute it for 1 hour, 8 hours or until you unmute it. A server's menu mutes the whole server, and Settings > Notifications > Mute everything mutes all of it. Muting never hides a message or an unread dot. Everything you muted is listed in Settings with Unmute.",
         "<strong>Each room</strong> notifies you about mentions and replies unless you change it: right-click it and choose Every line or Nothing.",
         "<strong>Quiet hours</strong> silence everything between two hours of your own clock. Two exceptions can let through a friend's direct message (a friend is someone you follow who follows you) and mentions or replies. Quiet hours and both exceptions are off unless you turn them on, and they are kept on your server so every device you use agrees."
@@ -236,7 +236,18 @@
       "title": "Donate",
       "body": [
         "HumanityOS is free and has no ads. If you want to support it, this page shows the ways.",
-        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin."
+        "You can give to the maintainer directly, which is not tax-deductible. You can also give something you made. The page answers common questions at the bottom, including what the HOS coin on Pump.fun is: a meme coin someone else made, which pays the maintainer a small commission on every trade. Buying it is not the way to give: almost all of that money goes to whoever sells the coin.",
+        "Where a server's owner has published its books, the page also has a Money part: what running that server costs and what comes in. The button near the top, See what it costs and what comes in, goes down to it, and on a server's website the address /money opens it. A server that has published nothing shows no Money part.",
+        "In the Money part, In an ordinary month compares what comes in with what goes out. Each company or way of giving is a bar: open it to see what is coming up, then press All payments to see every payment. A line that was corrected stays on the page, marked. The owner typed and signed these figures, and HumanityOS has not checked them."
+      ]
+    },
+    "server-books": {
+      "title": "The server's books",
+      "body": [
+        "In Server Settings, under ADMIN, The server's books is where a server's owner writes down what running the server costs, what comes in and every payment people should see. Only the owner can write and publish them.",
+        "Start with Add a book. In it, Add a regular cost or Add regular income for what comes round each month or year, and Write down a payment made or Write down money received for what has already happened. Money that comes in also needs its kind, such as Tips.",
+        "What you write stays on your own device until you publish it. Press See it as others will, look the page over, then press Publish. It is signed with your key, and anyone can then read it on your server's Donate page.",
+        "A published line stays for good. You can mark it as wrong, but you cannot remove it. So leave out people's names, home addresses, order numbers, and card or account numbers."
       ]
     },
     "apps": {
@@ -300,7 +311,8 @@
       "title": "Crafting",
       "body": [
         "Every recipe in the game, in Avatar's Crafting column (on the website too): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
-        "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is."
+        "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is.",
+        "<strong>A campfire</strong> takes 6 Raw Stone and 3 Wood Logs. In the desktop app, pick it under Structures and press <strong>Build</strong>, or use the Campfire ability. The game lets you build one only on a planet's open ground, never aboard the ship or under a roof. In the Normal play mode you never leave the ship; in the Dev play mode, with cheats switched on, Travel on the Cheats page takes you to a planet. While its logs burn it has flames, smoke, a few sparks and a warm light, hot air over it makes what is behind it waver, and it warms you more the closer you stand. When the logs are gone it goes out. Press the Use key (E) at it to put on a Wood Log from your pack; that lights it again too."
       ]
     },
     "quests": {
@@ -328,7 +340,9 @@
         "The <strong>Machines</strong> widget has the controls your home's machines have: what each automatic machine makes and keeps, the switches and the thermostats. Jobs that need hands, such as harvesting, collecting, moving goods or refuelling, need your character in the world.",
         "<strong>Arrange</strong>, at the top right, shows, hides and moves the widgets. On the website this page is an example of it: the home a new character finds and the things it keeps, filled in from the game's own files.",
         "<strong>If the ship loses its air</strong>, a notice says where the hole is. Under your ring there is no hurry: a ring is so big that thinning its air takes days. If the hole is where you stand, leave at once: go up to the homes, or go into your <strong>refuge</strong>, the small steel room at the foot of your lift. Press the Use key (E) at its door to open it, step in, and press it again to shut the door. Its own air keeps one person for about two weeks, and its gauge, canisters and oxygen bottle show what is left.",
-        "<strong>To come out of the refuge</strong>, read the gauge first. While the air pushes on one side, the door does not open and the Use key turns the valve beside it instead: press it once, wait until the gauge says both sides are even (up to about four minutes), then press it again to open the door. If the words at the door say there is none to breathe out there, stay in: the valve would let your own air out."
+        "<strong>To come out of the refuge</strong>, read the gauge first. While the air pushes on one side, the door does not open and the Use key turns the valve beside it instead: press it once, wait until the gauge says both sides are even (up to about four minutes), then press it again to open the door. If the words at the door say there is none to breathe out there, stay in: the valve would let your own air out.",
+        "<strong>A teleporter</strong> with a pair shows the place it leads to in its frame, behind a shimmer. Walk in and you are there: there is nothing to press. To come back, step out of the frame you arrived in, wait a second or two, and walk in again. You can put a pair in your home with the build editor (B): place two teleporters from its Structure tab, select the first and choose the second as its pair, then select the second and choose the first. One without a pair is an empty frame and takes you nowhere.",
+        "Only the nearest teleporter or mirror in view shows its picture; any other teleporter shows only the shimmer, and still takes you. How sharp the picture is, and whether there is one at all, is <strong>Mirrors and portals</strong> in Settings > Graphics."
       ]
     },
     "bugs": {
@@ -344,18 +358,31 @@
       "body": [
         "The Menu lists every page of HumanityOS in one place. Pick one to go there; Back returns you to the page you were on.",
         "After the pages come <strong>Help</strong> (guidance for the page you were on, the keys, and how to report a problem) and <strong>How buttons show</strong>: pictures, names or both on the buttons, what goes between the parts of the path at the top, and which top bar to use.",
-        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one: rest the pointer on one to read its name and what it is for. Pages that belong together share one icon, with a row across the top of the page to go between them: Planner holds Tasks, Calendar and Notes. The first icon under System, two scripts side by side, changes the language. Help and How buttons show are under <strong>More</strong>, the last icon in that column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
+        "With the four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other pages are icons in a column along the side of the window, down from a top corner and up from a bottom one: rest the pointer on one to read its name and what it is for. Pages that belong together share one icon, with tabs in the top bar to go between them: Planner holds Tasks, Calendar and Notes. At the top right, beside the yellow WIP, are the language button, two scripts side by side, and the bell, which is yellow while a notice waits. Help and How buttons show are under <strong>More</strong>, the last icon in System's column. On a phone with the four corners, the Menu opens on four big buttons, Life, System, Play and Society, one for each part, the one you are in lit."
       ]
     },
     "settings": {
       "title": "Settings",
       "body": [
-        "Everything you can change about this app. The parts are listed down the side: account, appearance, notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. (The website has fewer parts; the game's are desktop only.)",
+        "Everything you can change about this app. The parts are listed down the side: account, basics (text size, language, hints, times and Reduce motion), notifications, wallet, sound and music, graphics, gameplay, controls, privacy, safety, AI, your data, updates and credits. Pick one and the page scrolls to it. How the app looks is on the Theme page: the button at the top opens it. (The website has fewer parts; the game's are desktop only.)",
         "Account holds your identity: change the name other people see, back up your recovery phrase, lock this device with a passphrase, and set up recovery through trusted people.",
         "In the desktop app, Notifications decides whether the HumanityOS icon shows beside the clock, whether HumanityOS keeps running in the background after you close the game, and whether it stays connected while closed; Account decides what starts when you sign in to this computer and how long your identity stays unlocked.",
         "In the desktop app, Gameplay decides how hard the game is. Its <strong>Attacks</strong> row decides whether something sometimes tries to break into a shared part of the ship: Off, Drills only (practice, with crew in bright tops as the attackers), Few (how a new game starts) or Normal. <strong>Hold a drill now</strong> starts one in a minute. The <strong>Fighting</strong> row decides whether you mend a broken door and treat the crew who were hurt in one go (Forgiving, how a new game starts) or step by step, each with its reason (Realistic). Your home is never the target, a warning always comes first, and you do not have to go. A gun guards the mall's yard: during an attack, stand at its cabinet, inside by the goods door, and press the Use key (E) to switch it on, then again to aim it yourself.",
-        "In the desktop app, Animations has <strong>Camera shake</strong>: how far a hit moves the picture, from 0 (never) to 100%. <strong>Reduce motion</strong> takes the movement away too. Your aim is the same either way, and a mark at the edge of the screen still shows which side a hit came from.",
-        "Every graphics setting says what you will see differently and what it costs on this computer. Rest the pointer on any control for a hint."
+        "In the desktop app, the Theme page's Movement part has <strong>Camera shake</strong>: how far a hit moves the picture, from 0 (never) to 100%. <strong>Reduce motion</strong> takes the movement away too. Your aim is the same either way, and a mark at the edge of the screen still shows which side a hit came from.",
+        "Every graphics setting says what you will see differently and what it costs on this computer. Rest the pointer on any control for a hint.",
+        "In the desktop app, Graphics has <strong>Effects</strong>, under Light and sky: how much of every fire, smoke, spark, raindrop and bit of magic this computer draws. <strong>Full</strong> (how the app starts) draws all of it: smoke and flames fade softly into the walls and floor behind them, blasts and hot air bend the picture, and many of the effects' lights shine on what is round you. <strong>Light</strong> draws half as many particles, so rain and smoke look thinner. It cuts smoke off along a line where it meets a wall, bends nothing, and lets only the 8 lights that matter most round you shine. In thick smoke or rain, Light is about half the work for the graphics card; among many fires, their light costs it about a quarter of what it does at Full. On a strong graphics card (an RTX 4070) a whole street of effects at Full adds 1 to 2 thousandths of a second to each frame, nearly all of it for their light. If the game slows down near smoke, rain or fires, choose Light: what happens in the game stays the same. There is no separate switch for particles, because the graphics card always draws them.",
+        "<strong>Look</strong>, below Effects, shows the whole world another way: Big pixels, Black and white, Blueprint, Cartoon, Comic book, Heat view, Night glasses, Old film, Old screen, Painted or Pencil sketch. The line beside each one says what it does, and <strong>As it is</strong> goes back to the usual picture. The menus stay as they are, nothing in the game changes, and nobody else sees it.",
+        "<strong>Outline what you can use</strong>, below Look, draws a line round the thing in front of you when a key press would use it: a machine, a person, an animal or a car. Hold Tab to see a line round everything near you that you can use. It is on unless you turn it off.",
+        "In the desktop app, <strong>Reduce motion</strong> (in Basics) calms the effects too: nothing bends the picture, as hot air and blasts do, nothing is drawn out in streaks, as when a teleporter takes you, and a portal does not swirl."
+      ]
+    },
+    "theme": {
+      "title": "Theme",
+      "body": [
+        "How the whole app looks, in one place. The parts are listed down the side: Buttons and sizes, Colors, Icons, In the game (in the desktop app only), Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, and Themes (whole looks, ready-made or your own).",
+        "A change shows at once on every page. In the desktop app, <strong>Save theme</strong> keeps it for the next time you open the app, and <strong>Undo</strong> goes back to the look you last saved. On the website there is no Save button: your changes are kept in this browser as you make them, and <strong>Undo</strong> goes back to the look you had when you opened this page. In both, <strong>Back to the start</strong> goes to the look HumanityOS comes with. That button is always drawn in the app's own look, so you can find it even if you made everything one color.",
+        "The strip at the top is a sample of the everyday buttons and boxes: watch it while you move a slider.",
+        "In the desktop app, everything here is one text file, data/gui/theme.ron; each ready-made theme is a file in data/gui/looks and each icon a file in data/gui/icons. Edit any of them in a text editor and the app shows it."
       ]
     },
     "humanity": {
@@ -375,7 +402,11 @@
     "dev": {
       "title": "Dev",
       "body": [
-        "Tools for the people building HumanityOS: Bugs, Testing, Performance (where this computer's graphics card, processor and memory go), Planet Tuner, Claude (what the AI agents building HumanityOS are doing), Journal and the AI engine. The website's Dev page has Icons, Files, Shared pieces, Colours and Claude instead. They are permanent: you are welcome to look around."
+        "Tools for the people building HumanityOS: Bugs, Testing, Performance (where this computer's graphics card, processor and memory go), Planet Tuner, Claude (what the AI agents building HumanityOS are doing), Journal and the AI engine. The website's Dev page has Icons, Files, Shared pieces, Colours and Claude instead. They are permanent: you are welcome to look around.",
+        "In the desktop app, the Dev page's <strong>Effects row</strong> card shows every effect in the game at once, each on stands of its own along the first street outside your home. It is there only in Developer mode: in Settings > Gameplay, set Play mode to <strong>Dev</strong>. Then switch on <strong>Show the effects row</strong> (it is on unless you turned it off) and press <strong>Take me there</strong>: the page closes and you stand at the start of the row. <strong>Stop them all</strong> stops every effect and leaves the stands, and <strong>Start them again</strong> sets them going. Only you see the row. While Play mode is Dev, what you build is written into the game's own files instead of your save, so set it back to Normal when you have finished looking.",
+        "Every effect has three stands, side by side across the street: <strong>calm</strong>, <strong>as it is</strong> (the strength the game uses) and <strong>strong</strong>. The sign on each says its name, about how many particles it has in the air, and what it costs the graphics card each frame. An effect too big for a stand is shown smaller there than in the game, and one that is soon over, such as an explosion, goes off on one stand at a time.",
+        "Walk up to a stand and press the Use key (E) to open its panel. What you change there shows at once, wherever that effect plays. <strong>Save</strong> writes it into the effect's file, so the whole game uses it from then on. <strong>Put back</strong> throws away what you have not saved. <strong>Try it on me</strong> plays the effect at its full size where you stand, so you see it from inside. <strong>Change these particles</strong> opens one part of it, such as the flames of the campfire, with its own colours, sizes and picture. Close shuts the panel; what you did not save lasts until you leave the game.",
+        "Two portals stand on the same street, one by your gate and one where the street meets Main Street. Each shows what is at the other, and walking into one brings you out of the other. In a shared world they only show the view."
       ]
     },
     "testing": {
@@ -597,7 +628,8 @@
     ],
     "/server-settings": [
       "federation",
-      "groups-vs-servers"
+      "groups-vs-servers",
+      "server-books"
     ],
     "/settings": [
       "settings",
@@ -619,6 +651,9 @@
     ],
     "/testing": [
       "testing"
+    ],
+    "/theme": [
+      "theme"
     ],
     "/wallet": [
       "wallet",

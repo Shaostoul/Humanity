@@ -93,6 +93,9 @@ pub struct DetailLevel {
     /// The most probes held at once, by the rooms nearest the player. 0 is
     /// the Ambient level: no probes, one colour per room.
     pub max_probes: u32,
+    /// Furniture and people block the light and colour it (renderer/room_blocks.rs, 2026-12-23).
+    #[serde(default)]
+    pub things: bool,
     /// A short line saying what the level looks like.
     #[serde(default)]
     pub note: String,
@@ -107,9 +110,9 @@ impl DetailLevel {
         ProbeBudget { spacing_m: self.spacing_m, max_probes: self.max_probes }
     }
 
-    /// Video memory at this level: its cap's probes and the ambient row.
+    /// Video memory at this level: its cap's probes, the ambient row, and what stands in the rooms.
     pub fn memory_bytes(&self) -> u64 {
-        probe_memory_bytes(self.max_probes) + ROOM_ROWS_BYTES
+        probe_memory_bytes(self.max_probes) + ROOM_ROWS_BYTES + if self.things { super::room_blocks::VRAM_BYTES } else { 0 }
     }
 
     /// What the Settings page says beside the level: its cap and its memory,
@@ -132,6 +135,7 @@ fn built_in_detail() -> DetailLevel {
         name: "High".to_string(),
         spacing_m: PROBE_SPACING_M,
         max_probes: MAX_TOTAL_PROBES,
+        things: true,
         note: String::new(),
     }
 }
@@ -429,7 +433,8 @@ pub(crate) mod tests {
             let bytes = l.max_probes as u64 * 3392 + 712_800;
             let words = l.words();
             println!("{:<7} {:>5.2} m  {:>6} probes  {}", l.name, l.spacing_m, l.max_probes, words);
-            assert!(words.contains(&memory_words(bytes)), "{}: {words:?} lacks {}", l.id, memory_words(bytes));
+            let all = bytes + if l.things { super::super::room_blocks::VRAM_BYTES } else { 0 };
+            assert!(words.contains(&memory_words(all)), "{}: {words:?} lacks {}", l.id, memory_words(all));
             if l.max_probes > 0 {
                 assert!(words.contains(&grouped(l.max_probes as u64)), "{}: {words:?} lacks the cap", l.id);
             } else {
@@ -504,7 +509,7 @@ pub(crate) mod tests {
 
     /// The card line and the warning: no warning without a card's own memory
     /// to measure against; a 12 GB card takes Ultra easily; a 2 GB card is
-    /// warned at High (107 MB, 5.2%) and not at Medium (54 MB, 2.6%).
+    /// warned at High (121 MB, 5.9%) and not at Medium (54 MB, 2.6%).
     #[test]
     fn a_level_too_big_for_the_card_is_warned_about() {
         let card = |bytes: Option<u64>, integrated: bool| AdapterMemory { name: "Test GPU".into(), integrated, dedicated_bytes: bytes };
@@ -513,11 +518,11 @@ pub(crate) mod tests {
         assert_eq!(memory_check(ultra, Some(&card(Some(512 << 20), true))).1, None, "an integrated GPU has no own memory to measure");
         assert_eq!(memory_check(ultra, Some(&card(None, false))).1, None);
         let (line, warn) = memory_check(ultra, Some(&card(Some(12_878_610_432), false)));
-        assert!(line.contains("12,282 MB") && line.contains("1.7%"), "{line}");
+        assert!(line.contains("12,282 MB") && line.contains("1.8%"), "{line}");
         assert_eq!(warn, None);
         let two_gb = card(Some(2048 << 20), false);
         let warn = memory_check(high, Some(&two_gb)).1.expect("High on a 2 GB card is warned about");
-        assert!(warn.contains("107 MB") && warn.contains("2,048 MB"), "{warn}");
+        assert!(warn.contains("121 MB") && warn.contains("2,048 MB"), "{warn}");
         assert_eq!(memory_check(medium, Some(&two_gb)).1, None);
     }
 

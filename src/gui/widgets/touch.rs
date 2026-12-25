@@ -1,7 +1,7 @@
 //! A finger's controls on a phone (2026-11-27; docs/design/phone-tester-path.md).
 //!
 //! WHY. A tester on a phone works the app with a finger: every control has to be at least the
-//! theme's `touch_target` (44 points by default, Settings > Widgets) tall and wide. Apple's minimum
+//! theme's `touch_target` (44 points by default, Theme > Buttons and sizes) tall and wide. Apple's minimum
 //! is "44x44 pt for all controls" (Human Interface Guidelines, Accessibility, read 2026-11-27) and
 //! WCAG 2.2's 2.5.5 Target Size (Enhanced) asks 44 by 44 CSS pixels. egui raises an ordinary
 //! button, a combo box and a selectable row to the style's `interact_size` (which the phone's touch

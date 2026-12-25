@@ -200,7 +200,7 @@ function readStarts(text) {
   return { default: def[1], order, starts };
 }
 
-/** The ship file's default plot (`default_plot: Some("p1")`), or null. */
+/** The ship file's default plot (`default_plot: Some("r0-32-0")`), or null. */
 function readDefaultPlot(shipText) {
   const m = /\bdefault_plot:\s*Some\(\s*"([^"]+)"\s*\)/.exec(uncomment(shipText));
   return m ? m[1] : null;

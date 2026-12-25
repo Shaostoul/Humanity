@@ -10,18 +10,15 @@
 //   world_ship   the order in data/ship/orders/ whose ship stands in the world, always drawn: the
 //                player's home stands on its first ring (ship-generator.md rung 2,
 //                crates/humanity-ship/src/ring_plots.rs).
-//   home_at      where the corner of the world ship's first plot (p1, the default home) stands in
-//                the world (metres, y up): the ship stands wherever that puts it, its spin axis along
-//                the world's x (crates/humanity-ship/src/ring_plots.rs, `frame`). (0, 0, 0) keeps the
-//                home at the world's origin, where every f32 position is finest, and makes p1's
-//                home-local metres world metres, as the hand-built ship's p1 was.
+//                The corner of its first plot (r0-32-0, the default home) is the zero of every place
+//                aboard, its spin axis along x.
 //   lineup       every size side by side at full scale, to fly round with F9 (the operator's first
 //                goal, 2026-12-18): the zone view shows every order in data/ship/orders/ this way
 //                unless one ship is asked for (the `zone_view_ship` showcase verb), smallest first,
 //                axes along x, each ship's floor lowest at start's y, centred along x at start's x,
 //                the first one's hull starting at start's z, then gap_m between hulls along +z.
 //                (0, 0, 3000) starts past the world ship's hull (the steel ship, its first ring
-//                2,306 m round its axis, a few metres from home_at), with every floor about level
+//                2,306 m round its axis, a few metres from p1's corner), with every floor about level
 //                with the home's. A new order file joins the row by itself.
 //   patches      the patch tree that draws every surface (crates/humanity-core/src/surface_patches.rs):
 //     grid           lines each way in one patch's mesh (16: 289 points, about 550 triangles)
@@ -54,7 +51,6 @@
 //   other_material   the rest's material.
 (
     world_ship: "steel_ship",
-    home_at: (0.0, 0.0, 0.0),
     lineup: (
         start: (0.0, 0.0, 3000.0),
         gap_m: 500.0,
@@ -98,14 +94,17 @@
     // Past that the ribs, the deep arches and the front wall's bars are lines painted on the glass, as
     // wide as they look from where you stand, so nothing is gained by drawing them further. The
     // gutters and columns have no such stand-in, so they are drawn until they are half a pixel: the
-    // whole ring. A role the plan lays out as bars or posts round the axis can be added (the spokes are
-    // "spokes"; rings of members, such as the hoop ribs, cannot yet).
+    // whole ring; so are the spokes and the lifts to the axis. A role the plan lays out as bars or posts
+    // round the axis can be added (rings of members, such as the hoop ribs, cannot yet).
     members: [
         (role: "roof_ribs", from_px: 1.5),
         (role: "roof_arches", from_px: 1.5),
         (role: "front_bars", from_px: 1.5),
         (role: "gutters", from_px: 0.5),
         (role: "roof_columns", from_px: 0.5),
+        (role: "spokes", from_px: 0.5),
+        (role: "spoke_lifts", from_px: 0.5),
+        (role: "observatory_bars", from_px: 0.5),
     ],
     materials: [
         // The pressure hull and its walls: the order's own material.
@@ -126,6 +125,25 @@
         (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
         (role: "collar", material: "water", skin: Some("painted_tank_wall")),
         (role: "disc_frame", material: "steel_panel"),
+        // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
+        (role: "spine", material: "mirror_steel"),
+        (role: "spine_end", material: "steel_panel"),
+        // The mast on its bow end (master plan 1.26). Light passes along the mast and its cone, so they
+        // are mirrors too. The turning mirror's face shows the dark sky until there is a film to light it;
+        // its back and rims are dark, and so is the jump field's pole, which never glows.
+        (role: "mast_cone", material: "mirror_steel"),
+        (role: "mast", material: "mirror_steel"),
+        (role: "mirror_collar", material: "dark_bronze_steel"),
+        (role: "mirror_struts", material: "dark_bronze_steel"),
+        (role: "turning_mirror", material: "silver_mirror", skin: Some("dark_bronze_steel"), shows: [Inner]),
+        (role: "jump_pole", material: "dark_bronze_steel"),
+        (role: "observatory_base", material: "steel_panel"),
+        (role: "observatory", material: "glass_dome", thickness_m: Some(0.06)),
+        (role: "observatory_bars", material: "dark_bronze_steel"),
+        // What each ring turns on: its spokes, and the lifts that climb every third one, from the edge
+        // wall's top to the bearing, dark as the roof's frame is, so they never whiten the view of the other ring.
+        (role: "spokes", material: "dark_bronze_steel"),
+        (role: "spoke_lifts", material: "dark_bronze_steel"),
         // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
         // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
         (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),

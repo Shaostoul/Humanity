@@ -316,8 +316,22 @@
     return { heading: cuts[best].heading, text: texts[best].replace(/^#+ /, '') };
   }
 
+  /** A passage as a person reads it: the index keeps the document's markup, which a result would show as
+      signs ("**Before you fight one**", BUG-739). A link leaves its words, a table's bars a gap. */
+  function plainPassage(text) {
+    return text
+      .replace(/<!--.*?-->/g, ' ')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\|[\s|:-]*/g, ' ')
+      .replace(/(^|\s)(#{1,6}|>) /g, '$1')
+      .replace(/`|__/g, '')
+      .replace(/\*+(\S)/g, '$1').replace(/(\S)\*+/g, '$1')
+      .replace(/\s+/g, ' ').trim();
+  }
+
   /** A few words of `text` round the first place that has one of the words looked for, each marked. */
   function snippetFor(text, groups) {
+    text = plainPassage(text);
     var low = text.toLowerCase();
     var at = -1, marked = [];
     groups.forEach(function(g) {

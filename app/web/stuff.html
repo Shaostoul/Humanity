@@ -26,7 +26,6 @@
        strong is the brighter text colour. */
     body { background: var(--bg); color: var(--text); margin: 0; }
     #page-app { font-size: var(--text-base); }
-    #page-app > * { max-width: 760px; }
     #page-app [hidden] { display: none !important; }
     #page-app p { margin: 0 0 var(--space-xs); color: var(--text-secondary); }
     #page-app .quiet { color: var(--text-muted); }
@@ -59,14 +58,15 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="stuff"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/pq-identity.js"></script>
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <script src="/shared/stuff-store.js?v=20261210"></script>
-<main class="hos-page dense" id="page-app">
+<main class="hos-page dense column" id="page-app">
   <h1 data-i18n="stuff.title">Your stuff</h1>
   <p data-i18n="stuff.intro">What you own, how many, and where each thing is kept.</p>
   <p class="quiet small" data-i18n="stuff.private_note">Kept on this device, locked with your key. No server ever sees it.</p>
@@ -91,6 +91,6 @@
     <div id="sf-list"></div>
   </div>
 </main>
-<script src="/pages/stuff-app.js?v=2026122201"></script>
+<script src="/pages/stuff-app.js?v=2026122202"></script>
 </body>
 </html>

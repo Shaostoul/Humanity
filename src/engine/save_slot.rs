@@ -554,13 +554,18 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
         Some(s) => s.ship_file(),
         None => ShipStructure::load_ship_file(&state.data_dir)?,
     };
-    let dev = crate::engine::own_home::authors_data_files(state.gui_state.prefs.settings.play_mode);
+    // The mode and what is picked in it: whose the home standing now is says nothing about the one coming.
+    let dev = crate::config::stands_the_default_home(&state.gui_state);
     let own = state.gui_state.world.own_home.clone();
     let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
+    state.gui_state.world.own_home_live = false; // that one is gone; the next line says whose the new one is
     reload_household(state);
     state.gui_state.build.construction_zone = ship.home_zone_index();
     state.gui_state.build.ship_structure = Some(ship);
     crate::engine::home_plot::publish_home_frame(state);
+    // Another home's rows stand in another order, and a rebuild with as many machines as before only
+    // moves each drawn body to its place in the list: make them again.
+    state.machine_pick.clear();
     crate::engine::home_meshes::rebuild_homestead(state);
     humanity_systems::machine_levels::land_held(&mut state.game_world.world);
     let snap = crate::engine::editor::editor_snapshot(state);

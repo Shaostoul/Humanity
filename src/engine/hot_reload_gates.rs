@@ -68,12 +68,107 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if crate::engine::save_slot::live_carries(humanity_ship::starts::HomeContent::ShowcaseGarden) {
         crate::engine::ipc::auto_seed_showcase(state);
     }
+    state.gui_state.build.index_ship(&state.gui_state.world.room_bounds);
     // The plants' meshes are drawing: rebuilt only with the view's GPU (the headless sim runner,
     // increment 4). Without one the signature (`plant_mesh_sig`) stays behind the farm's growth, the
     // dirty flag a view that has a GPU rebuilds from. The same until the world's renderer is built
     // (a pages-only start, a phone: engine/renderer_slot.rs), which rebuilds them once it is.
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
+        // First which homes stand round you, whose gardens the plants are planned for.
+        crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
+    }
+
+    // The glow round bright lights (2026-12-22): saving data/lighting/bloom.ron shows at once
+    // (renderer/bloom.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::bloom::LOOK_PATH)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_bloom_look();
+        }
+    }
+
+    // The near shade (2026-12-23): the same for data/lighting/near_shade.ron (renderer/near_shade.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::near_shade::FILE)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_near_shade();
+        }
+    }
+    // Lightning and thunder (2026-12-23): the same for data/weather/lightning.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::lightning::FILE)) {
+        state.lightning.reread();
+    }
+    // What is in the air (2026-12-23): the same for data/air/.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::air::FOLDER)) {
+        state.air.reread();
+    }
+
+    // The looks of the picture (2026-12-23): the same for data/lighting/picture_looks.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::picture_look::FILE)) {
+        gpu!(state).renderer.reread_picture_looks();
+    }
+    // What stands in the rooms (2026-12-23): the same for data/lighting/room_things.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::room_blocks::FILE)) {
+        gpu!(state).renderer.room_gi.blocks.reread();
+    }
+    // The light of screens (2026-12-23): the same for data/lighting/screen_light.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::screen_light::FILE)) {
+        gpu!(state).renderer.screen_light.reread();
+    }
+    // HDR displays (2026-12-23): the same for data/lighting/hdr_display.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::scene_target::hdr_display::FILE)) {
+        crate::renderer::scene_target::hdr_display::reread();
+    }
+    // How large the world is drawn (2026-12-23): the same for data/lighting/render_scale.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::taa::render_scale::FILE)) {
+        crate::renderer::taa::render_scale::reread();
+    }
+    // The lens and the shutter (2026-12-23): the same for data/lighting/camera_blur.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::camera_blur::FILE)) {
+        gpu!(state).renderer.camera_blur.reread();
+    }
+    // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
+        gpu!(state).renderer.clear_water.reread();
+    }
+    // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
+        state.sea_waves = None;
+    }
+    // Lakes and rivers (2026-12-23): the same for data/water/lakes.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::map_lakes::FILE)) {
+        state.map_meshes.reread_lakes();
+    }
+
+    // Raised stones, bark, bricks and boards (2026-12-23): the same for data/materials/surface_relief.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_relief::FILE)) {
+        gpu!(state).renderer.reread_relief();
+    }
+
+    // Skin, cloth, clear coats and eyes (2026-12-23): saving data/materials/surface_finishes.ron changes what wears one.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::surface_finishes::FILE)) {
+        gpu!(state).renderer.reread_finishes();
+    }
+
+    // The marks on surfaces (2026-12-23): saving any file under data/marks/ reads them again.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER)) {
+        state.marks.reread();
+    }
+
+    // The lights you can carry (2026-12-23): the same for data/lighting/held_lights.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::held_light::HELD_LIGHTS_PATH)) {
+        crate::engine::held_light::reread(state);
+    }
+
+    // How eyes adapt (2026-12-22): the same for data/lighting/exposure.ron (renderer/exposure.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::renderer::exposure::LOOK_PATH)) {
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.reread_exposure_look();
+        }
+    }
+
+    // How the ground gets wet and white (2026-12-22): data/weather/ground_cover.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::frame_ground_cover::FILE)) {
+        state.ground_now.reread();
     }
 
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
@@ -81,6 +176,34 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // loudly in the log, and the menu keeps what it had (gui/navigation.rs).
     if changes.iter().any(|c| c.ends_with(crate::gui::navigation::FILE)) {
         crate::gui::navigation::reload(&humanity_core::storage::data_dir());
+    }
+    // The icons (2026-12-22): saving one of data/gui/icons/ draws them again on the next frame
+    // (gui/widgets/icons/pictures.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::gui::widgets::icons::pictures::FOLDER)) {
+        crate::gui::widgets::icons::pictures::changed();
+    }
+    let saved = |file: &str| changes.iter().any(|c| c.replace('\\', "/").ends_with(file));
+    // The Theme page's ready-made looks and themes (gui/theme/ready.rs), the person's own themes (share.rs), and
+    // the patterns and pictures behind the pages (ground.rs).
+    if changes.iter().map(|c| c.replace('\\', "/")).any(|c| [crate::gui::theme::ready::FOLDER, crate::gui::theme::share::OWN_FOLDER, crate::gui::theme::ground::FOLDER].iter().any(|f| c.contains(f))) {
+        crate::gui::theme::ready::changed();
+    }
+    // The look (2026-12-23): saving data/gui/theme.ron in a text editor shows it at once, as the Theme page
+    // does; the app's own save changes nothing, and nor does a file that does not read, which a notice says
+    // with its line (gui/theme/file.rs).
+    if saved(crate::gui::theme::file::FILE) {
+        match crate::gui::theme::file::edited() {
+            Some(Ok(theme)) => {
+                state.theme = theme;
+                state.theme.apply_to_egui(&state.egui_ctx);
+                state.gui_state.prefs.theme_page.unsaved = false;
+            }
+            Some(Err(why)) => state.gui_state.shell.pending_toasts.push((
+                humanity_core::i18n::tf("theme_page.edit_not_read", &[("file", &"theme.ron"), ("why", &why)]),
+                crate::gui::ToastKind::Error,
+            )),
+            None => {}
+        }
     }
     // The particle effects (2026-12-22): saving data/particles.ron changes every effect in the air on
     // the spot, as does a picture put in or painted over in data/effects/pictures/, and the levels of

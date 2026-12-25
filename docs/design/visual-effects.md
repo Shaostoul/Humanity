@@ -110,7 +110,12 @@ Both, because each answers a different question:
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
 - **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
   street. The home's and the street's own files stay as they are.
-- The bursts take turns, so the row never passes three flashes in a second (section 4).
+- The bursts and the blows on the shields take turns: the stand you come to goes off at once, then the effect you look at, on each of its three stands,
+  then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole
+  (section 4).
+- **More effects than fit** (2026-12-23): no two stand closer than 0.9 m (`least_m`), and at that the street holds
+  37. With more, the row comes in parts, as few and as even as can be, and the first stand by the gate, "More
+  effects", shows the next one when you use it. So does a button on the Dev page.
 - One button stops them all, and each stand shows what it costs a frame.
 - **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,
   the row on, off and on again, each time the same within 0.5 ms), on the version with one tone curve:
@@ -127,7 +132,7 @@ Both, because each answers a different question:
 - **Fifty at once,** by the gate, on top of the row (in the earlier version): fires (flames alone) 0.03 ms; shields 0.5 ms and the light
   of their fifty lamps 6.4; campfires 0.5 ms and their lamps 11. A lamp costs far more than what it belongs to,
   so each level says how many of the effects' lamps light the place at once: 64 at Full, 8 at Light, the ones that
-  light it round you best, the last of them dim (`lamps` in `data/gui/effect_levels.json`, `effect_player::keep_lamps`).
+  light it round you best, the last of them dim (`lamps` in `data/gui/effect_levels.json`, `EffectPlayer::keep_lamps`).
   Measured with that limit, by night in the middle of the row: fifty campfires add 4.5 ms at Full and 1.0 at Light.
 - **Looks:** cartoon 0.17 ms, sketch 0.19, night glasses 0.67, painted 0.87.
 - **More than 256 lamps and every pixel asks every lamp.** The first boot added the effects' lamps after the list
@@ -138,12 +143,69 @@ Both, because each answers a different question:
 
 - **At most three flashes in any one second, on the whole screen,** because faster flashing can cause
   seizures (WCAG 2.3.1). Bursts, lightning, shield hits, explosions, the jump and strobing styles all count,
-  and overlapping effects count together: a fourth is not drawn, while its sound and its words still come.
+  and overlapping effects count together.
+  **Two are let through in a second, and one with Reduce motion on** (`LET_THROUGH`); the next is not drawn, while its
+  sound and its words still come. It is not three, because the light itself makes more of them than were asked for: one
+  effect fades while another still comes up, and lines and patches move on by.
   The attack alert broke this rule until BUG-686; its test,
   `no_style_flashes_more_than_three_times_in_any_second` (`src/gui/attack_alert_tests.rs`), counts flashes
   the way block 1's own test should.
-  What is asked for is the light a layer really gives, by its strength, its size and how much of it is there, and
-  what moves in one (lines, patches, beads, a bolt's way) is held under three times a second past any point.
+  What is counted is what a layer really does to the screen, by its strength, its size and how much of it is there: its
+  light and what it hides, at its brightest point, over a dark place or a street in the sun. What all of them together
+  may add without asking is under half a flash (`UNASKED`), beside a fire's ripple; a saturated red counts 1.6 times.
+  A lamp counts as the eyes see it at that moment (`seen_with`): a spark's light that is nothing in a lit room is a flash
+  by starlight. That the eyes get used to the dark, or to the day, is none, so a fire burns on through it.
+  A lamp that made room for others (Effects at Light) asks before it comes back.
+  A flash counts for as long as it goes on, and a second more: a light that still comes up, a ball or a ring that
+  grows (its edge passes one point after another, and each point flashes then), the ring where a shield was struck.
+  One that shrinks and grows again, or comes back after it was eaten away, is a new one.
+  What moves in an effect (lines, patches, beads, a trail that goes round, a bolt's way) passes a point at most once in
+  three seconds (`MOST_PAST`): each pass is a flash there too, and nobody asked for it.
+  The tests count as WCAG does, at points of the screen, on every shipped effect; the longest,
+  `no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second` (each effect at twenty paces, all at
+  once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
+  itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
+  A storm's lightning asks the same guard for every stroke ([lightning.md](lightning.md)).
+  Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the sun between posts as
+  you walk and the light changing as you dive. Left as they are: the hour slider and the build editor's lamp switch,
+  which only your own hand moves.
+- **Films and live streams ask the same guard** (2026-12-23, `src/media/flash_limit.rs`): on a wall screen, in the chat, on
+  the Media page and on the Watch page. Every picture passes it before it is shown, in the two places all of them come
+  from (`VideoPlayer::poll`, `LiveViewer::take_latest`), so a new page with a film has it too.
+  - A flash is a quarter of the film's own picture that gets lighter by a tenth of white after it was darker, or turns to
+    a saturated red however dark. It is measured on the picture, never on its size in the view: somebody may stand right
+    in front of the screen. Only the points that changed just now count, so that a thing that goes by is as large as
+    what it covered in that moment. An ordinary film would be darkened otherwise.
+  - Getting darker is always shown. Getting lighter waits for a yes, and a film gets one only while nothing else on the
+    screen flashes: one a second for all films together, so they never take the effects' places.
+  - After a no the whole picture is darker, just enough to be no flash, or in weak colours when it is red that comes. It
+    stays so while the film goes on flashing. An ordinary film changes only where it cuts from dark to light more than
+    once a second. There is no off switch, and Settings, Audio, Videos says so.
+  - What it takes for each picture of 1920 by 1080 (`how_long_it_takes`, 2026-12-23, on the PC with other work going on):
+    0.25 ms as it is, 1.3 to 2.3 ms while it is shown darker, 1.8 to 3.8 in weak colours. Darker took 11 ms before the
+    cores shared the painting.
+  - **A screen in a dark room is to light the room too** (being built, not on main on 2026-12-23). That light comes
+    from the film as it is after this limit, so it flashes no oftener than the film. What the limit lets go by can still move
+    the film's whole light a little many times a second, by a quarter of the picture at most; on a wall, which gives back a
+    part of what a part of the screen sends it, that stays near a tenth of white, where a flash begins. Worked out
+    2026-12-23, not measured yet: to be looked at in the game, in a dark room, when that light is on main.
+  - **The app's own pages** may stand on a wall screen, and nothing limits them there, so a test does:
+    `no_page_flashes_by_itself` (`src/gui/page_flash_tests.rs`) draws every page for three seconds, empty and in use, and
+    counts as the web's standard does, a quarter of any box of 341 by 256 dots. It touches nothing: what a click
+    changes is a person's own doing. The world's own page (the HUD) needs the running game and is not drawn there.
+  - **The website** has a script of its own, `web/shared/flash-limit.js`, with the same numbers; a test compares them. Watch
+    draws its pictures itself, so it is held as here. A `<video>` is drawn by the browser, which tells the page only
+    afterwards: a second flash is seen before anything can be done. Such a video is then shown at a third of its light, where
+    black and white themselves are no flash, until it was calm for a second. A moving picture (GIF) is that dark until all
+    of it was looked at; one that flashes stands still and says why, and any other plays.
+  - **Not covered:** stripes and other patterns inside a film; on the website also videos of other sites that a page may
+    not read, and the browser's own small video window. The moving pictures of a web page (GIF, WebP) stand
+    still in the app's own reader, which shows their first picture; whoever makes them move sends them through this
+    limit. The same goes for the web engine for video platforms, when it is built (docs/design/embedded-browser.md).
+- **What the standards say, read 2026-12-23:** `docs/reference/findings/2026-12-23-flash-and-pattern-limits.md`. Film
+  grain is no flash: its specks are one dot, and balanced. Still stripes over the whole picture have a limit of their
+  own, which the scan lines of "Old screen" and the strokes of "Sketch" and "Blueprint" can pass; that is changed
+  together with the rework of the drawn looks.
 - **Reduce motion** turns off bending, shockwaves, the jump's streaks, camera shake, moving scan lines and a
   portal's swirl. Each effect file names its still version, and a file without one does not load. Bends and
   streaks go whatever a file says.

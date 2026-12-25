@@ -739,7 +739,7 @@ Built as planned above, file by file, with these differences, each for a stated 
 - **Theme tokens** `map_space`, `map_orbit_planet`, `map_orbit_moon`,
   `map_orbit_minor`, `map_label`, `map_label_minor`, `map_label_halo`, `map_belt`,
   `map_belt_outer`, `map_reference`, `map_orbit_width`, `map_label_size`
-  (`data/gui/theme.ron`, `src/gui/theme.rs`, Settings > Appearance "Maps colors"
+  (`data/gui/theme.ron`, `src/gui/theme.rs`, Theme > Colors "Maps colors"
   and Widgets "Maps: ..."); the web's `--map-*` variables from
   `scripts/gen-theme-css.js` (dark in both themes: the map is space).
 - **Cost** `cpu.maps_symbology` (`data/performance/budget_systems.ron` row
@@ -947,8 +947,9 @@ the generator builds from `data/ship/` at every load (`ring_plots::world_ship`; 
 were removed in e7a0ccbdd):
 
 - the shared places of `data/ship/shared_places.ron` (the Commons, the town centre with General
-  Services in it, the mall, the South Commons) and twelve homes on 34 x 55 m plots, each opening on a numbered street off Main Street;
-- a home pod 18 m under each plot, reached by that home's own lift (`lifts.rs`);
+  Services in it, the mall, the South Commons) and the homes on 34 x 55 m plots on both sides of Main Street (56 since
+  2026-12-23), each opening on a numbered street off it;
+- a home pod 18 m under your own plot, reached by your home's lift (`lifts.rs`);
 - the hangars under the homes, one under every round path of each ring (642f281e2), which are
   generator parts with no doors or ways yet;
 - dry end discs.
@@ -998,7 +999,9 @@ working before the next:
   - the ship's machines (`data/machines/ship.ron`) by their types' names, one find for each type
     in each place ("Chair (16)" in the Commons). A type that stores things is a store.
 - **The search** (`finds::search`): every word typed must be in the find's name or its other
-  words (its kind, its place, a machine's category). A name that starts with what is typed comes
+  words (its kind, its place, a machine's category). A park or a commons across Main Street, one of several with a
+  number, comes after the places with the word for a name of their own ("commons" is The Commons
+  first, 2026-12-23). A name that starts with what is typed comes
   first, then a name holding it, then the rest, the nearest to you first among equals, at most
   eight. Each result says what it is and the place it stands in ("Machine, The Commons").
 - **The ways** (`crates/humanity-ship/src/route.rs`): a node at each door's two steps
@@ -1051,7 +1054,10 @@ working before the next:
     nobody knows where it stands until they call it, and the hint says so;
   - **stairs** and ramps: from a step before the foot to a step past the head, the metres up the
     slope, at 1.4 m/s;
-  - a **ladder**: the same, climbed at 0.6 of that, the share the game climbs at.
+  - a **ladder**: the same, climbed at 0.6 of that, the share the game climbs at;
+  - the **tram** (added 2026-12-23): a ride between every two platforms of a line, with half the time
+    between two cars counted as the wait (`Track::trip_s`), since a tram comes when it comes. Its leg
+    reads "Tram to The hub end platform, wait and ride about 6 min", and typing "tram" finds its stops.
 - **Only yours and everyone's** (`shared_or_yours`): no route rides a neighbour's lift or goes into
   their pod, and neither is listed.
 - **The best way is the quickest.** The search now adds up seconds instead of metres. On one floor
@@ -1064,13 +1070,14 @@ working before the next:
 - **On the page** the card reads each leg in words: "Your home, 12 m", "Lift down to Your home pod,
   18 s", "Your home pod, 6 m", under "18 m on foot and by lift, under a minute". A climb inside one
   place names the level it ends on ("Stairs up to Storey 2, 6 m"). The part of the way on the level
-  shown is drawn full, the rest faint and thin (`route_runs`).
+  shown is drawn full, the rest faint and thin (`route_runs`, route_line.rs).
 - **The website** has the same: each place's floors and each edge's kind and seconds are in
   `data/maps/ship_find.json`, and the app writes its legs in words for the website's test to match.
-- **What the shipped ship has**: its only lifts are the home pods', and its homestead is one storey,
-  so stairs, a two-stop elevator and ladders are proven on the two-storey test home
-  (`test_homes::two_storey_ship`). A shared place gets its legs the day it has a lift or a stair.
+- **What the shipped ship has**: the home pods' lifts, and since 2026-12-22 the public lifts and stairs
+  of the tram's stations; its homestead is one storey, so a two-stop elevator and ladders are proven on
+  the two-storey test home (`test_homes::two_storey_ship`).
 - **Proof:** `route_tests.rs` (`your_homes_lift_takes_a_route_down_to_your_pod`,
+  `the_tram_is_the_way_to_the_far_end`,
   `every_way_up_in_a_two_storey_home_is_a_way`), `finds_tests.rs`
   (`every_find_but_a_hangar_is_reached_from_your_front_door`,
   `your_own_things_are_found_where_they_stand`), `search_tests.rs`, the website's test, and the
@@ -1088,7 +1095,8 @@ working before the next:
   **Guide me** button on the Map's Directions card, which takes you into the world, and a crew
   member's "Show me the way", which had a marker of its own until now. The newest replaces the last.
   Either is stopped by "Stop showing the way", on the card, in the Map's Find panel and on a crew
-  member's card. When you arrive it ends and a notice says "You are there".
+  member's card. When you arrive it ends and a notice says "You are there": within 2 m of a point, or, for
+  a whole place, once you stand in it.
 - **The ring stands on the next turn, not on the place** (`src/engine/guide.rs`, once a step of the
   world). The plan put the destination itself in `target_markers`; across a ship of walls that
   points through them, and a body that walks at it stops at the first wall. The ring is at the end

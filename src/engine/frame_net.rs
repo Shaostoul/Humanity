@@ -208,6 +208,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     let mut ws_dropped = false;
     if let Some(ref mut ws) = state.gui_state.chat.ws_client {
         let messages = ws.poll_messages();
+        let bytes = ws.take_bytes();
         // is_dropped, NOT !is_connected: a fresh spawn is
         // CONNECTING (neither), and tearing it down here used
         // to be impossible only because is_connected lied
@@ -223,6 +224,8 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
         if ws.is_connected() {
             state.gui_state.active_socket_up();
         }
+        // Where the attackers on the ship are: before the words, which were said after.
+        crate::engine::attack_events::on_pictures(state, &bytes);
         for raw in messages {
             // Network overlay (v0.482): count every received frame.
             state.gui_state.chat.ws_msgs_in = state.gui_state.chat.ws_msgs_in.saturating_add(1);
@@ -249,6 +252,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
                 }
             }
         }
+        crate::engine::net_route::on_moves(state, &bytes);
     }
 
     // ── Drop dead WebSocket client and start reconnect timer ──

@@ -20,7 +20,7 @@
   flex-direction: column;
   padding: var(--space-xs);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
 }
 .phone-menu-item {
@@ -50,7 +50,7 @@
   overflow-y: auto;
   padding: var(--space-xl);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
 }
 #room-info[hidden] { display: none; }
@@ -62,7 +62,7 @@
   min-height: 44px;
   padding: 0 var(--space-xl);
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   color: var(--text);
   font: inherit;
@@ -107,7 +107,7 @@
        the header's icons clear of it. */
     padding: 2px calc(38px + 10px + var(--space-xs)) 2px var(--space-xs);
     background: var(--bg-sidebar-dark);
-    border-bottom: 1px solid var(--border);
+    border-bottom: var(--line);
     flex-shrink: 0;
   }
   /* In the chat box no help button stands at the window's top right (shell.js hides it there). */
@@ -173,7 +173,8 @@
   #composer-box #composer-tools-btn { display: inline-flex; order: 3; min-width: 44px; min-height: 44px; }
   #composer-box #send-btn { order: 4; margin-left: auto; min-height: 44px; }
   #composer-tools-list { left: var(--space-xs); bottom: calc(100% + 2px); }
-  #input-area { padding: var(--space-xs) var(--space-sm) var(--space-3xl); }
+  /* The bottom keeps the site footer's tab clear of Send, where the tab reaches up over the page (shell.js). */
+  #input-area { padding: var(--space-xs) var(--space-sm) max(var(--space-xs), var(--hos-tab-over, var(--space-3xl))); }
   /* The typing line keeps no empty row of its own while nobody types. */
   #typing-indicator:empty { min-height: 0; padding: 0; }
 }

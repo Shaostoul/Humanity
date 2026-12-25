@@ -1,5 +1,6 @@
 //! Wallet page — SOL balance, address with copy, network selector, a send card that names the
-//! website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list.
+//! website's Wallet page (the desktop cannot send yet, BUG-541), transaction history, token list;
+//! and beside all that, open to anybody, the coin checker (coin_check.rs, 2026-12-22).
 //!
 //! Layout: a single-column page (widgets/single_column.rs) whose column splits in two where it is
 //! wide enough: balance, address and send on the left, history and tokens on the right; stacked on a
@@ -25,6 +26,10 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         .size(theme.font_size_title)
                         .color(theme.text_primary()),
                 );
+                // The checker reads the real network whichever the wallet is on.
+                if state.market.coin_check.open {
+                    return;
+                }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     // Network selector
                     let networks = [WalletNetwork::Mainnet, WalletNetwork::Devnet, WalletNetwork::Testnet];
@@ -48,7 +53,25 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 });
             });
 
+            ui.add_space(theme.spacing_sm);
+
+            // The wallet, or the coin checker, which shows nothing of the wallet and so needs no
+            // unlocking.
+            ui.horizontal_wrapped(|ui| {
+                let checking = &mut state.market.coin_check.open;
+                if widgets::Button::tab(t("wallet.title"), !*checking).hint("coin_check.wallet_tab_hint").show(ui, theme) {
+                    *checking = false;
+                }
+                if widgets::Button::tab(t("coin_check.title"), *checking).hint("coin_check.tab_hint").show(ui, theme) {
+                    super::coin_check::open(ui.ctx(), state);
+                }
+            });
             ui.add_space(theme.spacing_md);
+            if state.market.coin_check.open {
+                let (area, reduce) = (ScrollArea::vertical().auto_shrink(false), state.prefs.settings.reduce_motion);
+                widgets::fling::vertical(ui, "coin_check", reduce, area, |ui| super::coin_check::draw(ui, theme, state));
+                return;
+            }
 
             // Private-section lock — the wallet (crypto keys + balance) stays
             // collapsed + LOCKED until the vault passphrase is entered (the

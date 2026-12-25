@@ -1491,6 +1491,9 @@ pub struct ServerInfoResponse {
     /// (docs/admin/torrent-infrastructure.md; GitHub issue 6). Public like the rest of this
     /// answer: whether a server offers its releases as torrents is no secret.
     pub release_seeding: bool,
+    /// The rules its shared world plays by, as a game is sent them (storage/gameplay_rules.rs): the preset, and
+    /// whether it is Peaceful or Combat. Public, because a person has to know before they join.
+    pub rules: serde_json::Value,
 }
 
 /// GET /api/server-info — public server metadata for federation discovery.
@@ -1550,12 +1553,6 @@ pub async fn get_server_info(
     let funding = config.get("funding").cloned().filter(|f| {
         f.get("enabled").and_then(|v| v.as_bool()).unwrap_or(false)
     });
-    // The owner's published figures (2026-11-22, storage/funding_figures.rs): what donations bring
-    // in each month against what the project costs. A server that publishes none adds nothing.
-    let funding = crate::relay::storage::funding_figures::served(
-        funding,
-        &state.db.get_server_settings().map(|s| s.funding_figures).unwrap_or_default(),
-    );
 
     Json(ServerInfoResponse {
         server_id: pk.clone(),
@@ -1576,6 +1573,7 @@ pub async fn get_server_info(
         erased_accounts_ttl_days: state.db.get_server_settings().map(|s| s.erased_accounts_ttl_days).unwrap_or(30),
         // An unreadable setting is off: never seed on a guess.
         release_seeding: state.db.get_server_settings().map(|s| s.p2p_distribution_enabled).unwrap_or(false),
+        rules: crate::relay::handlers::gameplay_rules::welcome_field(&state),
     })
 }
 
@@ -2657,6 +2655,7 @@ pub async fn post_admin_stats(
     let game_entities = game_world.entity_count();
     let game_time = game_world.game_time;
     let game_time_scale = game_world.time_scale;
+    let world_unread = game_world.unread_at_start;
     drop(game_world);
 
     // v0.286.x in-app-ops: system/health fields the operator otherwise
@@ -2668,6 +2667,8 @@ pub async fn post_admin_stats(
     let continuous_backup = serde_json::json!({ "state": cb.state, "words": cb.words, "lag_secs": cb.lag_secs, "restorable_to_ms": cb.restorable_to_ms });
 
     Ok(Json(serde_json::json!({
+        // Who asked, so the website's page shows the owner's panels to the owner (the server's books).
+        "your_role": role,
         "user_count": user_count,
         "online_count": online_count,
         "total_messages": total_messages,
@@ -2683,7 +2684,10 @@ pub async fn post_admin_stats(
         "game_entities": game_entities,
         "game_time": game_time,
         "game_time_scale": game_time_scale,
+        // What this start could not read of the stored world (handlers/stored_world.rs); null: all of it was read.
+        "world_unread": world_unread,
         "system": system,
+        "queue": state.queue_watch.summary(state.broadcast_tx.len(), std::time::Instant::now()),
         "continuous_backup": continuous_backup,
         // Per-address limits (ip_limit.rs): addresses tracked and held, requests refused by class.
         "ip_limits": state.ip_limits.summary(std::time::Instant::now()),

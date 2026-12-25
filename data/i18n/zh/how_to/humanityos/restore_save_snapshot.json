@@ -23,7 +23,7 @@
     "problems/wrong_copy/sign": "你恢复错了副本。",
     "problems/wrong_copy/why": "恢复时，会把被替换的存档保留在快照中。",
     "problems/wrong_copy/fix": "再恢复一次，选第一次恢复时保留的那份副本：恢复是可以撤销的。",
-    "problems/default_home_on/sign": "它说现在只载入了你的角色。",
+    "problems/default_home_on/sign": "屏幕上显示：现在只载入了你的角色。",
     "problems/default_home_on/why": "“每次启动都从默认的家开始”处于打开状态（设置 > 玩法）。",
     "problems/default_home_on/fix": "把它关闭，你玩的就是恢复的家了。"
   },

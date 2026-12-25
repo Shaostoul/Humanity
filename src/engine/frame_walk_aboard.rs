@@ -8,6 +8,8 @@ use crate::engine::frame_prelude::*;
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let dt = state.clock.dt;
     humanity_core::frame_costs::span("cpu.span.walk_aboard");
+    // The trams go on, and a rider with the car they are in, before anything reads where they stand.
+    crate::engine::trams::tick(state);
     // ELEVATOR tick (v0.590; ship homes increment 7, engine/footing.rs
     // `elevator_tick`): each car runs toward the stop it is heading for; its stops
     // are the storey floors its shaft spans. A rider sends it up a stop with Space
@@ -29,7 +31,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     {
         let p = state.camera.position;
         let feet = Vec3::new(p.x, p.y - state.controller.eye_height(), p.z);
-        let riding = match state.gui_state.build.ship_structure.as_ref() {
+        let riding = match state.gui_state.build.ship_zones() {
             Some(ship) => crate::engine::footing::elevator_tick(ship, &mut state.elevator_state, feet, lift_press, dt),
             None => false,
         };
@@ -55,20 +57,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Ship homes increment 7: found by height (slabs, built pieces), the ceiling
     // a jump stops under with it, and measured from the feet when something else
     // put the body somewhere since the walk left it (a placement).
-    let built_aboard = if state.aboard_station {
-        crate::engine::build_place::built_piece_boxes(
-            &state.game_world.world,
-            state.data_store.get::<humanity_systems::construction::BlueprintRegistry>("blueprint_registry"),
-            None,
-        )
-    } else {
-        Vec::new()
-    };
+    let built_aboard = if state.aboard_station { crate::engine::trams::built_aboard(state) } else { Vec::new() };
     if state.aboard_station {
         let p = state.camera.position;
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,
-            ship: state.gui_state.build.ship_structure.as_ref(),
+            ship: state.gui_state.build.ship_zones(),
             cars: &state.elevator_state,
             built: &built_aboard,
         };
@@ -80,7 +74,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         if let Some(floor) = footing.floor_under(p, step_from) {
             state.controller.set_ground_floor(floor);
         }
-        state.controller.set_ceiling(footing.ceiling_over(p));
+        let over = footing.ceiling_over(p);
+        let car = crate::engine::trams::ceiling_over(state, p);
+        state.controller.set_ceiling(car.into_iter().chain(over).reduce(f32::min));
     } else {
         state.controller.set_ceiling(None);
     }
@@ -101,7 +97,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // v0.754: EVERY zone's ladders, at world positions; since ship homes
         // increment 7 the one whose span holds the feet (engine/footing.rs).
         let p = state.camera.position;
-        let zone = state.gui_state.build.ship_structure.as_ref().and_then(|ship| crate::engine::footing::ladder_at(ship, p));
+        let zone = state.gui_state.build.ship_zones().and_then(|ship| crate::engine::footing::ladder_at(ship, p));
         state.controller.set_climb_zone(zone);
     } else {
         state.controller.set_climb_zone(None);
@@ -125,11 +121,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let gates = if state.gui_state.build.construction_active {
             Vec::new()
         } else {
-            crate::engine::footing::shut_gates(state.gui_state.build.ship_structure.as_ref(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y))
+            let mut gates = crate::engine::footing::shut_gates(state.gui_state.build.ship_zones(), &state.elevator_state, state.controller.on_ladder(prev_cam_pos.y));
+            gates.extend(crate::engine::trams::walls(state));
+            gates
         };
         let footing = crate::engine::footing::Footing {
             rooms: &state.gui_state.world.room_bounds,
-            ship: state.gui_state.build.ship_structure.as_ref(),
+            ship: state.gui_state.build.ship_zones(),
             cars: &state.elevator_state,
             built: &built_aboard,
         };

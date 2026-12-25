@@ -50,6 +50,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // every line our widgets draw takes it; egui's own strokes take it in the pass's first step.
     let alert = crate::gui::attack_alert::now(&state.theme, &state.gui_state.acting, state.gui_state.shell.active_page != GuiPage::None);
     state.theme.alert_edges = alert.map(|l| l.line());
+    // Labels project where the scene pass draws the home (v0.911: the ghost-markers half of the
+    // vanishing-home bug).
+    state.gui_state.world.home_frame = state.home_frame();
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
@@ -156,11 +159,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (head center at +0.55, radius 0.17 -- see the crew render
         // pass). clear() also empties the HUD when crew despawn on
         // leaving the world; a query on an empty world is free.
-        // Labels project with the SAME station offset the
-        // scene pass applies to home content (v0.911: the
-        // ghost-markers half of the vanishing-home bug).
-        state.gui_state.world.station_off = state.station_off;
-        state.gui_state.world.home_rot = state.home_rot;
         // Where the compass's N goes: true north, aboard too.
         state.gui_state.world.compass_north_yaw = humanity_ship::station::compass_north_yaw(
             state.camera.surface_mode,
@@ -171,9 +169,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (engine::net_route::nameplate_labels).
         state.gui_state.world.crew_labels = crate::engine::net_route::nameplate_labels(
             &state.game_world.world,
-            // Built from the two fields, not state.home_frame(): a method call would borrow all
-            // of the state inside egui's closure, which already holds gui_state mutably.
-            crate::engine::state::HomeFrame { rot: state.home_rot, off: state.station_off },
+            state.gui_state.world.home_frame,
             &|p| crate::engine::block::hides_player(&state.gui_state, p),
         );
 
@@ -279,7 +275,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 ctx,
                 &state.theme,
                 &state.screens.quads,
-                state.station_off,
+                &state.gui_state.world.home_frame,
                 &state.camera,
                 state.cursor_pos,
                 (win.width as f32, win.height as f32),
@@ -331,6 +327,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // Their turn in the line for the shared world, or "are you still there?" (gui/world_line.rs).
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_people.line.asks() {
+            crate::gui::world_line::draw_panel(ctx, &state.theme, &mut state.gui_state);
+        }
+
         // Walk-up NPC dialogue card (v0.797): E on a faced
         // crew member opens it. Cursor-free via the same
         // in-world-modal plumbing as the chat panel; the
@@ -369,19 +370,14 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             hud::planet_card::draw(ctx, &state.theme, shown, &resources, &status);
         }
 
-        // Crosshair (small dot at screen center when in game,
+        // Crosshair (at the screen's center when in game, by the theme's look for it: hud::look;
         // hidden with the HUD: hud::crosshair_visible)
         if hud::crosshair_visible(&state.gui_state) {
             let screen = ctx.content_rect();
             let center = screen.center();
             // Part of the world's picture (41+, gui/layers.rs): under every popup.
             let painter = crate::gui::layers::painter(ctx, egui::Id::unique("crosshair"), crate::gui::layers::Layer::Page);
-            let color = if state.targeted_planet.is_some() {
-                state.theme.info() // targeting highlight - the theme's blue info token
-            } else {
-                crate::gui::theme::translucent(egui::Color32::WHITE, 180)
-            };
-            painter.circle_filled(center, 3.0, color);
+            hud::look::crosshair(&painter, &state.theme.game, center, state.targeted_planet.is_some().then(|| state.theme.info()));
             // In-world screens' aim assist (2026-11-06): the outline round
             // the widget a click goes to, and the line to it from the
             // crosshair (or the free cursor).
@@ -415,6 +411,10 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         }
         // Diagnostics dev-HUD overlays (F2/F3/F4), v0.482.
         crate::gui::pages::diagnostics::draw(ctx, &state.theme, &state.gui_state);
+        // Photo mode's knobs (P): over the world, after the picture is taken.
+        if state.gui_state.shell.active_page == GuiPage::None {
+            crate::gui::pages::photo::draw(ctx, &state.theme, &mut state.gui_state);
+        }
         // F11 weather panel (v0.1050). Publishes into
         // the DataStore slot on any change, so the
         // sim picks it up on its next tick.
@@ -562,7 +562,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         crate::gui::first_minutes::draw(ctx, &state.theme, &mut state.gui_state);
         // The card while this device solves a busy server's sign-in puzzle (gui/puzzle_card.rs).
         crate::gui::puzzle_card::draw(ctx, &state.theme, &mut state.gui_state);
-        crate::gui::widgets::draw_underwater_tint(ctx, &state.gui_state);
+        crate::gui::widgets::draw_depth_readout(ctx, &state.gui_state);
         // The attack alert's glow at the screen's edges, over every page and popup (gui/attack_alert.rs).
         crate::gui::attack_alert::draw(ctx, &state.theme, alert);
 

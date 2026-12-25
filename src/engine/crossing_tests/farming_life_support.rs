@@ -40,13 +40,13 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
     let (ship, home_m3) = home_ship(file, &data_dir);
     // The machines below stand where the world puts them (`placements` over the ship's zones:
     // the home zone's rows measured from the design's trunk since minimum-home rung 1), which is
-    // in the rooms' frame because the home stands on p1, at the origin.
+    // in the rooms' frame because the home stands on r0-32-0, at the origin.
     let hz = &ship.zones[ship.home_zone_index()];
     assert_eq!(hz.origin, (0.0, 0.0, 0.0), "the shipped home stands at the ship's origin");
-    let at: HashMap<String, glam::Vec3> = home
+    let at: HashMap<String, (glam::Vec3, f32)> = home
         .placements(&HashMap::new(), Some(&ship.zone_rects()))
         .into_iter()
-        .map(|p| (p.id.clone(), glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2)))
+        .map(|p| (p.id.clone(), (glam::Vec3::new(p.pos.0, p.pos.1, p.pos.2), p.rotation)))
         .collect();
     let room_types = humanity_ship::room_types::RoomTypeRegistry::load(&data_dir);
     let rooms = room_types.room_bounds(&ship.generate_meshes().room_info);
@@ -65,7 +65,7 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
         plots.push(GrowPlot {
             id: inst.id.clone(),
             aliases: Vec::new(),
-            pos: at[&inst.id].to_array(),
+            pos: at[&inst.id].0.to_array(),
             footprint_m2: footprint,
             cups,
             outdoors: is_field_area(&inst.machine) || is_field_area(&inst.id),
@@ -110,16 +110,16 @@ fn shipped_home(file: &str) -> (DataStore, hecs::World) {
 const CELL_HOUSEHOLD: &str = "home_cell.ron";
 
 /// The home `file`'s household is laid out in, and that home's own air, m3. The one-person
-/// homestead's (`CELL_HOUSEHOLD`) on p1 of the generated world ship (`ShipStructure::load_ship_file`),
+/// homestead's (`CELL_HOUSEHOLD`) on r0-32-0 of the generated world ship (`ShipStructure::load_ship_file`),
 /// the homestead design built in (the shipped one, never this checkout's own home, which a Save
 /// can change), its air the volume the game gives it (`own_home_air_m3`); the acre's two households
-/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (p1's corner
-/// is `home_at`, (0, 0, 0), in data/ship/drums.ron), which `shipped_home` checks.
+/// in the frozen two-storey homestead (test_homes.rs). Both stand at the ship's origin (r0-32-0's corner),
+/// which `shipped_home` checks.
 fn home_ship(file: &str, data_dir: &std::path::Path) -> (humanity_ship::ship_structure::ShipStructure, f32) {
     use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
     if file == CELL_HOUSEHOLD {
         let design = HomeDesign::built_in(humanity_ship::ring_plots::PLOT_KIND).expect("the homestead design is built in");
-        let ship = ShipStructure::load_ship_file(data_dir).expect("the world ship loads").assemble(design, "p1").expect("the homestead stands on p1");
+        let ship = ShipStructure::load_ship_file(data_dir).expect("the world ship loads").assemble(design, "r0-32-0").expect("the homestead stands on r0-32-0");
         let m3 = crate::engine::home_spawn::own_home_air_m3(data_dir, Some(&ship));
         (ship, m3)
     } else {
@@ -440,7 +440,7 @@ fn the_shipped_homes_hold_their_air_and_return_their_water() {
 /// back of 362.0 L put in the air, the six handlers 589 W together (at the day's end the tropical
 /// pair at 37% of their airflow, the warm glass's at 12%, the cool and temperate ones' at 7%). Seen red that day
 /// with no air handler placed (home_cell.ron as it shipped): "pod-p1:room_1's air averaged 92% over
-/// the day, over the 75% a grow room is held at; every grow room [("pod-p1:room_1", 92.0),
+/// the day, over the 75% a grow room is held at; every grow room [("pod-r0-32-0:room_1", 92.0),
 /// ("room-cool", 100.0), ("room-temperate", 100.0), ("room-tropical", 100.0),
 /// ("room-warm", 100.0)]" (the pod's workshop, which the mushroom rack's tent makes a grow room,
 /// breathes the home's air, at 100% too); and with eight placed but the controller flat out over a

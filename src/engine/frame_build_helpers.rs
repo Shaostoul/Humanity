@@ -352,7 +352,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             }
             if state.construction_char_mat.is_none() {
                 // theme-exempt: build-mode avatar marker, friendly teal.
-                let m = gpu!(state).renderer.add_material_full([0.30, 0.72, 0.80, 1.0], 0.0, 0.5, 0.0, 0.25);
+                let m = gpu!(state).renderer.add_material_full([0.30, 0.72, 0.80, 1.0], 0.0, 0.5, 0.0, crate::renderer::light::mark(0.25));
                 state.construction_char_mat = Some(m);
             }
             if state.construction_node_mesh.is_none() {
@@ -362,17 +362,17 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             }
             if state.construction_node_mat.is_none() {
                 // theme-exempt: gizmo handle.
-                let m = gpu!(state).renderer.add_material_full([1.0, 0.82, 0.2, 1.0], 0.0, 0.4, 0.0, 0.6);
+                let m = gpu!(state).renderer.add_material_full([1.0, 0.82, 0.2, 1.0], 0.0, 0.4, 0.0, crate::renderer::light::mark(0.6));
                 state.construction_node_mat = Some(m);
             }
             if state.construction_node_mat_hot.is_none() {
                 // theme-exempt: grabbed-gizmo highlight.
-                let m = gpu!(state).renderer.add_material_full([1.0, 1.0, 1.0, 1.0], 0.0, 0.3, 0.0, 1.0);
+                let m = gpu!(state).renderer.add_material_full([1.0, 1.0, 1.0, 1.0], 0.0, 0.3, 0.0, crate::renderer::light::mark(1.0));
                 state.construction_node_mat_hot = Some(m);
             }
             if state.construction_node_mat_hover.is_none() {
                 // theme-exempt: hover highlight.
-                let m = gpu!(state).renderer.add_material_full([1.0, 0.96, 0.62, 1.0], 0.0, 0.35, 0.0, 0.95);
+                let m = gpu!(state).renderer.add_material_full([1.0, 0.96, 0.62, 1.0], 0.0, 0.35, 0.0, crate::renderer::light::mark(0.95));
                 state.construction_node_mat_hover = Some(m);
             }
             let body_mesh = state.construction_char_mesh.unwrap();
@@ -431,7 +431,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         if state.construction_opening_mat.is_none() {
             // theme-exempt: editor gizmo, distinct cyan + emissive so it stands out.
-            let m = gpu!(state).renderer.add_material_full([0.2, 0.9, 1.0, 1.0], 0.0, 0.4, 0.0, 0.7);
+            let m = gpu!(state).renderer.add_material_full([0.2, 0.9, 1.0, 1.0], 0.0, 0.4, 0.0, crate::renderer::light::mark(0.7));
             state.construction_opening_mat = Some(m);
         }
         let mesh = state.construction_opening_mesh.unwrap();

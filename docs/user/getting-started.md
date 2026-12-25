@@ -9,8 +9,8 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 
 (Finding your way around and the icon beside the clock checked against the code on 2026-12-16, and
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
-side from it, the pages that share a button, the language button, and System's **More** with each
-page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
+side from it, the tabs of the pages that share a button, the language button and the bell beside the
+WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
 `web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
 
 ---
@@ -130,7 +130,7 @@ Everything in HumanityOS sits in one of four groups:
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 
-The bar at the top of the window can show these three ways. Pick one in Settings > Appearance,
+The bar at the top of the window can show these three ways. Pick one in Theme > Menu and corners,
 under **Top bar**, or under **How buttons show** at the end of the Menu (with the four corners there
 is no Menu button: press **More**, the last icon in the column under System, top right, and it is at
 the end of the list that opens):
@@ -141,31 +141,32 @@ the end of the list that opens):
   where you are.
 - **Four corners** (what the website starts with on a computer): Life top left, System top right, Play bottom left and
   Society bottom right, each in its own colour. Beside Life stand the date and time (press them to
-  open the Calendar on the day they show; with Settings > Appearance > Time zone set to UTC, the
+  open the Calendar on the day they show; with Settings > Basics > Time zone set to UTC, the
   clock writes UTC after the time), then Back and Forward. Each corner
   opens a page of its own: Life opens your Profile, System opens Settings, Play opens Avatar and
   Society opens Humanity. The part's other pages are icons in a column along the side of the window,
   down from a top corner and up from a bottom one. Rest the pointer on an icon to read its name and
   what it is for, or bring the names back under
-  **How buttons show**. Pages that belong together share one icon, and a row across the top of the
-  page goes between them: for your notes press Planner, then Notes; for your wallet, Profile, then
-  Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
+  **How buttons show**. Pages that belong together share one icon, and slanted tabs in the top bar,
+  after Back and Forward, go between them (in a narrow window they are a row under the bar): for your
+  notes press Planner, then Notes; for your wallet, Profile, then Wallet. On a window too low for all of a part's icons, the last one is **More**, which lists
   every page of that part. Beside Play a door takes you straight
   into the world, as the character you played last (on the website it opens the Download page).
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
-  are on (Alt+C does the same): its red number counts the notices you have not opened, and a small
-  dot means a conversation is unread. Buttons light up with an outline under the pointer, and Tab
+  are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
+  the top right, is yellow with a number while there are notices you have not opened, and black when
+  there are none: press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
   goes from each corner along its column. The small yellow **WIP** band beside
-  System is the unfinished-software warning: press it to read what that means. System's column
-  begins with the language button (below) and always ends in **More**: its list closes with **Help**
+  System is the unfinished-software warning: press it to read what that means. Beside it, on a darker
+  yellow, stands the language button (below). System's column always ends in **More**: its list closes with **Help**
   for the page you were on and
   **How buttons show**, where you can choose another top bar. On a phone (the app or the website) the bar stays one row, but each part keeps its colour: the Menu opens on four big buttons, Life, System, Play and Society, placed as the corners stand on a computer, and each page shows its part's colour at the screen's edges.
 
 **To change the language**, press the button that shows two scripts side by side. With the four
-corners it is the first icon under System, top right; with the two rows it stands near the right end
+corners it is on the dark yellow beside the WIP band, top right; with the two rows it stands near the right end
 of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
 gives every language by its own name, and the words change as soon as you choose one. The same choice
-is in Settings > Appearance > Language (on the website, Settings > App).
+is in Settings > Basics > Language (on the website, Settings > App).
 
 ## The icon beside the clock (computers)
 
@@ -198,34 +199,46 @@ The whole story, line by line: [The icon beside the clock](the-icon-beside-the-c
 ## If HumanityOS will not open after an update (computers)
 
 HumanityOS updates itself, and it keeps the version you had before in the same folder. If the new one
-does not open, or closes again at once, you can put the old one back yourself. These steps are for
-Windows; on a Mac or on Linux the kept version's name ends in `.old` too. *(Checked against the code on
-2026-12-23. HumanityOS does not go back by itself yet.)*
+closes again by itself, you can go back:
+
+- **From the icon beside the clock**: after it has closed by itself twice, right-click the icon and choose
+  **Go back to the version before**.
+- **Without the icon**: open HumanityOS again. At the third try it asks whether to go back, before it opens.
+
+It always asks first. When you press **Yes**, it first makes a copy of your files, saves and messages, and the
+question says in which folder. What you made with the newer version stays on your computer, but the older
+one may not be able to read all of it; that is what the copy is for. The version you went back from is not
+installed by itself again.
+
+**If nothing opens at all**, put the old one back yourself. These steps are for Windows; on a Mac or on
+Linux the kept version's name ends in `.old` too.
 
 1. If its icon stands beside the clock, right-click it and choose **Quit HumanityOS**.
 2. Open the folder HumanityOS is in. Two files there have almost the same name: the program, called
    `HumanityOS-windows-x64` unless you renamed it (Windows may show `.exe` at the end), and the version you
    had before, the same name with `.exe.old` at the end.
-3. Right-click the program, choose Rename, and put `new-` in front of its name.
-4. Right-click the one that ends in `.exe.old`, choose Rename, and delete `.old` from the end. Windows asks
-   whether you are sure about changing the ending: press Yes.
+3. Right-click the program and choose Rename. Press the Home key, type `new-`, and press Enter. (Home goes to
+   the start of the name; without it, what you type replaces the whole name.)
+4. Right-click the one that ends in `.exe.old` and choose Rename. Press the End key, then Backspace four times,
+   so that only `.old` is gone, and press Enter. Windows asks whether you are sure about changing the ending:
+   press Yes.
 5. Double-click that file. It is the version you had before.
 6. Straight away, go to **Settings > Updates** and under **When a new version is found** choose **Ask me
-   first**. Otherwise HumanityOS downloads the version that failed again. When a newer one than that is
+   first**. Otherwise HumanityOS may download the version that failed again. When a newer one than that is
    out, take it, and choose **Install by itself** again if you like.
 
 **If the old one does not open either**, or there is no file that ends in `.old`, download the version
 you had: open [the list of versions](https://github.com/Shaostoul/Humanity/releases), find the one before the
 version that failed, press **Assets** under it, and download `HumanityOS-windows-x64.zip`. Extract it into a
-new folder, open the program there, and do step 6. Your account, your settings and your saved games are kept
-in your own user folder, so the new copy finds them. (If you chose to keep everything next to the app, copy
-the new folder's files into your old folder instead, and let Windows replace the ones that are there.)
+new folder. What you do next depends on where HumanityOS keeps your things:
+
+- **In your own user folder**, as it does unless you changed it: open the program in the new folder, and do
+  step 6. It finds your account, your settings and your saved games.
+- **Next to the app**, if you chose that: do not open the program in the new folder, because it would start
+  without your account. Copy everything in the new folder, folders too, into your old folder, let Windows
+  replace the files that are there, open the program in the old folder, and do step 6.
 
 Then please tell us which version it was, on the Bugs page, so that it can be held back for everyone else.
-
-**When you choose a version yourself** in Settings > Updates, press **Install** once, and leave **Check now**
-alone from just before that until the download is done. In today's versions, pressing the two close together can
-start two downloads that mix up in one file, and then the new version may not open. A fix is on its way.
 
 ---
 
@@ -251,7 +264,7 @@ start two downloads that mix up in one file, and then the new version may not op
   from, never what it says unless you choose that.
 - **If you are hit in the game while a page is open,** the app shows it for 3 seconds: the
   screen's edges glow and every outline turns the alert's colour (red pulsing by default). Pick
-  another style in Settings > Animations: Pulse yellow, Flash white, **Solid (no motion)**, a steady
+  another style in Theme > Movement: Pulse yellow, Flash white, **Solid (no motion)**, a steady
   colour for anyone bothered by flashing, or None (sound only). Two sliders set the glow's strength
   and depth, and **Test attack pulse for 3s** shows it. Turning Animations enabled off holds every
   moving colour still.

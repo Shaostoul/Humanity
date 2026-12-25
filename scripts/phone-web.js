@@ -335,6 +335,10 @@ async function openBrowser() {
   const exe = findBrowser();
   if (!exe) return null;
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), `hum_phone_web_${process.pid}_`));
+  // The operator keeps a share of his PC (CLAUDE.md): a test and the browser it starts run below normal
+  // priority, as builds and rigs do. On Windows a child of a below-normal process starts below normal too,
+  // so this one is lowered first. 2026-12-23: 214 browser processes at normal priority starved a game.
+  PLAT.lowerPriority(process.pid);
   const child = spawn(exe, browserArgs(profile), { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], windowsHide: true });
   let exited = false;
   child.on('exit', () => { exited = true; });
@@ -378,6 +382,12 @@ async function openBrowser() {
       try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(250); }
     }
   }
+  // Chromium raises its drawing and network processes above the one that starts them (seen 10 and 8
+  // beside a parent at 6), and with no graphics card in use the drawing one does the most work.
+  try {
+    const { processInfo } = await cdp('SystemInfo.getProcessInfo');
+    for (const p of processInfo) PLAT.lowerPriority(p.id);
+  } catch { /* a browser that cannot say keeps its own priorities */ }
   return { cdp, close, events, exe };
 }
 

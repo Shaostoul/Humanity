@@ -394,6 +394,10 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
 
 - **A new server plays Forgiving**: every setting at the level a new player gets (softened, death
   keeps what you carry, no predators in the wilds). You do not need to set anything for that.
+- **A new server is Peaceful.** No fight can hurt anybody there, people cannot hurt each other, and the ship never loses
+  its air. The other choice is **Combat**, where a fight can wound and kill. It stands at the top of the same panel and
+  stays as you set it whichever preset you pick. People read it on your server's card before they join. Nobody can take
+  another player's things in either (`docs/design/game-modes.md`, section 7).
 - To change it, open **Server Settings > ADMIN > Gameplay rules** in the desktop app (or the web
   chat's Game Admin window), pick **Forgiving**, **Realistic** (every setting at its full,
   real-world level) or **Custom** (choose a level for each setting), and press **Apply to the
@@ -425,7 +429,8 @@ owner can make one thing fail on purpose, as a drill:
    about 80 days of the world's clock to grow back, and a flock about 19 weeks. **See what has failed in
    the ship's air** lists every failure and when it was mended.
 
-**To hole the ship as a drill,** choose **Make a hole in the ship** instead: in a hangar hall (`hall`) or a strip
+**To hole the ship as a drill,** choose **Make a hole in the ship** instead (on a Combat server only: on a Peaceful one the
+ship keeps its air, and any hole closes when you choose Peaceful): in a hangar hall (`hall`) or a strip
 between two halls (`strip`), on which ring, which one counted from 1 at the bow, and how wide in metres. The ring's
 air feeds that hall, so nobody has to run, but the ring loses air until the hole is patched. The ring's spare air
 makes it up first; when that is gone the pressure falls. A hole 4 m wide uses the spare up in about three hours and
@@ -438,23 +443,36 @@ What people feel depends on the server's gameplay rules (above): with Ship life 
 level they get a warning only. The numbers are in `data/ship/air.ron`, and how it all works is in
 `docs/design/ship-life-support.md`, sections 12 and 13. (Checked against `data/admin/actions.json`, 2026-12-22.)
 
-## Your server's funding figures (what donations bring in against what it costs)
+## Your server's books (what it costs, and what comes in)
 
-The Donate page can show what donations bring in each month against what running the project costs,
-so people see what current funding is. It publishes nothing until you enter figures, and it is never
-anyone's pay or personal income.
+You can show everyone what running your server costs, what comes in, and every payment you made. It is
+all on the Donate page of your server, and it has an address of its own that is easy to share:
+`https://your-server/money`. Nothing is shown until you publish something, and only you, the server's
+owner, can. An admin cannot.
 
-- Open **Server Settings > ADMIN > Funding figures** in the desktop app (or the web chat's Game
-  Admin window), press **Add a way people give** for each of Patreon, GitHub Sponsors, CashApp
-  (a name, an `https://` link, and the dollars a month it brings in), press **Add a cost** for each
-  monthly cost, and **Save**. Only an admin or the owner can. People see it on the Donate page at
-  once, with no restart.
-- Each figure carries the date it was last confirmed. A figure you change is dated today when you
-  save; **Still right today** re-dates one you checked and left alone.
-- Stored in your relay's database (`server_settings.funding_figures`, empty on a new server).
-  The funding goal and the address list stay in `data/server-config.json` as before.
+1. Open **Server Settings > ADMIN > The server's books**, in the desktop app or on your server's website
+   (`/server-settings`).
+2. Press **Add a book**. The first one is called "Running this server". Give a separate thing its own book, so
+   its money is never added to the server's.
+3. Press **Add a regular cost** for each bill (who is paid, what it is for, how much, every month or every
+   year, and the next day it is due), and **Add regular income** for money that comes in regularly.
+4. **Write down a payment made** adds one line to the history. When a regular bill falls due, it waits at the
+   top with **Paid** and the usual amount filled in. Nothing is written down until you say it happened.
+5. Press **See it as others will**, read it, and press **Publish**. Until then, everything stays on your
+   own device.
 
-Plan, limits and the automatic version that may come later: `docs/design/live-funding.md`.
+Good to know:
+
+- **Leave out people's names, home addresses, order numbers, and card or account numbers.** Once a line is
+  published it stays for good: you can mark it as wrong, but you cannot remove it.
+- An amount in another money keeps what it was worth in US dollars that day.
+- If you run two servers, you write your books once. Servers that are linked pass them on. On one that is not
+  linked, open the same page there and press Publish.
+- If your books include a coin, tick nothing and fill in the coin's short name: it is kept apart from the
+  server's money, and its own rules are shown as you write.
+- The funding goal and the address list stay in `data/server-config.json` as before.
+
+How it works, and its limits: `docs/design/money-page.md`. (Checked against the code, 2026-12-22.)
 
 ## Say who runs your server (the privacy page's first section)
 
@@ -473,7 +491,8 @@ server; until you fill it in, it says "This server's operator has not said who t
   the owner can; an admin cannot put another name there. On the website, the same action is
   `operator.set` under the Server settings page's Every admin action.
 - The privacy page then shows it with what the server keeps, why, how long (your own settings: the
-  private-message mailbox days, room message retention, the erased-account record), who sees it,
+  private-message mailbox days, how long rooms keep their messages (one year unless you change it;
+  0 keeps them forever), the erased-account record), who sees it,
   people's rights and where to complain. The rules page gives your address for legal notices.
 - Stored in your relay's database (`server_settings.operator`), served to anyone at
   `GET /api/server-operator`.
@@ -573,7 +592,7 @@ and restart the relay.
 | `live_video` | Live video fanout | `/api/live` and `/ws/live/*` |
 | `federation` | Talking to peer servers | `/api/federation/*`, and no outbound connections to peers are made at startup |
 | `push` | Web push notifications | `/api/push/*`, `/api/vapid-public-key` |
-| `wallet` | Asking Solana about a wallet for the website's Wallet page: balances, history, stakes, NFTs | `/api/v2/solana/read` |
+| `wallet` | Asking Solana for the Wallet page: a wallet's balances, history, stakes and NFTs, and what can be read about any coin ("Check a coin") | `/api/v2/solana/read` |
 | `wallet_payments` | Passing on to Solana the payments people make and sign on their own devices. **Off by default** | `/api/v2/solana/pay`; the Wallet page then says why nothing can be sent |
 
 **Before you turn `wallet_payments` on:** your server would never hold anyone's money or
@@ -584,7 +603,8 @@ decision is yours. Nobody has made a real payment through this yet: `docs/design
 owner turns payments on", says what to try first. Both features ask Solana's public servers. Those let one address ask only so much, and
 all your people share your server's address, so on a busy server the Wallet page will at
 times say that Solana did not answer. `SOLANA_RPC_URL` in `.env` names another Solana server,
-one of your own or a provider's.
+one of your own or a provider's. Only with one does "Check a coin" list which accounts hold the most of a coin:
+Solana's public servers refuse that question.
 
 Three things worth knowing:
 

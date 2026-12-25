@@ -9,12 +9,12 @@
 //!
 //! TWO RULES NO FILE CAN GET ROUND (section 4 of the design):
 //!
-//! - AT MOST THREE FLASHES A SECOND on the whole screen. How much light a layer gives, by its strength, its size
-//!   and how much of it is there, goes through [`Rise`], which asks the screen's guard (`flash_guard.rs`) before it
-//!   lets the screen brighten; particles that come out together ask too. Told no, the light stays as dim as it was
+//! - AT MOST THREE FLASHES A SECOND on the whole screen. How strong a layer is and how big goes through
+//!   [`Running::show`], which asks the screen's guard (`flash_guard.rs`) before it lets any point of the screen
+//!   brighten; particles that come out together ask too. Told no, the light stays as dim as it was
 //!   and the particles do not come, while the sound and the rest still do. So a curve written to strobe is simply
 //!   not drawn as one. And what moves in a layer, its lines, its patches, its beads, a bolt from one way to the
-//!   next, never goes past a point fast enough to make it flicker (`flash_guard.rs` `MOST_PAST`).
+//!   next, goes past a point too seldom to make it flicker (`flash_guard.rs` `MOST_PAST`).
 //! - REDUCE MOTION has a version of every effect: `still` says which, and a file without it does not
 //!   load, so nobody can forget it.
 
@@ -24,20 +24,124 @@ use std::path::Path;
 use glam::{Mat3, Quat, Vec3};
 
 use super::effect_bend::{Bend, Bent};
-use super::effect_shapes::{bolt, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
-use super::flash_guard::{held, MOST_PAST};
+use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
+use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
+use super::tone_curve::{tone_curve, tone_curve_inverse};
 
 /// The folder of the files, under the data folder.
 pub const DIR: &str = "effects";
 
-/// How much brighter something may grow, as a part of its full brightness, before that is a flash (the
-/// tenth is WCAG 2.3.1's own).
+/// How much more of the screen's white is a flash when it comes and goes: a tenth (WCAG 2.3.1).
 const FLASH_STEP: f32 = 0.1;
+/// How much all the effects TOGETHER may change a place without asking the flash guard, on the measure of [`Does::count`]:
+/// what each may add must not make a flash with what the others add. With a [`RIPPLE`] of them all, on a saturated red
+/// (1.6 times 0.034, and this), it stays under a tenth.
+const UNASKED: f32 = 0.045;
+/// How much brighter than its dimmest a light may be and still only be rippling, as a fire does: however many ripple at
+/// once, the place grows no brighter than by this part, which is a thirtieth of the screen's white at most.
+const RIPPLE: f32 = 1.1;
+/// A saturated red counts so much more: for one a change of 20 in 320 is a flash, not a tenth (WCAG 2.3.1).
+const RED: f32 = 1.6;
+/// What neither grows nor is eaten away: how big it is, how much is gone, and whether that will change.
+const AS_IT_IS: (f32, f32, bool) = (1.0, 0.0, false);
+/// `RoomLight::intensity` for a power of 1 in an effect's file: 240 lumens sent all round.
+pub const A_POWER: f32 = 240.0 / (4.0 * std::f32::consts::PI * super::light::LUX_PER_UNIT);
 /// Two flashes closer together than this are one to the eye: an effect's burst and its light.
 const ONE_FLASH_S: f32 = 0.08;
+/// The tone curve (tone_curve.rs) at its steepest: how much more is shown for a little more light, and the most that
+/// is shown for a light that grows by a part of itself. What [`seen`] is made of; its test holds them to the curve.
+const STEEPEST: f32 = 1.81;
+const MOST_FOR_A_PART: f32 = 0.36;
+
+/// What a layer does to the screen at its full strength, at the point where it does most.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Does {
+    /// It lights the place: so much falls on a white wall right against it (1 lights one to about white), and to the
+    /// eyes that is so many times brighter than in a room under a few lamps ([`EffectPlayer::eyes`]).
+    Lamp([f32; 3], f32),
+    /// It glows, told as the screen shows it, and hides a part of what is behind it.
+    Glow([f32; 3], f32),
+    /// It gives no light of its own and changes the picture, by so much.
+    Change(f32),
+}
+
+impl Does {
+    /// How much of it there is, on its own scale.
+    fn size(self) -> f32 {
+        match self {
+            // Not as the eyes see it: when they get used to the dark, that is no flash.
+            Self::Lamp(c, _) => most(c),
+            Self::Glow(c, hides) => most(c).max(hides),
+            Self::Change(much) => much,
+        }
+    }
+
+    /// Its light in the scene at a `part` of its strength. A glow is seen twice, its near side and its far one.
+    fn light(self, part: f32) -> f32 {
+        match self {
+            Self::Lamp(c, eyes) => most(c) * eyes * part,
+            Self::Glow(c, _) => 2.0 * light_shown(most(c) * part),
+            Self::Change(_) => 0.0,
+        }
+    }
+
+    /// Saturated red: four fifths of what the screen shows of it, or more, somewhere between dim and bright.
+    fn red(self) -> bool {
+        let (Self::Lamp(c, _) | Self::Glow(c, _)) = self else { return false };
+        let red = |x: f32| {
+            let [r, g, b] = c.map(|v| tone_curve(v * x));
+            r >= 0.8 * (r + g + b)
+        };
+        c[0] > 2.0 * c[1].max(c[2]) && [0.03, 0.1, 0.3, 1.0, 3.0].map(|x| x / c[0]).into_iter().any(red)
+    }
+
+    /// How much of the screen's white it may change, over a dark place or a lit one, at a `part` of its strength.
+    fn count(self, part: f32) -> f32 {
+        let light = seen(self.light(part)) * if self.red() { RED } else { 1.0 };
+        light
+            + match self {
+                Self::Lamp(..) => 0.0,
+                Self::Glow(_, hides) => hidden(hides * part),
+                Self::Change(much) => much * part,
+            }
+    }
+
+    /// Does it hide some of what is behind it?
+    fn hides(self) -> bool {
+        matches!(self, Self::Glow(_, hides) if hides > 0.0)
+    }
+
+    /// Is going from the part `low` to the part `high` no more than a ripple? Only of light: what hides or changes the
+    /// picture has no such leave.
+    fn ripples(self, low: f32, high: f32) -> bool {
+        let light = !self.hides() && !matches!(self, Self::Change(_));
+        high <= low || light && self.light(high) <= self.light(low) * RIPPLE
+    }
+}
+
+/// The light in the scene of a glow whose brightness is told as the screen shows it (07-tone-curve.wgsl's
+/// `light_shown`).
+fn light_shown(shown: f32) -> f32 {
+    let peak = shown.max(1.0);
+    tone_curve_inverse(shown / peak) * peak
+}
+
+/// The light a lamp throws on a white wall right against it, on a measure on which no step is smaller than it looks: as
+/// a part of the screen's white, on whichever wall near or far it shows most. The curve makes much of a little light
+/// and little of much, so a plain tenth of a white wall's light can look like nearly two.
+fn seen(on_the_wall: f32) -> f32 {
+    let bend = MOST_FOR_A_PART / STEEPEST;
+    if on_the_wall <= bend { on_the_wall * STEEPEST } else { MOST_FOR_A_PART * (1.0 + (on_the_wall / bend).ln()) }
+}
+
+/// The same for what hides a `part` of the picture behind it, twice (its near side and its far one): the most the
+/// screen changes by, whatever is behind, from a dim wall to a street in the sun.
+fn hidden(part: f32) -> f32 {
+    -2.0 * MOST_FOR_A_PART * (1.0 - part).max(1.0e-3).ln()
+}
 
 /// One thing an effect does.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
@@ -74,7 +178,7 @@ pub enum Layer {
         #[serde(default)]
         from: (f32, f32, f32),
         color: (f32, f32, f32),
-        /// As the home's lamps are measured: a ceiling lamp is about 6.
+        /// 240 lumens each: a ceiling lamp is about 6.
         power: f32,
         reach_m: f32,
         /// How bright through its time (`for_s`), 0 to 1, any number of steps; left out, all the way up.
@@ -133,6 +237,32 @@ impl Layer {
             _ => "",
         };
         (std::mem::discriminant(self), of)
+    }
+
+    /// What it does to the screen at its full strength, `light` times what the file has, before eyes that see a lamp
+    /// `eyes` times as bright as in a lit room. (A glow is told as the screen shows it, whatever the eyes.)
+    fn does(&self, light: f32, eyes: f32) -> Does {
+        let of = |c: &(f32, f32, f32), much: f32| Vec3::from(*c) * (much * light);
+        match self {
+            // A wall right against it gets a third of its power (evaluate_light's 1 / PI), and in a small white room
+            // about as much again from the other walls.
+            Layer::Light { color, power, .. } => Does::Lamp(of(color, power / 2.0).to_array(), eyes),
+            // Its face where its lines and its patches are brightest, and its rim over that, with the line where it
+            // touches something and the glow of what is eaten away (effect_surface.wgsl).
+            Layer::Surface(s) => {
+                let even = 1.0 + s.uneven.max(0.0);
+                let face = s.face * even * if s.lines > 0.0 { 2.66 } else { 1.0 };
+                let edge = s.edge * even * (1.0 + f32::from(s.touch_m > 0.0) + 2.0 * f32::from(!s.gone.is_empty()));
+                Does::Glow((of(&s.color, s.light * face) + of(&s.edge_color, s.light * edge)).to_array(), s.covers)
+            }
+            // Its hot middle on its own glow, and a bead there (effect_strip.wgsl).
+            Layer::Beam(b) => Does::Glow(of(&b.color, b.light * if b.beads > 0.0 { 2.16 } else { 1.6 }).to_array(), b.covers),
+            Layer::Trail(t) => Does::Glow(of(&t.color, t.light * 1.6).to_array(), t.covers),
+            // It gives no light, and one that came and went would make light and dark change places.
+            Layer::Bend(_) => Does::Change(1.0),
+            Layer::Look { look, .. } => Does::Change(super::effect_looks::all().loud(look).max(1.0)),
+            Layer::Particles { .. } | Layer::Sound { .. } => Does::Change(0.0),
+        }
     }
 
     /// The numbers its stand's panel can change, as the file writes them.
@@ -271,46 +401,47 @@ impl Effect {
     }
 }
 
-/// A layer's right to brighten the screen. It lets its light fall as it likes and asks before it lets it rise by a
-/// tenth or more; until it is told yes it holds it where it was.
-#[derive(Clone, Copy, Debug, Default)]
-struct Rise {
-    /// How much light it gives now, having asked: 1 is a white wall in a lit room.
-    light: f32,
-    /// The dimmest it has been since the last flash let through.
-    low: f32,
-    /// A flash was let through and has not begun to fall again.
-    up: bool,
+/// How the layers of one effect ask the flash guard, this frame.
+struct Asks<'a> {
+    /// The flash it was let make last, and when, by its own clock: what comes up with it is a part of it.
+    flash: &'a mut Option<(Yes, f32)>,
+    /// When its last flash of any kind began, by the same clock.
+    began: &'a mut Option<f32>,
+    age: f32,
+    /// Reduce motion is on.
+    still: bool,
+    guard: &'a mut dyn FnMut(Ask) -> Option<Yes>,
 }
 
-impl Rise {
-    /// How strong to draw something that is to be `want` strong, of which `shown` is there (it is still small, or
-    /// partly eaten away: 0 to 1), and which gives `loud` much light when all of it is. A tenth of its own light
-    /// counts, or a tenth of a white wall's when it is brighter than one: of a light of a thousand, that is little.
-    fn strength(&mut self, want: f32, shown: f32, loud: f32, ask: &mut dyn FnMut() -> bool) -> f32 {
-        let light = want * shown * loud.max(1.0);
-        self.light = self.through(light, ask);
-        if self.light >= light { want } else { want * self.light / light }
+impl Asks<'_> {
+    /// May it flash? One that `joins` is a part of the effect's flash that is coming up, when there is one.
+    fn flash(&mut self, joins: bool) -> Option<Yes> {
+        if let Some((yes, _)) = self.flash.filter(|_| joins) {
+            if let Some(yes) = (self.guard)(Ask::GoesOn(yes)) {
+                return Some(yes);
+            }
+        }
+        let yes = (self.guard)(Ask::New { still: self.still })?;
+        *self.began = Some(self.age);
+        if joins {
+            *self.flash = Some((yes, self.age));
+        }
+        Some(yes)
     }
 
-    fn through(&mut self, want: f32, ask: &mut dyn FnMut() -> bool) -> f32 {
-        if self.up {
-            // On its way up or at its top, all one flash; over once it has fallen by a tenth.
-            if want <= self.low - FLASH_STEP {
-                self.up = false;
-            }
-            self.low = if self.up { self.low.max(want) } else { want };
-            return want;
+    /// May particles come out together? They are a part of whatever began to flash in the same moment, be it a light or
+    /// a ring that grows; they are gone again when a light would still be up, so they join nothing older.
+    fn burst(&mut self) -> bool {
+        if self.began.is_some_and(|at| self.age - at <= ONE_FLASH_S) {
+            return true;
         }
-        self.low = self.low.min(want);
-        if want < self.low + FLASH_STEP {
-            return want;
-        }
-        if ask() {
-            (self.up, self.low) = (true, want);
-            return want;
-        }
-        self.low
+        *self.flash = None;
+        self.flash(true).is_some()
+    }
+
+    /// This light has gone down again: nothing more comes up with it.
+    fn over(&mut self, yes: Option<Yes>) {
+        *self.flash = self.flash.filter(|f| Some(f.0) != yes);
     }
 }
 
@@ -366,15 +497,21 @@ struct Running {
     kind: Option<(std::mem::Discriminant<Layer>, String)>,
     begun: bool,
     emitter: Option<EmitterId>,
-    /// When it was last let flash, by the effect's own clock.
-    flashed_s: Option<f32>,
-    rise: Rise,
-    /// How bright a light, a surface or a strip is now, as a part of its power.
+    /// How strong it is now, as a part of its whole strength; how big, a part of its size; and how much of it is eaten
+    /// away: as far as the flash guard let it.
     bright: f32,
-    /// How big a surface is now, a part of its size, and how much of it is eaten away: kept from the moment the flash
-    /// guard was asked about, or the picture would be a frame ahead of what was allowed.
     grown: f32,
     gone: f32,
+    /// The flash it was let make last, how strong it was at its brightest, and how strong at its dimmest since.
+    yes: Option<Yes>,
+    top: f32,
+    low: f32,
+    /// Has it been growing smaller, and has more of it been eaten away?
+    less: (bool, bool),
+    /// How much it is above its dimmest without having asked, as [`Does::count`] has it.
+    unasked: f32,
+    /// What it is a part of ([`Does::size`]): its numbers change at its stand on the street, and in its file.
+    size: f32,
     /// Where a trail has been, the oldest first, and how long ago each was.
     path: Vec<(Vec3, f32)>,
 }
@@ -388,6 +525,69 @@ impl Running {
 
     fn is(&self, l: &Layer) -> bool {
         self.kind.as_ref().is_some_and(|(kind, of)| (*kind, of.as_str()) == l.kind())
+    }
+
+    /// Show it `want` strong, `grown` big and `gone` eaten away, as far as the flash guard lets it; `grows` says that it
+    /// will not stay so big. It may fall as it likes and ripple as a fire does. What it adds beyond that comes out of
+    /// what all the effects together may add unasked (`others` is what the rest of them do); when that is used up it asks, and
+    /// until it is told yes it goes back to its dimmest and stays as big as it was. (Once it was a tenth for each: 30 of
+    /// them made ten flashes in a second.)
+    fn show(&mut self, want: f32, (grown, gone, grows): (f32, f32, bool), does: Does, others: f32, asks: &mut Asks) {
+        self.unasked = 0.0;
+        if want <= 0.0 {
+            asks.over(self.yes);
+            (self.bright, self.grown, self.gone, self.yes, self.top, self.low) = (0.0, grown, gone, None, 0.0, 0.0);
+            return;
+        }
+        // What it was is that much more or less of what it is.
+        let was = self.size / does.size().max(1.0e-9);
+        (self.top, self.low, self.size) = (self.top * was, (self.low * was).min(want), does.size());
+        // Its edge goes over the screen: each point it passes flashes, whatever its strength.
+        let moves = if self.bright > 0.0 { (grown, gone) != (self.grown, self.gone) } else { grows };
+        // When it grows again after it shrank, or comes back after it was eaten away, it passes them all again.
+        let again = self.bright > 0.0 && (grown > self.grown && self.less.0 || gone < self.gone && self.less.1);
+        let fell = !does.ripples(self.low, self.top);
+        if fell {
+            asks.over(self.yes);
+        }
+        let rises = !does.ripples(self.low, want);
+        // Still the same flash: it comes up, or it moves.
+        let goes_on = !again && if fell { moves && !rises } else { moves || want > self.top };
+        if let Some(yes) = self.yes.filter(|_| goes_on) {
+            self.yes = (asks.guard)(Ask::GoesOn(yes));
+            if self.yes.is_some() {
+                if !fell {
+                    self.top = self.top.max(want);
+                    self.low = self.top;
+                }
+                self.is_now(want, grown, gone);
+                return;
+            }
+        }
+        if rises || moves {
+            let more = does.count(want) - if moves { 0.0 } else { does.count(self.low) };
+            if others + more < UNASKED {
+                self.unasked = more;
+            } else {
+                // What moves or hides makes a flash of its own.
+                let yes = asks.flash(!moves && !does.hides());
+                if yes.is_none() {
+                    self.bright = self.low;
+                    return;
+                }
+                (self.yes, self.top, self.low) = (yes, want, want);
+            }
+        }
+        self.is_now(want, grown, gone);
+    }
+
+    fn is_now(&mut self, bright: f32, grown: f32, gone: f32) {
+        let was = self.bright > 0.0;
+        self.less = (
+            was && if grown == self.grown { self.less.0 } else { grown < self.grown },
+            was && if gone == self.gone { self.less.1 } else { gone > self.gone },
+        );
+        (self.bright, self.grown, self.gone) = (bright, grown, gone);
     }
 }
 
@@ -404,29 +604,24 @@ struct Playing {
     /// Which of its versions they are of, and the frame it was last in.
     still: bool,
     space: Space,
-    /// When it was last let flash, by its own clock.
-    flashed_s: f32,
-    /// Where something struck it, and how long ago.
-    hits: Vec<(Vec3, f32)>,
+    /// The flash it was let make last, and when, by its own clock ([`Asks`]).
+    flash: Option<(Yes, f32)>,
+    began: Option<f32>,
+    /// Where something struck it, how long ago, and the flash that is.
+    hits: Vec<(Vec3, f32, Yes)>,
     scale: Scale,
     /// The versions of the effects and of the particle rows its emitters' own rows were made from.
     from: (u64, u64),
 }
 
-/// Keeps the `most` lamps that light the place round `eye` best (Settings, Graphics, Effects). One that is only
-/// just among them is dim, and grows as it counts for more, so that none goes on or off as you walk past.
-pub fn keep_lamps(lamps: &mut Vec<RoomLight>, eye: Vec3, most: usize) {
-    if lamps.len() <= most {
-        return;
-    }
-    let worth = |l: &RoomLight| l.intensity * Vec3::from(l.color).max_element() / (1.0 + l.pos.distance_squared(eye));
-    lamps.sort_by(|a, b| worth(b).total_cmp(&worth(a)));
-    let line = worth(&lamps[most]);
-    lamps.truncate(most);
-    for l in lamps {
-        // Whole from half as much again as the first that is left out.
-        l.intensity *= ((worth(l) / line.max(1.0e-9) - 1.0) * 2.0).clamp(0.0, 1.0);
-    }
+/// How much of each lamp is lit when only `at_most` may be, by what each is worth: the best are whole, and one that is
+/// only just among them is dim and grows as it counts for more, so that none goes on or off as you walk past.
+fn lit_parts(worth: &[f32], at_most: usize) -> Vec<f32> {
+    let mut best = worth.to_vec();
+    best.sort_by(|a, b| b.total_cmp(a));
+    let Some(line) = best.get(at_most) else { return vec![1.0; worth.len()] };
+    // Whole from half as much again as the first that is left out.
+    worth.iter().map(|w| ((w / line.max(1.0e-9) - 1.0) * 2.0).clamp(0.0, 1.0)).collect()
 }
 
 /// How long the lights of an effect that is ended take to go out.
@@ -455,6 +650,10 @@ pub struct EffectPlayer {
     live: BTreeMap<String, Effect>,
     files: BTreeMap<String, Effect>,
     playing: Vec<Playing>,
+    /// How much of each lamp is lit (`keep_lamps`), by whose it is and its layer; one that is not here is whole.
+    lit: BTreeMap<(PlayId, usize), f32>,
+    /// What light is multiplied by for the eyes (exposure.rs); None is a room under a few ceiling lamps.
+    exposure: Option<f32>,
     last: PlayId,
     version: u64,
     /// Names asked for that there is no file of, each told once.
@@ -494,8 +693,8 @@ fn grown(steps: &[f32], t: f32) -> f32 {
 }
 
 /// The biggest of a colour's three.
-fn most((r, g, b): (f32, f32, f32)) -> f32 {
-    r.max(g).max(b)
+fn most(c: [f32; 3]) -> f32 {
+    c.into_iter().fold(0.0, f32::max)
 }
 
 /// How strong something is at `age`, by its own time in the effect: `for_s` 0 goes on, coming up over
@@ -526,7 +725,7 @@ fn from_line(p: Vec3, a: Vec3, b: Vec3) -> f32 {
 }
 
 /// How long a surface shows that something struck it.
-const HIT_S: f32 = 1.5;
+const HIT_S: f32 = 1.2;
 
 /// A slow uneven wave between -1 and 1: three sines that never line up.
 fn waver_at(t: f32, seed: f32) -> f32 {
@@ -680,7 +879,8 @@ impl EffectPlayer {
             layers: Vec::new(),
             still: false,
             space: place.space,
-            flashed_s: f32::NEG_INFINITY,
+            flash: None,
+            began: None,
             hits: Vec::new(),
             scale: Scale::default(),
             from: (0, 0),
@@ -722,7 +922,7 @@ impl EffectPlayer {
     /// Something struck it from that way (in its place's own frame): where its first surface is, there it
     /// ripples. False when it has none, or when the screen may not flash now (`ask`): then it is not seen,
     /// and its sound still is heard.
-    pub fn hit(&mut self, id: PlayId, way: Vec3, still: bool, ask: &mut dyn FnMut() -> bool) -> bool {
+    pub fn hit(&mut self, id: PlayId, way: Vec3, still: bool, ask: &mut dyn FnMut(Ask) -> Option<Yes>) -> bool {
         let Some(p) = self.playing.iter_mut().find(|p| p.id == id) else { return false };
         let layers = self.live.get(&p.effect).map_or(&[][..], |e| e.layers(still));
         let Some(s) = layers.iter().find_map(|l| if let Layer::Surface(s) = l { Some(s) } else { None }) else { return false };
@@ -730,13 +930,11 @@ impl EffectPlayer {
         let own = turn.inverse() * way.normalize_or(Vec3::Y);
         // From the middle out: half its size, or all of a dome's height.
         let half = Vec3::from(s.size) * if s.form == super::effect_shapes::Form::Dome { Vec3::new(0.5, 1.0, 0.5) } else { Vec3::splat(0.5) };
-        if !ask() {
-            return false;
-        }
+        let Some(yes) = ask(Ask::New { still }) else { return false };
         if p.hits.len() == super::effect_shapes::HITS {
             p.hits.remove(0);
         }
-        p.hits.push((p.place.at + turn * ((Vec3::from(s.from) + own * half) * p.scale.size), 0.0));
+        p.hits.push((p.place.at + turn * ((Vec3::from(s.from) + own * half) * p.scale.size), 0.0, yes));
         true
     }
 
@@ -777,10 +975,45 @@ impl EffectPlayer {
         self.playing.retain(|p| p.place.space != space);
     }
 
+    /// Before `step`: of the lamps that may be on now, light only the `at_most` that can light the place round `eye` best
+    /// (Settings, Graphics, Effects). What each CAN give counts and not what it gives this moment, or one lamp's flash
+    /// would put others out and on again; and what comes back is asked about in `step` like any other light.
+    pub fn keep_lamps(&mut self, still: bool, frames: &Frames, eye: Vec3, at_most: usize) {
+        let mut on = Vec::new();
+        for p in &self.playing {
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
+            for (i, l) in effect.layers(still).iter().enumerate() {
+                let Layer::Light { at_s, for_s, from, color, power, .. } = l else { continue };
+                let age = p.age_s - at_s;
+                if age >= 0.0 && (*for_s <= 0.0 || age < *for_s) {
+                    let at = turn * (p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size)) + step;
+                    on.push(((p.id, i), power * most((*color).into()) * p.scale.light / (1.0 + at.distance_squared(eye))));
+                }
+            }
+        }
+        let parts = lit_parts(&on.iter().map(|(_, worth)| *worth).collect::<Vec<_>>(), at_most);
+        self.lit = on.into_iter().zip(parts).map(|((lamp, _), part)| (lamp, part)).collect();
+    }
+
+    /// Before `step`: what light is multiplied by for the eyes this frame. By night a lamp's step is far brighter to them
+    /// than by day, and the flash guard has to know.
+    pub fn seen_with(&mut self, exposure: f32) {
+        self.exposure = Some(exposure);
+    }
+
+    /// How many times brighter the eyes see a lamp than in a room under a few ceiling lamps, where a power of 1 lights a
+    /// white wall beside it about as the screen shows a third of its white. Never less than there: by day a lamp is next
+    /// to nothing, but it is what an effect's other parts come up with as one flash.
+    fn eyes(&self) -> f32 {
+        self.exposure.map_or(1.0, |e| (e * A_POWER).max(1.0))
+    }
+
     /// Let `dt` seconds pass. `still` is Reduce motion; `ask` is the screen's flash guard. The sounds
     /// that begin now come back: whose, which and where.
-    pub fn step(&mut self, dt: f32, still: bool, particles: &mut ParticleSystem, ask: &mut dyn FnMut() -> bool) -> Vec<(PlayId, String, Place)> {
-        let mut sounds = Vec::new();
+    pub fn step(&mut self, dt: f32, still: bool, particles: &mut ParticleSystem, ask: &mut dyn FnMut(Ask) -> Option<Yes>) -> Vec<(PlayId, String, Place)> {
+        let (mut sounds, eyes) = (Vec::new(), self.eyes());
+        // What all of them together add to the light now, without having asked.
+        let mut unasked: f32 = self.playing.iter().flat_map(|p| &p.layers).map(|l| l.unasked).sum();
         for p in &mut self.playing {
             let Some(effect) = self.live.get(&p.effect) else {
                 // Its file is gone: it goes out like one that was ended.
@@ -818,24 +1051,17 @@ impl EffectPlayer {
                     }
                 }
             }
-            let (age, place, turn, flashed) = (p.age_s, p.place, p.place.turn(), &mut p.flashed_s);
-            let mut ask_for = |mine: &mut Option<f32>| {
-                // What an effect does in the same instant is one flash, not one for each layer: a layer
-                // may ride on the flash another was given, once. (A light that strobes inside that
-                // instant asks for its second flash like any other.)
-                if age - *flashed <= ONE_FLASH_S && mine.is_none_or(|m| m < *flashed) {
-                    *mine = Some(age);
-                    return true;
-                }
-                let yes = ask();
-                if yes {
-                    (*flashed, *mine) = (age, Some(age));
-                }
-                yes
-            };
+            let (age, place, turn) = (p.age_s, p.place, p.place.turn());
+            // Its flash may be joined in the moment it begins, and for as long as a light of it is up.
+            p.flash = p.flash.filter(|(yes, at)| age - at <= ONE_FLASH_S || p.layers.iter().any(|l| l.yes == Some(*yes)));
+            // Where it was struck a ring runs out over it.
+            p.hits.iter().for_each(|h| _ = ask(Ask::GoesOn(h.2)));
+            let mut asks = Asks { flash: &mut p.flash, began: &mut p.began, age, still, guard: &mut *ask };
             let (scale, floor) = (p.scale, p.floor);
             let fade = p.ending_s.map_or(1.0, |s| (1.0 - s / FADE_S).max(0.0));
             for (i, (l, run)) in layers.iter().zip(&mut p.layers).enumerate() {
+                unasked -= run.unasked;
+                let does = l.does(scale.light, eyes);
                 match l {
                     Layer::Particles { effect: row, at_s, for_s, from, amount, size, speed, tint } => {
                         let on = age >= *at_s && (*for_s <= 0.0 || age < at_s + for_s) && p.ending_s.is_none();
@@ -851,8 +1077,8 @@ impl EffectPlayer {
                             // Particles that come all at once, or for less than a second, are a flash when they are
                             // bright or soon gone; smoke that rises and dust kicked up are not.
                             let brief = *for_s > 0.0 && *for_s < 1.0;
-                            let flash = (def.burst > 0 || brief) && (shown.glow() >= FLASH_STEP || shown.life().0 < 1.0 / MOST_PAST);
-                            let yes = !flash || ask_for(&mut run.flashed_s);
+                            let flash = (def.burst > 0 || brief) && (shown.glow() >= UNASKED || shown.life().0 < LIVES_S);
+                            let yes = !flash || asks.burst();
                             if !yes && def.burst == 0 {
                                 // It comes when it may, if its time is not over by then.
                                 continue;
@@ -880,29 +1106,24 @@ impl EffectPlayer {
                             }
                         }
                     }
-                    Layer::Light { at_s, for_s, strength, waver, color, power, .. } => {
-                        // A ceiling lamp, 6, lights a white wall near it to about white.
-                        let loud = (power * most(*color) * scale.light / 6.0).max(1.0);
-                        let flicker = 1.0 + waver_at(age, (p.id * 7 + i as u64) as f32) * waver.min(FLASH_STEP * 0.45 / loud);
-                        let want = strong(age, (*at_s, *for_s, 0.0), strength) * fade * flicker;
-                        run.bright = run.rise.strength(want, 1.0, loud, &mut || ask_for(&mut run.flashed_s));
+                    Layer::Light { at_s, for_s, strength, waver, .. } => {
+                        let flicker = 1.0 + waver_at(age, (p.id * 7 + i as u64) as f32) * waver.min(FLASH_STEP * 0.45);
+                        let lit = self.lit.get(&(p.id, i)).copied().unwrap_or(1.0);
+                        let want = strong(age, (*at_s, *for_s, 0.0), strength) * fade * flicker * lit;
+                        run.show(want, AS_IT_IS, does, unasked, &mut asks);
                     }
                     Layer::Surface(s) => {
                         let want = strong(age, (s.at_s, s.for_s, s.rise_s), &s.strength) * fade;
                         let t = through(age, s.at_s, s.for_s);
-                        (run.grown, run.gone) = (grown(&s.grow, t), gone(s, t));
-                        let across = run.grown / s.grow.iter().copied().fold(if s.grow.is_empty() { 1.0 } else { 1.0e-6 }, f32::max);
-                        let shown = across * across * (1.0 - run.gone);
-                        let loud = s.light * (s.face * most(s.color)).max(s.edge * most(s.edge_color)) * scale.light;
-                        run.bright = run.rise.strength(want, shown, loud, &mut || ask_for(&mut run.flashed_s));
+                        run.show(want, (grown(&s.grow, t), gone(s, t), s.grow.len() + s.gone.len() > 1), does, unasked, &mut asks);
                     }
                     Layer::Beam(b) => {
                         let want = strong(age, (b.at_s, b.for_s, b.rise_s), &b.strength) * fade;
-                        run.bright = run.rise.strength(want, 1.0, b.light * most(b.color) * scale.light, &mut || ask_for(&mut run.flashed_s));
+                        run.show(want, AS_IT_IS, does, unasked, &mut asks);
                     }
                     Layer::Trail(t) => {
                         let want = strong(age, (t.at_s, t.for_s, 0.0), &t.strength) * fade;
-                        run.bright = run.rise.strength(want, 1.0, t.light * most(t.color) * scale.light, &mut || ask_for(&mut run.flashed_s));
+                        run.show(want, AS_IT_IS, does, unasked, &mut asks);
                         run.path.iter_mut().for_each(|p| p.1 += dt);
                         run.path.retain(|p| p.1 < t.lasts_s);
                         let (sin, cos) = if t.circle_s > 0.0 { (age / t.circle_s.max(1.0 / MOST_PAST) * std::f32::consts::TAU).sin_cos() } else { (0.0, 1.0) };
@@ -912,13 +1133,13 @@ impl EffectPlayer {
                         }
                     }
                     Layer::Bend(b) => {
-                        // It gives no light, and one that came and went would make light and dark change places.
                         let want = if still { 0.0 } else { strong(age, (b.at_s, b.for_s, b.rise_s), &b.strength) * fade };
-                        run.bright = run.rise.strength(want, 1.0, 1.0, &mut || ask_for(&mut run.flashed_s));
+                        let size = grown(&b.grow, through(age, b.at_s, b.for_s));
+                        run.show(want, (size, 0.0, b.grow.len() > 1), does, unasked, &mut asks);
                     }
-                    Layer::Look { at_s, for_s, strength, look, .. } => {
+                    Layer::Look { at_s, for_s, strength, .. } => {
                         let want = strong(age, (*at_s, *for_s, 0.0), strength) * fade;
-                        run.bright = run.rise.strength(want, 1.0, super::effect_looks::all().loud(look), &mut || ask_for(&mut run.flashed_s));
+                        run.show(want, AS_IT_IS, does, unasked, &mut asks);
                     }
                     Layer::Sound { id, at_s } => {
                         if age >= *at_s && !run.begun {
@@ -927,6 +1148,7 @@ impl EffectPlayer {
                         }
                     }
                 }
+                unasked += run.unasked;
             }
             p.age_s += dt;
             p.hits.iter_mut().for_each(|h| h.1 += dt);
@@ -953,14 +1175,14 @@ impl EffectPlayer {
     pub fn lights(&self, still: bool, frames: &Frames) -> Vec<RoomLight> {
         let mut out = Vec::new();
         for p in &self.playing {
-            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             for (l, run) in effect.layers(still).iter().zip(&p.layers) {
                 if let Layer::Light { from, color, power, reach_m, .. } = l {
                     // Only what is dark is left out: a thousandth of a light of a thousand is a sixth of a white
                     // wall, and the flash guard would not know that it went out.
                     if run.bright > 0.0 {
                         let at = p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size);
-                        out.push(RoomLight::point(turn * at + step, (*color).into(), power * p.scale.light * run.bright, reach_m * p.scale.size));
+                        out.push(RoomLight::point(turn * at + step, (*color).into(), power * A_POWER * p.scale.light * run.bright, reach_m * p.scale.size));
                     }
                 }
             }
@@ -994,7 +1216,7 @@ impl EffectPlayer {
     pub fn pieces(&self, still: bool, frames: &Frames, eye: Vec3, measured: Option<PlayId>) -> Pieces {
         let mut out = Pieces::default();
         for p in &self.playing {
-            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             let mine = measured == Some(p.id);
             let here = |v: Vec3| turn * v + step;
             let own = |v: (f32, f32, f32)| p.place.at + p.place.turn() * (Vec3::from(v) * p.scale.size);
@@ -1007,14 +1229,14 @@ impl EffectPlayer {
                 let bright = run.bright * p.scale.light;
                 match l {
                     Layer::Surface(s) => {
-                        let now = Now { bright, grown: run.grown, gone: run.gone, age_s: p.age_s, speed };
-                        let hits: Vec<_> = p.hits.iter().map(|(at, ago)| (here(*at), *ago)).collect();
+                        let now = Now { strong: run.bright, light: p.scale.light, grown: run.grown, gone: run.gone, age_s: p.age_s, speed };
+                        let hits: Vec<_> = p.hits.iter().map(|(at, ago, _)| (here(*at), *ago)).collect();
                         let at = here(own(s.from));
                         out.surface(s.form, Instance::of(s, at, turn * p.place.turn(), p.scale.size, now, &hits), at.distance(eye), mine);
                     }
                     Layer::Beam(b) => {
                         let (from, to) = (here(own(b.from)), here(p.place.to.unwrap_or_else(|| own(b.to))));
-                        let paint = Paint { width_m: b.width_m * p.scale.size, color: Vec3::from(b.color) * b.light * bright, covers: b.covers, beads: b.beads, beads_run: age * b.beads_speed * held(b.beads * b.beads_speed * speed) };
+                        let paint = Paint { width_m: b.width_m * p.scale.size, color: Vec3::from(b.color) * b.light * bright, covers: cover(b.covers, run.bright), beads: b.beads, beads_run: age * b.beads_speed * held(b.beads * b.beads_speed * speed) };
                         let seed = (p.id as u32).wrapping_mul(31).wrapping_add(i as u32);
                         let main: Vec<Vec3> = if b.jagged > 0.0 {
                             // From one way over into the next, never in a jump: a bolt that is here now and there a
@@ -1037,15 +1259,14 @@ impl EffectPlayer {
                         out.strip(&thin(&main, (1.0, 1.0), if b.jagged > 0.0 { 0.6 } else { 1.0 }), paint, away, mine);
                     }
                     Layer::Trail(t) => {
-                        let paint = Paint { width_m: t.width_m * p.scale.size, color: Vec3::from(t.color) * t.light * bright, covers: t.covers, beads: 0.0, beads_run: 0.0 };
+                        let paint = Paint { width_m: t.width_m * p.scale.size, color: Vec3::from(t.color) * t.light * bright, covers: cover(t.covers, run.bright), beads: 0.0, beads_run: 0.0 };
                         let points: Vec<_> = run.path.iter().map(|(at, ago)| (here(*at), 1.0 - ago / t.lasts_s.max(0.01), 1.0 - ago / t.lasts_s.max(0.01))).collect();
                         if let Some(head) = points.last() {
                             out.strip(&points, paint, head.0.distance(eye), mine);
                         }
                     }
                     Layer::Bend(b) => {
-                        let size = p.scale.size * grown(&b.grow, through(p.age_s, b.at_s, b.for_s));
-                        out.bends.push(Bent::of(b, here(own(b.from)), turn * p.place.turn() * Vec3::Y, size, bright, age));
+                        out.bends.push(Bent::of(b, here(own(b.from)), turn * p.place.turn() * Vec3::Y, p.scale.size * run.grown, bright, age));
                     }
                     Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } => {}
                 }

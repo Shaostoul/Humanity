@@ -417,24 +417,23 @@ fn a_hand_off_waiting_on_an_unreadable_hold_backs_off() {
 }
 
 /// THE DESKTOP KEEPS ITS DOWNLOAD WHEN THE HOLD CANNOT BE READ BEFORE THE SWAP (2026-11-29, the
-/// critic's second look: it was deleted): the finished download goes back to the part file, for the
-/// next try to judge as it is; a hold that holds it deletes it; no hold lets the swap go on.
+/// critic's second look: it was deleted): the finished download stays, for the next try to judge as it
+/// is; a hold that holds it deletes it; no hold lets the swap go on.
 ///
 /// Seen red 2026-11-29 against the swap gate that deleted on any refusal: "an unreadable hold deleted
 /// the finished download".
 #[test]
 fn the_desktop_keeps_its_download_when_the_hold_cannot_be_read_before_the_swap() {
     let dir = humanity_core::test_temp::dir("swap_gate");
-    let (update, part) = (dir.path().join("HumanityOS.exe.update"), dir.path().join("HumanityOS.exe.update-0.1597.8.part"));
+    let part = dir.path().join("HumanityOS.exe.update-0.1597.8.part");
     let (tx, _rx) = std::sync::mpsc::channel();
     let reply = super::super::Reply { tx, waker: super::super::Waker::default() };
-    std::fs::write(&update, b"the new exe").unwrap();
-    assert!(super::super::swap_gate(gate_unreadable, "v0.1597.8", &reply, &update, &part).is_err());
+    std::fs::write(&part, b"the new exe").unwrap();
+    assert!(super::super::swap_gate(gate_unreadable, "v0.1597.8", &reply, &part).is_err());
     assert_eq!(std::fs::read(&part).ok().as_deref(), Some(&b"the new exe"[..]), "an unreadable hold deleted the finished download");
-    std::fs::rename(&part, &update).unwrap();
-    assert!(super::super::swap_gate(gate_held, "v0.1597.8", &reply, &update, &part).is_err());
-    assert!(!update.exists() && !part.exists(), "a held release's download was kept");
-    std::fs::write(&update, b"the new exe").unwrap();
-    assert!(super::super::swap_gate(|_| Read::NoHold, "v0.1597.8", &reply, &update, &part).is_ok());
-    assert!(update.exists());
+    assert!(super::super::swap_gate(gate_held, "v0.1597.8", &reply, &part).is_err());
+    assert!(!part.exists(), "a held release's download was kept");
+    std::fs::write(&part, b"the new exe").unwrap();
+    assert!(super::super::swap_gate(|_| Read::NoHold, "v0.1597.8", &reply, &part).is_ok());
+    assert!(part.exists());
 }

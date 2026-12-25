@@ -54,7 +54,6 @@ function handleMessage(msg) {
   harnessUnhandled.push(msg && msg.type);
 }
 
-function updateUserList() {}
 function openSocket() {}
 function addSystemMessage(text) {
   harnessSystemLines.push(String(text));

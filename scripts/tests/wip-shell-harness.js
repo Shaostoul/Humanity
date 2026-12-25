@@ -171,6 +171,7 @@ function loadShell(opts = {}) {
   if (opts.framed) {
     ctx.top = {};
     ctx.parent = { postMessage: (data, origin) => posted.push({ data, origin }) };
+    ctx.frameElement = opts.frameElement || null;
   }
   vm.createContext(ctx);
   if (opts.icons) vm.runInContext(fs.readFileSync(path.join(WEB, 'shared', 'icons.js'), 'utf8'), ctx, { filename: 'icons.js' });

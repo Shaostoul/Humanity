@@ -9,7 +9,7 @@ Content-Security-Policy). The offline bundle `app/web/` is built but nothing rea
 `web/shared/i18n.js`, `web/shared/i18n-en.js` (generated), `web/shared/theme.css` (partly
 generated), `web/shared/icons.js`, `web/pages/*.html` and `*-app.js`, `web/chat/`.
 **Generators:** `scripts/gen-navigation.js`, `scripts/gen-i18n.js`, `scripts/i18n-web.js`,
-`scripts/gen-theme-css.js`, `scripts/gen-theme-presets-js.js`, `scripts/bundle-web.js`,
+`scripts/gen-theme-css.js`, `scripts/bundle-web.js`,
 `scripts/sync-web-root.sh`. **Data:** `data/gui/navigation.json`, `data/i18n/*.json`,
 `data/gui/theme.ron`, `data/help/topics.json`, `data/keybindings/web.json`.
 **Related:** [gui-architecture.md](gui-architecture.md) (the desktop's side),
@@ -40,8 +40,9 @@ A standalone page (`web/pages/<name>.html`, for example `calculator.html`) loads
 2. At the top of `<body>`: `/shared/events.js` (the small event bus, `window.hos.on`),
    `/shared/i18n-en.js` (the English words, `window.HOS_I18N_EN`), `/shared/i18n.js` (`i18n.t`),
    `/shared/icons.js` (`hosIcon`, which the menu needs), then `/shared/shell.js` with
-   `data-active="<page>"`, then `/shared/defaults.js` (`HOS_DEFAULTS`, every setting's default)
-   and `/shared/settings.js` (applies the person's saved settings).
+   `data-active="<page>"`, then `/shared/defaults.js` (`HOS_DEFAULTS`, every setting's default),
+   `/shared/theme-values.js` (`HosTheme`, which value of the theme is which variable; since 2026-12-23) and
+   `/shared/settings.js` (applies the person's saved settings with it).
 3. The page's own markup, then its script file `/pages/<name>-app.js`. Never a `<script>` block:
    the site's policy runs only script files from this site
    (`scripts/tests/inline-script-web.test.js`).
@@ -137,10 +138,10 @@ fails while the block is out of date, and runs the real shell to check the row i
   `/data/i18n/<code>.json`. Detail: [words-i18n.md](words-i18n.md).
 - **Theme:** `web/shared/theme.css` holds an AUTO-GENERATED block of CSS variables written from
   `data/gui/theme.ron` by `node scripts/gen-theme-css.js`; the rest of the file (shared classes,
-  the Noto Sans subsets) is hand-written. `node scripts/gen-theme-presets-js.js` writes the theme
-  presets block in `web/shared/settings.js` from `data/themes/presets.json`. `just theme` runs both,
-  and `just ship` runs `just theme` before every commit it makes. Never hand-edit the generated
-  blocks. Every `z-index` is a step of the `--z-*` scale from theme.ron's `z_*` tokens
+  the Noto Sans subsets) is hand-written. The light block is the ready-made light theme of
+  `data/gui/looks/themes.json`, and which value is which variable is `web/shared/theme-values.js`, used by the
+  generator and the pages alike. `just theme` runs it, and `just ship` runs `just theme` before every commit
+  it makes. Never hand-edit the generated block. Every `z-index` is a step of the `--z-*` scale from theme.ron's `z_*` tokens
   (`scripts/tests/z-index-scale-web.test.js`).
 
 ### 2.5 The service worker
@@ -274,7 +275,7 @@ one KISS pass.
 - `web/shared/i18n.js`, `i18n-en.js` (generated), `glossary.js`, `icons.js`, `accessibility.js`.
 - `web/shared/theme.css` (generated block), `settings.js`, `defaults.js`.
 - `scripts/gen-navigation.js`, `gen-i18n.js`, `i18n-web.js`, `gen-theme-css.js`,
-  `gen-theme-presets-js.js`, `bundle-web.js`, `sync-web-root.sh`, `bump-version.js`.
+  `bundle-web.js`, `sync-web-root.sh`, `bump-version.js`.
 - `scripts/preview-server.js`: a local preview with the site's policy.
 - Tests: `scripts/tests/navigation-web.test.js`, `sw-fresh-code-web.test.js`,
   `inline-script-web.test.js`, `script-versions-web.test.js`, `i18n-web.test.js`,

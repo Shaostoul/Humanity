@@ -50,7 +50,7 @@ editor and by an AI or a modder in a text editor.
 - **The ship**, generated at every load from `data/ship/` (the generated ship: `drums.ron`, `gen_rules.ron`, `zone_kinds.ron`, `space_program.toml`, `orders/`, `shared_places.ron`, `home_pod.ron`) by `ring_plots::world_ship` into
   `ShipStructure { zones, corridors, plots, default_plot, districts, id }` (since 2026-12-18; the
   hand-made seed ship's file is removed). One frame for the whole ship: metres, y up, the origin at
-  plot p1's corner (drums.ron's `home_at`). It holds the shared places (the Commons, General
+  plot p1's corner, and the ring's floor laid flat ([ship-generator.md](ship-generator.md) section 11). It holds the shared places (the Commons, General
   Services, the South Commons), each row pair's street and Main Street, 12 homestead plots (p1 to
   p12, one plot each, 34 m along and 55 m round since 2026-12-19), a home pod under each of them, the
   parks and commons across Main Street as plots of their own kind (four parks on the steel ship,
@@ -86,10 +86,13 @@ the only home and the only start; the park and the commons are the grid's shared
 design as a home is and nobody's to live in.) The homestead is the one-person homestead of
 [minimum-home.md](minimum-home.md) section 5.1 turned onto the 34 x 55 m plot
 ([home-grid.md](home-grid.md) section 3): one storey, open to the ring's band roof (`open_roof`),
-its trunk at (30.65, 39.5). It has 24 walls, 5 floor slabs (the house's roof at 3 m and the four
-greenhouses' glass at 5 m), 14 lights and 12 zones (the living room, the wet corner, the trunk, the
+its trunk at (30.65, 39.5). It has 25 walls, 5 floor slabs (the house's roof and the cool
+greenhouse's glass at 3 m, the other three greenhouses' glass at 4 m), 14 lights and 12 zones (the living room, the wet corner, the trunk, the
 command center, the lift, the four greenhouses, the coop, the garden and the grass), with its spawn
-at (31.675, 35.3) in the living room (counts from `data/homes/shipped/homestead.ron`). Its plots are
+at (31.675, 35.3) in the living room (counts from `data/homes/shipped/homestead.ron`, read again
+2026-12-23). Since 2026-12-22 the kind has four more designs on the same plot, `homestead_tower`,
+`homestead_long`, `homestead_courtyard` and `homestead_barn` ([home-grid.md](home-grid.md) section 13.3
+says how each stands): the front walk, the trunk, the lift and the spawn are where the first has them. Its plots are
 the generated ring's twelve nearest its middle (`ring_plots.rs`'s `PLOTS`), each
 `size: (34.0, 6.0, 55.0)`, p1 the nearest.
 
@@ -112,13 +115,14 @@ Which design and which plot the engine asks for (`src/engine/save_slot.rs`, `hom
    `ship_hash` matches this ship file and the plot takes the start's kind; else the ship's default
    plot of that kind (`default_plot_of_kind`). The kind comes from the save's start in
    `data/homes/starts.ron` (`plot_kind`).
-2. The design is the character's own (kept in the save outside the Dev mode, `src/engine/own_home.rs`)
+2. The design is the character's own (kept in the save, `src/engine/own_home.rs`; in the Dev mode only
+   when it is the home picked there, `config::stands_the_default_home`)
    when it is of that kind and fits; else, in the Dev mode or offline, `data/homes/<kind>.ron`
    (`HomeDesign::load`: disk first, else the built-in copy); else, for a server's save, the shipped
    design (`HomeDesign::built_in`), so every neighbour on a server draws the same home.
 
 A guest (no plot on a server) has the home **put away** (`put_home_away`) at `HOME_AWAY_ORIGIN`,
-(-1000, -200, 0) ship metres, off the plan and out of view, with everything it holds carried along.
+(-1500, -200, 0) ship metres (x -1000 until 2026-12-23, when the homes came to fill the ring), off the plan and out of view, with everything it holds carried along.
 Whatever moves the home (put away, brought back, another plot), the vehicles parked on its berth go
 with it, though the berth is on the street outside the plot's box (`home_plot.rs`
 `carry_berth_vehicles`, and `carry_saved_berth` for a loaded save; BUG-578).
@@ -286,7 +290,8 @@ its console takes typed verbs (`add_wall`, `add_door`, `storey`, `add_slab`, `sl
 `help` lists them) so an AI and a person share one edit path. The ship tools (`construction/ship_tools.rs`)
 edit zones, corridors, plots and districts; the ship itself is editable only in the Dev mode and only
 offline (`config::ship_editing_for`). Where an edit is kept (`own_home.rs`): the Dev mode writes the data
-files; Normal and Creative keep the home in the character's save and write no data file.
+files while the home everyone starts with stands on the plot; Normal and Creative, and the Dev mode with the
+character's own home picked on the Home page, keep it in the character's save and write no data file.
 
 ## 4. Interfaces
 
@@ -318,7 +323,7 @@ files; Normal and Creative keep the home in the character's save and write no da
   with a corridor mouth (`the_shipped_ron_has_no_wall_coplanar_with_a_corridor_mouth`).
 - The editor never writes the shipped default (`save_assembled_never_writes_the_shipped_home_default`).
 - The ship hash names the ship file and nothing else (`the_ship_hash_names_the_ship_file_and_nothing_else`).
-- Every home is within five minutes' walk of a mess hall (`every_home_reaches_a_mess_hall_within_five_minutes`).
+- A home without a kitchen is within five minutes' walk of a mess hall, and one that cooks within 13 (`every_home_reaches_a_mess_hall_in_time`).
 - A body with no slabs gives exactly the rooms it gave before storeys (`no_slab_rooms_are_what_they_were`,
   `home_structure.rs`), and the storey fields move no shipped file (`the_storey_fields_move_no_shipped_file`).
 - Machine placement is computed twice, in `world_sim::build` and `MachineHome::placements`; the code says

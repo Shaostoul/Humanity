@@ -245,7 +245,7 @@
 
   /**
    * The newest transactions, each with what it moved for this wallet: `amount` is below nothing for
-   * what left it, and null when it moved nothing here or Solana no longer has its contents.
+   * what left it, and null when it moved nothing here or its contents did not come (`read` is false then).
    */
   async function getTransactionHistory(address) {
     // USDC paid into an account that is already there is listed under that account alone.
@@ -256,6 +256,7 @@
         signature: r.signature,
         timestamp: r.time ? new Date(r.time * 1000) : null,
         failed: r.failed,
+        read: r.read,
         amount: r.moved ? Number(r.moved.units) / Math.pow(10, r.moved.decimals) : null,
         token: r.moved ? coinName(r.moved.mint) : '',
         other: r.moved ? r.moved.other : null

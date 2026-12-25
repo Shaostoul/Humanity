@@ -1,67 +1,27 @@
 /**
- * Humanity Settings Panel
- * Auto-initializes. Stores preferences in localStorage as `humanity_settings`.
- * Applies CSS variable overrides on load.
+ * How the website looks, as the person chose it on the Theme page (/theme; the text size also in Settings >
+ * Basics): put on every page as it opens. The choices are kept in this browser as `humanity_settings`,
+ * each only while it differs from how the website comes, so a later change to the theme still reaches it.
+ *
+ * A theme's values go by the desktop app's names for them (shared/theme-values.js): a number as
+ * size_border_radius, a colour as color_dark_accent or color_light_accent, for dark pages and light ones
+ * have colours of their own, and those of the words, the lines, the icons and what lies behind the pages as
+ * text_border, line_width, icon_glow and ground_file.
+ *
+ *   hosSettings.load()             every choice, with the website's own where there is none
+ *   hosSettings.change(key, value) keep one and show it at once; undefined drops it
+ *   hosSettings.changeAll({..})    several at once
+ *   hosSettings.ground()           'light' or 'dark': which of the two the page is in now
+ *   hosSettings.look(kind)         the look in use of 'text', 'line' or 'ground', each value in its range
+ *   hosSettings.looks              what the look of the words, the lines and the ground is made of, with each
+ *                                  value's range
+ *   hosSettings.isFile(name)       can this be the name of a file behind the pages
+ *   hosSettings.hasFont(name)      is a font by that name on this device
+ *   hosSettings.readingComfort()   is the text opened out; given true or false, opens or closes it
  */
 (function () {
-  const DEFAULTS = window.HOS_DEFAULTS || {};
+  const DEFAULTS = window.HOS_DEFAULTS || {}, THEME = window.HosTheme;
   const STORAGE_KEY = window.HOS_STORAGE_KEY || 'humanity_settings';
-
-  // AUTO-GENERATED FROM data/themes/presets.json, do not edit by hand.
-  // AUTO-GENERATED FROM data/themes/presets.json — do not edit by hand.
-  const ACCENT_PRESETS = [
-    { name: "Orange", color: "#ed8c24" },
-    { name: "Blue", color: "#4488ff" },
-    { name: "Green", color: "#44cc66" },
-    { name: "Purple", color: "#9944ff" },
-    { name: "Red", color: "#ee4444" },
-    { name: "Pink", color: "#ee44aa" }
-  ];
-
-  const FONT_SIZES = [
-    { label: "Small", value: "small", size: "14px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
-    { label: "Medium", value: "medium", size: "16px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
-    { label: "Large", value: "large", size: "18px" }, // i18n-exempt: shown by key (SIZE_KEYS below)
-    { label: "XL", value: "xl", size: "20px" } // i18n-exempt: shown by key (SIZE_KEYS below)
-  ];
-
-  const THEMES = {
-    dark: {
-      "--bg": "#000000",
-      "--bg-secondary": "#010101",
-      "--bg-card": "#040404",
-      "--bg-input": "#010101",
-      "--text": "#e8e8ea",
-      "--text-muted": "#94949f",
-      "--border": "#2a2a35"
-    },
-    midnight: {
-      "--bg": "#080812",
-      "--bg-secondary": "#10101e",
-      "--bg-card": "#0c0c18",
-      "--bg-input": "#16162a",
-      "--text": "#d0d0e0",
-      "--text-muted": "#777",
-      "--border": "#252540"
-    },
-    oled: {
-      "--bg": "#000000",
-      "--bg-secondary": "#0a0a0a",
-      "--bg-card": "#050505",
-      "--bg-input": "#111111",
-      "--text": "#e0e0e0",
-      "--text-muted": "#777",
-      "--border": "#222222"
-    }
-  };
-  // END AUTO-GENERATED.
-  // END AUTO-GENERATED.
-
-  // Every variable a preset can paint inline, so switching away from one
-  // clears all of it (applySettings).
-  const PRESET_VARS = Array.from(new Set(
-    Object.values(THEMES).reduce((all, t) => all.concat(Object.keys(t)), [])
-  ));
 
   function load() {
     try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(STORAGE_KEY))); }
@@ -79,452 +39,241 @@
     return { r, g, b };
   }
 
-  function darken(hex, amount) {
-    const { r, g, b } = hexToRgb(hex);
-    const d = (v) => Math.max(0, Math.round(v * (1 - amount)));
-    return '#' + [d(r), d(g), d(b)].map(v => v.toString(16).padStart(2, '0')).join('');
+  // ── How the words and the lines are drawn, and what is behind the pages (the Theme page's Text, Lines and
+  // borders, and Panels and backgrounds) ──
+  // The app's values by the app's names (src/gui/theme/text_look.rs, line_look.rs and ground_look.rs): kept
+  // here as text_letters, line_width and so on. scripts/tests/theme-page-web.test.js holds the two together.
+  const LOOKS = {
+    text: {
+      standard: { font: '', weight: 400, letters: 0, lines: 0, border: 0, border_color: '#000000', shadow_x: 0, shadow_y: 0, shadow_blur: 0, shadow_color: '#000000' },
+      ranges: { weight: [100, 900], letters: [0, 0.2], lines: [0, 1], border: [0, 3], shadow_x: [-6, 6], shadow_y: [-6, 6], shadow_blur: [0, 8] },
+    },
+    line: {
+      standard: { width: 1, pattern: 'solid', fade: 0, glow: 0, glow_color: '#ed8c24' },
+      ranges: { width: [0, 6], fade: [0, 1], glow: [0, 16] },
+      patterns: ['solid', 'dashed', 'dotted'],
+    },
+    ground: {
+      standard: { file: '', color: '#ffffff', size: 1, strength: 0.15, tint: '#00000000', boxes: 1 },
+      ranges: { size: [0.5, 6], strength: [0.05, 1], boxes: [0.3, 1] },
+    },
+  };
+  /** A file's name and nothing that leads out of its folder. */
+  function aFile(name) { return typeof name === 'string' && name.length <= 200 && !/^\.|[\u0000-\u001f/\\:]/.test(name); }
+  /** The look the person chose, each value in its range: nothing kept reaches the page but a number, a colour,
+   *  a pattern it knows, or the name of a font or a file. */
+  function lookOf(kind, settings) {
+    const { standard, ranges, patterns } = LOOKS[kind], look = {};
+    Object.keys(standard).forEach((name) => {
+      const v = settings[kind + '_' + name], range = ranges[name];
+      let good;
+      if (range) good = typeof v === 'number' && isFinite(v) ? Math.min(range[1], Math.max(range[0], v)) : undefined;
+      else if (name === 'font') good = typeof v === 'string' ? v.replace(/["\\\n\r\f{};]/g, '').trim() : undefined;
+      else if (name === 'file') good = aFile(v) ? v : undefined;
+      else if (name === 'pattern') good = patterns.indexOf(v) >= 0 ? v : undefined;
+      else good = THEME.parts(v) ? v : undefined;
+      look[name] = good === undefined ? standard[name] : good;
+    });
+    return look;
+  }
+  /** How much the room between words rises with the room between letters (text_look.rs WORDS_PER_LETTER). */
+  const WORDS_PER_LETTER = 4 / 3;
+  // What Reading Comfort asks for at the least: WCAG 2.2's 0.12 em between letters, and lines the page draws
+  // at 1.6 a tenth further apart (docs/design/typography.md).
+  const COMFORT = { text_letters: 0.12, text_lines: 0.1 };
+
+  /** How far the border's colour has to be from a word's to be drawn round it (text_look.rs BORDER_APART). */
+  const BORDER_APART = 0.45;
+
+  function applyText(doc, look) {
+    const set = (name, v) => { if (v) doc.style.setProperty(name, v); else doc.style.removeProperty(name); };
+    const mark = (name, v) => { if (v) doc.setAttribute(name, v === true ? '' : v); else doc.removeAttribute(name); };
+    set('--font', look.font && '"' + look.font + '", var(--font-own)');
+    set('--text-weight', look.weight !== LOOKS.text.standard.weight && String(look.weight));
+    set('--text-letters', look.letters && look.letters + 'em');
+    set('--text-words', look.letters && +(look.letters * WORDS_PER_LETTER).toFixed(3) + 'em');
+    set('--line-room', look.lines && String(+(1 + look.lines).toFixed(3)));
+    mark('data-text-room', !!look.letters);
+    mark('data-text-lines', !!look.lines);
+    mark('data-text-comfort', comfortable(look));
+    // The border lies half inside the letter and is covered by it, so twice the width shows as much as asked.
+    set('-webkit-text-stroke', look.border && look.border * 2 + 'px ' + look.border_color);
+    if (look.border) {
+      // A border of the words' own colour only smears them (black ones on an orange button, in a black
+      // border), so it is seen only where the two are apart. A browser that cannot say so draws it everywhere.
+      const { r, g, b } = hexToRgb(look.border_color);
+      const off = (ch, v) => 'max(' + ch + ' - ' + v + ', ' + v + ' - ' + ch + ')';
+      doc.style.setProperty('-webkit-text-stroke-color', 'rgb(from currentColor ' + [r, g, b].join(' ') + ' / clamp(0, (' + [off('r', r), off('g', g), off('b', b)].join(' + ') + ' - ' + BORDER_APART * 255 + ') * 99, 1))');
+    }
+    set('paint-order', look.border && 'stroke fill');
+    const shadow = look.shadow_x || look.shadow_y || look.shadow_blur;
+    set('text-shadow', shadow && look.shadow_x + 'px ' + look.shadow_y + 'px ' + look.shadow_blur + 'px ' + look.shadow_color);
+    mark('data-text-shadow', !!shadow);
+  }
+  function comfortable(look) { return look.letters >= COMFORT.text_letters && look.lines >= COMFORT.text_lines; }
+
+  function applyLines(doc, look) {
+    const plain = LOOKS.line.standard, faded = look.fade > 0 && look.width > 1, dashed = !faded && look.pattern !== plain.pattern;
+    if (look.width !== plain.width) doc.style.setProperty('--line-width', look.width + 'px'); else doc.style.removeProperty('--line-width');
+    // A line that fades is one soft band: it has no dashes (line_look.rs).
+    if (dashed) { doc.style.setProperty('--line-style', look.pattern); doc.setAttribute('data-line-pattern', ''); } else { doc.style.removeProperty('--line-style'); doc.removeAttribute('data-line-pattern'); }
+    dressBoxes(look, faded);
+  }
+  // A fade and a glow are shadows, which a line cannot name for itself: every rule that draws a box with the
+  // theme's line (theme.css --line, --line-edge) is given them in place, and gets its own words back after.
+  let dressed = [];
+  function dressBoxes(look, faded) {
+    dressed.forEach(([style, was]) => { style.cssText = was; });
+    dressed = [];
+    const glow = look.glow > 0 && '0 0 ' + look.glow + 'px ' + look.glow_color;
+    if (!faded && !glow) return;
+    const soft = (color) => 'inset 0 0 ' + (look.width * look.fade).toFixed(2) + 'px ' + (look.width * (1 - look.fade / 2)).toFixed(2) + 'px ' + color;
+    const color = (line) => (line === 'var(--line)' ? 'var(--border)' : (/var\(--line-style\)\s*(.+)$/.exec(line) || [])[1]);
+    // What a rule is about: the last part of each of its selectors, without what it is pressed or held as.
+    const about = (sel) => sel.split(/,(?![^(]*\))/).map((s) => (s.replace(/\[[^\]]*\]|::?[\w-]+(\([^)]*\))?/g, '').trim().split(/[\s>+~]+/).pop().match(/[.#]?[\w-]+/g) || []));
+    const lined = []; // what has the theme's line round it
+    const dress = (style, sel) => {
+      const get = (name) => style.getPropertyValue(name).trim(), was = style.cssText, own = get('box-shadow');
+      const boxed = color(get('border')), inside = (/var\(--line-edge\)\s*(.+)$/.exec(own) || [])[1]; // drawn inside it: .hos-button.secondary
+      const dashes = get('outline').startsWith('var(--line-edge)'); // its dashes, drawn as an outline
+      // An edge that only changes colour (under the pointer, chosen) changes the fade's.
+      const other = faded && !boxed && !inside && !get('border-style') && !get('border-width') && get('border-color');
+      const recoloured = !!other && other !== 'transparent' && about(sel).some((parts) => lined.some((l) => l.every((p) => parts.includes(p))));
+      if (boxed || inside || recoloured || (glow && dashes)) {
+        const shadows = [faded && (boxed || inside || recoloured) ? soft(boxed || inside || other) : inside && own, own && own !== 'none' && !inside && own, glow];
+        if (faded && boxed) style.setProperty('border-width', '0', style.getPropertyPriority('border'));
+        style.setProperty('box-shadow', shadows.filter(Boolean).join(', '), style.getPropertyPriority('box-shadow'));
+      }
+      // A line on one side has no inside to fade to: as faint as the faded one is on the whole.
+      if (faded && !boxed) ['top', 'right', 'bottom', 'left'].forEach((side) => {
+        if (get('border-' + side) === 'var(--line)') style.setProperty('border-' + side + '-color', 'color-mix(in srgb, var(--border) ' + Math.round(100 - 50 * look.fade) + '%, transparent)');
+      });
+      if (style.cssText !== was) dressed.push([style, was]);
+    };
+    const each = (rules, what) => Array.from(rules || []).forEach((r) => { if (r.style && r.selectorText) what(r.style, r.selectorText); if (r.cssRules) each(r.cssRules, what); });
+    const sheets = (what) => Array.from(document.styleSheets || []).forEach((sheet) => { try { each(sheet.cssRules, what); } catch (e) { /* another site's sheet: not ours to read */ } });
+    sheets((style, sel) => { if (/var\(--line(-edge)?\)/.test(style.getPropertyValue('border') + style.getPropertyValue('box-shadow'))) lined.push(...about(sel).filter((parts) => parts.length)); });
+    sheets(dress);
+  }
+  // A sheet that comes later (a page's own, a window's when it first opens) is dressed as it arrives; no more
+  // than that is done again, for the icons' look is a sheet too and would come round for ever.
+  document.addEventListener('load', (e) => {
+    if ((dressed.length || window.HosGround) && /^(STYLE|LINK)$/.test(e.target.tagName)) applyBoxes(document.documentElement, load());
+  }, true);
+
+  // ── What lies behind the pages: shared/ground.js draws it, brought in once there is something to draw ──
+  function applyGround(settings) {
+    const look = lookOf('ground', settings), solid = THEME.parts(look.tint)[3];
+    // High contrast is a palette of its own, on a plain page.
+    const some = (look.file || solid > 0 || look.boxes < 1) && !highContrast();
+    if (window.HosGround) window.HosGround.put(some ? look : null);
+    else if (some && !document.getElementById('hos-ground-script')) {
+      const script = document.createElement('script');
+      script.id = 'hos-ground-script';
+      script.src = '/shared/ground.js';
+      script.onload = () => window.hosApplySettings();
+      document.head.appendChild(script);
+    }
+  }
+  /** The lines, then what is behind them: both change the rules that draw a panel or a box. */
+  function applyBoxes(doc, settings) {
+    if (window.HosGround) window.HosGround.aside();
+    applyLines(doc, lookOf('line', settings));
+    applyGround(settings);
+  }
+
+  /** Whether the page is a light one now. */
+  function ground() { return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'; }
+
+  /** High contrast (shared/accessibility.js) is a palette of its own: no colour is laid under it. */
+  function highContrast() { try { return localStorage.getItem('a11y_high_contrast') === 'true'; } catch (e) { return false; } }
+
+  let painted = []; // the variables the person's own values are in
+  /** The theme's values the person changed: the numbers, and the colours of the ground the page is in. */
+  function applyValues(doc, settings) {
+    painted.concat('--bg-card').forEach((name) => doc.style.removeProperty(name)); // ground.js makes a box see-through
+    const values = {}, colors = 'color_' + ground() + '_', plain = highContrast();
+    Object.keys(settings).forEach((key) => {
+      if (key.startsWith('size_')) values[key.slice(5)] = settings[key];
+      else if (key.startsWith(colors) && !plain) values[key.slice(colors.length)] = settings[key];
+    });
+    const css = THEME.css(values, (name) => getComputedStyle(doc).getPropertyValue('--' + THEME.variables(name)[0]).trim());
+    painted = Object.keys(css);
+    painted.forEach((name) => doc.style.setProperty(name, css[name]));
+    if (values.hover_glow > 0) doc.setAttribute('data-hover-glow', ''); else doc.removeAttribute('data-hover-glow');
   }
 
   function applySettings(settings) {
     const doc = document.documentElement;
 
-    // Theme. One choice, settings.theme: dark (the default), light, system,
-    // or the dark presets midnight and oled. shell.js owns light and dark
-    // (data-theme="light" on <html>, and theme.css's light palette); the
-    // presets are painted here as inline variables.
+    // Dark, light, or as the device is set: one choice, settings.theme. shell.js owns it (data-theme="light"
+    // on <html>, and theme.css's light palette).
     //
-    // NEVER write the base palette inline for dark or light. An inline
-    // variable on <html> outranks every stylesheet rule, and until 2026-10-19
-    // this function wrote the dark palette inline on every page load, so
-    // choosing the light theme recoloured only the top menu (whose light rules
-    // used literal colours) while every page stayed dark. Dark needs nothing
-    // inline: theme.css's :root already holds exactly these values.
-    const resolved = typeof window.hosApplyTheme === 'function'
-      ? window.hosApplyTheme(settings.theme)
-      : (settings.theme === 'light' ? 'light' : 'dark');
-    PRESET_VARS.forEach(k => doc.style.removeProperty(k));
-    if (settings.theme !== 'dark' && THEMES[settings.theme]) {
-      Object.entries(THEMES[settings.theme]).forEach(([k, v]) => doc.style.setProperty(k, v));
-    }
+    // Nothing of the palette is written inline but what the person chose: an inline variable on <html>
+    // outranks every stylesheet rule, and until 2026-10-19 the dark palette was written on every page load, so
+    // choosing the light theme recoloured only the top menu while every page stayed dark.
+    if (typeof window.hosApplyTheme === 'function') window.hosApplyTheme(settings.theme);
+    applyValues(doc, settings);
 
-    // Accent. The default accent in the light theme is left to theme.css,
-    // whose light palette darkens it so links read on a light page (#ed8c24
-    // there is 2.4:1). A chosen accent is the person's own and applies in both.
-    const accent = settings.accent || DEFAULTS.accent;
-    if (resolved === 'light' && String(accent).toLowerCase() === String(DEFAULTS.accent).toLowerCase()) {
-      ['--accent', '--accent-hover', '--accent-dim'].forEach(k => doc.style.removeProperty(k));
-    } else {
-      const { r, g, b } = hexToRgb(accent);
-      doc.style.setProperty('--accent', accent);
-      doc.style.setProperty('--accent-hover', darken(accent, 0.15));
-      doc.style.setProperty('--accent-dim', `rgba(${r},${g},${b},0.15)`);
-    }
+    // Text size: the browser's own unless the person chose theirs, everything else measured from it.
+    const fs = settings.fontSizePx;
+    doc.style.setProperty('--font-size-base', '1rem');
+    if (fs && fs !== DEFAULTS.fontSizePx) doc.style.setProperty('font-size', fs + 'px');
+    else doc.style.removeProperty('font-size');
 
-    // Font size, prefer pixel slider value, fall back to named size
-    if (settings.fontSizePx) {
-      doc.style.setProperty('--font-size-base', settings.fontSizePx + 'px');
-      doc.style.setProperty('font-size', settings.fontSizePx + 'px');
-    } else {
-      const fs = FONT_SIZES.find(f => f.value === settings.fontSize) || FONT_SIZES[1];
-      doc.style.setProperty('font-size', fs.size);
-    }
-
-    // Icon weight + size
-    const iw = settings.iconWeight ?? DEFAULTS.iconWeight;
-    doc.style.setProperty('--icon-weight', iw);
-    localStorage.setItem('hos_icon_weight', iw);
-    if (window.hosSetIconWeight) window.hosSetIconWeight(iw);
-
-    const is = settings.iconSize ?? DEFAULTS.iconSize;
-    doc.style.setProperty('--icon-size', is + 'px');
-
-    // Corners: the theme's (theme.css, from theme.ron) unless the person chose their own, then
-    // sm and lg in proportion.
-    const br = settings.cornerRadius;
-    if (typeof br === 'number') {
-      doc.style.setProperty('--radius', br + 'px');
-      doc.style.setProperty('--radius-sm', Math.max(1, Math.round(br * 0.5)) + 'px');
-      doc.style.setProperty('--radius-lg', Math.round(br * 1.5) + 'px');
-    } else {
-      ['--radius', '--radius-sm', '--radius-lg'].forEach((v) => doc.style.removeProperty(v));
-    }
+    // How the icons are drawn (shared/icons.js), and how large the top menu's are
+    if (window.hosIconLook) window.hosIconLook(settings);
+    doc.style.setProperty('--icon-size', (settings.menuIconSize ?? DEFAULTS.menuIconSize) + 'px');
 
     // Content width
     const cw = settings.contentWidth ?? 0;
     doc.style.setProperty('--content-width', cw === 0 ? 'none' : cw + 'px');
 
-    // Line height
-    // Line spacing: the theme's (1.6, docs/design/typography.md) unless the person chose their own.
-    const lh = settings.lineSpacing;
-    if (typeof lh === 'number') {
-      doc.style.setProperty('--line-height', lh);
-      doc.style.setProperty('line-height', lh);
-    } else {
-      doc.style.removeProperty('--line-height');
-      doc.style.removeProperty('line-height');
-    }
+    // The words, the lines round and between things, and what is behind them
+    applyText(doc, lookOf('text', settings));
+    applyBoxes(doc, settings);
 
-    // UI Spacing scale, multiply base spacing values
-    const ss = settings.spacingScale ?? 100;
-    if (ss !== 100) {
-      const scale = ss / 100;
-      doc.style.setProperty('--space-xs', (0.15 * scale).toFixed(3) + 'rem');
-      doc.style.setProperty('--space-sm', (0.3 * scale).toFixed(3) + 'rem');
-      doc.style.setProperty('--space-md', (0.5 * scale).toFixed(3) + 'rem');
-      doc.style.setProperty('--space-lg', (0.75 * scale).toFixed(3) + 'rem');
-      doc.style.setProperty('--space-xl', (1.0 * scale).toFixed(3) + 'rem');
-      doc.style.setProperty('--space-2xl', (1.5 * scale).toFixed(3) + 'rem');
-      doc.style.setProperty('--space-3xl', (2.0 * scale).toFixed(3) + 'rem');
-    }
+    // The space between things, all of it larger or smaller by the chosen percent (theme.css --room)
+    const room = (settings.spacingScale ?? 100) / 100;
+    if (room === 1) doc.style.removeProperty('--room'); else doc.style.setProperty('--room', String(room));
 
     // Compact mode
     if (settings.compact) doc.setAttribute('data-compact', '');
     else doc.removeAttribute('data-compact');
 
-    // Semantic color overrides
-    if (settings.successColour) doc.style.setProperty('--success', settings.successColour);
-    if (settings.dangerColour) doc.style.setProperty('--danger', settings.dangerColour);
-    if (settings.warningColour) doc.style.setProperty('--warning', settings.warningColour);
-
     // Expose settings globally for other scripts
     window.humanitySettings = settings;
   }
 
-  function isOnChat() {
-    return location.pathname.startsWith('/chat');
+  /** Keep these choices (undefined: none, the website's own) and show them at once. */
+  function changeAll(values) {
+    let kept = {};
+    try { kept = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { /* nothing readable kept */ }
+    Object.keys(values).forEach((key) => { if (values[key] === undefined) delete kept[key]; else kept[key] = values[key]; });
+    save(kept);
+    window.hosApplySettings();
+  }
+  function change(key, value) { changeAll({ [key]: value }); }
+
+  /** Is there a font by this name on this device? Its letters are then as wide as no other family's: a name
+   *  the browser does not know is drawn in the family after it. */
+  function hasFont(name) {
+    const pen = document.createElement('canvas').getContext('2d'), words = 'mmmWWWilil1 The quick brown fox';
+    const wide = (family) => { pen.font = '72px ' + family; return pen.measureText(words).width; };
+    const quoted = '"' + String(name).replace(/["\\]/g, '') + '"';
+    return !!String(name).trim() && ['monospace', 'serif'].some((other) => wide(quoted + ', ' + other) !== wide(other));
   }
 
-  // ── Inject gear icon into nav ──
-  function injectGearButton() {
-    const nav = document.querySelector('.hub-nav');
-    if (!nav) return;
-    // shell.js already renders a /settings nav tab, don't add a second one
-    if (nav.querySelector('a[href="/settings"]')) return;
-    const spacer = nav.querySelector('.spacer');
-    if (!spacer) return;
-
-    const gear = document.createElement('button');
-    gear.className = 'tab';
-    gear.textContent = '⚙️';
-    gear.title = 'Settings'; // i18n-exempt: nav.settings in English, on a page whose words load after this
-    gear.setAttribute('data-i18n-title', 'nav.settings');
-    if (window.i18n) gear.title = i18n.t('nav.settings');
-    gear.style.cssText = 'font-size:1rem;padding:var(--space-sm) var(--space-xl);border:none;background:transparent;cursor:pointer;';
-    gear.addEventListener('click', togglePanel);
-    spacer.parentNode.insertBefore(gear, spacer);
-  }
-
-  // ── Settings Panel ──
-  let panelEl = null;
-
-  // The presets' colours and sizes by key (their words above are the presets file's own). One the
-  // file adds that has no key yet shows the file's word.
-  const COLOR_KEYS = {
-    Orange: 'settings.web.panel.color.orange', Blue: 'settings.web.panel.color.blue', Green: 'settings.web.panel.color.green',
-    Purple: 'settings.web.panel.color.purple', Red: 'settings.web.panel.color.red', Pink: 'settings.web.panel.color.pink'
-  };
-  const SIZE_KEYS = {
-    small: 'widgets_page.radio_small', medium: 'widgets_page.radio_medium',
-    large: 'widgets_page.radio_large', xl: 'settings.web.panel.size_xl'
-  };
-  const wordOf = (keys, id, word) => (keys[id] ? i18n.t(keys[id]) : word);
-
-  function togglePanel() {
-    if (panelEl) { closePanel(); return; }
-    openPanel();
-  }
-
-  function closePanel() {
-    if (panelEl) { panelEl.remove(); panelEl = null; }
-  }
-
-  function openPanel() {
-    if (panelEl) return;
-    const settings = load();
-
-    const overlay = document.createElement('div');
-    overlay.id = 'humanity-settings-overlay';
-    overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:var(--z-shade);display:flex;align-items:center;justify-content:center;';
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) closePanel(); });
-
-    const modal = document.createElement('div');
-    modal.style.cssText = 'background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-lg);max-width:480px;width:90%;max-height:85vh;overflow-y:auto;padding:var(--space-2xl);position:relative;';
-
-    const closeBtn = document.createElement('button');
-    closeBtn.textContent = '✕';
-    closeBtn.style.cssText = 'position:absolute;top:0.6rem;right:0.8rem;background:none;border:none;color:var(--text-muted);font-size:1.1rem;cursor:pointer;';
-    closeBtn.onclick = closePanel;
-
-    const title = document.createElement('h2');
-    title.textContent = '⚙️ ' + i18n.t('nav.settings');
-    title.style.cssText = 'font-size:1.1rem;color:var(--accent);margin-bottom:1rem;';
-
-    modal.appendChild(closeBtn);
-    modal.appendChild(title);
-
-    // ── Accent Color ──
-    const accentSection = section('🎨 ' + i18n.t('settings.web.look.accent'));
-    const presetRow = document.createElement('div');
-    presetRow.style.cssText = 'display:flex;gap:var(--space-xl);flex-wrap:wrap;margin-bottom:var(--space-xl);';
-    ACCENT_PRESETS.forEach(p => {
-      const btn = document.createElement('button');
-      btn.style.cssText = `width:32px;height:32px;border-radius:50%;border:2px solid ${settings.accent === p.color ? '#fff' : 'transparent'};background:${p.color};cursor:pointer;transition:border-color 0.15s;`;
-      btn.title = wordOf(COLOR_KEYS, p.name, p.name);
-      btn.onclick = () => {
-        settings.accent = p.color;
-        save(settings);
-        applySettings(settings);
-        closePanel();
-        openPanel();
-      };
-      presetRow.appendChild(btn);
-    });
-    accentSection.appendChild(presetRow);
-
-    const customRow = document.createElement('div');
-    customRow.style.cssText = 'display:flex;align-items:center;gap:var(--space-xl);';
-    const colorInput = document.createElement('input');
-    colorInput.type = 'color';
-    colorInput.value = settings.accent;
-    colorInput.style.cssText = 'width:36px;height:28px;border:none;background:none;cursor:pointer;';
-    const colorLabel = document.createElement('span');
-    colorLabel.style.cssText = 'font-size:0.8rem;color:var(--text-muted);';
-    colorLabel.textContent = i18n.t('settings.web.panel.custom_color', { color: settings.accent });
-    colorInput.oninput = () => {
-      settings.accent = colorInput.value;
-      colorLabel.textContent = i18n.t('settings.web.panel.custom_color', { color: colorInput.value });
-      save(settings);
-      applySettings(settings);
-    };
-    customRow.appendChild(colorInput);
-    customRow.appendChild(colorLabel);
-    accentSection.appendChild(customRow);
-    modal.appendChild(accentSection);
-
-    // ── Font Size ──
-    const fsSection = section('🔤 ' + i18n.t('settings.font_size'));
-    const fsRow = document.createElement('div');
-    fsRow.style.cssText = 'display:flex;gap:var(--space-md);';
-    FONT_SIZES.forEach(f => {
-      const btn = pill(wordOf(SIZE_KEYS, f.value, f.label), settings.fontSize === f.value);
-      btn.onclick = () => {
-        settings.fontSize = f.value;
-        save(settings);
-        applySettings(settings);
-        closePanel();
-        openPanel();
-      };
-      fsRow.appendChild(btn);
-    });
-    fsSection.appendChild(fsRow);
-    modal.appendChild(fsSection);
-
-    // ── Theme ──
-    const themeSection = section('🌙 ' + i18n.t('settings.theme'));
-    const themeRow = document.createElement('div');
-    themeRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:var(--space-md);';
-    // The same choices as the Settings page's Color Scheme select.
-    [[i18n.t('settings.web.look.theme_dark'), 'dark'], [i18n.t('settings.web.look.theme_light'), 'light'],
-      [i18n.t('settings.web.look.theme_system'), 'system'], [i18n.t('settings.web.look.theme_midnight'), 'midnight'],
-      [i18n.t('settings.web.look.theme_oled'), 'oled']].forEach(([label, val]) => {
-      const btn = pill(label, (settings.theme || 'dark') === val);
-      btn.onclick = () => {
-        settings.theme = val;
-        save(settings);
-        applySettings(settings);
-        closePanel();
-        openPanel();
-      };
-      themeRow.appendChild(btn);
-    });
-    themeSection.appendChild(themeRow);
-    modal.appendChild(themeSection);
-
-    // ── Chat-specific ──
-    if (isOnChat()) {
-      const chatSection = section('💬 ' + i18n.t('settings.web.panel.chat'));
-
-      // Timestamp mode
-      const tsLabel = document.createElement('div');
-      tsLabel.style.cssText = 'font-size:0.8rem;color:var(--text-muted);margin-bottom:var(--space-sm);';
-      tsLabel.textContent = i18n.t('settings.web.panel.timestamps');
-      chatSection.appendChild(tsLabel);
-      const tsRow = document.createElement('div');
-      tsRow.style.cssText = 'display:flex;gap:var(--space-md);margin-bottom:var(--space-xl);';
-      [[i18n.t('settings.web.panel.timestamps_relative'), 'relative'],
-        [i18n.t('settings.web.panel.timestamps_absolute'), 'absolute']].forEach(([label, val]) => {
-        const btn = pill(label, settings.timestampMode === val);
-        btn.onclick = () => {
-          settings.timestampMode = val;
-          save(settings);
-          applySettings(settings);
-          closePanel();
-          openPanel();
-        };
-        tsRow.appendChild(btn);
-      });
-      chatSection.appendChild(tsRow);
-
-      // Sound toggle, syncs with chat's 🔔 menu
-      const soundRow = document.createElement('label');
-      soundRow.style.cssText = 'display:flex;align-items:center;gap:var(--space-xl);font-size:0.8rem;color:var(--text);cursor:pointer;margin-bottom:var(--space-md);';
-      const soundCb = document.createElement('input');
-      soundCb.type = 'checkbox';
-      // Read from chat's own localStorage key for truth
-      const chatSoundEnabled = localStorage.getItem('humanity_sound_enabled') !== 'false';
-      soundCb.checked = chatSoundEnabled;
-      soundCb.style.accentColor = 'var(--accent)';
-      soundCb.onchange = () => {
-        settings.soundEnabled = soundCb.checked;
-        save(settings);
-        applySettings(settings);
-        // Sync with chat's sound-enabled checkbox
-        const existing = document.getElementById('sound-enabled');
-        if (existing && existing.checked !== soundCb.checked) {
-          existing.checked = soundCb.checked;
-          existing.dispatchEvent(new Event('change'));
-        }
-        // Also update chat's localStorage directly
-        localStorage.setItem('humanity_sound_enabled', soundCb.checked);
-        // Update the chat header speaker icon
-        const toggle = document.getElementById('sound-toggle');
-        if (toggle) toggle.textContent = soundCb.checked ? '🔊' : '🔇';
-      };
-      soundRow.appendChild(soundCb);
-      soundRow.appendChild(document.createTextNode('🔔 ' + i18n.t('chat.phone.sounds')));
-      chatSection.appendChild(soundRow);
-
-      // "Open sound picker" button, opens the chat's existing sound menu
-      const soundPickerBtn = document.createElement('button');
-      soundPickerBtn.textContent = '🎵 ' + i18n.t('settings.web.panel.choose_sound');
-      soundPickerBtn.style.cssText = 'background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-md) var(--space-lg);border-radius:var(--radius);font-size:0.78rem;cursor:pointer;font-family:inherit;display:block;';
-      soundPickerBtn.onmouseenter = () => { soundPickerBtn.style.borderColor = 'var(--accent)'; };
-      soundPickerBtn.onmouseleave = () => { soundPickerBtn.style.borderColor = 'var(--border)'; };
-      soundPickerBtn.onclick = () => {
-        closePanel();
-        // Open the chat's existing sound menu
-        if (typeof toggleSoundMenu === 'function') toggleSoundMenu();
-      };
-      chatSection.appendChild(soundPickerBtn);
-
-      modal.appendChild(chatSection);
+  /** Reading Comfort (Settings > Accessibility): on, the text is at least as open as the research asks for;
+   *  off, as the page comes. */
+  function readingComfort(on) {
+    const now = load();
+    if (on !== undefined) {
+      const values = {};
+      Object.keys(COMFORT).forEach((key) => { values[key] = on ? Math.max(COMFORT[key], now[key] || 0) : undefined; });
+      changeAll(values);
     }
-
-    // ── Export/Import Data ──
-    const dataSection = section('💾 ' + i18n.t('settings.web.panel.data'));
-
-    const exportBtn = document.createElement('button');
-    exportBtn.textContent = '📤 ' + i18n.t('settings.web.advanced.export');
-    exportBtn.style.cssText = 'background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:var(--space-md) var(--space-xl);border-radius:var(--radius);font-size:0.8rem;cursor:pointer;width:100%;margin-bottom:var(--space-md);font-family:inherit;';
-    exportBtn.onmouseenter = () => { exportBtn.style.borderColor = 'var(--accent)'; };
-    exportBtn.onmouseleave = () => { exportBtn.style.borderColor = 'var(--border)'; };
-    exportBtn.onclick = () => {
-      const data = {
-        identity: {
-          name: localStorage.getItem('humanity_name') || 'Unknown',
-          publicKey: window.myKey || ''
-        },
-        settings: (() => { try { return JSON.parse(localStorage.getItem('humanity_settings') || '{}'); } catch { return {}; } })(),
-        notes: (() => { try { return JSON.parse(localStorage.getItem('humanity_notes') || '[]'); } catch { return []; } })(),
-        todos: (() => { try { return JSON.parse(localStorage.getItem('humanity_todos') || '[]'); } catch { return []; } })(),
-        garden: (() => { try { return JSON.parse(localStorage.getItem('humanity_garden') || '{}'); } catch { return {}; } })(),
-        pins: (() => { try { return JSON.parse(localStorage.getItem('humanity_pins') || '[]'); } catch { return []; } })(),
-        exportedAt: new Date().toISOString()
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const name = data.identity.name.replace(/[^a-zA-Z0-9_-]/g, '');
-      const date = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `humanity-backup-${name}-${date}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    };
-    dataSection.appendChild(exportBtn);
-
-    const importBtn = document.createElement('button');
-    importBtn.textContent = '📥 ' + i18n.t('settings.web.advanced.import');
-    importBtn.style.cssText = 'background:var(--bg-input);border:1px solid var(--border);color:var(--text);padding:var(--space-md) var(--space-xl);border-radius:var(--radius);font-size:0.8rem;cursor:pointer;width:100%;font-family:inherit;';
-    importBtn.onmouseenter = () => { importBtn.style.borderColor = 'var(--accent)'; };
-    importBtn.onmouseleave = () => { importBtn.style.borderColor = 'var(--border)'; };
-    importBtn.onclick = () => {
-      const input = document.createElement('input');
-      input.type = 'file';
-      input.accept = '.json';
-      input.onchange = (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          try {
-            const data = JSON.parse(ev.target.result);
-            // Validate
-            if (!data.exportedAt) {
-              alert(i18n.t('settings.web.panel.import_not_a_backup'));
-              return;
-            }
-            // Merge into localStorage
-            if (data.settings) localStorage.setItem('humanity_settings', JSON.stringify(data.settings));
-            if (data.notes) localStorage.setItem('humanity_notes', JSON.stringify(data.notes));
-            if (data.todos) localStorage.setItem('humanity_todos', JSON.stringify(data.todos));
-            if (data.garden) localStorage.setItem('humanity_garden', JSON.stringify(data.garden));
-            if (data.pins) localStorage.setItem('humanity_pins', JSON.stringify(data.pins));
-            // Re-apply settings
-            if (data.settings) {
-              applySettings(Object.assign({}, DEFAULTS, data.settings));
-            }
-            alert(i18n.t('settings.web.panel.imported'));
-            closePanel();
-          } catch (err) {
-            alert(i18n.t('settings.web.panel.import_failed', { error: err.message }));
-          }
-        };
-        reader.readAsText(file);
-      };
-      input.click();
-    };
-    dataSection.appendChild(importBtn);
-    modal.appendChild(dataSection);
-
-    // ── Reset ──
-    const resetBtn = document.createElement('button');
-    resetBtn.textContent = '↺ ' + i18n.t('settings.widgets.reset');
-    resetBtn.style.cssText = 'margin-top:var(--space-xl);background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-md) var(--space-xl);border-radius:var(--radius);font-size:0.8rem;cursor:pointer;width:100%;';
-    resetBtn.onmouseenter = () => { resetBtn.style.borderColor = 'var(--danger, #c44)'; resetBtn.style.color = 'var(--danger, #c44)'; };
-    resetBtn.onmouseleave = () => { resetBtn.style.borderColor = 'var(--border)'; resetBtn.style.color = 'var(--text-muted)'; };
-    resetBtn.onclick = () => {
-      localStorage.removeItem(STORAGE_KEY);
-      applySettings(DEFAULTS);
-      closePanel();
-      // Remove inline styles to restore CSS defaults
-      const doc = document.documentElement;
-      [...doc.style].forEach(p => doc.style.removeProperty(p));
-      applySettings(DEFAULTS);
-    };
-    modal.appendChild(resetBtn);
-
-    overlay.appendChild(modal);
-    document.body.appendChild(overlay);
-    panelEl = overlay;
-  }
-
-  // Helpers
-  function section(label) {
-    const div = document.createElement('div');
-    div.style.cssText = 'margin-bottom:var(--space-xl);';
-    const h = document.createElement('div');
-    h.style.cssText = 'font-size:0.85rem;font-weight:600;color:var(--text);margin-bottom:var(--space-md);';
-    h.textContent = label;
-    div.appendChild(h);
-    return div;
-  }
-
-  function pill(text, active) {
-    const btn = document.createElement('button');
-    btn.textContent = text;
-    btn.style.cssText = `padding:var(--space-sm) var(--space-lg);border-radius:var(--radius-lg);font-size:0.78rem;cursor:pointer;border:1px solid ${active ? 'var(--accent)' : 'var(--border)'};background:${active ? 'var(--accent-dim)' : 'var(--bg-input)'};color:${active ? 'var(--accent)' : 'var(--text-muted)'};font-family:inherit;`;
-    return btn;
+    return comfortable(lookOf('text', load()));
   }
 
   // ── Sync: listen for chat's sound toggle changes ──
@@ -562,11 +311,8 @@
   // ── Init ──
   // shell.js calls this when the theme changes in another tab or on the device.
   window.hosApplySettings = () => applySettings(load());
+  window.hosSettings = { load, change, changeAll, ground, looks: LOOKS, look: (kind) => lookOf(kind, load()), isFile: aFile, hasFont, readingComfort };
   applySettings(load());
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { injectGearButton(); observeChatSoundToggle(); });
-  } else {
-    injectGearButton();
-    observeChatSoundToggle();
-  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', observeChatSoundToggle);
+  else observeChatSoundToggle();
 })();

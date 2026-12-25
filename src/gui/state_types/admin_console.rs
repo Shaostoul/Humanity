@@ -53,6 +53,18 @@ pub struct AdminConsoleState {
     pub flood_status: (bool, String),
     /// The Flood defense panel's typed numbers, by field (`reserved_percent`, `mod.messages_per_minute`).
     pub flood_drafts: HashMap<String, String>,
+    /// `line.*`'s view (src/relay/world_line.rs `status`): `{rules, in_world, waiting, freed}`, and the panel's typed numbers.
+    pub line: Option<serde_json::Value>,
+    pub line_status: (bool, String),
+    pub line_drafts: HashMap<String, String>,
+    /// `traffic.*`'s view (src/relay/traffic.rs `status`), and the panel's typed numbers.
+    pub traffic: Option<serde_json::Value>,
+    pub traffic_status: (bool, String),
+    pub traffic_drafts: HashMap<String, String>,
+    /// `homes.*`'s view (src/relay/admin/homes.rs): `{rules}`, and the panel's typed numbers.
+    pub homes: Option<serde_json::Value>,
+    pub homes_status: (bool, String),
+    pub homes_drafts: HashMap<String, String>,
     /// `log.recent`'s entries, newest first.
     pub log: Option<Vec<serde_json::Value>>,
     pub log_status: String,
@@ -70,9 +82,8 @@ pub struct AdminConsoleState {
     /// Gameplay rules (2026-11-21, pages/gameplay_rules_admin.rs): the admin's unapplied pick,
     /// None while it follows the server's.
     pub rules_draft: Option<crate::relay::storage::GameplayRules>,
-    /// Funding figures (2026-11-22, pages/funding_admin.rs): the owner's unsaved edits, None while
-    /// the panel follows the server's.
-    pub funding_draft: Option<crate::relay::storage::FundingFigures>,
+    /// The server's books (2026-12-22, pages/server_settings/books.rs): the open form and the preview.
+    pub books: crate::gui::pages::server_settings::books::Editor,
     /// Who runs this server (2026-11-30, pages/server_settings/operator.rs): the public route's
     /// answer, and the owner's form.
     pub operator: crate::gui::pages::server_settings::operator::OperatorPanel,
@@ -101,6 +112,15 @@ impl Default for AdminConsoleState {
             flood: None,
             flood_status: (true, String::new()),
             flood_drafts: HashMap::new(),
+            line: None,
+            line_status: (true, String::new()),
+            line_drafts: HashMap::new(),
+            traffic: None,
+            traffic_status: (true, String::new()),
+            traffic_drafts: HashMap::new(),
+            homes: None,
+            homes_status: (true, String::new()),
+            homes_drafts: HashMap::new(),
             log: None,
             log_status: String::new(),
             confirm: None,
@@ -110,7 +130,7 @@ impl Default for AdminConsoleState {
             results: HashMap::new(),
             filter: String::new(),
             rules_draft: None,
-            funding_draft: None,
+            books: Default::default(),
             operator: Default::default(),
         }
     }

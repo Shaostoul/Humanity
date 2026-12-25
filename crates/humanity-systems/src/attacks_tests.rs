@@ -10,6 +10,7 @@ use crate::ai::{AISystem, CreatureGround, PLAYER_FEET_KEY};
 use crate::attack_guns::GunIs;
 use crate::combat::damage::DamageEvent;
 use crate::hit_feel::KEY_HITS;
+use crate::notices;
 use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
@@ -17,6 +18,8 @@ use humanity_ship::wall_collision::WallSegment;
 const DT: f32 = 1.0 / 20.0;
 const WALL_Z: f32 = 5.0;
 const HOUR: f64 = 3600.0;
+/// Aboard, and nowhere near the yard.
+const FAR: Vec3 = Vec3::new(500.0, 0.0, 500.0);
 
 fn wall(a: (f32, f32), b: (f32, f32)) -> WallSegment {
     WallSegment { y0: 0.0, y1: 3.0, ..WallSegment::at_every_height(a, b, 0.05) }
@@ -26,7 +29,9 @@ fn schedule() -> Schedule {
     Schedule::from_ron(
         br#"(
         first_after_h: 10.0,
+        enough_on: 1,
         drill: (first_after_h: 1000.0, warning_s: 10.0, out_s: 30.0),
+        peaceful: (out_s: 10.0, forgotten_s: 90.0),
         levels: { drills: (share: 0.5, every_h: (8.0, 14.0)), few: (share: 0.5, every_h: (16.0, 28.0)), normal: (share: 0.9, every_h: (5.0, 10.0)) },
         attacks: [(
             id: "test", species: "hive_drone", way: "shop", weight: 1.0, most: 6, sign: "attack.sign.yard_crate", wants: "attack.wants.food",
@@ -104,10 +109,11 @@ impl Scene {
         data.insert(WAYS_KEY, ways(strength));
         data.insert(attack_jobs::KEY, jobs());
         data.insert(attack_jobs::CREW_KEY, ["Ada", "Ben", "Cho", "Dov", "Eve"].map(String::from).to_vec());
+        data.insert(crate::harm::KEY, crate::harm::Harm::Combat);
         data.insert("skill_registry", crate::skills::shipped_for_tests());
         data.insert("xp_grants", Mutex::new(Vec::<crate::skills::SkillXPEvent>::new()));
-        data.insert(AttackGround::KEY, AttackGround { level, fighting: Fighting::Forgiving, aboard: true, feet: None, places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
-        data.insert(PLAYER_FEET_KEY, Vec3::new(500.0, 0.0, 500.0));
+        data.insert(AttackGround::KEY, AttackGround { level, runs: Runs::Alone, fighting: Fighting::Forgiving, people: vec![(ME, FAR)], places: BTreeMap::from([("mall".to_string(), Vec3::ZERO)]) });
+        data.insert(PLAYER_FEET_KEY, FAR);
         register(&mut data);
         let mut world = hecs::World::new();
         // Strong, so several come.
@@ -188,16 +194,16 @@ impl Scene {
     fn press_at(&mut self, target: Target) -> bool {
         let (w, j) = (self.data.get::<Ways>(WAYS_KEY).unwrap(), self.data.get::<attack_jobs::Jobs>(attack_jobs::KEY).unwrap());
         let mode = self.data.get::<AttackGround>(AttackGround::KEY).unwrap().fighting;
-        self.now(|a| attack_jobs::start(a, j, w, &target, mode))
+        self.now(|a| attack_jobs::start(a, ME, j, w, &target, mode))
     }
 
     /// Step until the work under way is done.
     fn work_done(&mut self) {
         let mut t = 0.0;
-        while self.now(|a| a.work.is_some()) {
+        while self.now(|a| a.part(ME).work.is_some()) {
             self.tick();
             t += DT;
-            assert!(t < 20.0, "the work never ends: {:?}", self.now(|a| a.work.clone()));
+            assert!(t < 20.0, "the work never ends: {:?}", self.now(|a| a.part(ME).work.clone()));
         }
     }
 
@@ -375,7 +381,7 @@ fn off_the_ship_the_crew_deal_with_it() {
         let mut s = Scene::new(1.0e6, Level::Few);
         s.start();
         s.until(Some(away_from), 40.0);
-        s.ground(|g| g.aboard = false);
+        s.ground(|g| g.people.clear());
         s.until(None, 21.0);
         assert_eq!((s.now(|a| a.last), s.creatures()), (Some(Outcome::Crew), 0), "from the {away_from:?}");
         assert!(s.now(|a| a.broken.is_empty()));
@@ -535,7 +541,7 @@ fn who_never_strikes_a_blow_holds_the_door_and_is_credited() {
     while s.stage().is_some() {
         s.tick();
         assert!(!s.now(|a| a.doors(&w).iter().any(|(.., h)| *h == DoorHold::Forced)), "it gave: {:?}", s.now(|a| a.now.clone()));
-        if s.now(|a| a.work.is_none()) && s.press() {
+        if s.now(|a| a.part(ME).work.is_none()) && s.press() {
             presses += 1;
         }
     }
@@ -594,7 +600,7 @@ fn a_door_takes_only_so_many_braces() {
     }
     let now = s.now(|a| a.now.clone()).unwrap();
     assert_eq!((now.door, now.braced), (200.0, 8.0 * 120.0), "eight of them, and no more");
-    assert_eq!((attack_jobs::braces(&now, &j), now.did["brace"]), (8, 8));
+    assert_eq!((attack_jobs::braces(&now, &j), s.now(|a| a.part(ME).did["brace"])), (8, 8));
     assert!(!s.press(), "there is no room for another");
     assert_eq!(s.now(|a| a.doors(&w).len()), 1, "and it stays shut");
 }
@@ -617,7 +623,7 @@ fn the_braces_take_the_blows_first() {
     while door(&s).1 == 0 {
         s.tick();
     }
-    s.now(attack_jobs::stop);
+    s.now(|a| attack_jobs::stop(a, ME));
     let damaged = door(&s).0;
     assert!(damaged < 2600.0, "{damaged}");
     while door(&s).1 == 1 {
@@ -670,7 +676,7 @@ fn the_crew_at_a_door_that_gave_are_hurt_and_the_medics_come() {
     assert!(held.press());
     while held.stage().is_some() {
         held.tick();
-        if held.now(|a| a.work.is_none()) {
+        if held.now(|a| a.part(ME).work.is_none()) {
             held.press();
         }
     }
@@ -692,12 +698,12 @@ fn the_crew_at_a_door_that_gave_are_hurt_and_the_medics_come() {
 
     // A person beside them the whole time.
     s.until(None, 300.0);
-    s.ground(|g| g.feet = Some(Vec3::new(5.0, 0.0, 8.0)));
+    s.ground(|g| g.people = vec![(ME, Vec3::new(5.0, 0.0, 8.0))]);
     s.play_h(1.0);
     assert!(s.hurt().iter().all(|h| h.well_s.is_some()) && s.hurt().len() == hurt.len(), "all seen to and still there: {:?}", s.hurt());
     assert_eq!(notices::said(&s.data).iter().filter(|n| n.starts_with("The medics have seen to")).count(), hurt.len());
     assert_eq!(s.credits(), 100, "the medics' work pays nobody else");
-    s.ground(|g| g.feet = Some(Vec3::new(500.0, 0.0, 500.0)));
+    s.ground(|g| g.people = vec![(ME, Vec3::new(500.0, 0.0, 500.0))]);
     s.play_h(0.1);
     assert_eq!(s.hurt(), vec![], "gone once nobody is looking");
 }
@@ -733,7 +739,7 @@ fn the_hurt_are_treated_by_hand() {
 
 /// Everything a drill must leave as it was, of the attacks and of the world.
 fn as_it_was(s: &Scene) -> String {
-    let a = s.now(|a| (a.broken.clone(), a.hurt.clone(), a.fought, a.last, a.next_in_s.map(|n| n.round()), a.out_s, a.now.is_some()));
+    let a = s.now(|a| (a.broken.clone(), a.hurt.clone(), a.fought, a.last, a.next_in_s.map(|n| n.round()), a.part(ME).out_s, a.now.is_some()));
     let mut q = s.world.query::<(&Health, &Wallet)>();
     let people: Vec<_> = q.iter().map(|(h, w)| (h.current, w.credits)).collect();
     format!("{a:?} {people:?} {} creatures", s.creatures())
@@ -764,7 +770,7 @@ fn after_a_drill_nothing_is_changed() {
     s.data.insert(PLAYER_FEET_KEY, me);
     s.world.query_mut::<(&mut Transform, &Controllable)>().into_iter().for_each(|(t, _)| t.position = me);
     let mut t = 0.0;
-    while s.now(|a| a.out_s) <= 0.0 {
+    while s.now(|a| a.part(ME).out_s) <= 0.0 {
         s.tick();
         t += DT;
         assert!(t < 40.0, "nobody marked them out");
@@ -775,7 +781,7 @@ fn after_a_drill_nothing_is_changed() {
     s.until(Some(Stage::Inside), 200.0);
     s.world.query_mut::<(&mut Transform, &Controllable)>().into_iter().for_each(|(t, _)| t.position = Vec3::splat(500.0));
     s.data.insert(PLAYER_FEET_KEY, Vec3::splat(500.0));
-    s.now(|a| a.out_s = 0.0);
+    s.now(|a| a.part_mut(ME).out_s = 0.0);
     let hurt = s.hurt();
     assert!(!hurt.is_empty() && hurt.iter().all(|h| h.acting), "{hurt:?}");
     assert!(s.press_at(Target::Hurt(hurt[0].name.clone())));
@@ -799,12 +805,12 @@ fn after_a_drill_nothing_is_changed() {
 fn a_treatment_goes_on_when_the_drill_ends() {
     for stays in [true, false] {
         let mut s = Scene::new(200.0, Level::Few);
-        s.ground(|g| (g.fighting, g.feet) = (Fighting::Realistic, Some(Vec3::new(5.0, 0.0, 8.0))));
+        s.ground(|g| (g.fighting, g.people) = (Fighting::Realistic, vec![(ME, Vec3::new(5.0, 0.0, 8.0))]));
         s.now(|a| a.ask = Some(Ask::Drill));
         s.tick();
         s.until(Some(Stage::Inside), 200.0);
         let act = |name: &str, seat| Hurt { name: name.into(), hurt: "bleeding".into(), way: "shop".into(), seat, steps: 0, medic_in_s: 900.0, well_s: None, acting: true };
-        s.now(|a| (a.hurt, a.out_s) = (vec![act("Ada", 0), act("Ben", 1)], 500.0));
+        s.now(|a| (a.hurt, a.part_mut(ME).out_s) = (vec![act("Ada", 0), act("Ben", 1)], 500.0));
         let ada = || Target::Hurt("Ada".into());
         assert!(s.press_at(ada()), "who is marked out can still help the hurt");
         s.work_done();
@@ -818,7 +824,7 @@ fn a_treatment_goes_on_when_the_drill_ends() {
             let said = notices::said(&s.data);
             assert!(said.iter().any(|n| n.starts_with("You have treated Ada")), "{said:?}");
         }
-        s.ground(|g| g.feet = Some(Vec3::new(500.0, 0.0, 500.0)));
+        s.ground(|g| g.people = vec![(ME, Vec3::new(500.0, 0.0, 500.0))]);
         s.tick();
         s.tick();
         assert_eq!((s.hurt(), s.credits()), (vec![], 100), "and then it is all as it was");
@@ -838,7 +844,7 @@ fn a_raider_who_is_hit_is_out_of_the_drill() {
     let raiders: Vec<hecs::Entity> = s.world.query::<(hecs::Entity, &ai::Raider)>().iter().map(|(e, _)| e).collect();
     for e in &raiders {
         let feet = s.world.get::<&Transform>(*e).unwrap().position;
-        let said = crate::combat::player_swing(&mut s.world, &s.data, *e, feet, "Fists", "unarmed", 1000.0, 2.0);
+        let said = crate::combat::player_swing(&mut s.world, &s.data, *e, feet, &crate::combat::Weapon { damage: 1000.0, range: 2.0, ..crate::combat::Weapon::held(None, None) }, "Fists");
         assert!(said.contains("marked out"), "{said}");
     }
     s.felt();
@@ -854,6 +860,95 @@ fn a_raider_who_is_hit_is_out_of_the_drill() {
     let said = notices::said(&s.data);
     assert!(said.iter().any(|n| n.contains("held")) && said.iter().any(|n| n.contains(&format!("attackers stopped: {}", raiders.len()))), "{said:?}");
     assert_eq!((s.creatures(), s.credits()), (0, 100));
+}
+
+/// BLOWS ARE FORGOTTEN LITTLE BY LITTLE in Peaceful, while the attack goes on: whoever keeps away for a while can take as many
+/// again.
+///
+/// RED 2026-12-23 with blows are never forgotten.
+#[test]
+fn in_peaceful_a_blow_is_forgotten_in_time() {
+    let mut s = Scene::new(1.0e6, Level::Few);
+    s.data.insert(crate::harm::KEY, Harm::Peaceful);
+    s.start();
+    s.until(Some(Stage::Breach), 60.0);
+    // Where none of them comes.
+    s.data.insert(PLAYER_FEET_KEY, FAR);
+    s.now(|a| a.people.entry(ME).or_default().taken = 0.5);
+    for _ in 0..(18.0 / DT) as usize {
+        s.tick();
+    }
+    let left = s.now(|a| a.part(ME).taken);
+    assert!(s.stage() == Some(Stage::Breach) && (left - 0.3).abs() < 0.01, "18 of the 90 seconds it takes: {left}");
+}
+
+/// IN PEACEFUL A REAL ATTACK HURTS NOBODY, from the first blow to the last: somebody who stands in their way feels every
+/// blow, loses no health, and once they have taken as many as would have killed them is left alone for a while; then it
+/// begins again from none. Their own blows do nothing meanwhile. Attackers who have had enough walk out alive, and
+/// it counts as having stopped them.
+///
+/// RED 2026-12-23 with each of: an attacker dies in peaceful; nobody rests; one that has had enough stays.
+/// Red again 2026-12-23 with an attacker dies in peaceful.
+#[test]
+fn in_peaceful_an_attack_hurts_nobody() {
+    let mut s = Scene::new(1.0e6, Level::Few);
+    s.data.insert(crate::harm::KEY, Harm::Peaceful);
+    s.start();
+    let stands = Vec3::new(6.0, 0.0, 3.5);
+    s.ground(|g| g.people = vec![(ME, stands)]);
+    s.data.insert(PLAYER_FEET_KEY, stands);
+    let me = s.world.query::<(hecs::Entity, &Controllable)>().iter().next().unwrap().0;
+    s.world.insert(me, (Health { current: 100.0, max: 100.0 }, humanity_core::ecs::components::StatusEffects::default())).unwrap();
+    s.until(Some(Stage::Approach), 30.0);
+    let mut combat = crate::combat::CombatSystem::new();
+    let mut frame = |s: &mut Scene| {
+        s.tick();
+        combat.tick(&mut s.world, DT, &s.data);
+        assert_eq!(s.world.get::<&Health>(me).unwrap().current, 100.0);
+        let taken: f32 = s.felt().iter().filter(|h| h.what == What::Taken).map(|h| h.share).sum();
+        (taken, s.now(|a| (a.part(ME).out_s, a.part(ME).taken)))
+    };
+    let mut felt = 0.0;
+    let mut t = 0.0;
+    while s.now(|a| a.part(ME).out_s) <= 0.0 {
+        felt += frame(&mut s).0;
+        t += DT;
+        assert!(t < 40.0, "they never had enough of it: {felt}");
+    }
+    assert!((1.0..1.6).contains(&felt), "a rest after {felt} of what would have killed them");
+    assert!(s.world.get::<&humanity_core::ecs::components::StatusEffects>(me).unwrap().active.is_empty(), "no wound");
+    assert!(notices::said(&s.data).iter().any(|n| n.contains("rest for 10 seconds")), "{:?}", notices::said(&s.data));
+    frame(&mut s);
+    let near: Vec<hecs::Entity> = s.world.query::<(hecs::Entity, &Attacker)>().iter().map(|(e, _)| e).collect();
+    let strike = |s: &mut Scene| {
+        for e in &near {
+            let feet = s.world.get::<&Transform>(*e).unwrap().position;
+            crate::combat::player_swing(&mut s.world, &s.data, *e, feet, &crate::combat::Weapon { damage: 1000.0, range: 2.0, ..crate::combat::Weapon::held(None, None) }, "Fists");
+        }
+    };
+    strike(&mut s);
+    frame(&mut s);
+    assert!(near.iter().all(|e| s.world.get::<&Health>(*e).is_ok_and(|h| h.current == h.max)), "whoever rests strikes nobody");
+    let (mut rested, mut while_resting) = (0.0, 0.0);
+    loop {
+        let (taken, (out_s, _)) = frame(&mut s);
+        if out_s <= 0.0 {
+            break;
+        }
+        while_resting += taken;
+        rested += DT;
+    }
+    assert!((9.0..10.1).contains(&rested) && while_resting < 0.2, "{rested} s of rest, and {while_resting} taken in it");
+    strike(&mut s);
+    frame(&mut s);
+    assert!(near.iter().all(|e| s.world.get::<&Dead>(*e).is_err() && s.world.get::<&Health>(*e).is_ok()), "none of them is dead");
+    while s.stage().is_some() {
+        frame(&mut s);
+        t += DT;
+        assert!(t < 100.0, "they never leave: {:?}", s.stage());
+    }
+    assert_eq!((s.now(|a| a.last), s.creatures(), s.credits()), (Some(Outcome::Held), 0, 125));
+    assert_eq!(s.now(|a| a.part(ME).taken), 0.0, "and it is forgotten");
 }
 
 /// THE FIRST ONE IS A DRILL, before any real attack; with "Drills only" they all are, a real one under
@@ -1069,7 +1164,7 @@ fn hold_on(s: &mut Scene, target: Option<Vec3>, at: Vec3, seconds: f32) -> (u32,
         if let Some(t) = target {
             one_at(s, t);
         }
-        s.now(|a| a.now.as_mut().unwrap().guns.get_mut("g").unwrap().hand = Some(attack_guns::Hand { yaw, pitch, fire: true }));
+        s.now(|a| a.now.as_mut().unwrap().guns.get_mut("g").unwrap().hand = Some(attack_guns::Hand { who: ME, yaw, pitch, fire: true }));
         s.tick();
     }
     let after = count(s);
@@ -1120,12 +1215,11 @@ fn by_hand_a_gun_hits_what_it_points_at() {
     assert!(hits(&s) > before, "let go of, it goes on by itself");
 }
 
-/// IT NEVER FIRES THROUGH ONE OF OURS, by hand or by itself: with a hen or a person in its line it holds its
-/// fire, and says so.
+/// BY ITSELF IT NEVER FIRES THROUGH ONE OF OURS: with a hen or a person in its line it holds its fire, and says so.
 /// RED 2026-12-23 with nobody's badge asked for: it fired 15 rounds more with "a hen in the way".
 #[test]
 fn a_gun_does_not_fire_through_one_of_ours() {
-    for (hen, by_hand) in [(true, true), (false, true), (true, false), (false, false)] {
+    for hen in [true, false] {
         let mut s = guarded(true);
         s.start();
         s.press_at(Target::Gun("g".into()));
@@ -1139,23 +1233,75 @@ fn a_gun_does_not_fire_through_one_of_ours() {
             s.data.insert(PLAYER_FEET_KEY, between);
         }
         one_at(&mut s, at);
-        if by_hand {
-            // The time to turn there: until then it points past them, and fires when it is asked to.
-            hold_on(&mut s, Some(at), at + Vec3::Y * 0.12, 2.0);
-        }
         let before = s.now(|a| a.now.as_ref().unwrap().guns["g"].fired);
         for _ in 0..(4.0 / DT) as usize {
-            if by_hand {
-                hold_on(&mut s, Some(at), at + Vec3::Y * 0.12, DT);
-            } else {
-                one_at(&mut s, at);
-                s.tick();
-            }
+            one_at(&mut s, at);
+            s.tick();
         }
         let g = s.now(|a| a.now.as_ref().unwrap().guns["g"].clone());
-        assert_eq!(g.fired, before, "a hen in the way: {hen}, by hand: {by_hand}");
+        assert_eq!(g.fired, before, "a hen in the way: {hen}");
         assert!(g.held_s > 0.0, "and it says so");
     }
+}
+
+/// AIMED BY A PERSON IT STOPS FOR NOBODY (game-modes.md, section 7): its rounds hit whoever stands in the way instead of the
+/// attacker behind them. One on a person is told of, and takes nothing in a drill. One on a hen hurts it in Combat, and in
+/// Peaceful or a drill does not. Whoever holds it does not shoot themselves.
+///
+/// RED 2026-12-23 with each of: by hand it passes through ours; paint hurts; a hen dies in peaceful; it shoots whoever holds
+/// it.
+#[test]
+fn aimed_by_hand_a_gun_hits_whoever_is_in_its_way() {
+    use crate::harm::Harm;
+    let (at, between) = (Vec3::new(2.0, 0.0, 3.0), Vec3::new(2.9, 0.0, 2.7));
+    for (ask, harm, hurts) in [(Ask::Start, Harm::Combat, true), (Ask::Start, Harm::Peaceful, false), (Ask::Drill, Harm::Combat, false)] {
+        for hen in [false, true] {
+            let mut s = guarded(true);
+            s.data.insert(crate::harm::KEY, harm);
+            s.data.remove(PLAYER_FEET_KEY);
+            s.now(|a| a.ask = Some(ask));
+            s.tick();
+            s.press_at(Target::Gun("g".into()));
+            s.until(Some(Stage::Approach), 60.0);
+            s.tick();
+            let friend = if hen {
+                let species = s.data.get::<CreatureRegistry>("creature_registry").unwrap().get("chicken").expect("a chicken").clone();
+                crate::livestock::spawn_creature_at(&mut s.world, &species, None, between, [1.0; 3]);
+                None
+            } else {
+                let t = Transform { position: between + Vec3::Y * humanity_ship::wall_collision::EYE_HEIGHT_M, ..Default::default() };
+                Some(s.world.spawn((Controllable, Person(7), t, Health { current: 100.0, max: 100.0 })))
+            };
+            // At the hen itself, which is low; at the attacker, past the legs of the person.
+            let point = if hen { between + Vec3::Y * 0.15 } else { at + Vec3::Y * 0.12 };
+            hold_on(&mut s, Some(at), point, 3.0);
+            s.now(|a| a.on_ours.clear());
+            s.data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").unwrap().lock().unwrap().clear();
+            let (fired, hits) = hold_on(&mut s, Some(at), point, 4.0);
+            let what = format!("{ask:?}, {harm:?}, a hen: {hen}");
+            assert!(fired >= 12 && hits == 0, "{what}: {hits} of {fired} went past");
+            // A round is dealt by nobody; what the attacker beside them strikes is not counted.
+            let struck = s.data.get::<Mutex<Vec<(u64, DamageEvent)>>>("damage_events").unwrap().lock().unwrap().iter().filter(|(_, d)| d.by.is_none()).count();
+            let told = s.now(|a| std::mem::take(&mut a.on_ours));
+            if friend.is_some() {
+                assert_eq!((told.len(), struck), (fired as usize, 0), "{what}");
+                // Whether Peaceful lets it hurt is asked where it is told (people_blows.rs), and a drill's paint never does.
+                assert!(told.iter().all(|b| b.on == 7 && b.by == ME && b.cuts && b.hurts == (ask == Ask::Start) && (b.share - 0.05).abs() < 1e-6), "{what}: {told:?}");
+            } else {
+                // A hen is smaller than what its rounds spread over there: some go past it, into the floor.
+                assert!(told.is_empty() && struck <= fired as usize && if hurts { struck >= 4 } else { struck == 0 }, "{what}: {struck} of {fired}");
+            }
+        }
+    }
+    // Whoever holds it is hit by none of it, wherever they stand.
+    let mut s = guarded(true);
+    s.start();
+    s.press_at(Target::Gun("g".into()));
+    s.until(Some(Stage::Approach), 60.0);
+    s.data.insert(PLAYER_FEET_KEY, between);
+    hold_on(&mut s, Some(at), at + Vec3::Y * 0.12, 3.0);
+    let (fired, hits) = hold_on(&mut s, Some(at), at + Vec3::Y * 0.12, 3.0);
+    assert!(hits == fired && fired > 6 && s.now(|a| a.on_ours.is_empty()), "{hits} of {fired}");
 }
 
 /// ON REALISTIC SOMEBODY LOOKS AFTER THE GUN: out of rounds it stops until it is loaded, jammed until the jam is
@@ -1199,12 +1345,12 @@ fn a_gun_is_looked_after_on_realistic_and_never_on_forgiving() {
     assert_eq!(run(&mut s, 4.0), (2, GunIs::Jammed));
     for step in ["gun_safe", "gun_back"] {
         assert!(s.press_at(gun()));
-        assert_eq!(s.now(|a| a.work.as_ref().map(|w| w.job.clone())).as_deref(), Some(step));
+        assert_eq!(s.now(|a| a.part(ME).work.as_ref().map(|w| w.job.clone())).as_deref(), Some(step));
         assert_eq!(now(&s).fired, { run(&mut s, DT); now(&s).fired }, "nobody's hands are in one that fires");
         s.work_done();
     }
     assert!(run(&mut s, 3.0).0 >= 3, "cleared, it goes on");
-    let did = s.now(|a| a.now.as_ref().unwrap().did.clone());
+    let did = s.now(|a| a.part(ME).did.clone());
     assert_eq!((did.get("gun_load"), did.get("gun_back"), did.get("gun_safe")), (Some(&1), Some(&1), None), "a jam counts once");
 
     // One more round makes it too hot, and it is half cold after half of a minute.

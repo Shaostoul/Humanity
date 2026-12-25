@@ -107,41 +107,24 @@ pub(crate) fn run(state: &mut EngineState) {
                 // The main hand's grip socket (character animation rung 2b: what is held goes in
                 // the two grip sockets; gloves stay worn in "hands").
                 .and_then(|(_, (o, _))| o.equipped.get("grip_r").cloned());
-            let armed = hands_item
-                .as_deref()
-                .and_then(|id| {
-                    let def = state
-                        .data_store
-                        .get::<humanity_systems::economy::EquipmentRegistry>(
-                            "equipment_registry",
-                        )?
-                        .get(id)?;
-                    if def.damage <= 0.0 {
-                        return None; // gloves are not weapons
-                    }
-                    let name = state
-                        .data_store
-                        .get::<ItemRegistry>("item_registry")
-                        .and_then(|r| r.items.get(id))
-                        .map(|d| d.name.clone())
-                        .unwrap_or_else(|| id.to_string());
-                    // The weapon's own skill (data/equipment.csv), trained by a landed strike.
-                    let skill = if def.skill.is_empty() { "unarmed".to_string() } else { def.skill.clone() };
-                    Some((name, skill, def.damage, def.range_m.max(1.5)))
-                });
-            (state.swung, state.swings_a_thing) = (true, armed.is_some());
-            let (weapon_name, skill, damage, range) = armed.unwrap_or((humanity_core::i18n::t("hud.bare_hands").to_string(), "unarmed".to_string(), humanity_systems::combat::UNARMED_DAMAGE, 1.5));
+            let weapon = humanity_systems::combat::Weapon::held(
+                state.data_store.get::<humanity_systems::economy::EquipmentRegistry>("equipment_registry"),
+                hands_item.as_deref(),
+            );
+            let weapon_name = match &weapon.id {
+                Some(id) => state.data_store.get::<ItemRegistry>("item_registry").and_then(|r| r.items.get(id)).map_or_else(|| id.clone(), |d| d.name.clone()),
+                None => humanity_core::i18n::t("hud.bare_hands").to_string(),
+            };
+            (state.swung, state.swings_a_thing) = (true, weapon.id.is_some());
             let feet = crate::engine::creature_ground::player_feet(state);
-            let status = match state.targeted_livestock {
+            let status = match state.targeted_person.or(state.targeted_livestock) {
                 Some(target) => humanity_systems::combat::player_swing(
                     &mut state.game_world.world,
                     &state.data_store,
                     target,
                     feet,
+                    &weapon,
                     &weapon_name,
-                    &skill,
-                    damage,
-                    range,
                 ),
                 None => {
                     use humanity_systems::hit_feel::{push, Hit, What};
@@ -659,7 +642,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 t.position = wake_at;
             }
         }
-        state.camera.position = wake_at;
+        state.put_eye(wake_at);
         // A rig's camera park pins the camera where it parked (`probe_hold`, released by any key a
         // person presses); a respawn is a placement, so the pin moves with it, as the far-frame
         // split's does (ipc.rs), or the pin drags the body straight back to the park (seen
@@ -692,6 +675,8 @@ pub(crate) fn run(state: &mut EngineState) {
     crate::engine::guide::tick(state);
     // An attack: what was heard of it, and what the HUD says (engine/attacks.rs).
     crate::engine::attacks::settle(state);
+    // On a server's ship: whom this person struck, and how they aim, for it to judge.
+    crate::engine::attack_events::tell(state);
     // What was hit, on the picture, the bodies and the ear (engine/hit_feel.rs).
     crate::engine::hit_feel::frame(state, now_s);
 }

@@ -142,7 +142,7 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 |---|---|---|---|
 | 0 | The order as data, its reader and its tests | fleet design | 2026-12-23 |
 | 1 | An ordinary day at a stop | the ship generator's lane | no |
-| 2 | What goes dim | the ship generator's lane, after Light and surfaces has light in real units: until then a dim street is drawn only two fifths darker than the bed beside it, when it is really 30 to 40 times darker | no |
+| 2 | What goes dim | the ship generator's lane (light is in real units since 2026-12-23, so a dim street is drawn as many times darker than the bed beside it as it really is) | no |
 | 3 | The gardens' growth, the ring's air and the ship's heat follow the light | fleet design | no |
 | 4 | Reactors and panels that can be damaged and mended | with the alien invasions | no |
 

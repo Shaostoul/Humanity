@@ -113,6 +113,8 @@ data/backup-stream/
 data/backup-host.json
 data/.shipped.json
 data/mods/local-edits/
+# Themes a person kept under a name on the Theme page (src/gui/theme/share.rs): theirs, beside the data the app reads.
+/data/gui/themes/
 
 # ── Debug output (screenshot protocol + world snapshots; machine-local) ──
 # debug/screenshot_request.json triggers an in-game capture; the PNGs +
@@ -192,3 +194,6 @@ tests/snapshots/*.??.png
 
 # Python bytecode (Blender writes it beside scripts/blender/hos_model.py)
 __pycache__/
+
+# Pictures of HumanityOS for sharing (the operator's catalogue, 2026-12-24): his PC only, too big for git.
+/images/

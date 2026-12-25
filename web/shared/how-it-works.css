@@ -10,7 +10,7 @@
 .how-toggle {
   display: inline-flex; align-items: center; gap: var(--space-xs);
   padding: 2px var(--space-sm); margin: 0;
-  background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--pill-radius);
+  background: var(--bg-panel); border: var(--line); border-radius: var(--pill-radius);
   color: var(--text-secondary); font: inherit; font-size: var(--text-sm); line-height: 1.5;
   cursor: pointer; white-space: nowrap; vertical-align: middle;
 }
@@ -24,18 +24,17 @@
   transition: transform 0.12s ease;
 }
 .how-toggle.how-open .how-mark { transform: rotate(90deg); }
-@media (prefers-reduced-motion: reduce) { .how-mark { transition: none; } }
 
 /* The fold. */
 .how-panel {
   margin: var(--space-sm) 0; padding: var(--space-sm) var(--space-md);
-  background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-secondary); border: var(--line); border-radius: var(--radius);
 }
 .how-panel[hidden] { display: none; }
 /* A part's heading: its name, and a dot in its colour when it has one (never the colour alone). */
 .how-part {
   display: flex; align-items: center; gap: var(--space-sm);
-  margin: var(--space-sm) 0 2px; font-size: var(--text-base); font-weight: 400; line-height: 1.4; color: var(--text);
+  margin: var(--space-sm) 0 2px; font-size: var(--text-base); font-weight: var(--text-weight); line-height: 1.4; color: var(--text);
 }
 .how-part:first-child { margin-top: 0; }
 .how-part[data-tint]::before { content: ''; flex: none; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--how-dot, var(--text-muted)); }

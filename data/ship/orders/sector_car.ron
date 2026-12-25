@@ -21,8 +21,10 @@
 //                  each pair): question 18 of the master plan; or Bare (no water on the rings:
 //                  their floors shield the homes; master plan 1.11, question 31).
 //   hull_material  an id of gen_rules.ron's hull_materials.
-//   head           what leads the rings: None (the front left open) or Locomotive(diameter_m,
-//                  parking: InLocomotive or InEndCaps).
+//   head           what leads the rings: None (the front left open), Locomotive(diameter_m,
+//                  parking: InLocomotive or InEndCaps), or Mast (a still mast on the end of the
+//                  spine, sized by gen_rules.ron's mast; it needs a Disc for its tail, and rings of
+//                  1 km in radius or more, which are what give a ship a spine).
 //   tail           what ends the train: None, or Disc (a still disc past the last ring, its steel
 //                  frame, sized by gen_rules.ron's discs: master plan 3.22.5 and 1.18). One disc a
 //                  train, at its back, so its front is always open (decided 2026-12-20).

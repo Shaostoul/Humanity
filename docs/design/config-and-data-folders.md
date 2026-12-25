@@ -75,7 +75,7 @@ the exe has no `data/` beside it and the OS folder holds nothing.
 | `identity.json` and its kept copies | beside `config.json` | `src/config/identity_file.rs` |
 | `keybinds.toml` and `keybinds.kept-<n>.toml` | beside `config.json` | `src/config/keybinds_file.rs:45` |
 | the other files beside `config.json` | `protected_setup.json`, `media_from_here.json`, `file_picker.json`, `config.identity-kept.json` | `storage::PERSON_FILES` (`storage.rs:550`) |
-| folders beside `config.json` | `profile/`, `orgs/`, `tasks/`, `relay/` (the desktop's own relay), `music/`, `stuff/` (what you own, sealed), `calendar/` (my own events, sealed), `notes/` (your notes, sealed), `synced/` (synced folders' state and kept copies) | `storage::PERSON_DIRS` (`storage.rs:568`) |
+| folders beside `config.json` | `profile/`, `orgs/`, `tasks/`, `relay/` (the desktop's own relay), `music/`, `stuff/` (what you own, sealed), `calendar/` (my own events, sealed), `notes/` (your notes, sealed), `synced/` (synced folders' state and kept copies), `books/` (your server's books before you publish them, sealed) | `storage::PERSON_DIRS` (`storage.rs:569`) |
 | `saves/` | beside the exe when Portable, else the OS folder | `persistence::saves_dir` (`crates/humanity-systems/src/persistence.rs:553`) |
 | `backups/saves/` | beside `saves/` | `persistence::backups_dir` |
 | `logs/` (`game.log`, `game.prev.log`, `game-crash.log`) | beside the exe when Portable, else `%APPDATA%\HumanityOS\logs`, else `~/.local/share/HumanityOS/logs` | `log_files::log_dir` (`src/log_files.rs:32`) |
@@ -97,6 +97,20 @@ whose parent holds `Cargo.toml`), so a build run from a checkout always reads th
 data folder with `world/solar_system.ron`; then the first candidate. The answer is published once as
 `storage::DATA_DIR` (`src/engine/engine_boot.rs:50`) and read through `storage::data_dir()` by about
 fifty files. The `assets/` folder is the one beside it (`storage::assets_dir`).
+
+### The folder the app works in
+
+About 280 files open `data/...` relative to the working folder, which is whatever folder started the
+program: the exe's for a double-click, Windows' system folder for the start at sign-in. So the base
+service and the game take **the data folder's parent** as their working folder as soon as they run,
+before anything reads a file (`src/start_folder.rs` `settle`, called first thing in `src/main.rs`; BUG-725,
+2026-12-23), as the phone's app does (`src/android.rs` `use_app_folder`). Each log says where the program
+was started and where it works. Three cases stay where they are: a start in a folder whose `data` is
+that same data folder, a link to it included (every rig, whose requests and pictures go in its own
+folder); a new computer with no data folder yet, which settles once the first-boot choice has made one;
+and the server (`--headless`), the simulation runs and the command-line tools, which keep the folder they
+were started in. Checked by `just verify-start-folder`, which starts the real exe in an empty folder and with its data in the
+OS folder.
 
 ### The copies built into the exe
 
@@ -183,6 +197,10 @@ developer's checkout is never rewritten by the game (BUG-151).
   `PERSON_FILES` to the stores' own paths; `storage::tests::a_switch_carries_the_identity_and_every_file_of_the_persons_beside_config`).
 - **A settings save cannot write the identity** (the identity fields are `skip_serializing`;
   `identity_file_tests.rs`).
+- **Every start reads the same files**, whoever made it and from whatever folder
+  (`src/start_folder/tests.rs`; `just verify-start-folder`).
+- **A saved choice is only ever changed by the person.** A level its list does not hold draws as the default and
+  is kept (`src/config.rs` `kept_level`; `a_choice_outlives_a_list_that_did_not_read`).
 - **An edit is never overwritten without a copy**, by the refresh or by the updater
   (`storage/refresh_tests.rs`, `src/updater/data_sync_tests.rs`, `desktop_tests.rs`).
 - **A source tree or a linked folder is left alone byte for byte**
@@ -197,10 +215,6 @@ developer's checkout is never rewritten by the game (BUG-151).
   files are split across two folders. On Windows both are `%APPDATA%\HumanityOS`.
 - **Logs do not follow `HUMANITY_DATA_DIR`**, and on macOS they go to `~/.local/share/HumanityOS/logs`
   rather than Application Support (`log_files::log_dir` reads `APPDATA`, then `HOME`).
-- **The theme does not use the resolved data folder.** `load_theme` and `Theme::save`
-  (`src/gui/theme.rs:954`, `:722`) look for `data/gui/theme.ron` under the working folder and the
-  exe's folder only, so in Installed mode (data in the OS folder) the shipped `theme.ron` there is not
-  the one read.
 - **The mode names are older than the download's layout.** `LegacyBesideExe` is described in the code
   as the state of pre-v0.706 installs, but it is also what every unzipped download is today (section 2).
 - **`find_data_dir` is a heuristic** (the `world/solar_system.ron` test, the six-folder walk); a stray
@@ -222,7 +236,7 @@ Suggestions (not decided):
 
 - Put `config.json` under `os_root` on every platform, so one folder holds everything and `detect` sees
   it.
-- Make `log_dir` and the theme's paths go through `storage` like the other stores.
+- Make `log_dir` go through `storage` like the other stores (the theme does since 2026-12-23).
 - Rename `LegacyBesideExe` to say what it is now (the download's own layout), per the naming rule.
 
 ## 8. Where to look

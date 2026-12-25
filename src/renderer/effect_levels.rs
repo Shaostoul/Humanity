@@ -21,7 +21,7 @@ pub struct Level {
     pub soft_edges: bool,
     /// Shockwaves, hot air and the pull of a heavy thing bend the picture behind them.
     pub bends: bool,
-    /// How many of the effects' lamps light the place at once (`effect_player::keep_lamps`).
+    /// How many of the effects' lamps light the place at once (`EffectPlayer::keep_lamps`).
     pub lamps: usize,
 }
 

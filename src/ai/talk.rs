@@ -167,6 +167,8 @@ pub struct PlaceMap {
     pub zones: Vec<(String, Vec<String>)>,
     /// The zones a corridor joins, as they read inside a sentence.
     pub joins: Vec<(String, String)>,
+    /// Each tram line: the places it runs between, as they read inside a sentence.
+    pub trams: Vec<Vec<String>>,
     /// The way-finding's places out in the open ("the outdoor fields").
     pub outdoors: Vec<String>,
     /// Real names the prompt does not list that a line may still use: the ship's districts, the
@@ -275,7 +277,7 @@ impl PlaceMap {
     }
 
     /// The prompt's map, as short as it can be said: the zones with their rooms (a run of numbered
-    /// places as one, `folds`), which zone joins which, and the places out in the open. About 85 tokens for the shipped ship (333
+    /// places as one, `folds`), which zone joins which, where the trams run, and the places out in the open. About 85 tokens for the shipped ship (333
     /// characters, 56 words, 2026-11-13: an estimate at four characters a token, printed by
     /// `the_prompt_names_the_ships_real_places`).
     pub fn prompt_lines(&self) -> String {
@@ -316,6 +318,9 @@ impl PlaceMap {
             out.push(' ');
             out.push_str(&capitalise_first(&said.join("; ")));
             out.push('.');
+        }
+        for line in &self.trams {
+            out.push_str(&format!(" Trams run under the floor between {}.", and_list(line)));
         }
         if !self.outdoors.is_empty() {
             out.push_str(&format!(" Outdoors: {}.", and_list(&self.outdoors)));

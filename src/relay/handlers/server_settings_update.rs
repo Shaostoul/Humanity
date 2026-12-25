@@ -62,7 +62,6 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         fleet_supply_mode,
         media_visibility, media_budget_mb, media_per_person_mb,
         gameplay_rules,
-        funding_figures,
     } = upd else { return };
     let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
     if !crate::relay::handlers::msg_handlers::is_admin_role(&role) {
@@ -202,16 +201,6 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         if let Some(r) = gameplay_rules.and_then(crate::relay::storage::GameplayRules::checked) {
             current.gameplay_rules = r;
         }
-        // The published funding figures (2026-11-22): held to their shape with the as-of dates
-        // stamped here (storage/funding_figures.rs); a bad row refuses the figures and says why.
-        if let Some(f) = funding_figures {
-            match f.checked(&current.funding_figures, &crate::relay::storage::funding_figures::today()) {
-                Ok(f) => current.funding_figures = f,
-                Err(why) => {
-                    let _ = state_clone.broadcast_tx.send(RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Funding figures not saved: {why}") });
-                }
-            }
-        }
         match state_clone.db.set_server_settings(&current, &my_key_for_recv) {
             Ok(true) => {
                 // A lowered window or cap holds at once (storage/expiry.rs), on a blocking thread: the
@@ -225,6 +214,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
                 set_world_clock(state, current.world_time_scale).await;
                 super::fleet_ledger::set_fleet_supply(state, &current.fleet_supply_mode).await;
                 super::gameplay_rules::announce(state, &rules_before, &current.gameplay_rules);
+                super::gameplay_rules::close_holes(state, &current.gameplay_rules).await;
                 // Broadcast new state to everyone (no target: an admin's change).
                 let _ = state_clone.broadcast_tx.send(
                     RelayMessage::ServerSettingsState { settings: current, target: None }

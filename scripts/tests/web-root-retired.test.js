@@ -254,6 +254,14 @@ test('the data step publishes every translated file the pages ask for', () => {
   assert.deepStrictEqual(asked.filter((f) => !files.has(f)), []);
 });
 
+// Without them the Theme page's Panels and backgrounds would offer files the site does not have.
+test('the data step publishes what may lie behind the pages, each as its list says', () => {
+  const files = webDataFiles(scriptText()).filter((f) => f.startsWith('data/gui/backgrounds/')).map((f) => path.posix.basename(f));
+  const listed = JSON.parse(fs.readFileSync(path.join(REPO, 'data', 'gui', 'backgrounds', 'index.json'), 'utf8')).files;
+  assert.deepStrictEqual(files.filter((f) => f !== 'index.json').sort(), listed.slice().sort());
+  assert.ok(listed.length >= 8 && files.includes('index.json'), files.join());
+});
+
 // ONLY THE CSVS A PAGE READS (the seam review, 2026-12-09). The CSVs went out by a wildcard over the
 // tracked data/*.csv for the Library's catalog of things, which published data/stars.csv (33.9 MB)
 // that no page reads. Now: the catalog's two files, every list categories.csv names, and the Profile

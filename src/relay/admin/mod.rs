@@ -43,11 +43,15 @@ use crate::relay::relay::RelayState;
 
 pub mod air;
 pub mod alerts;
+pub mod attacks;
 pub mod channels;
 pub mod federation;
 pub mod flood;
+pub mod homes;
 pub mod members;
 pub mod operator;
+pub mod traffic;
+pub mod world_line;
 #[cfg(test)]
 mod tests;
 
@@ -363,6 +367,10 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("alerts.set_enabled", |s, c, i| boxed(alerts::set_enabled(s, c, i))),
     ("alerts.remove", |s, c, i| boxed(alerts::remove(s, c, i))),
     ("alerts.test", |s, c, i| boxed(alerts::test(s, c, i))),
+    ("attack.status", |s, c, i| boxed(attacks::status(s, c, i))),
+    ("attack.drill", |s, c, i| boxed(attacks::drill(s, c, i))),
+    ("attack.start", |s, c, i| boxed(attacks::start(s, c, i))),
+    ("attack.stop", |s, c, i| boxed(attacks::stop(s, c, i))),
     ("channels.list", |s, c, i| boxed(channels::list(s, c, i))),
     ("channels.access", |s, c, i| boxed(channels::access(s, c, i))),
     ("channels.length", |s, c, i| boxed(channels::length(s, c, i))),
@@ -380,7 +388,13 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("flood.attack", |s, c, i| boxed(flood::attack(s, c, i))),
     ("flood.limits", |s, c, i| boxed(flood::limits(s, c, i))),
     ("flood.allowance", |s, c, i| boxed(flood::allowance(s, c, i))),
+    ("homes.status", |s, c, i| boxed(homes::status(s, c, i))),
+    ("homes.set", |s, c, i| boxed(homes::set(s, c, i))),
+    ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
+    ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
+    ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
+    ("traffic.set", |s, c, i| boxed(traffic::set(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),
     ("members.unmute", |s, c, i| boxed(members::moderate(s, c, i, "/unmute"))),

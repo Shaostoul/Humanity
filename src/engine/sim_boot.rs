@@ -625,6 +625,7 @@ pub(crate) fn apply_home_save(
     if let Some(save) = home_save {
         if !crate::save_load::applies_progress(save, gui_state.prefs.settings.fresh_world_each_launch) {
             crate::save_load::apply_identity(&mut game_world.world, save);
+            gui_state.prefs.settings.dev_own_home = false; // the session starts from the default home
             log::info!(
                 "Fresh home this session: kept the character '{}', started from the default home (Settings > Gameplay)",
                 save.character_name

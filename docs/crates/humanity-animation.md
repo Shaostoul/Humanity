@@ -41,10 +41,10 @@ because animation never reaches the server: the relay build never compiles it (t
 - **Owns** all of `crates/humanity-animation/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-animation/src/clip.rs`, `crates/humanity-animation/src/feet.rs`, `crates/humanity-animation/src/gesture.rs`, `crates/humanity-animation/src/graph.rs`, `crates/humanity-animation/src/humanoid.rs`, `crates/humanity-animation/src/interact.rs`, `crates/humanity-animation/src/joint_map.rs`, `crates/humanity-animation/src/library.rs`, `crates/humanity-animation/src/look.rs`, `crates/humanity-animation/src/motion.rs`, `crates/humanity-animation/src/pose.rs`, `crates/humanity-animation/src/retarget.rs`, `crates/humanity-animation/src/role_map.rs`, `crates/humanity-animation/src/skeleton.rs`, `crates/humanity-animation/src/tiers.rs`
   - test builds only: `crates/humanity-animation/src/fixtures.rs`, `crates/humanity-animation/src/tests.rs`
-- **Size:** 6,675 lines in 18 files, 580 of them in 2 test files.
+- **Size:** 6,695 lines in 18 files, 580 of them in 2 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 21.
-- **May be used by** (the plan): engine, app. **Used today by:** engine 144.
+- **May be used by** (the plan): engine, app. **Used today by:** engine 148.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 23 tests, and this runs exactly them, checked against every test's name:
 
@@ -58,21 +58,21 @@ just test-lib --crate humanity-animation
 |---|---:|---|
 | `Phase` | 15 | engine 15 |
 | `AnchorKind` | 12 | engine 12 |
+| `GarmentKind` | 8 | engine 8 |
 | `interact::phase_len` | 8 | engine 8 |
 | `DressChoice` | 7 | engine 7 |
-| `GarmentKind` | 7 | engine 7 |
+| `look::GarmentDef` | 5 | engine 5 |
 | `FootRig` | 4 | engine 4 |
 | `LoadedBody` | 4 | engine 4 |
 | `PersonMesh` | 4 | engine 4 |
 | `Skeleton` | 4 | engine 4 |
 | `interact::ContactPart` | 4 | engine 4 |
-| `look::GarmentDef` | 4 | engine 4 |
 | `CharacterLibrary` | 3 | engine 3 |
+| `Ground` | 3 | engine 3 |
 | `Limbs` | 3 | engine 3 |
 | `Part` | 3 | engine 3 |
-| `look::build_person` | 3 | engine 3 |
 
-And 43 more items, 59 references (`node scripts/crate-cards.js --interface humanity-animation` lists them all).
+And 44 more items, 61 references (`node scripts/crate-cards.js --interface humanity-animation` lists them all).
 <!-- end generated -->
 
 ## Rules

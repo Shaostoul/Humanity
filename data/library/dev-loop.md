@@ -185,7 +185,7 @@ files is watched and read again while the app runs. The full table, with the cod
 | The PBR shader's parts, `assets/shaders/pbr/*.wgsl` | live, rebuilt about once a second; every other shader is compiled into the exe |
 | `assets/emoji/`, `assets/icons/brands/` | live, each through a watcher of its own |
 | The game's registries (`items.csv`, `recipes.csv`, `plants.csv`, skills, creatures, kits and the rest) | read at start and at the first entry into the world only: restart |
-| Words (`data/i18n/*.json`), the theme file, the F1 key list | at the next start (the theme also changes live through Settings > Appearance) |
+| Words (`data/i18n/*.json`), the theme file, the F1 key list | at the next start (the theme also changes live through the Theme page) |
 
 When an edit seems not to take, the next suspect is something kept in memory. The project's rule
 (CLAUDE.md, "No caches kept across runs"): nothing is kept across runs during development, and data

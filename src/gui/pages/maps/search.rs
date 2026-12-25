@@ -92,9 +92,9 @@ pub fn choose(state: &mut GuiState, find: Find) {
     let levels = state.build.ship_structure.as_ref().map(humanity_ship::levels::ship_levels).unwrap_or_default();
     let level = humanity_ship::levels::level_at(&levels, find.at.y + 0.1).map(|i| levels[i].ordinal);
     refresh_ways(state);
-    let from = your_feet(state);
+    let (from, tram) = (your_feet(state), state.world.in_tram);
     let directions = match (state.build.ship_structure.as_ref(), state.tools.maps.find.ways.as_mut(), from) {
-        (Some(ship), Some(ways), Some(from)) => directions(ship, ways, from, &find),
+        (Some(ship), Some(ways), Some(from)) => directions(ship, ways, from, tram, &find),
         _ => MapDirections::Not("maps.find.not_on_deck"),
     };
     let maps = &mut state.tools.maps;

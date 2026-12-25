@@ -147,13 +147,16 @@ sound is a row.
    the two never double.
 3. **The in-app list** (rung 2, part 1, built 2026-10-31; a place in the chat since 2026-12-18):
    the Notices, a place in the chat's list just under the scratch pad, with the count of unseen
-   notices on its row and on the chat button, showing the last 100 (kind, who, where, when; never
+   notices on its row and on the chat button (with the four corners on the bell, below), showing the last 100 (kind, who, where, when; never
    the text unless the person's setting shows text), each opening its conversation; the same list
    on the website. Until 2026-12-18 a bell in the header opened them in a small panel; the
    operator then: "I think the bell should just open chat. Notifications can be a channel in the
    chat, like the scratch pad and what not. That way things are in predictable locations." The
    bell became the chat button (docs/design/navigation-redesign.md 13.17), which opens the chat in
-   a box on any page, and the panel became the Notices.
+   a box on any page, and the panel became the Notices. Since 2026-12-23 the four corners have a bell
+   again, beside the language button (13.28, the operator: "an even dark yellow background while there's
+   a new notification. Black background while no new notification"): it has the count and opens the chat
+   at the Notices, in the box or on the Chat page. No panel came back.
    - **What goes in it:** whatever THE rule lets through. The rule answers a third thing beside
      the notice and the sound, `list`, true exactly when it answers `notify`: also with the
      window in front (the focused-window case of 4.9), and also with desktop notices and the
@@ -342,7 +345,7 @@ setup hides never notifies. Where each kind is raised (rung 2):
 | Mute a conversation (a person) | this device | | the DM's right-click | the DM's bell, or its right-click | 2 part 1 (built) |
 | Per-room level: every line / mentions / nothing | this device | mentions | the room's right-click; the rooms set otherwise listed in Settings > Muted, with Back to mentions | same | 2 part 1 (built) |
 | Quiet-hours exceptions: friends' DMs, mentions | server (synced) | off | Settings, under quiet hours | Settings, under quiet hours (the unread DnD section and the "Notification Sound" switch removed) | 2 part 1 (built) |
-| The in-app list: the Notices, counted on the chat button (the bell and its panel until 2026-12-18) | (memory only) | | the chat's list, on the Chat page and in the chat box | the chat page's list, and in the chat box | 2 part 1 (built) |
+| The in-app list: the Notices, counted on the chat button, with the four corners on the bell (a bell and its panel until 2026-12-18) | (memory only) | | the chat's list, on the Chat page and in the chat box | the chat page's list, and in the chat box | 2 part 1 (built) |
 | Per-kind sound, or None | this device | the kind's own (data) | Settings > Notifications > Sounds, with Play | Settings > Notifications > Sounds, with Play (the chat's sound menu keeps on or off) | 3 (built) |
 | Game events, per event | this device | per event in data | Settings, "Your home" | n/a (the website has no game) | 3 (built) |
 | The always-allow list (calls and messages through quiet hours) | my devices (notes to myself), never a server | nobody | a DM's right-click; Settings lists it with Remove | a DM's bell or right-click; Settings lists it with Remove | 3 (built) |
@@ -425,7 +428,9 @@ is what runs now and why.
   that run, never saved, the person's frame rate and window kept; the lowest drawing settings, boxes
   for furniture and the smallest garment textures) and "Report this crash" (the Bugs page in a
   window of its own, `src/base/tool_window.rs` `BUGS_PAGE`, its title saying what happened, the
-  category Crash and the Send my log panel open; nothing goes until the person sends it). Not called
+  category Crash and the Send my log panel open; nothing goes until the person sends it), and, for a
+  version an update put in place that has never ended well, "Go back to the version before" (2026-12-23,
+  [updater.md](updater.md): it asks first). Not called
   "safe mode": that word names Settings' blocking-and-safe-mode feature. Where no icon shows, the base
   service logs that nothing could offer it and ends with the game. A crash counted only as two in a
   row, not "while starting": the first frame is no sign of a good start, since a pages-first start
@@ -572,7 +577,7 @@ is what runs now and why.
 - **Per frame, idle: nothing new but constant-time reads.** The decision runs only when a live
   message arrives, inside the socket pump that already handles it. The per-frame work is two
   `Option::take` checks (a test notice asked for, a sound preview asked for) and, since rung 2, the
-  chat button (the header's bell until 2026-12-18): it reads the list's unseen count (a counter kept
+  chat button (the header's bell until 2026-12-18; with the four corners the bell beside WIP): it reads the list's unseen count (a counter kept
   as entries come and go, never a walk of the list) and paints a few shapes and at most three
   characters. The Notices, while they show, lay out their entries (at most 100, in a scroll area). The worker thread sleeps on its queue.
 - **Per live room line (rung 2):** every live line of a listed room now becomes a candidate (a

@@ -1,8 +1,8 @@
 /* The front door (web/pages/index.html, docs/design/front-door.md, adopted by the operator on
    2026-11-02: "Let's do it."). A title screen with tools in it: the mission in a line, what
-   HumanityOS is, one search, "New here? Start here", the buttons to the in-depth areas, one row of
-   update cards from this server (a signed release's card dressed its own way), and Start here's
-   one question. No chat on this page (the operator, 2026-11-02: "Let's exclude it from the front
+   HumanityOS is, one search, one question ("What brought you here?", its choices shown at once), the
+   buttons to the in-depth areas and one row of update cards from this server (a signed release's
+   card dressed its own way). No chat on this page (the operator, 2026-11-02: "Let's exclude it from the front
    page. It's not worth the hassle."): the Chat button opens the chat.
 
    What it reads, all of it read-only:
@@ -15,7 +15,7 @@
        /data/how_to/planned.json and /data/library/index.json (titles and tags, about 90 KB with
        the words file; never the Library's 9.5 MB full-text index). "Search the whole Library"
        hands the words to /library?q=.
-     - /data/onboarding/quests.json for Start here's steps, with the Tasks page's own progress
+     - /data/onboarding/quests.json for a choice's steps, with the Tasks page's own progress
        (localStorage humanity_quest_progress), so a tick here is a tick there.
    Kept on this device, in try/catch so a private window still works: the goal picked
    (hos_front_door_goal). Nothing is sent anywhere.
@@ -28,10 +28,10 @@
   var NODE = typeof module === 'object' && module && module.exports;
   var GOAL_KEY = 'hos_front_door_goal';
   var QUEST_KEY = 'humanity_quest_progress';
-  var NAME_RE = /^[A-Za-z0-9_-]{1,24}$/;
 
-  /** env = { document, fetch, storage, t, hint, icon, fd (web/shared/front-door.js), location,
-      history, scrollTo(el), now(), onWidth(el, f) }. */
+  /** env = { document, fetch, storage, t, hint, icon, fd (web/shared/front-door.js),
+      pw (web/shared/plain-words.js), table, spaced (i18n.js, for the search), location,
+      scrollTo(el), inView(el), now(), onWidth(el, f) }. */
   function createFrontDoor(env) {
     var doc = env.document;
     var FD = env.fd;
@@ -69,6 +69,12 @@
         return r.json();
       }).then(function (j) { return env.texts ? env.texts(url.replace('/data/', ''), j) : j; });
     }
+    function getText(url) {
+      return env.fetch(url, { cache: 'no-cache' }).then(function (r) {
+        if (!r.ok) throw new Error(url + ': ' + r.status);
+        return r.text();
+      });
+    }
     function store(key, value) {
       try { if (value == null) env.storage.removeItem(key); else env.storage.setItem(key, value); } catch (e) { /* private window */ }
     }
@@ -100,8 +106,10 @@
       if (saved) input.value = saved;
       if (input.focus) input.focus();
       function go() {
-        var name = String(input.value || '').trim();
-        if (!NAME_RE.test(name)) { err.textContent = T('front_door.welcome_error_name'); return; }
+        var name = env.names.tidy(input.value);
+        var refused = env.names.check(name);
+        input.value = name;
+        if (refused) { err.textContent = T('names.refused.' + refused); return; }
         err.textContent = '';
         join.disabled = true;
         join.textContent = T('front_door.welcome_joining');
@@ -186,10 +194,9 @@
         getJson('/data/how_to/index.json'),
         getJson('/data/how_to/planned.json'),
         getJson('/data/library/index.json'),
-        getJson('/data/front_door/search_words.json')
+        env.pw.load({ json: getJson, text: getText, table: env.table, spaced: env.spaced })
       ]).then(function (g) {
         state.idx = FD.buildIndex(g[0], g[1], g[2], g[3]);
-        state.idx.spaced = env.spaced;
         return state.idx;
       }, function (e) { state.idxLoading = null; throw e; });
       return state.idxLoading;
@@ -222,8 +229,9 @@
       if (!state.idx) { box.appendChild(el('span', 'fd-r-none', T('front_door.search_loading'))); return null; }
       var r = FD.search(state.idx, q);
       group(box, 'front_door.search_howtos', r.howtos.map(function (h) { return resultLink('/how-to#' + encodeURIComponent(h.id), h.title, h.summary, '', 'front_door.result_hint'); }));
-      group(box, 'front_door.search_planned', r.planned.map(function (h) { return resultLink('/how-to', h.title, h.summary, 'fd-r-planned', 'front_door.planned_hint'); }));
+      // What is written comes before what is only planned: someone may be bleeding.
       group(box, 'front_door.search_library', r.docs.map(function (d) { return resultLink('/library#' + d.slug, d.title, d.where, '', 'front_door.result_hint'); }));
+      group(box, 'front_door.search_planned', r.planned.map(function (h) { return resultLink('/how-to', h.title, h.summary, 'fd-r-planned', 'front_door.planned_hint'); }));
       if (!r.howtos.length && !r.planned.length && !r.docs.length) box.appendChild(el('span', 'fd-r-none', T('front_door.search_none', { q: q })));
       var more = el('a', 'fd-r-more', T('front_door.search_more', { q: q }));
       more.setAttribute('href', '/library?q=' + encodeURIComponent(q));
@@ -266,7 +274,7 @@
       input.addEventListener('focus', function () { if (input.value && state.idx) search(input.value); });
     }
 
-    // ── Start here: what brought you here? ──
+    // ── What brought you here? ──
     function progress() {
       try { return JSON.parse(stored(QUEST_KEY) || '{}') || {}; } catch (e) { return {}; }
     }
@@ -284,6 +292,14 @@
       open.setAttribute('href', FD.firstHref(goal.first));
       env.hint(open, 'front_door.goal_open_hint');
       left.appendChild(open);
+      // A second line for someone already in trouble with it, not starting out (goals.json `also`).
+      if (goal.also) {
+        left.appendChild(el('p', 'fd-also', T(goal.also.line)));
+        var also = el('a', 'fd-open hos-button secondary', T(goal.also.label));
+        also.setAttribute('href', FD.firstHref(goal.also));
+        env.hint(also, 'front_door.goal_also_hint');
+        left.appendChild(also);
+      }
       box.appendChild(left);
 
       var chain = goal.chain && state.chains[goal.chain];
@@ -315,7 +331,9 @@
         b.setAttribute('aria-pressed', String(!!goal && b.dataset.goal === goal.id));
       });
       if (remember) store(GOAL_KEY, goal ? goal.id : null);
-      byId('fd-back').hidden = !goal;
+      // "Welcome back" is for someone who chose on an earlier visit. Shown on a fresh choice, it was the wrong
+      // words, and it pushed the choices down under the finger that had just pressed one.
+      byId('fd-back').hidden = !goal || remember;
       byId('fd-back-words').textContent = goal ? T('front_door.start_back', { goal: T(goal.name) }) : '';
       drawAnswer(goal);
       return goal;
@@ -336,40 +354,22 @@
         words.appendChild(el('span', 'fd-tile-name', T(g.name)));
         words.appendChild(el('span', 'fd-tile-line', T(g.line)));
         b.appendChild(words);
-        b.addEventListener('click', function () { pick(g.id, true); });
+        b.addEventListener('click', function () {
+          pick(g.id, true);
+          // On a phone the choices start near the foot of the first screen and the answer opens under them,
+          // out of sight: a press that shows nothing reads as nothing happening.
+          if (env.scrollTo && env.inView && !env.inView(byId('fd-answer'))) env.scrollTo(byId('start'));
+        });
         grid.appendChild(b);
       });
       var saved = stored(GOAL_KEY);
-      if (saved) { openStart(); pick(saved, false); }
+      if (saved) pick(saved, false);
     }
 
-    /** Show "What brought you here?", which waits hidden right under the Start here button. */
-    function openStart() {
-      var sec = byId('start');
-      if (sec) sec.hidden = false;
-      var b = byId('fd-start');
-      if (b && b.setAttribute) b.setAttribute('aria-expanded', 'true');
-    }
-
-    /** The address ends in #start (a shared link, or typed with the page already open): the question is
-     *  open without a press of the button. Returns whether it was asked for. */
+    /** The address ends in #start (a shared link, or typed with the page already open): stop at the question,
+     *  clear of the menu. */
     function startByAddress() {
-      if (!env.location || env.location.hash !== '#start') return false;
-      openStart();
-      if (env.scrollTo) env.scrollTo(byId('start'));
-      return true;
-    }
-
-    function wireStart() {
-      byId('fd-change').addEventListener('click', function () { pick(null, true); });
-      byId('fd-start').addEventListener('click', function (e) {
-        if (e && e.preventDefault) e.preventDefault();
-        openStart();
-        if (env.scrollTo) env.scrollTo(byId('start'));
-        var first = byId('fd-goals').querySelector('.fd-goal');
-        if (first && first.focus) first.focus({ preventScroll: true });
-        if (env.history && env.history.replaceState) env.history.replaceState(null, '', '#start');
-      });
+      if (env.location && env.location.hash === '#start' && env.scrollTo) env.scrollTo(byId('start'));
     }
 
     /** The tab came back: ask for the updates again, if it was away long enough. */
@@ -382,11 +382,11 @@
 
     function start() {
       wireWelcome();
-      startByAddress(); // before anything is fetched: a slow or failed feed must not keep it shut
+      startByAddress(); // before anything is fetched: a slow or failed feed must not hold it up
       return getJson('/data/front_door/config.json').then(function (cfg) {
         state.cfg = cfg;
         wireSearch();
-        wireStart();
+        byId('fd-change').addEventListener('click', function () { pick(null, true); });
         return Promise.all([
           getJson('/data/front_door/destinations.json').then(function (d) { drawMenu(d.destinations || []); }),
           loadUpdates(),
@@ -410,26 +410,33 @@
       doc.querySelectorAll('.pg-ico[data-icon]').forEach(function (e) {
         if (win.hosIcon) e.insertAdjacentHTML('beforeend', win.hosIcon(e.dataset.icon, parseInt(e.dataset.size, 10) || 20));
       });
-      var reduce = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var reduce = doc.documentElement.hasAttribute('data-reduced-motion'); // shell.js: the person's choice, or the device's
       var page = createFrontDoor({
         document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage,
         t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
         hint: function (e, k) { if (i18n) i18n.hint(e, k); },
         // Each data file in the reader's language where it is translated, and a search's words apart.
         texts: function (file, j) { return i18n ? i18n.texts(file, j) : j; },
+        table: function (file) { return i18n ? i18n.table(file) : null; },
         spaced: function (q) { return i18n ? i18n.spaced(q) : q; },
         icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
-        fd: win.HosFrontDoor, location: win.location, history: win.history,
+        fd: win.HosFrontDoor, pw: win.HosPlainWords, names: win.HosNames, location: win.location,
         now: function () { return Date.now(); },
         setTimeout: function (f, ms) { return win.setTimeout(f, ms); }, clearTimeout: function (t) { win.clearTimeout(t); },
         // Stops just under the fixed top menu, measured (it is taller when its rows wrap), so a
-        // section's heading is never hidden behind it (2026-11-04, Start here's question).
+        // section's heading is never hidden behind it (2026-11-04, the question).
         scrollTo: function (e) {
           if (!e || !e.getBoundingClientRect) return;
           var nav = doc.querySelector('.hub-nav');
           var under = nav ? nav.getBoundingClientRect().bottom : 0;
           var top = e.getBoundingClientRect().top + win.scrollY - Math.max(0, under) - 12;
           win.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+        },
+        // Whether an element's foot can be seen: on the screen, and under none of the bars fixed to its edge.
+        inView: function (e) {
+          var r = e.getBoundingClientRect();
+          var at = doc.elementFromPoint(r.left + 12, r.bottom - 4);
+          return !!at && e.contains(at);
         },
         widthOf: function (e) { return e.clientWidth; },
         onWidth: function (e, f) {

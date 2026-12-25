@@ -26,7 +26,6 @@
        of it. Every colour is a theme token. */
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; }
-    #page-app > * { max-width: 860px; } /* mission.rs COLUMN: a longer line is hard to read */
     #page-app p { margin: 0; font-size: var(--text-base); color: var(--text-secondary); }
     #page-app a:not(.hos-button) { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
     #page-app .ms-rule { height: 3px; border-radius: 2px; background: var(--accent); margin-bottom: var(--space-md); }
@@ -44,9 +43,10 @@
     .ms-accent .hos-card-title { color: var(--accent); }
     .ms-quiet { border-color: transparent; }
     #page-app .ms-small { font-size: var(--text-sm); color: var(--text-muted); }
+    #page-app .ms-vow { color: var(--text); } /* a card's first line in his own words, brighter than the rest: the reason, the promise */
     .ms-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-sm); }
     .ms-chips { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-md); margin: var(--space-sm) 0 0; padding: 0; }
-    .ms-chips li { border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: var(--text-sm); }
+    .ms-chips li { border: var(--line); border-radius: 6px; padding: 4px 10px; font-size: var(--text-sm); }
     .ms-fold { margin-bottom: var(--space-md); }
     .ms-scope { margin: var(--space-sm) 0; }
     .ms-scope h3 { margin: 0; font-size: var(--text-base); color: var(--accent); }
@@ -76,8 +76,9 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="mission"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<main id="page-app" class="hos-page dense">
+<main id="page-app" class="hos-page dense column">
   <!-- The desktop's twin is its Mission page (src/gui/pages/mission.rs, 2026-12-17): the same words by key, in the same order (scripts/tests/mission-web.test.js holds the order), and the same live numbers from this server's GET /api/civilization (mission-app.js). The whole essay stays in the Library (Humanity's Mission); this page links to it and holds no copy. Until 2026-12-17 /mission forwarded to that essay and /civilization showed the numbers; this page took in both. -->
   <div class="ms-rule"></div>
   <header class="ms-hero">
@@ -102,8 +103,16 @@
   </section>
   <section class="hos-card ms-card ms-quiet">
     <h2 class="hos-card-title" data-i18n="mission.why_exists">Why this exists</h2>
+    <p class="ms-vow" data-i18n="mission.why_exists_lead">I wanted food I could trust, so I started building a world that teaches people how to grow their own.</p>
     <p data-i18n="mission.why_exists_1">HumanityOS started as a video game that teaches homesteading. It has grown into much more. The motive underneath has always been personal: software that helps me, my family, and my friends survive and thrive, and depend far less on fragile supply chains and corrupt corporations.</p>
     <p data-i18n="mission.why_exists_2">Here is why that matters to you. The same tools that lift one family out of poverty lift any family. So HumanityOS is free and <span data-term="open_source">open source</span>, under licences that keep every copy of it open to everyone, with no catch and nothing to sell. Ending my own poverty and ending yours turned out to be the same project.</p>
+  </section>
+  <section class="hos-card ms-card ms-quiet">
+    <h2 class="hos-card-title" data-i18n="mission.promise">My promise</h2>
+    <p class="ms-vow" data-i18n="mission.promise_1">I'm committed to humanity 100%, forever.</p>
+    <p data-i18n="mission.promise_2">I promise to do what I healthily can to make life better for everyone, to listen to your advice, and to keep making HumanityOS the best it can be.</p>
+    <p data-i18n="mission.promise_3">Healthily means rest, relaxation, recuperation, joy, happiness and laughter too.</p>
+    <p class="ms-small" data-i18n="mission.promise_signed">Shaostoul, who makes HumanityOS. December 23, 2026.</p>
   </section>
   <section class="hos-card ms-card ms-quiet">
     <h2 class="hos-card-title" data-i18n="mission.early_days">Early days, built in the open</h2>

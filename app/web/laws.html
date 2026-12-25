@@ -43,7 +43,7 @@
     .kind-chip.base { color: var(--accent); }
     .kind-chip.real { color: var(--success); }
     .law-cat { flex: none; font-size: var(--text-sm); color: var(--text-muted); }
-    .law-title { flex: none; color: var(--text); }
+    .law-title { flex: 0 1 auto; min-width: 0; color: var(--text); } /* longer than the line: it wraps, inside the column */
     .law-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); color: var(--text-secondary); }
     .law-detail { padding-top: var(--space-xs); padding-bottom: var(--space-xs); color: var(--text-secondary); }
     #page-app .law-detail p { margin: 0; }
@@ -53,7 +53,7 @@
     /* A narrow screen has no room beside a title: the row takes two lines, the summary the second. */
     @media (max-width: 700px) {
       .law-row > summary { flex-wrap: wrap; }
-      .law-title { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+      .law-title { overflow-wrap: anywhere; }
       .law-preview { flex-basis: 100%; }
     }
   </style>
@@ -65,9 +65,12 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js"></script>
+  <script src="/shared/defaults.js"></script>
+  <script src="/shared/theme-values.js"></script>
+  <script src="/shared/settings.js"></script>
   <script src="/shared/laws-logic.js"></script>
 
-  <main id="page-app" class="hos-page dense">
+  <main id="page-app" class="hos-page dense column">
     <h1 data-i18n="laws.title">Laws and rights</h1>
     <p class="laws-intro" data-i18n="laws.intro">The rules that apply where you live, nested from Humanity down to your town. Two kinds: the HumanityOS base set (our framework, from the <span data-term="humanity_accord">Humanity Accord</span>) and real laws (plain-language summaries with a source to verify).</p>
 

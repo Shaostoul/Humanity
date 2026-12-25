@@ -161,9 +161,9 @@ pub(crate) fn before_scene(state: &mut EngineState) {
     }
     let eye = state.home_frame().to_home(state.camera.effective_position());
     let held = HELD.with(|h| h.borrow().clone());
-    let lit = match state.gui_state.build.ship_structure.as_ref() {
-        Some(ship) if !gpu!(state).renderer.room_gi.neighbours_off => {
-            let view = humanity_ship::neighbours::neighbour_view(ship);
+    let build = &state.gui_state.build;
+    let lit = match build.ship_structure.as_ref().zip(state.surroundings.view(build)) {
+        Some((ship, view)) if !gpu!(state).renderer.room_gi.neighbours_off => {
             let ids: Vec<String> = lit_neighbours(&view, eye, &held).into_iter().map(|i| view.neighbours[i].plot.id.clone()).collect();
             if ids == held && humanity_core::reuse::enabled() {
                 return;
@@ -191,24 +191,24 @@ mod tests {
     use crate::renderer::room_probes::{assign_lights, room_ambient_with_unlit, DirectSource};
     use humanity_ship::ship_structure::{HomeDesign, Plot};
 
-    /// The shipped ship with the homestead on p1, as a new homestead game makes it. (Until
+    /// The shipped ship with the homestead on r0-32-0, as a new homestead game makes it. (Until
     /// 2026-12-11 these tests stood on Row Street with the two-bedroom row house on r1; the draft
     /// homes and Row Street were deleted that day, and the lighting is the same for any design.)
     fn ship_on_p1() -> ShipStructure {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = ShipStructure::load_ship_file(&data).expect("the shipped ship file");
         let design = HomeDesign::built_in("homestead").expect("the shipped homestead");
-        ship.assemble(design, "p1").expect("it assembles at p1")
+        ship.assemble(design, "r0-32-0").expect("it assembles at r0-32-0")
     }
 
-    /// Halfway between the player's own p1 and p2 along the row, level with p2's middle round the
-    /// floor (since 2026-12-19, when a row pair grew to 74 m and the plots stand one a pair): p2 and
-    /// p1 each about 57 m off (p1 inside the range, so its being left out is the own-plot rule, not
-    /// the distance), p5 about 205 m. From 2026-12-18 it stood in the middle of p2's own street,
-    /// where p1 is now 108 m off, past the range; on the seed ship in First Street at (70, 1.7, 150).
+    /// Halfway between the player's own r0-32-0 and r0-30-0 along the row, level with r0-30-0's middle round the
+    /// floor (since 2026-12-19, when a row pair grew to 74 m and the plots stand one a pair): r0-30-0 and
+    /// r0-32-0 each about 57 m off (r0-32-0 inside the range, so its being left out is the own-plot rule, not
+    /// the distance), r0-40-0 about 205 m. From 2026-12-18 it stood in the middle of r0-30-0's own street,
+    /// where r0-32-0 is now 108 m off, past the range; on the seed ship in First Street at (70, 1.7, 150).
     fn eye_of(ship: &ShipStructure) -> Vec3 {
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
-        let (p1, p2) = (plot("p1"), plot("p2"));
+        let (p1, p2) = (plot("r0-32-0"), plot("r0-30-0"));
         Vec3::new((p1.origin.0 + p1.size.0 + p2.origin.0) / 2.0, p2.origin.1 + 1.7, p2.origin.2 + p2.size.2 / 2.0)
     }
 
@@ -218,11 +218,12 @@ mod tests {
         c.cmpge(o).all() && c.cmple(o + s).all()
     }
 
-    /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the street beside p2 (the
-    /// player's home on p1), p2's rooms are in the room table, and those with a lamp read lit at
+    /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the street beside r0-30-0 (the
+    /// player's home on r0-32-0), r0-30-0's rooms are in the room table, and those with a lamp read lit at
     /// night (no sky, no sun: their lamps alone, through the ambient colour), never black, and at
-    /// least four of them brightly (over 0.01); p5, about 97 m away
-    /// down the row (p4, 148 m down First Street, on the seed ship), is past the range and has no
+    /// least four of them brightly (white paper out of the lamps' own light at 1 nit or more: 3 lux
+    /// from the walls alone, enough to find your way by); r0-40-0, about 97 m away
+    /// down the row (r0-28-0, 148 m down First Street, on the seed ship), is past the range and has no
     /// room, so it keeps the old floor; the player's own plot, within the range, is never a
     /// neighbour; the budget holds.
     ///
@@ -233,35 +234,37 @@ mod tests {
     /// cell home's open grass (21 x 5 x 13 m of open air) holds one warm lamp by its seat, which
     /// lights it to about 0.002 at night ("p2's room Vec3(96.0, 0.0, 0.0)..Vec3(117.0, 5.0, 12.975)
     /// has lamps and reads [0.0019031388, 0.0017894539, 0.0013912634] at night", seen that day):
-    /// lit, not bright, as a yard lamp is. Every room of the acre with a lamp read over 0.01.
+    /// lit, not bright, as a yard lamp is. (Those readings are from before lamps were in lumens.)
     #[test]
     fn a_neighbour_s_room_is_lit_within_range_and_dark_beyond() {
         let ship = ship_on_p1();
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap_or_else(|| panic!("no plot {id}"));
         let eye = eye_of(&ship);
         let nl = neighbour_light(&ship, eye, &[]);
-        let p2 = plot("p2");
+        let p2 = plot("r0-30-0");
         let p2_rooms: Vec<usize> = (0..nl.boxes.len()).filter(|&i| in_plot(&nl.boxes[i], &p2)).collect();
-        assert!(!p2_rooms.is_empty(), "no room of p2 is lit from between p1 and p2");
+        assert!(!p2_rooms.is_empty(), "no room of r0-30-0 is lit from between r0-32-0 and r0-30-0");
         let owned = assign_lights(&nl.boxes, &nl.lamps);
         let dark = DirectSource::Scene { lights: vec![], sun: None };
         let mut lit = 0;
+        let mut nits = Vec::new();
         for &i in &p2_rooms {
             if owned[i].is_empty() {
                 continue;
             }
             let lamps: Vec<RoomLight> = owned[i].iter().map(|&k| nl.lamps[k]).collect();
             let amb = room_ambient_with_unlit(&nl.boxes[i], &dark, &lamps, |_| Vec3::ZERO);
-            assert!(amb.max_element() > 0.0, "p2's room {:?}..{:?} has lamps and reads black at night", nl.boxes[i].min, nl.boxes[i].max);
-            lit += usize::from(amb.max_element() > 0.01);
+            assert!(amb.max_element() > 0.0, "r0-30-0's room {:?}..{:?} has lamps and reads black at night", nl.boxes[i].min, nl.boxes[i].max);
+            nits.push(amb.max_element() * crate::renderer::exposure::curve::LUX_PER_UNIT);
+            lit += usize::from(nits.last().is_some_and(|n| *n > 1.0));
         }
-        assert!(lit >= 4, "{lit} of p2's rooms are lit brightly by their lamps at night");
-        let p5 = plot("p5");
+        assert!(lit >= 4, "{lit} of r0-30-0's rooms are lit brightly by their lamps at night: {nits:?} nits");
+        let p5 = plot("r0-40-0");
         let far = plot_distance(eye, &p5);
-        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "p5 stands past the range ({far} m)");
-        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p5)), "p5, {far:.0} m away, is lit beyond the range");
-        assert!(plot_distance(eye, &plot("p1")) < LIT_RANGE_M, "the player's own plot stands within the range");
-        assert!(!nl.plots.iter().any(|p| p == "p1"), "the player's own plot is lit as a neighbour's");
+        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "r0-40-0 stands past the range ({far} m)");
+        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p5)), "r0-40-0, {far:.0} m away, is lit beyond the range");
+        assert!(plot_distance(eye, &plot("r0-32-0")) < LIT_RANGE_M, "the player's own plot stands within the range");
+        assert!(!nl.plots.iter().any(|p| p == "r0-32-0"), "the player's own plot is lit as a neighbour's");
         assert!(nl.boxes.len() <= MAX_NEIGHBOUR_ROOMS, "{} rooms, over the budget", nl.boxes.len());
     }
 

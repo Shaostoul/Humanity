@@ -205,6 +205,8 @@ test("the default start is read as the game reads it: its design, its first hous
             name: "Flat",
             sentence: "Two rooms (and a balcony), machines: \\"none\\".",
             design: "flat_design",
+            plot_kind: "terrace",
+            home_content: [Herd, Decorations],
             households: [
                 (id: "family", name: "A family of three", machines: "flat_family.ron"),
                 (id: "solo", name: "Just you", machines: "flat_solo.ron"),
@@ -213,7 +215,9 @@ test("the default start is read as the game reads it: its design, its first hous
     ],
 )
 `;
-  assert.deepStrictEqual(HF.readDefaultStart(STARTS), { id: "flat", design: "flat_design", machines: "flat_family.ron" }, "the default, not the first start; its first household");
+  const flat = { id: "flat", design: "flat_design", plot_kind: "terrace", machines: "flat_family.ron", home_content: ["Herd", "Decorations"] };
+  assert.deepStrictEqual(HF.readDefaultStart(STARTS), flat, "the default, not the first start; its first household");
+  assert.deepStrictEqual(HF.readDefaultStart(STARTS.replace("            home_content: [Herd, Decorations],\n", "")).home_content, [], "a start that says nothing of its content comes with none");
   assert.strictEqual(HF.readDefaultStart(STARTS.replace('default: "flat"', 'default: "loft"')), null, "a default no start has");
   const read = [];
   const files = { "starts.ron": STARTS, "catalog.ron": "(machines: {}, furniture: {})", "flat_family.ron": "(instances: [(id: \"a_1\", machine: \"a\", room: \"r\", offset: (1.0, 0.0, 2.0), rotation: 0.0, zone: \"home\")])", "flat_design.ron": '(kind: "flat_design", door: (0.0, 1.0), trunk: (3.0, 4.0), body: ())' };
@@ -223,6 +227,22 @@ test("the default start is read as the game reads it: its design, its first hous
   });
   assert.deepStrictEqual(read, ["starts.ron", "flat_family.ron", "catalog.ron", "flat_design.ron"], "the default start names the files read");
   assert.deepStrictEqual([h.placements[0].offset, h.placements[0].room], [[4, 0, 6], "r"], "the row measured back from the start design's trunk, its room kept");
+});
+
+// What the co-presence rig's stage is planned round (lib/copresence-stage.js, 2026-12-23): a home's rooms,
+// the rooms of the ship's shared places, the crew and their chores, and which rooms have beds in them.
+test("the rooms, the shared places, the rows and the gardens read, and a row that is not one is left out", () => {
+  const room = '(id: "hall", label: "The hall", origin: (1.0, 0.0, 2.0), size: (3.0, 2.5, 4.0))';
+  const hall = { id: "hall", label: "The hall", origin: [1, 0, 2], size: [3, 2.5, 4] };
+  // One room with no size: not a room.
+  assert.deepStrictEqual(HF.readRooms(`(kind: "x", body: (zones: [${room}, (id: "ghost", origin: (0.0, 0.0, 0.0))]))`), [hall]);
+  assert.deepStrictEqual(HF.readRooms('(kind: "x", body: ())'), [], "a design with no zones has no rooms");
+  assert.deepStrictEqual(HF.readSharedRooms(`(places: [(zone: (id: "square", body: (zones: [${room}]))), (zone: (id: "lawn", body: ())), (note: "no zone")])`), { square: [hall], lawn: [] });
+  const rows = HF.readRows('[ // the crew\n (id: "a", place: "square", spot: (1.0, -2.5), roles: ["cook", "medic"]), (id: "b", place: "lawn") ]', ["id", "place"], { spot: "numbers", roles: "words" });
+  assert.deepStrictEqual(rows[0], { id: "a", place: "square", spot: [1, -2.5], roles: ["cook", "medic"] });
+  assert.deepStrictEqual([rows.length, rows[1].place, rows[1].roles], [2, "lawn", []], "a row with less said still reads");
+  assert.deepStrictEqual(HF.readGardenPlan('(zone: "bed-1", beds: [(x: 1), (x: 2)], plants: [], rows: [(crop: "oat")])'), { zone: "bed-1", plants: 3 });
+  assert.strictEqual(HF.readGardenPlan('(zone: "path", beds: [])').plants, 0, "a plan with nothing in it plants nothing");
 });
 
 // THE REAL HOME: the default start's household (since 2026-12-18 the one-person cell's,

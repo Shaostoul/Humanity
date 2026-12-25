@@ -36,11 +36,11 @@ fn particles_a_file_sends_out_are_seen_on_its_stand() {
 }
 
 /// EVERY STAND IS ON THE STREET, CLEAR OF THE CARS, THE GATE AND EACH OTHER, for the effects there
-/// are and for more: inside the walked width of the street the player's own door
+/// are and for up to a hundred, in every part of the row: inside the walked width of the street the player's own door
 /// opens on, off the berth where their cars park and the walk to their gate, no two closer than a
 /// person can walk between.
 /// Seen red 2026-12-22 with the second stretch starting at 29 m: "a stand 27.1 m along is on the
-/// parked cars".
+/// parked cars"; 2026-12-23 with one more to a part than the street has room for: "38 effects stand 0.85 m apart".
 #[test]
 fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
     let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the ship");
@@ -49,34 +49,40 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         // The player's own plot is the ship's first, as offline.
         let plot = ship.default_plot.clone().or_else(|| ship.plots.first().map(|p| p.id.clone())).unwrap();
         let p = ship.plots.iter().find(|p| p.id == plot).unwrap();
-        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, kind: p.kind.clone(), door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
+        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, plot_at: 0, kind: p.kind.clone(), turned: false, door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
         ship
     };
     let street = Street::of(&ship).expect("the first home's door opens on a street beside it");
     let plot = ship.home_plot().unwrap();
     let zone = ship.zones.iter().find(|z| z.id == plot.door.zone).unwrap();
     let p = plan();
-    for (n, room) in [(on_the_row().len(), 0.9), (45, p.stand.depth + 0.25)] {
+    assert!(p.least_m - p.stand.depth > 0.4, "a person walks between two effects' stands");
+    for n in [on_the_row().len(), 1, 37, 38, 41, 72, 73, 100] {
+      for part in p.parts(n) {
+        let n = part.len() + usize::from(p.parts(n).len() > 1);
         let along = p.along(n);
         assert_eq!(along.len(), n, "every effect has its place");
         for a in &along {
-            assert!(!(17.0..=33.0).contains(a), "a stand {a:.1} m along is on the parked cars or the gate's walk");
+            // Yours, and those of the home across the street, which stands half round (its berth ends 39.1 m along).
+            assert!(!(17.0..=39.5).contains(a), "a stand {a:.1} m along is on the parked cars or the gate's walk");
             for r in &p.rows {
                 let at = street.at(*a, r.out_m);
                 let (x, z) = (at.x - zone.origin.0, at.z - zone.origin.2);
-                assert!(x > 0.5 && x < zone.body.width - 0.5 && z > 0.5 && z < zone.body.depth - 0.5, "{at} is off the street");
+                // The paving has a verge of 1 m along each side, everybody's ground too.
+                assert!(x > -0.5 && x < zone.body.width + 0.5 && z > 0.5 && z < zone.body.depth - 0.5, "{at} is off the street");
             }
         }
         let mut sorted = along.clone();
         sorted.sort_by(f32::total_cmp);
         let least = sorted.windows(2).map(|w| w[1] - w[0]).fold(f32::INFINITY, f32::min);
-        assert!(least > room, "{n} effects stand {least:.2} m apart");
+        assert!(least > p.least_m - 1.0e-3, "{n} effects stand {least:.2} m apart");
         for (door, out) in &p.doors {
             assert!(along.iter().all(|a| (a - door).abs() > 1.2), "a stand is in the way of the portal at {door} m");
             let at = street.at(*door, *out);
             let (x, z) = (at.x - zone.origin.0, at.z - zone.origin.2);
-            assert!(!(17.0..=32.6).contains(door) && x > 1.0 && x < zone.body.width - 1.0 && z > 1.0 && z < zone.body.depth - 1.0, "the portal at {door} m is off the street or in the gate's way");
+            assert!(!(17.0..=39.5).contains(door) && x > 1.0 && x < zone.body.width - 1.0 && z > 1.0 && z < zone.body.depth - 1.0, "the portal at {door} m is off the street or in the gate's way");
         }
+      }
     }
     for r in &p.rows {
         let half = p.stand.width * 0.5;
@@ -85,6 +91,55 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
     for pair in p.rows.windows(2) {
         assert!((pair[1].out_m - pair[0].out_m).abs() - p.stand.width > 0.9, "a person walks between the rows");
     }
+}
+
+/// A ROW TOO LONG FOR THE STREET COMES IN PARTS: every effect is in one of them and in their order, no more parts than
+/// it takes, one part as long as the next to within one; and while they all fit there is one line and no parts.
+/// Seen red 2026-12-23 with no place kept for the sign, "73 in 2 parts of 37", and with 45 taken to fit, "38 in 1 parts
+/// of 38".
+#[test]
+fn a_row_too_long_for_the_street_comes_in_even_parts() {
+    let p = plan();
+    let fit = p.room(p.least_m);
+    assert!((30..60).contains(&fit), "{fit} fit on the street");
+    assert_eq!(p.parts(on_the_row().len()).len(), usize::from(on_the_row().len() > fit) + 1);
+    for n in 1..=200 {
+        let parts = p.parts(n);
+        assert_eq!(parts.iter().cloned().flatten().collect::<Vec<_>>(), (0..n).collect::<Vec<_>>(), "each of {n} once, in order");
+        let (least, most) = (parts.iter().map(|p| p.len()).min().unwrap(), parts.iter().map(|p| p.len()).max().unwrap());
+        assert!(most - least <= 1, "{n} in parts of {least} to {most}");
+        if n <= fit {
+            assert_eq!(parts.len(), 1, "{n} fit in one line");
+        } else {
+            assert!(most < fit && (parts.len() - 1) * (fit - 1) < n, "{n} in {} parts of {most}, with a place for the sign", parts.len());
+        }
+    }
+}
+
+/// THE EFFECT SOMEBODY LOOKS AT GOES FIRST, on each of its stands; then those near them; and where none is near, all.
+/// In the game 2026-12-23: from the middle of the row each stand's turn came once a minute, those behind the player too.
+/// Seen red 2026-12-23 with where somebody looks not asked: "left: [3, 4, 6], right: [6]".
+#[test]
+fn the_effect_looked_at_takes_its_turn_first() {
+    let row = [(3, "blast", 1.0), (4, "blast", 2.0), (6, "shield", 4.0), (9, "drain", 9.0)];
+    assert_eq!(whose_turn(&row, Some("shield"), 5.0), [6]);
+    assert_eq!(whose_turn(&row, Some("blast"), 1.5), [3, 4], "both, one of them farther off");
+    // A steady one is looked at, or nothing: those that are near.
+    assert_eq!(whose_turn(&row, Some("hologram"), 5.0), [3, 4, 6]);
+    assert_eq!(whose_turn(&row, None, 5.0), [3, 4, 6]);
+    assert_eq!(whose_turn(&row, None, 0.5), [3, 4, 6, 9]);
+    assert!(whose_turn(&[], Some("blast"), 5.0).is_empty());
+}
+
+/// THE STAND SOMEBODY COMES TO GOES OFF BEFORE THE OTHERS, once, and then they go on one after another; one that is
+/// not among those waiting (a steady one) changes nothing and is not forgotten either, for a blow may be its turn.
+#[test]
+fn the_stand_somebody_comes_to_goes_off_first() {
+    let mut first = Some(7);
+    let went: Vec<usize> = (0..4).map(|n| next_turn(&[6, 7, 8], &mut first, n)).collect();
+    assert_eq!((went, first), (vec![7, 7, 8, 6], None));
+    let mut first = Some(3);
+    assert_eq!((next_turn(&[6, 7], &mut first, 0), first), (6, Some(3)));
 }
 
 /// CALM IS LESS AND STRONG IS MORE, AS IT IS IS AS IT IS: every effect the game has, in the shipped
@@ -136,7 +191,7 @@ fn every_effect_has_a_name() {
 #[test]
 fn a_row_file_with_a_mistake_is_refused() {
     let good = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").join(FILE)).unwrap();
-    for (from, to) in [(".row.calm", ".row.clam"), ("spacing_m: 1.95", "spacing_m: 0.0"), ("spacing_m: 1.95", "spacing: 1.95")] {
+    for (from, to) in [(".row.calm", ".row.clam"), ("spacing_m: 1.95", "spacing_m: 0.0"), ("spacing_m: 1.95", "spacing: 1.95"), ("least_m: 0.9", "least_m: 2.5"), ("least_m: 0.9", "least_m: 0.0")] {
         assert!(good.contains(from));
         assert!(Plan::parse(&good.replace(from, to)).is_err(), "{to} was taken");
     }
@@ -173,6 +228,12 @@ fn no_signs_words_spill_onto_another_sign() {
                 }
             }
         }
+        // The sign that shows the next part, with the two longest names there are.
+        let mut names: Vec<String> = on_the_row().iter().map(|id| effect_name(id)).collect();
+        names.sort_by_key(|n| std::cmp::Reverse(n.chars().count()));
+        let more = more_words(&More { foot: Vec3::ZERO, part: 1, of: 12, next: [names[0].clone(), names[1].clone()] });
+        let cell = sign_rect(20, plan.stand.sign_px());
+        assert!(sign_lines(&painter, &more, &looks, cell).iter().all(|(at, line, _)| cell.contains_rect(line.rect.translate(at.to_vec2()))), "{more:?}");
         // Three short words keep their size.
         let short = ["Fire".to_string(), "calm".to_string(), String::new(), String::new()];
         let first = &sign_lines(&painter, &short, &looks, sign_rect(0, plan.stand.sign_px()))[0].1;
@@ -214,14 +275,15 @@ fn the_signs_read_the_right_way_round() {
 
 /// A NEAR STAND DOES NOT HIDE THE NAME ON THE NEXT ONE: walking up the street, a person of 1.75 m sees the
 /// upper third of every sign, where the name is, over the stand before it, up to 8 m ahead of them and
-/// with every effect there is on the row.
+/// with the stands as close together as they ever are.
 /// The operator's pictures of 2026-12-23: only the first two stands of a row could be read.
 /// Seen red 2026-12-23 with stands 0.74 m high: "4 m ahead, a stand hides the next 0.95 m on up to 0.53 of its
 /// 0.74 m".
 #[test]
 fn a_near_stand_does_not_hide_the_next_ones_name() {
     let p = plan();
-    let mut along = p.along(on_the_row().len());
+    // As close together as they ever stand.
+    let mut along = p.along(p.room(p.least_m));
     along.sort_by(f32::total_cmp);
     let least = along.windows(2).map(|w| w[1] - w[0]).fold(f32::INFINITY, f32::min);
     const EYE: f32 = 1.63;

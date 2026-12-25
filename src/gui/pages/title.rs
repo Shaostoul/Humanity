@@ -1331,7 +1331,7 @@ fn toc_row(ui: &mut egui::Ui, theme: &Theme, id: egui::Id, name_id: &str, label:
     // A page's words start in one place whether or not it has a picture, so a column reads straight
     // down; the place is kept only while "How buttons show" shows icons.
     let icon_column = show_icon && !heading;
-    let painter = if icon_column { widgets::icons::named(icon_name) } else { None };
+    let picture = if icon_column { widgets::icons::named(icon_name) } else { None };
     let text_x = indent + if icon_column { icon + pad } else { 0.0 };
     let ink = if heading { theme.text_strong() } else { theme.text_primary() };
     let g = ui.painter().layout(name.to_string(), FontId::proportional(size), ink, (width - text_x - pad).max(40.0));
@@ -1345,8 +1345,8 @@ fn toc_row(ui: &mut egui::Ui, theme: &Theme, id: egui::Id, name_id: &str, label:
     if let Some(c) = colour {
         p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(bar, rect.height())), CornerRadius::same(2), c);
     }
-    if let Some(paint) = painter {
-        paint(p, Rect::from_min_size(egui::pos2(rect.left() + indent, rect.center().y - icon * 0.5), Vec2::splat(icon)), theme.text_secondary());
+    if let Some(picture) = picture {
+        picture.paint(p, Rect::from_min_size(egui::pos2(rect.left() + indent, rect.center().y - icon * 0.5), Vec2::splat(icon)), theme.text_secondary());
     }
     p.galley(egui::pos2(rect.left() + text_x, rect.center().y - g.size().y * 0.5), g, ink);
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name));

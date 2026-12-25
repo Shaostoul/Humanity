@@ -135,7 +135,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
     let input_bar = ui.scope_builder(egui::UiBuilder::new().max_rect(input_rect), |ui| {
         Frame::NONE
             .fill(theme.bg_sidebar_dark())
-            // Top and bottom padding from the theme's smallest spacing (Settings > Widgets,
+            // Top and bottom padding from the theme's smallest spacing (Theme > Buttons and sizes,
             // `spacing_xs`, 2 px by default), so the box sits a hair above the window's bottom
             // edge and under the bar's top line rather than 8 px off each (operator, 2026-10-14).
             .inner_margin(egui::Margin::symmetric(16, bar_pad_v as i8))
@@ -350,7 +350,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
 
                     // ── @mention autocomplete ──
                     // If the input ends with `@partial` (no whitespace after the @),
-                    // show a popup of matching users from chat_users.
+                    // show a popup of the members it could be (engine/member_rows.rs `could_be`).
                     let mention_partial: Option<String> = {
                         let text = &state.chat.chat_input;
                         if let Some(at_pos) = text.rfind('@') {
@@ -371,14 +371,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     let mut mention_took_enter = false;
 
                     if let Some(partial) = mention_partial {
-                        // A bot's name may hold spaces; a mention writes each as `-`.
-                        let folded = humanity_protocol::names::folded;
-                        let typed = folded(&partial);
-                        let matches: Vec<String> = state.chat.chat_users.iter()
-                            .map(|u| u.name.replace(' ', "-"))
-                            .filter(|name| folded(name).starts_with(&typed))
-                            .take(8)
-                            .collect();
+                        let matches = crate::engine::member_rows::could_be(state, &partial);
 
                         // NOTE: no `response.has_focus()` gate — clicking a
                         // popup row defocuses the TextEdit FIRST, which (under

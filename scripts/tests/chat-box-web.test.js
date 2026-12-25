@@ -11,7 +11,8 @@
 //  2. On the Chat page the button goes back to where you were (only an address of this site); on a
 //     phone it opens the Chat page and remembers the page it was opened from.
 //  3. The box's size is held in its room as chat_box.rs `place` holds it.
-//  4. With the four corners the button stands on its band, on the outside of Society's end.
+//  4. With the four corners the button stands on its band, on the outside of Society's end, and the
+//     number is the bell's alone (13.28).
 //  5. The counts the chat tells (chat-notify.js renderCounts) reach the button's pill, dot and
 //     words, from the Chat page itself or from the box's own frame only.
 //  6. Inside the box the page is the chat alone: no button, no corners, and its Alt+C (or its
@@ -70,7 +71,7 @@ function click(el) {
 const kept = (shell) => JSON.parse(shell.local.get(KEPT) || '{}');
 
 test('1. on a page the button opens the box with the chat in it, its corner closes it, and it is kept', () => {
-  const shell = page();
+  const shell = page({ local: { [SETTINGS]: { nav_top_bar: 'rows' } } });
   const btn = rowsButton(shell);
   assert.ok(btn, 'the rows\' chat button, under the nav');
   assert.strictEqual(btn.attrs['aria-label'], t('chat_box.button'));
@@ -137,17 +138,27 @@ test('4. with the four corners the button stands on its band, outside Society\'s
   assert.deepStrictEqual(names.slice(-3), ['gap', 'chat', 'society'], 'the band stands between the free middle and Society');
   const band = made(shell, 'hos-band-chat')[0];
   assert.strictEqual(band.attrs['aria-label'], t('chat_box.button'));
-  assert.strictEqual(band.attrs['data-tip-desc'], t('chat_box.button_hint'));
+  assert.strictEqual(band.attrs['data-tip-desc'], t('chat_box.button_hint_corners'));
+  // The number is on the bell, once; the chat button keeps the dot of a conversation unread.
+  const bell = made(shell, 'hos-band-bell')[0];
+  const says = (e) => e.attrs['aria-label'];
+  shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: 3, chats: 0 } });
+  assert.strictEqual(says(bell), t('notifications.channel') + ', ' + t('chat_box.button_notices', { count: '3' }), 'the bell says its number');
+  assert.strictEqual(says(band), t('chat_box.button'), 'not on the chat button too');
+  assert.strictEqual(made(shell, 'hos-chat-pill').length, 1, 'one number in the window');
+  shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: 0, chats: 2 } });
+  assert.strictEqual(says(bell), t('notifications.channel'), 'none waiting: no number, whatever is unread');
+  assert.strictEqual(says(band), t('chat_box.button') + ', ' + t('chat_box.unread_conversations', { count: '2' }), 'a conversation unread: the chat button\'s');
   const css = fs.readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8');
   assert.match(css, /:root\[data-topbar="corners"\] #hos-chat-button[^{]*\{ display: none !important; \}/, 'the rows\' button gives way to the band');
-  assert.match(css, /\.hos-band-chat \{ --hos-band: var\(--realm-chat\);/, 'the band in the chat\'s colour');
+  assert.match(css, /\.hos-band-clock, \.hos-band-door, \.hos-band-chat \{ --hos-band: var\(--realm\);/, 'the band in its corner\'s colour, Society\'s');
   // The box's edge and its inward tint: the chat's own realm, Society's blue (corners.rs chat_colour).
   assert.strictEqual(shell.rootStyle['--hos-chat-realm'], 'var(--realm-society)', 'the chat\'s realm colour, for the box');
   assert.match(css, /:root\[data-topbar="corners"\] \.hos-chat-box \{ border: [^;]*var\(--hos-chat-realm/, 'the box edged in it');
 });
 
 test('5. the counts reach the button: the pill, the dot and the words, from the chat only', () => {
-  const shell = page();
+  const shell = page({ local: { [SETTINGS]: { nav_top_bar: 'rows' } } });
   const btn = rowsButton(shell);
   shell.fire('hos-chat-counts', { type: 'hos-chat-counts', detail: { unseen: 3, chats: 1 } });
   assert.strictEqual(btn.attrs['aria-label'], t('chat_box.button') + ', ' + t('chat_box.button_notices', { count: '3' }) + ', ' + t('chat_box.unread_conversations', { count: '1' }));
@@ -181,6 +192,10 @@ test('6. inside the box the page is the chat alone, and asks the page around it 
   assert.strictEqual(rowsButton(inside), undefined, 'no chat button inside the chat');
   inside.ctx.hosChatBox.press();
   assert.deepStrictEqual(JSON.parse(JSON.stringify(inside.posted)), [{ data: { type: 'hos-chat-box-close' }, origin: 'https://united-humanity.us' }], 'its page closes the box, told on this site only');
+  // A visitor's chat goes on to the page that reads it (/chat/read), in the same frame: still the box's.
+  const read = page({ path: '/chat/read', framed: true, frameElement: { closest: (sel) => (sel === '#hos-chat-box' ? {} : null) } });
+  assert.ok('data-in-chat-box' in read.html.attrs, 'the box\'s, whatever page of the site its frame goes on to');
+  assert.ok(!('data-in-chat-box' in page({ path: '/chat/read', framed: true, frameElement: { closest: () => null } }).html.attrs), 'another frame of the site is not the box');
   // The same address as a page of its own is the Chat page, not the box.
   const own = page({ path: '/chat/', search: '?box=1' });
   assert.ok(!('data-in-chat-box' in own.html.attrs), 'not in a frame: the whole page');

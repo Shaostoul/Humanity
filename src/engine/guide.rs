@@ -8,8 +8,9 @@
 //! what comes next ("Next: Lift down to Your home pod, 18 s"), and the way lies on the floor as a strip
 //! as wide as a hand, a thin line farther off. Where no way runs (outdoors, off the ship, or none joins) the ring stands on the place itself.
 //! Between two floors, on a stair or in a lift's moving car, you go on along the way you had
-//! (`route::go_on`): asked for afresh there it would lead back to where the climb began. When you are
-//! there it is over, and a notice says so.
+//! (`route::go_on`): asked for afresh there it would lead back to where the climb began. In a tram it is
+//! the ride to the next stop and the way on from there (`directions::way_from`). When you are there it is
+//! over, and a notice says so.
 //!
 //! Its cost: nothing while nothing guides you or you stand still; a step works the way out again
 //! (0.12 ms, `route::tests::what_a_request_costs`). Whether the ship or a machine in it has changed is
@@ -20,7 +21,7 @@
 //! ring, from your front door to the Commons and down your lift to your pod.
 
 use crate::engine::frame_prelude::*;
-use crate::gui::pages::maps::directions;
+use crate::gui::pages::maps::directions::{self, ARRIVED};
 use crate::gui::{Guide, GuideTo, GuideWay, MapDirections, ToastKind};
 use humanity_ship::route;
 use humanity_systems::quests::{player_position, Aboard, DestinationList};
@@ -36,16 +37,14 @@ const STRIP_H_M: f32 = 0.01;
 /// How much of the way ahead of you is drawn as the strip, metres: farther off it would be thinner than the
 /// line, which goes on to the end.
 const STRIP_REACH_M: f32 = 40.0;
-/// How brightly the strip shines of itself.
-const STRIP_GLOW: f32 = 0.8;
+/// How brightly the strip shows: a mark on the screen, as plain by day as by night.
+const STRIP_GLOW: f32 = crate::renderer::light::mark(0.8);
 /// How far ahead of you the ring keeps, metres: nearer a turn than this, it goes on round it.
 const TURN_REACH_M: f32 = 0.6;
 /// How far you move before the way is worked out again, metres: a step.
 const STEP_M: f32 = 0.25;
 /// How many steps before the ship and its machines are looked at again.
 const CHECK_STEPS: u32 = 40;
-/// What Directions answer when you are there (`directions::way_to`).
-const ARRIVED: &str = "maps.find.arrived";
 
 /// Once a step of the world (engine/frame_settles.rs): the guide where you now stand, or over.
 pub(crate) fn tick(state: &mut EngineState) {
@@ -83,16 +82,25 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
         guide.asked = None;
     } else {
         let g = &mut state.gui_state;
+        // In a tram the way is the ride and what comes after it, the same until its doors open or it is a
+        // minute nearer.
+        let tram = g.world.in_tram;
         let on_a_floor = g.tools.maps.find.ways.as_ref().is_some_and(|w| w.stands_on_a_floor(feet));
-        let on_the_way = guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
-        if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to)| from.distance(feet) > STEP_M || to != at) {
+        let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| {
+            // Past half way round the ring your numbers start again, and the way's go on.
+            let round = g.build.ship_structure.as_ref().and_then(|s| s.round_m());
+            let here = w.line.first().map_or(feet, |p| humanity_core::round_the_ring::counted_near(feet, *p, round));
+            route::go_on(&mut w.line, here)
+        });
+        let moved = |from: Vec3| tram.is_none() && from.distance(feet) > STEP_M;
+        if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to, was)| moved(from) || to != at || was != tram) {
             if guide.steps % CHECK_STEPS == 0 || !humanity_core::reuse::enabled() {
                 directions::refresh_ways(g);
             }
-            guide.asked = Some((feet, at));
+            guide.asked = Some((feet, at, tram));
             guide.steps = guide.steps.wrapping_add(1);
             if let (Some(ship), Some(ways)) = (g.build.ship_structure.as_ref(), g.tools.maps.find.ways.as_mut()) {
-                match directions::way_to(ship, ways, feet, place, at, whole_place) {
+                match directions::way_from(ship, ways, feet, tram, place, at, whole_place) {
                     MapDirections::Walk { line, length_m, mut legs, next, .. } => {
                         guide.way = Some(GuideWay { line: line.into_iter().map(|(p, _)| p).collect(), left_m: length_m, next: next.map(|i| legs.swap_remove(i)) });
                     }
@@ -110,11 +118,16 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
     false
 }
 
+/// The way with a point at every joint of the ring's floor it goes over: each stretch is drawn on the plate it lies on.
+fn over_joints(state: &EngineState, line: &[Vec3]) -> Vec<Vec3> {
+    state.ring_floor().map_or_else(|| line.to_vec(), |f| f.over_joints(line))
+}
+
 /// The way's line on the floor, home metres, for the frame's line list (engine/frame_lists_home.rs).
 pub(crate) fn push_line(state: &EngineState, out: &mut Vec<crate::renderer::line::LineVertex>) {
     let Some(way) = state.gui_state.world.guide.as_ref().and_then(|g| g.way.as_ref()) else { return };
     let a = state.theme.accent();
-    let points: Vec<[f32; 3]> = way.line.iter().map(|p| [p.x, p.y + LINE_HEIGHT_M, p.z]).collect();
+    let points: Vec<[f32; 3]> = over_joints(state, &way.line).iter().map(|p| [p.x, p.y + LINE_HEIGHT_M, p.z]).collect();
     crate::renderer::line::push_polyline(out, &points, [a.r() as f32 / 255.0, a.g() as f32 / 255.0, a.b() as f32 / 255.0, 0.9]);
 }
 
@@ -123,7 +136,7 @@ pub(crate) fn push_line(state: &EngineState, out: &mut Vec<crate::renderer::line
 /// seen in a dark hall too. Nothing is made for it until something first guides you.
 pub(crate) fn push_strip(state: &mut EngineState, out: &mut Vec<RenderObject>) {
     let Some(way) = state.gui_state.world.guide.as_ref().and_then(|g| g.way.as_ref()) else { return };
-    let strips = strips(&way.line);
+    let strips = strips(&over_joints(state, &way.line));
     let color = egui::Rgba::from(state.theme.accent()).to_array();
     let gpu = gpu!(state);
     let (mesh, material) = *state.guide_strip.get_or_insert_with(|| {

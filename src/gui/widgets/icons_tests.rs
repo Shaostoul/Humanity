@@ -1,5 +1,5 @@
-// Child of gui/widgets/icons.rs (#[path]): the desktop's painted pictures against the names the menu
-// file gives them. Each test was seen red once; what it saw is at the test.
+// Child of gui/widgets/icons.rs (#[path]): the desktop's own painted pictures against the names the menu
+// file gives them (their files' tests: icons/pictures_tests.rs). Each test was seen red once; what it saw is at the test.
 
 use super::*;
 use std::path::Path;
@@ -47,16 +47,17 @@ fn every_page_in_the_menu_file_has_its_picture() {
 /// [132.0 132.0]])", the cog's teeth two points over, which is why the bound is a tenth.
 #[test]
 fn every_named_picture_draws_inside_its_square() {
-    assert!(names_in_source().len() > 30, "the names of `named` were read from icons.rs");
+    assert!(names_in_source().len() > 30, "the names of `painted` were read from icons.rs");
+    let _own = pictures::without_files();
     let ctx = egui::Context::default();
     for size in [18.0_f32, 32.0, 64.0] {
         for name in names_in_source() {
             let name = name.as_str();
-            let paint = named(name).unwrap_or_else(|| panic!("{name} has a picture"));
+            let paint = Icon::from(painted(name).unwrap_or_else(|| panic!("{name} has a picture")));
             let square = Rect::from_min_size(Pos2::new(100.0, 100.0), Vec2::splat(size));
             let mut out = ctx.run_pass(egui::RawInput::default(), |ctx| {
                 let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("icon_under_test"));
-                paint(&ctx.layer_painter(layer), square, egui::Color32::WHITE); // theme-exempt: a test's ink, never on screen
+                paint.paint(&ctx.layer_painter(layer), square, egui::Color32::WHITE); // theme-exempt: a test's ink, never on screen
             });
             // The first frame makes the font texture and nothing here draws it: epaint refuses to drop
             // it unread, so it is cleared before any assert can fail.

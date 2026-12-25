@@ -91,6 +91,11 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod graphics_presets;
+/// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
+/// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.
+#[cfg(feature = "native")]
+pub mod new_packs;
 /// A server's gameplay rules on the game's side: whose levels the systems read (2026-11-21).
 #[cfg(feature = "native")]
 pub mod server_rules;
@@ -99,6 +104,7 @@ pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
+pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
 /// The characters' bodies and animation as the pages see them (`GuiState.player.characters`).
 pub mod characters;
@@ -158,6 +164,7 @@ pub mod calendar_orgs;
 pub mod mine_tasks;
 pub mod orgs_store; // the organisations an identity belongs to, encrypted on this device (docs/design/organisations.md)
 pub mod private_profile; // the Profile's private sections, encrypted on this device, never sent (BUG-427)
+pub mod server_books; // a server's costs, income and history, and its owner's unpublished edits (docs/design/money-page.md)
 pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted on this device (docs/design/stuff.md)
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
@@ -171,6 +178,8 @@ pub use quest_types::*;
 
 #[cfg(test)]
 pub(crate) mod ui_snapshots;
+#[cfg(all(test, feature = "native"))]
+mod page_flash_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
 #[cfg(all(test, feature = "native"))]
 pub(crate) mod headless;
@@ -190,7 +199,7 @@ pub use click_sound::ui_click_should_sound;
 #[cfg(feature = "native")]
 pub use crate::software::catalog::CatalogEntry;
 
-/// A single donation address entry (for the dynamic addresses array).
+/// One address for tips on the Donate page (for the dynamic addresses array).
 #[cfg(feature = "native")]
 #[derive(Debug, Clone, Default)]
 pub struct DonateAddress {
@@ -237,8 +246,8 @@ impl GuiState {
     /// Land a finished connect-time /api/server-info fetch into the Donate page's
     /// server-funding fields. `from_url` is the trimmed server URL the fetch was
     /// sent to; a result from a server we are no longer connected to is DISCARDED
-    /// (donation info is money-routing data -- showing server A's addresses while
-    /// connected to server B sends a donor's money to the wrong operator). A
+    /// (where tips go is money-routing data -- showing server A's addresses while
+    /// connected to server B sends a person's tip to the wrong operator). A
     /// matching result always REPLACES both fields, so a server whose funding is
     /// disabled/absent clears any previously-shown list instead of inheriting it.
     pub fn apply_server_funding(&mut self, from_url: &str, funding: Option<&serde_json::Value>) {
@@ -247,7 +256,6 @@ impl GuiState {
         }
         self.governance.donate_funding_server = from_url.to_string();
         self.governance.donate_addresses_server = funding.map(DonateAddress::from_funding_json).unwrap_or_default();
-        self.governance.donate_figures = funding.map(crate::relay::storage::FundingFigures::from_funding_json).unwrap_or_default();
         self.governance.donate_funding_goal = funding.and_then(|f| {
             f.get("goal_usd").and_then(|v| v.as_f64()).filter(|g| *g > 0.0).map(|goal| {
                 let label = f.get("goal_label").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -326,6 +334,9 @@ pub struct ServerInfo {
     /// Shape: `{"enabled":true,"goal_usd":...,"addresses":[{"network","type","value","label"}]}`.
     #[serde(default)]
     pub funding: Option<serde_json::Value>,
+    /// The rules its shared world plays by: Peaceful or Combat, and the preset (2026-12-23).
+    #[serde(default)]
+    pub rules: Option<crate::relay::storage::GameplayRules>,
 }
 
 /// The WHERE half of a Play pairing (docs/design/play-characters.md): which
@@ -370,6 +381,8 @@ pub enum GuiPage {
     Title,
     // ── Tool pages ──
     Settings,
+    /// How the whole app looks: colours, sizes, icons, the corners, movement (2026-12-23).
+    Theme,
     // Inventory and Quests folded into Play on 2026-12-19: their sections are Avatar's (pages/avatar.rs).
     Tasks,
     Maps,
@@ -619,7 +632,6 @@ pub struct GuiState {
 
     // ── v0.278.0 auto-unlock state ──
 
-    // ── Donation address config ──
 
 
     // ── Chat user profile modal ──
@@ -868,6 +880,7 @@ impl GuiState {
             || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.open.is_some()
+            || self.world_people.line.asks()
     }
 
     /// A page shows `view` this frame (2026-10-04): a quest step that asks
@@ -966,7 +979,7 @@ impl Default for GuiState {
 // The Settings page's state (`SettingsCategory`, `SettingsState` and its defaults) lives in
 // gui/settings_state.rs, moved out whole on 2026-12-08 (the file-size ratchet).
 mod settings_state;
-pub use settings_state::{SettingsCategory, SettingsState};
+pub use settings_state::{LabelReach, SettingsCategory, SettingsState};
 
 /// The Profile page's sidebar sections: owned by pages/profile.rs (moved 2026-11-06), named here too.
 #[cfg(feature = "native")]

@@ -45,7 +45,7 @@ test('each page has the shared frame and widgets, and nothing bold', () => {
 // Seen red 2026-12-22 on the website before it (HOS_WEB_DIR): "egui's outline and the small size".
 test('the drop-down and the progress bar are the shared ones wherever a page has one', () => {
   const css = read('shared', 'theme.css');
-  assert.match(css, /\.hos-select \{[^}]*border: 1px solid var\(--text-muted\);[^}]*font-size: var\(--text-sm\);/, "egui's outline and the small size");
+  assert.match(css, /\.hos-select \{[^}]*border: var\(--line-edge\) var\(--line-style\) var\(--text-muted\);[^}]*font-size: var\(--text-sm\);/, "egui's outline and the small size");
   assert.match(css, /\.hos-progress \{ height: 18px;[^}]*var\(--pill-radius\)/, 'widgets::progress_bar, 18 tall with round ends');
   for (const dir of ['pages', 'shared']) {
     for (const f of fs.readdirSync(path.join(WEB, dir)).filter((n) => /\.(html|js|css)$/.test(n))) {

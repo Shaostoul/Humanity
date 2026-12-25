@@ -114,8 +114,9 @@ impl HudVitals {
 ///     (`ship_editing_allowed`, ship homes increment 5, 2026-10-05).
 ///   - Where the build editor's edits are kept (2026-10-04,
 ///     `Capability::DefaultHomeAuthoring`): Dev writes the shared data files
-///     (the default home every new player starts from); Normal and Creative
-///     keep the character's own home in their save (engine/own_home.rs).
+///     (the default home every new player starts from) while that home stands
+///     on the plot; Normal and Creative, and Dev with the character's own home
+///     picked, keep theirs in their save (engine/own_home.rs).
 ///
 /// Persisted in AppConfig (`#[serde(default)]`); edited as radios in Settings >
 /// Gameplay; shown as a HUD tag when not Normal so screenshots are honest.
@@ -222,6 +223,20 @@ pub fn ship_editing_allowed(mode: PlayMode, in_shared_world: bool) -> bool {
 /// shared world (`GuiState.world_people.copresence_active`, set from the join until the session leaves).
 pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
     ship_editing_allowed(gui.prefs.settings.play_mode, gui.world_people.copresence_active)
+}
+
+/// Whether the home everyone starts with is the one to stand on the plot, to be built on there: the
+/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`).
+pub fn stands_the_default_home(gui: &crate::gui::GuiState) -> bool {
+    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home
+}
+
+/// Whether build edits are written to the shared data files (the Dev mode) or kept in the character's
+/// own save: Normal and Creative, and Dev too with their own home picked, or while the home standing
+/// in the world is already the character's own (`own_home_live`: they built or moved house before the
+/// mode was changed). What each does: engine/own_home.rs.
+pub fn authors_data_files(gui: &crate::gui::GuiState) -> bool {
+    stands_the_default_home(gui) && !gui.world.own_home_live
 }
 
 impl PlayMode {
@@ -585,15 +600,15 @@ pub struct AppConfig {
     pub lights_tiled: bool,
     /// Settings > Graphics > Bounced light detail (2026-10-20): a level id
     /// from data/gui/bounced_light_detail.json. An id the file does not list
-    /// loads as "high", the design.
+    /// draws as "high", the design, and is kept (`kept_level`).
     #[serde(default = "default_bounced_light_detail")]
     pub bounced_light_detail: String,
     /// Settings > Graphics > Furniture detail (2026-11-09): a level id from
-    /// data/gui/furniture_detail.json. An id the file does not list loads as "auto".
+    /// data/gui/furniture_detail.json. An id the file does not list draws as "auto" and is kept.
     #[serde(default = "default_furniture_detail")]
     pub furniture_detail: String,
     /// Settings > Graphics > Garment textures (2026-11-10): a level id from
-    /// data/gui/garment_textures.json. An id the file does not list loads as "1k".
+    /// data/gui/garment_textures.json. An id the file does not list draws as "1k" and is kept.
     #[serde(default = "default_garment_textures")]
     pub garment_textures: String,
     /// Settings > Data > Map packs, on the phone (2026-12-09, crate::map_packs; docs/design/platforms.md
@@ -737,19 +752,37 @@ pub struct AppConfig {
     #[serde(default = "default_true")]
     pub sun_shadows: bool,
     /// Room light shadows (2026-11-10, Settings > Graphics > Light and sky): a level id from
-    /// data/gui/shadow_levels.json (Off, Simplified, Full). An id the file does not list falls back to
-    /// the design's level, Full (`renderer::local_shadows::DEFAULT_LEVEL`).
+    /// data/gui/shadow_levels.json (Off, Simplified, Full). An id the file does not list draws as the
+    /// design's level, Full (`renderer::local_shadows::DEFAULT_LEVEL`), and is kept.
     #[serde(default = "default_local_shadows")]
     pub local_shadows: String,
     /// Anti-aliasing (2026-11-13, Settings > Graphics > Image, renderer/taa.rs): "temporal" (the
     /// default, the operator's answer of 2026-11-12) or "off". An unknown id falls back to Temporal.
     #[serde(default = "default_anti_aliasing")]
     pub anti_aliasing: String,
+    /// Shade under roofs and trees on a planet (2026-12-22, Settings > Graphics > Light and sky,
+    /// renderer/open_sky.rs): true = each place is lit by the part of the sky it sees (the default),
+    /// false = by the whole of it, indoors too.
+    #[serde(default = "default_true")]
+    pub open_sky: bool,
+    /// Skin, cloth and paint (2026-12-23, Settings > Graphics > Light and sky, renderer/surface_finishes.rs): true =
+    /// light soaks into skin, cloth shines at its edges, paint and eyes have a clear layer (the default),
+    /// false = each is its colour and gloss alone.
+    #[serde(default = "default_true")]
+    pub surface_finishes: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
     #[serde(default = "default_true")]
     pub film_blur: bool,
+    /// Light in the air (2026-12-23, Settings > Graphics > Light and sky, renderer/lit_air.rs): a level id
+    /// from data/air/levels.ron. An id the file does not list is the default.
+    #[serde(default = "default_lit_air")]
+    pub lit_air: String,
+    /// Surface marks (2026-12-23, Settings > Graphics > Light and sky, renderer/surface_marks.rs): a level
+    /// id from data/marks/levels.ron. An id the file does not list is the default.
+    #[serde(default = "default_surface_marks")]
+    pub surface_marks: String,
     /// Far gardens (2026-12-21, Settings > Graphics > View distances, renderer/plant_impostors.rs):
     /// true = past the gardens' 3D models their trees and bushes go on as pictures (the default),
     /// false = a garden there is its soil and beds only.
@@ -760,13 +793,30 @@ pub struct AppConfig {
     #[serde(default = "default_ship_detail")]
     pub ship_detail: f32,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
-    /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list falls
-    /// back to High (`renderer::mirror::DEFAULT_LEVEL`).
+    /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list draws
+    /// as High (`renderer::mirror::DEFAULT_LEVEL`) and is kept.
     #[serde(default = "default_mirror_reflections")]
     pub mirror_reflections: String,
     /// Sharpening after the temporal blend, 0..1 (renderer/taa.rs `DEFAULT_SHARPENING`).
     #[serde(default = "default_sharpening")]
     pub sharpening: f32,
+    /// Glow around bright lights (2026-12-22, Settings > Graphics > Image, renderer/bloom.rs), 0..2:
+    /// 1 is a camera lens's own (data/lighting/bloom.ron), 0 is off.
+    #[serde(default = "default_bloom_strength")]
+    pub bloom_strength: f32,
+    /// Eyes that adapt (2026-12-22, Settings > Graphics > Image, renderer/exposure.rs): true walks to
+    /// a darker or brighter place's exposure over a moment, false takes it at once.
+    #[serde(default = "default_true")]
+    pub eyes_adapt_gradually: bool,
+    /// Eyes get used to a light's colour (2026-12-23, the same place, renderer/eye_white.rs).
+    #[serde(default = "default_true")]
+    pub eyes_adapt_colour: bool,
+    /// Colours fade in the dark (2026-12-23, the same place, renderer/eye_night.rs).
+    #[serde(default = "default_true")]
+    pub night_sight: bool,
+    /// The whole picture brighter or darker, in stops (1 is twice the light), -2 to 2.
+    #[serde(default)]
+    pub brightness_stops: f32,
     #[serde(default = "default_shadow_strength")]
     pub shadow_strength: f32,
     /// The camera aperture the Sun's glare is the diffraction of, millimetres (Settings > Graphics
@@ -806,15 +856,59 @@ pub struct AppConfig {
     /// it was on while the starting home was being built. See GuiState's field.
     #[serde(default)]
     pub fresh_world_each_launch: bool,
+    /// In the Dev mode, the character's own home stands on the plot (`SettingsState::dev_own_home`).
+    #[serde(default)]
+    pub dev_own_home: bool,
     /// God-ray shaft intensity (v0.907 slider; 0 disables the pass).
     #[serde(default = "default_godray_intensity")]
     pub godray_intensity: f32,
     /// Aerial perspective strength (v0.916; 0 = off, 1 = earthlike haze).
     #[serde(default = "default_aerial_strength")]
     pub aerial_strength: f32,
-    /// Ambient-occlusion strength (v0.907 slider; 0 disables the pass).
-    #[serde(default = "default_ssao_strength")]
-    pub ssao_strength: f32,
+    /// The dark close to things (2026-12-23, Settings > Graphics > Light and sky, renderer/near_shade.rs): a level id
+    /// of data/lighting/near_shade.ron.
+    #[serde(default = "default_near_shade")]
+    pub near_shade: String,
+    /// Raised stones, bark, bricks and boards (2026-12-23, Settings > Graphics > Light and sky,
+    /// renderer/surface_relief.rs): a level id of data/materials/surface_relief.ron.
+    #[serde(default = "default_surface_relief")]
+    pub surface_relief: String,
+    /// Screens light the room (2026-12-23, Settings > Graphics > Light and sky, renderer/screen_light.rs).
+    #[serde(default = "default_true")]
+    pub screens_light: bool,
+    /// HDR displays (2026-12-23, Settings > Graphics > Image, renderer/hdr_display.rs): used when the display is in HDR;
+    /// its brightest and its white as Windows says them, or as the two numbers say, in nits.
+    #[serde(default = "default_true")]
+    pub hdr_display: bool,
+    #[serde(default = "default_true")]
+    pub hdr_from_display: bool,
+    #[serde(default = "default_hdr_peak_nits")]
+    pub hdr_peak_nits: f32,
+    #[serde(default = "default_hdr_white_nits")]
+    pub hdr_white_nits: f32,
+    /// How large the world is drawn, under Temporal anti-aliasing (2026-12-23, Settings > Graphics > Image,
+    /// renderer/render_scale.rs): a level id of data/lighting/render_scale.ron. "native" draws every pixel.
+    #[serde(default = "default_render_scale")]
+    pub render_scale: String,
+    /// The look of the picture (2026-12-23, Settings > Graphics > Image, renderer/picture_look.rs): an id of
+    /// data/lighting/picture_looks.ron, or "natural", and how much of it is laid on, 0 to 1.
+    #[serde(default = "default_picture_look")]
+    pub picture_look: String,
+    #[serde(default = "default_picture_look_strength")]
+    pub picture_look_strength: f32,
+    /// What a camera blurs (2026-12-23, Settings > Graphics > Image, renderer/camera_blur.rs), both off until a person
+    /// turns them on: when what is out of focus is blurred, and what motion is, by id.
+    #[serde(default = "default_camera_blur")]
+    pub depth_of_field: String,
+    #[serde(default = "default_camera_blur")]
+    pub motion_blur: String,
+    /// How long the shutter stays open, 0 to 2: 1 is data/lighting/camera_blur.ron's.
+    #[serde(default = "default_motion_blur_strength")]
+    pub motion_blur_strength: f32,
+    /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
+    /// of data/water/clear_water.ron.
+    #[serde(default = "default_clear_water")]
+    pub clear_water: String,
     /// Patch mesh builds per frame: how fast terrain streams in during a
     /// descent. Higher = faster refinement, a few ms more per frame while
     /// streaming.
@@ -847,6 +941,9 @@ pub struct AppConfig {
     /// coherent pattern at every altitude. Turn on to match real Earth.
     #[serde(default)]
     pub live_weather: bool,
+    /// Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+    #[serde(default = "default_true")]
+    pub lightning: bool,
     /// Read websites inside HumanityOS (the readable web, 2026-09-16).
     /// Default OFF: a person who never turns this on never has the app
     /// fetch a web page. Independent of the privacy tier. On, Websites-page
@@ -954,12 +1051,9 @@ pub struct AppConfig {
     /// material flag. serde-defaulted true so old configs gain the effect.
     #[serde(default = "default_true")]
     pub planet_surface_detail: bool,
-    /// FFT ocean (v0.1029, water-fft.md increment 1): replace the three
-    /// anchored chop trains with a JONSWAP-spectrum FFT field (~16k
-    /// simultaneous waves on a 64 m tile). Experimental; default OFF -
-    /// the wave trains stay the shipped look until increment 2.
+    /// Real waves (2026-12-23, engine/sea.rs): the sea a wind raises, in place of the simple one's few waves.
     #[serde(default)]
-    pub water_fft: bool,
+    pub real_waves: bool,
     /// Underwater clarity 0..1 (v0.1054): 0 = physical seawater extinction,
     /// 1 = the old unlimited visibility, kept on purpose for exploration.
     #[serde(default = "default_water_clarity_cfg")]
@@ -982,6 +1076,9 @@ pub struct AppConfig {
     /// A line round the thing the use key would work on.
     #[serde(default = "default_true")]
     pub outlines: bool,
+    /// How close a machine must be before it shows its dot, its name and its card, in metres.
+    #[serde(default)]
+    pub label_reach: crate::gui::LabelReach,
     /// Far-tree canopy card sheet (v0.1022-v0.1027). Default OFF: the
     /// clump cards read as "black squares in a grid" at altitude (operator,
     /// twice) - proper far coverage arrives with the instancing/impostor
@@ -994,6 +1091,22 @@ pub struct AppConfig {
     /// use time (renderer::clouds::quality_param).
     #[serde(default = "default_cloud_quality")]
     pub cloud_quality: String,
+    /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that is worked
+    /// out again at every start, never saved as values. The fields here stay the person's own, and the
+    /// ones named in `graphics_held` are the ones used.
+    #[serde(default)]
+    pub graphics_best: bool,
+    #[serde(default)]
+    pub graphics_held: Vec<String>,
+    /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs), and what the person removed, which
+    /// stays away until they download it themselves.
+    #[serde(default)]
+    pub new_packs: bool,
+    #[serde(default)]
+    pub new_packs_left_out: Vec<String>,
+    /// What the choice laid over them, in a snapshot of a running program: taken out before it is saved.
+    #[serde(skip)]
+    pub best_laid: crate::gui::graphics_presets::Kept,
     /// The gameplay settings' levels (2026-11-11; src/gui/gameplay_levels.rs reads
     /// data/gameplay/levels.json): setting id to level id, for hostile wildlife, body heat, illness
     /// and injury, farm animals, carrying weight, the walking pace, animation, death and the mining
@@ -1194,7 +1307,7 @@ pub struct AppConfig {
     #[serde(default = "default_panel_width")]
     pub chat_right_panel_width: f32,
 
-    /// Donation addresses (admin-configurable), shown on the Donate page when the connected server
+    /// Addresses for tips (admin-configurable), shown on the Donate page when the connected server
     /// publishes none. Two single-address fields, Solana and Bitcoin, stood beside this list until
     /// 2026-12-15; the list holds any network, so they went (CLAUDE.md's no-compatibility rule). A
     /// config.json that still carries them loads: serde skips fields AppConfig does not name.
@@ -1273,7 +1386,7 @@ mod boot_page_tests {
     }
 }
 
-/// Serializable donation address entry for config persistence.
+/// Serializable entry for one address for tips, for config persistence.
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct DonateAddressConfig {
     pub network: String,
@@ -1322,11 +1435,28 @@ fn default_water_detail_depth() -> f32 { 20.0 }
 fn default_fps_foreground() -> u32 { 120 }
 fn default_fps_background() -> u32 { 30 }
 fn default_cloud_quality() -> String { "high".to_string() }
+/// A setting that names a level of a list file, as it was saved. An id its list does not hold draws as the
+/// default level and stays the person's choice (BUG-725): the list may not have been read, or a newer
+/// version may have saved it. Replaced here, the default was saved over a choice of 2K clothes on
+/// 2026-12-23, because one start could not find the list. Nothing saved is the default.
+fn kept_level(what: &str, saved: &str, listed: bool, default: fn() -> String) -> String {
+    if saved.is_empty() {
+        return default();
+    }
+    if !listed {
+        log::warn!("config: {what} {saved:?} is not in the list of levels this run has: {} is used, and the choice is kept", default());
+    }
+    saved.to_string()
+}
+
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
+fn default_lit_air() -> String { crate::renderer::lit_air::DEFAULT_LEVEL.to_string() }
+fn default_surface_marks() -> String { crate::renderer::surface_marks::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
 fn default_anti_aliasing() -> String { crate::renderer::taa::DEFAULT_MODE.to_string() }
 fn default_sharpening() -> f32 { crate::renderer::taa::DEFAULT_SHARPENING }
+fn default_bloom_strength() -> f32 { crate::renderer::bloom::DEFAULT_STRENGTH }
 fn default_furniture_detail() -> String { crate::gui::furniture_detail::DEFAULT_LEVEL.to_string() }
 fn default_garment_textures() -> String { crate::gui::garment_textures::DEFAULT_LEVEL.to_string() }
 fn default_vitals_drain() -> f32 { 1.0 }
@@ -1403,7 +1533,16 @@ fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
-fn default_ssao_strength() -> f32 { 0.55 }
+fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
+fn default_surface_relief() -> String { crate::renderer::surface_relief::DEFAULT_LEVEL.to_string() }
+fn default_hdr_peak_nits() -> f32 { crate::renderer::scene_target::hdr_display::limits().unknown_peak }
+fn default_hdr_white_nits() -> f32 { crate::renderer::scene_target::hdr_display::limits().unknown_white }
+fn default_render_scale() -> String { crate::renderer::taa::render_scale::NATIVE.to_string() }
+fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_string() }
+fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
+fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
+fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
+fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
 // In-world chat panel message-list height (unified-chat increment 1c).
@@ -1702,7 +1841,8 @@ impl AppConfig {
     fn prepare_save(&self) -> save_order::Prepared {
         // A rig's low impact (engine::low_impact) is never written: the sandbox keeps its own
         // settings for the next run, which may be a picture rig at full graphics.
-        let text = match crate::engine::low_impact::strip_for_save(self) {
+        // Nor is what everything at its best laid over (gui/graphics_presets.rs).
+        let text = match self.stripped() {
             Some(v) => serde_json::to_string_pretty(&v),
             None => serde_json::to_string_pretty(self),
         };
@@ -1851,13 +1991,22 @@ impl AppConfig {
             grass_detail: state.prefs.settings.grass_detail,
             veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
             sun_shadows: state.prefs.settings.sun_shadows,
+            open_sky: state.prefs.settings.open_sky,
+            surface_finishes: state.prefs.settings.surface_finishes,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
             ship_detail: state.prefs.settings.ship_detail,
+            surface_marks: state.prefs.settings.surface_marks.clone(),
+            lit_air: state.prefs.settings.lit_air.clone(),
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
+            bloom_strength: state.prefs.settings.bloom_strength,
+            eyes_adapt_gradually: state.prefs.settings.eyes_adapt_gradually,
+            eyes_adapt_colour: state.prefs.settings.eyes_adapt_colour,
+            night_sight: state.prefs.settings.night_sight,
+            brightness_stops: state.prefs.settings.brightness_stops,
             shadow_strength: state.prefs.settings.shadow_strength,
             sun_aperture_mm: state.prefs.settings.sun_aperture_mm,
             time_speed: state.prefs.settings.time_speed,
@@ -1867,9 +2016,23 @@ impl AppConfig {
             music: state.prefs.settings.music.clone(),
             offline_progression: state.prefs.settings.offline_progression,
             fresh_world_each_launch: state.prefs.settings.fresh_world_each_launch,
+            dev_own_home: state.prefs.settings.dev_own_home,
             godray_intensity: state.prefs.settings.godray_intensity,
             aerial_strength: state.prefs.settings.aerial_strength,
-            ssao_strength: state.prefs.settings.ssao_strength,
+            near_shade: state.prefs.settings.near_shade.clone(),
+            surface_relief: state.prefs.settings.surface_relief.clone(),
+            clear_water: state.prefs.settings.clear_water.clone(),
+            screens_light: state.prefs.settings.screens_light,
+            hdr_display: state.prefs.settings.hdr_display,
+            hdr_from_display: state.prefs.settings.hdr_from_display,
+            hdr_peak_nits: state.prefs.settings.hdr_peak_nits,
+            hdr_white_nits: state.prefs.settings.hdr_white_nits,
+            render_scale: state.prefs.settings.render_scale.clone(),
+            picture_look: state.prefs.settings.picture_look.clone(),
+            picture_look_strength: state.prefs.settings.picture_look_strength,
+            depth_of_field: state.prefs.settings.depth_of_field.clone(),
+            motion_blur: state.prefs.settings.motion_blur.clone(),
+            motion_blur_strength: state.prefs.settings.motion_blur_strength,
             terrain_builds_per_frame: state.prefs.settings.terrain_builds_per_frame,
             planet_max_subdiv: state.prefs.settings.planet_max_subdiv,
             planet_chunked: state.prefs.settings.planet_chunked,
@@ -1877,6 +2040,7 @@ impl AppConfig {
             planet_atmo_scatter: state.prefs.settings.planet_atmo_scatter,
             planet_clouds: state.prefs.settings.planet_clouds,
             live_weather: state.prefs.settings.live_weather,
+            lightning: state.prefs.settings.lightning,
             readable_web: state.prefs.settings.readable_web,
             call_connection: state.prefs.settings.call_connection.id().to_string(),
             call_public_stun: state.prefs.settings.call_public_stun.clone(),
@@ -1898,15 +2062,21 @@ impl AppConfig {
             update_world_files: state.updates.updater.world_files.clone(),
             update_holds: state.updates.updater.holds.clone(),
             planet_surface_detail: state.prefs.settings.planet_surface_detail,
-            water_fft: state.prefs.settings.water_fft,
+            real_waves: state.prefs.settings.real_waves,
             water_clarity: state.prefs.settings.water_clarity,
             precip_density: state.prefs.settings.precip_density,
             fog_density: state.prefs.settings.fog_density,
             effects: state.prefs.settings.effects.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
+            label_reach: state.prefs.settings.label_reach,
             far_tree_sheet: state.prefs.settings.far_tree_sheet,
             cloud_quality: state.prefs.settings.cloud_quality.clone(),
+            graphics_best: state.prefs.settings.best.on,
+            graphics_held: state.prefs.settings.best.held.iter().cloned().collect(),
+            best_laid: state.prefs.settings.best.clone(),
+            new_packs: state.prefs.settings.new_packs.on,
+            new_packs_left_out: state.prefs.settings.new_packs.left_out.iter().cloned().collect(),
             gameplay: state.prefs.settings.gameplay.clone(),
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
@@ -2001,8 +2171,17 @@ impl AppConfig {
     /// things a round trip through the file loses, which [`take_settings`] keeps). A preset taken
     /// FROM a setting at the start (the play mode's free resources, a home pairing's solo start) is
     /// [`Self::apply_start_up`]'s: run again mid-session it would undo the person's own toggle.
+    /// Everything at its best is laid over them here, when that is chosen (gui/graphics_presets.rs).
     #[cfg(feature = "native")]
     pub fn apply_settings(&self, state: &mut crate::gui::GuiState) {
+        let (kept, over) = crate::gui::graphics_presets::over(self);
+        over.as_ref().unwrap_or(self).put_settings(state);
+        state.prefs.settings.best = kept;
+        crate::gui::graphics_presets::read_back(state);
+    }
+
+    #[cfg(feature = "native")]
+    fn put_settings(&self, state: &mut crate::gui::GuiState) {
         // The saved address is the address (BUG-160): an empty one is no server, which the
         // person chose by clearing the Chat page's Server field, and a restart keeps it (a
         // config that never held one reads as the official server, `default_server_url`).
@@ -2115,34 +2294,14 @@ impl AppConfig {
         state.prefs.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
         state.prefs.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
         state.prefs.settings.lights_tiled = self.lights_tiled;
-        // Checked against the SAME list the Settings chooser draws (the levels
-        // file), never a list of its own: cloud_quality's separate whitelist
-        // turned "ultra" back into "high" on every boot (see below).
+        // Levels from the files the Settings choosers draw: each is kept as the person chose it, in
+        // its file's list or not (`kept_level`).
         state.prefs.settings.bounced_light_detail =
-            if crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail) {
-                self.bounced_light_detail.clone()
-            } else {
-                log::warn!(
-                    "config: unknown bounced_light_detail {:?}, falling back to {}",
-                    self.bounced_light_detail,
-                    default_bounced_light_detail()
-                );
-                default_bounced_light_detail()
-            };
-        // Checked against the levels file the Settings chooser draws, the same way.
-        state.prefs.settings.furniture_detail = if crate::gui::furniture_detail::is_level(&self.furniture_detail) {
-            self.furniture_detail.clone()
-        } else {
-            log::warn!("config: unknown furniture_detail {:?}, falling back to {}", self.furniture_detail, default_furniture_detail());
-            default_furniture_detail()
-        };
+            kept_level("bounced_light_detail", &self.bounced_light_detail, crate::renderer::bounced_light_detail::is_detail_level(&self.bounced_light_detail), default_bounced_light_detail);
+        state.prefs.settings.furniture_detail = kept_level("furniture_detail", &self.furniture_detail, crate::gui::furniture_detail::is_level(&self.furniture_detail), default_furniture_detail);
         state.prefs.settings.map_packs_on_wifi = self.map_packs_on_wifi;
-        state.prefs.settings.garment_textures = if crate::gui::garment_textures::is_level(&self.garment_textures) {
-            self.garment_textures.clone()
-        } else {
-            log::warn!("config: unknown garment_textures {:?}, falling back to {}", self.garment_textures, default_garment_textures());
-            default_garment_textures()
-        };
+        state.prefs.settings.new_packs = crate::gui::new_packs::Choice { on: self.new_packs, left_out: self.new_packs_left_out.iter().cloned().collect() };
+        state.prefs.settings.garment_textures = kept_level("garment_textures", &self.garment_textures, crate::gui::garment_textures::is_level(&self.garment_textures), default_garment_textures);
         state.shell.onboarding_quest_progress = self.onboarding_quest_progress.clone();
         state.prefs.settings.vsync = self.vsync;
         // Clamp hand-edited values to the UI's range (a 1 FPS cap would
@@ -2226,23 +2385,18 @@ impl AppConfig {
         state.prefs.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
+        state.prefs.settings.open_sky = self.open_sky;
+        state.prefs.settings.surface_finishes = self.surface_finishes;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         state.prefs.settings.ship_detail = self.ship_detail.clamp(0.0, SHIP_DETAIL_MAX);
-        // Checked against the levels file the Settings chooser draws (data/gui/mirror_levels.json).
-        state.prefs.settings.mirror_reflections = if crate::renderer::mirror::is_level(&self.mirror_reflections) {
-            self.mirror_reflections.clone()
-        } else {
-            log::warn!("config: unknown mirror_reflections {:?}, falling back to {}", self.mirror_reflections, default_mirror_reflections());
-            default_mirror_reflections()
-        };
-        // Checked against the levels file the Settings chooser draws (data/gui/shadow_levels.json).
-        state.prefs.settings.local_shadows = if crate::renderer::local_shadows::is_level(&self.local_shadows) {
-            self.local_shadows.clone()
-        } else {
-            log::warn!("config: unknown local_shadows {:?}, falling back to {}", self.local_shadows, default_local_shadows());
-            default_local_shadows()
-        };
+        state.prefs.settings.mirror_reflections = kept_level("mirror_reflections", &self.mirror_reflections, crate::renderer::mirror::is_level(&self.mirror_reflections), default_mirror_reflections);
+        state.prefs.settings.local_shadows = kept_level("local_shadows", &self.local_shadows, crate::renderer::local_shadows::is_level(&self.local_shadows), default_local_shadows);
+        // The marks on surfaces and the light in the air: levels from their own files, kept the same way.
+        let listed = crate::renderer::surface_marks::levels().iter().any(|l| l.id == self.surface_marks);
+        state.prefs.settings.surface_marks = kept_level("surface_marks", &self.surface_marks, listed, default_surface_marks);
+        let listed = crate::renderer::lit_air::levels().iter().any(|l| l.id == self.lit_air);
+        state.prefs.settings.lit_air = kept_level("lit_air", &self.lit_air, listed, default_lit_air);
         state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
@@ -2250,6 +2404,11 @@ impl AppConfig {
             default_anti_aliasing()
         };
         state.prefs.settings.sharpening = self.sharpening.clamp(0.0, 1.0);
+        state.prefs.settings.bloom_strength = self.bloom_strength.clamp(0.0, crate::renderer::bloom::MAX_STRENGTH);
+        state.prefs.settings.eyes_adapt_gradually = self.eyes_adapt_gradually;
+        state.prefs.settings.eyes_adapt_colour = self.eyes_adapt_colour;
+        state.prefs.settings.night_sight = self.night_sight;
+        state.prefs.settings.brightness_stops = self.brightness_stops.clamp(-crate::renderer::exposure::MAX_STOPS, crate::renderer::exposure::MAX_STOPS);
         state.prefs.settings.shadow_strength = self.shadow_strength;
         // Held to what the glare takes; a hand-edited config's nonsense back to the default.
         state.prefs.settings.sun_aperture_mm = if self.sun_aperture_mm.is_finite() {
@@ -2269,9 +2428,24 @@ impl AppConfig {
         state.prefs.settings.music = self.music.clone();
         state.prefs.settings.offline_progression = self.offline_progression;
         state.prefs.settings.fresh_world_each_launch = self.fresh_world_each_launch;
+        state.prefs.settings.dev_own_home = self.dev_own_home;
         state.prefs.settings.godray_intensity = self.godray_intensity.clamp(0.0, 1.5);
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
-        state.prefs.settings.ssao_strength = self.ssao_strength.clamp(0.0, 1.5);
+        state.prefs.settings.near_shade = self.near_shade.clone();
+        state.prefs.settings.surface_relief = self.surface_relief.clone();
+        state.prefs.settings.clear_water = self.clear_water.clone();
+        let nits = crate::renderer::scene_target::hdr_display::limits();
+        state.prefs.settings.screens_light = self.screens_light;
+        state.prefs.settings.hdr_display = self.hdr_display;
+        state.prefs.settings.hdr_from_display = self.hdr_from_display;
+        state.prefs.settings.hdr_peak_nits = self.hdr_peak_nits.clamp(nits.peak_range.0, nits.peak_range.1);
+        state.prefs.settings.hdr_white_nits = self.hdr_white_nits.clamp(nits.white_range.0, nits.white_range.1);
+        state.prefs.settings.render_scale = self.render_scale.clone();
+        state.prefs.settings.picture_look = self.picture_look.clone();
+        state.prefs.settings.picture_look_strength = self.picture_look_strength.clamp(0.0, 1.0);
+        state.prefs.settings.depth_of_field = self.depth_of_field.clone();
+        state.prefs.settings.motion_blur = self.motion_blur.clone();
+        state.prefs.settings.motion_blur_strength = self.motion_blur_strength.clamp(0.0, crate::renderer::camera_blur::MAX_STRENGTH);
         state.prefs.settings.terrain_builds_per_frame =
             self.terrain_builds_per_frame.clamp(6.0, 64.0);
         state.prefs.settings.planet_chunked = self.planet_chunked;
@@ -2279,6 +2453,7 @@ impl AppConfig {
         state.prefs.settings.planet_atmo_scatter = self.planet_atmo_scatter;
         state.prefs.settings.planet_clouds = self.planet_clouds;
         state.prefs.settings.live_weather = self.live_weather;
+        state.prefs.settings.lightning = self.lightning;
         state.prefs.settings.readable_web = self.readable_web;
         state.prefs.settings.call_connection = crate::net::call_connection::CallConnection::from_id(&self.call_connection);
         state.prefs.settings.call_public_stun = self.call_public_stun.clone();
@@ -2302,13 +2477,14 @@ impl AppConfig {
         state.updates.updater.world_files = self.update_world_files.clone();
         state.updates.updater.holds = self.update_holds.clone();
         state.prefs.settings.planet_surface_detail = self.planet_surface_detail;
-        state.prefs.settings.water_fft = self.water_fft;
+        state.prefs.settings.real_waves = self.real_waves;
         state.prefs.settings.water_clarity = self.water_clarity;
         state.prefs.settings.precip_density = self.precip_density;
         state.prefs.settings.fog_density = self.fog_density;
         state.prefs.settings.effects = self.effects.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
+        state.prefs.settings.label_reach = self.label_reach;
         state.prefs.settings.far_tree_sheet = self.far_tree_sheet;
         // Guard a corrupted saved value: only known tiers pass through;
         // anything else falls back to the high default.
@@ -2325,7 +2501,7 @@ impl AppConfig {
         // `every_offered_cloud_quality_survives_a_round_trip` now drives this
         // from the same tier list the chooser uses, so the two cannot drift again.
         state.prefs.settings.cloud_quality =
-            if ["low", "medium", "high", "ultra"].contains(&self.cloud_quality.as_str()) {
+            if crate::renderer::clouds::QUALITIES.contains(&self.cloud_quality.as_str()) {
                 self.cloud_quality.clone()
             } else {
                 log::warn!(
@@ -2678,13 +2854,23 @@ impl SettingsKnown {
 }
 
 impl AppConfig {
-    /// The settings as a save writes them, as JSON: a rig's low impact taken back out
-    /// (engine::low_impact), the fields no settings save writes left out (`skip_serializing`).
-    fn saved_value(&self) -> Option<serde_json::Value> {
-        match crate::engine::low_impact::strip_for_save(self) {
-            Some(v) => Some(v),
-            None => serde_json::to_value(self).ok(),
+    /// The settings as a save writes them, as JSON: what this run laid over them taken back out
+    /// ([`Self::stripped`]), the fields no settings save writes left out (`skip_serializing`).
+    pub(crate) fn saved_value(&self) -> Option<serde_json::Value> {
+        self.stripped().or_else(|| serde_json::to_value(self).ok())
+    }
+
+    /// The settings without a rig's low impact (engine::low_impact) and without everything at its best
+    /// (gui/graphics_presets.rs). None: neither is on, and they are saved as they are.
+    fn stripped(&self) -> Option<serde_json::Value> {
+        let light = crate::engine::low_impact::strip_for_save(self);
+        if !self.best_laid.on {
+            return light;
         }
+        let now = serde_json::to_value(self).ok()?;
+        let mut out = light.unwrap_or_else(|| now.clone());
+        self.best_laid.take_out(&now, &mut out);
+        Some(out)
     }
 }
 
@@ -2695,10 +2881,32 @@ impl AppConfig {
 /// Settings page's (`settings_dirty`), whose save then finds nothing to send.
 #[cfg(feature = "native")]
 pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value) {
-    // The settings as this program holds them now, a rig's low impact kept, with the change over them.
-    let Ok(mut now) = serde_json::to_value(AppConfig::from_gui_state(state)) else {
-        return;
+    if change_settings(state, patch) {
+        state.prefs.settings_known.took(patch);
+        let keys: Vec<&str> = patch.as_object().map(|o| o.keys().map(String::as_str).collect()).unwrap_or_default();
+        log::info!("settings: took a change another program made ({})", keys.join(", "));
+    }
+}
+
+/// The settings as this program holds them, by config.json's names, to look at: never to save (what a run
+/// laid over them is still in it).
+#[cfg(feature = "native")]
+pub fn settings_now(state: &crate::gui::GuiState) -> Option<serde_json::Value> {
+    serde_json::to_value(AppConfig::from_gui_state(state)).ok()
+}
+
+/// Put `patch` over a running program's settings, as its start puts them. False: it does not read as
+/// settings, and nothing changed. The next save sends it on.
+#[cfg(feature = "native")]
+pub fn change_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value) -> bool {
+    // The settings as this program holds them now, a rig's low impact kept and what everything at its
+    // best laid over them taken out (it is laid over again as they are applied), with the change over them.
+    let cfg = AppConfig::from_gui_state(state);
+    let Ok(held) = serde_json::to_value(&cfg) else {
+        return false;
     };
+    let mut now = held.clone();
+    cfg.best_laid.take_out(&held, &mut now);
     humanity_core::merge_patch::apply(&mut now, patch);
     match serde_json::from_value::<AppConfig>(now) {
         Ok(cfg) => {
@@ -2715,12 +2923,13 @@ pub fn take_settings(state: &mut crate::gui::GuiState, patch: &serde_json::Value
             if names("saved_servers") {
                 state.chat.chat_servers.retain(|cs| cfg.saved_servers.iter().any(|s| s.url == cs.url));
             }
-            state.prefs.settings_known.took(patch);
             state.prefs.settings_dirty = true;
-            let keys: Vec<&str> = patch.as_object().map(|o| o.keys().map(String::as_str).collect()).unwrap_or_default();
-            log::info!("settings: took a change another program made ({})", keys.join(", "));
+            true
         }
-        Err(e) => log::warn!("settings: a change from another program was not taken (it does not read as settings: {e})"),
+        Err(e) => {
+            log::warn!("settings: a change was not taken (it does not read as settings: {e})");
+            false
+        }
     }
 }
 
@@ -2882,9 +3091,12 @@ mod play_mode_tests {
     /// The server is the official one, as in his file (read 2026-10-05). It was `""` here, a
     /// stand-in the load used to replace with the official server; since BUG-160's second fix
     /// an empty saved address is no server and stays so, which is not what this test is about.
+    ///
+    /// Seen red 2026-12-23 with the pick not read back: "which home the Dev mode stands on the plot comes
+    /// through a load".
     #[test]
     fn a_config_holding_dev_and_the_default_home_keeps_them_through_a_load_and_a_save() {
-        let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true}"#;
+        let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true,"dev_own_home":true}"#;
         let cfg: AppConfig = serde_json::from_str(json).unwrap();
         assert_eq!(cfg.play_mode, PlayMode::Dev);
         assert!(cfg.fresh_world_each_launch);
@@ -2892,11 +3104,13 @@ mod play_mode_tests {
         cfg.apply_to_gui_state(&mut gui);
         assert_eq!(gui.prefs.settings.play_mode, PlayMode::Dev, "the Dev mode comes through a load");
         assert!(gui.prefs.settings.fresh_world_each_launch, "the fresh-home switch comes through a load");
+        assert!(gui.prefs.settings.dev_own_home, "which home the Dev mode stands on the plot comes through a load");
         assert!(gui.player.creative_mode, "the Dev mode gives free resources");
         assert_eq!(gui.servers.server_url, crate::gui::OFFICIAL_SERVER, "the server comes through a load");
         let saved = serde_json::to_string_pretty(&AppConfig::from_gui_state(&gui)).unwrap();
         assert!(saved.contains("\"play_mode\": \"Dev\""), "the save writes the Dev mode");
         assert!(saved.contains("\"fresh_world_each_launch\": true"), "the save writes the fresh-home switch");
+        assert!(saved.contains("\"dev_own_home\": true"), "the save writes which home stands in the Dev mode");
         assert!(saved.contains("\"server_url\": \"https://united-humanity.us\""), "the save writes the server");
         let back: AppConfig = serde_json::from_str(&saved).unwrap();
         assert_eq!(back.play_mode, PlayMode::Dev);
@@ -3008,7 +3222,7 @@ mod play_mode_tests {
         assert_eq!(back.onboarding_quest_progress.get("water:collect-rain"), Some(&true));
 
         // A config written before a field's removal still carries it (BUG-235's profile_visible;
-        // the two single-address donation fields, 2026-12-15): it loads, the field is ignored (no
+        // the two single address fields for tips, 2026-12-15): it loads, the field is ignored (no
         // compatibility code, CLAUDE.md), and the next save drops it.
         let with_old_field = r#"{"server_url":"","user_name":"","public_key_hex":"","completed_onboarding":false,"profile_visible":false,"online_status_visible":false,"donate_solana_address":"So1anaExample","donate_btc_address":"bc1qexample"}"#;
         let loaded: AppConfig = serde_json::from_str(with_old_field).expect("an old config with removed fields still loads");
@@ -3647,8 +3861,8 @@ mod saved_servers_tests {
     /// Settings > Graphics > Bounced light detail through a restart: every
     /// level the chooser offers (the levels file, the list the chooser draws)
     /// goes out through `from_gui_state`, to JSON, and back in as itself; an
-    /// id the file does not list, and a config that never held the field,
-    /// load as High.
+    /// id the file does not list is kept and draws as High, and a config that
+    /// never held the field loads as High.
     ///
     /// Seen red 2026-10-20 with the save leg writing the default instead of
     /// the setting: "bounced light detail 'low' did not survive a restart".
@@ -3672,13 +3886,14 @@ mod saved_servers_tests {
         let cfg: AppConfig = serde_json::from_str(r#"{"bounced_light_detail":"retina"}"#).expect("config parses");
         let mut st = crate::gui::GuiState::default();
         cfg.apply_to_gui_state(&mut st);
-        assert_eq!(st.prefs.settings.bounced_light_detail, "high", "an unknown level loads as High");
+        assert_eq!(st.prefs.settings.bounced_light_detail, "retina", "an unknown level is kept");
+        assert_eq!(crate::renderer::bounced_light_detail::detail_level("retina").id, "high", "an unknown level draws as High");
         assert_eq!(AppConfig::default().bounced_light_detail, "high", "a fresh install is on High");
     }
 
     /// Settings > Graphics > Furniture detail through a restart (2026-11-09): every level the file
-    /// offers comes back as itself; an id the file does not list, and a config that never held it,
-    /// load as Auto. Seen red 2026-11-09 with the save leg writing the default instead of the
+    /// offers comes back as itself; an id the file does not list is kept and draws as Auto, and a
+    /// config that never held it loads as Auto. Seen red 2026-11-09 with the save leg writing the default instead of the
     /// setting: "furniture detail 'full' did not survive a restart".
     #[test]
     fn every_offered_furniture_detail_survives_a_restart() {
@@ -3693,17 +3908,18 @@ mod saved_servers_tests {
             cfg.apply_to_gui_state(&mut after);
             assert_eq!(after.prefs.settings.furniture_detail, level.id, "furniture detail '{}' did not survive a restart", level.id);
         }
-        for raw in [r#"{"furniture_detail":"retina"}"#, "{}"] {
+        for (raw, kept) in [(r#"{"furniture_detail":"retina"}"#, "retina"), ("{}", "auto")] {
             let cfg: AppConfig = serde_json::from_str(raw).expect("config parses");
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
-            assert_eq!(st.prefs.settings.furniture_detail, "auto", "{raw} loads as Auto");
+            assert_eq!(st.prefs.settings.furniture_detail, kept, "{raw}");
+            assert_eq!(crate::gui::furniture_detail::level(kept).id, "auto", "{raw} draws as Auto");
         }
     }
 
     /// Settings > Graphics > Garment textures through a restart (2026-11-10): every level the file
     /// lists (512, 1K, 2K, 4K) comes back as itself; an id the file does not list (the retired
-    /// "full"), and a config that never held it, load as 1K. Seen red 2026-11-10 with the save leg writing the default instead of the
+    /// "full") is kept and draws as 1K, and a config that never held it loads as 1K. Seen red 2026-11-10 with the save leg writing the default instead of the
     /// setting: "garment textures 'low' did not survive a restart".
     #[test]
     fn every_offered_garment_texture_level_survives_a_restart() {
@@ -3718,11 +3934,12 @@ mod saved_servers_tests {
             cfg.apply_to_gui_state(&mut after);
             assert_eq!(after.prefs.settings.garment_textures, level.id, "garment textures '{}' did not survive a restart", level.id);
         }
-        for raw in [r#"{"garment_textures":"full"}"#, "{}"] {
+        for (raw, kept) in [(r#"{"garment_textures":"full"}"#, "full"), ("{}", "1k"), (r#"{"garment_textures":""}"#, "1k")] {
             let cfg: AppConfig = serde_json::from_str(raw).expect("config parses");
             let mut st = crate::gui::GuiState::default();
             cfg.apply_to_gui_state(&mut st);
-            assert_eq!(st.prefs.settings.garment_textures, "1k", "{raw} loads as 1K");
+            assert_eq!(st.prefs.settings.garment_textures, kept, "{raw}");
+            assert_eq!(crate::gui::garment_textures::level(kept).id, "1k", "{raw} draws as 1K");
         }
     }
 

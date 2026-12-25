@@ -81,6 +81,76 @@ pub fn install_font_fallbacks(ctx: &egui::Context) {
     ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Panic);
 }
 
+/// The family that is always the app's own font, whatever a person chose: Back to the start is written in
+/// it, so a font nobody can read is one press from gone.
+pub(crate) const STANDARD: &str = "standard";
+
+/// Put `face` in front of every chain people read (not the monospace one, whose 0 and O, l and I must stay
+/// apart: docs/design/typography.md, rule 4). What it lacks is drawn by the faces behind it.
+fn put_first(fonts: &mut egui::FontDefinitions, face: egui::FontData) {
+    const CHOSEN: &str = "chosen";
+    fonts.font_data.insert(CHOSEN.to_owned(), std::sync::Arc::new(face));
+    for (family, chain) in &mut fonts.families {
+        if *family != FontFamily::Monospace && *family != FontFamily::Name(STANDARD.into()) {
+            chain.insert(0, CHOSEN.to_owned());
+        }
+    }
+}
+
+/// The fonts installed on this computer, by name, A to Z (Theme > Text).
+pub(crate) fn installed() -> Vec<String> {
+    SystemFonts::new(humanity_core::reuse::enabled()).names()
+}
+
+/// The weights the installed font `name` comes in; the app's own ("") comes in one. Empty when this computer
+/// has no such font.
+pub(crate) fn weights(name: &str) -> Vec<f32> {
+    if name.is_empty() {
+        return vec![400.0];
+    }
+    SystemFonts::new(humanity_core::reuse::enabled()).weights(name)
+}
+
+/// The font a context's words are written in, when it is not the app's own.
+#[derive(Clone, PartialEq)]
+struct Chosen {
+    name: String,
+    weight: u32,
+}
+
+/// Write `ctx`'s words in the installed font `name` ("" for the app's own) from the next frame on. A font
+/// that cannot be used here leaves the app's own ([`chosen_works`]).
+pub(crate) fn choose(ctx: &egui::Context, name: &str, weight: f32) {
+    let id = egui::Id::unique("hos_chosen_font");
+    let name = name.trim();
+    let wanted = (!name.is_empty()).then(|| Chosen { name: name.to_owned(), weight: weight.round() as u32 });
+    if ctx.data(|d| d.get_temp::<Option<Chosen>>(id)).unwrap_or(None) == wanted {
+        return;
+    }
+    let reuse = humanity_core::reuse::enabled();
+    let mut fonts = font_definitions(reuse);
+    let face = wanted.as_ref().and_then(|w| SystemFonts::new(reuse).face(&w.name, weight));
+    let works = wanted.is_none() || face.is_some();
+    if let Some(face) = face {
+        put_first(&mut fonts, face);
+    }
+    ctx.set_fonts(fonts);
+    ctx.data_mut(|d| {
+        d.insert_temp(id, wanted);
+        d.insert_temp(works_id(), works);
+    });
+}
+
+fn works_id() -> egui::Id {
+    egui::Id::unique("hos_chosen_font_works")
+}
+
+/// Is `ctx` written in the font the person chose? False when this computer does not have it, or it draws
+/// pictures where the letters are.
+pub(crate) fn chosen_works(ctx: &egui::Context) -> bool {
+    ctx.data(|d| d.get_temp(works_id())).unwrap_or(true)
+}
+
 /// The interface language changed (Settings > Language): fresh providers, so a Han character is
 /// looked up again in the new language's design. The faces already found are dropped and found
 /// again (with reuse on, from the files and the font list already read).
@@ -222,6 +292,7 @@ fn build_font_definitions() -> egui::FontDefinitions {
     for (name, _) in CJK_FAMILIES {
         fonts.families.insert(FontFamily::Name(name.into()), proportional.clone());
     }
+    fonts.families.insert(FontFamily::Name(STANDARD.into()), proportional);
 
     fonts
 }
@@ -357,3 +428,5 @@ fn invisible(c: char) -> bool {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::a_font_of_this_computer;

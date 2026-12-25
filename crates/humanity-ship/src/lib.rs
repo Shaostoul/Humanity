@@ -19,7 +19,9 @@
 /// as the core does; tests/det_math_lint.rs refuses the std methods in this crate's non-test code.
 pub(crate) use humanity_core::det_math;
 pub mod assembly;
-/// Where a piece built in the shared world is kept: a plot (`plot:p3`) or a shared space
+/// Where the homes are on a ship: a plot and what is under it.
+pub mod at_home;
+/// Where a piece built in the shared world is kept: a plot (`plot:r0-38-0`) or a shared space
 /// (`zone:commons`), and what lies inside one (increment 5 of
 /// docs/design/ship-homes-and-logistics.md).
 pub mod build_frames;
@@ -46,7 +48,16 @@ pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
 pub mod greenhouse;
+pub mod half_turn;
+pub mod home_cells;
 pub mod home_exterior;
+pub mod home_frame;
+/// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
+pub mod home_fence;
+/// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
+pub mod stones;
+/// A dry-stone wall laid of them, stone by stone.
+pub mod stone_wall;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
@@ -71,6 +82,9 @@ mod furniture_fit_tests;
 /// Whose meter a lamp is on, and no dark room in a shared place (2026-12-22).
 #[cfg(test)]
 mod lamps_tests;
+/// Every shared place fills the cells it takes, and its lamps hang in it (2026-12-23).
+#[cfg(test)]
+mod shared_places_tests;
 /// No furniture stands in a doorway, and every room is walked into round its furniture.
 #[cfg(test)]
 mod doorway_tests;
@@ -139,7 +153,9 @@ pub mod ring_shade;
 /// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
 pub mod roof_lines;
 pub mod ring_ground;
-pub mod edge_walls;
+/// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
+/// docs/design/ship-generator.md section 11).
+pub mod floor;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;
@@ -185,6 +201,9 @@ pub mod test_homes;
 pub mod machines;
 /// Crewed stations: the homestead as a real orbiting, pointed object.
 pub mod station;
+/// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
+pub mod tram;
+pub mod zone_finder;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.

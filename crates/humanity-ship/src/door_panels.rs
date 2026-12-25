@@ -654,10 +654,10 @@ mod tests {
     }
 
     /// AN OPEN PLOT'S CORRIDOR DOORS OPEN FOR THIS PLAYER (ship homes increment 5b, plan section 5
-    /// lane 1B; section 3.7's table, "Corridor doors (both ends)"). The home on p2, so p1 is a
-    /// neighbour's: its corridor's two door pairs (p1's end in its street wall, the street's a
+    /// lane 1B; section 3.7's table, "Corridor doors (both ends)"). The home on r0-30-0, so r0-32-0 is a
+    /// neighbour's: its corridor's two door pairs (r0-32-0's end in its street wall, the street's a
     /// front walk away, both at its door's lat; on the ring since 2026-12-18) open for the others
-    /// only. With p1 OPEN those four halves, and only those, open for this player as well. On a
+    /// only. With r0-32-0 OPEN those four halves, and only those, open for this player as well. On a
     /// ship whose streets are walled: on the shipped one every front walk crosses open ground since
     /// 2026-12-22 and has no doors (`ship_structure::OpenGround`); the list keeps its length, order and every door's place, so the
     /// engine swaps it in without moving an open fraction. Seen red 2026-10-12 with the flag left
@@ -667,30 +667,30 @@ mod tests {
     fn an_open_plots_corridor_doors_open_for_this_player() {
         use crate::ship_structure::OpenPlots;
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("p2")).expect("the shipped ship assembles");
+        let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
         assert!(ship_panel_placements(&shipped).iter().all(|p| !p.others_only), "a neighbour's front walk has a gate standing on open ground");
         let closed = shipped.with_walled_streets();
         let mut open = closed.clone();
-        open.open = OpenPlots { plots: ["p1".to_string()].into_iter().collect(), lit: None };
+        open.open = OpenPlots { plots: ["r0-32-0".to_string()].into_iter().collect(), lit: None };
         let (before, after) = (ship_panel_placements(&closed), ship_panel_placements(&open));
         assert_eq!(before.len(), after.len(), "opening a plot changed the door count");
         let flipped: Vec<&PanelPlacement> = before
             .iter()
             .zip(&after)
             .filter(|(b, a)| {
-                assert_eq!((b.center, b.rotation, b.size), (a.center, a.rotation, a.size), "a door moved when p1 opened");
+                assert_eq!((b.center, b.rotation, b.size), (a.center, a.rotation, a.size), "a door moved when r0-32-0 opened");
                 b.others_only != a.others_only
             })
             .map(|(_, a)| a)
             .collect();
-        assert_eq!(flipped.len(), 4, "with p1 open, {} door halves flipped, want p1's two pairs", flipped.len());
-        let p1 = closed.plots.iter().find(|p| p.id == "p1").expect("the ship has p1");
+        assert_eq!(flipped.len(), 4, "with r0-32-0 open, {} door halves flipped, want r0-32-0's two pairs", flipped.len());
+        let p1 = closed.plots.iter().find(|p| p.id == "r0-32-0").expect("the ship has r0-32-0");
         for d in &flipped {
             let at_p1 = (d.center.z - p1.door.lat).abs() < 1.0 && d.center.x <= p1.origin.0 + 0.01 && d.center.x >= p1.origin.0 - 1.5;
-            assert!(at_p1 && !d.others_only, "a door that flipped is not p1's, or shut to this player: {:?}", d.center);
+            assert!(at_p1 && !d.others_only, "a door that flipped is not r0-32-0's, or shut to this player: {:?}", d.center);
             // This player opens it now, as they open their own (feet on the door's floor).
             let beside = d.center + Vec3::new(1.0, 0.0, 0.0);
-            assert!(door_actor_distance(d, Some(beside), &[], &[]) < 1.5, "p1's open door does not open for this player");
+            assert!(door_actor_distance(d, Some(beside), &[], &[]) < 1.5, "r0-32-0's open door does not open for this player");
         }
         // Every other neighbour's doors are still the others' only.
         let others_only = after.iter().filter(|p| p.others_only).count();

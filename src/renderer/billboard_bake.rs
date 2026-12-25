@@ -4827,9 +4827,9 @@ mod canopy_parity_tests {
 
     /// `CANOPY_SKY_FRACTION` is not a taste value: it is exactly what
     /// `sky_ambient` returns for the isotropic-leaf mean of its own
-    /// orientation weight, so it has to track `SKY_GROUND_BOUNCE`. It is
-    /// written as a literal only because that constant is declared in a LATER
-    /// shader part.
+    /// orientation weight, so it has to track the light the ground sends
+    /// back (`atmo_luts::GROUND_ALBEDO`), which the shader adds up elsewhere
+    /// (fs_light in sky_view_lut.wgsl).
     #[test]
     fn canopy_sky_fraction_matches_the_ground_bounce() {
         let src = assembled_pbr_source();
@@ -4844,12 +4844,12 @@ mod canopy_parity_tests {
                 .parse()
                 .unwrap_or_else(|_| panic!("{name} is not a plain literal any more"))
         };
-        let g = num("SKY_GROUND_BOUNCE");
+        let g = crate::renderer::atmo_luts::GROUND_ALBEDO;
         let f = num("CANOPY_SKY_FRACTION");
         let want = 0.5 * (1.0 + g);
         assert!(
             (f - want).abs() < 0.005,
-            "CANOPY_SKY_FRACTION is {f} but SKY_GROUND_BOUNCE = {g} makes the isotropic-leaf \
+            "CANOPY_SKY_FRACTION is {f} but a ground albedo of {g} makes the isotropic-leaf \
              mean {want}. A card would then take a different share of the sky than the crown it \
              replaces."
         );

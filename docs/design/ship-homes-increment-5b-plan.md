@@ -307,7 +307,8 @@ Game (Wave 2A): `household::tick` sends checks at most one per 250 ms (`shared::
   - no permit: today's `NotYourPlot` / `Guest`.
 - **Take-down gate.** `take_down_gate(kept, ship, ranks, usable)`: another plot in `usable` gives `Ok` if `kept.mine`, else `Err(NotYourPiece)`.
 - **Sending.** `send_next` sets `permit: household::permit_for(cx.gui, plot)` (the held permit with the latest expiry for that plot) on a Build to, or an Unbuild of a piece in, `plot:<id>` that is not the player's own.
-- **Placing hint:** `kept = "with your household permit, kept by the server: anyone near sees it"`.
+- **Placing hint:** `kept = "with your household permit, kept by the server: anyone near sees it"`. (Since 2026-12-23 it says that
+  what a helper builds is a gift: `building.kept_with_permit`, game-modes.md 7.3.)
 
 ### 3.9 The household page (Home > Household), rows and words
 A collapsible card at the top of `homes::draw`, inside a ScrollArea of at most 360 px, drawn before the design (and also when no design loaded). Theme tokens only: `text_primary`, `text_secondary`, `text_muted`, `accent`, `success`, `danger`.
@@ -483,7 +484,7 @@ Test: the marker equals `CTL_PERMIT` read from src/net/dm_pq.rs. A permit note f
 Files:
 - NEW scripts/lib/sealed-dm.js: `signedInner` with the padding buckets, `seal` (noble `ml_kem768`, `blake3` derive_key "hum/dm-aes/v1", node AES-256-GCM), `open`, `verifyInner`.
 - scripts/second-player.js:
-  - keep `kyber_public` from `peer_list` / `peer_joined`;
+  - keep each member's DM key, from their key card (since 2026-10-22; the member list names them);
   - open `dm_new` and log `dm: friend pass from <key12>`, `dm: follow from <key12>`, `permit received: {json}` and `permit checks out` (its own Dilithium check);
   - stdin `befriend <key>`: a contact request built with web/shared/friend-pass.js and web/shared/reach.js;
   - stdin `give-permit <key> <plot> <days>`: mints with `mintPermit` and sends with `friend_cert` = their pass.

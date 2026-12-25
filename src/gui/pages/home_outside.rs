@@ -21,6 +21,11 @@
 //! because a window's frame stands 2 cm off its wall and no order of whole triangles gets that right.
 //! The picture is made again when a pick or the turn changes, never every frame.
 //!
+//! IN THE DEV MODE THERE ARE TWO HOMES (2026-12-23): the one everyone on this computer starts with, which the
+//! build editor makes there (`config::authors_data_files`), and the person's own. The card picks which one
+//! stands on the plot (engine/own_home.rs `stand_asked_home`). While the first does, its houses are only
+//! looked at, and one sentence says so in place of the picks and the move.
+//!
 //! A home with no house to finish (a cabin aboard) has no card. The website has none either: it has no
 //! world to draw the home in, and a home is saved by the app.
 
@@ -137,20 +142,32 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut move_into: Option<&'static str> = None;
     let mut picked: Option<(&'static str, Option<String>)> = None;
     let mut undo = false;
+    let look_only = crate::config::authors_data_files(state);
+    let two_homes = state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring);
+    let mut stand: Option<bool> = None;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         if !widgets::section_disclosure(ui, theme, ("homes_sec", "outside"), t("home_outside.title"), None) { // i18n-exempt: a section id, never shown
             return;
         }
-        widgets::body_hint(ui, theme, t("home_outside.intro"));
-        ui.add_space(theme.spacing_sm);
+        if !look_only {
+            widgets::body_hint(ui, theme, t("home_outside.intro"));
+            ui.add_space(theme.spacing_sm);
+        }
         cards::Grid::new("home_outside").plain().top_aligned().min_width(420.0).max_columns(2).show(ui, theme, 2, |ui, i| {
             if i == 0 {
                 draw_house(ui, theme, &house);
                 return;
             }
+            if two_homes {
+                stand = draw_two_homes(ui, theme, !look_only);
+            }
             if let Some(id) = draw_houses(ui, theme, &finishing, kind, looking.unwrap_or(mine)) {
                 with_kept(|k| k.looking = Some(id).filter(|id| *id != mine));
+            }
+            if look_only {
+                ui.label(RichText::new(t("home_outside.look_only")).size(theme.font_size_body).color(theme.text_secondary()));
+                return;
             }
             if let Some(id) = looking {
                 if own_work {
@@ -172,6 +189,11 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
     });
     ui.add_space(theme.spacing_sm);
+    if stand.is_some() {
+        with_kept(|k| k.looking = None);
+        state.homes.dev_home = stand;
+        return;
+    }
     if let Some(id) = move_into {
         with_kept(|k| k.looking = None);
         state.homes.move_into = Some(id.to_string());
@@ -192,6 +214,25 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         };
     }
     state.build.construction_structure_dirty = true;
+}
+
+/// In the Dev mode, the two homes that can stand on the plot, the one that does picked out (`own`: theirs).
+/// The other one when it was clicked this frame.
+fn draw_two_homes(ui: &mut egui::Ui, theme: &Theme, own: bool) -> Option<bool> {
+    ui.label(RichText::new(t("home_outside.on_plot")).size(theme.font_size_body).color(theme.text_primary()));
+    let mut clicked = None;
+    ui.horizontal_wrapped(|ui| {
+        for (theirs, name, hint) in [
+            (false, "home_outside.on_plot_shared", "home_outside.on_plot_shared_hint"),
+            (true, "home_outside.on_plot_own", "home_outside.on_plot_own_hint"),
+        ] {
+            if ui.add(egui::Button::selectable(own == theirs, t(name))).hint(hint).clicked() && own != theirs {
+                clicked = Some(theirs);
+            }
+        }
+    });
+    ui.add_space(theme.spacing_sm);
+    clicked
 }
 
 /// The houses of the kind: which is on show, in words, then every one by name, and what the one on show is.

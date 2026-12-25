@@ -108,6 +108,11 @@ pub mod friend_code;
 pub mod editor;
 pub mod frame_lock;
 pub mod geom;
+pub mod held_light;
+pub mod marks;
+pub(crate) mod tread;
+pub mod air;
+pub mod lightning;
 pub mod home_meshes;
 /// The home's reuses and the reuse switch (2026-11-13): when the home, its garden and its stock
 /// piles are built again with the switch off, as pure functions the tests run without a world.
@@ -130,6 +135,13 @@ pub mod server_rules;
 /// What has failed in the shared world's air, into the game's own (2026-12-22): from the welcome and
 /// a `game_ship_air`, gone when the game leaves that world.
 pub mod ship_air_events;
+/// The attack on the shared world's ship, into the game (2026-12-23): from the welcome and `game_attack`
+/// messages, gone when the game leaves that world.
+pub mod attack_events;
+/// People's blows on each other in a server's shared world, into the game.
+pub mod people_blows;
+/// The server's attackers as creatures of this game's world (2026-12-23): where they are, from its pictures.
+pub mod attackers;
 /// The mess hall's serving counter (ship homes increment 6): a free crew meal, the server's in
 /// the shared world and the ship's stores on this computer elsewhere, and drinking water.
 pub mod mess_hall;
@@ -228,6 +240,7 @@ pub mod home_probe;
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
 pub(crate) mod moving_house;
+pub(crate) mod photo_mode;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;
@@ -251,6 +264,8 @@ pub mod medbay;
 /// Waking at a respawner (game-setting-and-intro.md 5.6, rung 2): where the dead player may wake,
 /// the death screen's list, the respawn's spot, the relay join's `wake`, E at a pod.
 pub mod wake;
+/// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
+pub(crate) mod world_line;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;
@@ -326,6 +341,12 @@ pub mod frame_near_trees;
 /// The tree card stage in the frame loop: the depth floor the planet selection asks for, its
 /// showcase switch, and the per-frame card counter the done file and the rig's gate read (BUG-301).
 pub mod tree_card_stage;
+/// What a tram looks like: its car, its doors and its tunnel, made from the line's own numbers.
+pub mod tram_look;
+/// Riding the tram: its clock, a rider carried, its doors, the card on the HUD, its lamps and drawing.
+pub mod trams;
+/// What a closed room hides from the scene's drawing.
+pub mod closed_rooms;
 /// The rig's readout of the ground under the near trees and the eye, against
 /// the ground actually drawn there (BUG-156, 2026-10-05).
 pub mod tree_ground;
@@ -357,6 +378,8 @@ pub mod frame_vars;
 pub mod frame_keys;
 pub mod frame_mouse;
 pub mod frame_clock;
+/// Which plate of the ring's floor the camera's numbers are on (ship-generator.md section 11).
+pub(crate) mod eye_plate;
 pub mod frame_station;
 pub mod frame_move_setup;
 pub mod frame_walk_aboard;
@@ -392,10 +415,10 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
+/// The homes round you stand whole, wherever you walk (ship-generator.md section 11, rung F3).
+pub(crate) mod surroundings;
 /// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
 pub mod pasture;
-/// The walls under the edges of the flat places on the ring's curved deck, and the verges between them.
-pub mod ring_edges;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;
@@ -403,7 +426,10 @@ pub mod frame_people;
 pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
+pub(crate) mod frame_ground_cover;
 pub mod frame_sky_light;
+/// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
+pub(crate) mod sky_downloads;
 pub mod frame_hud_voice;
 pub mod frame_settles;
 pub mod frame_mirrors;
@@ -423,6 +449,7 @@ pub mod frame_lists_world;
 pub mod frame_env_publish;
 pub mod frame_cards;
 pub mod frame_dev_ipc;
+pub mod frame_floor;
 pub mod frame_load_screens;
 pub mod frame_world_passes;
 pub mod frame_ui_run;
@@ -431,16 +458,20 @@ pub mod frame_ui_paint;
 pub mod frame_tail;
 /// The whole-Earth map packs in the world (rung 2): the ground published into the one formula,
 /// tile residency riding the patches, and the OSM districts standing on it (was region_meshes).
+pub mod map_lakes;
 pub mod map_meshes;
 /// Room GI rung 1 (2026-09-27): the ship's rooms into probe boxes, and the
 /// per-frame hook before the scene pass. The probes live in renderer::room_probes*.
 pub mod room_gi;
+pub mod sea;
 /// Neighbours' rooms lit in your game (2026-11-14, Row Street's open green): the rooms and lamps of
 /// the neighbours near the eye into the room GI as ambient-only rooms.
 pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The dry-stone walls' stones, drawn one by one round the eye.
+pub mod stones;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

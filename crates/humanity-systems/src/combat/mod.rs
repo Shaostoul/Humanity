@@ -16,12 +16,14 @@ pub mod effects;
 
 use rand::RngExt;
 
-use humanity_core::ecs::components::{Armor, Creature, Dead, Health, LootTable, Transform};
+use humanity_core::ecs::components::{Armor, Creature, Dead, Health, LootTable, OtherPerson, Transform, EYE_HEIGHT_M};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 use crate::words;
 use damage::{DamageEvent, DamageType};
 use effects::StatusEffect;
+use crate::attack_seen::Theirs;
+use crate::harm::{self, Harm};
 use crate::hit_feel::{self, Hit, What};
 
 /// Game-seconds a dead creature lingers before despawning.
@@ -62,6 +64,39 @@ pub fn faced_creature(world: &hecs::World, eye: glam::Vec3, forward: glam::Vec3,
     best.map(|b| b.0)
 }
 
+/// How near the middle of what somebody aims at another person has to stand to be in the way of it, metres.
+const IN_THE_WAY_M: f32 = 0.4;
+
+/// The other person a swing or an ability goes for instead of `creature`, the one the player faces (docs/design/game-modes.md,
+/// section 7): the nearest by the same reach. With a creature in reach they have to stand in front of it, in the
+/// way, so a friend beside it is not struck. `hidden` are those who are not drawn, because this person has blocked them.
+pub fn faced_person(world: &hecs::World, eye: glam::Vec3, forward: glam::Vec3, creature: Option<hecs::Entity>, hidden: impl Fn(hecs::Entity) -> bool, blocked: impl Fn(glam::Vec3) -> bool) -> Option<hecs::Entity> {
+    let flat = |v: glam::Vec3| glam::vec2(v.x, v.z);
+    let (line, far) = (flat(forward).normalize_or_zero(), creature.and_then(|e| world.get::<&Transform>(e).ok()).map(|t| flat(t.position - eye).length()));
+    let mut q = world.query::<(hecs::Entity, &OtherPerson, &Transform)>();
+    let reached = q.iter().filter_map(|(e, _, t)| {
+        // Their chest, under their eyes.
+        let at = t.position - glam::Vec3::Y * 0.4;
+        let (to, dist) = (at - eye, at.distance(eye));
+        let first = far.is_none_or(|far| flat(to).length() < far && flat(to).perp_dot(line).abs() < IN_THE_WAY_M);
+        ((0.3..=4.0).contains(&dist) && to.dot(forward) >= 0.8 * dist && first && !hidden(e)).then_some((e, dist, at))
+    });
+    let mut all: Vec<_> = reached.collect();
+    all.sort_by(|a, b| a.1.total_cmp(&b.1));
+    all.into_iter().find(|(.., at)| !blocked(*at)).map(|(e, ..)| e)
+}
+
+/// Where the feet of `e` are. Another person's place is where their eyes are, a creature's where it stands.
+pub(crate) fn feet_of(world: &hecs::World, e: hecs::Entity) -> Option<glam::Vec3> {
+    let at = world.get::<&Transform>(e).ok()?.position;
+    Some(if world.get::<&OtherPerson>(e).is_ok() { at - glam::Vec3::Y * EYE_HEIGHT_M as f32 } else { at })
+}
+
+/// Can `e` be struck: a living creature, or another person, whose health is their own game's to know?
+pub(crate) fn can_be_struck(world: &hecs::World, e: hecs::Entity) -> bool {
+    world.contains(e) && world.get::<&Dead>(e).is_err() && (world.get::<&Health>(e).is_ok() || world.get::<&OtherPerson>(e).is_ok())
+}
+
 /// How far past a weapon's or an ability's own reach a target still counts, metres: about half its
 /// body, since both are measured from feet to feet.
 pub(crate) const TARGET_BODY_M: f32 = 0.5;
@@ -70,35 +105,42 @@ pub(crate) const TARGET_BODY_M: f32 = 0.5;
 /// (engine/frame_settles.rs; an attack is sized by them, attacks.rs).
 pub const UNARMED_DAMAGE: f32 = 3.0;
 pub const SWING_S: f32 = 0.8;
+/// How far bare hands reach, and anything that is said to reach less, metres.
+const BARE_REACH_M: f32 = 1.5;
+
+/// What somebody strikes with: a row of data/equipment.csv, or bare hands.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Weapon {
+    pub id: Option<String>,
+    /// The skill a strike with it trains (data/equipment.csv `skill`, "unarmed" for bare hands).
+    pub skill: String,
+    pub damage: f32,
+    pub range: f32,
+}
+
+impl Weapon {
+    /// `id` in somebody's hand. What is no weapon (gloves, a lamp) is as good as bare hands.
+    pub fn held(gear: Option<&crate::economy::EquipmentRegistry>, id: Option<&str>) -> Weapon {
+        let row = id.and_then(|id| Some((id, gear?.get(id).filter(|d| d.damage > 0.0)?)));
+        let named = |s: &str| if s.is_empty() { "unarmed".to_string() } else { s.to_string() };
+        match row {
+            Some((id, d)) => Weapon { id: Some(id.to_string()), skill: named(&d.skill), damage: d.damage, range: d.range_m.max(BARE_REACH_M) },
+            None => Weapon { id: None, skill: named(""), damage: UNARMED_DAMAGE, range: BARE_REACH_M },
+        }
+    }
+}
 
 /// One player melee swing at a target (v0.765): validates the target is a
-/// living creature within `range` of `feet`, the player's own, queues the kinetic hit on
+/// living creature within the weapon's reach of `feet`, the player's own, queues the kinetic hit on
 /// the damage_events channel, and returns the honest status line. Pure over
 /// world + channel so lib.rs's F-key bridge and the tests share one rule. A landed strike is
 /// practice (skills rung 1, docs/design/skills.md section 7: technique, not kills): it trains
-/// `skill`, the weapon's own (data/equipment.csv `skill`, "unarmed" for bare hands).
-#[allow(clippy::too_many_arguments)]
-pub fn player_swing(
-    world: &mut hecs::World,
-    data: &DataStore,
-    target: hecs::Entity,
-    feet: glam::Vec3,
-    weapon_name: &str,
-    skill: &str,
-    damage: f32,
-    range: f32,
-) -> String {
-    if !world.contains(target)
-        || world.get::<&Dead>(target).is_ok()
-        || world.get::<&Health>(target).is_err()
-    {
+/// the weapon's own skill. `name` is what the line calls the weapon.
+pub fn player_swing(world: &mut hecs::World, data: &DataStore, target: hecs::Entity, feet: glam::Vec3, weapon: &Weapon, name: &str) -> String {
+    let Some(target_pos) = feet_of(world, target).filter(|_| can_be_struck(world, target)) else {
         return words::t("hud.nothing_in_reach").to_string();
-    }
-    let target_pos = match world.get::<&Transform>(target) {
-        Ok(t) => t.position,
-        Err(_) => return words::t("hud.nothing_in_reach").to_string(),
     };
-    if (target_pos - feet).length() > range + TARGET_BODY_M {
+    if (target_pos - feet).length() > weapon.range + TARGET_BODY_M {
         hit_feel::push(data, Hit::new(What::Missed, feet));
         return words::t("combat.out_of_reach").to_string();
     }
@@ -112,43 +154,47 @@ pub fn player_swing(
                 target.to_bits().into(),
                 DamageEvent {
                     damage_type: DamageType::Kinetic,
-                    amount: damage,
+                    amount: weapon.damage,
                     source_name: None,
                     source_is_player: true,
                     by: None,
+                    with: weapon.id.clone().map(damage::With::Item),
                 },
             ));
         }
     }
-    crate::skills::practice_with(data, "landed_strike", skill, None);
+    crate::skills::practice_with(data, "landed_strike", &weapon.skill, None);
     if world.get::<&crate::ai::Raider>(target).is_ok() {
         return words::tf("combat.marks_out", &[("target", &target_name)]);
     }
-    words::tf("combat.hits", &[("with", &weapon_name), ("target", &target_name), ("damage", &format!("{damage:.0}"))])
+    if world.get::<&OtherPerson>(target).is_ok() && Harm::from_store(data) == Harm::Peaceful {
+        return words::tf("combat.harmless", &[("with", &name), ("target", &target_name)]);
+    }
+    words::tf("combat.hits", &[("with", &name), ("target", &target_name), ("damage", &format!("{:.0}", weapon.damage))])
 }
 
-/// Where the blow came from: the one who dealt it, or the player.
+/// Where the blow came from: the one who dealt it, or the player at this computer.
 fn struck_from(world: &hecs::World, data: &DataStore, event: &DamageEvent) -> Option<glam::Vec3> {
-    if event.source_is_player {
-        return data.get::<glam::Vec3>(crate::ai::PLAYER_FEET_KEY).copied();
+    match event.by {
+        Some(by) => world.get::<&Transform>(hecs::Entity::from_bits(by)?).ok().map(|t| t.position),
+        None if event.source_is_player => data.get::<glam::Vec3>(crate::ai::PLAYER_FEET_KEY).copied(),
+        None => None,
     }
-    let by = hecs::Entity::from_bits(event.by?)?;
-    world.get::<&Transform>(by).ok().map(|t| t.position)
 }
 
 /// The player gave a blow or took one, of `share` of full health: say so for the picture, the bodies and
 /// the ear (hit_feel.rs). What an ability does otherwise is its own to show.
 fn felt(world: &hecs::World, data: &DataStore, struck: hecs::Entity, event: &DamageEvent, share: f32) {
-    if event.damage_type != DamageType::Kinetic {
+    let mine = world.get::<&humanity_core::ecs::components::Controllable>(struck).is_ok();
+    if event.damage_type != DamageType::Kinetic && !(mine && event.source_is_player) {
         return;
     }
-    let mine = world.get::<&humanity_core::ecs::components::Controllable>(struck).is_ok();
     let what = match (mine, event.source_is_player) {
         (true, _) => What::Taken,
         (false, true) => What::Given,
         (false, false) => return,
     };
-    let at = if mine { hit_feel::player_at(world, data, struck) } else { world.get::<&Transform>(struck).map_or(glam::Vec3::ZERO, |t| t.position) };
+    let at = if mine { hit_feel::player_at(world, data, struck) } else { feet_of(world, struck).unwrap_or_default() };
     hit_feel::push(data, Hit { from: struck_from(world, data, event), share, struck: Some(struck), by: event.by.and_then(hecs::Entity::from_bits), ..Hit::new(what, at) });
 }
 
@@ -203,6 +249,7 @@ impl System for CombatSystem {
 
         // ── Process pending damage events ──
         let death_mode = crate::death_pack::DeathMode::from_store(data);
+        let peaceful = Harm::from_store(data) == Harm::Peaceful;
         let events: Vec<_> = self.pending_damage.drain(..).collect();
         let mut deaths_to_handle: Vec<(hecs::Entity, Option<String>, bool, DamageType)> =
             Vec::new();
@@ -210,9 +257,33 @@ impl System for CombatSystem {
         for (entity, event) in events {
             // Skip if already dead.
             if world.get::<&Dead>(entity).is_ok() { continue; }
+            // What hurts a server's attacker is the server's to say: here the blow is felt, and asked for.
+            if let Some(theirs) = world.get::<&Theirs>(entity).ok().map(|t| t.0) {
+                if event.source_is_player {
+                    let most = world.get::<&Health>(entity).map_or(1.0, |h| h.max.max(1.0));
+                    let share = if world.get::<&crate::ai::Raider>(entity).is_ok() { crate::ai::PRACTICE_SHARE } else { event.amount / most };
+                    felt(world, data, entity, &event, share);
+                    crate::attacks::with(data, |a| a.strikes.push((theirs, event.with.clone())));
+                }
+                continue;
+            }
+            // So is what hurts another person.
+            if let Some(whom) = world.get::<&OtherPerson>(entity).ok().map(|p| p.0) {
+                if event.source_is_player {
+                    felt(world, data, entity, &event, event.amount / crate::people_blows::WHOLE);
+                    crate::attacks::with(data, |a| a.at_people.push((whom, event.with.clone())));
+                }
+                continue;
+            }
+            // Whoever is out of it strikes nobody. Where there are many, a blow says whose it is.
+            let out = event.source_is_player && match event.by.and_then(hecs::Entity::from_bits) {
+                Some(by) => world.get::<&crate::ai::OutOfIt>(by).is_ok(),
+                None => world.query::<&crate::ai::OutOfIt>().iter().next().is_some(),
+            };
+            let attacker = world.get::<&crate::attacks::Attacker>(entity).is_ok();
             // Nor is somebody playing an attacker in a drill hurt: it is only noted.
             if let Ok(mut r) = world.get::<&mut crate::ai::Raider>(entity) {
-                r.struck |= event.source_is_player;
+                r.struck |= event.source_is_player && !out;
                 felt(world, data, entity, &event, crate::ai::PRACTICE_SHARE);
                 continue;
             }
@@ -227,6 +298,21 @@ impl System for CombatSystem {
                 .clamp(0.0, 1.0);
             let mitigated = event.amount * (1.0 - resistance);
 
+            let most = world.get::<&Health>(entity).map_or(0.0, |h| h.max);
+            // In Peaceful a blow of a fight on a person is felt and counted, and takes nothing.
+            if peaceful && harm::on_a_person(world, entity, &event) {
+                let share = mitigated / most.max(1.0);
+                felt(world, data, entity, &event, share);
+                if let Some(who) = crate::attacks::who_is(world, entity).filter(|_| !event.source_is_player) {
+                    crate::attacks::with(data, |a| a.part_mut(who).taken += share);
+                }
+                continue;
+            }
+            if attacker && out {
+                felt(world, data, entity, &event, 0.0);
+                continue;
+            }
+
             // A creature's bite on a body (the player: anything the food
             // system keeps, with status effects) leaves a wound as well as
             // the health it takes now: bleeding and a bite wound
@@ -238,10 +324,21 @@ impl System for CombatSystem {
             if bite {
                 crate::wounds::injure(world, entity, crate::wounds::Injury::Bite);
             }
+            // So does another person's blow with a thing (people_blows.rs).
+            let person = world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok();
+            if person && event.source_is_player && mitigated > 0.0 && matches!(event.with, Some(damage::With::Item(_))) {
+                crate::wounds::injure(world, entity, crate::wounds::Injury::Cut);
+            }
 
-            // Death Off (2026-11-11): a blow leaves the player at the floor, never dead.
-            let floor = if world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok() { death_mode.health_floor() } else { 0.0 };
-            let most = world.get::<&Health>(entity).map_or(0.0, |h| h.max);
+            // Death Off (2026-11-11): a blow leaves the player at the floor, never dead. In Peaceful an attacker
+            // that has had enough is not dead either: it goes home (attacks.rs).
+            let floor = if world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok() {
+                death_mode.health_floor()
+            } else if peaceful && attacker {
+                harm::SPENT
+            } else {
+                0.0
+            };
             if most > 0.0 && mitigated > 0.0 {
                 felt(world, data, entity, &event, mitigated / most);
             }
@@ -271,6 +368,8 @@ impl System for CombatSystem {
         for (entity, source_name, source_is_player, _killing_type) in deaths_to_handle {
             let is_player = world.get::<&humanity_core::ecs::components::Controllable>(entity).is_ok();
             let cause = match &source_name {
+                // Another person has a name, not a kind.
+                Some(n) if source_is_player => format!("struck down by {n}"),
                 Some(n) => format!("killed by a {n}"),
                 None => "killed in combat".to_string(),
             };
@@ -417,6 +516,10 @@ mod tests {
         data
     }
 
+    fn axe() -> Weapon {
+        Weapon { id: Some("axe".into()), skill: "impact_weapons".into(), damage: 14.0, range: 2.2 }
+    }
+
     fn spawn_hen(world: &mut hecs::World) -> hecs::Entity {
         world.spawn((
             Creature {
@@ -460,6 +563,7 @@ mod tests {
                     source_name: None,
                     source_is_player: true,
                     by: None,
+                    with: None,
                 }));
         };
 
@@ -530,6 +634,7 @@ mod tests {
                 source_name: None,
                 source_is_player: true,
                 by: None,
+                with: None,
             }));
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(
@@ -550,6 +655,7 @@ mod tests {
                 source_name: None,
                 source_is_player: true,
                 by: None,
+                with: None,
             }));
         sys.tick(&mut world, 0.016, &data);
         assert!(world.get::<&Dead>(hen).is_ok());
@@ -571,7 +677,7 @@ mod tests {
         // Hen sits at origin (spawn_hen default Transform).
 
         // In axe range (2.2 + 0.5 tolerance) from 2m away: hit for 14.
-        let msg = player_swing(&mut world, &data, hen, Vec3::new(2.0, 0.0, 0.0), "Axe", "impact_weapons", 14.0, 2.2);
+        let msg = player_swing(&mut world, &data, hen, Vec3::new(2.0, 0.0, 0.0), &axe(), "Axe");
         assert!(msg.contains("hits") && msg.contains("14"), "got: {msg}");
         let queued = data
             .get::<std::sync::Mutex<Vec<(u64, DamageEvent)>>>("damage_events")
@@ -584,7 +690,7 @@ mod tests {
         assert!(queued[0].1.source_is_player);
 
         // Too far: refused, nothing queued.
-        let msg = player_swing(&mut world, &data, hen, Vec3::new(9.0, 0.0, 0.0), "Axe", "impact_weapons", 14.0, 2.2);
+        let msg = player_swing(&mut world, &data, hen, Vec3::new(9.0, 0.0, 0.0), &axe(), "Axe");
         assert!(msg.contains("Out of reach"), "got: {msg}");
         let n = data
             .get::<std::sync::Mutex<Vec<(u64, DamageEvent)>>>("damage_events")
@@ -596,7 +702,7 @@ mod tests {
 
         // Dead target: refused.
         world.insert_one(hen, Dead::default()).unwrap();
-        let msg = player_swing(&mut world, &data, hen, Vec3::new(1.0, 0.0, 0.0), "Axe", "impact_weapons", 14.0, 2.2);
+        let msg = player_swing(&mut world, &data, hen, Vec3::new(1.0, 0.0, 0.0), &axe(), "Axe");
         assert!(msg.contains("Nothing in reach"), "got: {msg}");
     }
 
@@ -655,6 +761,7 @@ mod tests {
                 source_name: Some("Wolf".to_string()),
                 source_is_player: false,
                 by: None,
+                with: None,
             }));
         // The wolf also kills the hen: no loot for the player's pack.
         data.get::<std::sync::Mutex<Vec<(u64, DamageEvent)>>>("damage_events")
@@ -667,6 +774,7 @@ mod tests {
                 source_name: Some("Wolf".to_string()),
                 source_is_player: false,
                 by: None,
+                with: None,
             }));
         sys.tick(&mut world, 0.016, &data);
 

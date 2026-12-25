@@ -50,7 +50,7 @@ fn server_state() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     gs.player.launcher_where_kind = LauncherWhere::Server;
     gs.player.launcher_selected_server = Some(CONNECTED_SERVER_ID.to_string());
     let cache_id = format!("{CONNECTED_SERVER_ID}:{}", gs.servers.server_url);
-    gs.servers.server_info_cache.insert(cache_id, crate::gui::ServerInfo::default());
+    gs.servers.server_info_cache.insert(cache_id, crate::gui::ServerInfo { fetched_at: Some(std::time::Instant::now()), ..Default::default() });
     (gs, sent)
 }
 
@@ -98,6 +98,8 @@ pub(crate) fn make_operator(gs: &mut GuiState, ws: crate::net::ws_client::WsClie
             member_count: 46,
             accord_compliant: false,
             channels: vec!["global".into(), "announcements".into(), "dev".into()],
+            rules: Some(crate::relay::storage::GameplayRules::default()),
+            fetched_at: Some(std::time::Instant::now()),
             ..Default::default()
         },
     );
@@ -309,7 +311,7 @@ fn the_new_home_row_offers_the_starts_from_data() {
 /// is connected to, in Open Net, as the picker draws it:
 /// - opened with an answer kept from before (another server's, or an old one), it does not show it:
 ///   it asks this server (`game_home_request`, sent once) and says it is asking;
-/// - the server says you live in its homestead on p2: "Where you live here: a Homestead, p2." with
+/// - the server says you live in its homestead on r0-30-0: "Where you live here: a Homestead, 1 Street 16." with
 ///   the note that a server starts you fresh, and NO choice (no title, no Choose, no free counts);
 /// - the server says you hold none there: "You have no home on this server yet.", the choice with
 ///   "15 free" for the Homestead, and Choose; Choose sends `game_choose_home` for the homestead,
@@ -333,8 +335,8 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     let held = wyl::tests::held_answer(&starts);
     let mut guest = wyl::tests::guest_answer(&starts);
     guest.starts.iter_mut().for_each(|o| o.free = 15);
-    let held_line = wyl::held_line(&starts, &held).expect("p2 is held");
-    assert_eq!(held_line, "Where you live here: a Homestead, p2.");
+    let held_line = wyl::held_line(&starts, &held).expect("r0-30-0 is held");
+    assert_eq!(held_line, "Where you live here: a Homestead, 1 Street 16.");
     let choice_words = vec![t("where_you_live.title").to_string(), t("where_you_live.choose").to_string(), "15 free".to_string(), t("where_you_live.no_home_here").to_string()];
 
     // An answer from before the card asked is not shown; the card asks this server.
@@ -378,6 +380,28 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     let out = picker(&ctx, &theme, &mut gs, Vec::new());
     assert_eq!(missing(&out, &[t("where_you_live.needs_identity").to_string()]), Vec::<String>::new());
     assert!(sent(&rx).is_empty(), "nothing asked without an identity");
+}
+
+/// A PERSON READS WHAT A SERVER IS BEFORE THEY JOIN IT (2026-12-23): its card names its rules, Peaceful or Combat first,
+/// and says in a sentence what that means for them; a server too old to say has no such line.
+///
+/// RED 2026-12-23 with the server card is silent.
+#[test]
+fn a_server_card_says_whether_it_is_peaceful() {
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _rx) = server_state();
+    let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
+    let mut read = |json: serde_json::Value| {
+        let answer: crate::gui::ServerInfo = serde_json::from_value(json).expect("a server's answer");
+        gs.servers.server_info_cache.insert(id.clone(), crate::gui::ServerInfo { fetched_at: Some(std::time::Instant::now()), ..answer });
+        texts(&picker(&ctx, &theme, &mut gs, Vec::new()))
+    };
+    let has = |t: &[String], what: &str| t.iter().any(|x| x == what);
+    let peaceful = read(serde_json::json!({ "rules": crate::relay::storage::GameplayRules::default().wire() }));
+    assert!(has(&peaceful, "Rules: Peaceful, Forgiving") && has(&peaceful, t("gameplay.harm_peaceful_brief")), "{peaceful:?}");
+    let combat = read(serde_json::json!({ "rules": { "preset": "realistic", "levels": { "harm": "combat" } } }));
+    assert!(has(&combat, "Rules: Combat, Realistic") && has(&combat, t("gameplay.harm_combat_brief")), "{combat:?}");
+    assert!(!read(serde_json::json!({})).iter().any(|x| x.starts_with("Rules:")));
 }
 
 // ── The layout (the operator, 2026-11-02: "The left and right bar areas are small so a lot of
@@ -622,13 +646,38 @@ fn the_ancestry_shares_always_add_up_to_a_whole() {
     assert!((s.iter().sum::<f32>() - 1.0).abs() < 1e-5, "a part that is not there changes nothing");
 }
 
-/// THE REUSE SWITCH on a server's answer (2026-11-13, part B): kept however old with reuse on;
-/// with it off the Server pane asks again once the answer is `SERVER_INFO_REUSE_OFF_S` old.
-/// Seen red with `server_info_kept` ignoring `reuse`: "reuse on: kept however old".
+/// HOW LONG A SERVER'S ANSWER IS KEPT (2026-12-23): its card asks again after half a minute, so nobody reads "Peaceful" there
+/// long after its owner has changed it; after `SERVER_INFO_REUSE_OFF_S` with the reuse switch off.
+///
+/// RED 2026-12-23 with a card is never asked for again.
 #[test]
-fn with_reuse_off_a_servers_answer_is_asked_again_once_it_is_old() {
-    assert!(server_info_kept(true, Some(1.0e6)), "reuse on: kept however old");
+fn a_servers_answer_is_asked_again_once_it_is_old() {
+    assert!(server_info_kept(true, Some(SERVER_INFO_REUSE_OFF_S + 1.0)), "reuse on: a fresh answer is kept");
+    assert!(!server_info_kept(true, Some(31.0)), "reuse on: an old answer is asked again");
     assert!(server_info_kept(false, Some(1.0)), "reuse off: a fresh answer is kept");
     assert!(!server_info_kept(false, Some(SERVER_INFO_REUSE_OFF_S + 1.0)), "reuse off: an old answer is asked again");
     assert!(!server_info_kept(true, None), "no answer yet: asked");
+}
+
+/// A SERVER THAT DOES NOT ANSWER keeps its name and what it says of itself, and loses its rules: they may have changed since.
+/// It is not asked again at once.
+///
+/// RED 2026-12-23 with still peaceful when nobody answers.
+#[test]
+fn a_server_that_does_not_answer_is_no_longer_called_peaceful() {
+    let (mut gs, _rx) = server_state();
+    let id = gs.servers.server_info_cache.keys().next().unwrap().clone();
+    let known = crate::gui::ServerInfo { name: "Ours".into(), rules: Some(crate::relay::storage::GameplayRules::default()), ..Default::default() };
+    gs.servers.server_info_cache.insert(id.clone(), known);
+    let answers = |gs: &mut GuiState, answer: Result<crate::gui::ServerInfo, String>| {
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send(answer).unwrap();
+        gs.servers.server_info_loader = Some((id.clone(), rx));
+        drain_server_info(gs);
+        let i = &gs.servers.server_info_cache[&id];
+        (i.name.clone(), i.rules.is_some(), i.fetched_at.is_some())
+    };
+    assert_eq!(answers(&mut gs, Err("nobody there".into())), ("Ours".into(), false, true));
+    let again = crate::gui::ServerInfo { name: "Ours".into(), rules: Some(Default::default()), ..Default::default() };
+    assert_eq!(answers(&mut gs, Ok(again)), ("Ours".into(), true, true));
 }

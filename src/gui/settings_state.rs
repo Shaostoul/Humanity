@@ -18,9 +18,9 @@ fn default_fog_density() -> f32 { 1.0 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SettingsCategory {
     Account,
-    Appearance,
-    Animations,
-    Widgets,
+    /// Text size, Reduce motion, hints, language, times and Developer mode (2026-12-23: how the app looks,
+    /// which filled three sections here, is the Theme page's).
+    Basics,
     Notifications,
     Wallet,
     Audio,
@@ -41,6 +41,38 @@ pub enum SettingsCategory {
     Data,
     Updates,
     Credits,
+}
+
+/// How close, in metres, a machine must be before its label shows, kept in the settings. Short on
+/// purpose, so a room stays quiet and Tab does the revealing (operator, 2026-12-23: "1m 3m 5m or
+/// something like that"). They were 21, 13 and 8 m until then, and forgotten at every restart.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(default)]
+pub struct LabelReach {
+    /// Its dot.
+    pub dot_m: f32,
+    /// Its name beside the dot.
+    pub name_m: f32,
+    /// Its card, with what it is doing.
+    pub card_m: f32,
+}
+
+impl Default for LabelReach {
+    fn default() -> Self {
+        Self { dot_m: 5.0, name_m: 3.0, card_m: 1.0 }
+    }
+}
+
+impl LabelReach {
+    /// How much further each reaches while Tab is held: 20, 12 and 4 m as they come.
+    const REVEAL: f32 = 4.0;
+
+    /// What the HUD uses this frame.
+    pub fn now(self, revealing: bool) -> Self {
+        let mul = if revealing { Self::REVEAL } else { 1.0 };
+        let far = |m: f32| m.max(0.5) * mul;
+        Self { dot_m: far(self.dot_m), name_m: far(self.name_m), card_m: far(self.card_m) }
+    }
 }
 
 #[cfg(feature = "native")]
@@ -150,12 +182,24 @@ pub struct SettingsState {
     pub water_detail_depth: f32,
     /// Sun shadow map on/off (v0.907), Room light shadows' level id (2026-11-10, data/gui/shadow_levels.json), anti-aliasing and its sharpening (renderer/taa.rs), the blur behind frosted plastic (2026-11-13, renderer/film_blur.rs), Mirror reflections' level id (2026-11-21, data/gui/mirror_levels.json).
     pub sun_shadows: bool,
+    /// Shade under roofs and trees on a planet (2026-12-22, renderer/open_sky.rs).
+    pub open_sky: bool,
+    /// Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs).
+    pub surface_finishes: bool,
     pub local_shadows: String,
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
+    /// Glow around bright lights (2026-12-22, renderer/bloom.rs), 0 (off) to 2.
+    pub bloom_strength: f32,
+    /// Eyes that adapt over a moment, and to a light's colour, and the picture's own brightening in stops (2026-12-22, renderer/exposure.rs).
+    pub eyes_adapt_gradually: bool, pub eyes_adapt_colour: bool, pub night_sight: bool, pub brightness_stops: f32,
     /// Far gardens (2026-12-21, renderer/plant_impostors.rs): the gardens' trees and bushes as pictures past their 3D models.
     pub far_gardens: bool,
     /// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs): times data/ship/drums.ron's distances.
     pub ship_detail: f32,
+    /// Surface marks' level id (2026-12-23, data/marks/levels.ron).
+    pub surface_marks: String,
+    /// Light in the air's level id (2026-12-23, data/air/levels.ron).
+    pub lit_air: String,
     /// How dark a full sun shadow gets, 0..1 (v0.1104). 1.0 = no direct sun
     /// reaches a shadowed surface and the sky-irradiance term fills it, which
     /// is what real shadows are. Lower values leak warm sunlight into shadow.
@@ -193,13 +237,40 @@ pub struct SettingsState {
     /// built; his own config.json holds it on explicitly, and every test rig
     /// pins it on in its sandbox (scripts/lib/rig-gameplay.js).
     pub fresh_world_each_launch: bool,
+    /// Which home stands on your plot in the Dev mode, and so which one its build editor changes
+    /// (2026-12-23, picked on the Home page's house card): false, the one everyone on this computer
+    /// starts with; true, the character's own. Off by default: an own home kept in a save never
+    /// takes the shared one's place unasked. Once a home of their own stands there it is remembered
+    /// (engine/own_home.rs `follow_the_mode`), so the next start shows the home they left.
+    pub dev_own_home: bool,
     /// Aerial perspective strength (v0.916): how strongly distant land and
     /// sea fade toward sky color. 0 = off, 1 = earthlike.
     pub aerial_strength: f32,
     /// Crepuscular god-ray shaft intensity (0 = off).
     pub godray_intensity: f32,
-    /// Ambient-occlusion contact shading strength (0 = off).
-    pub ssao_strength: f32,
+    /// The dark close to things: a level id of data/lighting/near_shade.ron (renderer/near_shade.rs).
+    pub near_shade: String,
+    /// How raised surfaces are drawn: a level id of data/materials/surface_relief.ron (renderer/surface_relief.rs).
+    pub surface_relief: String,
+    /// Screens light the room (renderer/screen_light.rs).
+    pub screens_light: bool,
+    /// HDR displays (renderer/hdr_display.rs): used when the display is in HDR; its brightest and white as Windows says
+    /// them, or as the two numbers say, in nits.
+    pub hdr_display: bool,
+    pub hdr_from_display: bool,
+    pub hdr_peak_nits: f32,
+    pub hdr_white_nits: f32,
+    /// How large the world is drawn: a level id of data/lighting/render_scale.ron (renderer/render_scale.rs).
+    pub render_scale: String,
+    /// The look of the picture, by id, and how much of it (renderer/picture_look.rs).
+    pub picture_look: String,
+    pub picture_look_strength: f32,
+    /// When what is out of focus is blurred, what motion is, by id, and how strongly (renderer/camera_blur.rs).
+    pub depth_of_field: String,
+    pub motion_blur: String,
+    pub motion_blur_strength: f32,
+    /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
+    pub clear_water: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
     /// ~82k faces, levels 8-9 are the heavy close-approach tiers -- see
     /// terrain::planet::MAX_SKY_SUBDIVISION for the face/memory table).
@@ -231,6 +302,8 @@ pub struct SettingsState {
     /// in-game sky; background fetch + disk cache; procedural fallback
     /// wherever the satellite map has no data.
     pub live_weather: bool,
+    /// Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+    pub lightning: bool,
     /// Track the orbital home station (in-world ring + label; the Maps page's Track toggle).
     pub track_station: bool,
     /// Maps opens where it was left instead of on you (Maps increment 1, decision 2).
@@ -271,10 +344,8 @@ pub struct SettingsState {
     /// LIVE: the sky loop rewrites the material flag every frame. See
     /// pbr_simple.wgsl type 12 + renderer::water.
     pub planet_surface_detail: bool,
-    /// FFT ocean (v0.1029, water-fft.md increment 1): JONSWAP-spectrum
-    /// FFT chop field instead of the three anchored trains. Experimental,
-    /// default off; applies live (the flag rides the per-frame uniform).
-    pub water_fft: bool,
+    /// Real waves (2026-12-23, engine/sea.rs): the sea a wind raises, in place of the simple one's few waves. Live.
+    pub real_waves: bool,
     /// Underwater clarity (v0.1054, operator: "I can easily see the sea floor
     /// everywhere as if there's no actual depth darkening... we should
     /// introduce like a setting for it"). 0 = physical: real seawater
@@ -295,6 +366,8 @@ pub struct SettingsState {
     pub look: String,
     /// A line round the thing the use key would work on.
     pub outlines: bool,
+    /// How close a machine must be before it shows its dot, its name and its card.
+    pub label_reach: LabelReach,
     /// Far-tree canopy card sheet (v0.1022). Default off: reads as grid
     /// squares at altitude; superseded by the impostor arc. Kept for A/B.
     pub far_tree_sheet: bool,
@@ -304,6 +377,10 @@ pub struct SettingsState {
     /// cached per (body, quality) and rebuilt on the next frame the deck
     /// draws. See pbr_simple.wgsl cloud_layer + renderer::clouds.
     pub cloud_quality: String,
+    /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
+    pub best: crate::gui::graphics_presets::Kept,
+    /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
+    pub new_packs: crate::gui::new_packs::Choice,
     // Audio
     /// Tiled light lists (clustering L1b): bounds per-pixel light cost by
     /// screen tile, lifting the light cap 256 -> 2048. Off = classic loop.
@@ -482,9 +559,13 @@ impl Default for SettingsState {
             grass_detail: 0.6,
             veg_tree_card_m: humanity_core::lod_registry::category("tree").map(|c| c.card_m).unwrap_or(1500.0),
             water_detail_depth: 20.0,
-            sun_shadows: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
+            surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
+            lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
+            sun_shadows: true, open_sky: true, surface_finishes: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
+            bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
+            eyes_adapt_colour: true, night_sight: true,
             time_speed: humanity_systems::time::DEFAULT_TIME_SPEED,
             hours_per_day: humanity_systems::time::DEFAULT_HOURS_PER_DAY,
             days_per_year: humanity_systems::time::DEFAULT_DAYS_PER_YEAR,
@@ -493,9 +574,23 @@ impl Default for SettingsState {
             offline_progression: true,
             // Progress is kept between launches by default (2026-10-04).
             fresh_world_each_launch: false,
+            dev_own_home: false,
             aerial_strength: 1.0,
             godray_intensity: 0.55,
-            ssao_strength: 0.55,
+            near_shade: crate::renderer::near_shade::DEFAULT_LEVEL.to_string(),
+            surface_relief: crate::renderer::surface_relief::DEFAULT_LEVEL.to_string(),
+            clear_water: crate::renderer::clear_water::DEFAULT_LEVEL.to_string(),
+            screens_light: true,
+            hdr_display: true,
+            hdr_from_display: true,
+            hdr_peak_nits: crate::renderer::scene_target::hdr_display::limits().unknown_peak,
+            hdr_white_nits: crate::renderer::scene_target::hdr_display::limits().unknown_white,
+            render_scale: crate::renderer::taa::render_scale::NATIVE.to_string(),
+            picture_look: crate::renderer::picture_look::NATURAL.to_string(),
+            picture_look_strength: crate::renderer::picture_look::DEFAULT_STRENGTH,
+            depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
+            motion_blur: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
+            motion_blur_strength: crate::renderer::camera_blur::DEFAULT_STRENGTH,
             planet_max_subdiv: 6.0,
             planet_chunked: true,
             terrain_lod_fade: true,
@@ -505,6 +600,7 @@ impl Default for SettingsState {
             // visibly replaced the deck mid-ascent; procedural is coherent
             // at every altitude. The Settings toggle turns it back on.
             live_weather: false,
+            lightning: true,
             readable_web: false,
             call_connection: crate::net::call_connection::CallConnection::Private,
             call_public_stun: String::new(),
@@ -517,15 +613,18 @@ impl Default for SettingsState {
             ai_brain: "auto".into(),
             ai_talk_offer_dismissed: false,
             planet_surface_detail: true,
-            water_fft: false,
+            real_waves: false,
             water_clarity: default_water_clarity(),
             precip_density: default_precip_density(),
             fog_density: default_fog_density(),
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
             look: String::new(),
             outlines: true,
+            label_reach: LabelReach::default(),
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
+            best: Default::default(),
+            new_packs: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
             furniture_detail: crate::gui::furniture_detail::DEFAULT_LEVEL.to_string(),

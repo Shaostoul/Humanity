@@ -28,7 +28,7 @@ pub fn show<R>(ui: &mut Ui, theme: &Theme, id: &'static str, at: Pos2, width: f3
         .fill(theme.bg_panel().gamma_multiply(0.92))
         .corner_radius(CornerRadius::same(theme.border_radius as u8))
         .inner_margin(theme.spacing_sm)
-        .stroke(Stroke::new(theme.border_width, theme.border()))
+        .stroke(Stroke::new(crate::gui::theme::LINE, theme.border()))
         .show(&mut child, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 2.0;

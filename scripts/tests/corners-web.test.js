@@ -14,7 +14,7 @@
 //     Play's Avatar, Society's Humanity), named and hinted from en.json (its corner hint); the realm of
 //     the page on screen is lit (aria-current), and on the Menu the one its #part names.
 //  4. The clock's words are the language's form (realm.clock_format), in this computer's time or UTC
-//     as Settings > Appearance > Time zone says.
+//     as Settings > Basics > Time zone says.
 //  5. The door opens /download with the website's own hint (the world is in the desktop app).
 //  7. A corner opens its realm's own page, never a submenu (13.22, 2026-12-21, the operator: "Instead
 //     of clicking on life and going to a submenu, just go to the life page with its data and what
@@ -280,8 +280,8 @@ test('a corner opens its realm\'s own page, never a submenu', () => {
  * realm_buttons.rs `column`. With the words level (the shipped style): a link for each of its pages in
  * the file's order, the first nearest its corner, each its icon and name, named for a screen reader
  * whatever shows, its hint, the page on screen's marked, a page the desktop has and the website does not
- * saying so; System's language button before them; More after them where the realm holds the Menu's
- * chapters (System), a link to its table of contents. Play holding three pages in an order no alphabet
+ * saying so; More after them where the realm holds the Menu's chapters (System), a link to its table of
+ * contents. The language button is in none: it stands beside the WIP badge (13.28). Play holding three pages in an order no alphabet
  * gives (`playHolding` reversed) keeps that order. No icon says its corner's word again. With the words
  * slanted, no column.
  */
@@ -293,8 +293,6 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
     const box = made(shipped, 'hos-col').find((b) => b.attrs['data-corner'] === r.corner);
     assert.ok(box, r.id + '\'s ' + pages.length + ' pages stand in its column');
     assert.deepStrictEqual([box.attrs.role, box.attrs['aria-label']], ['group', t(r.key)], r.id + ': a group named for the realm');
-    const language = made(shipped, 'hos-lang').filter((b) => inside(shipped, box, b));
-    assert.strictEqual(language.length, r.id === 'system' ? 1 : 0, r.id + ': the language button in System\'s column alone');
     const links = made(shipped, 'hos-corner-page').filter((a) => inside(shipped, box, a));
     const pageLinks = links.filter((a) => !has(a, 'hos-corner-more'));
     assert.deepStrictEqual(pageLinks.map((a) => a.attrs['data-page']), Array.from(pages, (p) => p.id), r.id + ': a button for every page, in the file\'s order');
@@ -318,7 +316,6 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
       assert.ok(ev.prevented, 'More goes to the table of contents itself');
       assert.strictEqual(shipped.ctx.location.href, '/menu#' + r.id, 'More opens ' + r.id + '\'s table of contents');
     }
-    if (language.length) assert.ok(shipped.appended.indexOf(language[0]) < shipped.appended.indexOf(links[0]), 'nearest the corner, by the lock');
     // No button says its corner's word again (the Play category's page is Avatar, and Play's realm
     // gives it Avatar's words, as Life's gives Home plans theirs).
     for (const p of pages) assert.notStrictEqual(t(p.key), t(r.key), r.id + ': its page ' + p.id + ' does not say "' + t(r.key) + '" a second time');
@@ -336,7 +333,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   const css = require('node:fs').readFileSync(path.join(WEB, 'shared', 'shell.js'), 'utf8').replace(/\r\n/g, '\n');
   const back = 'polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, var(--hos-sh) 100%)';
   assert.ok(css.includes('.hos-sec[data-corner="bottom_left"] { flex: none; padding-right: var(--hos-sh); clip-path: polygon(0 0, calc(100% - var(--hos-sh)) 0, 100% 100%, 0 100%); }'), 'Play\'s section ends leaning "\\", its slant as long as it is tall');
-  assert.ok(css.includes('.hos-band-wip, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
+  assert.ok(css.includes('.hos-band-wip, .hos-band-lang, .hos-band-bell, .hos-band-door { clip-path: ' + back + '; }'), 'the door leans the same way: ' + back);
   // A top corner's column runs down from it, a bottom one's up, the first page nearest the corner.
   assert.match(css, /\.hos-col\[data-corner\^="top"\] \{ top: [^}]*\}/, 'down from a top corner');
   assert.match(css, /\.hos-col\[data-corner\^="bottom"\] \{ bottom: [^}]*flex-direction: column-reverse; \}/, 'up from a bottom one');
@@ -345,7 +342,7 @@ test('every realm\'s pages stand as icons in a column from its corner, More afte
   assert.strictEqual(made(tilted, 'hos-col').length, 0, 'slanted: no column');
 });
 
-test('a page others are folded into has a strip across it, a link for each', () => {
+test('a page others are folded into has a link for each of them (tabs in the bar, or the strip)', () => {
   // Each strip as the shell filled it: [the strip's button, its links].
   const strip = (opts) => {
     const shell = cornersOn(opts);
@@ -399,28 +396,36 @@ test('a side\'s two columns share the window\'s height, then end in More', () =>
   const tall = NAV.realms.icon_height;
   const { columns } = cornersOn().ctx.hosNav;
   const side = (top, bottom, room, least = 28) => JSON.parse(JSON.stringify(columns(top, bottom, room, least)));
-  // Life's nine and Play's four; System's five with the language button before them and More after, and
-  // Society's nine.
-  const life = { pages: 9, first: 0, chapters: false }, play = { pages: 4, first: 0, chapters: false };
-  const system = { pages: 5, first: 1, chapters: true }, society = { pages: 9, first: 0, chapters: false };
+  // Life's nine and Play's four; System's six and More after them, and Society's nine.
+  const life = { pages: 9, chapters: false }, play = { pages: 4, chapters: false };
+  const system = { pages: 6, chapters: true }, society = { pages: 9, chapters: false };
   assert.deepStrictEqual(side(life, play, 13 * tall), { row: tall, shown: [9, 4] }, 'room for every icon at the file\'s height');
   assert.deepStrictEqual(side(life, play, 5000), { row: tall, shown: [9, 4] }, 'never taller');
   assert.deepStrictEqual(side(life, play, 13 * 30 + 5), { row: 30, shown: [9, 4] }, 'a lower window: every icon, less tall');
-  assert.deepStrictEqual(side(system, society, 16 * 28), { row: 28, shown: [5, 9] }, 'as low as they go, every one still');
+  assert.deepStrictEqual(side(system, society, 16 * 28), { row: 28, shown: [6, 9] }, 'as low as they go, every one still');
   // Ten places for thirteen: seven for Life, its last More; three for Play, its last More.
   assert.deepStrictEqual(side(life, play, 280), { row: 28, shown: [6, 2] }, 'lower still: each column\'s last place is More');
-  // Ten for sixteen: four for System (the language button, two pages, More), six for Society.
-  assert.deepStrictEqual(side(system, society, 280), { row: 28, shown: [2, 5] }, 'System keeps its language button and its More');
+  // Ten for sixteen: four for System (three pages and More), six for Society.
+  assert.deepStrictEqual(side(system, society, 280), { row: 28, shown: [3, 5] }, 'System keeps its More');
   assert.deepStrictEqual(side(life, play, 13 * 30, 44), { row: 44, shown: [5, 1] }, 'a finger\'s size on a touch screen, however low');
   assert.deepStrictEqual(side(life, null, 280), { row: 31, shown: [9, 0] }, 'a side with one column gives it all');
 });
 
-test('the bar goes on from Life with the clock, Back and Forward, and System holds the Menu\'s chapters', () => {
+test('the bar goes on from Life with the clock, Back and Forward, then the bell, the language button and WIP before System, which holds the Menu\'s chapters', () => {
   const shell = cornersOn({ path: '/notes' });
   const at = (cls) => made(shell, cls).map((e) => shell.appended.indexOf(e));
   const [life] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_left').map((c) => shell.appended.indexOf(c));
   assert.deepStrictEqual([at('hos-band-clock').length, at('hos-bar-back').length, at('hos-bar-forward').length], [1, 1, 1], 'the clock, Back and Forward, once each');
   assert.ok(life < at('hos-band-clock')[0] && at('hos-band-clock')[0] < at('hos-bar-back')[0] && at('hos-bar-back')[0] < at('hos-bar-forward')[0], 'Life, then the clock, then Back and Forward');
+  // 13.28: the operator, 2026-12-23: "add the language selector to the left of the WIP button ... Then to
+  // the left of that the notifcation bell".
+  const [sys] = made(shell, 'hos-corner').filter((c) => c.attrs['data-corner'] === 'top_right').map((c) => shell.appended.indexOf(c));
+  const [tabs, gap, bell, lang, wip] = ['hos-bar-tabs', 'hos-bar-gap', 'hos-band-bell', 'hos-band-lang', 'hos-band-wip'].map((c) => at(c)[0]);
+  assert.ok(at('hos-bar-forward')[0] < tabs && tabs < gap && gap < bell && bell < lang && lang < wip && wip < sys, 'the tabs, the free middle, the bell, the language button, WIP, System');
+  const said = (cls) => { const e = made(shell, cls)[0]; return [e.attrs['aria-label'], e.attrs['data-tip'], e.attrs['data-tip-desc']]; };
+  assert.deepStrictEqual(said('hos-band-bell'), [t('notifications.channel'), t('notifications.channel'), t('notifications.bell_hint')], 'the bell by its name and its hint');
+  assert.deepStrictEqual(said('hos-band-lang'), [t('nav.language'), t('nav.language'), t('nav.language_hint')], 'the language button too');
+  assert.strictEqual(made(shell, 'hos-lang').filter((b) => shell.appended.indexOf(b) > tabs && shell.appended.indexOf(b) < sys).length, 0, 'once in the bar');
   assert.strictEqual(made(shell, 'hos-bar-menu').length, 0, 'no Menu button with the corners');
   assert.strictEqual(made(shell, 'hos-crumbs').length, 0, 'no path with the corners');
   const row = loadShell({ icons: true, path: '/notes', local: { [SETTINGS]: { nav_top_bar: 'menu' } } });

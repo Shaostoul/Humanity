@@ -290,8 +290,8 @@ here and built in rungs, each checked side by side before the next: the app's sn
      the theme whenever any of its sliders moved, and saved them. Now every one of those starts as the
      theme's (`settings-app.js` themeValue reads theme.css itself), Reset goes back to the theme's, and
      a person's choice is kept only while it differs. The stored names changed with that meaning
-     (`cornerRadius`, `lineSpacing`, `successColour`, `dangerColour`, `warningColour`), so what
-     the old page saved by itself is not read.
+     (since 2026-12-23 the app's own names, `size_border_radius`, `color_dark_success` and the rest, and `text_lines`:
+     theme-page.md), so what the old page saved by itself is not read.
    - **The headings**: a page's title at the title size (32.5 px), a section's at the heading size
      (24.3 px), both in the regular weight, as the app draws them (egui has no bold face). A page's own
      heading rules still win until its rung 4 pass.
@@ -349,7 +349,7 @@ here and built in rungs, each checked side by side before the next: the app's sn
      `nav_cat_*`, now theme.css's `--nav-cat-*` and carried in `NAV_TREE` by gen-navigation.js); the
      realm's with them; the accent for Help and How buttons show. Help's topics without cards, Report a
      problem the shared button. How buttons show is the app's big radio rows (theme.css `.hos-choice`,
-     `.hos-option`), on Settings > Appearance too. Kept apart: under the pointer a row takes the hover
+     `.hos-option`), on Theme > Menu and corners too. Kept apart: under the pointer a row takes the hover
      fill and outline every website control has; the app's big_row draws the tertiary colour, which
      does not show on its black (the app is the one to change, per the operator's 2026-12-17 "more
      drastic" hover). Tests: `scripts/tests/menu-look-web.test.js`, three, each seen red on main.

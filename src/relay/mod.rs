@@ -14,6 +14,9 @@ pub mod admin;
 /// `GET /api/server-operator`: who runs this server, said by its owner, for the privacy page
 /// (2026-11-30, storage/server_operator.rs).
 pub mod server_operator;
+/// `GET /api/server-books`: what this server costs and what comes in, signed by its owner
+/// (2026-12-22, storage/server_books.rs).
+pub mod server_books;
 #[cfg(test)]
 mod server_operator_tests;
 /// Who a request comes from: client headers are believed only from a trusted proxy (2026-10-22).
@@ -22,6 +25,14 @@ pub mod client_addr;
 pub mod ip_limit;
 // Doors by role, the reserved room and the sign-in puzzle (docs/design/flood-defense.md).
 pub mod flood;
+/// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
+pub mod world_line;
+/// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
+pub mod queue_watch;
+pub mod traffic;
+/// Numbers an owner sets in a data file and in Server Settings.
+pub mod owner_rules;
+pub mod world_line_api;
 /// The onion door: Tor's onion service on a listener of its own, each circuit counted as its own
 /// address from the PROXY line Tor writes (2026-11-29, docs/admin/tor-onion-service.md).
 pub mod onion;
@@ -65,6 +76,11 @@ pub mod api_v2_recovery;
 pub mod api_v2_solana;
 #[cfg(test)]
 mod api_v2_solana_tests;
+/// The Wallet's coin checker (2026-12-22, docs/design/wallet.md, "Checking a coin"): what Solana says
+/// about who can change a coin.
+mod coin_check;
+#[cfg(test)]
+mod coin_check_tests;
 pub mod api_v2_trust;
 pub mod api_v2_zk;
 pub mod storage;
@@ -1087,6 +1103,12 @@ pub async fn run_relay() {
     if game_enabled {
         let mut world = state.game_world.write().await;
         world.restore_from_db(&state.db);
+        let unread = world.unread_at_start;
+        drop(world);
+        if let Some(unread) = unread {
+            backup_stream::alert_channels(&unread.alert(), "warn");
+        }
+        handlers::gameplay_rules::close_holes(&state, &state.db.get_server_settings().unwrap_or_default().gameplay_rules).await;
     }
 
     // Game world simulation tick loop: 20 ticks/sec (50ms). Always ticks now
@@ -1117,13 +1139,32 @@ pub async fn run_relay() {
                 // (increment 4 review, P4): a crew update sent after it could reach a player after
                 // their `game_out_of_view` for that crew member, and stand it there for good.
                 let deliveries = if world.player_count() > 0 { world.npc_deliveries(npc_events) } else { Vec::new() };
-                for (to, payload) in deliveries {
-                    crate::relay::handlers::game_interest::send_to(&game_state, to, &payload);
-                }
+                crate::relay::handlers::game_interest::send_all(&game_state, deliveries);
                 drop(world);
             }
         });
     }
+
+    // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
+    if game_enabled {
+        crate::relay::handlers::game_moves::start(state.clone());
+    }
+
+    // The attacks on the ship, for everybody in the shared world (2026-12-23): in a task and behind a
+    // lock of their own, so the world's tick never waits for one.
+    if game_enabled {
+        tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
+    }
+
+    // Who may be in the shared world, and the line for the rest (world_line.rs).
+    if game_enabled {
+        tokio::spawn(crate::relay::world_line::run(state.clone()));
+    }
+    // The month's traffic (traffic.rs).
+    tokio::spawn(crate::relay::traffic::run(state.clone()));
+    // Who was here today, for the homes on the ship (handlers/homes_away.rs): the days this server was off first.
+    crate::relay::handlers::homes_away::days_pass(&state).await;
+    tokio::spawn(crate::relay::handlers::homes_away::run(state.clone()));
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.
@@ -1539,8 +1580,11 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
+        .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))
+        // What it costs and what comes in, signed by its owner, for the Money part (2026-12-22).
+        .route("/api/server-books", get(server_books::get_server_books))
         .route("/api/civilization", get(api::get_civilization_stats))
         .route("/api/profile/{key}", get(api::get_signed_profile))
         // A person's key card, exactly as they signed it (2026-10-22, handlers/key_cards.rs).

@@ -21,16 +21,16 @@
     credit: Some("makehuman"),
     // Each glTF material, the tint it takes and how matte it reads (see makehuman_female.ron).
     regions: [
-        (material: "skin", tint: Skin, roughness: 0.55),
+        (material: "skin", tint: Skin, roughness: 0.55, finish: "skin"),
         (material: "hair", tint: Slot("head"), roughness: 0.8),
         (material: "brows", tint: Hair, roughness: 0.85),
-        (material: "shirt", tint: Slot("chest"), roughness: 0.82),
-        (material: "trousers", tint: Slot("legs"), roughness: 0.85),
-        (material: "shoes", tint: Slot("feet"), roughness: 0.6),
-        (material: "hands", tint: Slot("hands"), roughness: 0.55),
-        (material: "sclera", tint: Fixed(0.86, 0.84, 0.80), roughness: 0.25),
-        (material: "iris", tint: Eyes, roughness: 0.25),
-        (material: "pupil", tint: Fixed(0.02, 0.02, 0.02), roughness: 0.2),
+        (material: "shirt", tint: Slot("chest"), roughness: 0.82, finish: "cotton"),
+        (material: "trousers", tint: Slot("legs"), roughness: 0.85, finish: "cotton"),
+        (material: "shoes", tint: Slot("feet"), roughness: 0.6, finish: "leather"),
+        (material: "hands", tint: Slot("hands"), roughness: 0.55, finish: "cotton"),
+        (material: "sclera", tint: Fixed(0.86, 0.84, 0.80), roughness: 0.25, finish: "eye"),
+        (material: "iris", tint: Eyes, roughness: 0.25, finish: "eye"),
+        (material: "pupil", tint: Fixed(0.02, 0.02, 0.02), roughness: 0.2, finish: "eye"),
     ],
     // The look's height drives MakeHuman's height targets, and the character page's sliders its
     // build, proportions and ancestry targets (see makehuman_female.ron).

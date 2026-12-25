@@ -24,8 +24,12 @@ pub struct AttackView {
     /// How much the door still stands, 0 to 1, and how many braces hold it besides.
     pub door: f32,
     pub braces: u32,
-    /// Practice, with crew as the attackers, and how much longer the person is marked out of it, seconds.
+    /// Practice, with crew as the attackers.
     pub drill: bool,
+    /// Peaceful play: nobody is hurt, and the blows the person has taken, as a share of what they can.
+    pub peaceful: bool,
+    pub taken: f32,
+    /// How much longer the person is marked out of a drill or rests, seconds.
     pub out_s: f32,
     /// Where the hurt are, while any of them wait.
     pub hurt_place: Option<String>,
@@ -63,7 +67,7 @@ pub struct JobView {
     pub at: humanity_systems::attack_jobs::Target,
     pub what: String,
     pub why: String,
-    /// The Use key, as the person has it.
+    /// The Use key, as the person has it; empty when there is nothing to press.
     pub key: String,
     pub left_s: f32,
     /// How much of it is done, 0 to 1, while they are at it.
@@ -152,14 +156,17 @@ impl ZoneLook {
 pub struct WorldArea {
     pub show_hud: bool,
     /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
-    /// dimensions since the review of ship homes increment 7, `ship::sight`), in the same world
-    /// frame the labels project in (station_off applied): the static sight spans (windows open)
+    /// dimensions since the review of ship homes increment 7, `ship::sight`), in ship metres: the static sight spans (windows open)
     /// + live CLOSED doors, each standing between its own heights, + the SOLID floor slabs, + the
     /// solid pieces (placed boxes and stairs, 2026-10-22). Rebuilt per frame by lib.rs. Empty = no occlusion (legacy layout, build editor, or not
     /// near the home).
     pub sight_blockers: humanity_ship::sight::SightBlockers,
     /// Room volumes (v0.429), for room-based label occlusion: which room is the camera in.
     pub room_bounds: Vec<humanity_ship::room_types::RoomBounds>,
+    /// What the room card says in a tram or on its platform, in the room's place (engine/trams.rs `card`).
+    pub tram_card: Option<humanity_ship::room_types::RoomBounds>,
+    /// The tram you are in, None on foot (engine/trams.rs `tick`).
+    pub in_tram: Option<crate::gui::InTram>,
     /// Crew NPC nameplates (v0.667): name + live chore label floating over each
     /// relay-driven crew member. Rebuilt every frame from the RemoteNpc components
     /// (lib.rs, just before hud::draw), so it is always in sync with the amber figures.
@@ -187,10 +194,11 @@ pub struct WorldArea {
     /// lives in the default home (the data files). Loaded with the save's
     /// progress, replaced whenever the editor keeps an edit outside Dev, and
     /// written into every save that keeps progress; the Dev mode leaves it as
-    /// it is (it authors the data files instead).
+    /// it is (it authors the data files instead) unless it is the home standing.
     pub own_home: Option<humanity_systems::persistence::SavedHome>,
     /// The live home layout IS the character's own: it came from their save at world load, or
-    /// they changed it with the editor outside the Dev mode this session (engine/own_home.rs).
+    /// they changed it with the editor outside the Dev mode this session, or moved house
+    /// (engine/own_home.rs). It stays theirs when the play mode changes to Dev.
     /// While it is, every save that keeps progress records the home as it stands
     /// (`own_home::refresh_own_home`), so a backpack that paid for a machine is never saved
     /// beside a home without it.
@@ -209,18 +217,13 @@ pub struct WorldArea {
     pub carry: humanity_systems::encumbrance::CarryState,
     /// Current mouse-wheel speed gear shown next to the altitude.
     pub surface_speed_mult: f32,
-    /// Camera is below the sea surface (v0.903 diving): the GUI paints the
-    /// underwater tint and the HUD can show depth.
+    /// Camera is below the sea surface (v0.903 diving): the HUD shows how
+    /// deep.
     pub underwater: bool,
-    /// World-space offset the scene pass applies to home content (the
-    /// orbital station ride, v0.881). Labels/nameplates must project with
-    /// the SAME offset or they float where the home used to be (v0.911,
-    /// the ghost-markers half of the vanishing-home bug).
-    pub station_off: glam::Vec3,
-    /// The home's turn this frame (the engine's `home_rot`: the identity riding, the ship's
-    /// attitude off its frame, world frames 2.2a rung 6); labels project at
-    /// `home_rot * pos + station_off`, as the scene pass draws the home.
-    pub home_rot: glam::Quat,
+    /// Where the scene pass draws the home's contents this frame. Labels and nameplates must project
+    /// through the SAME frame or they float where the home used to be (v0.911, the ghost-markers half of
+    /// the vanishing-home bug).
+    pub home_frame: humanity_ship::home_frame::HomeFrame,
     /// The camera yaw at which true north lies, set each frame before the HUD
     /// draws (`station::compass_north_yaw`, 2026-10-21): 0 on a planet's
     /// ground, the hull's turn aboard, None in free space (no letters).
@@ -319,6 +322,8 @@ pub struct WorldArea {
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
     /// ocean's character is wind-driven, so this is how the sea gets reviewed.
     pub show_weather_panel: bool,
+    /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
+    pub photo: crate::gui::pages::photo::PhotoState,
     /// True while the panel is driving the weather (random rolls suspended).
     pub weather_manual: bool,
     pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
@@ -382,12 +387,13 @@ pub struct WorldArea {
     pub star_catalog_installed: [Option<u64>; 2],
     /// Ultra Milky Way glow download (2026-07-11): same plumbing as the star catalog
     /// fields above but for the single downloadable galaxy_glow_ultra.png (16384x8192,
-    /// ~99 MB). The Settings > Graphics glow chooser sets the request bools; lib.rs
-    /// consumes them (it owns data_dir + the download thread). Progress =
-    /// (downloaded_bytes, total_bytes, stage); None = no download running.
-    pub galaxy_glow_download: bool,
+    /// ~99 MB). The Settings > Graphics glow chooser sets the requests; engine/sky_downloads.rs
+    /// takes them. True: a person pressed Download, so it is drawn once it is in; false: it comes
+    /// by itself (src/gui/new_packs.rs) and changes no choice. Progress = (that, (downloaded_bytes,
+    /// total_bytes, stage)); None = no download running.
+    pub galaxy_glow_download: Option<bool>,
     pub galaxy_glow_remove: bool,
-    pub galaxy_glow_dl: Option<std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>>,
+    pub galaxy_glow_dl: Option<(bool, std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>)>,
     /// Installed size in bytes of data/galaxy_glow_ultra.png; None = not downloaded.
     /// Refreshed by lib.rs at init and after download/remove, not polled per frame.
     pub galaxy_glow_installed: Option<u64>,
@@ -411,11 +417,15 @@ pub enum SkyDownload {
     Done,
     /// It stopped, and why.
     Failed(String),
+    /// What arrived is not the published file: deleted, never used.
+    NotThePublished,
+    /// Asked to go no further; what arrived is kept (src/gui/new_packs.rs, on a connection paid by the amount).
+    Stopping,
 }
 
 impl SkyDownload {
     pub fn failed(&self) -> bool {
-        matches!(self, Self::Failed(_))
+        matches!(self, Self::Failed(_) | Self::NotThePublished)
     }
 
     pub fn words(&self) -> String {
@@ -424,8 +434,10 @@ impl SkyDownload {
             Self::Connecting => t("chat.left_panel.connecting").to_string(),
             Self::Downloading => t("graphics.sky_download.downloading").to_string(),
             Self::Verifying => t("graphics.sky_download.verifying").to_string(),
+            Self::Stopping => t("graphics.sky_download.stopping").to_string(),
             Self::Done => t("tasks.status_done").to_string(),
             Self::Failed(why) => tf("graphics.sky_download.failed", &[("why", why)]),
+            Self::NotThePublished => tf("graphics.sky_download.failed", &[("why", &t("graphics.sky_download.why_not_published"))]),
         }
     }
 }
@@ -436,6 +448,8 @@ impl Default for WorldArea {
             show_hud: true,
             sight_blockers: Default::default(),
             room_bounds: Vec::new(),
+            tram_card: None,
+            in_tram: None,
             crew_labels: Vec::new(),
             target_markers: Vec::new(),
             attack: None,
@@ -448,8 +462,7 @@ impl Default for WorldArea {
             own_home_live: false,
             underwater: false,
             underwater_depth_m: 0.0,
-            station_off: glam::Vec3::ZERO,
-            home_rot: glam::Quat::IDENTITY,
+            home_frame: humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO),
             compass_north_yaw: Some(0.0),
             world_entered: false,
             world_running: false,
@@ -498,6 +511,7 @@ impl Default for WorldArea {
             homes_reach: None,
             zone_view_ship: None,
             show_weather_panel: false,
+            photo: Default::default(),
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
             weather_pick_intensity: 0.0,
@@ -519,7 +533,7 @@ impl Default for WorldArea {
             star_catalog_remove: None,
             star_catalog_dl: None,
             star_catalog_installed: [None; 2],
-            galaxy_glow_download: false,
+            galaxy_glow_download: None,
             galaxy_glow_remove: false,
             galaxy_glow_dl: None,
             galaxy_glow_installed: None,

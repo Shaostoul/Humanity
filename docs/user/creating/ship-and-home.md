@@ -28,8 +28,8 @@ Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
   Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody
   lives in one or can claim it. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
-  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
-  your home's corner at the world's origin. The ship's shared places (the Commons with its mess hall,
+  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`). The corner of the first plot is
+  the world's origin. The ship's shared places (the Commons with its mess hall,
   the town centre with its square, its town hall and General Services' public respawner, the mall,
   and the South Commons) are
   `data/ship/shared_places.ron`: each place's row pair, its door and its rooms, explained in the
@@ -217,7 +217,8 @@ and the courtyard house's court has one of its own (`courtyard.ron`).
 
 Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists
 the plans with a `weight` each, how often it is dealt against the others (2 is twice as often as
-1, 0 never). Every computer deals the same plots the same plans. To plant another garden of your
+1, 0 never). They are dealt to `models` different homes (14), and every plot on the ring is one of those,
+the same one on every computer. To plant another garden of your
 own on the ring, copy a plan file, change it, and add a line with its file name to that list.
 
 - `name`: the name a person reads.
@@ -255,7 +256,9 @@ storeys, a long house, a courtyard house and a barn house. The `design` choice o
 built again). Each is finished differently on each plot: the walls, the
 roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
 pick others: on the Home page, under **How your house looks**. There you can also look at each of the five
-houses and move into one; your things come with you. Two text files decide the rest, and the
+houses and move into one; your things come with you. (In the Dev play mode the card only shows the
+houses: Dev builds the home everyone on this computer starts with. Pick yours in Creative or Normal.)
+Two text files decide the rest, and the
 homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
@@ -264,9 +267,14 @@ homes around you are drawn again when you save either one:
   gets a steel roof.
 - `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
   `look` is a row of
-  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape,
+  `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape, or makes a fence a
+  hedge or a dry-stone wall (`fence_shapes` says how thick, and how a wall's stones are laid; `within` says what the fences inside the plot are then),
   and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
   the line you read about each house on the Home page.
+- `data/homes/stones.ron` says what a wall's stones are like: how round their edges are, how many breaks and
+  how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth
+  stones, or `round_mm` to 30 for river stones. Save it while the game runs and the walls near you are
+  laid again.
 
 A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
 "tint": "bone"}` in its `body`. What it leaves out stays as the design draws it. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
@@ -284,7 +292,11 @@ file is a new size) and the rules in `data/ship/gen_rules.ron`. The **Compare sh
 **Maps** page shows every order side by side, and its **Change** button edits an order's fields in
 place. The shared places are `data/ship/shared_places.ron`, edited the same two ways as a home: the
 build editor in the Dev mode while you are not connected to a server, or a text editor. The pod under
-every home's plot is `data/ship/home_pod.ron`.
+every home's plot is `data/ship/home_pod.ron`. The tram is there too: `trams` at the end of the shared
+places says where it stops, how fast it goes, how long it waits and how big its car is, a place with
+`tram_stop: Some("<id>")` has a stop under it, and `data/ship/tram_stop.ron` is what every stop is
+built from (its glass head, its hall and its platform; the platform's doors must stand opposite the
+car's, and the game says so if they do not).
 
 Before you change it, know what it costs: **a changed ship cannot join a server.** The game checks
 that its ship matches the server's ship, number for number, and refuses to join when it does not
@@ -321,8 +333,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   change here changes every ship that uses the rule.
 - **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
   paints it (a colour set chosen to read for colour-blind eyes too).
-- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
-  home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
+- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
   roof's ribs, gutters and columns), how the homes past the nearest dozen are shown (`far_plots`)
   and what each part is made of (`materials`, with `skin` and
@@ -332,7 +343,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
   running game reads it again when you save.
 
-The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
+The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
 different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
 `members` and `materials`) is not part of that check.
@@ -519,7 +530,7 @@ where each number comes from.
   in one flat colour) and the materials look, which is what you see unless you change it (also in
   Settings > Graphics > Ship look).
 - Where the plots, homes and streets stand is worked out when the game builds your world, so a
-  change that moves them (the floor's `grid`, `world_ship`, `home_at`) shows there the next time the
+  change that moves them (the floor's `grid`, `world_ship`) shows there the next time the
   world is built: restart the game, or switch to another save.
 - If a file has a mistake (a missing bracket, a misspelt field, a number out of range), the ship is
   not drawn until you fix it and save again. The log, `game.log` (where it is: "If something goes
@@ -640,8 +651,6 @@ dark lines in the glass no longer sit under the ribs.
 
 - `world_ship`: the order whose ship stands in the world, the one you live in (`"steel_ship"`, the
   name of a file in `data/ship/orders/` without `.ron`). Your home stands on its first ring.
-- `home_at`: where the corner of the first plot, your home's, stands in the world, in metres.
-  (0, 0, 0) keeps your home at the middle of the world; leave it.
 - `lineup`: where the row of every size starts (`start`) and the space between two ships (`gap_m`).
 - `patches`: how finely the ship's surfaces are drawn, in patches, small near you and large far
   away. `split_px` (1.5) is how far a patch may stray from the true curve, in pixels on your screen,
@@ -651,7 +660,8 @@ dark lines in the glass no longer sit under the ribs.
   deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
   are 97 m).
   Most people leave `patches` alone.
-- `far_plots`: every home past the nearest dozen, which are drawn as themselves. A ring has 18,144
+- `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
+  is `stand` in `data/ship/homes.ron`). A ring has 18,144
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past

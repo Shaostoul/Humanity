@@ -110,6 +110,11 @@ pub(crate) static DRAFTS: &[Draft] = &[
             new_channel || edited
         },
     },
+    Draft {
+        name: "a line of the server's books not yet written down",
+        files: &["src/gui/pages/server_settings/books.rs"],
+        unsent: |gs| gs.servers.admin_console.books.form.is_some(),
+    },
     Draft { name: "test notes", files: &["src/gui/pages/testing.rs"], unsent: |gs| gs.tools.qa_test_note.values().any(|n| words(n)) },
     Draft { name: "Stuff page's add box, or a list not yet written", files: &["src/gui/pages/stuff.rs"], unsent: |gs| crate::gui::pages::stuff::unsent(gs) },
 ];
@@ -134,6 +139,7 @@ mod tests {
     static NOT_DRAFTS: &[(&str, &str)] = &[
         ("src/gui/pages/notes.rs", "a note is saved as typed (notes_store::save_if_changed each frame the page draws)"),
         ("src/gui/pages/chat/modals.rs", "a read-only copy shown for selecting and copying, and a pasted group invite code, not words of the person's own"),
+        ("src/gui/pages/theme_page/themes.rs", "a theme someone else sent, pasted from where it still is, not words of the person's own"),
         ("src/gui/pages/planet_tuner.rs", "a developer's tuning curve on a desktop dev page; the install by itself is the phone's"),
         ("src/gui/pages/server_settings/continuous_backup.rs", "a host key pasted from another server's Backups panel, not words of the person's own"),
         ("src/gui/widgets/secret_field.rs", "a passphrase or key typed into a secret box, which is never kept, by design"),

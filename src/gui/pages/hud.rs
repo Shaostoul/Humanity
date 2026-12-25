@@ -20,6 +20,9 @@ pub mod markers;
 /// The card at the top while the ship is under attack (alien invasions rung 2, 2026-12-22).
 #[path = "hud_attack.rs"]
 pub mod attack;
+/// The crosshair, the bars, the cards and the words' edge, by the theme (the Theme page, 2026-12-23).
+#[path = "hud_look.rs"]
+pub(crate) mod look;
 /// The mark at the screen's edge towards where a hit came from (2026-12-23).
 #[path = "hud_hit.rs"]
 pub mod hit;
@@ -189,27 +192,11 @@ pub fn draw(
             let painter = ui.painter();
 
             // ── Health bar (top-left) ──
-            let hp = if state.world.player_health_max > 0.0 {
-                (state.world.player_health / state.world.player_health_max).clamp(0.0, 1.0)
-            } else {
-                0.0
-            };
-            let hp_rect = Rect::from_min_size(Pos2::new(16.0, 16.0), Vec2::new(200.0, 16.0));
-            painter.rect_filled(hp_rect, CornerRadius::same(4), Color32::from_black_alpha(140));
-            let filled = Rect::from_min_size(hp_rect.min, Vec2::new(200.0 * hp, 16.0));
-            let hp_color = if hp > 0.5 { theme.success() } else if hp > 0.25 { theme.warning() } else { theme.danger() };
-            painter.rect_filled(filled, CornerRadius::same(4), hp_color);
-            painter.text(
-                hp_rect.center(),
-                Align2::CENTER_CENTER,
-                format!("{:.0}/{:.0}", state.world.player_health, state.world.player_health_max),
-                FontId::proportional(11.0),
-                Color32::WHITE,
-            );
+            let under = look::health(painter, theme, Pos2::new(16.0, 16.0), state.world.player_health, state.world.player_health_max, screen.width());
             // ── Credits (under the health bar, v0.747) ──
             text_shadowed(
                 painter,
-                Pos2::new(16.0, 38.0),
+                Pos2::new(16.0, under + 6.0),
                 Align2::LEFT_TOP,
                 &format!("{} CR", state.market.wallet_credits),
                 12.0,
@@ -221,7 +208,7 @@ pub fn draw(
             // the player and the HUD showed one of them. Which rows show is
             // decided by `vital_rows` (pure, tested); drawing stacks them
             // under the credits, then the quest, then the co-presence block.
-            let mut y = 56.0;
+            let mut y = under + 24.0;
             for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
@@ -272,6 +259,12 @@ pub fn draw(
                     (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
+            } else if let Some((title, lines)) = state.world_people.line.hud_lines() {
+                // Waiting for a place in it (gui/world_line.rs): where, how long, and that this is their own world.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, title, 12.0, theme.accent());
+                for (i, line) in lines.iter().flat_map(|l| humanity_core::text::wrap(l, 64)).enumerate() {
+                    text_shadowed(painter, Pos2::new(16.0, y + 16.0 + 14.0 * i as f32), Align2::LEFT_TOP, &line, 11.0, theme.text_secondary());
+                }
             } else if let Some(note) = &state.world_people.copresence_refused_note {
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).
@@ -300,18 +293,23 @@ pub fn draw(
             // ship homes increment 5) and its travel steps out of the world; the
             // free materials and local dev tools it keeps there are what this
             // tag owns up to.
-            if state.prefs.settings.play_mode != crate::config::PlayMode::Normal {
-                let tag = match state.prefs.settings.play_mode {
-                    crate::config::PlayMode::Dev => t("hud.mode_dev"),
-                    _ => t("hud.mode_creative"),
-                };
+            // And in a server's world where others can hurt you, that is always said too (2026-12-23).
+            let mode = match state.prefs.settings.play_mode {
+                crate::config::PlayMode::Normal => None,
+                crate::config::PlayMode::Dev => Some(t("hud.mode_dev")),
+                _ => Some(t("hud.mode_creative")),
+            };
+            let combat = state.prefs.settings.server_rules.as_ref().is_some_and(|r| r.harm() == humanity_systems::harm::Harm::Combat);
+            let tags: Vec<&str> = combat.then(|| t("hud.mode_combat")).into_iter().chain(mode).collect();
+            if !tags.is_empty() {
+                let tag = tags.join("  ");
                 text_shadowed(
                     painter,
                     // Sits just left of the FPS text ("999 FPS" at size 12 is
                     // ~50 px wide, right-aligned at right-16).
                     Pos2::new(screen.right() - 74.0, 16.0),
                     Align2::RIGHT_TOP,
-                    tag,
+                    &tag,
                     12.0,
                     theme.warning(),
                 );
@@ -528,19 +526,16 @@ pub fn draw(
             let e_taken = e_builds || job.is_some();
 
             // ── Machine labels (world-space, distance LOD + sightline occlusion) ──
-            // dot within dot_dist -> +name within name_dist -> +card within card_dist.
+            // A dot, then its name, then its card as you come closer (Settings > Graphics, `LabelReach`).
             // A label hides when a wall stands between the camera and the machine
             // (v0.975 sightline test against gui_state.sight_blockers: solid piers and
             // closed doors block; doorways and window glass pass; each only across its
             // own heights, and a solid floor blocks while a glass one does not, so a
             // storey's cards never show through the floor: `ship::sight`). Hold Tab to reveal
-            // markers through walls at x3 distance. v0.429 room filter retired: its
+            // markers through walls and from further away. v0.429 room filter retired: its
             // containment box was the whole house, so every card bled through the
             // interior partitions (homestead increment 1 field note).
-            let mul = if state.chat.reveal_held { 3.0 } else { 1.0 };
-            let dot_dist = state.build.machine_label_dot_dist.max(0.5) * mul;
-            let name_dist = state.build.machine_label_name_dist.max(0.5) * mul;
-            let card_dist = state.build.machine_label_card_dist.max(0.5) * mul;
+            let reach = state.prefs.settings.label_reach.now(state.chat.reveal_held);
             // (The room purpose card is drawn in the bottom-left stack, standing on the chat feed:
             // below, after the feed, BUG-236.)
 
@@ -557,28 +552,27 @@ pub fn draw(
             // attack's card, and none covers another (hud_labels.rs).
             let guide = markers::guide_rect(painter, state, view_proj, screen);
             let mut in_view: Vec<(usize, Pos2, f32)> = Vec::new();
+            // The eye in ship metres, where the labels and what stands before them are.
+            let eye = state.world.home_frame.to_home(cam_pos);
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
                 }
-                // Project at the label's WORLD position: home content rides
-                // the orbital station, so the scene pass shifts it by
-                // station_off - a label projected at the raw local position
-                // floats where the home USED to be (v0.911) - and off the
-                // ship's frame turns it by the ship's attitude (rung 6).
-                let wpos = state.world.home_rot * label.pos + state.world.station_off;
-                let cam_dist = (wpos - cam_pos).length();
-                if cam_dist > dot_dist {
+                // Measured in the ship's metres, where the label and the eye are, and drawn below where the scene
+                // pass draws it: a label projected at the raw local position floats where the home USED to be
+                // (v0.911).
+                let cam_dist = (label.pos - eye).length();
+                if cam_dist > reach.dot_m {
                     continue; // beyond the coarsest level of detail
                 }
                 // Sightline occlusion (v0.975): a wall or closed door between the
                 // camera and the machine hides the label, at the height the line
                 // crosses it, and so does a solid floor (in 3-D since the review of
                 // ship homes increment 7, `ship::sight`). Tab still reveals all.
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, wpos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, label.pos) {
                     continue;
                 }
-                let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
+                let Some(sp) = world_to_screen(state.world.home_frame.to_render(label.pos), view_proj, screen) else { continue };
                 in_view.push((i, sp, cam_dist));
             }
             // The machine looked at chooses its place first, then the nearest.
@@ -589,10 +583,10 @@ pub fn draw(
                 .iter()
                 .map(|&(i, sp, cam_dist)| {
                     let label = &state.build.machine_labels[i];
-                    let card = cam_dist <= card_dist && card_at_walk_up(label, target == Some(i));
+                    let card = cam_dist <= reach.card_m && card_at_walk_up(label, target == Some(i));
                     labels::Ask {
                         card: if card { machine_card_rects(painter, sp, label).to_vec() } else { Vec::new() },
-                        name: (cam_dist <= name_dist).then(|| markers::text_rect(painter, name_at(sp), Align2::LEFT_CENTER, &label.name, 12.0)),
+                        name: (cam_dist <= reach.name_m).then(|| markers::text_rect(painter, name_at(sp), Align2::LEFT_CENTER, &label.name, 12.0)),
                     }
                 })
                 .collect();
@@ -630,7 +624,7 @@ pub fn draw(
                 let Some((name, activity)) = crew_label_lines(&label.name, &crate::gui::talk::crew_said(&label.activity), cam_dist) else {
                     continue;
                 };
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, label.pos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, state.world.home_frame.to_home(label.pos)) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(label.pos, view_proj, screen) else { continue };
@@ -816,8 +810,9 @@ pub fn draw(
                             Pos2::new(ax0 + i as f32 * (a_size + a_gap), ay),
                             Vec2::splat(a_size),
                         );
-                        painter.rect_filled(rect, CornerRadius::same(4), Color32::from_black_alpha(140));
-                        painter.rect_stroke(rect, CornerRadius::same(4), egui::Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Outside);
+                        let round = CornerRadius::same(theme.game.bar_round as u8);
+                        painter.rect_filled(rect, round, Theme::c32(&theme.game.bar_ground));
+                        painter.rect_stroke(rect, round, egui::Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Outside);
                         let ready = ab.cooldown_remaining <= 0.0;
                         // Cooldown sweep: a dark overlay that DRAINS downward
                         // as the ability recharges (full dark right after cast).
@@ -828,7 +823,7 @@ pub fn draw(
                                 Pos2::new(rect.left(), rect.bottom() - h),
                                 rect.right_bottom(),
                             );
-                            painter.rect_filled(overlay, CornerRadius::same(4), Color32::from_black_alpha(160));
+                            painter.rect_filled(overlay, round, Color32::from_black_alpha(160));
                         }
                         // Two-word initials ("First Aid" -> FA); a name with no spaces in it (急救)
                         // gives its first two characters.
@@ -927,7 +922,7 @@ pub fn draw(
                 let bg = chat_feed_rect(screen, recent.len());
                 let x0 = bg.left() + 6.0;
                 let top = bg.top() + 4.0;
-                painter.rect_filled(bg, CornerRadius::same(4), CHAT_FEED_BACKING);
+                painter.rect_filled(bg, CornerRadius::same(theme.game.bar_round as u8), look::feed_ground(&theme.game));
                 feed_block = Some(bg);
                 // Header / connection status at the top of the box.
                 let status_col = if connected { theme.success() } else { theme.warning() };
@@ -995,7 +990,7 @@ pub fn draw(
                         }
                         job
                     };
-                    job_shadowed(painter, Pos2::new(x0, y), line_job(None), line_job(Some(OUTLINE_INK)));
+                    job_shadowed(painter, Pos2::new(x0, y), line_job(None), line_job(Some(Theme::c32(&theme.game.words_edge_color))));
                 }
                 if recent.is_empty() {
                     let hint = if connected {
@@ -1016,8 +1011,9 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
-                if let Some(room) = current_room_info.as_deref() {
+                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);
+                // In a tram or on its platform, where it goes and when (engine/trams.rs).
+                if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
                     paint_room_card(painter, theme, room, base);
                 }
@@ -1056,7 +1052,27 @@ pub fn draw(
 /// reads the name the HUD shows, not a copy of the rule. The walk-up station E opens (lib.rs, the
 /// wardrobe and the mirror) asks this one: a shaft opens no page.
 pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
-    let inside = rooms.iter().find(|r| {
+    room_among(rooms.iter(), eye)
+}
+
+/// `room_at` in the game: of the rooms near the eye, which the ship aboard knows (`BuildArea::ship_zones`).
+pub(crate) fn room_here(gui: &GuiState, eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
+    room_aboard(&gui.world.room_bounds, gui.build.ship_zones(), eye)
+}
+
+fn room_aboard<'a>(
+    rooms: &'a [humanity_ship::room_types::RoomBounds],
+    ship: Option<humanity_ship::zone_finder::Zones>,
+    eye: Vec3,
+) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let Some(ship) = ship else { return room_at(rooms, eye) };
+    let r = ROOM_EDGE_SLACK_M;
+    let near: Vec<_> = ship.rooms_near(rooms, [eye.x - r, eye.z - r, eye.x + r, eye.z + r]).collect();
+    room_among(near.iter().copied(), eye)
+}
+
+fn room_among<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds> + Clone, eye: Vec3) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let inside = rooms.clone().find(|r| {
         eye.x >= r.min.x && eye.x <= r.max.x && eye.y >= r.min.y && eye.y <= r.max.y && eye.z >= r.min.z && eye.z <= r.max.z
     });
     if inside.is_some() {
@@ -1069,9 +1085,8 @@ pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3
 
 /// The room on the storey of `eye` (a box whose heights hold it) nearest to it across the floor,
 /// if that is within `reach` metres (0 inside the box).
-fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: f32) -> Option<&humanity_ship::room_types::RoomBounds> {
+fn room_near<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds>, eye: Vec3, reach: f32) -> Option<&'a humanity_ship::room_types::RoomBounds> {
     rooms
-        .iter()
         .filter(|r| eye.y >= r.min.y && eye.y <= r.max.y)
         .map(|r| {
             let dx = (r.min.x - eye.x).max(eye.x - r.max.x).max(0.0);
@@ -1092,14 +1107,15 @@ fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: 
 /// it stands in; it names the elevator the whole ride now.
 pub(crate) fn room_card_at<'a>(
     rooms: &'a [humanity_ship::room_types::RoomBounds],
-    ship: Option<&humanity_ship::ship_structure::ShipStructure>,
+    ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>,
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
 ) -> Option<std::borrow::Cow<'a, humanity_ship::room_types::RoomBounds>> {
+    let ship: Option<humanity_ship::zone_finder::Zones> = ship.map(Into::into);
     if let Some(card) = ship.and_then(|s| lift_card(s, rooms, keys, eye)) {
         return Some(std::borrow::Cow::Owned(card));
     }
-    room_at(rooms, eye).map(std::borrow::Cow::Borrowed)
+    room_aboard(rooms, ship, eye).map(std::borrow::Cow::Borrowed)
 }
 
 /// How far from the middle of an elevator's shaft, across the floor, the room a stop serves may
@@ -1114,7 +1130,7 @@ const LIFT_STOP_ROOM_M: f32 = 2.0;
 /// Sprint, Shift, down one). An elevator with one stop goes nowhere, so its card says only its
 /// name. Its box is the shaft's, for the probe's floor; it opens no page.
 pub(crate) fn lift_card(
-    ship: &humanity_ship::ship_structure::ShipStructure,
+    ship: humanity_ship::zone_finder::Zones,
     rooms: &[humanity_ship::room_types::RoomBounds],
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
@@ -1127,7 +1143,7 @@ pub(crate) fn lift_card(
             continue;
         }
         // Keyed by the zone's id since the elevator-key follow-up (`ship::lifts::LiftKey`).
-        let Some(zone) = ship.zones.iter().find(|z| z.id == lift.key.0) else { continue };
+        let Some(zone) = ship.index_of(&lift.key.0).map(|zi| &ship.ship.zones[zi]) else { continue };
         let oy = zone.origin_vec().y;
         let storeys = zone.body.storeys();
         let top_stop = lift.stops.last().copied().unwrap_or(0.0);
@@ -1143,7 +1159,7 @@ pub(crate) fn lift_card(
         let at_stops: Vec<(&str, &str)> = lift
             .stops
             .iter()
-            .filter_map(|s| room_near(rooms, Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
+            .filter_map(|s| room_near(rooms.iter(), Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
             .filter(|r| !r.display_name.is_empty())
             .map(|r| (r.id.split_once(':').map_or(humanity_ship::ship_structure::HOME_ZONE_ID, |(z, _)| z), r.display_name.as_str()))
             .collect();
@@ -1590,9 +1606,10 @@ fn draw_vital_row(painter: &egui::Painter, theme: &Theme, y: f32, row: &VitalRow
     text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, row.label, 11.0, theme.text_secondary());
     match row.frac {
         Some(f) => {
-            let bar = Rect::from_min_size(Pos2::new(66.0, y + 3.0), Vec2::new(120.0, 8.0));
-            painter.rect_filled(bar, CornerRadius::same(3), Color32::from_black_alpha(140));
-            painter.rect_filled(Rect::from_min_size(bar.min, Vec2::new(120.0 * f, 8.0)), CornerRadius::same(3), color);
+            let of = look::need(&theme.game);
+            let rect = Rect::from_min_size(Pos2::new(66.0, y + 3.0), Vec2::new(of.bar_length, of.bar_height));
+            look::bar(painter, &of, rect, f, color);
+            return y + (of.bar_height + 6.0).max(14.0);
         }
         None => {
             text_shadowed(painter, Pos2::new(66.0, y), Align2::LEFT_TOP, &row.text, 11.0, color);
@@ -1609,15 +1626,9 @@ pub(crate) fn text_shadowed(
     size: f32,
     color: Color32,
 ) {
-    let font = FontId::proportional(size);
-    for off in OUTLINE_OFFSETS {
-        painter.text(pos + off, anchor, text, font.clone(), OUTLINE_INK);
-    }
-    painter.text(pos, anchor, text, font, color);
+    look::words(painter, pos, anchor, text, size, color);
 }
 
-/// The chat feed's dark backing, behind its lines so they read over the world.
-const CHAT_FEED_BACKING: Color32 = Color32::from_black_alpha(120);
 /// The chat feed's line pitch, the width of its lines, and their inset from the screen's left
 /// edge (points; the Font Size scales points, gui/font_size.rs).
 const CHAT_FEED_LINE_H: f32 = 15.0;
@@ -1678,21 +1689,8 @@ fn paint_room_card(painter: &egui::Painter, theme: &Theme, room: &humanity_ship:
     text_shadowed(painter, Pos2::new(base.x, y), Align2::LEFT_BOTTOM, &room.display_name, 15.0, theme.text_primary());
 }
 
-/// The dark outline HUD text wears so it reads over any part of the world.
-const OUTLINE_INK: Color32 = Color32::from_black_alpha(200);
-/// Where the outline is stamped around each glyph, 1.2 px out in all eight
-/// directions.
-const OUTLINE_OFFSETS: [Vec2; 8] = {
-    const O: f32 = 1.2;
-    [
-        Vec2::new(-O, -O), Vec2::new(0.0, -O), Vec2::new(O, -O),
-        Vec2::new(-O, 0.0), Vec2::new(O, 0.0),
-        Vec2::new(-O, O), Vec2::new(0.0, O), Vec2::new(O, O),
-    ]
-};
-
 /// `text_shadowed` for a styled line: `outline` is the same job laid out in
-/// the outline ink (see the chat feed), stamped at each offset, then `job`
+/// the ink of the words' edge (see the chat feed), stamped all round, then `job`
 /// on top, top-left at `pos`.
 fn job_shadowed(
     painter: &egui::Painter,
@@ -1701,10 +1699,11 @@ fn job_shadowed(
     outline: egui::text::LayoutJob,
 ) {
     let outline = painter.layout_job(outline);
-    for off in OUTLINE_OFFSETS {
-        painter.galley(pos + off, outline.clone(), OUTLINE_INK);
+    let (ways, ink) = look::edge(&crate::gui::theme::game_look::GameLook::of(painter.ctx()));
+    for way in ways {
+        painter.galley(pos + way, outline.clone(), ink);
     }
-    painter.galley(pos, painter.layout_job(job), OUTLINE_INK);
+    painter.galley(pos, painter.layout_job(job), ink);
 }
 
 //// Which of the edited body's walls the build editor's dimension overlay labels, storey by storey:
@@ -1955,9 +1954,7 @@ fn machine_card_size_in(painter: &egui::Painter, label: &crate::gui::MachineLabe
 /// Draw the card body (background, name header, two-column stat rows) into `card`.
 /// `pinned` gives it an accent border (the E-opened station).
 fn draw_machine_card_body(painter: &egui::Painter, theme: &Theme, card: Rect, label: &crate::gui::MachineLabel, pinned: bool) {
-    painter.rect_filled(card, CornerRadius::same(5), Color32::from_black_alpha(if pinned { 228 } else { 205 }));
-    let border = if pinned { theme.accent() } else { crate::gui::theme::translucent(egui::Color32::WHITE, 45) };
-    painter.rect_stroke(card, CornerRadius::same(5), egui::Stroke::new(1.0_f32, border), egui::StrokeKind::Outside);
+    look::card(painter, theme, card, pinned);
     let mut y = card.top() + CARD_PAD;
     painter.text(Pos2::new(card.left() + CARD_PAD, y), Align2::LEFT_TOP, &label.name, FontId::proportional(13.0), Color32::WHITE);
     y += CARD_ROW_H + 3.0;
@@ -2309,7 +2306,7 @@ mod room_card_tests {
     }
 
     /// THE HOME'S LIFT IS NAMED AT BOTH ITS STOPS, EACH STOP BY ITS ZONE (2026-12-18): on the
-    /// shipped ship with the home on p1, the lift stands in the home pod 18 m down and stops in the
+    /// shipped ship with the home on r0-32-0, the lift stands in the home pod 18 m down and stops in the
     /// house, so its own body's storey ends at the pod's 3 m ceiling; in the car at the house the
     /// card still names it, and its stops read by their zones, since both their rooms are "Lift".
     ///
@@ -2319,7 +2316,7 @@ mod room_card_tests {
     #[test]
     fn the_home_lift_is_named_at_both_its_stops() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship on p1");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship on r0-32-0");
         let rooms: Vec<RoomBounds> = ship
             .generate_meshes()
             .room_info
@@ -2337,7 +2334,7 @@ mod room_card_tests {
                 fill: None,
             })
             .collect();
-        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("p1's pod lift");
+        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-r0-32-0").expect("r0-32-0's pod lift");
         let keys = humanity_core::input::bindings::Keybinds::default();
         let card = |up: f32| super::room_card_at(&rooms, Some(&ship), &keys, lift.base + Vec3::new(0.0, up, 0.0));
         let pod = card(1.7).expect("in the car at the pod");
@@ -2388,7 +2385,7 @@ mod cut_away_label_tests {
     use crate::gui::GuiState;
     use glam::Vec3;
 
-    /// The two-storey homestead's world, its home on p1 (test_homes.rs): the shipped ship until
+    /// The two-storey homestead's world, its home on r0-32-0 (test_homes.rs): the shipped ship until
     /// 2026-12-18, when the generated ship's one-storey home took its place; these rules need a
     /// home with an upstairs.
     fn shipped() -> humanity_ship::ship_structure::ShipStructure {
@@ -2444,6 +2441,8 @@ mod cut_away_label_tests {
         ];
         state.build.ship_structure = Some(ship);
         state.build.construction_zone = hz;
+        // Seen from 8 m away: this test is about the cut, not about how near a label shows.
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let (eye, target) = (o + Vec3::new(38.0, 6.0, 40.0), o + Vec3::new(38.0, 2.5, 34.0));
         let drawn = |state: &GuiState| {
             let shapes = hud_shapes(state, eye, target);
@@ -2947,8 +2946,7 @@ mod marker_and_mode_tests {
         let turn = cam.position + cam.forward() * 6.0;
         let machine = |name: &str, pos: Vec3| MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None };
         state.build.machine_labels = vec![machine("Smelter", turn), machine("Workbench", turn - cam.right() * 4.0)];
-        state.build.machine_label_dot_dist = 30.0;
-        state.build.machine_label_name_dist = 20.0;
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let shapes = hud_shapes(&state, &cam);
         for name in ["Smelter", "Workbench"] {
             assert!(find_text_in_shapes(&shapes, name).is_some(), "{name} is named while nothing guides you");
@@ -2960,6 +2958,25 @@ mod marker_and_mode_tests {
         assert!(find_text_in_shapes(&shapes, "the mess hall").is_some(), "the guide's words are drawn");
         assert!(find_text_in_shapes(&shapes, "Smelter").is_none(), "the machine under them leaves its name out");
         assert!(find_text_in_shapes(&shapes, "Workbench").is_some(), "one off to the side keeps it");
+    }
+
+    /// A ROOM STAYS QUIET UNTIL YOU HOLD TAB (operator, 2026-12-23): a machine 10 m away says nothing,
+    /// and its name shows while Tab is held; one 2 m away is named without Tab.
+    #[test]
+    fn a_machine_is_named_up_close_and_from_further_while_tab_is_held() {
+        use crate::gui::MachineLabel;
+        let cam = ground_camera();
+        let mut state = GuiState::default();
+        let machine = |name: &str, m: f32, right: f32| {
+            let pos = cam.position + cam.forward() * m + cam.right() * right;
+            MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None }
+        };
+        state.build.machine_labels = vec![machine("Smelter", 10.0, 3.0), machine("Workbench", 2.0, -0.6)];
+        let named = |state: &GuiState, name: &str| find_text_in_shapes(&hud_shapes(state, &cam), name).is_some();
+        assert!(!named(&state, "Smelter"), "10 m away it says nothing");
+        assert!(named(&state, "Workbench"), "2 m away it is named");
+        state.chat.reveal_held = true;
+        assert!(named(&state, "Smelter"), "and Tab names the far one");
     }
 
     /// THE ATTACK'S CARD CAN BE READ: a machine whose name or card would lie over it leaves that out, and
@@ -2975,8 +2992,7 @@ mod marker_and_mode_tests {
         let high = (0..90).map(|i| up(i as f32 * 0.1)).find(|p| super::world_to_screen(*p, cam.view_projection_matrix(), screen).is_some_and(|s| s.y < 110.0)).expect("a place under the card");
         let machine = |name: &str, pos: Vec3| MachineLabel { pos, foot_y: pos.y, name: name.into(), stats: Vec::new(), room: String::new(), machine_id: name.into(), on_use: None };
         state.build.machine_labels = vec![machine("Smelter", high), machine("Workbench", up(0.0))];
-        state.build.machine_label_dot_dist = 30.0;
-        state.build.machine_label_name_dist = 20.0;
+        state.prefs.settings.label_reach = crate::gui::LabelReach { dot_m: 30.0, name_m: 20.0, card_m: 8.0 };
         let shapes = hud_shapes(&state, &cam);
         assert!(["Smelter", "Workbench"].iter().all(|n| find_text_in_shapes(&shapes, n).is_some()), "both are named while there is no attack");
         state.world.attack = Some(super::attack::tests::view(humanity_systems::attacks::Stage::Warning, 300.0));

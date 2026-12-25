@@ -33,7 +33,7 @@ fn street_lamps_reach_no_farther_than_the_shader_looks() {
 /// the walk, higher than anybody reaches.)
 #[test]
 fn street_lamps_stand_in_nobodys_way() {
-    let (plan, data, at) = world_plan(&data_dir()).expect("the world ship generates");
+    let (plan, data, floor) = world_plan(&data_dir()).expect("the world ship generates");
     let ring = &plan.rings[0];
     let (grid, rules, lamps) = (&ring.grid, &data.rules, shipped());
     let (cell, path, main) = (rules.grid.cell_around_m, rules.grid.path_min_m, grid.path_around_m);
@@ -73,9 +73,9 @@ fn street_lamps_stand_in_nobodys_way() {
     assert!(!walks.is_empty(), "no walks to check");
     assert!(lamps.post.height_m - lamps.post.shade_m.1 > 2.5, "a shade people could touch must keep off their walks too");
     let mut near = 0;
-    lamps.near(grid, ring.x0, DVec3::new(-at.x + 17.0, -ring.radius_m, -at.z + 27.0), |s| {
+    lamps.near(grid, &floor, floor.to_plan(DVec3::new(17.0, 0.0, 27.0)), |s| {
         near += 1;
-        let (x, z) = (s.foot.x + at.x, s.angle * ring.radius_m + at.z);
+        let DVec3 { x, z, .. } = floor.to_plane(s.foot).1;
         for w in &walks {
             let (a, b) = (w.end_from, w.end_to);
             let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.1;
@@ -84,7 +84,7 @@ fn street_lamps_stand_in_nobodys_way() {
             assert!(!inside, "a post stands at ({x:.1}, {z:.1}) on the walk from {a} to {b}");
         }
     });
-    eprintln!("{looked} ways checked, {near} posts within {} m of p1, {} walks", lamps.post.drawn_m, walks.len());
+    eprintln!("{looked} ways checked, {near} posts within {} m of r0-32-0, {} walks", lamps.post.drawn_m, walks.len());
     assert!(looked > 20 && near > 100, "{looked} ways, {near} posts");
 }
 
@@ -97,7 +97,7 @@ fn street_lamps_light_the_whole_path() {
     let (plan, data, _) = world_plan(&data_dir()).expect("the world ship generates");
     let grid = &plan.rings[0].grid;
     let lamps = shipped();
-    let night = f64::from(Sunline::load(&data_dir()).expect("sunline.ron").night.strength);
+    let night = f64::from(Sunline::load(&data_dir()).expect("sunline.ron").night.lux);
     let (path, main) = (data.rules.grid.path_min_m, grid.path_around_m);
     let lattices = lamps.lattices(grid);
     // One repeat of a street in the middle of a block, and of a Main Street between two streets.
@@ -116,7 +116,7 @@ fn street_lamps_light_the_whole_path() {
             a += 0.25;
         }
         let mean = sum / f64::from(n);
-        eprintln!("{name}: {mean:.3} on average, {least:.3} at its darkest; the night's own light is {night}");
+        eprintln!("{name}: {mean:.3} lux on average, {least:.3} at its darkest; the night's own light is {night}");
         assert!(mean >= 2.0 * night, "{name} gets {mean:.3} on average, the night alone {night}");
         assert!(least >= 0.2 * mean, "{name}'s darkest spot gets {least:.3}, under a fifth of its average {mean:.3}");
     }
@@ -133,7 +133,8 @@ fn on_the_ground(lamps: &StreetLamps, l: &Lattice, a: f64, s: f64) -> f64 {
         let d = (da * da + ds * ds + h * h).sqrt();
         let down = h / d;
         let t = (down / 0.25).clamp(0.0, 1.0);
-        sum += f64::from(lamps.light.strength) / (1.0 + d * d) * (1.0 - d / reach).max(0.0) * down * (t * t * (3.0 - 2.0 * t));
+        let left = (1.0 - (d / reach).powi(4)).max(0.0);
+        sum += f64::from(lamps.light.candela()) / (1.0 + d * d) * left * left * down * (t * t * (3.0 - 2.0 * t));
     }
     sum
 }
@@ -143,7 +144,7 @@ fn on_the_ground(lamps: &StreetLamps, l: &Lattice, a: f64, s: f64) -> f64 {
 /// are the same.
 #[test]
 fn street_lamps_shine_from_their_posts() {
-    let (plan, _, _) = world_plan(&data_dir()).expect("the world ship generates");
+    let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
     let ring = &plan.rings[0];
     let (grid, lamps) = (&ring.grid, shipped());
     let turn = std::f64::consts::TAU * ring.radius_m;
@@ -158,7 +159,7 @@ fn street_lamps_shine_from_their_posts() {
             assert!(off < 2e-3 || (off - step).abs() < 2e-3 || (off - rows[0][3]).abs() < 2e-3 || (off - rows[2][2]).abs() < 2e-3, "the lattice does not close: {a} and {b}");
         }
         let mut posts = Vec::new();
-        lamps.near(grid, ring.x0, eye, |s| posts.push((s.foot.x - eye.x, s.angle * ring.radius_m - round)));
+        lamps.near(grid, &floor, eye, |s| posts.push((s.foot.x - eye.x, s.foot.z.atan2(-s.foot.y) * ring.radius_m - round)));
         for r in rows.iter().filter(|r| r[2] > 0.0) {
             let (da, ds) = (f64::from(r[0]), f64::from(r[1]));
             assert!(da.abs() <= f64::from(r[2]) / 2.0 + 1e-3 && ds.abs() <= f64::from(r[3]) / 2.0 + 1e-3, "{r:?} is not the nearest");
@@ -197,7 +198,7 @@ fn street_lamps_say_what_is_wrong() {
     let text = std::fs::read_to_string(data_dir().join(STREET_LAMPS_FILE)).expect("the file reads");
     for (from, to, says) in [
         ("reach_m: 16.0", "reach_m: 3.0", "must reach the ground"),
-        ("strength: 30.0", "strength: -1.0", "strength"),
+        ("lumens: 4800.0", "lumens: -1.0", "lumens"),
         ("first_m: 17.5, count: 4", "first_m: 17.5, count: 0", "one lamp or more"),
         ("height_m: 4.0", "height: 4.0", "height"),
     ] {
