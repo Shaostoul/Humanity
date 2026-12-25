@@ -25,7 +25,8 @@ Where the heights come from:
 | Bark | the picture grown for each kind of tree | `kinds`, "bark": 14 mm |
 | Bricks, boards, slabs, shingles, fences, a roof's standing seams | the pattern itself, worked out exactly: which plate, how far to the nearest line | each look's own, in `data/ship/looks.ron` |
 | The home's painted panels | the same, on their one-metre grid | `kinds`, "panels" |
-| Plaster, concrete, cob, soil, straw, wood, leather | bumps 25 times as wide as they are high, which lean the surface and do not shift it | `grain_mm` |
+| Turf, wood, leather, a planted roof | bumps 25 times as wide as they are high, which lean the surface and do not shift it | `grain_mm` |
+| Field stone, render, cob, brick, concrete, paving, bare soil, rust, painted walls | bumps on bumps (below), which lean it too | `detail` |
 
 Two more things come with it. No two bricks or slabs lie quite level (`uneven_mm`), so each catches the light its
 own way. And rain fills what is low first, so stones stand out of a puddle and snow lies between them
