@@ -1312,6 +1312,43 @@ ring ship. Spaced evenly." And, after the sums: "Let's do 8. That way the drum d
 - **A newcomer is offered the free home nearest a centre first.** 1,108 plots lie within 15 minutes on foot of the first centre.
 - **In the simplified walking pace a person runs at 9.5 m/s,** faster than any of this, so there the bicycle needs a speed of its own.
 
+#### Small rides besides the bicycle (proposed 2026-12-25, not decided)
+
+The operator, 2026-12-25: "Let's consider what other stuff we could consider other than a bike. We'll want to add a few fast travel options. Bike can be
+default but, what about those one/two wheel hover boards, e-skateboards, etc. What makes sense in a colony spaceship ring?"
+
+A ring suits them better than any town on Earth: every street is level and smooth, no car is on it, and no trip is long. The longest to a town centre is 2.2 km.
+`trips.js` works the times out; its README holds the sources.
+
+| Ride | Speed on the street | Longest trip to a town centre, and the average | Where it goes when you arrive | Why have it |
+|---|---|---|---|---|
+| **Bicycle, with a motor or without** (the default) | 20 or 15 km/h | 8 or 10 minutes, 4 or 5 | a stand | sits, carries shopping and a child, rides on soft ground |
+| **Electric skateboard** | 19 | **7, 3.5** | under your arm | the quickest from door to door: nothing to park |
+| **Electric scooter** | 19 | 7, 3.5 | folds | the easiest to stand on |
+| **One-wheel board** | 19, held to 25 | 7, 3.5 | carried, 15 kg | grass, park paths and the farm; the most fun |
+| **Balance board** (two wheels side by side, sold as a "hoverboard") | 14 | 10, 5 | carried, 13 kg | indoors: the mall, the halls below, the long corridors |
+| **Skates** | 16 | 8, 4 | on your feet, or a bag | no battery, and good for you |
+| **Three wheels, a powered chair, a cargo bicycle** | 15 to 20 | as the bicycle | a stand | for whoever cannot balance, and for loads. They come with the first rides, not after them |
+| **A board that really floats** | slow | none | stays at its park | play: see below |
+
+- **Boards and trams together.** For what there is only one of on a ring, the farthest home is 39 minutes away by tram on foot and 29 with a board under your arm
+  (average 24 and 14). A bicycle does not go on a tram.
+- **The limit is the spin's, not the motor's.** At 25 km/h round the ring you weigh 9% more or less, so no ride goes faster on the streets (12.1). A one-wheel board
+  can do 40 km/h: that is for the race track, where 40 means 15% more weight one way and 14% less the other. Along the ship nothing changes at all.
+- **On a town square and in a mall: at walking pace.** A person on foot always goes first. Helmets hang with the rides.
+- **They cost the ship nothing.** About 6 to 8 Wh a kilometre, since nothing goes uphill. If everybody on a ring rode 10 km a day that would be 80 kW, against 176 MW
+  for an ordinary day.
+- **A real hover board is a toy for a park.** Magnets over sheet metal do float: the Hendo of 2014 floated about 2.5 cm over copper for some 15 minutes, weighed 41 kg and
+  screamed. Metal under a street would be no trouble (a lane 2 m wide round the ring is 950 t of aluminum), the drag is: over 12 mm of aluminum at 25 km/h it holds the board
+  back with about half its weight, 5 kW where a skateboard needs a tenth of one in the wheels (our own estimate, for magnets that stand still in the board). So one hover park,
+  a bowl lined with metal, in a commons near a town.
+- **Left out:** motorcycles, cars on the streets above, and anything that flies people about under the glass. The noise, the speed and the fall are the reasons.
+- **In the game** a ride is a vehicle that exists already in kind: a row in `data/vehicles/kits.ron` with its speed, and you take it with the use key. New are four ways of
+  standing or sitting on one: seated with pedals, facing forward (scooter, balance board), sideways (skateboard, one-wheel) and skating. With those four, each further ride is a
+  row in a file. A ride you can carry goes into the backpack and is under your feet at one press. The simplified pace, where a person runs at 10 m/s, gets a second speed in the
+  same row, about 15 m/s; the weight does not change there.
+- **Order, if he agrees:** the bicycle, then the electric skateboard (its pose serves the one-wheel board too), then the scooter and the balance board, then skates, then the hover park.
+
 **Rungs, each checked before the next:** (1) a bicycle you can ride, standing at your house; (2) homes offered nearest first; (3) one cab, from one pod to
 the stand and back, once the roads below can be walked; (4) cabs for a ring; (5) the other seven centres, one at a time, as people fill them. The generator's ring of 64 cross paths comes before any of them stands.
 
