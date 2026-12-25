@@ -1545,11 +1545,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
         // mesh's; every other draw of this class carries zeros here.
         albedo = albedo * in.inst_data.xyz;
-        if (material.base_color.a > 0.998) {
+        if (material_type < 1.5 && material.params2.z > 0.5) {
             // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
             // them or the rooms behind them, red and blue in nits, where a plain colour has no use for texture
             // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
-            // sunline drowns them, as the pictures' lamps.
+            // sunline drowns them, as the pictures' lamps. Its material says so (engine/plot_copies.rs LIT_CORNERS):
+            // a dry wall's stones are copies too, and their coordinates are metres.
             proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0)) * NIT_UNITS;
         }
     }

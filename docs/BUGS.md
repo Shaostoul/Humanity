@@ -12251,3 +12251,16 @@ drawn several times as bright as the sunlit ground beside it, all of it past whi
 **Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
 a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
 `from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
+
+## BUG-NEW-8: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
+no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
+
+**Cause:** the far homes are copies of a few meshes, and each corner of their walls carries what the home's lamps send it, in nits, in its
+texture coordinates. The shader read every solid copy's coordinates that way. The wall's stones and the fences are copies too, and theirs are
+metres, each stone's from a corner of its own up to 90 m in: as many nits of light that is not there, where a lit window sends about as much. By
+day the ring's light drowned it.
+
+**Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
+Test: `only_a_far_homes_corners_are_read_as_light`.
