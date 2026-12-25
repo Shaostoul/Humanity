@@ -6,11 +6,13 @@
 //  1. from the top down: the rooms (with "The ship" before the ship's), the pinned text, the newest post,
 //     older ones, and the button for more; pressing it puts the older ones under the last, nothing shown
 //     moves, and the words that this is the room's start stand at the very end;
-//  2. Refresh puts what is new on top and leaves the reader at the top.
+//  2. Refresh puts what is new on top and leaves the reader at the top;
+//  3. Choose a name to join in is written in the theme's colour for words on the accent (it was light on
+//     orange: the page asked for a colour only the chat's own sheet has).
 //
 // Run: node --test scripts/tests/chat-read-order-web.test.js (in `just rig-tests`). HOS_WEB_DIR points it at
 // another copy of web/. Seen red 2026-12-25, one break at a time: a new post at the bottom (1 and 2); a page of
-// older ones the wrong way round, or put on top; the button over the list; no heading (1). The stand-in lists alone are held by room-read-back-web.test.js 4.
+// older ones the wrong way round, or put on top; the button over the list; no heading (1); the colour's name as it was (3). The stand-in lists alone are held by room-read-back-web.test.js 4.
 
 "use strict";
 
@@ -64,6 +66,18 @@ async function open(width) {
   });
   return run;
 }
+
+test("3. the button to join is written in the colour for words on the accent", { skip }, async () => {
+  const run = await open(1280);
+  const d = await run(async () => {
+    const button = document.getElementById("read-join"), probe = button.parentElement.appendChild(document.createElement("i"));
+    probe.style.cssText = "color: var(--text-on-accent); background: var(--accent)";
+    const of = (e) => [getComputedStyle(e).color, getComputedStyle(e).backgroundColor];
+    return { button: of(button), asked: of(probe), plain: getComputedStyle(document.body).color };
+  });
+  assert.deepEqual(d.button, d.asked);
+  assert.notEqual(d.button[0], d.plain, "not the page's own words' colour");
+});
 
 const newest = (from, to) => Array.from({ length: from - to + 1 }, (_, i) => "Post " + (from - i));
 
