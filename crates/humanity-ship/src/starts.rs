@@ -332,10 +332,11 @@ fn is_zero(n: &u32) -> bool {
 }
 
 /// A home that went to somebody else while its holder stayed away and the ship was full (2026-12-24,
-/// src/relay/handlers/homes_away.rs): what its holder is told when they come back, in the app's own words.
+/// src/relay/handlers/homes_away.rs), or one whose plot the ship has no more since its files changed: what its holder is told
+/// when they come back, in the app's own words.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HomeWent {
-    /// They had been away longer than this many days.
+    /// They had been away longer than this many days. 0: nobody was given it, the ship changed.
     pub days: u32,
     /// How many of the pieces that stood on their plot are packed for them still.
     pub kept: u32,

@@ -76,7 +76,7 @@ use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{NewPiece, Storage, StoredPiece};
-pub use humanity_ship::build_frames::plot_frame_id;
+pub use humanity_ship::build_frames::{plot_frame_id, plot_of_frame};
 use humanity_ship::build_frames::{BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, Action, FromRelay, Ranks, Reason, Refusal, ToRelay};
@@ -789,11 +789,12 @@ pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
 pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<StoredPiece> {
     let book = &world.pieces;
     let Some(place) = book.frames.get(frame) else { return Vec::new() };
-    let turned = |f: &BuildFrame| f.plot_id().and_then(humanity_ship::home_cells::PlotKey::of).is_some_and(|k| k.home_turned());
+    // (A piece's old plot may have left the ship: how the home stood on it is in the plot's name.)
+    let turned = |frame: &str| plot_of_frame(frame).and_then(humanity_ship::home_cells::PlotKey::of).is_some_and(|k| k.home_turned());
     let moved = |p: &StoredPiece| -> Option<(StoredPiece, Transform)> {
-        let (blueprint, from) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
+        let blueprint = book.blueprints.get(&p.blueprint_id)?;
         let mut pose = local_pose(p);
-        if turned(from) != turned(place) {
+        if turned(&p.frame) != turned(frame) {
             let at = pose.position;
             pose.position = Vec3::new(place.size.x - at.x, at.y, place.size.z - at.z);
             pose.rotation = quarter_turn(2) * pose.rotation;

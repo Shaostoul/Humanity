@@ -1326,6 +1326,7 @@ Each question has a recommendation.
    5. Whoever comes back gets the next home that can be had of their kind (a bunk, once the barracks are there), and one plain sentence that says what happened and that their things are safe: in the game's notices and in "Where you live", in the app and on the website. Once they have a home it is said once; until then every time they join. The rule stands in one line where people choose a home.
    6. The 30 is `away_days` in `data/server/homes.ron`, with its field in Server Settings, "Homes of people who stay away", in the app and on the website (the registry's `homes.status` and `homes.set`). 0 keeps every home for good.
    7. Each server judges for itself. It neither asks nor tells other servers when a key was last there.
+   8. **A plot that leaves the ship** (a new ship file has a park or a street where a home stood, as the ring of 64 cross paths has where six homes were, 2026-12-24) goes the same way, however lately its holder was here (`left_the_ship`): at their next join they have another home with their pieces on it, and a sentence says that the ship was rebuilt. The home itself and all that is in it were never the server's: they are in the person's own save and come along.
 
 ---
 

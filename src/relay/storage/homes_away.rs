@@ -24,12 +24,12 @@ const DAY_KEY: &str = "homes_day";
 /// Today, in days since 1970 (UTC).
 pub use super::dms::unix_day_now as today;
 
-/// A home that went to somebody else while its holder was away.
+/// A home that went to somebody else while its holder was away, or whose plot left the ship.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LetGo {
-    /// The kind of plot it was ("homestead").
+    /// The kind of plot it was ("homestead"). "": the plot left the ship, and nothing says any more what it was.
     pub kind: String,
-    /// How long a home was kept then, days.
+    /// How long a home was kept then, days. 0: the plot left the ship.
     pub days: u32,
 }
 

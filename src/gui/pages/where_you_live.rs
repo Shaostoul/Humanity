@@ -148,12 +148,15 @@ fn refused_key(why: HomeRefusal) -> &'static str {
 
 /// What a person who comes back is told of a home that went to somebody else while they were away and the ship was full
 /// (2026-12-24, the server's src/relay/handlers/homes_away.rs): with a home again (`has_home`), all of their things on
-/// it or some kept still; or none yet.
+/// it or some kept still; or none yet. Or of one whose plot the ship has no more (`days` 0).
 pub(crate) fn went_words(went: &HomeWent, has_home: bool) -> String {
-    let key = match (has_home, went.kept) {
-        (true, 0) => "where_you_live.went_new",
-        (true, _) => "where_you_live.went_new_kept",
-        (false, _) => "where_you_live.went_none",
+    let key = match (went.days, has_home, went.kept) {
+        (0, true, 0) => "where_you_live.moved_new",
+        (0, true, _) => "where_you_live.moved_new_kept",
+        (0, false, _) => "where_you_live.moved_none",
+        (_, true, 0) => "where_you_live.went_new",
+        (_, true, _) => "where_you_live.went_new_kept",
+        (_, false, _) => "where_you_live.went_none",
     };
     tf(key, &[("days", &went.days)])
 }

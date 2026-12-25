@@ -302,6 +302,15 @@ test("how long a home is kept, and what became of one, are said as the server sa
   assert.match(said({ plot, starts, went: { days: 30, kept: 0 } }), /This home is yours now, and all your things are safe\.\n/);
   assert.match(said({ plot, starts, went: { days: 30, kept: 2 } }), /what does not fit here is kept for you\./);
   assert.ok(!said({ plot, starts, went: { days: "<b>9</b>", kept: 0 } }).includes("<b>"), "a number or nothing");
+  // 0 days: nobody was given it, the ship changed.
+  const none = /there is no home any more where yours stood/;
+  assert.match(said({ starts, went: { days: 0, kept: 3 } }), none);
+  for (const kept of [0, 2]) {
+    const text = said({ plot, starts, went: { days: 0, kept } });
+    assert.match(text, none);
+    assert.ok(!text.includes("You were away"), text);
+    assert.equal(text.includes("what does not fit here is kept for you"), kept > 0, text);
+  }
 });
 
 // ── 0b. The repo's own starts ──────────────────────────────────────────────

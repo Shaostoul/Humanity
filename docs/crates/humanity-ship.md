@@ -26,7 +26,7 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 69,460 lines in 120 files, 9,988 of them in 32 test files.
+- **Size:** 69,466 lines in 120 files, 9,988 of them in 32 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 199 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 18, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 141.
@@ -58,7 +58,7 @@ just test-lib --crate humanity-ship
 | `machines::MachineInstance` | 10 | engine 7, gui 3 |
 | `ship_structure::Plot` | 10 | engine 6, gui 4 |
 
-And 333 more items, 698 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 332 more items, 698 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

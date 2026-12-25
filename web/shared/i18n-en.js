@@ -13352,6 +13352,9 @@ window.HOS_I18N_EN = {
     },
     "none_free": "none free",
     "not_a_choice": "'{{start}}' is not a home you can choose.",
+    "moved_new": "The ship was rebuilt, and there is no home any more where yours stood. This home is yours now, and all your things are safe.",
+    "moved_new_kept": "The ship was rebuilt, and there is no home any more where yours stood. This home is yours now, and all your things are safe: what does not fit here is kept for you.",
+    "moved_none": "The ship was rebuilt, and there is no home any more where yours stood. Your things are safe and kept for you, and you get a home again as soon as one can be had.",
     "needs_identity": "A server keeps your home there under your identity: make one first (Settings > Account > Identity).",
     "connect_first": "Connect to this server in Chat first."
   },

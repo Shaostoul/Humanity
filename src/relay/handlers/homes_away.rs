@@ -10,6 +10,8 @@
 //!   ([`run`]). Nobody who stands in the shared world loses a home.
 //! - What stood on the plot is packed for them, whoever built it, and put back when they have a home of that kind again
 //!   ([`settle`]); what does not fit there stays packed until it does. An admin's release and an erased account take it down for good, as before.
+//! - A home whose plot left the ship, since its files changed and a park stands there now, say, goes the same way when its
+//!   holder next asks ([`left_the_ship`]): what stood on it is packed, and put back on the home they get instead.
 //! - Whoever comes back is told in one sentence ([`HomeWent`], in the welcome and in `game_home`); their own game
 //!   says it in their language. Each server judges for itself: no other server is asked or told.
 //!
@@ -118,8 +120,22 @@ pub fn make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
     }
 }
 
+/// The plot the person with `key` holds is none of this ship's any more: it is given back, everything that stood on it is
+/// packed for them, and `went` says so until they have a home again.
+fn left_the_ship(db: &Storage, ship: &ShipPlots, key: &str) -> Result<(), rusqlite::Error> {
+    let owner = plot_owner_id(key);
+    let Some(plot) = db.held_by(&ship.ship_id, &owner)?.filter(|p| ship.plot(p).is_none()) else { return Ok(()) };
+    if let Some(packed) = db.let_home_go(&ship.ship_id, &plot, &shared_build::plot_frame_id(&plot), &owner, "", 0, i64::MAX)? {
+        tracing::info!("Game: plot {plot} is not of this ship any more: its holder gets another home, {packed} piece(s) packed");
+    }
+    Ok(())
+}
+
 fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &str) -> Result<(), rusqlite::Error> {
     let (db, ship) = (&state.db, world.ship_plots.ship_id.clone());
+    if !world.ship_plots.ship_hash.is_empty() {
+        left_the_ship(db, &world.ship_plots, key)?;
+    }
     if world.ship_plots.ship_hash.is_empty() || db.held_by(&ship, &plot_owner_id(key))?.is_some_and(|plot| world.ship_plots.plot(&plot).is_some()) {
         return Ok(());
     }
@@ -148,7 +164,7 @@ pub fn before_join(state: &RelayState, world: &mut GameWorld, key: &str, join: &
     if !is_this_ship(&world.ship_plots, join) {
         return;
     }
-    if let Some(gone) = let_go(&state.db, &world.ship_plots, key) {
+    if let Some(gone) = let_go(&state.db, &world.ship_plots, key).filter(|gone| !gone.kind.is_empty()) {
         join.start = Some(start_of_kind(&world.starts, &gone.kind));
     }
     let kind = world.start_asked(join).plot_kind.clone();
@@ -193,7 +209,9 @@ fn put_back(state: &RelayState, world: &mut GameWorld, key: &str, plot: &str) ->
     let Some(kind) = world.ship_plots.plot(plot).map(|p| p.kind.clone()).filter(|_| !packed.is_empty()) else { return Ok(()) };
     let stood_on_one: HashSet<String> = world.plot_ids_of_kind(&kind).into_iter().map(shared_build::plot_frame_id).collect();
     let frame = shared_build::plot_frame_id(plot);
-    let fitting: Vec<StoredPiece> = packed.into_iter().filter(|p| stood_on_one.contains(&p.frame)).collect();
+    // One whose plot left the ship stood on nobody can say what kind any more: it goes up if it fits.
+    let left = |frame: &str| shared_build::plot_of_frame(frame).is_some_and(|id| world.ship_plots.plot(id).is_none());
+    let fitting: Vec<StoredPiece> = packed.into_iter().filter(|p| stood_on_one.contains(&p.frame) || left(&p.frame)).collect();
     let fitting = shared_build::that_fit(world, &frame, &fitting);
     state.db.unpack_pieces(&fitting)?;
     if !fitting.is_empty() {

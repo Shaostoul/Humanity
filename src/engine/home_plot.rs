@@ -3501,6 +3501,10 @@ mod tests {
         let new = home_went(&welcome(0), &stay, false).expect("told");
         assert!(new.contains("away for more than 30 days") && new.ends_with("all your things are safe."), "{new}");
         assert!(home_went(&welcome(2), &stay, false).unwrap().ends_with("what does not fit here is kept for you."));
+        // 0 days: nobody was given it, the ship changed.
+        let left = serde_json::json!({ "type": "game_welcome", "home_went": { "days": 0, "kept": 0 } });
+        assert!(home_went(&left, &stay, false).unwrap().starts_with("The ship was rebuilt"));
+        assert!(home_went(&left, &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
         assert!(home_went(&welcome(2), &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
         assert_eq!(home_went(&welcome(2), &guest, false), None, "a guest who was told is not told again");
         assert_eq!(home_went(&welcome(2), &refuse, false), None);
