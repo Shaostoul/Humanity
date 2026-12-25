@@ -396,7 +396,7 @@ pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &Sha
             map.hall_m = (z + map.cross_m / 2.0, x - f64::from(corner) + map.row_x(row));
         }
         map.homes_before = before;
-        before += map.kinds.bytes().filter(|k| matches!(*k, FREE | SHUT)).count() as u64;
+        before += map.kinds.bytes().filter(|k| matches!(*k, crate::home_cells::FREE | crate::home_cells::SHUT)).count() as u64;
     }
     Ok(ship)
 }
