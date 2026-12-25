@@ -158,7 +158,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // rows (zone_view::ring_light). The construction editor's own sun still wins while it is on.
     let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state) };
     let lit = |strength: f32| if gi { strength } else { 0.0 };
-    let own = ring.map(|r| (r.up_at_camera.to_array(), r.light.colour, lit(crate::renderer::light::units(r.light.lux, r.light.colour))));
+    let own = ring.map(|r| (r.up_at_camera.to_array(), r.down.0, lit(r.down.1)));
     gpu!(state).renderer.ring_light = ring.zip(own).map_or_else(Default::default, |(r, own)| {
         crate::renderer::ring_shade::RingLights::new(&r.place, own, (sky_light.0.to_array(), sky_light.1, lit(sky_light.2)))
     });
@@ -186,7 +186,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     state.zone_view.sunline_now = inside.map(|r| r.light);
     state.zone_view.ring_now = ring.map(|r| (r.inside, r.hour, r.light));
     let (light_dir, light_color, strength) = match inside {
-        Some(r) => (r.up_at_camera, r.light.colour, crate::renderer::light::units(r.light.lux, r.light.colour)),
+        Some(r) => (r.up_at_camera, r.down.0, r.down.1),
         None if construction_sun => {
             let hour = state.gui_state.build.construction_sun_override_hour;
             let day = humanity_systems::time::TimeSystem::sun_direction(hour);
