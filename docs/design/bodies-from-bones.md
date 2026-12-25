@@ -88,7 +88,7 @@ what one notices:
 | From 15 m on, blue jeans turned pale grey | One mean colour for a whole outfit, of its whole picture | One above the waist and one below, of the cloth as it is worn |
 | Eyes without a glint, hair that shines only in sunlight, no pores up close, painted folds | Shading and textures | Next, in this order |
 
-**Skin tones.** Every tone is a measured one, in L*a*b* (how light, how red, how yellow). The European and Asian ones are
+**Skin tones.** Every tone is set by measured skin, in L*a*b* (how light, how red, how yellow). The European and Asian ones are
 those of Xiao and others (sources below), measured on cheeks. That survey has no African faces, so the African ones come
 from the International Skin Spectra Archive (Lu and others, 2025; since 2026-12-25, our own estimates before): 147 African
 people measured at Leeds, 4 to 10 places on each. We read its figure 2, whose lines are drawn in the skin's own colour. The
