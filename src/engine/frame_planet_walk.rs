@@ -105,7 +105,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 if *ratio < 0.9 && cur.as_deref() != Some(cand.as_str()) =>
             {
                 // The new body's own turn, never Earth's (2026-10-21).
-                let rot = crate::engine::planet_build::body_world_rot(cand, state.current_spin, state.clock.sim_epoch_s);
+                let rot = humanity_core::cosmos::body_world_rot(cand, state.current_spin, state.clock.sim_epoch_s);
                 state.frame_lock_anchor = humanity_core::dev_travel::frame_lock_capture(
                     *center, rot, cam_world,
                 );

@@ -38,9 +38,11 @@ places every body from `humanity_core::cosmos` (Keplerian elements from `sol.jso
 Earth's own turn comes from the game clock instead, so the hour slider moves the Sun on the ground;
 every other body turns by its own rotation elements. The full account, with the two clocks and the
 hull frame aboard the station, is [world-frames-and-coordinates.md](world-frames-and-coordinates.md)
-sections 2.3 and 2.7. The engine has no axial tilt: the Sun stays on the celestial equator
-(`sky_frame.rs` says so), so seasons and the Sun's height through the year are not modelled, and the
-planets sit up to 23.4 degrees off their real declination.
+sections 2.3 and 2.7. Earth's axis leans by its real 23.4 degrees (`cosmos::earth_equator`,
+2026-12-24), so the noon Sun over Silverdale stands 19 degrees up at Christmas and 66 in June, the days
+are short and long with it, and the Moon and the planets have their real heights. The stars stand still
+in the world's frame. The date is the world's own ([game-clock.md](game-clock.md), "The calendar").
+Tests: `the_noon_sun_is_low_in_december_and_high_in_june`, `the_sun_has_the_right_height_on_every_date`.
 
 `frame_sky_body::run` (`frame_sky_body.rs:11`) draws the Sun, the bodies whose parent is the Sun,
 and our Moon; other planets' moons return early (:19). A body small on screen is a sphere floored at

@@ -281,8 +281,8 @@ fn the_overview_draws_the_belts_the_trails_the_bodies_and_the_names() {
     assert!(texts.iter().any(|t| t.contains("Minor Planet Center")), "the belts are drawn without their credit");
 }
 
-/// The reference rings (LEO, GEO...) lie in the body's equatorial plane, the
-/// world's XZ plane (the game has no axial tilt), at their radius. Until Maps
+/// The reference rings (LEO, GEO...) lie in the body's equatorial plane,
+/// which leans with the body (Earth's since 2026-12-24), at their radius. Until Maps
 /// increment 1 they were drawn in the XY plane, standing on edge to the orbits
 /// they name; found again by BUG-140's fixer, 2026-10-21.
 ///
@@ -292,9 +292,12 @@ fn the_overview_draws_the_belts_the_trails_the_bodies_and_the_names() {
 fn reference_rings_lie_in_the_equatorial_plane() {
     let centre = glam::DVec3::new(1.0e7, -3.0e6, 2.0e7);
     let r = 42_164_000.0;
-    let ring = super::overlays::reference_ring_points(centre, r, 96);
+    let turn = humanity_core::cosmos::body_world_rot("earth", 0.0, 843_782_400.0);
+    let pole = turn * glam::DVec3::Y;
+    assert!((pole.y.acos().to_degrees() - 23.44).abs() < 0.01, "Earth leans");
+    let ring = super::overlays::reference_ring_points(centre, r, 96, turn);
     assert_eq!(ring.len(), 96);
-    let off = ring.iter().map(|p| (p.y - centre.y).abs()).fold(0.0, f64::max);
+    let off = ring.iter().map(|p| (*p - centre).dot(pole).abs()).fold(0.0, f64::max);
     assert!(off < 1e-6, "a reference ring leaves the equatorial plane by {:.1} km", off / 1000.0);
     for p in &ring {
         assert!(((*p - centre).length() / r - 1.0).abs() < 1e-12, "a ring point is off its radius");

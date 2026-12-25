@@ -49,7 +49,8 @@ fn a_synchronous_station_hangs_over_its_longitude_on_every_date() {
                     wrap(lon - -122.3).abs() < 1.0e-6,
                     "azimuth {sun_az_deg}, day {day}, hour {hour}: the home hangs over {lon}, not -122.3"
                 );
-                // Eternal equinox: the sun lies in the equator plane.
+                // By the equator's own axes, on an equinox. On another date the sun stands over the
+                // north or the south of it, and rises and sets on the ship at the same hours.
                 let sun = DVec3::new(sun_az.cos(), 0.0, -sun_az.sin());
                 let above = pos.normalize().dot(sun);
                 let home_hour = crate::time::local_hour(hour, -122.3, 24) as f32;

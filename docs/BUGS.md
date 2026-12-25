@@ -1074,8 +1074,8 @@ hand-compensated vantage pins migrated to their true local values.
 - the full chain vs the astronomical formula at 4 latitudes x 4 local
 hours; the old behavior fails the Silverdale-noon cell by ~62 degrees.
 
-**Deliberately unfixed here:** the model has no axial tilt (eternal
-equinox; Season is decorative). Obliquity is its own future increment.
+**Left out here, built 2026-12-24:** the Earth's tilt, and a season that is
+the date's (`cosmos::earth_equator`, docs/design/game-clock.md).
 
 ## BUG-073: The flown-camera starburst - a rig that teleports cannot see what a player who flies sees (fixed v0.1239.0)
 
@@ -3249,7 +3249,7 @@ after every sunset while the ground hid the disc. Glare comes from the disc, so
 the disc and the corona are now scaled by how much of the disc is clear of the
 planet (`frame_lock::sun_disc_clear`, `sun_disc_tests`, seen red).
 
-**Still not right:** the game has no axial tilt, so the sun sits on the sky's
+**What was still not right:** the game had no axial tilt until 2026-12-24, so the sun sat on the sky's
 equator (on 2026-10-04 the real sun is 4.5 degrees south of it), and the planets
 and the Moon had the problem in BUG-140 (fixed 2026-10-21).
 
@@ -3396,8 +3396,8 @@ ecliptic for much of the month, and the Maps page's eclipse scan has its
 eclipse seasons about three weeks off, drifting further each year. Its phase is
 unaffected (within 1.5 degrees for these months). The fix is two published
 rates (JPL lists the periods beside the elements) and a mean anomaly that
-advances at the anomalistic rate, not the sidereal one. The game's missing axial tilt (BUG-139) still puts a planet up to
-23.4 degrees off its real declination among the stars.
+advances at the anomalistic rate, not the sidereal one. (The missing axial tilt still put a planet up to
+23.4 degrees off its real declination among the stars until 2026-12-24.)
 
 **Follow-up, 2026-10-21: the Moon's orbit turns, and the Maps page sees every
 solar eclipse (FIXED).** Each check below was seen failing first.
@@ -6779,7 +6779,7 @@ The planets in the evening sky, black dots before, are lit too.
   pck00011.tpc of 2022-12-27, the transcription of the 2015 report, and for the Moon the 2006
   report's Table 2, read 2026-10-21), through the obliquity of J2000 (IERS 2010) into the ecliptic
   the orbits are in. A body with none turns at its catalog period about its orbit's pole. Earth
-  keeps its game-clock spin. `planet_build::body_world_rot` is the one place a body's turn is
+  keeps its game-clock spin. `cosmos::body_world_rot` is the one place a body's turn is
   read; the celestial loop gives every body its own `rot_d` and `rotation`, and the frame lock
   rides the locked body's turn (`frame_body_rot`, `EngineState::frame_lock_last_rot`, was the
   spin angle), so walking on the Moon holds its ground. The Moon's sub-Earth point now stays

@@ -15,7 +15,6 @@ fn inputs(pos: DVec3, vel: DVec3, rot: DQuat) -> FeedInputs<'static> {
         station_rot: rot,
         floor: None,
         aboard_bounds: Some((Vec3::new(-50.0, -10.0, -50.0), Vec3::new(950.0, 90.0, 550.0))),
-        spin: 1.25,
         sun: DVec3::new(1.4e11, 0.0, -5.0e10),
         riding: true,
         aboard: true,
@@ -55,7 +54,7 @@ fn the_feed_copies_the_frames_pose_and_never_recomputes_it() {
     assert_eq!(me.ship_pos_m, pos, "the ship's position is the frame's, bit for bit");
     assert_eq!(me.ship_vel_mps, vel);
     assert_eq!(me.ship_rot, rot, "the ship's attitude is the frame's, bit for bit");
-    assert_eq!((me.earth_spin_rad, me.sun_pos_m), (1.25, DVec3::new(1.4e11, 0.0, -5.0e10)), "Earth's spin and the Sun are the engine's");
+    assert_eq!(me.sun_pos_m, DVec3::new(1.4e11, 0.0, -5.0e10), "the Sun is the engine's");
 
     let off_pos = pos + DVec3::new(1000.0, 0.0, 0.0);
     let off_rot = rot * DQuat::from_rotation_y(3.0_f64.to_radians());

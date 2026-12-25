@@ -119,10 +119,9 @@ is CPU-projected through `project_to_screen` (cosmos.rs:381) and painted with eg
 - `label_placer.rs` already declutters star and street names on the other views.
 
 **Two engine facts the map must not contradict.**
-- The game has no axial tilt (`src/renderer/sky_frame.rs:31`): Earth spins about world
-  +Y by `planet_spin_from_time`. A map that drew Earth with its real 23.4 degree tilt
-  would show the synchronous ship hanging over the wrong place. The map must use the
-  engine's spin, and gets the tilt for free the day the engine has it.
+- Earth leans by its real 23.4 degrees since 2026-12-24 (`cosmos::earth_equator`), and the
+  synchronous ship's orbit leans with its equator. The map uses the engine's own turn
+  (`cosmos::body_world_rot`), so its rings and globes lean the same way.
 - BUG-140 (FIXED 2026-10-21, v0.1534.0; see its entry in `docs/BUGS.md`): the orbit model
   mapped the ecliptic into the world with a reflection, so the planets went round the Sun the
   wrong way. It is a rotation now, held to JPL Horizons; the Moon's node and perigee turn at
@@ -342,8 +341,8 @@ glass roofs with the gardens under them, lights, the neighbours' homes, and the 
 own build, all from the same draw lists the game uses, lit by the real Sun with Earth
 behind. Every edit to the ship regrows it on the map next frame (the hull is rebuilt by
 `rebuild_hull` already). When the ship passes through Earth's shadow it goes dark, as it
-really would (the game has no axial tilt, so a synchronous ship in the ecliptic plane
-crosses the shadow every day); a **Map light** toggle adds a fill light for the map
+really would (Earth leans, so a synchronous ship crosses the shadow each night only in the
+weeks round an equinox; the rest of the year it passes north or south of it); a **Map light** toggle adds a fill light for the map
 render only (section 7, decision 4). Beyond ~60 km the ship is an icon on its orbit line
 with its name.
 
