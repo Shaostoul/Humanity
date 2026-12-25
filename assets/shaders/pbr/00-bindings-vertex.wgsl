@@ -850,6 +850,12 @@ const SHADOW_SOFT_SHARE: f32 = 32.0;
 // The looks of each of the two where the disk turns with the pixel and the frame, whose mean anti-aliasing takes:
 // in a room at night 4 ms cheaper than 16, and the same picture (2026-12-23).
 const SHADOW_SOFT_TURNED: u32 = 8u;
+// THE STRIP OVER A RING'S DECK is 600 m wide, 2.3 km up (2026-12-25, data/ship/sunline.ron `strip_half_m`): a light wider
+// than this slope from its middle to its edge. Its shadows blur over a metre under a tree's crown, too far for looks spread
+// evenly to find a bench's leg, so they lie the denser the nearer the place. How high over the ground a thing may
+// be and still blur in full, metres.
+const SHADOW_STRIP_SLOPE: f32 = 0.05;
+const SHADOW_STRIP_HIGH_M: f32 = 8.0;
 fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2<f32>, n: vec3<f32>, at: vec3<f32>, spread: f32) -> f32 {
     let rect = shadow_table[base + 4u];
     let info = shadow_table[base + 5u];
@@ -874,7 +880,12 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     }
     tilt = tilt * vec2<f32>(2.0, -2.0) / rect.z;
     let turned = dot(g_soft_turn, g_soft_turn) > 0.5;
-    let most = max(min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE) * select(0.4, 1.0, turned), rect.w);
+    let strip = info.w < 0.0 && spread * dims * -info.w > SHADOW_STRIP_SLOPE * row6.w;
+    var widest = min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE);
+    if (strip) {
+        widest = min(rect.z / SHADOW_SOFT_SHARE, spread * SHADOW_STRIP_HIGH_M / row6.w);
+    }
+    let most = max(widest * select(0.4, 1.0, turned), rect.w);
     look = clamp(look, rect.w, most);
     let first = select(vec2<f32>(1.0, 0.0), g_soft_turn, turned);
     // A Vogel disk, each place a golden angle on from the last.
@@ -883,7 +894,8 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     var found = 0.0;
     var ahead = 0.0;
     for (var k = 0u; k < taps; k = k + 1u) {
-        let q = clamp(uv + arm * (look * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        let out = (f32(k) + 0.5) / f32(taps);
+        let q = clamp(uv + arm * (look * select(sqrt(out), out * out, strip)), lo, hi);
         let nearer = min(ndc.z + dot(tilt, q - uv), 1.0) - textureLoad(shadow_atlas, vec2<i32>(q * dims), 0, 0);
         if (nearer > 0.0) {
             found = found + 1.0;
