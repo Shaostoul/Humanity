@@ -14,7 +14,7 @@ fn joined(db: &Storage, key: &str, name: &str) {
 }
 
 fn listed(db: &Storage) -> Vec<String> {
-    db.list_all_users_with_keys().unwrap().into_iter().map(|u| u.0).collect()
+    db.members_with_keys().unwrap().into_iter().map(|u| u.0).collect()
 }
 
 fn count(db: &Storage, sql: &str, name: &str) -> i64 {

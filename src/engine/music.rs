@@ -190,10 +190,11 @@ pub(crate) struct Here {
 }
 
 /// The zone purpose whose box holds `p` (ship metres), "" when none does.
-pub(crate) fn zone_purpose_at(ship: Option<&humanity_ship::ship_structure::ShipStructure>, p: glam::Vec3) -> String {
+pub(crate) fn zone_purpose_at<'a>(ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>, p: glam::Vec3) -> String {
     let Some(ship) = ship else { return String::new() };
-    ship.zones
-        .iter()
+    ship.into()
+        .over(p.x, p.z)
+        .map(|(_, z)| z)
         .find(|z| {
             let o = z.origin_vec();
             let b = &z.body;
@@ -205,7 +206,7 @@ pub(crate) fn zone_purpose_at(ship: Option<&humanity_ship::ship_structure::ShipS
 
 fn here(state: &EngineState) -> Here {
     let p = state.camera.position;
-    let room = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, p);
+    let room = crate::gui::pages::hud::room_here(&state.gui_state, p);
     let hour = state
         .gui_state
         .world.game_time
@@ -213,7 +214,7 @@ fn here(state: &EngineState) -> Here {
         .map(|g| g.local_hour.unwrap_or(g.hour) * 24.0 / g.hours_per_day.max(1) as f32)
         .unwrap_or(12.0);
     Here {
-        zone: zone_purpose_at(state.gui_state.build.ship_structure.as_ref(), p),
+        zone: zone_purpose_at(state.gui_state.build.ship_zones(), p),
         room_id: room.map(|r| r.id.to_ascii_lowercase()).unwrap_or_default(),
         // Its type beside the name it shows: places.ron's words are English ("garden"), and a name
         // is in the person's language, or their own (2026-12-22).
@@ -321,8 +322,8 @@ fn place_hum(data_dir: &Path, hum: &mut humanity_music::HumSources) {
         log::warn!("[Music] the ship's hum has no place near its engines: {e}");
     }
     let at = |id: &str| {
-        let (plan, _, frame) = ship.as_ref().ok()?;
-        humanity_ship::ring_plots::part_centre(plan, *frame, id).map(|p| (p.x, p.y, p.z))
+        let (plan, _, floor) = ship.as_ref().ok()?;
+        humanity_ship::ring_plots::part_centre(plan, floor, id).map(|p| (p.x, p.y, p.z))
     };
     let missing = hum.place(at);
     if ship.is_ok() && !missing.is_empty() {
@@ -1299,7 +1300,7 @@ mod tests {
         let middle = street.origin_vec() + glam::Vec3::new(street.body.width / 2.0, 1.7, street.body.depth / 2.0);
         assert_eq!(zone_purpose_at(Some(&ship), middle), "street");
         assert_eq!(zone_purpose_at(Some(&ship), glam::Vec3::new(-5000.0, 1.7, 50.0)), "");
-        assert_eq!(zone_purpose_at(None, glam::Vec3::ZERO), "");
+        assert_eq!(zone_purpose_at(None::<&humanity_ship::ship_structure::ShipStructure>, glam::Vec3::ZERO), "");
     }
 
     /// THE HUM COMES FROM THE SHIP'S OWN STERN (BUG-616, 2026-12-22): on the shipped ship every hum

@@ -155,6 +155,13 @@ pub const SOCIAL_SITES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// The gameplay settings' levels (2026-11-11; src/gui/gameplay_levels.rs), so a data folder without
 /// the file still offers every level. Ungated though only the desktop app reads it, as NAVIGATION_JSON is.
 pub const GAMEPLAY_LEVELS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gameplay/levels.json"));
+/// How many people a server's shared world takes and how the rest wait (2026-12-23; src/relay/world_line.rs), so a
+/// server without the file still has its limit.
+pub const WORLD_LINE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/world_line.ron"));
+/// How much a server may send in a month and how it makes that last (2026-12-23; src/relay/traffic.rs).
+pub const TRAFFIC_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/traffic.ron"));
+/// How long a home on the ship is kept for somebody who stays away (2026-12-24; src/relay/handlers/homes_away.rs).
+pub const HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/homes.ron"));
 /// The Wallet's coin checker (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
 /// knows by name, who here earns from a coin, and the coin it opens on.
 pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
@@ -315,6 +322,10 @@ pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REP
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
+
+/// Which cells of the ring people can live on, and how many homes stand as themselves
+/// (humanity-ship `home_cells::Homes`). Loader: `Homes::load` (disk first).
+pub const SHIP_HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/homes.ron"));
 /// How much glow round bright things (renderer/bloom.rs) and how the eye gets used to the light
 /// (renderer/exposure.rs), 2026-12-22.
 pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
@@ -640,6 +651,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/avatar.ron" => Some(AVATAR_RON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
+        "server/world_line.ron" => Some(WORLD_LINE_RON),
+        "server/traffic.ron" => Some(TRAFFIC_RON),
+        "server/homes.ron" => Some(HOMES_RON),
         "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
@@ -765,6 +779,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
+        "ship/homes.ron" => Some(SHIP_HOMES_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
         "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
         "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
@@ -1458,6 +1473,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/zone_kinds.ron",
     "ship/space_program.toml",
     "ship/shared_places.ron",
+    "ship/homes.ron",
     "ship/tram_stop.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",
@@ -1560,6 +1576,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "calendar/event_form.json",
     "gameplay/levels.json",
     "coins/known_programs.json",
+    "server/world_line.ron",
+    "server/traffic.ron",
+    "server/homes.ron",
 ];
 
 #[cfg(test)]

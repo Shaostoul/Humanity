@@ -2850,7 +2850,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-animation"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "glam",
  "humanity-core",
@@ -2861,14 +2861,14 @@ dependencies = [
 
 [[package]]
 name = "humanity-big-part"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "humanity-engine",
 ]
 
 [[package]]
 name = "humanity-core"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "aes-gcm",
  "base64 0.23.1",
@@ -2905,7 +2905,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-dm"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "blake3",
  "hex",
@@ -2917,7 +2917,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-engine"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "aes-gcm",
  "arboard",
@@ -3032,7 +3032,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-first"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "humanity-core",
  "log",
@@ -3045,7 +3045,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-music"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "humanity-core",
  "kira",
@@ -3060,7 +3060,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-protocol"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "aes-gcm",
  "argon2",
@@ -3095,7 +3095,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-ship"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "glam",
  "hecs",
@@ -3109,7 +3109,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-systems"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "blake3",
  "glam",
@@ -3127,7 +3127,7 @@ dependencies = [
 
 [[package]]
 name = "humanity-terrain"
-version = "0.1599.0"
+version = "0.1600.0"
 dependencies = [
  "bytemuck",
  "glam",

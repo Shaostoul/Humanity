@@ -136,6 +136,16 @@ const STICKY_PIN_RESETS = Object.freeze({
   standing_homes: "1",
   // Earth's clouds behind the ship's deck (engine/zone_view.rs `ring_hides`): "1" works them out too.
   behind_deck: "0",
+  // How far the homes on the ship's far plots stand (engine/zone_view.rs `detail`), times the ship's own
+  // distances; "auto" is Settings > Graphics' ship detail.
+  ship_detail: "auto",
+  // The hull and its bars as if seen from so many times nearer (`px_per_rad`): the place where the roof
+  // hands its real bars to painted ones, moved.
+  hull_detail: "auto",
+  // Where the ship stands (docs/design/ship-lamps.md rung 1): "between_the_stars" has no sun, planet or moon.
+  ship_stands: "by_a_star",
+  // The ship's streets lit by their lamps (assets/shaders/pbr/87-street-lamps.wgsl): "0" leaves them dark.
+  street_lamps: "1",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
   // picture must equal the pre-TAA one), {"taa":"edges"} is Edges only, "auto" hands it back to Settings > Graphics; taa_view "0"

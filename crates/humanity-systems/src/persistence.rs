@@ -85,6 +85,9 @@ pub struct WorldSave {
     /// respawner (engine/wake.rs); the death screen lists it first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wake_at: Option<String>,
+    /// Whether the ship stands by a star or at a stop between two (docs/design/ship-lamps.md, section 6).
+    #[serde(default, skip_serializing_if = "humanity_ship::ship_lamps::Stands::is_by_a_star")]
+    pub ship_stands: humanity_ship::ship_lamps::Stands,
     /// The ship's stores' meals and water this save has had away from a server (the mess hall's
     /// counter offline, increment 6): counted on this computer. Zero in a save from before.
     #[serde(default)]
@@ -476,6 +479,7 @@ impl WorldSave {
             server: String::new(),
             ship_place: None,
             wake_at: None,
+            ship_stands: Default::default(),
             ship_meals: ShipMeals::default(),
             character_name: default_character_name(),
             appearance: Default::default(),
@@ -1131,6 +1135,7 @@ mod tests {
             server: String::new(),
             ship_place: Some(ShipPlace { ship_id: "mothership-1".into(), ship_hash: "abc".into(), plot: "c2".into() }),
             wake_at: Some("town-centre".into()),
+            ship_stands: humanity_ship::ship_lamps::Stands::BetweenTheStars,
             ship_meals: ShipMeals { taken: 2, next_at_game_s: 28_800.0, water_l: 1.5 },
             character_name: "Test Character".to_string(),
             appearance: Default::default(),
@@ -1262,6 +1267,7 @@ mod tests {
         assert_eq!((&loaded.start, &loaded.household, &loaded.server), (&save.start, &save.household, &save.server));
         assert_eq!(loaded.ship_place, save.ship_place);
         assert_eq!(loaded.ship_meals, save.ship_meals);
+        assert_eq!(loaded.ship_stands, save.ship_stands);
         // Where the character wakes after a death (game-setting-and-intro.md rung 2).
         assert_eq!(loaded.wake_at.as_deref(), Some("town-centre"));
 

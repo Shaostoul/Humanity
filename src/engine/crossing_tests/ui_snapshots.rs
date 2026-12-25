@@ -208,7 +208,7 @@ fn find_snapshot(name: &str, query: &str, distance_m: f64) {
     render_page_png(name, 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let shipped = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            let shipped = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
             ship_view_state(state, shipped, true);
             state.homes.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines/home_cell.ron"));
             let ship = state.build.ship_structure.as_ref().unwrap();
@@ -315,7 +315,7 @@ fn snapshot_hud_general_services_hall() {
     render_page_png("hud_general_services_hall", 2560, 1440, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
             state.world.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
             state.build.ship_structure = Some(ship);
         }
@@ -357,7 +357,7 @@ fn snapshot_death_screen_wake_solo() {
     render_page_png("death_screen_wake_solo", 2560, 1440, |ctx, theme, state| {
         if !state.homes.wake.filled {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
             let home = humanity_systems::grow_machines::load_home(&data.join("machines/home_solo.ron")).expect("home_solo.ron");
             let listed = humanity_ship::respawners::usual_first(&crate::engine::wake::places_for(&ship, Some(&home)), None);
             state.homes.wake.places = crate::engine::wake::entries(&listed);

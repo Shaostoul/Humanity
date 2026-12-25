@@ -142,7 +142,7 @@ pub(crate) fn teleport_rearm(cooldown: f32, on_a_pad: bool, dt: f32) -> (f32, bo
 /// that walk was planned from the other side.
 pub(crate) fn teleporter_tick(state: &mut EngineState, dt: f32) {
     let p = state.camera.position;
-    let link = state.gui_state.build.ship_structure.as_ref().and_then(|ship| ship.transit_link_at(p));
+    let link = state.gui_state.build.ship_zones().and_then(|ship| humanity_ship::transit::link_at(ship, p));
     // The effects row's own pair of portals is no link of the ship: there is nothing to declare.
     let row = crate::engine::portals::row_leads_to(state, p).filter(|_| link.is_none());
     let (cooldown, armed) = teleport_rearm(state.teleport_cooldown, link.is_some() || row.is_some(), dt);
@@ -151,7 +151,7 @@ pub(crate) fn teleporter_tick(state: &mut EngineState, dt: f32) {
     let Some(to) = link.as_ref().map(|l| l.to_at).or(row).filter(|_| armed && walking_in_person) else { return };
     let left = crate::engine::creature_ground::player_feet(state);
     let at = teleport_landing(to, state.controller.eye_height());
-    state.camera.position = at;
+    state.put_eye(at);
     // Seen where the traveller was, and going with them where they are.
     crate::engine::effects::at_place(state, "leave", left);
     crate::engine::effects::on_you(state, "arrive");
@@ -245,7 +245,9 @@ pub(crate) fn on_welcome(state: &mut EngineState, v: &serde_json::Value) {
 /// in the shared world, where the body stood when it began (and the camera goes back there the
 /// frame it ends). Called once a frame while joined (net_route.rs `drive_position_send`).
 pub(crate) fn body_position(state: &mut EngineState) -> Vec3 {
-    let (report, stand) = body_report(state.follow_vehicle.is_some(), &mut state.moves.follow_body, state.camera.position);
+    // In ship metres, also while flying across the ring.
+    let here = state.eye_home();
+    let (report, stand) = body_report(state.follow_vehicle.is_some(), &mut state.moves.follow_body, here);
     if let Some(body) = stand {
         crate::engine::home_plot::put_player_at(state, body);
     }

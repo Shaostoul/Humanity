@@ -494,11 +494,11 @@ pub(crate) mod tests {
         let renewal = "22222222222222222222222222222222";
         let refused = "33333333333333333333333333333333";
         let on_its_way = GivenState::OnItsWay { reference: "r1".into() };
-        assert_eq!(record_given(&mut list, given("bo", "p2", old, NOW + DAY, on_its_way), NOW), (true, vec![]));
-        assert_eq!(record_given(&mut list, given("bo", "p2", old, NOW + DAY, GivenState::Taken), NOW), (false, vec![]), "its answer");
+        assert_eq!(record_given(&mut list, given("bo", "r0-30-0", old, NOW + DAY, on_its_way), NOW), (true, vec![]));
+        assert_eq!(record_given(&mut list, given("bo", "r0-30-0", old, NOW + DAY, GivenState::Taken), NOW), (false, vec![]), "its answer");
         assert!(set_given_state(&mut list, old, GivenState::Taken));
-        record_given(&mut list, given("bo", "p2", renewal, NOW + 30 * DAY, GivenState::Taken), NOW);
-        record_given(&mut list, given("bo", "p2", refused, NOW + 30 * DAY, GivenState::Refused { reason: "reach".into() }), NOW);
+        record_given(&mut list, given("bo", "r0-30-0", renewal, NOW + 30 * DAY, GivenState::Taken), NOW);
+        record_given(&mut list, given("bo", "r0-30-0", refused, NOW + 30 * DAY, GivenState::Refused { reason: "reach".into() }), NOW);
         assert_eq!(list.len(), 3, "one row per serial");
 
         assert_eq!(take_back(&mut list, "bo", |g| g.serial == renewal), vec![old.to_string()], "the old one, not the refused one");
@@ -506,21 +506,21 @@ pub(crate) mod tests {
         assert_eq!(state(&list, old), Some(GivenState::TakenBack));
         assert_eq!(state(&list, renewal), Some(GivenState::Taken), "the renewal is kept");
         assert!(!set_given_state(&mut list, old, GivenState::Taken), "a late answer is refused");
-        record_given(&mut list, given("bo", "p2", old, NOW + DAY, GivenState::Taken), NOW);
+        record_given(&mut list, given("bo", "r0-30-0", old, NOW + DAY, GivenState::Taken), NOW);
         assert_eq!(state(&list, old), Some(GivenState::TakenBack), "a late echo of the old permit");
         assert!(take_back(&mut list, "bo", |_| false).contains(&renewal.to_string()), "Block takes back the rest");
 
         let mut full = Vec::new();
         let serial = |i: usize| format!("{i:032x}");
         // One ended long ago, one standing that ends soonest, then many standing.
-        record_given(&mut full, given("ann", "p2", &serial(0), NOW - 5 * DAY, GivenState::Taken), NOW);
-        record_given(&mut full, given("ann", "p2", &serial(1), NOW + DAY, GivenState::Taken), NOW);
+        record_given(&mut full, given("ann", "r0-30-0", &serial(0), NOW - 5 * DAY, GivenState::Taken), NOW);
+        record_given(&mut full, given("ann", "r0-30-0", &serial(1), NOW + DAY, GivenState::Taken), NOW);
         for i in 2..GIVEN_MAX {
-            record_given(&mut full, given("ann", "p2", &serial(i), NOW + 10 * DAY + i as u64, GivenState::Taken), NOW);
+            record_given(&mut full, given("ann", "r0-30-0", &serial(i), NOW + 10 * DAY + i as u64, GivenState::Taken), NOW);
         }
-        let (_, gone) = record_given(&mut full, given("ann", "p2", &serial(GIVEN_MAX), NOW + 90 * DAY, GivenState::Taken), NOW);
+        let (_, gone) = record_given(&mut full, given("ann", "r0-30-0", &serial(GIVEN_MAX), NOW + 90 * DAY, GivenState::Taken), NOW);
         assert_eq!((full.len(), gone.clone()), (GIVEN_MAX, vec![]), "the ended one went first, nothing to take back");
-        let (_, gone) = record_given(&mut full, given("ann", "p2", &serial(GIVEN_MAX + 1), NOW + 90 * DAY, GivenState::Taken), NOW);
+        let (_, gone) = record_given(&mut full, given("ann", "r0-30-0", &serial(GIVEN_MAX + 1), NOW + 90 * DAY, GivenState::Taken), NOW);
         assert_eq!(gone, vec![serial(1)], "then the standing one that ends soonest, named for taking back");
     }
 

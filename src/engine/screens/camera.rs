@@ -606,7 +606,7 @@ mod tests {
         }
         let home = humanity_systems::grow_machines::load_home(&data.join("home.ron")).expect("home.ron parses");
         let frame = humanity_ship::ship_structure::HomeDesign::load(data.parent().expect("data"), "homestead").expect("the homestead design").machine_frame();
-        let zones = [ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame }];
+        let zones = [ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame, half_turn: false }];
         let placements = home.placements(&Default::default(), Some(&zones));
         let posts = camera_posts_from(&placements);
         assert!(!posts.is_empty(), "home.ron places at least one camera post");

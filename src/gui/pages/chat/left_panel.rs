@@ -1574,7 +1574,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
     if !state.chat.ws_client.as_ref().map_or(false, |c| c.is_connected()) {
         return;
     }
-                    let online_count = state.chat.chat_users.iter().filter(|u| u.status != "offline").count();
+                    let (member_count, online_count) = crate::engine::member_rows::counts(state);
                     let svr_hdr_height = 24.0;
                     let svr_full_w = ui.available_width();
                     // Prefer the SAVED name (field test 5: switching to the
@@ -1610,7 +1610,7 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                         is_current: true,
                         link_up: true,
                         online_count: Some(online_count),
-                        member_count: Some(state.chat.chat_users.len()),
+                        member_count: Some(member_count),
                         all_shared: false,
                         unread: false,
                         has_channels,

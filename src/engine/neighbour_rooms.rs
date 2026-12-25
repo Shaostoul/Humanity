@@ -31,8 +31,8 @@
 //! THE BUDGET (stated before it was built, 2026-11-14; docs/design/room-gi.md): at most
 //! `MAX_NEIGHBOUR_ROOMS` rooms, whole plots nearest first. Each room costs one 64-thread workgroup
 //! of `cs_ambient` a frame (about 1.5 us measured for the home's rooms, 2026-10-21: 0.073 ms for 48),
-//! a 160-byte row of the room table and one texel of the ambient row; a far fragment's room pick
-//! walks the nearer rooms first. So 256 rooms: under 0.4 ms of `cs_ambient` and 40 KB. The plot
+//! a 160-byte row of the room table and one texel of the ambient row; a pixel asks only the rooms
+//! that reach its own square of ground (`room_probes::RoomGrid`). So 256 rooms: under 0.4 ms of `cs_ambient` and 40 KB. The plot
 //! choice is a distance test over the neighbours each frame (about 50 aboard).
 
 use std::cell::RefCell;
@@ -64,9 +64,6 @@ pub struct NeighbourLight {
     pub plots: Vec<String>,
     /// Their designs' rooms at their plots, as probe boxes, each plot's together.
     pub boxes: Vec<RoomBox>,
-    /// How many of `boxes` each plot has, in the order of `plots` (the room table's plot rows,
-    /// `room_probes::table_order`).
-    pub runs: Vec<usize>,
     /// Their switched-on lamps at their plots (none of the open plot this player stands in, whose
     /// lamps the fragment loop already lights: `home_meshes::open_plot_lights`).
     pub lamps: Vec<RoomLight>,
@@ -119,7 +116,6 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
         let o = Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
         let rooms = design_rooms(n.design);
         out.boxes.extend(rooms.iter().map(|b| b.shifted(o)));
-        out.runs.push(rooms.len());
         if lit_open != Some(n.plot.id.as_str()) {
             out.lamps.extend(crate::engine::home_meshes::placed_room_lights(&n.design.body.lights, o));
         }
@@ -128,9 +124,7 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
     out
 }
 
-/// A design's rooms as probe boxes in its own metres (`room_gi::room_box_in`), a room inside
-/// another's box ahead of it (`room_probes::pick_order`, once a design: the room table keeps each
-/// plot's rooms in this order, `room_probes::table_order`). Kept per design
+/// A design's rooms as probe boxes in its own metres (`room_gi::room_box_in`). Kept per design
 /// for the process: a shipped design is parsed once and never changes while the game runs
 /// (`HomeDesign::built_in_ref`), so they cannot go stale; found again on every call while the
 /// "turn off all reuse" switch is off (CLAUDE.md's no-caches rule, `humanity_core::reuse`).
@@ -151,9 +145,6 @@ fn design_rooms(design: &'static HomeDesign) -> Rc<Vec<RoomBox>> {
         .iter()
         .map(|r| crate::engine::room_gi::room_box_in(&design.body, Vec3::ZERO, r))
         .collect();
-    let centre = rooms.iter().fold(Vec3::ZERO, |a, r| a + (r.min + r.max) * 0.5) / rooms.len().max(1) as f32;
-    let rooms: Vec<RoomBox> =
-        crate::renderer::room_probes::pick_order(&rooms, centre).into_iter().map(|i| rooms[i].clone()).collect();
     let rooms = Rc::new(rooms);
     if reuse {
         ROOMS.with(|m| m.borrow_mut().insert(key, rooms.clone()));
@@ -170,9 +161,9 @@ pub(crate) fn before_scene(state: &mut EngineState) {
     }
     let eye = state.home_frame().to_home(state.camera.effective_position());
     let held = HELD.with(|h| h.borrow().clone());
-    let lit = match state.gui_state.build.ship_structure.as_ref() {
-        Some(ship) if !gpu!(state).renderer.room_gi.neighbours_off => {
-            let view = humanity_ship::neighbours::neighbour_view(ship);
+    let build = &state.gui_state.build;
+    let lit = match build.ship_structure.as_ref().zip(state.surroundings.view(build)) {
+        Some((ship, view)) if !gpu!(state).renderer.room_gi.neighbours_off => {
             let ids: Vec<String> = lit_neighbours(&view, eye, &held).into_iter().map(|i| view.neighbours[i].plot.id.clone()).collect();
             if ids == held && humanity_core::reuse::enabled() {
                 return;
@@ -191,7 +182,7 @@ pub(crate) fn before_scene(state: &mut EngineState) {
         );
     }
     HELD.with(|h| *h.borrow_mut() = lit.plots.clone());
-    gpu!(state).renderer.set_room_gi_neighbours(lit.boxes, lit.runs, lit.lamps);
+    gpu!(state).renderer.set_room_gi_neighbours(lit.boxes, lit.lamps);
 }
 
 #[cfg(test)]
@@ -200,24 +191,24 @@ mod tests {
     use crate::renderer::room_probes::{assign_lights, room_ambient_with_unlit, DirectSource};
     use humanity_ship::ship_structure::{HomeDesign, Plot};
 
-    /// The shipped ship with the homestead on p1, as a new homestead game makes it. (Until
+    /// The shipped ship with the homestead on r0-32-0, as a new homestead game makes it. (Until
     /// 2026-12-11 these tests stood on Row Street with the two-bedroom row house on r1; the draft
     /// homes and Row Street were deleted that day, and the lighting is the same for any design.)
     fn ship_on_p1() -> ShipStructure {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = ShipStructure::load_ship_file(&data).expect("the shipped ship file");
         let design = HomeDesign::built_in("homestead").expect("the shipped homestead");
-        ship.assemble(design, "p1").expect("it assembles at p1")
+        ship.assemble(design, "r0-32-0").expect("it assembles at r0-32-0")
     }
 
-    /// Halfway between the player's own p1 and p2 along the row, level with p2's middle round the
-    /// floor (since 2026-12-19, when a row pair grew to 74 m and the plots stand one a pair): p2 and
-    /// p1 each about 57 m off (p1 inside the range, so its being left out is the own-plot rule, not
-    /// the distance), p5 about 205 m. From 2026-12-18 it stood in the middle of p2's own street,
-    /// where p1 is now 108 m off, past the range; on the seed ship in First Street at (70, 1.7, 150).
+    /// Halfway between the player's own r0-32-0 and r0-30-0 along the row, level with r0-30-0's middle round the
+    /// floor (since 2026-12-19, when a row pair grew to 74 m and the plots stand one a pair): r0-30-0 and
+    /// r0-32-0 each about 57 m off (r0-32-0 inside the range, so its being left out is the own-plot rule, not
+    /// the distance), r0-40-0 about 205 m. From 2026-12-18 it stood in the middle of r0-30-0's own street,
+    /// where r0-32-0 is now 108 m off, past the range; on the seed ship in First Street at (70, 1.7, 150).
     fn eye_of(ship: &ShipStructure) -> Vec3 {
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("the ship has {id}"));
-        let (p1, p2) = (plot("p1"), plot("p2"));
+        let (p1, p2) = (plot("r0-32-0"), plot("r0-30-0"));
         Vec3::new((p1.origin.0 + p1.size.0 + p2.origin.0) / 2.0, p2.origin.1 + 1.7, p2.origin.2 + p2.size.2 / 2.0)
     }
 
@@ -227,12 +218,12 @@ mod tests {
         c.cmpge(o).all() && c.cmple(o + s).all()
     }
 
-    /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the street beside p2 (the
-    /// player's home on p1), p2's rooms are in the room table, and those with a lamp read lit at
+    /// A NEIGHBOUR'S ROOM IS LIT WITHIN RANGE AND DARK BEYOND IT. From the street beside r0-30-0 (the
+    /// player's home on r0-32-0), r0-30-0's rooms are in the room table, and those with a lamp read lit at
     /// night (no sky, no sun: their lamps alone, through the ambient colour), never black, and at
     /// least four of them brightly (white paper out of the lamps' own light at 1 nit or more: 3 lux
-    /// from the walls alone, enough to find your way by); p5, about 97 m away
-    /// down the row (p4, 148 m down First Street, on the seed ship), is past the range and has no
+    /// from the walls alone, enough to find your way by); r0-40-0, about 97 m away
+    /// down the row (r0-28-0, 148 m down First Street, on the seed ship), is past the range and has no
     /// room, so it keeps the old floor; the player's own plot, within the range, is never a
     /// neighbour; the budget holds.
     ///
@@ -250,9 +241,9 @@ mod tests {
         let plot = |id: &str| ship.plots.iter().find(|p| p.id == id).cloned().unwrap_or_else(|| panic!("no plot {id}"));
         let eye = eye_of(&ship);
         let nl = neighbour_light(&ship, eye, &[]);
-        let p2 = plot("p2");
+        let p2 = plot("r0-30-0");
         let p2_rooms: Vec<usize> = (0..nl.boxes.len()).filter(|&i| in_plot(&nl.boxes[i], &p2)).collect();
-        assert!(!p2_rooms.is_empty(), "no room of p2 is lit from between p1 and p2");
+        assert!(!p2_rooms.is_empty(), "no room of r0-30-0 is lit from between r0-32-0 and r0-30-0");
         let owned = assign_lights(&nl.boxes, &nl.lamps);
         let dark = DirectSource::Scene { lights: vec![], sun: None };
         let mut lit = 0;
@@ -263,82 +254,58 @@ mod tests {
             }
             let lamps: Vec<RoomLight> = owned[i].iter().map(|&k| nl.lamps[k]).collect();
             let amb = room_ambient_with_unlit(&nl.boxes[i], &dark, &lamps, |_| Vec3::ZERO);
-            assert!(amb.max_element() > 0.0, "p2's room {:?}..{:?} has lamps and reads black at night", nl.boxes[i].min, nl.boxes[i].max);
+            assert!(amb.max_element() > 0.0, "r0-30-0's room {:?}..{:?} has lamps and reads black at night", nl.boxes[i].min, nl.boxes[i].max);
             nits.push(amb.max_element() * crate::renderer::exposure::curve::LUX_PER_UNIT);
             lit += usize::from(nits.last().is_some_and(|n| *n > 1.0));
         }
-        assert!(lit >= 4, "{lit} of p2's rooms are lit brightly by their lamps at night: {nits:?} nits");
-        let p5 = plot("p5");
+        assert!(lit >= 4, "{lit} of r0-30-0's rooms are lit brightly by their lamps at night: {nits:?} nits");
+        let p5 = plot("r0-40-0");
         let far = plot_distance(eye, &p5);
-        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "p5 stands past the range ({far} m)");
-        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p5)), "p5, {far:.0} m away, is lit beyond the range");
-        assert!(plot_distance(eye, &plot("p1")) < LIT_RANGE_M, "the player's own plot stands within the range");
-        assert!(!nl.plots.iter().any(|p| p == "p1"), "the player's own plot is lit as a neighbour's");
+        assert!(far > LIT_RANGE_M + LIT_SLACK_M, "r0-40-0 stands past the range ({far} m)");
+        assert!(nl.boxes.iter().all(|b| !in_plot(b, &p5)), "r0-40-0, {far:.0} m away, is lit beyond the range");
+        assert!(plot_distance(eye, &plot("r0-32-0")) < LIT_RANGE_M, "the player's own plot stands within the range");
+        assert!(!nl.plots.iter().any(|p| p == "r0-32-0"), "the player's own plot is lit as a neighbour's");
         assert!(nl.boxes.len() <= MAX_NEIGHBOUR_ROOMS, "{} rooms, over the budget", nl.boxes.len());
     }
 
-    /// A FRAGMENT OUTSIDE EVERY ROOM TESTS EACH PLOT ONCE (the frame cost, 2026-11-14). The first
-    /// boot of the neighbours' light measured +1.2 to +2.4 ms of gpu.scene at Row Street's vantages
-    /// (the street went with the draft homes, 2026-12-11) with `cs_ambient` unchanged: every
-    /// fragment outside every room (the green, the street, the yards, the houses' outside walls)
-    /// walked every neighbour's room in the table, 175 to 201 of them. Now each lit plot is one row of the table that the pick tests before its rooms. Over a
-    /// grid of floor points across the whole lit street: the pick picks what the old whole-table
-    /// walk picks (the same room, or one exactly as near), and a point outside every room tests
-    /// about one box a plot.
-    ///
-    /// Seen red 2026-11-14 with `table_order` the old whole-table order and no plot rows: "a floor
-    /// point outside every room tests 201.0 boxes on average (15 plots, 201 rooms)".
+    /// A PIXEL TESTS THE ROOMS THAT CAN HOLD IT, NEVER ALL OF THEM (the frame cost, 2026-11-14 and
+    /// 2026-12-23). Over a grid of floor points across the neighbours lit between p1 and p2 the
+    /// room grid picks what a walk of the whole table picks, in under four boxes on average.
     #[test]
-    fn a_fragment_outside_every_room_tests_each_plot_once() {
-        use crate::renderer::room_probes::{pick_order, pick_room, pick_room_counted, table_order};
+    fn a_pixel_tests_the_few_rooms_that_can_hold_it() {
+        use crate::renderer::room_probes::{pick_order, pick_room, RoomGrid};
         let ship = ship_on_p1();
-        let eye = eye_of(&ship);
-        let nl = neighbour_light(&ship, eye, &[]);
-        assert_eq!(nl.runs.iter().sum::<usize>(), nl.boxes.len(), "the runs cover the rooms");
-        let (order, plots) = table_order(&nl.boxes, 0, &nl.runs, eye);
-        let mut rows = order.clone();
-        rows.sort_unstable();
-        assert_eq!(rows, (0..nl.boxes.len()).collect::<Vec<_>>(), "every room has exactly one row");
-        let table: Vec<RoomBox> = order.iter().map(|&i| nl.boxes[i].clone()).collect();
-        let old_order = pick_order(&nl.boxes, eye);
-        let old_table: Vec<RoomBox> = old_order.iter().map(|&i| nl.boxes[i].clone()).collect();
-        let (lo, hi) = nl.boxes.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| (a.min(r.min), b.max(r.max)));
-        let q_of = |p: Vec3| p + Vec3::Y * crate::renderer::room_probes::ROOM_PICK_OFFSET_M;
-        let (mut outside, mut outside_tests, mut points) = (0usize, 0usize, 0usize);
-        // A step no wall spacing shares, so the grid lands on wall lines no more than by chance.
-        let step = 1.37;
-        let mut z = lo.z - 6.0;
-        while z <= hi.z + 6.0 {
-            let mut x = lo.x - 6.0;
-            while x <= hi.x + 6.0 {
-                let p = Vec3::new(x, lo.y + 0.02, z);
-                let (new, tested) = pick_room_counted(&table, &plots, p, Vec3::Y);
-                let new = new.map(|t| order[t]);
-                let old = pick_room(&old_table, p, Vec3::Y).map(|t| old_order[t]);
-                if new != old {
-                    let d = |i: Option<usize>| i.map(|i| nl.boxes[i].outside_distance(q_of(p)).max(0.0));
-                    let (dn, dold) = (d(new), d(old));
-                    assert!(
-                        matches!((dn, dold), (Some(a), Some(b)) if (a - b).abs() < 1e-5),
-                        "at {p}: the plot walk picks {new:?} ({dn:?} m), the old walk {old:?} ({dold:?} m)"
-                    );
+        let nl = neighbour_light(&ship, eye_of(&ship), &[]);
+        let own = crate::engine::room_gi::room_boxes(Some(&ship), &ship.generate_meshes().room_info);
+        assert!(own.len() > 100, "the ship's own rooms: {}", own.len());
+        let rooms: Vec<RoomBox> = own.into_iter().chain(nl.boxes).collect();
+        let table: Vec<RoomBox> = pick_order(&rooms).into_iter().map(|i| rooms[i].clone()).collect();
+        let grid = RoomGrid::new(&table);
+        let (mut outside, mut tests, mut most, mut points) = (0usize, 0usize, 0usize, 0usize);
+        // From 60 m before the home to 60 m past the plot beside it, on the floor and at a wall's
+        // height, by a step no wall spacing shares.
+        for y in [0.02, 1.7] {
+            let mut z = -30.0;
+            while z <= 90.0 {
+                let mut x = -60.0;
+                while x <= 170.0 {
+                    let p = Vec3::new(x, y, z);
+                    for n in [Vec3::Y, Vec3::X, Vec3::NEG_Z] {
+                        let (picked, tested) = grid.pick(&table, p, n);
+                        assert_eq!(picked, pick_room(&table, p, n), "at {p} facing {n}");
+                        outside += usize::from(picked.is_none());
+                        tests += tested;
+                        most = most.max(tested);
+                        points += 1;
+                    }
+                    x += 1.37;
                 }
-                if old.is_none() {
-                    outside += 1;
-                    outside_tests += tested;
-                }
-                points += 1;
-                x += step;
+                z += 1.37;
             }
-            z += step;
         }
-        assert!(outside > 100 && outside < points, "{outside} of {points} points outside every room: the grid misses the street");
-        let mean = outside_tests as f32 / outside as f32;
-        assert!(
-            mean <= nl.runs.len() as f32 + 6.0,
-            "a floor point outside every room tests {mean:.1} boxes on average ({} plots, {} rooms)",
-            nl.runs.len(),
-            nl.boxes.len()
-        );
+        assert!(outside > points / 10 && outside < points, "{outside} of {points} points in no room: the grid misses the street");
+        let mean = tests as f32 / points as f32;
+        println!("{} rooms: {mean:.2} boxes a point, {most} at most, {outside} of {points} points in no room", table.len());
+        assert!(mean < 4.0 && most < 24, "a point tests {mean:.1} boxes on average and {most} at most, of {} rooms", table.len());
     }
 }

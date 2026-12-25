@@ -654,6 +654,31 @@
       "date": "2026-12-24",
       "decision": "The first real run of the two-player test on the colony ship: both players got their homes, walked to the town square and met (85/85 and 86/86); the walk was 21/22 because seven tall garden notices covered the other player, now one short line (BUG-733). The guest order stops in the rig itself: its extra players send X-Forwarded-For on 127.0.0.1, which the relay rightly refuses.",
       "why": "Invite day needs two people playing together, proven on the real program. The rig's repair waits for claude/crowd, whose load test has the way (its own host in PUBLIC_HOSTS)."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "v0.1600.0: flood day (the line, less traffic, the stored world, homes tied to keys and freed after 30 days away only when the ship is full), with the ring floor all the way round, 112 homes, street lamps, spine and mast.",
+      "why": "Item 4 of his ranked list. Tested on his PC: the walk 22 of 22, the homes 85, 86 and 27, and GitHub's full check. Released the same evening because its ship differs from v0.1599.0, whose games the new server turns away."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Money leaves the game first after this release: credits, prices and the trade window (\"let's fix that\", 17:12). Giving by hand, tips and the real-life market stay.",
+      "why": "His rule of the night before, and a public picture of his says \"no money inside the game\"."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "One tree of places: universe, galaxy, star system, planet or ship, down to one home, a folder each, with a fingerprint each. An official, signed universe that servers may match; anyone who changes theirs has their own.",
+      "why": "His words: \"Prevent cheating through architecture not spyware.\" It carries the Places page, the channels, the votes and the homes list."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Cheats become gear: a targeting computer and a scanner with a cost and a counter, and three kinds of match (everything allowed, aim help only, by hand only). With the arenas, after the invite.",
+      "why": "His idea: \"By making the tools we can protect against the tools.\" No spyware, ever."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "A section for how often a server tells about people at each distance, in Server Settings before the invite; the player's own distances gathered in Settings, Graphics after it.",
+      "why": "His question about tuning detail on both sides; today the server's numbers are only in data/ship/shared_world.ron."
     }
   ],
   "active_scopes_to_avoid": [

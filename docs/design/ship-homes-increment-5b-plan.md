@@ -484,7 +484,7 @@ Test: the marker equals `CTL_PERMIT` read from src/net/dm_pq.rs. A permit note f
 Files:
 - NEW scripts/lib/sealed-dm.js: `signedInner` with the padding buckets, `seal` (noble `ml_kem768`, `blake3` derive_key "hum/dm-aes/v1", node AES-256-GCM), `open`, `verifyInner`.
 - scripts/second-player.js:
-  - keep `kyber_public` from `peer_list` / `peer_joined`;
+  - keep each member's DM key, from their key card (since 2026-10-22; the member list names them);
   - open `dm_new` and log `dm: friend pass from <key12>`, `dm: follow from <key12>`, `permit received: {json}` and `permit checks out` (its own Dilithium check);
   - stdin `befriend <key>`: a contact request built with web/shared/friend-pass.js and web/shared/reach.js;
   - stdin `give-permit <key> <plot> <days>`: mints with `mintPermit` and sends with `friend_cert` = their pass.

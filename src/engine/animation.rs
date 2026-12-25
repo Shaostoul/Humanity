@@ -2198,7 +2198,7 @@ pub(crate) fn draw_people(
     } else if showroom {
         WorldGround::Flat(state.avatar_base.y + SHOWROOM_PODIUM_M)
     } else if state.aboard_station {
-        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.build.ship_structure.as_ref(), cars: &state.elevator_state, built: &built }
+        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.build.ship_zones(), cars: &state.elevator_state, built: &built }
     } else if let (Some((def, cs, hm)), Some(rot)) = (planet_parts, planet_rot) {
         let depth = cs.last_drawn.iter().map(|p| p.depth).max().unwrap_or(0);
         // The walk's own rule (surface_walk::walk_ground_radius): a water world's drawn ground needs
@@ -2217,8 +2217,9 @@ pub(crate) fn draw_people(
     } else {
         WorldGround::None
     };
-    // Off the ship (on a planet) the player's own body stands in render space (`render_space`).
-    let me_in_render_space = !showroom && !state.aboard_station;
+    // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
+    // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
+    let me_in_render_space = !showroom && (!state.aboard_station || state.eye_plate.aloft);
     // A cosmetic's garment (cosmetics.csv's `model`): None for an id the catalog does not know.
     let data_dir = state.data_dir.clone();
     let cosmetics = &state.cosmetics;

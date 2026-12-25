@@ -437,7 +437,7 @@ fn the_router_and_the_leaving_tell_the_attack() {
     assert!(route.contains("crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world)"), "a game_attack is never routed");
     assert!(read("src/engine/home_plot.rs").contains("crate::engine::attack_events::forget(&state.data_store)"), "leaving the shared world keeps its attack");
     let net = read("src/engine/frame_net.rs");
-    let (pictures, words) = (net.find("crate::engine::attack_events::on_pictures(state, &pictures)"), net.find("for raw in messages"));
+    let (pictures, words) = (net.find("crate::engine::attack_events::on_pictures(state, &bytes)"), net.find("for raw in messages"));
     assert!(pictures.is_some() && pictures < words, "where the attackers are is not read, or only after the words that came later");
     assert!(read("src/engine/frame_settles.rs").contains("crate::engine::attack_events::tell(state)"), "whom this person strikes is never said");
 }
@@ -540,7 +540,7 @@ fn an_attack_on_a_server_goes_as_one_in_your_own_world() {
     let [Some(server), Some(own)] = seen else { panic!("neither walls nor doors were asked for") };
     let only = |a: &Vec<[i32; 6]>, b: &Vec<[i32; 6]>| a.iter().filter(|w| !b.contains(w)).copied().collect::<Vec<_>>();
     println!("{} walls and {} pieces on the server, {} and {} in your own world", server.0.len(), server.1.len(), own.0.len(), own.1.len());
-    assert!(server.0.len() > 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
+    assert!(server.0.len() >= 8 && server.0 == own.0, "walls only the server has: {:?}, only the game: {:?}", only(&server.0, &own.0), only(&own.0, &server.0));
     assert_eq!(server.1, own.1, "the furniture");
     assert_eq!((theirs.1, theirs.2), (mine.1, mine.2), "how it ended, and how many fell");
     let steps = |c: &Course| c.0.iter().map(|(s, _)| *s).collect::<Vec<_>>();

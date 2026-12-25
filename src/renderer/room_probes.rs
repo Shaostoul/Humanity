@@ -986,138 +986,123 @@ pub fn merge_slabs(mut slabs: Vec<OccluderSlab>) -> Vec<OccluderSlab> {
 /// Which room a surface at `p` with normal `n` samples, or None. Decided at
 /// the pick point half a metre along the normal. `rooms` is in PICK ORDER
 /// (`pick_order`): the first box that contains the point wins; a point in no
-/// box takes the nearest one within the pick margin.
+/// box takes the nearest one within the pick margin. Tests every room; what a
+/// pixel runs is `RoomGrid::pick`, which gives the same answer.
 pub fn pick_room(rooms: &[RoomBox], p: Vec3, n: Vec3) -> Option<usize> {
-    pick_room_counted(rooms, &[], p, n).0
+    pick_among(rooms, 0..rooms.len(), p + n * ROOM_PICK_OFFSET_M).0
 }
 
-/// A NEIGHBOUR'S PLOT in the room table (2026-11-14, the Row Street follow-up's frame cost): the
-/// union of its rooms' boxes and where those rooms sit in the table, one row of its own after the
-/// rooms (`pack_plot`). The pick tests a plot's box once and walks its rooms only when the point
-/// could be in one of them. Without it every fragment outside every room (the green, the street,
-/// a yard, a house's outside wall: most of the open view) walked every neighbour's room: 175 to 201
-/// rooms from the green, measured +1.2 to +2.4 ms of `gpu.scene` at Row Street's vantages.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct PlotRun {
-    /// The union of the plot's room boxes.
-    pub min: Vec3,
-    pub max: Vec3,
-    /// The plot's first room's row in the table, and how many rooms follow it in a run.
-    pub first: usize,
-    pub count: usize,
-}
-
-/// `pick_room` over a table laid out by `table_order`: the own rooms walked one by one, then each
-/// neighbour's plot tested as a whole and walked only when its box is nearer than the best room so
-/// far (inside it, or within the pick margin). Exactly the flat walk's answer over the same table
-/// order: a room in a skipped plot is at least as far as the plot's box, so it could neither
-/// contain the point nor beat the best. Also returns how many boxes it tested (the GPU's cost per
-/// fragment). GPU twin: `gi_pick_room` (85-room-gi.wgsl). LOCKSTEP.
-pub fn pick_room_counted(table: &[RoomBox], plots: &[PlotRun], p: Vec3, n: Vec3) -> (Option<usize>, usize) {
-    let q = p + n * ROOM_PICK_OFFSET_M;
+/// The pick over the rows `rows` of `table`, and how many boxes it tested.
+fn pick_among(table: &[RoomBox], rows: impl Iterator<Item = usize>, q: Vec3) -> (Option<usize>, usize) {
     let mut best: Option<usize> = None;
     let mut best_d = ROOM_PICK_MARGIN_M + 1.0e-3;
     let mut tested = 0usize;
-    let own_end = plots.first().map_or(table.len(), |g| g.first.min(table.len()));
-    let runs = std::iter::once(0..own_end).chain(plots.iter().map(|g| g.first.min(table.len())..(g.first + g.count).min(table.len())));
-    for (k, run) in runs.enumerate() {
-        if k > 0 {
-            let g = &plots[k - 1];
-            tested += 1;
-            if (g.min - q).max(q - g.max).max(Vec3::ZERO).length() >= best_d {
-                continue;
-            }
+    for i in rows {
+        tested += 1;
+        let d = table[i].outside_distance(q);
+        if d <= 0.0 {
+            return (Some(i), tested);
         }
-        for i in run {
-            tested += 1;
-            let d = table[i].outside_distance(q);
-            if d <= 0.0 {
-                return (Some(i), tested);
-            }
-            if d < best_d {
-                best = Some(i);
-                best_d = d;
-            }
+        if d < best_d {
+            best = Some(i);
+            best_d = d;
         }
     }
     (best, tested)
 }
 
-/// The room table's order each frame and its neighbours' plots (2026-11-14). `rooms` holds the
-/// `own` rooms (the ship's zones and the home) and then the neighbours' rooms in `runs`, how many
-/// each lit plot has, in the order `Renderer::set_room_gi_neighbours` handed them. The own rooms
-/// come first in `pick_order`; then each plot, nearest the eye first, its rooms together in the
-/// order its design keeps them (`engine::neighbour_rooms::design_rooms`: a room inside another's
-/// box ahead of it, worked out once a design). Plots never nest in each other or in a zone (the
-/// ship tiles its deck with them), so the containment rule needs no step across them, and the
-/// whole-table `pick_order` (quadratic in rooms, every frame: 175 to 201 rooms on Row Street) runs
-/// over the own rooms only. Returns the order (`order[row]` = room index) and the plots, whose
-/// `first` counts rows of that order.
-pub fn table_order(rooms: &[RoomBox], own: usize, runs: &[usize], eye: Vec3) -> (Vec<usize>, Vec<PlotRun>) {
-    let own = own.min(rooms.len());
-    let mut order = pick_order(&rooms[..own], eye);
-    // Each plot's span of `rooms`, its union box and how far the eye is from it. Rooms past the
-    // runs (none while the runs cover the neighbours) make one plot more, so every room has a row.
-    let mut spans: Vec<(f32, usize, usize, Vec3, Vec3)> = Vec::with_capacity(runs.len() + 1);
-    let mut at = own;
-    for len in runs.iter().copied().chain(std::iter::once(usize::MAX)) {
-        let end = at.saturating_add(len).min(rooms.len());
-        if end > at {
-            let (lo, hi) = rooms[at..end].iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| (a.min(r.min), b.max(r.max)));
-            spans.push(((lo - eye).max(eye - hi).max(Vec3::ZERO).length(), at, end, lo, hi));
-        }
-        at = end;
-    }
-    spans.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    let mut plots = Vec::with_capacity(spans.len());
-    for (_, start, end, lo, hi) in spans {
-        plots.push(PlotRun { min: lo, max: hi, first: order.len(), count: end - start });
-        order.extend(start..end);
-    }
-    (order, plots)
+/// The order the room table is written in, which is the order the pick walks it: the smallest room
+/// first, so a room whose box lies inside another's comes before it. The commons hall's box (a ring
+/// of corridor round the small rooms) contains nine of them, and a surface in one of those must not
+/// pick the hall. It does not ask where the eye is, so two boxes that overlap pick the same way from
+/// everywhere. (Until 2026-12-23 the nearest the eye came first, every frame, because a pixel walked
+/// the whole table; the grid tests so few that their order costs nothing.)
+pub fn pick_order(rooms: &[RoomBox]) -> Vec<usize> {
+    let mut order: Vec<usize> = (0..rooms.len()).collect();
+    order.sort_by(|&a, &b| rooms[a].volume().total_cmp(&rooms[b].volume()));
+    order
 }
 
-/// The order the room table is written in each frame, which is the order the
-/// pick walks it (the first box containing the point wins). Two rules:
-/// - COST: nearest the eye first (the rooms holding the eye at distance 0,
-///   smallest first), because what is on screen is mostly the room you stand
-///   in and the ones you see into, so most fragments stop within a step or two.
-///   Ordering by size alone put the greenhouse, seen through the great room's
-///   glass wall, behind thirty smaller rooms.
-/// - CORRECTNESS: a room whose box lies inside another's comes BEFORE it. The
-///   commons hall's box (a ring of corridor around the small rooms) contains
-///   nine of them; a fragment in one of those must not pick the hall just
-///   because the eye stands in the hall.
-pub fn pick_order(rooms: &[RoomBox], eye: Vec3) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..rooms.len()).collect();
-    order.sort_by(|&a, &b| {
-        let (da, db) = (rooms[a].outside_distance(eye), rooms[b].outside_distance(eye));
-        da.total_cmp(&db).then(rooms[a].volume().total_cmp(&rooms[b].volume()))
-    });
-    let inside = |inner: &RoomBox, outer: &RoomBox| {
-        inner.min.cmpge(outer.min - Vec3::splat(1e-3)).all() && inner.max.cmple(outer.max + Vec3::splat(1e-3)).all()
-    };
-    // Move every contained room ahead of its container. Bounded: each move
-    // puts a room strictly earlier, and containment is acyclic up to equal
-    // boxes, which the volume tie-break already ordered.
-    let mut moved = true;
-    let mut guard = 0;
-    while moved && guard < rooms.len() * rooms.len() + 1 {
-        moved = false;
-        guard += 1;
-        'scan: for i in 0..order.len() {
-            for j in i + 1..order.len() {
-                let (a, b) = (order[i], order[j]);
-                if a != b && inside(&rooms[b], &rooms[a]) && rooms[b].volume() < rooms[a].volume() {
-                    let r = order.remove(j);
-                    order.insert(i, r);
-                    moved = true;
-                    break 'scan;
+/// The most squares a side the room grid is cut into, and the most rows it lists (WGSL `GiRooms`).
+pub const GRID_SIDE: usize = 128;
+pub const GRID_LISTED: usize = 32_768;
+/// How far past a room's box its squares list it (WGSL `GI_GRID_REACH`): the pick's margin, and
+/// 0.1 m so that a point the graphics card rounds into the next square still finds its rooms.
+pub const GRID_REACH_M: f32 = ROOM_PICK_MARGIN_M + 0.1;
+
+/// THE ROOM GRID (2026-12-23): the ground the rooms stand on, cut into squares, and for each square
+/// the rows of the rooms that reach it, in the table's order. A pixel asks its own square and tests
+/// those: under two boxes round the home, where a pixel in no room (the street, a lawn, a house's
+/// outside wall, the homes past the first dozen) tested all 115 rooms aboard the ship.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct RoomGrid {
+    /// The corner of the ground covered, and how far it runs, along x and z.
+    lo: [f32; 2],
+    size: [f32; 2],
+    /// Squares a side: `GRID_SIDE`, or fewer where the rooms would not fit `GRID_LISTED`.
+    pub side: usize,
+    /// Each square's first place in `listed` (low half) and how many it has (high half).
+    pub cells: Vec<u32>,
+    pub listed: Vec<u16>,
+}
+
+impl RoomGrid {
+    /// The grid of `table`, the rooms in pick order.
+    pub fn new(table: &[RoomBox]) -> RoomGrid {
+        let (lo, hi) = table.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| (a.min(r.min), b.max(r.max)));
+        if table.is_empty() {
+            return RoomGrid { side: 1, size: [1.0; 2], cells: vec![0], ..RoomGrid::default() };
+        }
+        let mut grid = RoomGrid {
+            lo: [lo.x - GRID_REACH_M, lo.z - GRID_REACH_M],
+            size: [hi.x - lo.x + 2.0 * GRID_REACH_M, hi.z - lo.z + 2.0 * GRID_REACH_M],
+            side: GRID_SIDE,
+            ..RoomGrid::default()
+        };
+        loop {
+            let squares: Vec<_> = table
+                .iter()
+                .map(|r| {
+                    let (a, b) = (grid.square(r.min - Vec3::splat(GRID_REACH_M)), grid.square(r.max + Vec3::splat(GRID_REACH_M)));
+                    (a[0]..=b[0], a[1]..=b[1])
+                })
+                .collect();
+            let total: usize = squares.iter().map(|(x, z)| x.clone().count() * z.clone().count()).sum();
+            if total > GRID_LISTED && grid.side > 1 {
+                grid.side /= 2;
+                continue;
+            }
+            let mut rows: Vec<Vec<u16>> = vec![Vec::new(); grid.side * grid.side];
+            for (i, (xs, zs)) in squares.into_iter().enumerate() {
+                for z in zs {
+                    for x in xs.clone() {
+                        rows[z * grid.side + x].push(i as u16);
+                    }
                 }
             }
+            for r in rows {
+                grid.cells.push(grid.listed.len() as u32 | (r.len() as u32) << 16);
+                grid.listed.extend(r);
+            }
+            return grid;
         }
     }
-    order
+
+    /// The square a point stands in, along x and z (the nearest for one outside).
+    fn square(&self, q: Vec3) -> [usize; 2] {
+        let at = |v: f32, k: usize| ((v - self.lo[k]) / self.size[k] * self.side as f32).clamp(0.0, self.side as f32 - 1.0) as usize;
+        [at(q.x, 0), at(q.z, 1)]
+    }
+
+    /// `pick_room` over the rooms that reach the point's square, and how many boxes it tested (what
+    /// it costs a pixel). GPU twin: `gi_pick_room` (85-room-gi.wgsl). LOCKSTEP.
+    pub fn pick(&self, table: &[RoomBox], p: Vec3, n: Vec3) -> (Option<usize>, usize) {
+        let q = p + n * ROOM_PICK_OFFSET_M;
+        let [x, z] = self.square(q);
+        let cell = self.cells[z * self.side + x];
+        let first = (cell & 0xffff) as usize;
+        pick_among(table, self.listed[first..first + (cell >> 16) as usize].iter().map(|&i| i as usize), q)
+    }
 }
 
 /// The weight the NEW estimate gets in the blend (1 - hysteresis), given how
@@ -1777,7 +1762,7 @@ pub struct GiHeaderGpu {
     /// xyz = min corner of every room (render space), w = 1 when room GI is
     /// on (the dev switch writes 0 and every fragment keeps the old floor).
     pub gmin: [f32; 4],
-    /// xyz = max corner of every room.
+    /// xyz = max corner of every room, w = the room grid's squares a side (`RoomGrid::side`).
     pub gmax: [f32; 4],
     /// x = room count, y = RESIDENT probe count, z = irradiance tiles per
     /// atlas row, w = depth tiles per atlas row.
@@ -1802,8 +1787,7 @@ pub struct GiRoomGpu {
     pub counts: [u32; 4],
     /// x = first light in the update's light list, y = how many, z = flags
     /// (`ROOM_FLAG_VISIBILITY`), w = the room's own index, which is its texel
-    /// in the ambient row (the table is in pick order, which changes every
-    /// frame; the index does not).
+    /// in the ambient row (the table is in pick order).
     pub lights: [u32; 4],
     /// Per-face reflectance, FACE order, rgb.
     pub refl: [[f32; 4]; 6],
@@ -1859,6 +1843,10 @@ pub const SKY_LIGHT_UNITS: f32 = super::atmo_luts::SUN_UNITS;
 pub const GI_SCALE: f32 = 2048.0;
 
 pub const HEADER_BYTES: u64 = std::mem::size_of::<GiHeaderGpu>() as u64;
+/// Where the grid's lists and the rooms begin in the room table's buffer (WGSL `GiRooms`): the
+/// header, the squares, the lists, the rooms.
+pub const LISTED_AT: u64 = HEADER_BYTES + (GRID_SIDE * GRID_SIDE * 4) as u64;
+pub const ROOMS_AT: u64 = LISTED_AT + (GRID_LISTED * 2) as u64;
 pub const ROOM_BYTES: u64 = std::mem::size_of::<GiRoomGpu>() as u64;
 
 /// Room flag in `GiRoomGpu::lights[2]` (WGSL `GI_ROOM_VISIBILITY`): this
@@ -1921,19 +1909,6 @@ pub fn pack_slab(s: &OccluderSlab) -> GiRoomGpu {
     GiRoomGpu {
         bmin: [s.min.x, s.min.y, s.min.z, 0.0],
         bmax: [s.max.x, s.max.y, s.max.z, 0.0],
-        ..GiRoomGpu::default()
-    }
-}
-
-/// Pack one neighbour's plot (`PlotRun`) as a row of the room table, after the rooms and before
-/// the floor slabs: bmin.xyz and bmax.xyz its rooms' union box, counts.x its first room's row and
-/// counts.y how many rooms follow (85-room-gi.wgsl `gi_pick_room`; the header's gmax.w counts
-/// these rows).
-pub fn pack_plot(g: &PlotRun) -> GiRoomGpu {
-    GiRoomGpu {
-        bmin: [g.min.x, g.min.y, g.min.z, 0.0],
-        bmax: [g.max.x, g.max.y, g.max.z, 0.0],
-        counts: [g.first as u32, g.count as u32, 0, 0],
         ..GiRoomGpu::default()
     }
 }
@@ -2622,28 +2597,53 @@ mod tests {
         assert!(worst < 0.02, "the visibility test moved a sample inside the box by {:.1}%", worst * 100.0);
     }
 
-    /// The pick order: nearest the eye first, but a room inside another
-    /// room's box always ahead of it. The commons hall's box contains nine
-    /// small rooms; standing in the hall, a fragment in one of them must
-    /// still pick that room. Seen fail first with the containment step
-    /// switched off (nearest first alone, which is what the first cut's
-    /// "camera's room first" amounted to): the hall came first, [1, 2, 0].
+    /// The pick order: a room inside another room's box always ahead of it. The commons hall's box
+    /// contains nine small rooms; a surface in one of them must pick that room, wherever the eye is.
     #[test]
     fn a_room_inside_another_rooms_box_is_picked_first() {
         let hall = grey_box(Vec3::ZERO, Vec3::new(30.0, 8.0, 30.0), 0.5);
         let cell = grey_box(Vec3::new(10.0, 0.0, 10.0), Vec3::new(14.0, 8.0, 14.0), 0.5);
         let far = grey_box(Vec3::new(40.0, 0.0, 0.0), Vec3::new(50.0, 3.0, 10.0), 0.5);
         let rooms = vec![far.clone(), hall.clone(), cell.clone()];
-        let eye = Vec3::new(2.0, 1.7, 2.0); // in the hall, outside the cell
-        let order = pick_order(&rooms, eye);
+        let order = pick_order(&rooms);
         let pos = |i: usize| order.iter().position(|&o| o == i).unwrap();
         assert!(pos(2) < pos(1), "the cell comes before the hall that contains it: {order:?}");
-        assert!(pos(1) < pos(0), "the hall (holding the eye) before the far room: {order:?}");
         let table: Vec<RoomBox> = order.iter().map(|&i| rooms[i].clone()).collect();
         let picked = pick_room(&table, Vec3::new(12.0, 0.0, 12.0), Vec3::Y).map(|t| order[t]);
         assert_eq!(picked, Some(2), "a floor point in the cell picks the cell");
         let picked = pick_room(&table, Vec3::new(5.0, 0.0, 5.0), Vec3::Y).map(|t| order[t]);
         assert_eq!(picked, Some(1), "a floor point in the hall picks the hall");
+    }
+
+    /// The grid's answer is the whole table's, at every kind of place: in a room, in a room in a
+    /// room, in a wall's thickness, a hair either side of the margin, and out of doors; and rooms
+    /// too many for its lists are cut coarser, never left out.
+    #[test]
+    fn the_room_grid_picks_what_the_whole_table_picks() {
+        let mut rooms = Vec::new();
+        for k in 0..24 {
+            let at = Vec3::new((k % 6) as f32 * 9.0, (k / 12) as f32 * -4.0, (k / 6 % 2) as f32 * 7.0);
+            rooms.push(grey_box(at, at + Vec3::new(8.8, 3.0, 6.7), 0.5));
+            rooms.push(grey_box(at + Vec3::new(2.0, 0.0, 2.0), at + Vec3::new(4.0, 3.0, 4.0), 0.5));
+        }
+        rooms.push(grey_box(Vec3::new(-300.0, 0.0, -9.0), Vec3::new(400.0, 4.0, -1.0), 0.5));
+        let many: Vec<RoomBox> = (0..3).flat_map(|_| rooms.clone()).chain(rooms.iter().map(|r| RoomBox { max: r.max + Vec3::new(90.0, 0.0, 90.0), ..r.clone() })).collect();
+        for (rooms, side) in [(rooms, GRID_SIDE), (many, GRID_SIDE / 2)] {
+            let table: Vec<RoomBox> = pick_order(&rooms).into_iter().map(|i| rooms[i].clone()).collect();
+            let grid = RoomGrid::new(&table);
+            assert_eq!(grid.side, side, "{} rooms list {} rows", table.len(), grid.listed.len());
+            assert!(grid.listed.len() <= GRID_LISTED);
+            let (mut inside, mut outside) = (0, 0);
+            for k in 0..60_000u32 {
+                let at = |m: u32| ((k.wrapping_mul(m) >> 8) & 0xffff) as f32 / 65535.0;
+                let p = Vec3::new(at(2_654_435_761) * 74.0 - 10.0, at(3_266_489_917) * 9.0 - 5.0, at(668_265_263) * 32.0 - 14.0);
+                let n = fibonacci_ray(k % 81, 81);
+                let whole = pick_room(&table, p, n);
+                assert_eq!(grid.pick(&table, p, n).0, whole, "at {p} facing {n}");
+                *(if whole.is_some() { &mut inside } else { &mut outside }) += 1;
+            }
+            assert!(inside > 5_000 && outside > 5_000, "{inside} points in a room, {outside} in none");
+        }
     }
 
     /// The sun reaches a surface only through a glass lid, and only when the

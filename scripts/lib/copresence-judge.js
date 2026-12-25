@@ -52,6 +52,8 @@ const PARKED = {
   plots: null,
 };
 
+const fs = require("node:fs");
+const path = require("node:path");
 const HF = require("./home-furniture.js");
 
 /// The limits, each with its reason.
@@ -1335,8 +1337,14 @@ function judgeMeet(meet) {
   const relayed = Array.isArray(m.gameRelayed) ? m.gameRelayed : null;
   let from = 0;
   const missed = [];
+  // Told only every so often (`toldEveryS`, the listener stands far away), the game's corners fall
+  // between two rows: a step then counts when the straight way between two rows in a row passes it, a
+  // right-angled corner being cut by at most 0.36 of the way walked between them.
+  const every = Number(m.toldEveryS) || 0;
+  const cutM = 0.5 + 0.36 * every * (Number(m.gameWalkMps) || 0);
+  const passes = (r, i, s) => d3(r, s) <= 0.5 || (every > 0 && i + 1 < relayed.length && offTheWay(s, r, relayed[i + 1]) <= cutM);
   for (const s of steps) {
-    const at = relayed ? relayed.findIndex((r, i) => i >= from && d3(r, s) <= 0.5) : -1;
+    const at = relayed ? relayed.findIndex((r, i) => i >= from && passes(r, i, s)) : -1;
     if (at < 0) missed.push(s);
     else from = at;
   }
@@ -2492,8 +2500,47 @@ function furnitureNearTargets(targets, furniture, body, slackM = 0.1) {
   return out;
 }
 
+/** The least time between two rows about somebody `metres` away, seconds, by the server's own rule
+ *  (data/ship/shared_world.ron `paces`, `others_every_s`): 0 near by, more for people farther off,
+ *  so a crowd costs little. The figure is drawn that much later (src/net/sync.rs step 7). */
+function toldEveryS(metres, ron = fs.readFileSync(path.join(__dirname, "..", "..", "data", "ship", "shared_world.ron"), "utf8")) {
+  const said = ron.replace(/\/\/.*$/gm, "");
+  const paces = [...said.matchAll(/within_m:\s*([\d.]+)\s*,\s*every_s:\s*([\d.]+)/g)].map((m) => ({ within: Number(m[1]), every: Number(m[2]) }));
+  const others = Number((said.match(/others_every_s:\s*([\d.]+)/) || [])[1]);
+  if (!paces.length || !Number.isFinite(others)) throw new Error("data/ship/shared_world.ron: no paces and others_every_s to read");
+  const near = paces.sort((a, b) => a.within - b.within).find((p) => metres <= p.within);
+  return near ? near.every : others;
+}
+
+/** What judgeCopresence takes for a walker `metres` away (2026-12-24, the first run on the ring, where
+ *  two homes stand 110 m apart): told of them only every so often, the game draws them that much
+ *  later (`lateS`, on top of MAX_LAG_S), so the judged leg begins once the drawing has turned round
+ *  too, and the part of the line round each turn, where one row to the next goes there and back, is
+ *  left out. Near by it is the plain rule, unchanged. */
+function farWalk(metres, speed) {
+  const lateS = toldEveryS(metres);
+  const turnM = speed * lateS;
+  return {
+    lateS,
+    waitMs: lateS > 0 ? (LIMITS.MAX_LAG_S + lateS) * 1000 : 0,
+    limits: { MAX_LAG_S: LIMITS.MAX_LAG_S + lateS, START_MARGIN_M: LIMITS.START_MARGIN_M + turnM, END_MARGIN_M: LIMITS.END_MARGIN_M + turnM },
+  };
+}
+
+/** How near `p` comes to the straight way from `a` to `b`, metres. */
+function offTheWay(p, a, b) {
+  const ab = [0, 1, 2].map((k) => Number(b[k]) - Number(a[k]));
+  const ap = [0, 1, 2].map((k) => Number(p[k]) - Number(a[k]));
+  const l2 = ab.reduce((s, x) => s + x * x, 0);
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ab.reduce((s, x, k) => s + x * ap[k], 0) / l2)) : 0;
+  return Math.hypot(...[0, 1, 2].map((k) => ap[k] - t * ab[k]));
+}
+
 module.exports = {
   PARKED,
+  toldEveryS,
+  farWalk,
+  offTheWay,
   bodyFits,
   BODY_FITS_M,
   deckFloor,

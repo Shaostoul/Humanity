@@ -52,8 +52,8 @@ fn the_transmittance_of_film_and_glass_is_the_materials_own() {
     let graze = transmittance(&glass, 0.26).expect("counted")[2];
     assert!(graze < 0.8 && graze > 0.4, "glass at 75 degrees: {graze}");
 
-    // The home's glass roof (type 1 at 0.22, home_structure::GLASS_ROOF_RGBA) is a pane too.
-    let roof = partial_of(1.0, [0.55, 0.78, 0.92, 0.22], [0.0; 4], 0.0).expect("the glass roof is glass");
+    // The home's glass roof (type 1 at 0.1, home_structure::GLASS_ROOF_RGBA) is a pane too.
+    let roof = partial_of(1.0, [0.55, 0.78, 0.92, 0.1], [0.0; 4], 0.0).expect("the glass roof is glass");
     assert_eq!(roof.t0, -1.0, "glass, not film");
     assert_eq!(partial_of(16.0, [0.1, 0.3, 0.4, 0.6], [0.0; 4], 0.0), None, "the water shell");
     assert_eq!(partial_of(14.0, [0.1, 0.3, 0.4, 0.6], [0.0; 4], 0.0), None, "the atmosphere");

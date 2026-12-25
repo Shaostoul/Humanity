@@ -11,7 +11,7 @@ fn shipped() -> ParticleSystem {
 }
 
 fn scene(home: (Quat, Vec3), measured: Option<EmitterId>) -> Scene<'static> {
-    Scene { frames: Frames { home, ground: None }, eye: Vec3::ZERO, look: Vec3::Z, lamps: &[], sky: [1.0; 3], exposure: 1.0, measured: measured.into_iter().collect() }
+    Scene { frames: Frames::flat(home), eye: Vec3::ZERO, look: Vec3::Z, lamps: &[], sky: [1.0; 3], exposure: 1.0, measured: measured.into_iter().collect() }
 }
 
 /// Let time pass in frames of a sixtieth, telling the card each time: how many were born in all.

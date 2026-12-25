@@ -350,7 +350,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
 
                     // ── @mention autocomplete ──
                     // If the input ends with `@partial` (no whitespace after the @),
-                    // show a popup of matching users from chat_users.
+                    // show a popup of the members it could be (engine/member_rows.rs `could_be`).
                     let mention_partial: Option<String> = {
                         let text = &state.chat.chat_input;
                         if let Some(at_pos) = text.rfind('@') {
@@ -371,14 +371,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place
                     let mut mention_took_enter = false;
 
                     if let Some(partial) = mention_partial {
-                        // A bot's name may hold spaces; a mention writes each as `-`.
-                        let folded = humanity_protocol::names::folded;
-                        let typed = folded(&partial);
-                        let matches: Vec<String> = state.chat.chat_users.iter()
-                            .map(|u| u.name.replace(' ', "-"))
-                            .filter(|name| folded(name).starts_with(&typed))
-                            .take(8)
-                            .collect();
+                        let matches = crate::engine::member_rows::could_be(state, &partial);
 
                         // NOTE: no `response.has_focus()` gate — clicking a
                         // popup row defocuses the TextEdit FIRST, which (under

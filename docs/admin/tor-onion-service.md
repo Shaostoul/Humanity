@@ -176,7 +176,8 @@ first IPv6 address."). The onion door reads that line, and from then on:
   and again, or spend the whole server's 100 reports a day in 34 circuits).
 - **What a circuit being cheap means**: one Tor client can make many circuits,
   and each is a fresh address: a fresh sign-in allowance, eight sockets
-  opening, five new accounts an hour. A Tor client already gets something like
+  opening, a hundred new accounts an hour (each past the fifth with a short
+  calculation). A Tor client already gets something like
   it at the server's ordinary address through Tor's exits, each exit its own
   address, but there it runs out at the number of exits, and circuits do not
   run out. Every table that counts by address has a cap, and the room

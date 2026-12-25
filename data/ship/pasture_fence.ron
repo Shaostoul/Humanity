@@ -1,0 +1,31 @@
+// HumanityOS THE PASTURE BELT'S FENCE (docs/design/ship-animals.md section 3, its rung 3; 2026-12-23): round every
+// block of the herds' grass (data/ship/animal_sections.ron says which rows are grass), with its gates. Read by
+// crates/humanity-ship/src/pasture_fence.rs; the running game reads it again when it changes.
+//
+// Where the fence goes is worked out, not written down: along every edge where the grass meets a street, a
+// Main Street, or a stair, ramp or air shaft that stands in the belt. So each stair is reached from its street without
+// meeting a cow, and a cow never meets the stair.
+//
+// GATES. One in each end of a block, facing the next block's across the Main Street, where a herd moves on. One in the
+// middle of each long side, for whoever looks after them.
+//
+// These sizes are judgement, not from a standard.
+(
+    // The top of the posts, metres over the ground.
+    height_m: 1.3,
+    // A post about this often: the spacing that fits a plot's sides a whole number of times and is nearest it.
+    post_every_m: 2.8,
+    // How thick a post is, and how deep and thick a rail.
+    post_m: 0.12,
+    rail_m: (0.1, 0.035),
+    // The middle of each rail over the ground, metres: closer together near the ground, where lambs would go through.
+    rails_m: [0.16, 0.38, 0.62, 0.9, 1.2],
+    // How far inside the edge of the grass it stands.
+    inset_m: 0.2,
+    // Its paint and the gates', rows of data/ship/looks.ron.
+    look: "weathered_fence",
+    gate_look: "painted_fence",
+    // How far off it is still drawn, metres. There its rails are far thinner than a pixel, and it fades over the
+    // last tenth.
+    drawn_m: 420.0,
+)

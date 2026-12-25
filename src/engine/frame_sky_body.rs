@@ -41,7 +41,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, b: &'static humani
     // The Sun's light direction is needed even in the
     // showroom; the sky bodies themselves are hidden
     // there (a dark Earth limb would fill the view).
-    if showroom { return; }
+    // Nor between two stars, where there are none (zone_view::at_a_stop).
+    if showroom || crate::engine::zone_view::at_a_stop(state) { return; }
     // HULL FRAME (v0.1225), site 1 of 3. Aboard the station the
     // render frame is the hull's body frame, so every external
     // body has to be counter-rotated into it. This is the single

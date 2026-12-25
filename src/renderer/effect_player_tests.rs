@@ -992,7 +992,7 @@ fn an_effect_faces_the_way_it_is_played() {
     let (mut player, mut ps) = one_file(r#"(still: AsItIs, layers: [Light(from: (0.0, 1.0, 0.0), color: (1.0, 1.0, 1.0), power: 4.0, reach_m: 6.0)])"#);
     let id = player.play("x", Place::home(Vec3::new(2.0, 0.0, 0.0))).unwrap();
     player.step(FRAME, false, &mut ps, &mut yes);
-    let home = Frames { home: (Quat::from_rotation_z(std::f32::consts::FRAC_PI_2), Vec3::new(0.0, 100.0, 0.0)), ground: None };
+    let home = Frames::flat((Quat::from_rotation_z(std::f32::consts::FRAC_PI_2), Vec3::new(0.0, 100.0, 0.0)));
     let lights = player.lights(false, &home);
     near(lights[0].pos, Vec3::new(-1.0, 102.0, 0.0));
     player.scale(id, Scale { light: 0.5, size: 2.0, ..Default::default() });

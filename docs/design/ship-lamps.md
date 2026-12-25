@@ -52,7 +52,7 @@ a compile in the background: the light may take a moment to dim, and the game mu
 
 - **Where they hang:** a strip under every bar of the glass roof, on the air side, no wider than the bar's 38 cm, so
   from below it hides nothing the bar did not already hide.
-- **How many:** 19,000 km of strip a ring, 423 W a metre. In lengths of 2 m that is 847 W each, 562 for every home.
+- **How many:** 19,000 km of strip a ring, 423 W a metre. In lengths of 2 m that is 847 W each, 578 for every home.
 - **They shine straight down in a narrow beam,** 4 degrees either side (J; `beam_deg`).
 
 | Beam, either side | The strips look, in their beam | One lamp lights a patch of | Its shadow's soft edge behind your head |
@@ -66,29 +66,31 @@ asked to be rid of. And its patch would be wider than a garden, so no bed could 
 beams also keep today's shadows true: one direction, with an edge a hand or two wide.
 
 **Why not from the spine:** the light would cross the glass roof and lose 28% of itself there, which takes 38 reactors
-where a ring has 35.
+where a ring has 34.
 
 ## 4. What goes dim, and when
 
 `data/ship/lamps.ron` lists the kinds of ground, the first to go dim first. `humanity_ship::ship_lamps` reads it:
 `levels` turns the power there is into the light each kind gets, and `light_at` into what to draw.
 
-| Reactors running, of a ring's 35 | Lawns and streets | Trees | Beds |
+| Reactors running, of a ring's 34 | Lawns and streets | Trees | Beds |
 |---|---|---|---|
 | 28 or more | daylight, 32,000 lux | daylight | daylight |
-| 21 | 18,200 | daylight | daylight |
-| 14 | 3,000 | daylight | daylight |
-| 12 | 400, a bright room | 26,200 | daylight |
-| 8 | 400 | 400 | 30,200 |
-| 3 | 400 | 400 | 9,400 |
+| 21 | 18,500 | daylight | daylight |
+| 14 | 3,600 | daylight | daylight |
+| 12 | 400, a bright room | 28,300 | daylight |
+| 8 | 400 | 400 | 31,000 |
+| 3 | 400 | 400 | 9,700 |
 
 - **The lit ground is wider than a bed.** The roof is 30 to 66 m up, so a lamp cannot light one bed alone. Lamps over
-  the beds light 643 m2 a home, for 268 m2 of beds; the trees take 370 m2 more.
+  the beds light 646 m2 a home, for 269 m2 of beds; the trees take 371 m2 more.
 - **"Daylight" in the table is what the lamps over a place give,** and some of it lands on the dark ground beside. With
   everything else dim, the beds alone keep about four fifths of the day's light, and the beds, trees and bushes
-  together six sevenths. Lighting 2 m more all round them gives 99%, for 18 reactors instead of 13.
+  together six sevenths. Lighting 2 m more all round them gives 99%, for 17 reactors instead of 13.
 - **A dim street is not quite as dark as its lamps.** The lit gardens overhead, on the ring's far side, add about as much again:
   800 to 1,000 lux in all, 30 to 40 times darker than daylight.
+- **The herds' pasture goes dim with the lawns** ([ship-animals.md](ship-animals.md)). They eat 93% of what may be eaten of
+  its growth, so about six dim days in each lap of 94.5 cost them nothing. After that they need hay.
 - **An evening or a night never shows it:** 10 lux takes almost no power.
 
 ## 5. How to draw the dim ground
@@ -139,7 +141,7 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 | 4 | Reactors and panels that can be damaged and mended | with the alien invasions | no |
 
 **Rung 1 is done when:**
-- A card on the Dev page moves the ship between a star and a stop, and a showcase key `ship_place` does it for the rigs
+- A card on the Dev page moves the ship between a star and a stop, and a showcase key `ship_stands` does it for the rigs
   (released with the other pins, `scripts/lib/showcase-pins.js`).
 - At a stop no sun, planet or moon is drawn or lights anything, from inside the ship or outside; the distant stars stay. What
   still takes the Sun today, even inside a ring: the light shafts, the glare, the bodies in the sky, Earth's clouds and the

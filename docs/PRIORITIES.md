@@ -53,12 +53,14 @@ without the operator.
 Operator, 2026-12-24: "I want to focus on what's most important functionally/security first." The aim
 is the day people are invited to the server. This list outranks the one below it.
 
-1. **Two people playing together**, tested for real (`just verify-copresence`, branch `claude/two-player-check`).
-2. **The crowd:** the waiting line, less traffic, a home freed after a month away when the server is
-   full, a stored world that loses one bad entry and not everything.
-3. **Security and privacy bugs:** BUG-437 (blocking on every device). BUG-469 is done: rooms keep
-   messages for one year. The trade window and the credits go altogether (no money in the game).
-4. **The bug fixes that wait, then the recovery program** (it starts before the game).
+Done in v0.1600.0: two people playing together, tested (`just verify-copresence` and `--plots`), and the
+crowd (the waiting line, less traffic, a home freed after a month away when the server is full, the stored world).
+
+1. **The recovery program** (it starts before the game): green on GitHub, waits for its try on the operator's PC.
+2. **No money in the game:** credits, prices and the trade window go; the game's market will show designs with their build codes.
+3. **Security and privacy bugs:** BUG-437 (blocking on every device; the device cards come first).
+4. **Homes for everybody:** 56 more homes by hand-made plans, eight town centres a ring, one list of towns with a code for each
+   home and bunk, and a folder for each place (the Places page stands on it).
 5. **Pictures:** the townspeople, light, softer stones, chalk and graffiti, colored lines that show
    the way, art that glows in the dark.
 

@@ -709,7 +709,7 @@ test("respawn: judged like a rejoin, under its own check ids", () => {
 // (crates/humanity-ship/src/door_points.rs). These tests route on the seed ship's report, seen from
 // p1, as the game made it before that ship was deleted (2026-12-18): one level, straight halls, every
 // number below worked out by hand. The ring's own report, which a Rust test holds to what the game
-// reports today (door_points::the_rigs_fixture_is_what_the_game_reports), is fixtures/door-points-p1.json:
+// reports today (door_points::the_rigs_fixture_is_what_the_game_reports), is fixtures/door-points-r0-32-0.json:
 // copresence-stage.test.js plans every stage on it, and the tests at the end of this file route on it.
 const { doorRoute, routeClear, routeWalls, groundWalls, farPlaces, farthestFrom, placeAt, judgeMeet, judgeReboot, inViewM, FAR_VIEW_MARGIN_M, farPlacesAlong, farPlaceInView } = require("../lib/copresence-judge.js");
 const DOORS = require("./fixtures/door-points-seed-ship.json");
@@ -2038,4 +2038,21 @@ test("RED: furniture where a walk ends refuses before the boot; the seed acre's 
   assert.deepStrictEqual(furnitureNearTargets([{ ...spot, floor: 3 }], [...furniture, crate], body).filter((p) => p.includes("crate_test")), [], "upstairs, the ground crate is under the knees");
   assert.match(furnitureNearTargets([spot], [], body)[0], /read no furniture/);
   assert.match(furnitureNearTargets([spot], furniture, {})[0], /could not read PLAYER_RADIUS/);
+});
+
+// ── Somebody far away is told of less often (2026-12-24, the first run on the ring) ────────────
+// Two homes stand 110 m apart there, and the relay sends a row about somebody that far off every
+// 0.6 s. The plain rule called the drawing late and backwards at each turn; near by it still holds.
+test("near by the plain rule holds; far off the walker may be drawn as much later as the relay is slower", () => {
+  const judge = require("../lib/copresence-judge.js");
+  const ron = "// within_m: 1.0, every_s: 9.0\npaces: [\n (nearest: 8, within_m: 25.0, every_s: 0.0),\n (nearest: 24, within_m: 80.0, every_s: 0.133),\n],\nothers_every_s: 0.6,";
+  assert.deepEqual([5, 25, 26, 80, 81].map((m) => judge.toldEveryS(m, ron)), [0, 0, 0.133, 0.133, 0.6]);
+  assert.throws(() => judge.toldEveryS(5, "paces: []"), /no paces/);
+  const near = judge.farWalk(6, 1.4);
+  assert.equal(near.waitMs, 0);
+  assert.equal(near.limits.MAX_LAG_S, judge.LIMITS.MAX_LAG_S);
+  assert.equal(near.limits.END_MARGIN_M, judge.LIMITS.END_MARGIN_M);
+  const far = judge.farWalk(110, 1.4);
+  assert.ok(far.lateS > 0 && far.limits.MAX_LAG_S === judge.LIMITS.MAX_LAG_S + far.lateS, "later by the relay's own pace, no more");
+  assert.equal(judge.offTheWay([1, 0, 1], [0, 0, 0], [2, 0, 0]), 1);
 });

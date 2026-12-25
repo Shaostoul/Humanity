@@ -86,7 +86,12 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
         // minute nearer.
         let tram = g.world.in_tram;
         let on_a_floor = g.tools.maps.find.ways.as_ref().is_some_and(|w| w.stands_on_a_floor(feet));
-        let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| route::go_on(&mut w.line, feet));
+        let on_the_way = tram.is_none() && guide.way.as_mut().is_some_and(|w| {
+            // Past half way round the ring your numbers start again, and the way's go on.
+            let round = g.build.ship_structure.as_ref().and_then(|s| s.round_m());
+            let here = w.line.first().map_or(feet, |p| humanity_core::round_the_ring::counted_near(feet, *p, round));
+            route::go_on(&mut w.line, here)
+        });
         let moved = |from: Vec3| tram.is_none() && from.distance(feet) > STEP_M;
         if (on_a_floor || !on_the_way) && guide.asked.is_none_or(|(from, to, was)| moved(from) || to != at || was != tram) {
             if guide.steps % CHECK_STEPS == 0 || !humanity_core::reuse::enabled() {
@@ -113,11 +118,16 @@ fn there(state: &mut EngineState, guide: &mut Guide) -> bool {
     false
 }
 
+/// The way with a point at every joint of the ring's floor it goes over: each stretch is drawn on the plate it lies on.
+fn over_joints(state: &EngineState, line: &[Vec3]) -> Vec<Vec3> {
+    state.ring_floor().map_or_else(|| line.to_vec(), |f| f.over_joints(line))
+}
+
 /// The way's line on the floor, home metres, for the frame's line list (engine/frame_lists_home.rs).
 pub(crate) fn push_line(state: &EngineState, out: &mut Vec<crate::renderer::line::LineVertex>) {
     let Some(way) = state.gui_state.world.guide.as_ref().and_then(|g| g.way.as_ref()) else { return };
     let a = state.theme.accent();
-    let points: Vec<[f32; 3]> = way.line.iter().map(|p| [p.x, p.y + LINE_HEIGHT_M, p.z]).collect();
+    let points: Vec<[f32; 3]> = over_joints(state, &way.line).iter().map(|p| [p.x, p.y + LINE_HEIGHT_M, p.z]).collect();
     crate::renderer::line::push_polyline(out, &points, [a.r() as f32 / 255.0, a.g() as f32 / 255.0, a.b() as f32 / 255.0, 0.9]);
 }
 
@@ -126,7 +136,7 @@ pub(crate) fn push_line(state: &EngineState, out: &mut Vec<crate::renderer::line
 /// seen in a dark hall too. Nothing is made for it until something first guides you.
 pub(crate) fn push_strip(state: &mut EngineState, out: &mut Vec<RenderObject>) {
     let Some(way) = state.gui_state.world.guide.as_ref().and_then(|g| g.way.as_ref()) else { return };
-    let strips = strips(&way.line);
+    let strips = strips(&over_joints(state, &way.line));
     let color = egui::Rgba::from(state.theme.accent()).to_array();
     let gpu = gpu!(state);
     let (mesh, material) = *state.guide_strip.get_or_insert_with(|| {

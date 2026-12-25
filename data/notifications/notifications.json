@@ -40,6 +40,8 @@
     { "id": "water_low", "built": true, "on": true, "every_secs": 1800, "opens": "avatar", "label": "notifications.event_water_low", "hint": "notifications.event_water_low_hint", "title": "notifications.event_water_low_title", "body": "notifications.event_water_low_body" },
     { "id": "short_of_air", "built": true, "on": true, "every_secs": 60, "opens": "", "label": "notifications.event_short_of_air", "hint": "notifications.event_short_of_air_hint", "title": "notifications.event_short_of_air_title", "body": "notifications.event_short_of_air_body" },
     { "id": "hungry", "built": true, "on": false, "every_secs": 1800, "opens": "", "label": "notifications.event_hungry", "hint": "notifications.event_hungry_hint", "title": "notifications.event_hungry_title", "body": "notifications.event_hungry_body" },
-    { "id": "thirsty", "built": true, "on": false, "every_secs": 1800, "opens": "", "label": "notifications.event_thirsty", "hint": "notifications.event_thirsty_hint", "title": "notifications.event_thirsty_title", "body": "notifications.event_thirsty_body" }
+    { "id": "thirsty", "built": true, "on": false, "every_secs": 1800, "opens": "", "label": "notifications.event_thirsty", "hint": "notifications.event_thirsty_hint", "title": "notifications.event_thirsty_title", "body": "notifications.event_thirsty_body" },
+    { "id": "world_turn", "built": true, "on": true, "every_secs": 5, "opens": "avatar", "label": "notifications.event_world_turn", "hint": "notifications.event_world_turn_hint", "title": "notifications.event_world_turn_title", "body": "notifications.event_world_turn_body" },
+    { "id": "world_still_there", "built": true, "on": true, "every_secs": 30, "opens": "", "label": "notifications.event_world_still_there", "hint": "notifications.event_world_still_there_hint", "title": "notifications.event_world_still_there_title", "body": "notifications.event_world_still_there_body" }
   ]
 }

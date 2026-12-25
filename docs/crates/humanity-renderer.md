@@ -6,7 +6,7 @@ The GPU side: everything that uploads and draws. It sets up the wgpu device and 
 (`mod.rs`, `pipeline.rs`), assembles the PBR shader from its numbered parts (`shader_loader`), and
 draws the sky, atmosphere, clouds, sun and stars, the water, the terrain's patches, trees and grass,
 the ship's rooms with their lights and bounced light (`room_probes`, `light_tiles`), the shadows and
-the passes after (bloom, SSAO, god rays); `assets` loads the models and textures it draws. It turns
+the passes after (bloom, near shade, god rays); `assets` loads the models and textures it draws. It turns
 what terrain, ship and the simulation describe into pixels, and it is the code whose failures a
 static check cannot see.
 
@@ -15,13 +15,13 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 105,485 lines in 169 files, 12,396 of them in 46 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/tree_cards.rs` 450 of 450, `renderer/capture.rs` 299 of 300, `renderer/materials.rs` 497 of 500, `renderer/tree_species.rs` 743 of 750, `renderer/celestial.rs` 1,918 of 1,950, `renderer/tree_allometry.rs` 540 of 560, `renderer/mod.rs` 2,628 of 2,800, `renderer/tree_mesh.rs` 5,949 of 6,400, `renderer/scene_draw.rs` 664 of 750, `renderer/surface.rs` 371 of 500, `renderer/material_bind_groups.rs` 251 of 350, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 242 of 550, `renderer/shadow_cutout.rs` 102 of 250.
+- **Size:** 105,574 lines in 169 files, 12,396 of them in 46 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/tree_cards.rs` 450 of 450, `renderer/capture.rs` 299 of 300, `renderer/materials.rs` 497 of 500, `renderer/tree_species.rs` 743 of 750, `renderer/celestial.rs` 1,918 of 1,950, `renderer/tree_allometry.rs` 540 of 560, `renderer/mod.rs` 2,648 of 2,800, `renderer/tree_mesh.rs` 5,949 of 6,400, `renderer/scene_draw.rs` 664 of 750, `renderer/surface.rs` 371 of 500, `renderer/material_bind_groups.rs` 251 of 350, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 242 of 550, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 90, `wasm` 10.
 - **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 167, terrain 40.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 554, gui 147, base 2.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** engine 555, gui 147, base 2.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 866 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 867 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_tests::assets:: --skip relay::storage::assets::
@@ -31,11 +31,11 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 
 | Item | References | From |
 |---|---:|---|
-| `renderer::mesh::Mesh` | 41 | engine 41 |
+| `renderer::mesh::Mesh` | 40 | engine 40 |
 | `renderer::camera::CameraMode` | 33 | engine 33 |
 | `renderer::line::push_polyline` | 33 | engine 33 |
 | `renderer::RenderObject` | 31 | engine 31 |
-| `renderer::Renderer` | 29 | engine 27, base 1, gui 1 |
+| `renderer::Renderer` | 31 | engine 29, base 1, gui 1 |
 | `renderer::light::mark` | 24 | engine 24 |
 | `renderer::light::RoomLight` | 16 | engine 16 |
 | `renderer::line::push_circle` | 13 | engine 13 |
@@ -43,11 +43,11 @@ just test-lib --crate humanity-engine renderer:: assets:: --skip gui::crossing_t
 | `renderer::camera::Camera` | 11 | engine 10, gui 1 |
 | `renderer::light::light_type` | 9 | engine 6, gui 3 |
 | `renderer::stars::StarCatalogTier` | 9 | gui 6, engine 3 |
-| `renderer` | 8 | engine 8 |
 | `renderer::bounced_light_detail` | 8 | gui 8 |
 | `renderer::bounced_light_detail::mb_words` | 8 | gui 8 |
+| `renderer::light::LightKind` | 8 | engine 4, gui 4 |
 
-And 238 more items, 418 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
+And 237 more items, 418 references (`node scripts/crate-cards.js --interface humanity-renderer` lists them all).
 <!-- end generated -->
 
 ## Rules
@@ -105,7 +105,9 @@ And 238 more items, 418 references (`node scripts/crate-cards.js --interface hum
 
 - **BUG-079, reopened:** clouds from orbit drawn as black-and-white static; the speckle near the limb
   and on some coasts is still open. Source: [BUGS.md](../BUGS.md).
-- **BUG-141, open:** the drawn sky stays black through nautical twilight. Source: [BUGS.md](../BUGS.md).
+- **BUG-153's last part:** the campfire gives no light, because point lights are not evaluated in
+  the celestial pass, where a planet's ground and what is built on it are drawn (its light count is 0
+  by design since v0.1155, `80-fragment-shared.wgsl`). Source: [BUGS.md](../BUGS.md).
 - **BUG-050's open gap:** no mechanical check that a buffer struct shared by Rust and WGSL has the
   same layout on both sides. Source: [BUGS.md](../BUGS.md).
 - **BUG-131, mitigated:** a lib-test run that hung for hours; the cause is unproven, and the one

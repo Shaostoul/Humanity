@@ -264,6 +264,8 @@ pub mod medbay;
 /// Waking at a respawner (game-setting-and-intro.md 5.6, rung 2): where the dead player may wake,
 /// the death screen's list, the respawn's spot, the relay join's `wake`, E at a pod.
 pub mod wake;
+/// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
+pub(crate) mod world_line;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's
 /// one tick of the systems and its notices (the rule: gui/world_entry.rs).
 pub(crate) mod world_hold;
@@ -376,6 +378,8 @@ pub mod frame_vars;
 pub mod frame_keys;
 pub mod frame_mouse;
 pub mod frame_clock;
+/// Which plate of the ring's floor the camera's numbers are on (ship-generator.md section 11).
+pub(crate) mod eye_plate;
 pub mod frame_station;
 pub mod frame_move_setup;
 pub mod frame_walk_aboard;
@@ -411,8 +415,10 @@ pub mod zone_view;
 pub mod far_plots;
 /// The homes that stand on the ship's far plots, over those pictures (ship generator rung 3c).
 pub mod plot_copies;
-/// The walls under the edges of the flat places on the ring's curved deck, and the verges between them.
-pub mod ring_edges;
+/// The homes round you stand whole, wherever you walk (ship-generator.md section 11, rung F3).
+pub(crate) mod surroundings;
+/// The fence round the pasture belt (docs/design/ship-animals.md, rung 3).
+pub mod pasture;
 pub mod frame_build_ghosts;
 pub mod frame_build_gizmos;
 pub mod frame_build_helpers;
@@ -443,6 +449,7 @@ pub mod frame_lists_world;
 pub mod frame_env_publish;
 pub mod frame_cards;
 pub mod frame_dev_ipc;
+pub mod frame_floor;
 pub mod frame_load_screens;
 pub mod frame_world_passes;
 pub mod frame_ui_run;

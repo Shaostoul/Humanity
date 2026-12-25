@@ -95,6 +95,17 @@ struct CameraUniforms {
     // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
     // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
+    // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
+    // lamps lie from the camera. 87-street-lamps.wgsl reads them.
+    street_lamps: array<vec4<f32>, 6>,
+    // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
+    // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
+    // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
+    // arches round a ring (0: none); row 2 = straight down from the axis, w = the first arch's turn from
+    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches.
+    // 90-fragment-main.wgsl `ship_frame_at`.
+    ship_lines: array<vec4<f32>, 4>,
     // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
     // before it is written, y = one over it (a colour chosen for the screen times this lands as it
     // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in

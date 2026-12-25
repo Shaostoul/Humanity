@@ -1437,6 +1437,14 @@ Encrypted cloud backup of settings/keys (AES-256-GCM + PBKDF2-SHA-256 at 600,000
 Fibonacci backoff per public key to prevent spam.
 - Server: `src/relay/relay.rs`, `src/relay/handlers/chat_rate.rs`
 - Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > ADMIN > Flood defense (native) and the Server settings page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/server-settings-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
+- Who is here (2026-12-24, docs/design/flood-defense.md section 19). An app is told of itself, the owner and the people in front of it (whoever it writes with or follows, a group's members, whoever wrote what is on the screen), and is sent the list of members a hundred at a time while it is on the screen, searched on the server. A row has a short id (the code of the person's DID and add link) and no key; the whole key is asked for when somebody is opened and checked against the id. A name in a private message is never asked about. `src/relay/handlers/member_list.rs`; the app `src/engine/member_rows.rs`, the website `web/chat/chat-members.js`
+- Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14 and 16). The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/handlers/game_moves.rs`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
+- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15). The world takes 200 people at once (Server Settings, Line for the shared world; `data/server/world_line.ron`), apart from the chat. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
+- Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes of people who stay away; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
+- New accounts from one address (2026-12-24, docs/design/flood-defense.md section 3). Five in an hour come in freely; each further one answers the sign-in puzzle, a bit harder at each doubling, up to 100 an hour, so a school or a phone company's customers behind one address are not refused at the sixth. Both numbers are in Server Settings, Flood defense; code: `src/relay/handlers/sign_ups.rs`.
+- This month's traffic (2026-12-24, docs/design/flood-defense.md section 17). The owner types the host's allowance and the day its month begins (Server Settings, Traffic this month; `data/server/traffic.ron`); the server counts what its network cards send, says how long that lasts at the present rate, tells staff at half, three quarters and nine tenths, and when it would run out early the shared world takes fewer people at once; the chat and the website keep the rest. `src/relay/traffic.rs`, `src/relay/admin/traffic.rs`
+- After a slow moment (2026-12-24, docs/design/flood-defense.md section 20). When somebody's connection falls so far behind that messages are skipped, the app tells the server whom it draws in the shared world and is sent only what is not so, so nobody stays invisible or stands there after they left (relay `game_view_again`, `handlers/game_interest.rs`; app `engine/net_route.rs`). A server's owner sees how far behind the slowest connection is and how many times in the last hour one missed messages (Server Settings, System health; Servers you run, Health; relay `queue_watch.rs`).
+- The load test (2026-12-23): `just load-test` (`scripts/load-test.js`) starts a relay of its own on 127.0.0.1, brings in 25 to 600 scripted people who sign in, read, write and walk in the town square, and reports who got in, waits, position age, bytes, processor, memory and database growth. It takes no server address. On GitHub: Actions, "Load test" (`.github/workflows/load-test.yml`)
 - The onion door (2026-11-29, docs/design/flood-defense.md section 5, docs/admin/tor-onion-service.md): with `ONION_PORT` set the relay also listens on 127.0.0.1 (only) for Tor's onion service, taking only connections that begin with the PROXY protocol v1 line Tor writes under `HiddenServiceExportCircuitID haproxy` (read strictly: 107 bytes, exact format, 5 s, TCP6 from fc00:dead:beef:4dad::/96, at most 256 waiting); each Tor circuit then counts as its own address in every per-address limit (the edge, the flood defense, new accounts an hour) at an ordinary address's allowance, never the trusted proxy's tenfold, never "this computer" for reach, no header believed; the main port never reads a PROXY line and an address in Tor's range there counts as none; Files views and downloads and the copyright form's three a day count the whole onion as one person; the new-account table holds at most 50,000 addresses as 16-byte key digests and, full, drops its least recently active address (never a shared count that would lock newcomers out), the drops shown in `flood.status` (`new_accounts`). `src/relay/onion.rs`, `src/relay/client_addr.rs` (`decide`, `bucket`), `scripts/tor-onion-setup.sh` (refuses a port the relay uses before changing anything, backs up the torrc, rewrites only its own three lines in place, checks it, sets ONION_PORT; `scripts/tests/tor-onion-setup.test.js`).
 - Per-address limits on every HTTP route (2026-10-22): one edge layer decides the client's address (headers believed only from a trusted proxy, `TRUSTED_PROXIES`, loopback by default) and takes each request from that address's allowance for the route's class (bot, costly, write, upload, read, socket, static); 429 with `Retry-After`, Fibonacci holds for an address that keeps asking; a bounded table. `src/relay/client_addr.rs`, `src/relay/ip_limit.rs`; summary in the admin stats (`ip_limits`)
 
@@ -4169,7 +4177,7 @@ zone_view_ship showcase verbs.
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
 You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
-in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
+in radius and 2,670 m long, turning once every 96 seconds for 1 g, 33,154 homes in all. A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -4268,8 +4276,14 @@ sized for its 225 m end vaults.
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
-  0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
+  0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
+  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
+  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
+  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
+  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
+  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -4326,10 +4340,15 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
-- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
-  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
-  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
-  seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
+  one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
+  rows' homes are the same home turned half round, facing the even rows' across their street;
+  data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
+  front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
+  (crates/humanity-ship/src/home_cells.rs). The dozen nearest to where you are stand whole, and change as you walk
+  (src/engine/surroundings.rs); the rest are copies that look the same from outside, for every homestead is one of fourteen
+  model homes (data/homes/variety/homestead.ron); the spine (the cross path at the floor's lowest point) joining every street, and with more columns open the other cross
+  paths doing the same ("Avenue 2" and on); and the seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
   town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
   cell that the grid puts across Main Street from the homes stands as a plot of its design's kind
@@ -6115,7 +6134,7 @@ Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared 
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12, on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (112 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
 The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
@@ -8373,12 +8392,15 @@ docs/design/ship-life-support.md section 13.9.
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
 the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the
 start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
-ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
+ring's own herds, 440 sheep, 60 goats and 40 cows with their young, live on a belt of grass round the end of each ring,
+where 478 homes stood (2026-12-23): the ship generator lays the grass, and the ring's air, reactors and home count go by
+it. The herds are counts: the grass they have, the block each
 flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
 air. A herd that stays longer than its worms allow, or whose worms come back too soon with it or another herd, is refused
-and the game says why. **Nobody can see the herds yet,
+and the game says why. A ring under 2,270 m in radius has no belt, because the ground could not
+rest long enough there. **Nobody can see the herds yet,
 and nobody receives the milk or wool.** docs/design/ship-animals.md.
-- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
+- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `crates/humanity-ship/src/ship_gen/sizing.rs` (`RingGrid::gives_way`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
 - Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
 - Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
 
@@ -9327,6 +9349,8 @@ and a cap of hair wear them, sized by their height (`net_route::remote_figure_pa
 - Server: `src/relay/handlers/msg_handlers.rs` (`handle_game_join` resync + 48-char
   name clamp + name stamp), `src/relay/handlers/game_state.rs` (ghost reap in
   `restore_from_db`)
+- The stored world is read entry by entry, with a copy to go back to, and the owner is told when something could not be
+  read (2026-12-24): `src/relay/handlers/stored_world.rs`
 
 ### Server Join Surface (launcher + public counts)
 The character-select launcher lists the server you are connected to (virtual row,

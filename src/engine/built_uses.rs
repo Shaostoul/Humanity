@@ -172,7 +172,7 @@ mod tests {
     #[test]
     fn a_put_away_home_serves_as_no_station() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).unwrap();
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).unwrap();
         let away = ship.put_home_away().unwrap();
         let reg = shipped_blueprints();
         let kept = Vec3::from(HOME_AWAY_ORIGIN) + Vec3::new(2.0, 0.0, 2.0);
@@ -195,7 +195,7 @@ mod tests {
     }
 
     /// A SHUT HOME DOOR STOPS E AND TAKE DOWN; AN OPEN ONE DOES NOT (the increment 7 follow-ups,
-    /// 2026-10-21). On the shipped homestead (on p1, at the ship's origin), a chest 2 m inside the
+    /// 2026-10-21). On the shipped homestead (on r0-32-0, at the ship's origin), a chest 2 m inside the
     /// pantry, looked at from the hall through the 0.9 m door in wall 12 (x 36.0 to 36.9, z 43):
     /// with every door of the ship shut, the shut doors as the walk makes them
     /// (`shut_door_segments`, the list lib.rs keeps as `EngineState::shut_doors`) hide it from E and
@@ -213,7 +213,7 @@ mod tests {
     fn a_shut_home_door_stops_e_and_take_down() {
         use humanity_systems::construction::uses::{first_in_view, looked_at};
         let ship = humanity_ship::test_homes::two_storey_ship();
-        assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on p1 stands at the ship's origin");
+        assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on r0-32-0 stands at the ship's origin");
         let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
         let placements = humanity_ship::door_panels::ship_panel_placements(&ship);
         let pantry = placements

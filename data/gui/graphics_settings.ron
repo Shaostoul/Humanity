@@ -152,6 +152,10 @@
         // memory worked out beside the control. Taking the pictures runs inside the garden's own
         // rebuild (cpu.plant_rebuild), one a frame while they are asked for.
         (id: "far_gardens", cost: [Gpu(["gpu.impostors"]), Cpu(["cpu.impostors"]), Memory(["vram.impostors"]), Computed]),
+        // How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs): the homes on the far plots
+        // and their trees are drawn in the scene pass and their glass over it. Their shapes are held
+        // whatever the distance (vram.zone_view), so the setting moves no memory.
+        (id: "ship_detail", cost: [Shares(["gpu.scene", "gpu.transparent"]), Computed]),
         (id: "tree_density", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
         (id: "grass_far_m", cost: [Computed, Cpu(["cpu.grass_harvest"]), Memory(["vram.grass"])]),
         (id: "grass_harvest_cap", cost: [Memory(["vram.grass"]), Cpu(["cpu.grass_harvest"])]),

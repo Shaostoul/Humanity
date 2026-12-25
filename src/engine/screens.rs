@@ -27,7 +27,7 @@
 //! `update` + `frame_surfaces` right before the scene passes for exactly
 //! this reason.
 
-use crate::engine::state::{EngineState, SceneDrawLists};
+use crate::engine::state::{EngineState, HomeFrame, SceneDrawLists};
 use crate::gui::screen_surface::{turn_plan, LoadState, ScreenProvider, ScreenSource, ScreenSurface, ScreenWorld, Turn, SURFACE_FORMAT};
 use crate::gui::GuiPage;
 use humanity_ship::machines::{CameraPose, PlacedMachine};
@@ -87,8 +87,21 @@ pub struct QuadGeom {
     pub normal: Vec3,
 }
 
-/// A placed screen: its geometry in the HOME frame (the scene pass adds the
-/// station offset), the surface it shows and its renderer slots.
+impl QuadGeom {
+    /// Its middle.
+    pub(crate) fn middle(&self) -> Vec3 {
+        self.origin + (self.u_axis + self.v_axis) * 0.5
+    }
+
+    /// A screen of the home's as it is drawn this frame: on its own plate of the ring's floor, in render space.
+    pub(crate) fn drawn(&self, home: &HomeFrame) -> QuadGeom {
+        let (turn, step) = home.standing_at(self.middle().z);
+        QuadGeom { origin: turn * self.origin + step, u_axis: turn * self.u_axis, v_axis: turn * self.v_axis, normal: turn * self.normal }
+    }
+}
+
+/// A placed screen: its geometry in the HOME frame (`QuadGeom::drawn` puts it into
+/// render space), the surface it shows and its renderer slots.
 #[derive(Debug, Clone)]
 pub struct ScreenQuad {
     /// The placed machine instance id (`wall_screen_1`).
@@ -566,8 +579,8 @@ impl Screens {
     ///   `aim::pick` (the pointer may snap onto it).
     /// - With the assist on and no picture hit, the screens whose picture is within the cone, the
     ///   nearest in angle first: the first with a widget in the cone.
-    pub(crate) fn aim_at(&self, eye: Vec3, dir: Vec3, so: Vec3, assist: bool, cone_deg: f32, tuning: &crate::gui::screen_tuning::AimTuning) -> Option<Aimed> {
-        let world = |q: &ScreenQuad| QuadGeom { origin: q.geom.origin + so, ..q.geom };
+    pub(crate) fn aim_at(&self, eye: Vec3, dir: Vec3, home: &HomeFrame, assist: bool, cone_deg: f32, tuning: &crate::gui::screen_tuning::AimTuning) -> Option<Aimed> {
+        let world = |q: &ScreenQuad| q.geom.drawn(home);
         if let Some(h) = self.press {
             let q = self.quads.iter().find(|q| q.surface == h.surface)?;
             let px = self.surfaces.get(h.surface)?.core.size();
@@ -955,10 +968,10 @@ pub(crate) fn update(state: &mut EngineState) {
         // screen any more, so it is dropped rather than left to steer the next look.
         state.screens.press = None;
     }
-    let so = state.station_off;
+    let home = state.home_frame();
     let assist = state.gui_state.prefs.settings.screen_aim_assist;
     let cone = state.gui_state.prefs.settings.screen_aim_cone_deg;
-    let aimed = ray.and_then(|(o, d)| state.screens.aim_at(o, d.normalize_or_zero(), so, assist, cone, &crate::gui::screen_tuning::tuning().aim));
+    let aimed = ray.and_then(|(o, d)| state.screens.aim_at(o, d.normalize_or_zero(), &home, assist, cone, &crate::gui::screen_tuning::tuning().aim));
     let screens = &mut state.screens;
     let held = screens.ipc.as_ref().map(|i| i.surface);
     let prev = screens.hover.map(|(si, _)| si);
@@ -1026,7 +1039,7 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
     let cam = state.camera.effective_position();
     let fwd = state.camera.forward();
     let right = state.camera.right();
-    let so = state.station_off;
+    let home = state.home_frame();
     let mut ranked: Vec<(usize, f32)> = Vec::new();
     // Which screens' pictures are inside the view (rung 3, the control room): every PAGE screen in
     // view takes turns, so one off to the side or behind the lens's edge does not take a turn from
@@ -1036,8 +1049,7 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
     let aspect = state.camera.aspect.max(0.1);
     let mut on_screen = vec![false; state.screens.surfaces.len()];
     for q in &state.screens.quads {
-        let centre = q.geom.origin + (q.geom.u_axis + q.geom.v_axis) * 0.5 + so;
-        let to = centre - cam;
+        let to = home.to_render(q.geom.middle()) - cam;
         let dist = to.length();
         if dist <= FRAME_RANGE_M && to.dot(fwd) > 0.0 {
             ranked.push((q.surface, dist));
@@ -1067,7 +1079,7 @@ pub(crate) fn frame_surfaces(state: &mut EngineState, lists: &SceneDrawLists) {
         let Screens { surfaces, quads, .. } = screens;
         for q in quads.iter() {
             let Some(s) = surfaces.get_mut(q.surface) else { continue };
-            let centre = q.geom.origin + (q.geom.u_axis + q.geom.v_axis) * 0.5 + so;
+            let centre = home.to_render(q.geom.middle());
             if s.provider().is_none() {
                 // A page screen: the sound of the videos its chat plays, from where it is (BUG-258).
                 if let Some(audio) = audio.as_mut() {

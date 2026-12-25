@@ -45,6 +45,55 @@ release.md, updater-testing.md, FEATURES.md, the crate card. Left: the how-tos a
 program is one file or names `HumanityOS.exe.old`; docs/OVERVIEW.md ("One program") may stay as it is, since both parts
 are one program once it runs; docs/STATUS.md.
 
+### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
+
+What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where
+it was 54: the homes on the far side of each street are the same home turned half round, facing yours across it. The dozen homes
+nearest to where you are have their rooms, lamps and gardens, and they change as you walk. The Dev mode's Plots list shows the
+twelve plots nearest yours, with a box to find any other. A server tells a person who joins only of the streets near them. In
+`data/ship/homes.ron`, `columns` says how many columns of homes are open, up to the whole ring, and each open cross path past Main
+Street is then a place called an Avenue. Updated in the commits: ship-generator.md, ship-homes-and-logistics.md section 10,
+FEATURES.md and the guide ship-and-home.md. Out of date: the Chinese for the new words (`ship_zones.avenue_n`,
+`construction.ship_tools.plots_find`, its hint and `plots_shown`). Not said anywhere for a new player yet: how to find an address on
+foot, with house numbers odd on one side of a street and even on the other.
+
+### 2026-12-23, the ship's spine and bow mast (ship-generator.md; master plan 1.26)
+
+What a person sees: overhead from every street a bright steel tube 300 m across runs down the middle of the ship, with the
+dark spokes and lifts that reach it. Ahead of the bow, past the glass front, a mast carries a large leaning mirror and ends in
+a glass ball, the observatory. Maps, Compare ships has a "Mast" button in its "Head" row. The mirror sends no light yet, the
+observatory cannot be reached, and nothing shows the rings turning round the still parts. Updated in the commits:
+ship-generator.md, home-grid.md, FEATURES.md and the story guide how_big_a_ring_can_be.md with its Library copy. Out of date:
+the Chinese for the 12 new words (`ship_gen.parts`' mast and observatory rows, `ship_gen.lineup.head_mast` and its hint,
+`ship_gen.refusals.mast_needs_a_spine`) and the spine's three. Nothing known in the help topics.
+
+### 2026-12-23, the pasture belt (ship-animals.md, rung 3)
+
+What a person sees: the last street's homes at one end of each ring are gone, and grass for the ring's sheep, goats and cows
+runs right round the ship there, fenced, with gates. No animal stands on it yet. The Colony page counts 33,154 homes and 68
+reactors where it said 34,110 and 70. Updated in the commit: ship-animals.md, ship-life-support.md, ship-lamps.md,
+ship-generator.md, home-grid.md, crowd-simulation.md, ore-to-parts.md, the master plan, the-mothership.md, FEATURES.md,
+STATUS.md, the guides ship-and-home.md, tuning-numbers.md and how_big_a_ring_can_be.md with their Library copies. Left as they
+were on purpose: sums dated before 2026-12-23, which are for 17,055 homes a ring. Out of date: nothing known in the help topics
+or the Chinese; no word on a screen changed.
+
+### 2026-12-24, the ship's evenings, its roof far off, and how far its homes are drawn (ship-lamps.md, ship-generator.md 11)
+
+What a person sees: after dark, lamps stand along every street and Main Street, and a home far down a street shows which of its rooms
+are lit. The bars of the glass roof go on right round the ring where they used to stop part of the way. Settings, Graphics has "How far
+ship detail is drawn", which says how many metres off the homes and their trees are still built in 3D. The Dev mode can stand the ship "Between
+the stars", with no sun outside and lamps under the roof's bars shining straight down. The lamps' places, colours and strength are in
+`data/ship/street_lamps.ron` and `data/ship/lamps.ron`. Out of date: the Chinese for the new words (`ship_detail`, its hint, `ship_detail_now`
+and `ship_detail_off`, and the `stands` words). The guide ship-and-home.md does not name `street_lamps.ron` yet. What each costs a frame goes into
+FEATURES.md and the design documents with this step's own commits.
+
+### 2026-12-24, a home's name and address count outward from Main Street (ship-homes-and-logistics.md section 10)
+
+What a person sees: the home across Main Street from 1 Street 17 is 3 Street 17, where it was 503. The two sides of Main Street take turns,
+so the numbers stay small near the middle and no address moves when more of the ring opens or the ring changes size. Which of the model houses
+stands on a plot goes by its name, so some homes across Main Street are other houses than before. Updated in the commits: the
+design documents, the website's map files and shared-building.md. Nothing known out of date in the guides or the Chinese.
+
 ### 2026-12-23, HumanityOS finds its files whoever starts it (BUG-725, config-and-data-folders.md)
 
 What a person sees: started from the tray, at sign-in or from a shortcut, HumanityOS now has every level in Settings > Graphics
@@ -307,6 +356,32 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
   the same way;
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
+
+### 2026-12-23, a crowd at once: the member list and movement, and a load test (flood-defense.md section 14)
+
+What a person sees: nothing new. In a crowd the server keeps up: people who are not among the 30 nearest move
+on your screen from up to four updates a second instead of fifteen, and the member list may show someone who came or
+left up to a second later. For whoever runs a server: `just load-test` measures what a relay holds, and
+`data/ship/shared_world.ron` has three new numbers (`batch_every_s`, `nearest`, `others_every_s`). Updated in the
+commit: flood-defense.md, mobile-pilot.md, shared-building.md, key-cards.md, privacy-notice.md, onboarding.md,
+FEATURES.md. Out of date: `docs/admin/SELF-HOSTING.md`'s measured needs, which are for a handful of people (its
+section on what a server needs could give the table for 100, 200 and 400).
+
+### 2026-12-24, getting ready for a crowd on one day (flood-defense.md sections 3 and 15 to 20)
+
+What a person sees: when 200 people are in the shared world, whoever comes next stands in a line, with their place, the
+wait and "Go in" at their turn, while the chat stays open to them. The member list comes a hundred at a time as one scrolls, and
+its search looks through everybody. Many new accounts from one address in an hour each do a short calculation instead of being
+refused past five. When every home on the ship is taken, the home of whoever stayed away longest, more than 30 days, goes
+to the next person who asks; where the owner allows it, somebody in the shared world can bring a friend ahead of the
+line (a button on the friend's card). The things on such a home are kept and put up again on the next home of theirs. For whoever runs
+a server, three new parts of Server Settings in both apps and two new numbers: Line for the shared world, Traffic this month (the host's
+allowance has to be typed in), Homes of people who stay away, and the new accounts an hour under Flood defense; System health there says how far behind the
+slowest connection is. Data files:
+`data/server/world_line.ron`, `traffic.ron` and `homes.ron`. Updated in the commits: flood-defense.md,
+ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEATURES.md, the retention document.
+Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
+say that there is a line, nor that a home can go to somebody else after a month away.
 
 ### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
 

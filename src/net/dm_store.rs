@@ -1292,7 +1292,7 @@ mod tests {
 
     /// A given permit row, for the household tests below.
     fn given_row(to: &str, serial: &str, state: crate::net::household::GivenState) -> crate::net::household::GivenPermit {
-        crate::net::household::GivenPermit { to: to.into(), plot: "p2".into(), serial: serial.into(), expiry: 1_900_000_000, at: 7, state }
+        crate::net::household::GivenPermit { to: to.into(), plot: "r0-30-0".into(), serial: serial.into(), expiry: 1_900_000_000, at: 7, state }
     }
 
     /// HOUSEHOLD PERMITS ARE KEPT PER SERVER (ship homes 5b, plan section 3.2). A permit Ada gave
@@ -1312,7 +1312,7 @@ mod tests {
         let permit = humanity_core::build_permission::Permit {
             issuer: "ada".into(),
             aud: "relay.example".into(),
-            plot: "p1".into(),
+            plot: "r0-32-0".into(),
             grantee: "did:hum:me".into(),
             serial: "00112233445566778899aabbccddeeff".into(),
             expiry: 1_900_000_000,

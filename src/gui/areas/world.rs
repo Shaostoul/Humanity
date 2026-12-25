@@ -156,8 +156,7 @@ impl ZoneLook {
 pub struct WorldArea {
     pub show_hud: bool,
     /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
-    /// dimensions since the review of ship homes increment 7, `ship::sight`), in the same world
-    /// frame the labels project in (station_off applied): the static sight spans (windows open)
+    /// dimensions since the review of ship homes increment 7, `ship::sight`), in ship metres: the static sight spans (windows open)
     /// + live CLOSED doors, each standing between its own heights, + the SOLID floor slabs, + the
     /// solid pieces (placed boxes and stairs, 2026-10-22). Rebuilt per frame by lib.rs. Empty = no occlusion (legacy layout, build editor, or not
     /// near the home).
@@ -221,15 +220,10 @@ pub struct WorldArea {
     /// Camera is below the sea surface (v0.903 diving): the HUD shows how
     /// deep.
     pub underwater: bool,
-    /// World-space offset the scene pass applies to home content (the
-    /// orbital station ride, v0.881). Labels/nameplates must project with
-    /// the SAME offset or they float where the home used to be (v0.911,
-    /// the ghost-markers half of the vanishing-home bug).
-    pub station_off: glam::Vec3,
-    /// The home's turn this frame (the engine's `home_rot`: the identity riding, the ship's
-    /// attitude off its frame, world frames 2.2a rung 6); labels project at
-    /// `home_rot * pos + station_off`, as the scene pass draws the home.
-    pub home_rot: glam::Quat,
+    /// Where the scene pass draws the home's contents this frame. Labels and nameplates must project
+    /// through the SAME frame or they float where the home used to be (v0.911, the ghost-markers half of
+    /// the vanishing-home bug).
+    pub home_frame: humanity_ship::home_frame::HomeFrame,
     /// The camera yaw at which true north lies, set each frame before the HUD
     /// draws (`station::compass_north_yaw`, 2026-10-21): 0 on a planet's
     /// ground, the hull's turn aboard, None in free space (no letters).
@@ -316,6 +310,13 @@ pub struct WorldArea {
     pub zone_view: ZoneView,
     /// How the zone view draws: zone colours or materials (the X key); never saved.
     pub zone_look: ZoneLook,
+    /// Where the ship stands, by a star or between two (engine/zone_view.rs `take_stands` copies the save's word here).
+    pub ship_stands: humanity_ship::ship_lamps::Stands,
+    /// Where the Dev page's card asks for it to stand.
+    pub ship_stands_ask: Option<humanity_ship::ship_lamps::Stands>,
+    /// How far the homes on the ship's far plots stand at a ship detail of 1 (data/ship/drums.ron's
+    /// `far_plots`), for Settings > Graphics to say what the setting comes to; None before a ship is drawn.
+    pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
     /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
     pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
@@ -461,8 +462,7 @@ impl Default for WorldArea {
             own_home_live: false,
             underwater: false,
             underwater_depth_m: 0.0,
-            station_off: glam::Vec3::ZERO,
-            home_rot: glam::Quat::IDENTITY,
+            home_frame: humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO),
             compass_north_yaw: Some(0.0),
             world_entered: false,
             world_running: false,
@@ -506,6 +506,9 @@ impl Default for WorldArea {
 
             zone_view: ZoneView::Ship,
             zone_look: ZoneLook::Materials,
+            ship_stands: Default::default(),
+            ship_stands_ask: None,
+            homes_reach: None,
             zone_view_ship: None,
             show_weather_panel: false,
             photo: Default::default(),

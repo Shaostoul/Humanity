@@ -327,6 +327,22 @@ function crewInView(sites, at, viewM) {
   return sites.filter((c) => c.sites.length && c.sites.every((s) => Math.hypot(s[0] - at[0], s[1] - at[1], s[2] - at[2]) <= viewM)).map((c) => c.name);
 }
 
+/** Where the crew are looked for after the game came back at `from` (2026-12-24): there, when at least `least` of them
+ *  work in view of it; else the first place on the way to `to` (the crew look) from which that many are. On the ring
+ *  the second home stands 307 m from the nearest place they work, so a recording made at its door could show none of
+ *  them, and nothing would have been asked for. { at, points (the walk there, empty when it is `from`), back (the same
+ *  way home) } or { error }. Pure. */
+function crewWatch(report, from, to, sites, viewM, least = 3) {
+  const named = (p) => crewInView(sites, p, viewM).length;
+  if (named(from) >= least) return { at: from, points: [], back: [] };
+  const route = J.doorRoute(report, from, to, 20);
+  if (route.error) return { error: route.error };
+  const k = route.points.findIndex((p) => named(p) >= least);
+  if (k < 0) return { error: `nowhere on the way are ${least} of the crew in view` };
+  const points = route.points.slice(0, k + 1);
+  return { at: points[k], points, back: [...points.slice(0, k).reverse(), from] };
+}
+
 /** The longest recording asked of the game, seconds: its own cap (REMOTE_RECORD_MAX_S, src/engine/ipc.rs)
  *  less a margin, so what is asked for is what comes back. */
 const RECORD_MAX_S = 115;
@@ -610,6 +626,7 @@ module.exports = {
   readTree,
   crewSites,
   crewInView,
+  crewWatch,
   crewPlace,
   meetingStage,
   crewStage,

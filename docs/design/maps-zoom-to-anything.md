@@ -947,8 +947,9 @@ the generator builds from `data/ship/` at every load (`ring_plots::world_ship`; 
 were removed in e7a0ccbdd):
 
 - the shared places of `data/ship/shared_places.ron` (the Commons, the town centre with General
-  Services in it, the mall, the South Commons) and twelve homes on 34 x 55 m plots, each opening on a numbered street off Main Street;
-- a home pod 18 m under each plot, reached by that home's own lift (`lifts.rs`);
+  Services in it, the mall, the South Commons) and the homes on 34 x 55 m plots on both sides of Main Street (56 since
+  2026-12-23), each opening on a numbered street off it;
+- a home pod 18 m under your own plot, reached by your home's lift (`lifts.rs`);
 - the hangars under the homes, one under every round path of each ring (642f281e2), which are
   generator parts with no doors or ways yet;
 - dry end discs.
@@ -998,7 +999,9 @@ working before the next:
   - the ship's machines (`data/machines/ship.ron`) by their types' names, one find for each type
     in each place ("Chair (16)" in the Commons). A type that stores things is a store.
 - **The search** (`finds::search`): every word typed must be in the find's name or its other
-  words (its kind, its place, a machine's category). A name that starts with what is typed comes
+  words (its kind, its place, a machine's category). A park or a commons across Main Street, one of several with a
+  number, comes after the places with the word for a name of their own ("commons" is The Commons
+  first, 2026-12-23). A name that starts with what is typed comes
   first, then a name holding it, then the rest, the nearest to you first among equals, at most
   eight. Each result says what it is and the place it stands in ("Machine, The Commons").
 - **The ways** (`crates/humanity-ship/src/route.rs`): a node at each door's two steps

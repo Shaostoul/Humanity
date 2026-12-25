@@ -275,12 +275,12 @@ fn target(state: &EngineState) -> Option<(hecs::Entity, u32)> {
     // On a planet the camera stays put while the frame moves under it, so the eye there is the
     // frame lock's anchor in the body's frame, and the look turned into it (planet_build.rs).
     let rot = crate::engine::planet_build::body_render_rot(state.station_ride, state.station_world_rot, crate::engine::planet_build::frame_body_rot(state));
-    let off = state.station_off.as_dvec3();
+    let home = state.home_frame();
     let mut best: Option<(hecs::Entity, f64, u32)> = None;
     for (e, p) in state.game_world.world.query::<(hecs::Entity, &LeftPack)>().iter() {
         let dist = match &p.place {
             PackPlace::Aboard { at } => {
-                let mid = Vec3::from_array(*at).as_dvec3() + off + DVec3::Y * half;
+                let mid = home.to_render(Vec3::from_array(*at) + Vec3::Y * half as f32).as_dvec3();
                 faces(eye, look, mid, rules.reach_m, rules.facing_cos)
             }
             PackPlace::Ground { body, at } if state.frame_lock_body.as_deref() == Some(body.as_str()) => {

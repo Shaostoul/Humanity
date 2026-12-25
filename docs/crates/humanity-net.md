@@ -16,12 +16,12 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 43,469 lines in 82 files, 7,270 of them in 25 test files.
+- **Size:** 43,975 lines in 83 files, 7,540 of them in 26 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
-- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 117, protocol 79.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 708, engine 74, base 12.
+- **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 120, protocol 79.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 711, engine 80, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 411 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
+- **Its lib tests:** 418 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
 ```
 just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gui::pages::settings::recovery_net::
@@ -44,10 +44,10 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::warnings::guard_line` | 14 | gui 13, engine 1 |
 | `net::dm_store::DmStore` | 13 | gui 13 |
 | `net::http::refusal` | 13 | gui 13 |
+| `net::identity::next_request_timestamp` | 12 | gui 11, engine 1 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
-| `net::identity::next_request_timestamp` | 11 | gui 11 |
 
-And 249 more items, 503 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 251 more items, 511 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules

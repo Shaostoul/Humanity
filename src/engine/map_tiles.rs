@@ -80,6 +80,8 @@ fn around(x: f32, z: f32, r: f32) -> [f32; 4] {
 pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(Vec3, f32, usize)], cuts: &Cuts) -> Vec<PlanItem> {
     let mut out = Vec::new();
     let mut push = |rect: [f32; 4], what: &dyn std::fmt::Debug| out.push(PlanItem { rect, hash: hash_of(what) });
+    let (runs, index) = (ship.corridor_runs(), humanity_ship::zone_finder::ZoneIndex::of(ship));
+    let finder = index.on(ship);
     for (zi, z) in ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)) {
         let o = z.origin_vec();
         let storeys = z.body.storeys();
@@ -88,7 +90,7 @@ pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(V
         let b = cut.as_ref().unwrap_or(&z.body);
         let at = |x: f32, zz: f32| (o.x + x, o.z + zz);
         let (w, d) = (b.width, b.depth);
-        let cuts_here = ship.shell_cuts_for_zone(zi);
+        let cuts_here = ship.shell_cuts_by(&finder, zi, &runs);
         push([o.x, o.z, o.x + w, o.z + d], &(o, w, d, b.height, b.shell_material, b.roof_material, b.shell_thickness, &cuts_here));
         for wall in &b.walls {
             let m = wall.thickness.unwrap_or(0.3) * 0.5 + 0.25;
@@ -118,9 +120,8 @@ pub(crate) fn plan_items(ship: &ShipStructure, level: &ShipLevel, machines: &[(V
         let (lo, hi) = humanity_ship::ship_space::tube_box(g);
         [lo.x, lo.z, hi.x, hi.z]
     };
-    for c in &ship.corridors {
-        let Ok(g) = ship.corridor_geometry(c) else { continue };
-        push(across_floor(&g), &g);
+    for g in &runs {
+        push(across_floor(g), g);
     }
     let view = humanity_ship::neighbours::neighbour_view(ship);
     for n in &view.neighbours {
@@ -221,15 +222,8 @@ fn tile_camera(key: &TileKey, level: &ShipLevel, me: &crate::gui::MapSelf) -> cr
 /// What a tile draws (see the module doc): the home's shell without its roof and hull, the
 /// machines and their screens, the plants; as the frame draws them, with the cutaway applied.
 fn tile_lists(state: &EngineState) -> (Vec<RenderObject>, Vec<RenderObject>) {
-    let at_origin = |(mesh, material): (usize, usize)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: glam::Quat::IDENTITY, scale: Vec3::ONE, mesh, material };
-    let mut opaque: Vec<RenderObject> = state.homestead_floors.iter().copied().map(at_origin).collect();
-    opaque.extend([state.homestead_walls, state.homestead_mirrors].into_iter().flatten().map(at_origin));
-    opaque.extend(state.homestead_trim.iter().copied().map(at_origin));
-    let mut transparent = Vec::new();
-    for &(mesh, material, glass) in &state.homestead_material_walls {
-        if glass { transparent.push(at_origin((mesh, material))) } else { opaque.push(at_origin((mesh, material))) }
-    }
-    transparent.extend(state.homestead_windows.map(at_origin));
+    let shell = |clear: bool| state.shells.iter().flatten().filter(move |p| p.clear == clear && !p.of_a_roof()).map(|p| p.at_origin());
+    let (mut opaque, mut transparent): (Vec<RenderObject>, Vec<RenderObject>) = (shell(false).collect(), shell(true).collect());
     crate::engine::home_meshes::push_home_machines(state, &mut opaque, &mut transparent);
     crate::engine::home_meshes::push_home_plants(state, &mut opaque);
     (opaque, transparent)

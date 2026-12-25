@@ -666,10 +666,10 @@ Nothing started by 2026-12-08.
   `scripts/provision-vps.sh` builds it from bare Debian with the domain and a mail address in
   `node.env`; the call port needs `HUMANITY_OPEN_CALL_PORT=1`; the owner claims the server with a
   code from its log, once. A Raspberry Pi 4 or 5 also works (SELF-HOSTING.md).
-- **Not measured.** Nothing in the repo measures a few hundred people: memory, database growth,
-  and bandwidth, where calls weigh most (every call's sound passes through the forwarder), then
-  pictures. A load test against a local relay (127.0.0.1) with a few hundred signed-in clients;
-  small.
+- **Measured since 2026-12-23** by the load test (`just load-test`, `scripts/load-test.js`; on GitHub's
+  4-core machines): 25 to 600 people arriving, chatting and walking, with memory, database growth and
+  bandwidth. The figures are in [flood-defense.md](flood-defense.md) section 14. Still not measured:
+  calls, which weigh most (every call's sound passes through the forwarder), and pictures.
 - **Joining the other servers.** Links are trust tier 2, set by both operators; shared rooms only,
   direct messages are not federated ([federation-activation.md](federation-activation.md)). A server
   run by someone other than the operator is a third-party peer, Phase 4, not opened yet, and its
@@ -681,7 +681,7 @@ Nothing started by 2026-12-08.
   in Server Settings on the phone app (5 layout faults left; now 7, counted again with the new
   phone menu of 2026-11-30) and the website's Server settings page. Setting the server up and restoring it
   need a shell once.
-- **Status 2026-12-08.** Not built: the load test (no such script in `scripts/`), servers run by
+- **Status 2026-12-08** (the load test was built 2026-12-23). Not built: servers run by
   other people (Phase 4) and direct messages between servers, both queued in the journal on
   2026-12-01, not started. Built since: each server says who runs it, from the 2026-11-30 legal
   findings (an owner's notice in Server Settings, Overview, and at the top of the website's /privacy:

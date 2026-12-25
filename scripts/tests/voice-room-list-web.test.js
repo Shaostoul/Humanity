@@ -56,7 +56,6 @@ function room() {
     handleMessage: () => {},
     addSystemMessage() {},
     renderServerList() {},
-    updateUserList() {},
     hosIcon: () => "",
     esc: (s) => s,
     i18n: { t: (k) => k },

@@ -359,7 +359,7 @@ fn a_hole_stays_while_the_ships_files_are_read_again() {
     let (below, above) = with(&data, |s| {
         let h = s.hull(SHIP).unwrap();
         let b = h.bands.iter().find(|b| h.parts[b.part].id == "hall-1-18").unwrap();
-        let at = |out: f64| h.frame + glam::DVec3::new((b.along.0 + b.along.1) / 2.0, -out, 0.0);
+        let at = |out: f64| h.floor.unwrap().to_plane(glam::DVec3::new((b.along.0 + b.along.1) / 2.0, -out, 0.0)).1;
         (at((b.out.0 + b.out.1) / 2.0), at(b.out.0 - 10.0))
     })
     .unwrap();

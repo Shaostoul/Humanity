@@ -11577,6 +11577,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
 - **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
 
+## BUG-734: someone who hides that they are online was shown online to whoever signed in (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with "Show others when I am online" off, everybody who signed in to the server saw you as online for a moment,
+  with your status and its words, until the member list was next sent to everyone.
+- **Found by**: reading the code while the member list was changed for a crowd. Nobody has reported it.
+- **Why**: the list a socket was sent at its sign-in was built apart from the one sent to everyone, and only the second left out who
+  hides.
+- **Fix**: one builder makes the whole list and every change to it (`src/relay/handlers/member_list.rs` `rows`). Someone who hides is
+  still listed, so friends can find them, as offline and with no status, and nobody is told that they came or went.
+- **Closed by**: the release after v0.1598.0.
+- **Held by**: `someone_who_hides_their_presence_never_shows_as_online`. Seen red with the mask left out: "listed as offline".
+
 ## BUG-725: started from the tray, HumanityOS ran without many of its files and saved lower settings over the person's (FIXED 2026-12-23, found 2026-12-23)
 
 - **Found**: by the orchestrator, in the operator's own logs of v0.1598.0, started with the tray's Play.
@@ -11694,6 +11706,42 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   move into another house.
 - **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
   it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.
+
+## BUG-737: a guest's hens stayed behind on somebody else's plot (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: on a full server a guest has no plot, so their home is put away, but their three hens stood on the first
+  home plot, in somebody else's garden. Only the guest saw them there.
+- **Found by**: `just verify-copresence --plots`, guest (`guest_nothing_on_plots`: 3 of the home's 5 things stood on a plot), the
+  first time that part ran on the colony ship.
+- **Cause**: the hens are kept by their room, the coop, and follow it from where it stood to where it stands (BUG-732). A home put
+  away has no rooms, so the coop had no new place and the hens nothing to follow.
+- **Fix**: a room that only one side of the home's move has goes as the home itself goes, out with it and back with it
+  (`rooms_of_one_side`, `src/engine/home_plot.rs`).
+- **Held by**: `engine::world_sim::tests::a_guest_s_hens_go_with_the_home_that_is_put_away_and_come_back_with_it`, and
+  `just verify-copresence --plots`, guest.
+
+## BUG-735: one entry that could not be read cost the whole shared world, and then the text of it (FIXED 2026-12-24, found 2026-12-24)
+
+- **What people would have met**: after a restart of the server the shared world began anew. The clock stood at 0, the stores were
+  full, the ship's air had forgotten what had failed, and whoever was on when it stopped had lost what they had done since it was last
+  written down.
+- **Found by**: Colony, reading the code after BUG-729, which closed the one known way to bring such an entry in. Nobody has reported it.
+- **Why**: the stored world is one text and was read in one go, and an infinite number is stored as nothing. Half a minute later the
+  first save wrote the fresh world over the row, so it could not be mended by hand either.
+- **Fix**: `src/relay/handlers/stored_world.rs` reads it entry by entry, keeps a copy to go back to, keeps what it could not read, and
+  tells the owner.
+- **Held by**: `one_thing_that_cannot_be_read_costs_that_thing`, `a_row_that_is_no_world_gives_way_to_the_copy_before_it`,
+  `with_no_copy_the_clock_and_the_ids_still_go_on`.
+
+## BUG-736: an erased account stayed in the stored world of a server whose game is switched off (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: nothing they could see. Whoever stood in the shared world when the owner switched the game off, and
+  then erased their account, was still in the stored world, by key, with their place and progress; when the game was switched on
+  again, the progress was written down for that key once more.
+- **Found by**: asking, before the stored world got a copy, who else could be left in one.
+- **Why**: the erase wrote the world again without them only where the game runs.
+- **Fix**: `Storage::erase_from_stored_worlds` takes the account out of every stored world, whether the game runs or not.
+- **Held by**: `an_erased_account_stands_in_no_stored_world` and `an_erase_then_a_crash_does_not_bring_back_the_erased_progress`.
 
 ## BUG-733: seven tall garden notices covered the middle of the screen when a player joined (FIXED 2026-12-24, found 2026-12-24)
 

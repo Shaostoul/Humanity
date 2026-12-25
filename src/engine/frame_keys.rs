@@ -400,7 +400,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 state.gui_state.build.showroom_confirm = false;
                 state.controller.showroom_lock = false;
                 state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-                state.camera.position = state.showroom_return_pos;
+                state.put_eye(state.showroom_return_pos);
                 if was_picker {
                     state.gui_state.leave_world();
                 }
@@ -677,7 +677,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // so the station works wherever the card says "Here: Change
                 // Outfit", against a wall included (review of ship homes
                 // increment 7: a room box stops short of its walls).
-                let pages = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, state.camera.position)
+                let pages = crate::gui::pages::hud::room_here(&state.gui_state, state.camera.position)
                     .map(|r| r.action_pages.clone())
                     .unwrap_or_default();
                 let opens = |page: &str| pages.iter().any(|x| x == page);

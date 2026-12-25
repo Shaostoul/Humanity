@@ -83,6 +83,7 @@ const STAGES: &[(&str, Kind, &str)] = &[
     ("frame_env_publish", View, "the environment published to the pages and the renderer"),
     ("frame_cards", Input, "the machine cards' buttons (their requests join frame_sim_requests.rs later, as the tank card's did)"),
     ("frame_dev_ipc", Input, "the dev IPC's requests"),
+    ("frame_floor", View, "the home's draw lists laid out on the ring's floor"),
     ("frame_load_screens", View, "the loading screens"),
     ("attack_guns", View, "the picture from a guard gun's camera while somebody aims it, and their own eye put back"),
     ("frame_world_passes", View, "the scene passes"),

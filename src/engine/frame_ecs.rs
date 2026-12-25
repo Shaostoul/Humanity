@@ -35,9 +35,8 @@ pub(crate) fn run(state: &mut EngineState) {
             ocean: state.ocean_mask.as_ref(),
             chunk_states: &state.planet_chunk_states,
         }),
-        // The camera in the ship's own metres (the home is drawn through state::HomeFrame,
-        // aboard and off the station alike: ipc.rs `camera_home_position`).
-        feet: crate::engine::ipc::camera_home_position(state.camera.position, state.home_frame())
+        // The eye in the ship's own metres, aboard and off the station alike.
+        feet: state.eye_home()
             - Vec3::Y * state.controller.eye_height(),
         eye_height: state.controller.eye_height(),
         floor_under: state.controller.ground_floor(),

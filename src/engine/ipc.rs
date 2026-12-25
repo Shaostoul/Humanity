@@ -551,6 +551,10 @@ fn capture_waits(state: &EngineState) -> bool {
 /// Whether what [`capture_waits`] waits for has come.
 fn capture_settled(state: &EngineState) -> bool {
     let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
+    // And for the homes round you when others are on their way (engine/surroundings.rs).
+    if state.surroundings.on_their_way() {
+        return false;
+    }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
     taa && (r.eyes.settled() || !r.eyes.seeing())
 }
@@ -2205,6 +2209,32 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         state.zone_view.behind_deck = t == "1";
         log::info!("Showcase: behind_deck -> {t}");
     }
+    // {"ship_detail":"0.5"}: the homes on the ship's far plots stand half as far off (0 to 10, whatever
+    // Settings > Graphics says; engine/zone_view.rs `detail`); "auto" hands it back.
+    if let Some(t) = grab("ship_detail") {
+        state.zone_view.detail_pin = t.parse::<f64>().ok().map(|v| v.clamp(0.0, 10.0));
+        log::info!("Showcase: ship_detail -> {:?}", state.zone_view.detail_pin);
+    }
+    // {"ship_stands":"between_the_stars"}: the ship at a stop between two stars, with no sun, planet or moon in its sky and
+    // the lamps under its roof's bars lit (docs/design/ship-lamps.md rung 1); "by_a_star" or "auto" puts it back.
+    if let Some(t) = grab("ship_stands") {
+        let stands = humanity_ship::ship_lamps::Stands::from_id(&t).unwrap_or_default();
+        crate::save_load::put_ship_stands(&mut state.data_store, stands);
+        log::info!("Showcase: ship_stands -> {}", stands.id());
+    }
+    // {"street_lamps":"0"}: the ship's streets without their lamps' light, as before 2026-12-23
+    // (assets/shaders/pbr/87-street-lamps.wgsl, the red twin); "1" or "auto" lights them.
+    if let Some(t) = grab("street_lamps") {
+        gpu!(state).renderer.street_lamps_off = t == "0";
+        log::info!("Showcase: street_lamps -> {t}");
+    }
+    // {"hull_detail":"0.5"}: the ship's hull and bars as if seen from twice as far (0.1 to 10), so the
+    // place where the roof's bars become painted lines can be moved past a view and back in one boot
+    // (engine/zone_view.rs `px_per_rad`); "auto" lets it go.
+    if let Some(t) = grab("hull_detail") {
+        state.zone_view.hull_pin = t.parse::<f64>().ok().map(|v| v.clamp(0.1, 10.0));
+        log::info!("Showcase: hull_detail -> {:?}", state.zone_view.hull_pin);
+    }
     // {"standing_homes":"0"}: the ship's far plots are pictures on the floor alone, as before
     // 2026-12-22 (renderer/copies.rs, the red twin); "1" or "auto" stands their homes.
     if let Some(t) = grab("standing_homes") {
@@ -3071,7 +3101,7 @@ pub(crate) fn execute_screenshot_capture(
         // fails the vantage instead of passing as "captured". Off the
         // station the home-frame position is still well defined (the home's
         // offset and turn undone), just far from anything.
-        let home = camera_home_position(state.camera.position, state.home_frame());
+        let home = state.eye_home();
         obj.insert("camera_home".to_string(), serde_json::json!([home.x, home.y, home.z]));
         obj.insert(
             "camera_yaw_pitch".to_string(),
@@ -4796,7 +4826,7 @@ pub(crate) fn poll_camera_request(state: &mut EngineState) {
         // camera keeps its home-frame position; `advance_station_park` reads
         // it back after that jump and reports what it finds.
         let position = station_park_render_pos(home_pos, state.ship_world_pos, state.station_world_pos);
-        state.camera.position = position;
+        state.put_eye(position);
         state.camera.clear_surface();
         let (yaw, pitch) = yaw_pitch.unwrap_or_else(|| humanity_core::dev_travel::look_angles(look));
         state.camera.yaw = yaw;
@@ -5573,7 +5603,7 @@ pub(crate) fn poll_remote_players_request(state: &mut EngineState, clock_dt: f32
         let players = remote_players_json(&state.game_world.world);
         // Each with the box its figure fills on the screen (2026-11-21, `crew_screen_rect`).
         let (vw, vh) = gpu_ref!(state).renderer.viewport_size();
-        let view = crate::engine::shared_build::ScreenView { view_proj: state.camera.view_projection_matrix(), size: [vw as f32, vh as f32], offset: state.station_off };
+        let view = crate::engine::shared_build::ScreenView { view_proj: state.camera.view_projection_matrix(), size: [vw as f32, vh as f32], home: state.home_frame() };
         let crew = remote_crew_json(&state.game_world.world, Some(&view));
         // The pieces the server keeps, with their boxes on the screen (ship homes increment 5).
         let shared = crate::engine::shared_build::recorder_rows(state);
@@ -5663,6 +5693,8 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
         // The sentence the HUD shows while it holds (home_plot.rs `refuse_shared_world`), so a
         // rig can name the refusal it hit.
         "copresence_refused_note": state.gui_state.world_people.copresence_refused_note,
+        // Where they stand in the line for the shared world (gui/world_line.rs).
+        "world_line": state.gui_state.world_people.line.told(),
         // The construction editor's camera is up (the showcase `build_editor` verb opens it;
         // verify-copresence --plots waits for it to open and shut).
         "build_editor": state.construction_cam_active,
@@ -5781,7 +5813,7 @@ pub(crate) fn home_session_core(
     let me = crate::save_load::extract_world_save(world);
     let quests = me.quests.clone().unwrap_or_default();
     let home = gs.build.ship_structure.as_ref().map(|ship| {
-        let bounds = crate::engine::home_plot::home_box(ship).map(|(lo, hi)| serde_json::json!({ "min": [lo.x, lo.y, lo.z], "max": [hi.x, hi.y, hi.z] }));
+        let bounds = crate::engine::home_plot::home_box(ship).map(crate::engine::home_plot::bounds).map(|(lo, hi)| serde_json::json!({ "min": [lo.x, lo.y, lo.z], "max": [hi.x, hi.y, hi.z] }));
         serde_json::json!({
             "kind": ship.home_design().map(|d| d.kind),
             "plot": ship.home_plot().map(|p| p.id.clone()),
@@ -5929,7 +5961,7 @@ mod station_park_tests {
         assert_eq!(camera_home_position(off + Vec3::new(2.0, 0.0, 0.0), HomeFrame::at(off)), Vec3::new(2.0, 0.0, 0.0));
         // Off the ship's frame the home is turned too (world frames 2.2a, rung 6): a camera where
         // the home's +x points, 2 m along it, reads 2 m along +x.
-        let turned = HomeFrame { rot: glam::Quat::from_rotation_y(1.2), off };
+        let turned = HomeFrame { rot: glam::Quat::from_rotation_y(1.2), ..HomeFrame::at(off) };
         let read = camera_home_position(off + turned.rot * Vec3::new(2.0, 0.0, 0.0), turned);
         assert!((read - Vec3::new(2.0, 0.0, 0.0)).length() < 1e-4, "{read}");
     }
@@ -6038,6 +6070,7 @@ mod remote_player_recorder_tests {
                 facing: humanity_core::turning::Turn::default(),
                 heading: 0.0,
                 interpolation_t: 0.5,
+                step_s: crate::net::sync::CREW_STEP_S,
             },
         ));
         let crew = remote_crew_json(&world, None);
@@ -6071,7 +6104,7 @@ mod remote_player_recorder_tests {
         let (w, h) = (2560.0_f32, 1387.0_f32);
         let eye = Vec3::new(0.0, 1.7, 0.0);
         let view_proj = glam::camera::rh::proj::directx::perspective(70f32.to_radians(), w / h, 0.1, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, Vec3::new(0.0, 1.7, -10.0), Vec3::Y);
-        let view = crate::engine::shared_build::ScreenView { view_proj, size: [w, h], offset: Vec3::ZERO };
+        let view = crate::engine::shared_build::ScreenView { view_proj, size: [w, h], home: crate::engine::state::HomeFrame::at(Vec3::ZERO) };
         let project = |p: Vec3| {
             let c = view_proj * p.extend(1.0);
             ((c.x / c.w * 0.5 + 0.5) * w, (0.5 - c.y / c.w * 0.5) * h)
@@ -6756,12 +6789,12 @@ mod console_verb_tests {
     use crate::config::PlayMode;
     use humanity_ship::ship_structure::ShipStructure;
 
-    /// A Dev session, the rigs' play mode, on the shipped ship from p1, the editor's zone the home.
+    /// A Dev session, the rigs' play mode, on the shipped ship from r0-32-0, the editor's zone the home.
     fn dev_session() -> crate::gui::GuiState {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let mut gui = crate::gui::GuiState::default();
         gui.prefs.settings.play_mode = PlayMode::Dev;
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
         gui.build.construction_zone = ship.home_zone_index();
         gui.build.ship_structure = Some(ship);
         gui
@@ -6919,7 +6952,7 @@ mod shared_build_ipc_tests {
         let view = ScreenView {
             view_proj: glam::camera::rh::proj::directx::perspective(70f32.to_radians(), 1280.0 / 720.0, 0.05, 1000.0) * glam::camera::rh::view::look_at_mat4(eye, eye + Vec3::Z, Vec3::Y),
             size: [1280.0, 720.0],
-            offset: Vec3::ZERO,
+            home: crate::engine::state::HomeFrame::at(Vec3::ZERO),
         };
         let rows = piece_rows(&world, Some(&reg), Some(&view));
         assert_eq!(rows.len(), 3);
@@ -7008,15 +7041,15 @@ mod household_ipc_tests {
     }
 
     /// THE PROBE REPORTS THE HOUSEHOLD (plan 5, 2A; what verify-copresence --household judges). A
-    /// game at home on p2 on server `did:hum:ProbeServer`: Ada's permit for p1 held, the relay having
-    /// said it works; a permit for p2 given to Bo, taken. p1 is usable, walkable and lit, and the
+    /// game at home on r0-30-0 on server `did:hum:ProbeServer`: Ada's permit for r0-32-0 held, the relay having
+    /// said it works; a permit for r0-30-0 given to Bo, taken. r0-32-0 is usable, walkable and lit, and the
     /// ship has it open. The probe names me (my whole
     /// key and my id as the relay holds plots under it), the server, my plot, Bo's row with his
     /// permit standing, the given row as "taken", the held row as "works", the open plots, how many
     /// lights the lit plot adds (some), and every neighbour plot's corridor mouths: none, listed as
     /// none, on the shipped ship, whose front walks cross open ground (2026-12-22); with its streets
-    /// walled, p1's open to me (`others_only` false) and three quarters open, p3's shut to me and
-    /// closed; my own p2 is not listed.
+    /// walled, r0-32-0's open to me (`others_only` false) and three quarters open, r0-28-0's shut to me and
+    /// closed; my own r0-30-0 is not listed.
     /// And the recorder writes it into its done JSON beside `shared_build`.
     ///
     /// Seen red 2026-10-12 before the probe was wired (`"household"` not yet in the recorder's done
@@ -7024,9 +7057,9 @@ mod household_ipc_tests {
     #[test]
     fn the_probe_reports_the_household() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let mut ship = ShipStructure::load_and_assemble_shipped(&dir, Some("p2")).unwrap();
-        let p1: BTreeSet<String> = BTreeSet::from(["p1".to_string()]);
-        ship.open = OpenPlots { plots: p1.clone(), lit: Some("p1".into()) };
+        let mut ship = ShipStructure::load_and_assemble_shipped(&dir, Some("r0-30-0")).unwrap();
+        let p1: BTreeSet<String> = BTreeSet::from(["r0-32-0".to_string()]);
+        ship.open = OpenPlots { plots: p1.clone(), lit: Some("r0-32-0".into()) };
         // Every door of `ship`, a neighbour's that opens for me three quarters open.
         let doors_of = |ship: &ShipStructure| -> Vec<(PanelPlacement, f32)> {
             let all = ship_panel_placements(ship);
@@ -7048,7 +7081,7 @@ mod household_ipc_tests {
         let permit = Permit {
             issuer: ada.clone(),
             aud: "household-probe.example".into(),
-            plot: "p1".into(),
+            plot: "r0-32-0".into(),
             grantee: crate::relay::storage::plot_owner_id(&me),
             serial: serial.clone(),
             expiry: now + 86_400,
@@ -7056,10 +7089,10 @@ mod household_ipc_tests {
         };
         let held = HeldPermit { from: ada.clone(), permit, at: 5 };
         store.keep_permit(held.clone());
-        let given = GivenPermit { to: bo.clone(), plot: "p2".into(), serial: "0b".repeat(16), expiry: now + 86_400, at: now * 1000, state: GivenState::Taken };
+        let given = GivenPermit { to: bo.clone(), plot: "r0-30-0".into(), serial: "0b".repeat(16), expiry: now + 86_400, at: now * 1000, state: GivenState::Taken };
         store.record_given(given.clone(), now);
         gs.chat.dm_store = Some(store);
-        gs.homes.household = Household { my_plot: Some("p2".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("p1".into()), ..Default::default() };
+        gs.homes.household = Household { my_plot: Some("r0-30-0".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("r0-32-0".into()), ..Default::default() };
         gs.homes.household.verdicts.insert(PermitKey::of(&held), Judged { verdict: Verdict::Works, at: 1.0 });
         gs.build.ship_structure = Some(ship);
 
@@ -7074,30 +7107,30 @@ mod household_ipc_tests {
             ]
         );
         assert_eq!((v["me"].as_str(), v["me_did"].as_str()), (Some(me.as_str()), Some(crate::relay::storage::plot_owner_id(&me).as_str())));
-        assert_eq!((v["server"].as_str(), v["my_plot"].as_str()), (Some("did:hum:ProbeServer"), Some("p2")));
+        assert_eq!((v["server"].as_str(), v["my_plot"].as_str()), (Some("did:hum:ProbeServer"), Some("r0-30-0")));
         assert_eq!(v["given"][0]["to"], bo.as_str());
-        assert_eq!((v["given"][0]["plot"].as_str(), v["given"][0]["state"].as_str()), (Some("p2"), Some("taken")));
+        assert_eq!((v["given"][0]["plot"].as_str(), v["given"][0]["state"].as_str()), (Some("r0-30-0"), Some("taken")));
         assert_eq!(v["given"][0]["expiry"], given.expiry);
         assert_eq!(v["friends"][0]["key"], bo.as_str());
         assert_eq!(v["friends"][0]["permit"]["state"], "stands");
-        assert_eq!((v["held"][0]["from"].as_str(), v["held"][0]["plot"].as_str()), (Some(ada.as_str()), Some("p1")));
+        assert_eq!((v["held"][0]["from"].as_str(), v["held"][0]["plot"].as_str()), (Some(ada.as_str()), Some("r0-32-0")));
         assert_eq!((v["held"][0]["verdict"].as_str(), v["held"][0]["serial"].as_str()), (Some("works"), Some(serial.as_str())));
         assert!(v["held"][0]["why"].is_null());
         for field in ["usable", "walkable", "open_plots"] {
-            assert_eq!(v[field], serde_json::json!(["p1"]), "{field}");
+            assert_eq!(v[field], serde_json::json!(["r0-32-0"]), "{field}");
         }
-        assert_eq!(v["lit"], "p1");
+        assert_eq!(v["lit"], "r0-32-0");
         assert!(v["open_lights"].as_u64().unwrap() > 0, "the lit plot adds its lights: {}", v["open_lights"]);
         let mouths = v["mouths"].as_object().unwrap();
-        assert!(mouths.get("p2").is_none(), "none for my own plot");
-        for plot in ["p1", "p3"] {
+        assert!(mouths.get("r0-30-0").is_none(), "none for my own plot");
+        for plot in ["r0-32-0", "r0-28-0"] {
             assert_eq!(mouths[plot], serde_json::json!([]), "{plot}'s front walk has no doors, and says so");
         }
         let doors = doors_of(&walled);
         gs.build.ship_structure = Some(walled);
         let v = crate::engine::household_world::probe_core(&gs, &doors);
-        assert!(v["mouths"].get("p2").is_none(), "none for my own plot");
-        for (plot, others_only, open) in [("p1", false, 0.75), ("p3", true, 0.0)] {
+        assert!(v["mouths"].get("r0-30-0").is_none(), "none for my own plot");
+        for (plot, others_only, open) in [("r0-32-0", false, 0.75), ("r0-28-0", true, 0.0)] {
             let rows = v["mouths"][plot].as_array().unwrap();
             assert_eq!(rows.len(), 2, "{plot}'s walk has a mouth at each end");
             for m in rows {
@@ -7181,12 +7214,12 @@ mod home_session_ipc_tests {
     }
 
     /// THE PROBE REPORTS THE HOME SESSION (plan 5, 2B; what verify-starts judges). A game on
-    /// ship.example in that server's save: a Homestead for one, standing on p2, the shipped
+    /// ship.example in that server's save: a Homestead for one, standing on r0-30-0, the shipped
     /// homestead built there; the character fresh from the Homestead start (its kit, its opening, no
     /// skills, the default credits) after one meal from the counter; the fleet ledger with one meal
-    /// used; the server's answer that p2 is held; this server's save on disk, your own home's not.
+    /// used; the server's answer that r0-30-0 is held; this server's save on disk, your own home's not.
     /// The probe says all of it: both slot words, the pairing, the live save's file, server, start,
-    /// household and place, the home's kind, plot and box (p2's own), the backpack summed by id
+    /// household and place, the home's kind, plot and box (r0-30-0's own), the backpack summed by id
     /// (the start's kit from data/homes/starts.ron), 0 skills, the credits, the active opening, the
     /// look, food and water, no own home, the meter, the counter's sentence, the ledger's meal line,
     /// the answer as sent, each save file, and the last home verb. And the recorder writes it into
@@ -7199,9 +7232,9 @@ mod home_session_ipc_tests {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let starts = Starts::load(&dir);
         let homestead = starts.get("homestead").expect("the homestead start").clone();
-        let ship = crate::engine::save_slot::assemble_start(ShipStructure::load_ship_file(&dir).unwrap(), "p2", &homestead, None, None, false, true)
-            .expect("the shipped homestead goes on p2");
-        let p2_box = ship.plots.iter().find(|p| p.id == "p2").expect("plot p2").aabb();
+        let ship = crate::engine::save_slot::assemble_start(ShipStructure::load_ship_file(&dir).unwrap(), "r0-30-0", &homestead, None, None, false, true)
+            .expect("the shipped homestead goes on r0-30-0");
+        let p2_box = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("plot r0-30-0").aabb();
 
         let server = "https://ship.example".to_string();
         let me = "ab".repeat(32);
@@ -7209,7 +7242,7 @@ mod home_session_ipc_tests {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
         let saves = std::env::temp_dir().join(format!("home-session-probe-{nanos}"));
         let server_path = humanity_systems::persistence::slot_path(&saves, &slot);
-        let place = crate::engine::save_slot::place_on(Some(&ship), "p2");
+        let place = crate::engine::save_slot::place_on(Some(&ship), "r0-30-0");
         humanity_systems::persistence::live_save::set_active_home(humanity_systems::persistence::live_save::ActiveHome {
             slot: slot.clone(),
             path: server_path.clone(),
@@ -7271,9 +7304,9 @@ mod home_session_ipc_tests {
         assert_eq!(v["pairing"], "server:__connected__");
         assert_eq!(v["path"], server_path.display().to_string());
         assert_eq!((v["server"].as_str(), v["start"].as_str(), v["household"].as_str()), (Some(server.as_str()), Some("homestead"), Some("solo")));
-        assert_eq!(v["ship_place"]["plot"], "p2");
-        assert_eq!((v["home"]["kind"].as_str(), v["home"]["plot"].as_str(), v["home"]["away"].as_bool()), (Some("homestead"), Some("p2"), Some(false)));
-        assert_eq!(v["home"]["box"], serde_json::json!({ "min": [p2_box.0.x, p2_box.0.y, p2_box.0.z], "max": [p2_box.1.x, p2_box.1.y, p2_box.1.z] }), "p2's own box");
+        assert_eq!(v["ship_place"]["plot"], "r0-30-0");
+        assert_eq!((v["home"]["kind"].as_str(), v["home"]["plot"].as_str(), v["home"]["away"].as_bool()), (Some("homestead"), Some("r0-30-0"), Some(false)));
+        assert_eq!(v["home"]["box"], serde_json::json!({ "min": [p2_box.0.x, p2_box.0.y, p2_box.0.z], "max": [p2_box.1.x, p2_box.1.y, p2_box.1.z] }), "r0-30-0's own box");
         let mut kit: serde_json::Map<String, serde_json::Value> = serde_json::Map::new();
         for (id, n) in &homestead.kit {
             let had = kit.get(id).and_then(|v| v.as_u64()).unwrap_or(0);
@@ -7291,10 +7324,10 @@ mod home_session_ipc_tests {
         assert_eq!(v["meals_offline"], serde_json::json!({ "taken": 1, "next_at_game_s": 3600.0, "water_l": 1.0 }));
         assert_eq!(v["counter"], "You ate a crew meal from the ship's stores.");
         assert_eq!(v["fleet_meals"], serde_json::json!([{ "direction": "used", "quantity": 1.0, "value": 5.0 }]));
-        assert_eq!((v["answer"]["type"].as_str(), v["answer"]["plot"]["id"].as_str()), (Some("game_home"), Some("p2")));
+        assert_eq!((v["answer"]["type"].as_str(), v["answer"]["plot"]["id"].as_str()), (Some("game_home"), Some("r0-30-0")));
         assert_eq!(v["own_save"]["exists"], false);
         assert_eq!((v["server_save"]["exists"].as_bool(), v["server_save"]["start"].as_str()), (Some(true), Some("homestead")));
-        assert_eq!(v["server_save"]["ship_place"]["plot"], "p2");
+        assert_eq!(v["server_save"]["ship_place"]["plot"], "r0-30-0");
         assert_eq!(v["server_save"]["backpack"], serde_json::json!({ "water_purified_0": 2 }));
         assert_eq!(v["last_verb"], serde_json::json!({ "verb": "meal", "value": "1", "ok": true, "said": "You ate a crew meal from the ship's stores." }));
 

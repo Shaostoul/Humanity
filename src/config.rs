@@ -788,6 +788,10 @@ pub struct AppConfig {
     /// false = a garden there is its soil and beds only.
     #[serde(default = "default_true")]
     pub far_gardens: bool,
+    /// How far the ship's detail is drawn (2026-12-23, Settings > Graphics > View distances,
+    /// engine/zone_view.rs): times the distances of data/ship/drums.ron, 1 as they are, 0 none.
+    #[serde(default = "default_ship_detail")]
+    pub ship_detail: f32,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
     /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list draws
     /// as High (`renderer::mirror::DEFAULT_LEVEL`) and is kept.
@@ -1491,6 +1495,9 @@ fn default_garden_update_s() -> f32 { humanity_systems::farming::clock::DEFAULT_
 /// budget runs out first) and is here so the budget, not the UI, is the thing
 /// the operator measures.
 pub const TREE_MODEL_MAX_M: f32 = 2000.0;
+/// Ceiling for `ship_detail`: three times data/ship/drums.ron's distances, where the homes stand on
+/// the whole of a ring's floor you can see from one place on it.
+pub const SHIP_DETAIL_MAX: f32 = 3.0;
 /// Ceiling for `veg_tree_card_m`. Cards only exist on terrain patches built at
 /// the 215 m detail level (terrain::planet_chunks::TREE_MIN_DEPTH), so pushing
 /// this past where that level reaches does nothing on its own; the Settings
@@ -1513,6 +1520,7 @@ pub const GRASS_HARVEST_CAP_DEFAULT: f32 = 200_000.0;
 pub const GRASS_HARVEST_CAP_MAX: f32 = 2_000_000.0;
 
 fn default_tree_model_distance() -> f32 { 120.0 }
+fn default_ship_detail() -> f32 { 1.0 }
 fn default_near_tree_budget() -> f32 { NEAR_TREE_BUDGET_DEFAULT }
 /// The shipped ramp end, so the default is the shipped picture exactly.
 fn default_grass_far_m() -> f32 { humanity_terrain::grass::GRASS_FAR_M }
@@ -1941,6 +1949,7 @@ impl AppConfig {
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
+            ship_detail: state.prefs.settings.ship_detail,
             surface_marks: state.prefs.settings.surface_marks.clone(),
             lit_air: state.prefs.settings.lit_air.clone(),
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
@@ -2332,6 +2341,7 @@ impl AppConfig {
         state.prefs.settings.surface_finishes = self.surface_finishes;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
+        state.prefs.settings.ship_detail = self.ship_detail.clamp(0.0, SHIP_DETAIL_MAX);
         state.prefs.settings.mirror_reflections = kept_level("mirror_reflections", &self.mirror_reflections, crate::renderer::mirror::is_level(&self.mirror_reflections), default_mirror_reflections);
         state.prefs.settings.local_shadows = kept_level("local_shadows", &self.local_shadows, crate::renderer::local_shadows::is_level(&self.local_shadows), default_local_shadows);
         // The marks on surfaces and the light in the air: levels from their own files, kept the same way.
@@ -3033,6 +3043,9 @@ mod play_mode_tests {
     /// The server is the official one, as in his file (read 2026-10-05). It was `""` here, a
     /// stand-in the load used to replace with the official server; since BUG-160's second fix
     /// an empty saved address is no server and stays so, which is not what this test is about.
+    ///
+    /// Seen red 2026-12-23 with the pick not read back: "which home the Dev mode stands on the plot comes
+    /// through a load".
     #[test]
     fn a_config_holding_dev_and_the_default_home_keeps_them_through_a_load_and_a_save() {
         let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true,"dev_own_home":true}"#;
