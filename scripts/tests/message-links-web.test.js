@@ -33,6 +33,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "tests", "fixtures", "message-links-v1.json"), "utf8"));
 const L = require(path.join(WEB, "shared", "message-links.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 const VIC = "vic"; // verified: their links show
 const ANN = "ann"; // below verified: their links stay plain words
 
@@ -67,7 +68,7 @@ function loadChat() {
   ctx.self = ctx;
   vm.createContext(ctx);
   for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/safe-markup.js", "shared/events.js", "shared/chat-access.js",
-    "shared/message-links.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
+    "shared/message-links.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   ctx.hosIcon = () => "";

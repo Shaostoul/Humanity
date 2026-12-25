@@ -11,7 +11,7 @@
  *   /data/donate/charities.json  charities the maintainer endorses
  *   /data/donate/faq.json        the FAQ
  *
- * plus the connected server's funding block from /api/server-info (its goal
+ * plus the Money part (the books this server's owner publishes, /shared/money-view.js) and the connected server's funding block from /api/server-info (its goal
  * and any addresses it lists). Entries with no link or address are not shown,
  * the same as native: a "coming soon" card is a dead end for someone trying to
  * give. There is no "raised so far" figure, because nothing tracks one; the
@@ -252,6 +252,42 @@
     section.hidden = !list.children.length;
   }
 
+  // ── The Money part (2026-12-22, docs/design/money-page.md) ──
+  // The books this server's owner publishes, asked for and checked in this browser
+  // (/shared/books-desk.js) and drawn as the desktop app draws them (/shared/money-view.js; the
+  // app's src/gui/pages/money.rs). A server that publishes none shows no part and no way down to it.
+
+  async function renderMoney() {
+    var section = document.getElementById('money');
+    try {
+      var answer = await (await import('/shared/books-desk.js')).askServer();
+      if (!answer || answer.state === 'nothing') return null;
+      if (answer.state === 'refused') {
+        section.replaceChildren(el('div', 'hos-card', i18n.t('books.page_refused')));
+        section.hidden = false;
+        return { page: null, open: function () { return false; } };
+      }
+      if (!answer.published.books.books.length) return null;
+      var money = await import('/shared/money-view.js');
+      var page = money.draw(section, answer.published, money.today(), money.newView());
+      section.hidden = false;
+      document.getElementById('money-jump').hidden = false;
+      return { page: page, open: money.openBar };
+    } catch (e) {
+      console.warn('[donate] the money part could not be drawn', e);
+      return null;
+    }
+  }
+
+  /** /money (money-app.js) opens the page at the Money part, and /money#Sample%20Hosting at that bar. */
+  function goToMoney(money) {
+    var at = /^#money(?::(.+))?$/.exec(location.hash);
+    if (!at || !money) return;
+    var name = '';
+    try { name = decodeURIComponent(at[1] || ''); } catch (e) { /* not a name: the part itself */ }
+    if (!money.open(money.page, name)) document.getElementById('money').scrollIntoView({ block: 'start' });
+  }
+
   // ── Init ──
 
   async function init() {
@@ -267,7 +303,7 @@
 
     // More direct links first (data/donate/methods.json), then the server's
     // addresses, de-duped by network name and by link, and never repeating a
-    // route that already has its own card above. Native's build_donation_sources
+    // route that already has its own card above. Native's build_tip_sources
     // applies the same three rules.
     var entries = [];
     var seenNetwork = {};
@@ -283,13 +319,15 @@
     if (funding && Array.isArray(funding.addresses)) funding.addresses.forEach(add);
     renderAddressCards(entries);
     var hasGoal = renderGoal(funding);
-    // This month (2026-11-22): the server's published monthly figures, nothing when it has none.
-    var hasFigures = window.DonateFigures.render(document.getElementById('figures-section'), funding, function (k, v) { return i18n.t(k, v); }, document);
-    document.getElementById('direct-section').hidden = !(entries.length || hasGoal || hasFigures);
+    document.getElementById('direct-section').hidden = !(entries.length || hasGoal);
 
     renderCharities(await loadList('/data/donate/charities.json', 'charities'));
     renderFaq(await loadList('/data/donate/faq.json', 'entries'));
   }
 
-  init();
+  // The Money part does not wait for the lists above it, but a link to it does: they push it down.
+  Promise.all([renderMoney(), init()]).then(function (both) {
+    goToMoney(both[0]);
+    addEventListener('hashchange', function () { goToMoney(both[0]); });
+  });
 })();

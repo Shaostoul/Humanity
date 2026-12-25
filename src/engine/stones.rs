@@ -9,7 +9,10 @@
 //! wall's core, which the home's meshes draw everywhere. The stones on a face turned away from the eye, and
 //! those outside the view, are left out.
 //!
-//! WHICH WALLS: those of the meshes as last built (`HomeDraw::fences`), the neighbours' and your own, so a
+//! WHERE A WALL STANDS: on its own plate of the ring's floor (`HomeFrame::standing_at`), so a wall down the street
+//! climbs away with it.
+//!
+//! WHICH WALLS: those of the meshes as last built (`HomeDraw::fences`), those of the homes round you and your own, so a
 //! gate cut through one or a home finished otherwise takes its stones along.
 //!
 //! THE BUDGET, stated before it was built (2026-12-24), at the 2.3 ns a triangle measured on the operator's
@@ -24,7 +27,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use glam::{Quat, Vec3};
-use humanity_ship::home_fence::FenceRun;
+use humanity_ship::home_fence::{FenceRun, Run};
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::stone_wall::{inside, lay, tile, LaidStone};
 use humanity_ship::stones::{Detail, Stones};
@@ -97,18 +100,18 @@ pub(crate) fn set_off(off: bool) -> String {
 /// Make what the walls near the eye need and lay them: one kind of stone or one wall a frame, so that walking up
 /// to one never holds a frame up. A wall is drawn once all its kinds are made; until then its core is.
 pub(crate) fn prepare(state: &mut EngineState) {
-    let eye = state.home_frame().to_home(state.camera.effective_position());
+    let (home, eye) = (state.home_frame(), state.camera.effective_position());
     let fences = std::mem::take(&mut state.home_draw.fences);
-    LAID.with(|l| l.borrow_mut().make(&mut gpu!(state).renderer, &fences, eye));
+    LAID.with(|l| l.borrow_mut().make(&mut gpu!(state).renderer, &fences, eye, &|z| home.standing_at(z)));
     state.home_draw.fences = fences;
 }
 
-/// This frame's stones into the copies `placed` and `draws` (`plot_copies::place`): `eye` in the home's metres, the
-/// home's `turn` and `off` in render space, and whether a sphere of the home's is in view.
-pub(crate) fn place(eye: Vec3, (turn, off): (Quat, Vec3), in_view: &dyn Fn(Vec3, f32) -> bool, renderer: &Renderer, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) {
+/// This frame's stones into the copies `placed` and `draws` (`plot_copies::place`): the `eye` and whether a sphere is
+/// in view, in render space, and how what stands where on the ring is put there (`HomeFrame::standing_at`).
+pub(crate) fn place(eye: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bool, renderer: &Renderer, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) {
     LAID.with(|l| {
         let mut l = l.borrow_mut();
-        let groups = l.groups(eye, (turn, off), in_view);
+        let groups = l.groups(eye, stands, in_view);
         l.last = (0, 0, 0);
         for ((detail, mesh, material), group) in groups {
             let first = placed.len() as u32;
@@ -124,13 +127,23 @@ pub(crate) fn place(eye: Vec3, (turn, off): (Quat, Vec3), in_view: &dyn Fn(Vec3,
 /// nearest are drawn first, and hide what is behind them.
 type Group = (usize, usize, usize);
 
+/// The turn and the step to render space of what stands at `z` in ship metres: the ring's floor is flat plates, each
+/// turned a little from the next.
+type Stands<'a> = &'a dyn Fn(f32) -> (Quat, Vec3);
+
+/// Those of the plate a run of fence stands on, and `eye` in ship metres as if that plate went on flat to it.
+fn stood(run: &Run, eye: Vec3, stands: Stands) -> (Quat, Vec3, Vec3) {
+    let (turn, off) = stands(run.from.z + run.along.z * run.len * 0.5);
+    (turn, off, turn.inverse() * (eye - off))
+}
+
 /// The dark in the joints, behind every stone.
 const DARK: usize = Detail::ALL.len();
 
 impl Laid {
-    fn make(&mut self, renderer: &mut Renderer, fences: &[FenceRun], eye: Vec3) {
+    fn make(&mut self, renderer: &mut Renderer, fences: &[FenceRun], eye: Vec3, stands: Stands) {
         self.walls.retain(|w| fences.contains(&w.fence));
-        let near: Vec<&FenceRun> = fences.iter().filter(|f| f.shape.stones.is_some() && f.run.distance(eye) < LAY_M).collect();
+        let near: Vec<&FenceRun> = fences.iter().filter(|f| f.shape.stones.is_some() && f.run.distance(stood(&f.run, eye, stands).2) < LAY_M).collect();
         if self.off || near.is_empty() {
             return;
         }
@@ -197,18 +210,22 @@ impl Laid {
         self.looks.insert(look.to_string(), (material, true));
     }
 
-    /// The stones to draw for an eye at `eye`, by what draws them.
-    fn groups(&self, eye: Vec3, (turn, off): (Quat, Vec3), in_view: &dyn Fn(Vec3, f32) -> bool) -> BTreeMap<Group, Vec<CopyInstance>> {
+    /// The stones to draw for an eye at `from` in render space, by what draws them.
+    fn groups(&self, from: Vec3, stands: Stands, in_view: &dyn Fn(Vec3, f32) -> bool) -> BTreeMap<Group, Vec<CopyInstance>> {
         let mut groups: BTreeMap<Group, Vec<CopyInstance>> = BTreeMap::new();
         if self.off {
             return groups;
         }
-        for w in self.walls.iter().filter(|w| w.fence.run.distance(eye) < BLOCK_M + 0.5) {
+        for w in &self.walls {
+            let (turn, off, eye) = stood(&w.fence.run, from, stands);
+            if w.fence.run.distance(eye) >= BLOCK_M + 0.5 {
+                continue;
+            }
             let Some(wall) = &w.fence.shape.stones else { continue };
             let slots = (self.kinds.get(&wall.of), self.looks.get(&w.fence.look), self.looks.get(&wall.inside), self.tile);
             let (Some(kinds), Some(&(look, _)), Some(&(dark, _)), Some(tile)) = slots else { continue };
             let copy = |s: &LaidStone, fade: f32| CopyInstance::new(turn * s.at + off, turn * s.turn, s.tint, fade).stretched(s.stretch);
-            for s in w.stones.iter().filter(|s| shows(s, eye) && in_view(s.at, STONE_RADIUS_M)) {
+            for s in w.stones.iter().filter(|s| shows(s, eye) && in_view(turn * s.at + off, STONE_RADIUS_M)) {
                 for (detail, fade) in levels_in((s.at - eye).length(), &REACHES).into_iter().flatten() {
                     let Some(mesh) = kinds.get(s.kind).map(|k| k[detail as usize]) else { continue };
                     groups.entry((detail as usize, mesh, look)).or_default().push(copy(s, fade));
@@ -218,7 +235,7 @@ impl Laid {
                 let middle = s.at + s.turn * (Vec3::new(0.5, 0.5, 0.0) * s.stretch);
                 // It dissolves with the blocks.
                 let fade = levels_in((middle - eye).length(), &REACHES[3..])[0].map(|(_, fade)| fade);
-                if let Some(fade) = fade.filter(|_| shows(s, eye) && in_view(middle, TILE_RADIUS_M)) {
+                if let Some(fade) = fade.filter(|_| shows(s, eye) && in_view(turn * middle + off, TILE_RADIUS_M)) {
                     groups.entry((DARK, tile, dark)).or_default().push(copy(s, fade));
                 }
             }

@@ -71,8 +71,8 @@ pub const SIZE_STEP_PX: u32 = 32;
 /// The eye must be at least this far in front of the glass for it to reflect anything.
 pub const MIN_EYE_DIST_M: f32 = 0.01;
 /// The bytes a reflection pixel holds: the colour (four 16-bit floats), the depth (32-bit) and the
-/// motion target every scene pass writes beside its colour (four 16-bit floats, taa.rs).
-pub const BYTES_PER_PX: u64 = 8 + 4 + 8;
+/// two targets every scene pass writes beside its colour (four 16-bit floats and two 16-bit numbers, taa.rs `SceneBuffers`).
+pub const BYTES_PER_PX: u64 = 8 + 4 + 8 + 4;
 
 /// One level of Settings > Graphics > Mirror reflections (data/gui/mirror_levels.json).
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -85,6 +85,14 @@ pub struct MirrorLevel {
     /// The longest side the reflection is ever drawn at, pixels (its aspect kept).
     #[serde(default = "default_max_side")]
     pub max_side: u32,
+}
+
+impl MirrorLevel {
+    /// The most video memory its reflection holds: a full-height mirror (twice as tall as wide, the
+    /// standing mirror's shape) at its longest side.
+    pub fn most_bytes(&self) -> u64 {
+        reflection_bytes((self.max_side / 2, self.max_side))
+    }
 }
 
 fn default_max_side() -> u32 {
@@ -173,7 +181,7 @@ pub fn picture_size(level: &MirrorLevel, projected: (f32, f32)) -> Option<(u32, 
     Some((step(w), step(h)))
 }
 
-/// The video memory a reflection of `size` holds (colour, depth and motion).
+/// The video memory a reflection of `size` holds (colour, depth, motion and near shade).
 pub fn reflection_bytes(size: (u32, u32)) -> u64 {
     size.0 as u64 * size.1 as u64 * BYTES_PER_PX
 }
@@ -264,7 +272,7 @@ struct Target {
     _colour: wgpu::Texture,
     colour_view: wgpu::TextureView,
     depth: (wgpu::Texture, wgpu::TextureView),
-    motion: (wgpu::Texture, wgpu::TextureView),
+    beside: super::taa::SceneBuffers,
 }
 
 /// The mirror view's state on the renderer.
@@ -275,10 +283,13 @@ pub struct MirrorView {
     /// textures' memory is kept while the size holds, as a camera screen keeps its depth buffer.
     target: Option<Target>,
     /// The window's depth buffer and motion target while a reflection is drawn into the mirror's.
-    parked: Option<((wgpu::Texture, wgpu::TextureView), (wgpu::Texture, wgpu::TextureView))>,
-    /// A reflection is being drawn: its passes take no jitter and write no motion anything reads
+    parked: Option<((wgpu::Texture, wgpu::TextureView), super::taa::SceneBuffers)>,
+    /// A reflection is being drawn: its passes write no motion anything reads
     /// (`offscreen_view_active`), and the middle tier's pass adds the player's unfolded twin.
     pub(super) active: bool,
+    /// The reflection's view-projection this frame, from render space; None while no mirror reflects.
+    /// The lamps' shadows are kept for what it sees too (local_shadows.rs). Set by the engine each frame.
+    pub sees: Option<Mat4>,
     /// Scene passes drawn into a mirror since the start (what the mirror probe counts).
     pub passes: Cell<u64>,
     /// Meshes drawn only for the player's eye this frame: the first-person body with its head
@@ -324,16 +335,16 @@ impl Renderer {
                 _colour: colour,
                 colour_view,
                 depth: Self::create_depth_texture(&self.device, w, h),
-                motion: super::taa::create_motion_texture(&self.device, w, h),
+                beside: super::taa::SceneBuffers::new(&self.device, w, h),
             });
             humanity_core::frame_costs::set_vram("vram.mirror", reflection_bytes((w, h)));
         }
         let t = self.mirror.target.as_mut().expect("made above");
         // The mirror's depth and motion in, the window's parked (every scene pass binds
-        // `depth_view` and `motion_view`).
+        // `depth_view` and what goes beside the colour).
         let depth = (std::mem::replace(&mut self.depth_texture, t.depth.0.clone()), std::mem::replace(&mut self.depth_view, t.depth.1.clone()));
-        let motion = (std::mem::replace(&mut self.motion_texture, t.motion.0.clone()), std::mem::replace(&mut self.motion_view, t.motion.1.clone()));
-        self.mirror.parked = Some((depth, motion));
+        let beside = std::mem::replace(&mut self.beside, t.beside.clone());
+        self.mirror.parked = Some((depth, beside));
         self.mirror.active = true;
         // The reflection's own motion target starts uncleared; the window's state comes back at the end.
         self.taa.saved_cleared.set(self.taa.motion_cleared.replace(false));
@@ -369,11 +380,10 @@ impl Renderer {
         if !self.mirror.active {
             return;
         }
-        if let Some(((dt, dv), (mt, mv))) = self.mirror.parked.take() {
+        if let Some(((dt, dv), beside)) = self.mirror.parked.take() {
             self.depth_texture = dt;
             self.depth_view = dv;
-            self.motion_texture = mt;
-            self.motion_view = mv;
+            self.beside = beside;
         }
         self.mirror.active = false;
         self.taa.motion_cleared.set(self.taa.saved_cleared.get());

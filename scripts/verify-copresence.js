@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// PARKED (2026-12-18). Every mode was staged in the seed ship: the walk in the vehicle bay of a
-// 55 x 89 m acre with the second player arriving in plot p2's middle, --plots reading the plots
-// from data/blueprints/ship_structure.ron, --build and --household building and walking at acre
-// metres (48, 0, 36 and the great room), --starts choosing the Cabin. The seed ship went on the
-// operator's yes of 2026-12-18 ("Yes, delete them"), so after the freshness gate each mode refuses
-// with its judge's PARKED sentence and boots nothing (copresence-judge.js PARKED.walk and .plots,
-// shared-build-judge.js, household-judge.js and starts-judge.js PARKED; each judge's note says what
-// re-staging that mode on the generated ring needs). --dry-verdict still judges a saved run. What
-// follows is the rig as it was staged.
+// THE STAGE (2026-12-23). The walk and --plots stand on the generated ring, at places planned from what
+// the running game reports (its door points) and the tree's own files, never typed in
+// (scripts/lib/copresence-stage.js): the walk on the open grass of the game's own plot, the meeting in
+// the shared place both homes reach soonest (the town square today), the crew where most of them are
+// seen at work. Before anything boots the same stages are planned on the committed report of the shipped
+// ship (scripts/tests/fixtures/door-points-r0-32-0.json, which a Rust test holds to what the game reports), so
+// a stage the data no longer has is said at once. --pose, --meet-pose and --crew-pose name a spot instead.
+//
+// STILL PARKED (2026-12-18): --build, --household and --starts, whose stages went with the seed ship:
+// building and walking at acre metres (48, 0, 36 and the great room), choosing the Cabin. After the
+// freshness gate each refuses with its judge's PARKED sentence and boots nothing (shared-build-judge.js,
+// household-judge.js and starts-judge.js PARKED; each judge's note says what re-staging it on the ring
+// needs). --dry-verdict still judges a saved run, and what follows says what each did as staged.
 //
 // verify-copresence: proves, in the REAL game with nobody at the keyboard,
 // that a second player is drawn and walks smoothly.
@@ -33,7 +37,7 @@
 //              silent), pointed at that relay by the autopilot request.
 //   4. join    waits until the game has joined the shared world (the
 //              recorder's one-frame probe reports game_joined).
-//   5. camera  puts the player at a known home pose facing a quarter turn
+//   5. camera  puts the player on the open floor of its own plot, facing a quarter turn
 //              (the showcase request's `cam` verb, which keeps the player
 //              walking in the shared world; the camera request would not, see
 //              step 5 below), then reads the camera's real position and yaw
@@ -74,25 +78,25 @@
 // inside the plot the game should hold; and every position the game DREW for
 // the walker (the recorder records figures off screen too) is inside the
 // walker's plot, with the smoothness checks on one forward leg of its walk.
-// Then the two MEET IN THE COMMONS (increment 2), judged under meet_* ids: the
+// Then the two MEET IN A SHARED PLACE (increment 2, "Meet in the Commons"), judged under meet_* ids: the
 // game reports its door points (debug/door_points_request.json, from its own
 // corridor geometry, so no corridor maths lives in this rig) and WALKS from its
-// door into the Commons (the showcase `walk_to` verb at WALK_MPS, increment 4:
+// door to the place (the showcase `walk_to` verb at WALK_MPS, increment 4:
 // the relay's speed check corrects a teleport nobody could make, which the 40 m
 // `cam` steps of increments 2 and 3 had been under the old 100 m rule), to a pose
-// facing a line there (MEET_POSE); the walker steps out of the
+// facing a line there (`meetingStage`); the walker steps out of the
 // world and back in at ITS door (it names it in its join, --home-spawn) and
-// walks out through its own corridor into the Commons and along the line
+// walks out through its own corridor to the place and along the line
 // (second-player.js --route, from the same door points). The game records where
 // it drew the walker and photographs it twice: the walk's smoothness, the view,
 // the walker's teal body counted in both pictures, its nameplate moving the way
 // it walks, the walker drawn coming out through its corridor, the relay holding
-// the game in the Commons, and the walker seeing the game there.
+// the game there, and the walker seeing the game there.
 // THE CREW (increment 3: the relay's world is the ship, and its crew work the Commons and
 // its mess hall, where the Pioneer's crew stood inside the home on p1). Every recording
 // carries the crew figures the game drew, each frame (the recorder's `crew` rows), and after
-// the meeting the game walks to CREW_POSE, up the Commons' east aisle facing north toward
-// the mess hall, asks for each drawn crew member's nameplate (the ui `find` verb: the HUD
+// the meeting and the jump the game walks to the Commons, to the spot most of them are seen at
+// work from (`crewStage`), asks for each drawn crew member's nameplate (the ui `find` verb: the HUD
 // names a crew member only within 40 m and not behind a wall), photographs it (crew.png) and
 // records a few seconds. Judged under crew_* ids (copresence-judge.js judgeCrew): every crew
 // member drawn, no crew figure ever drawn on a plot, every one in the Commons during the look,
@@ -101,9 +105,9 @@
 // view photographed again without the crew (crew_without.png, the showcase `crew_figures`;
 // 2026-11-21, when the crew became people in their own clothes and the old amber count saw
 // nothing). THE OVERSIZED JUMP (increment 4,
-// the relay's speed check): from the crew look the game jumps (the `cam` verb) to the shared
-// zones' place farthest away that the walker still has in view, farther than anyone can go in
-// one update; judged under jump_* ids
+// the relay's speed check): from the meeting, where the walker watches, the game jumps (the `cam`
+// verb) to the shared zones' place farthest away that the walker still has in view, farther than
+// anyone can go in one update; judged under jump_* ids
 // (copresence-judge.js judgeJump): the relay corrected it once (the probe's `moves`, measured
 // from where the game itself says the jump put it), one sentence came on screen, it stands back
 // where the relay holds it, nothing of the jump reached the walker, and its next move did. And
@@ -113,10 +117,12 @@
 // editor's close were each taken. (A reconnect's grant is not exercised here: the guest's
 // reconnect stands back where the relay held it. The relay tests cover the grant.) Every walk
 // the rig makes must arrive, and a turn in place is never sent from anywhere else (walks_* ids,
-// judgeWalks). THE HOME'S OWN TELEPORTER (tele_* ids, judgeTeleporter): after the step back in,
-// the game stands beside its home's west pad and walks onto it; the pad jumps it to the east
-// one, 60.6 m off, and the relay must pass the declared jump on uncorrected; then it comes back
-// the same way. Then, in each order, the game STEPS OUT of
+// judgeWalks). THE HOME'S OWN TELEPORTER (tele_* ids, judgeTeleporter), in a home whose design has a
+// pair: after the step back in, the game stands beside its home's west pad and walks onto it; the pad
+// jumps it to the other one, farther than anyone can go in one update, and the relay must pass the
+// declared jump on uncorrected; then it comes back the same way. The ring's homestead has no
+// teleporter, so the leg is left out there and the verdict says so (tele_none_in_the_home, which
+// fails when the design has one the game does not report, or the other way about). Then, in each order, the game STEPS OUT of
 // the shared world and back (the showcase `solo` verb, the switch the
 // launcher's offline home and Dev travel flip), having been moved more than
 // 100 m from its door while out: the relay spawns it afresh at its door, and
@@ -154,8 +160,8 @@
 // (engine/home_plot.rs GUEST_ARRIVAL), none of the home's things (hologram, showroom stage, animals,
 // plants, built pieces, vehicles) stands on a plot, it stands in the Commons and
 // its Respawn point is there; B opens no build editor and says why (the probe's
-// notices); walked down First Street as far as the walker at home still sees it,
-// Respawn stands it in the Commons where the relay spawns it; stepping out brings the home back onto the
+// notices); walked through the ship as far as the walker at home still sees it, it wakes after Respawn in
+// General Services, at the ship's public respawner, where the relay spawns it; stepping out brings the home back onto the
 // default plot with everything it holds, and stepping back in puts it away again.
 // Last, THE DROPPED CONNECTION (the review's finding 1): the showcase `drop_link`
 // verb drops the connection with no game_leave and holds the reconnect
@@ -244,9 +250,9 @@
 //        in the manifest as other_build
 //   node scripts/verify-copresence.js --plots [--order walker-first|game-first|guest|both|all]
 //        [--entry menu|autopilot] [--exe PATH] [--radius M] [--speed M/S] [--timeout-min N]
-//        [--meet-pose x,y,z,yaw,pitch] [--allow-other-build "<reason>"]
+//        [--meet-pose x,y,z,yaw,pitch] [--crew-pose x,y,z,yaw,pitch] [--allow-other-build "<reason>"]
 //   node scripts/verify-copresence.js --build [--exe PATH] [--timeout-min N]
-//        [--meet-pose x,y,z,yaw,pitch] [--allow-other-build "<reason>"]
+//        [--allow-other-build "<reason>"]
 //   node scripts/verify-copresence.js --household [--exe PATH] [--timeout-min N]
 //        [--allow-other-build "<reason>"]
 //   node scripts/verify-copresence.js --starts [--exe PATH] [--timeout-min N]
@@ -300,19 +306,17 @@ const {
   approachClear,
   judgePlots,
   forwardLegStart,
-  readShipPlots,
   judgeRejoin,
   judgeEditorClose,
   judgeEntry,
   placeAt,
   doorRoute,
   routeClear,
-  farPlaces,
-  farthestFrom,
   inViewM,
   FAR_VIEW_MARGIN_M,
-  farPlaceInView,
   judgeMeet,
+  toldEveryS,
+  farWalk,
   judgeReboot,
   judgeGuest,
   judgeCrew,
@@ -332,9 +336,12 @@ const {
   judgeTeleporter,
   storeyWalls,
   groundWalls,
+  stepsAlong,
   furnitureNearTargets,
 } = require("./lib/copresence-judge.js");
 const HF = require("./lib/home-furniture.js");
+// Where everyone stands: planned from the game's door points and the tree's files (its header).
+const CS = require("./lib/copresence-stage.js");
 const { readBody } = require("./lib/falls-judge.js");
 const png = require("./lib/png.js");
 // The line a walker logs when the relay corrects it, one pattern for the walker and this rig.
@@ -345,7 +352,7 @@ const SP = require("./second-player.js");
 const { judgeSharedBuild } = require("./lib/shared-build-judge.js");
 // --household (ship homes increment 5b): its judge, and the one reader of the probe's household block.
 const HJ = require("./lib/household-judge.js");
-// Why the walk and --plots are parked (2026-12-18); the other modes' sentences are their judges'.
+// Why the walk or --plots refuses (null while they are staged); the other modes' sentences are their judges'.
 const { PARKED: COPRESENCE_PARKED } = require("./lib/copresence-judge.js");
 const { PARKED: BUILD_PARKED } = require("./lib/shared-build-judge.js");
 // --starts (ship homes increment 6): its judge, and the readers of the tree's data it judges against.
@@ -370,11 +377,12 @@ const flag = (name) => args.includes(name);
 const KEEP_OPEN = flag("--keep-open");
 const EXE = path.resolve(opt("--exe", PLAT.builtExe(REPO)));
 // A --plots run boots the game twice (the second boot proves the remembered plot) and walks
-// the meeting and the 1b legs between: 20 minutes per join order by default. A --build run boots
+// the meeting, the crew look and the 1b legs between, over a kilometre of the ring in all: 30 minutes
+// per join order by default. A --build run boots
 // it once and builds for a few minutes: 15. A --household run boots it once and walks, clicks and
 // waits on a friend through thirteen steps: 20. A --starts run boots it once, swaps its save three
 // times and walks to the mess hall: 15.
-const TIMEOUT_MS = Number(opt("--timeout-min", flag("--plots") ? "20" : flag("--build") ? "15" : flag("--household") ? "20" : flag("--starts") ? "15" : "10")) * 60 * 1000;
+const TIMEOUT_MS = Number(opt("--timeout-min", flag("--plots") ? "30" : flag("--build") ? "15" : flag("--household") ? "20" : flag("--starts") ? "15" : "10")) * 60 * 1000;
 const DRY = opt("--dry-verdict", null);
 const PLOTS = flag("--plots");
 // Shared building (ship homes increment 5): `just verify-shared-build`.
@@ -398,14 +406,38 @@ const ORDERS = {
 const ENTRY = opt("--entry", null);
 const entryFor = (order) => ENTRY || (order === "game-first" ? "menu" : "autopilot");
 
-// THE STAGE. The vehicle bay of the player's home (scripts/home-vantages.json
-// "21-vehicle-bay"), standing at eye height (1.7 m; the floor is y 0), facing
-// north (yaw 0 looks along -Z). In home-frame metres, which aboard the home
-// are also the shared world's coordinates: the game sends its camera position
-// as its own position, and draws other players at the positions they send.
-// The yaw must be a quarter turn because second-player.js walks lines along X
-// or Z only.
-const POSE = opt("--pose", "30,1.7,20,0,-0.05");
+// THE STAGE, named by hand: `--pose x,y,z,yaw,pitch` for the walk, --meet-pose and --crew-pose for
+// --plots, each instead of the one the rig plans (the header; copresence-stage.js). In ship metres at
+// eye height, which are also the shared world's coordinates: the game sends its camera position as its
+// own position, and draws other players at the positions they send. The walk's and the meeting's yaw
+// must be a quarter turn because second-player.js walks lines along X or Z only.
+const POSE_ASKED = opt("--pose", null);
+const MEET_POSE_ASKED = opt("--meet-pose", null);
+const CREW_POSE_ASKED = opt("--crew-pose", null);
+/** The camera looks a little down at a person six metres off, radians. */
+const STAGE_PITCH = -0.05;
+/** A pose as the showcase `cam` verb takes it. */
+const poseText = (at, yaw, pitch = STAGE_PITCH) => [...at, yaw, pitch].join(",");
+/** "x,y,z,yaw,pitch" as { cam, yaw, pitch }, or null when none was asked for. Refuses anything else. */
+function askedPose(name, text) {
+  if (text === null) return null;
+  const n = text.split(",").map(Number);
+  if (n.length !== 5 || !n.every(Number.isFinite)) refuse([`${name} must be five numbers x,y,z,yaw,pitch, got "${text}"`]);
+  return { cam: n.slice(0, 3), yaw: n[3], pitch: n[4] };
+}
+/** What the game reported of the shipped ship when it was last written down (door_points.rs
+ *  `write_the_rigs_fixture`; a Rust test fails when it no longer is what the game reports): what the
+ *  stages are planned on before anything boots. */
+const SHIPPED_REPORT = path.join(__dirname, "tests", "fixtures", "door-points-r0-32-0.json");
+/** The relay's own rules for moving aboard, read where the relay reads them. */
+const SHARED_WORLD_RON = path.join(REPO, "data", "ship", "shared_world.ron");
+/** How far from each walker watching it a far place may stand (copresence-judge.js
+ *  farPlaceInView): the relay's view, read from the file the relay reads, less
+ *  FAR_VIEW_MARGIN_M. NaN when the file does not say (farPlaceInView then finds none). */
+const farViewM = () => {
+  const v = inViewM(fs.readFileSync(SHARED_WORLD_RON, "utf8"));
+  return v === null ? NaN : v - FAR_VIEW_MARGIN_M;
+};
 // The line: DISTANCE in front of the camera, 2 x RADIUS long, across the view.
 // At 6 m out and 4 m either side, the figure stays within 34 degrees of the
 // camera's heading (the camera's vertical field of view is 90 degrees, so the
@@ -416,21 +448,23 @@ const DISTANCE = Number(opt("--distance", "6"));
 const RADIUS = Number(opt("--radius", "4"));
 // second-player.js's own walking pace.
 const SPEED = Number(opt("--speed", "1.4"));
+/** How fast the game walks through the ship (the showcase `walk_to` verb), m/s: a run, well under
+ *  the 25 m/s the relay lets anyone go on foot (data/ship/shared_world.ron). */
+const WALK_MPS = 6;
 // Where the relay puts the walker. Since increment 1b every player whose join
 // names the relay's ship gets a plot of it (src/relay/handlers/game_state.rs
 // assign_home); the walker asks /api/server-info for the ship and names it. The
-// game joins first, so the walker holds the second plot, p2, and, drawing no
-// home and so naming no door, arrives in its middle (origin (0, 0, 99), 55 x 89
-// m: (27.5, 1.7, 143.5)). It walks from there to the line in front of the
-// camera; the rig checks that straight approach can never pass for the walk
-// (the judge's approachClear), here before booting and again on the start the
+// game joins first, so the walker holds the second home plot, and, drawing no
+// home and so naming no door, arrives in its middle (copresence-stage.js
+// `plotMiddle`). It walks from there to the line in front of the
+// camera; the rig plans a line that straight approach can never pass for the walk on
+// (the judge's approachClear), and checks it again on the start the
 // walker actually reports.
-const SPAWN = [27.5, 1.7, 143.5];
 // second-player.js reaches the start of its path in about 4 s (APPROACH_SECONDS),
 // but never faster than its MAX_SPEED_MPS (20 m/s, under the relay's 25 m/s on
-// foot since its speed check, ship homes increment 4): from p2's middle to the
-// line in front of the camera is about 130 m, 6.5 s. A walk of this long covers
-// the approach, one full pass and a margin.
+// foot since its speed check, ship homes increment 4): from the next home's middle on
+// the ring to the line in front of the camera is about 62 m, so the 4 s hold. A walk of
+// this long covers an approach of up to 160 m, one full pass and a margin.
 const APPROACH_MAX_S = 8;
 const WALK_S = Math.ceil(APPROACH_MAX_S + (2 * RADIUS) / SPEED + 2);
 // The recording starts just before the walker and runs past its end; signing
@@ -471,20 +505,8 @@ function refuse(lines) {
   process.exit(1);
 }
 
-// ── The plan: where the line goes, from the camera's pose ────────────────────
-/** The straight line to walk across the camera's view, or { error }. Pure. */
-function planLine(cam, yaw, distance, radius) {
-  const fwd = [Math.sin(yaw), 0, -Math.cos(yaw)];
-  const center = [cam[0] + fwd[0] * distance, cam[1], cam[2] + fwd[2] * distance];
-  let axis;
-  if (Math.abs(fwd[0]) < 0.01) axis = "x";
-  else if (Math.abs(fwd[2]) < 0.01) axis = "z";
-  else return { error: `the camera's yaw ${yaw} is not a quarter turn: second-player.js walks lines along X or Z only, so face north, east, south or west` };
-  const dir = axis === "x" ? [1, 0, 0] : [0, 0, 1];
-  const start = center.map((v, i) => v - dir[i] * radius);
-  const end = center.map((v, i) => v + dir[i] * radius);
-  return { center, axis, dir, start, end };
-}
+// ── The plan: where the line goes, from the camera's pose (copresence-stage.js) ─
+const { planLine } = CS;
 /** True when the walker's straight approach from `from` can never pass for
  *  the line in the judge (the judge's approachClear). */
 const clearApproach = (from, plan) => approachClear(from, { start: plan.start, end: plan.end });
@@ -604,10 +626,11 @@ if (DRY) {
   process.exit(exitFor(result));
 }
 
-// ── PARKED (2026-12-18) ──────────────────────────────────────────────────────
+// ── PARKED (2026-12-18: --build, --household and --starts) ───────────────────
 // The mode's stage went with the seed ship (the header): the freshness gate first, so an exe that
 // is not this tree's build is refused for that (scripts/tests/rig-boot.test.js), then the mode's
-// sentence, before the machine is planned or waited for, since nothing will boot.
+// sentence, before the machine is planned or waited for, since nothing will boot. The walk and --plots
+// have a sentence of their own to lose their stage to (copresence-judge.js PARKED), null since 2026-12-23.
 {
   const parked = PLOTS ? COPRESENCE_PARKED.plots : BUILD ? BUILD_PARKED : HOUSEHOLD ? HJ.PARKED : STARTS ? SJ.PARKED : COPRESENCE_PARKED.walk;
   if (parked) {
@@ -622,8 +645,7 @@ console.log("");
 console.log("verify-copresence  a real game, a real relay, a scripted second player walking past");
 console.log("");
 
-const poseNums = POSE.split(",").map(Number);
-if (poseNums.length !== 5 || !poseNums.every(Number.isFinite)) refuse([`--pose must be five numbers x,y,z,yaw,pitch, got "${POSE}"`]);
+const ASKED = { pose: askedPose("--pose", POSE_ASKED), meet: askedPose("--meet-pose", MEET_POSE_ASKED), crew: askedPose("--crew-pose", CREW_POSE_ASKED) };
 if (!(DISTANCE > 0 && RADIUS > 0 && SPEED > 0)) refuse(["--distance, --radius and --speed must be above 0"]);
 if (PLOTS && !ORDERS) refuse(["--order must be walker-first, game-first or both"]);
 if (PLOTS && ENTRY && ENTRY !== "menu" && ENTRY !== "autopilot") refuse(["--entry must be menu or autopilot"]);
@@ -634,17 +656,28 @@ if (STARTS) {
   const d = SJ.readTreeData(REPO);
   if (d.errors.length) refuse(["REFUSED: --starts could not read the tree's data it is judged against:", ...d.errors.map((e) => `  ${e}`)]);
 }
-// Refuse a stage the judge could not read before booting anything.
-if (!PLOTS && !BUILD && !HOUSEHOLD && !STARTS) {
-  const p = planLine(poseNums.slice(0, 3), poseNums[3], DISTANCE, RADIUS);
-  if (p.error) refuse([`REFUSED: ${p.error}.`]);
-  if (!clearApproach(SPAWN, p)) {
+/** What the tree says stands in the homes and the shared places, and where its crew work: what the
+ *  walk's and --plots' stages are planned round (copresence-stage.js `readTree`). */
+let TREE = null;
+// Refuse a stage the judge could not read, or one the shipped ship no longer has, before booting
+// anything: the same plan the run makes from the running game, on the committed report of the ship.
+if (!BUILD && !HOUSEHOLD && !STARTS) {
+  if (2 * RADIUS <= LIMITS.START_MARGIN_M + LIMITS.END_MARGIN_M + 1) refuse([`--radius ${RADIUS} leaves too short a pass to judge`]);
+  let errors;
+  try {
+    TREE = CS.readTree(REPO);
+    errors = CS.preflight(JSON.parse(fs.readFileSync(SHIPPED_REPORT, "utf8")), TREE, { distance: DISTANCE, radius: RADIUS, viewM: farViewM(), plots: PLOTS, asked: ASKED }).errors;
+  } catch (e) {
+    errors = [String(e.message || e)];
+  }
+  if (errors.length) {
     refuse([
-      `REFUSED: the walker's approach from ${fmt(SPAWN)} (where the relay spawns it) to the line ${fmt(p.start)} -> ${fmt(p.end)}`,
-      "would run along the line itself, so it could be judged as the walk. Pick a pose whose line lies across the approach.",
+      "REFUSED: the shipped ship has no stage for this run (planned on scripts/tests/fixtures/door-points-r0-32-0.json):",
+      ...errors.map((e) => `  ${e}`),
+      "Nothing was booted. A changed home, square or wall took the clear spot away, or a pose named on the command line is no good:",
+      "scripts/lib/copresence-stage.js says what a stage needs, and node --test scripts/tests/copresence-stage.test.js plans every one.",
     ]);
   }
-  if (2 * RADIUS <= LIMITS.START_MARGIN_M + LIMITS.END_MARGIN_M + 1) refuse([`--radius ${RADIUS} leaves too short a pass to judge`]);
 }
 
 // How this run boots: full graphics, or low impact beside the operator's program (lib/rig-needs.js).
@@ -829,7 +862,7 @@ async function main() {
     binary: bootRecord(fresh, RIG_EXE),
     ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}),
     rig: RIG,
-    pose: POSE,
+    pose: null, // planned once the game has reported its ship (the stage step)
     distance_m: DISTANCE,
     radius_m: RADIUS,
     speed: SPEED,
@@ -983,8 +1016,24 @@ async function main() {
     // it), so the player stays a walking member of the shared world.
     const entry = pr && pr.camera_end;
     if (entry) log(`     world entry left the camera at ${fmt(entry.pos)} yaw ${entry.yaw.toFixed(3)}`);
+    // Where to stand: the clearest open floor of the game's own plot, by its own door points and the
+    // furniture of the home the tree ships; the walker will come from the middle of the next home plot
+    // (`homeStage`). Or --pose.
+    const dp = await doorPointsOf();
+    if (!dp || dp.ok !== true) throw new Error(`the game reported no door points: ${JSON.stringify(dp)}`);
+    manifest.door_points = dp;
+    const homes = Array.isArray(pr.ship_plots) ? pr.ship_plots.filter((p) => p.kind === TREE.home.plotKind) : [];
+    const own = CS.ownPlot(dp);
+    const next = homes.map((p) => dp.places.find((x) => x.id === `plot:${p.id}`)).find((x) => x && !x.own) || null;
+    if (!own || !next) throw new Error(`the game reports ${homes.length} home plots (${TREE.home.plotKind}) and ${own ? "" : "no "}plot of its own: there is none for a second player`);
+    const stage = CS.homeStage(dp, TREE.home, { distance: DISTANCE, radius: RADIUS, from: CS.plotMiddle(next), pose: ASKED.pose });
+    if (stage.error) throw new Error(`no stage on ${own.id}: ${stage.error}`);
+    const pose = poseText(stage.cam, stage.yaw, ASKED.pose ? ASKED.pose.pitch : STAGE_PITCH);
+    manifest.pose = pose;
+    manifest.stage = { plot: own.id, room: stage.room, clear_m: stage.clear, walker_from: next.id };
+    step("stage", true, `on ${own.id}, ${stage.room}: the camera at ${fmt(stage.cam)}, everything on the stage ${stage.clear.toFixed(1)} m clear of the walls and the furniture; the walker comes from the middle of ${next.id}`);
     clearDone("showcase_done.json");
-    req("showcase_request.json", { cam: POSE });
+    req("showcase_request.json", { cam: pose });
     // Let the pose settle (the body lands on the floor in walking mode), then
     // read it back from the game itself, twice a second apart: the line is
     // planned from where the camera REALLY is, and only if it holds still.
@@ -997,9 +1046,9 @@ async function main() {
     const drift = c1 && c2 ? Math.hypot(...c2.pos.map((v, i) => v - c1.pos[i])) : Infinity;
     const turn = c1 && c2 ? Math.abs(c2.yaw - c1.yaw) : Infinity;
     const plan = c2 ? planLine(c2.pos, c2.yaw, DISTANCE, RADIUS) : { error: "the game never reported its camera" };
-    const asked = poseNums.slice(0, 3);
+    const asked = stage.cam;
     const off = c2 ? Math.hypot(...c2.pos.map((v, i) => v - asked[i])) : Infinity;
-    manifest.camera = { requested: POSE, entry: entry || null, read_back: c2 || null, off_requested_m: off };
+    manifest.camera = { requested: pose, entry: entry || null, read_back: c2 || null, off_requested_m: off };
     manifest.line = plan.error ? null : { start: plan.start, end: plan.end, center: plan.center, axis: plan.axis, radius: RADIUS };
     const held = drift < 0.01 && turn < 0.001;
     const stillIn = !!(p2 && p2.game_joined && p2.copresence_active);
@@ -1007,7 +1056,7 @@ async function main() {
       ok: !plan.error && held && stillIn && off < 0.5,
       detail: plan.error
         ? plan.error
-        : `at ${fmt(c2.pos)} yaw ${c2.yaw.toFixed(3)} pitch ${c2.pitch.toFixed(3)} (asked ${POSE}, ${off.toFixed(3)} m off); ` +
+        : `at ${fmt(c2.pos)} yaw ${c2.yaw.toFixed(3)} pitch ${c2.pitch.toFixed(3)} (asked ${pose}, ${off.toFixed(3)} m off); ` +
           `${held ? "holding still" : `NOT holding still: moved ${drift.toFixed(3)} m and turned ${turn.toFixed(4)} rad in a second`}; ` +
           `${stillIn ? "still in the shared world" : "NOT in the shared world any more"}; ` +
           `the walk: ${fmt(plan.start)} -> ${fmt(plan.end)} along ${plan.axis}, ${DISTANCE} m out`,
@@ -1227,12 +1276,15 @@ const GUEST_SECOND_SEED = "verify-copresence-plots-walker-two";
 // out again (a plot once given is held whether or not its holder stands in the world), until one
 // is given none. Each comes from an address of its own (`--forwarded-for`, FILL_NET.<n>): the
 // relay signs up at most five new accounts an hour from one address (src/relay/handlers/
-// sign_ups.rs NEW_ID_MAX_PER_IP), reading it from X-Forwarded-For as nginx writes it in front of
+// sign_ups.rs), reading it from X-Forwarded-For as nginx writes it in front of
 // the live relay, and the rig's two walkers and the game already share the one every socket
 // with no header has. FILL_MAX stops a ship that never fills.
 const FILL_NAME = "TestBotPlotsFill"; // the TestBot prefix keeps them off the member list
 const FILL_SEED = "verify-copresence-plots-fill";
 const FILL_NET = "10.77.0";
+/** The name the walkers from an address of their own sign for (second-player.js --as-host): the
+ *  relays below have it in PUBLIC_HOSTS, and no real server can have it (RFC 2606). */
+const OUTSIDE_HOST = "copresence.example";
 const FILL_AT_ONCE = 8;
 const FILL_MAX = 200;
 // How long the guest leg's dropped connection stays down, seconds: long enough for the rig to
@@ -1240,23 +1292,6 @@ const FILL_MAX = 200;
 // alive when the game joins again, so the welcome says rejoin). The relay sees the old socket
 // go within a moment: the dropped link's thread ends on the next message it is sent.
 const GUEST_DROP_HOLD_S = 12;
-const SHIP_FILE = path.join(REPO, "data", "blueprints", "ship_structure.ron");
-const STARTS_FILE = path.join(REPO, "data", "homes", "starts.ron");
-
-/** The plot kind a player who asks for no start is given (data/homes/starts.ron: `default` names
- *  the start, and that start's `plot_kind` the plots it lives on), the guest order's ship-is-full
- *  test: since increment 6 the ship carries more than one kind of plot (the Cabin row beside First
- *  Street's homesteads), and the scripted players and the game ask for nothing, so the game comes
- *  in a guest once every plot of THAT kind is held, whatever other kinds stand free. Throws when
- *  the file does not say, so a renamed field fails the run instead of judging every plot. */
-function defaultPlotKind(ron) {
-  const def = /^\s*default:\s*"([a-z0-9_]+)"/m.exec(ron);
-  if (!def) throw new Error("data/homes/starts.ron names no default start");
-  const at = ron.search(new RegExp(`id:\\s*"${def[1]}"`));
-  const kind = at < 0 ? null : /plot_kind:\s*"([a-z0-9_]+)"/.exec(ron.slice(at));
-  if (!kind) throw new Error(`data/homes/starts.ron: the default start "${def[1]}" names no plot_kind`);
-  return kind[1];
-}
 /** One back-and-forth of the walker's line, seconds (second-player.js walks
  *  2r out and 2r back). */
 const CYCLE_S = (4 * RADIUS) / SPEED;
@@ -1264,37 +1299,17 @@ const CYCLE_S = (4 * RADIUS) / SPEED;
  *  cycle the recording happens to start, plus the drawing delay and margins. */
 const PLOTS_RECORD_S = Math.ceil(CYCLE_S + (2 * RADIUS) / SPEED + 4);
 
-// THE MEETING (increment 2 of docs/design/ship-homes-and-logistics.md). Where
-// the game stands in the Commons, x,y,z,yaw,pitch in ship metres at eye height:
-// the clear south strip of the Commons (the Commons is x 65..99, z 20..75; its
-// room block ends at z 49 and the round stand at z 62.75, both north of here),
-// facing south (yaw pi looks along +Z). The line the walker walks is DISTANCE
-// in front, along X, 2 x RADIUS long: (72..80, 70). Both walkers' routes reach
-// its start without running along it (checked on the real route, routeClear),
-// and with nothing between the camera and the line. The rig refuses a pose the
-// game's door points do not put inside the Commons.
-const MEET_POSE = opt("--meet-pose", "76,1.7,64,3.14159265,-0.05");
+// THE MEETING (increment 2 of docs/design/ship-homes-and-logistics.md). Where the game stands and
+// the line the walker walks in front of it are planned from the game's door points once it has joined
+// (copresence-stage.js `meetingStage`: a clear stage in the shared place both homes reach soonest,
+// both routes reaching it without running along the line), or named by --meet-pose.
+/** Where --build stands its camera in the Commons (PARKED: this is the seed ship's Commons). */
+const BUILD_POSE = "76,1.7,64,3.14159265,-0.05";
 /** The longest leg between two points of the game's walks (doorRoute's steps), metres. Since
  *  increment 4 the game WALKS them (the showcase `walk_to` verb, at WALK_MPS): the relay's speed
  *  check corrects a jump nobody could make, which the `cam` verb's 40 m teleports had been under
  *  the old 100 m rule. */
 const MEET_STEP_M = 40;
-/** How fast the game walks through the ship (the showcase `walk_to` verb), m/s: a run, well under
- *  the 25 m/s the relay lets anyone go on foot (data/ship/shared_world.ron). */
-const WALK_MPS = 6;
-/** The relay's own rules for moving aboard, read where the relay reads them. */
-const SHARED_WORLD_RON = path.join(REPO, "data", "ship", "shared_world.ron");
-/** How far from each walker watching it a far place may stand (copresence-judge.js
- *  farPlaceInView): the relay's view, read from the file the relay reads, less
- *  FAR_VIEW_MARGIN_M. NaN when the file does not say (farPlaceInView then finds none). */
-const farViewM = () => {
-  const v = inViewM(fs.readFileSync(SHARED_WORLD_RON, "utf8"));
-  return v === null ? NaN : v - FAR_VIEW_MARGIN_M;
-};
-// Where the game looks at the crew (increment 3): in the Commons' east aisle, facing north (yaw
-// 0) up it toward the mess hall, where the crew's chore sites are (data/npc/chores.ron), every
-// one within the 40 m the HUD names a crew member at, with no wall between.
-const CREW_POSE = opt("--crew-pose", "91,1.7,58,0,-0.05");
 // How long the crew look records, seconds of the game's frame clock.
 const CREW_RECORD_S = 6;
 // How long the game's crew figures are recorded after the step back in and after Respawn.
@@ -1302,8 +1317,8 @@ const CREW_AFTER_S = 4;
 // How long the look waits for a crew member's nameplate to come on screen (the crew walk between
 // the aisle and the mess hall; all of them can be past 40 m at once for a while).
 const CREW_LOOK_WAIT_S = 45;
-/** How fast the walker walks its route out of its home into the Commons, m/s:
- *  a brisk walk, so the route does not take a minute of the run. */
+/** How fast the walker walks its route out of its home to the meeting, m/s: a brisk walk. A long way
+ *  round is hurried just enough to fit in one recording (copresence-stage.js `meetPace`). */
 const MEET_ROUTE_SPEED = 3;
 
 /** A clear view: answer every first-run window drawn over the middle of the
@@ -1411,9 +1426,9 @@ async function takeShots(name, onLineAt, passS, out, prefix = "") {
   return shots;
 }
 
-/** THE CREW LOOK (ship homes increment 3). From `from` (where the meeting left the game, in the
- *  Commons) the game walks, in steps the relay accepts, to CREW_POSE and stands facing north up
- *  the Commons' east aisle toward the mess hall. Then, until a crew member's nameplate is on
+/** THE CREW LOOK (ship homes increment 3). From `from` (where the meeting and the jump left the game)
+ *  the game walks, in steps the relay accepts, to the place the crew work in, to the spot most of them
+ *  are seen at work from (`crewStage`, or --crew-pose), and stands facing them. Then, until a crew member's nameplate is on
  *  screen (up to CREW_LOOK_WAIT_S: the crew walk between the aisle and the mess hall, and the
  *  HUD names one only within 40 m), it takes one recorder frame (where each crew member is
  *  drawn) and asks for each one's nameplate (the ui `find` verb). Once one is named it
@@ -1428,17 +1443,21 @@ async function takeShots(name, onLineAt, passS, out, prefix = "") {
  *  (crew_samples.json). Returns what judgeCrew's look needs (what each crew member's figure
  *  changed inside its box is counted from the two pictures by `crewChecks`, so --dry-verdict
  *  counts it again). */
-async function crewLook({ out, dp, from, walkRoute, turnTo, step, showcase }) {
-  const [cx, cy, cz, cyaw, cpitch] = CREW_POSE.split(",").map(Number);
-  const to = [cx, cy, cz];
-  const route = doorRoute(dp, from, to, MEET_STEP_M);
-  if (route.error) {
-    step("crew_walk", false, `no route from ${fmt(from)} to the crew look ${fmt(to)}: ${route.error}`);
-    return { error: route.error, pose: CREW_POSE };
+async function crewLook({ out, dp, on, from, walkRoute, turnTo, step, showcase }) {
+  const place = CS.crewPlace(dp, TREE.crew);
+  const stage = crewStageFrom(dp, on, place, from);
+  const box = place ? { id: place.id, min: place.min, max: place.max } : null;
+  if (stage.error) {
+    step("crew_walk", false, `no crew look from ${fmt(from)}: ${stage.error}`);
+    return { error: stage.error, place: box };
   }
-  await walkRoute(route.points, cyaw, cpitch, "crew");
-  // At CREW_POSE already: this only turns the camera (no move; refused if the walk stopped short).
-  await turnTo(CREW_POSE);
+  const pitch = ASKED.crew ? ASKED.crew.pitch : STAGE_PITCH;
+  const pose = poseText(stage.cam, stage.yaw, pitch);
+  const route = { points: stepsAlong(from, stage.waypoints, MEET_STEP_M) };
+  step("crew_stage", true, `in ${place.id}, ${fmt(stage.cam)} facing ${stage.yaw.toFixed(2)} rad: ${stage.who} of ${TREE.crew.length} crew members work in view of it; ${stage.length.toFixed(0)} m to walk`);
+  await walkRoute(route.points, stage.yaw, pitch, "crew");
+  // There already: this only turns the camera (no move; refused if the walk stopped short).
+  await turnTo(pose);
   await sleep(2500);
   const t0 = Date.now();
   let seen = [];
@@ -1501,14 +1520,30 @@ async function crewLook({ out, dp, from, walkRoute, turnTo, step, showcase }) {
   const samples = rec && rec.ok === true ? "crew_samples.json" : null;
   if (samples) fs.copyFileSync(path.join(DEBUG, "remote_players_done.json"), path.join(out, samples));
   step("crew_samples", !!samples, samples ? `${rec.frame_count} frames over ${rec.recorded_s.toFixed(2)} s -> ${samples}` : `no recording came back: ${JSON.stringify(rec && rec.error)}`);
-  return { pose: CREW_POSE, route: route.points, cam, cam_without: camWithout, seen, shot: shot.ok ? "crew.png" : null, shot_without: bare.ok ? "crew_without.png" : null, samples, waited_s: Number(waited.toFixed(1)) };
+  return { pose, place: box, route: route.points, cam, cam_without: camWithout, seen, shot: shot.ok ? "crew.png" : null, shot_without: bare.ok ? "crew_without.png" : null, samples, waited_s: Number(waited.toFixed(1)) };
 }
+
+/** The first plot the relay hands out, by the game's report of the ship: the first of the kind a player
+ *  who asks for no start is given. null when none is reported. */
+const firstHomePlot = (plots) => ((plots || []).find((p) => p.kind === TREE.home.plotKind) || { id: null }).id;
+
+/** The walk from `from` to `to` in steps, through the doors and round what stands in the way (`on`,
+ *  copresence-stage.js `furnished`). Throws when there is none, saying why. */
+const routeTo = (on, from, to) => {
+  const r = doorRoute(on.route, from, to, MEET_STEP_M);
+  if (r.error) throw new Error(`no way to walk from ${fmt(from)} to ${fmt(to)}: ${r.error}`);
+  return r.points;
+};
+
+/** The crew look's stage, walked to from `from` (copresence-stage.js `crewStage`). */
+const crewStageFrom = (dp, on, place, from) => CS.crewStage(dp, on, CS.crewSites(dp, TREE.crew, TREE.shared), { place, from, pose: ASKED.crew });
 
 /** Record CREW_AFTER_S seconds of what the game draws (every frame's players and crew) into
  *  `file` in the evidence folder, after the step back into the shared world or after Respawn:
  *  net::sync drops every crew figure when the game leaves and stands them again from the
  *  welcome, so a crew figure drawn wrong only then would otherwise not be seen (the review of
- *  increment 3, finding 16). Returns the file name, or null when no recording came back. */
+ *  increment 3, finding 16). Returns the file name, or null when no recording came back. Beside it the
+ *  caller records whom it must show (`crewExpected`). */
 async function recordCrewAfter(file, stepId, out, step) {
   clearDone("remote_players_done.json");
   req("remote_players_request.json", { seconds: CREW_AFTER_S });
@@ -1518,6 +1553,11 @@ async function recordCrewAfter(file, stepId, out, step) {
   step(stepId, ok, ok ? `${rec.frame_count} frames over ${rec.recorded_s.toFixed(2)} s -> ${file}` : `no recording came back: ${JSON.stringify(rec && rec.error)}`);
   return ok ? file : null;
 }
+
+/** The crew the relay tells a player standing at `at` about wherever they are working (its `in_view_m`):
+ *  the names a recording made there must show. From the first home plot the far end of the mess hall is
+ *  past the relay's view. */
+const crewExpected = (dp, at) => (at ? CS.crewInView(CS.crewSites(dp, TREE.crew, TREE.shared), at, farViewM() + FAR_VIEW_MARGIN_M) : []);
 
 /** The crew checks of a --plots run (ship homes increment 3), from its manifest and evidence
  *  folder: every recording's crew rows (the walk at home, the meeting, the crew look), the
@@ -1537,9 +1577,9 @@ function crewChecks(m, dir) {
     { name: (look && look.samples) || "crew_samples.json", frames: read(look && look.samples) },
     // A few seconds after stepping back into the world and after Respawn, where net::sync drops
     // and stands every crew figure again (the review of increment 3, finding 16): judged like
-    // the rest, and each must draw the whole crew again (`crew_back_after_rejoin`).
-    { name: (m.rejoin && m.rejoin.crew_samples) || "rejoin_crew_samples.json", frames: read(m.rejoin && m.rejoin.crew_samples), after: "the step back in" },
-    { name: (m.respawn && m.respawn.crew_samples) || "respawn_crew_samples.json", frames: read(m.respawn && m.respawn.crew_samples), after: "Respawn" },
+    // the rest, and each must draw the crew in view of there again (`crew_back_after_rejoin`).
+    { name: (m.rejoin && m.rejoin.crew_samples) || "rejoin_crew_samples.json", frames: read(m.rejoin && m.rejoin.crew_samples), after: "the step back in", expect: m.rejoin && m.rejoin.crew_expected },
+    { name: (m.respawn && m.respawn.crew_samples) || "respawn_crew_samples.json", frames: read(m.respawn && m.respawn.crew_samples), after: "Respawn", expect: m.respawn && m.respawn.crew_expected },
   ];
   let seen = [];
   let control = null;
@@ -1552,12 +1592,13 @@ function crewChecks(m, dir) {
     seen = look.seen.map((s) => ({ ...s, drawn: pic && bare && Array.isArray(s.rect) ? crewDrawnPixels(pic, bare, s.rect).count : null }));
     control = crewPictureControl(pic, bare, look.seen.map((s) => s.rect).filter(Array.isArray));
   }
-  const commons = m.meet && m.meet.commons ? m.meet.commons : null;
+  // The place the crew work in: the look's own, not the meeting's, which is another place on the ring.
+  const commons = look && look.place ? look.place : null;
   return judgeCrew({
     recordings,
     plots: m.plots,
     commons,
-    // Every wall a person walks against on the deck, from the door points (the ground storey's:
+    // Every wall a person walks against on the deck, from the door points (`groundWalls`:
     // the crew stand on the deck): no crew figure may be drawn in one (the review of increment 3,
     // finding 15).
     walls: m.door_points ? groundWalls(m.door_points) : null,
@@ -1628,7 +1669,7 @@ function meetChecks(m, dir) {
   const s = m.steps_ok || {};
   const meet = m.meet;
   if (!meet) {
-    add("ran", false, (s.meet && s.meet.detail) || "the meeting in the Commons never ran");
+    add("ran", false, (s.meet && s.meet.detail) || "the meeting never ran");
     return checks;
   }
   add("camera_parked", s.meet_camera && s.meet_camera.ok, s.meet_camera ? s.meet_camera.detail : "never parked");
@@ -1643,7 +1684,11 @@ function meetChecks(m, dir) {
   // The walls every route and the view are checked against: the door points the game reported,
   // the ground storey's (every route walks the deck; a wall upstairs is over its head).
   const walls = (m.door_points && groundWalls(m.door_points)) || undefined;
-  for (const c of judgeMeet({ ...meet, walls, walkerDrawn }).checks) checks.push(c);
+  // The first walker, at home, is who says what the relay passed on: from that far away it is told
+  // only so often.
+  const listener = (meet.walker_route || [])[0];
+  const farM = listener ? Math.max(0, ...(meet.gameSteps || []).map((p) => Math.hypot(p[0] - listener[0], p[2] - listener[2]))) : 0;
+  for (const c of judgeMeet({ ...meet, walls, walkerDrawn, toldEveryS: toldEveryS(farM), gameWalkMps: WALK_MPS }).checks) checks.push(c);
   if (frames.length && meet.line) {
     // The walk is judged on the first forward leg AFTER the pictures (the walker walks the line
     // back and forth): each capture holds the game for one long frame (465 ms on a busy machine,
@@ -1708,6 +1753,8 @@ function plotsVerdict(m, dir) {
   const plots = judgePlots({
     order: m.order,
     plots: m.plots,
+    homeKind: m.home_kind || null,
+    carries: m.home_carries || null,
     gamePlot: m.game_plot,
     walkerPlot: m.walker_plot,
     camera: m.camera_after_join,
@@ -1724,7 +1771,11 @@ function plotsVerdict(m, dir) {
     const last = epochs[epochs.length - 1];
     const legMs = ((2 * m.radius) / m.speed) * 1000;
     const leg = forwardLegStart(onLine, m.speed, m.radius, first + 500);
-    const whole = leg + legMs + 500 <= last;
+    // Two homes stand far apart on the ring, so the walker is told of less often and drawn later.
+    const cam = (frames.find((f) => Array.isArray(f.cam)) || {}).cam;
+    const farM = cam ? Math.min(...[m.line.start, m.line.end].map((p) => Math.hypot(Number(p[0]) - cam[0], Number(p[2]) - cam[2]))) : 0;
+    const far = farWalk(farM, m.speed);
+    const whole = leg + legMs + 500 + far.waitMs <= last;
     add(
       "forward_leg_recorded",
       whole,
@@ -1734,14 +1785,14 @@ function plotsVerdict(m, dir) {
     if (whole) {
       // At home the two stand in their own homes and cannot see each other: no view check here
       // (the meeting below has it).
-      const j = judgeCopresence({ frames, walker, line: m.line, speed: m.speed, onLineEpochMs: leg, fromEpochMs: leg, checkView: false });
+      const j = judgeCopresence({ frames, walker, line: m.line, speed: m.speed, onLineEpochMs: leg, fromEpochMs: leg + far.waitMs, checkView: false }, far.limits);
       for (const c of j.checks) checks.push(c);
       stats = j.stats;
     }
   } else {
     add("forward_leg_recorded", false, "no line, no time the walker reached it, or no frame times: the walk cannot be judged");
   }
-  // The meeting in the Commons (increment 2).
+  // The meeting in a shared place (increment 2).
   for (const c of meetChecks(m, dir)) checks.push(c);
   // The crew (increment 3): never drawn on a plot, seen in the Commons.
   for (const c of crewChecks(m, dir)) checks.push(c);
@@ -1778,7 +1829,12 @@ function plotsVerdict(m, dir) {
   }
   // The fast moves that are declared, end to end (the increment 4 review, R1): the home's own
   // teleporter, and shutting the build editor away from the build spot.
-  if (m.tele) {
+  if (m.tele && m.tele.in_design === 0) {
+    // A home with no teleporter in its design has none to walk onto: what is judged is that the game
+    // agrees, so a link the design lost, or one the reader missed, is still a failure.
+    const links = m.tele.links;
+    add("tele_none_in_the_home", links === 0, `the home's design (data/homes/shipped/${m.tele.design}.ron) has no teleporter, so none was walked onto; the game reports ${Number.isFinite(links) ? links : "nothing about its"} teleporter link(s) in the home`);
+  } else if (m.tele) {
     for (const c of judgeTeleporter(m.tele).checks) checks.push(c);
   } else {
     add("tele_ran", false, "the walk onto the home's own teleporter never ran");
@@ -1920,7 +1976,8 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     radius: RADIUS,
     relay: null,
     plots: null,
-    plots_from: null,
+    home_kind: null,
+    home_carries: null,
     game_plot: null,
     walker_plot: null,
     camera_after_join: null,
@@ -2275,6 +2332,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       "--speed", String(SPEED),
       "--seconds", "1",
       "--forwarded-for", `${FILL_NET}.${k}`,
+      "--as-host", OUTSIDE_HOST,
     ];
     const started = Date.now();
     const lines = [];
@@ -2375,10 +2433,12 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     const services = dp.places.find((p) => p.id === "zone:town-centre");
     g.generalServices = services ? { min: services.min, max: services.max } : null;
     // The ship's default plot: the first the relay hands out, where a guest's home comes back.
-    g.defaultPlot = Array.isArray(manifest.plots) && manifest.plots.length ? manifest.plots[0].id : null;
-    // The kind of plot the game, asking for no start, would be given: full means every one of
-    // these is held (the Cabin row's plots are another start's and stay free).
-    g.kind = defaultPlotKind(fs.readFileSync(STARTS_FILE, "utf8"));
+    g.defaultPlot = firstHomePlot(manifest.plots);
+    // The kind of plot the game, asking for no start, would be given (data/homes/starts.ron): full
+    // means every one of these is held, whatever other kinds (the parks) stand free.
+    g.kind = TREE.home.plotKind;
+    // The report a walk is planned on: with the furniture that stops one in it.
+    const on = CS.furnished(dp, TREE);
     // The notices on screen two seconds after the welcome: the guest's own sentence
     // (GUEST_ARRIVAL) stays up 12 s (gui NOTICE_LIFE), so it is there to read.
     g.arrived = { lastWelcome: pj.last_welcome, homePlot: pj.home_plot, homeAway: pj.home_away, camera: camOf(pj), homeThings: pj.home_things, bootPlot: pj.boot_plot, notices: Array.isArray(pj.notices) ? pj.notices : null };
@@ -2395,16 +2455,16 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     step("guest_b", true, `after B the build editor is ${g.editor.open ? "open" : "shut"}; notices on screen: ${JSON.stringify(g.editor.notices)}`);
     if (g.editor.open) await showcase({ build_editor: "0" });
 
-    // Respawn from far down the ship: the relay must stand the guest in the Commons. The far
-    // place is the one farthest from the Commons that A, walking at home on p1, still has in
-    // view (farPlaceInView): A is the one whose log says where the relay held the guest.
+    // Respawn from far down the ship: the relay must stand the guest at the ship's public respawner. The
+    // far place is the one farthest from where it arrived that A, walking at home on p1, still has in
+    // view (farStage): A is the one whose log says where the relay held the guest.
     const yaw = pj && pj.camera_end ? pj.camera_end.yaw : 0;
     const pitch = pj && pj.camera_end ? pj.camera_end.pitch : 0;
     const arrival = camOf(pj) || (commons ? commons.min : [0, 0, 0]);
     const watchA = [A.start, [A.start[0], A.start[1], A.start[2] + 2 * RADIUS]];
-    const farTarget = farPlaceInView(dp, arrival, watchA, farViewM());
-    if (!farTarget) throw new Error(`no shared place is within ${farViewM()} m of ${A.name} walking at ${fmt(A.start)}`);
-    const route = doorRoute(dp, arrival, farTarget).points;
+    const farTarget = CS.farStage(dp, on, { from: arrival, watchers: watchA, viewM: farViewM(), walkFrom: [arrival] });
+    if (!farTarget) throw new Error(`no shared place within ${farViewM()} m of ${A.name} walking at ${fmt(A.start)} can be walked to from ${fmt(arrival)}`);
+    const route = routeTo(on, arrival, farTarget);
     const markWalk = walkerOut.length;
     await walkRoute(route, yaw, pitch, "guest_far");
     await sleep(1500);
@@ -2418,7 +2478,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     await sleep(1500);
     const pr2 = await probe();
     const cam2 = camOf(pr2);
-    const nudged2 = cam2 ? [cam2[0] + 1, cam2[1], cam2[2]] : null;
+    const nudged2 = cam2 ? CS.clearStep(cam2, groundWalls(on.route)) : null;
     const markNudge2 = walkerOut.length;
     if (nudged2) await showcase({ cam: `${nudged2.join(",")},${yaw},${pitch}` });
     await sleep(2500);
@@ -2473,7 +2533,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
     const pc = await probe();
     const cam4 = camOf(pc);
     g.reconnect.after = { lastWelcome: pc ? pc.last_welcome : null, rejoin: pc ? pc.last_welcome_rejoin : null, homeAway: pc ? pc.home_away : null, camera: cam4 };
-    const nudged4 = cam4 ? [cam4[0] + 1, cam4[1], cam4[2]] : null;
+    const nudged4 = cam4 ? CS.clearStep(cam4, groundWalls(on.route)) : null;
     const markNudge4 = walkerOut.length;
     if (nudged4) await showcase({ cam: `${nudged4.join(",")},${yaw},${pitch}` });
     await sleep(2500);
@@ -2493,6 +2553,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       expectSha256: fresh.result && fresh.result.exe_sha256,
       prefix: "verify-copresence-relay-",
       config: { server_name: "verify-copresence plots relay" },
+      env: { PUBLIC_HOSTS: OUTSIDE_HOST },
     });
     manifest.relay = { url: relay.httpUrl, pid: relay.pid, dir: relay.dir, health: relay.health, listening: relay.listening.map((x) => x.line) };
     manifest.steps_ok.relay = relay.health
@@ -2526,17 +2587,15 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       // Where the home's own things stand (Respawn point, hologram, showroom
       // stage, animals, plants): judged against the plot the game should hold.
       manifest.home_things = pj && pj.home_things ? pj.home_things : null;
-      if (pj && Array.isArray(pj.ship_plots) && pj.ship_plots.length) {
-        manifest.plots = pj.ship_plots;
-        manifest.plots_from = "the game's report";
-      } else {
-        manifest.plots = readShipPlots(fs.readFileSync(SHIP_FILE, "utf8"));
-        manifest.plots_from = "the ship file (the game reported none)";
-      }
+      // The ship's plots, from the game that made them (the ring's come from its generator, not from a
+      // file); which kind a player is given and what their home comes with, from the tree.
+      manifest.plots = pj && Array.isArray(pj.ship_plots) ? pj.ship_plots : [];
+      manifest.home_kind = TREE.home.plotKind;
+      manifest.home_carries = TREE.home.carries;
       step(
         "home",
         true,
-        `the game's home stands on ${manifest.game_plot || "(no plot reported)"} (built on ${pj ? pj.boot_plot : "?"} at boot, the welcome did "${pj ? pj.last_welcome : "?"}"); its camera at ${manifest.camera_after_join ? fmt(manifest.camera_after_join) : "(none)"}; plots from ${manifest.plots_from}`,
+        `the game's home stands on ${manifest.game_plot || "(no plot reported)"} (built on ${pj ? pj.boot_plot : "?"} at boot, the welcome did "${pj ? pj.last_welcome : "?"}"); its camera at ${manifest.camera_after_join ? fmt(manifest.camera_after_join) : "(none)"}; it reports ${manifest.plots.length} plots, ${manifest.plots.filter((p) => p.kind === manifest.home_kind).length} of them ${manifest.home_kind}`,
       );
 
       if (order === "game-first") await startWalker();
@@ -2564,11 +2623,12 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       };
       step("walked", stillWalking, manifest.steps_ok.walker.detail);
 
-      // ── MEET IN THE COMMONS (increment 2). The game reports its door points
-      // (from its own corridor geometry); the rig routes both players on them.
-      // The game is moved from its door into the Commons in steps the relay
+      // ── MEET IN A SHARED PLACE (increment 2, "Meet in the Commons"). The game reports its door
+      // points (from its own corridor geometry); the rig plans the place, the stage in it and both
+      // walks on them (copresence-stage.js `meetingStage`).
+      // The game walks from its door to the place in steps the relay
       // accepts and stands at the meeting pose; the walker steps out of the world
-      // and back in at ITS door, walks out through its corridor into the Commons
+      // and back in at ITS door, walks out through its corridor to the place
       // and along the line in front of the game's camera; the game records where
       // it drew it, and photographs it.
       const dp = await doorPointsOf();
@@ -2579,20 +2639,28 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       }
       manifest.door_points = dp;
       step("doors", true, `the game reported ${dp.places.length} places (${dp.places.map((p) => p.id).join(", ")}) and ${dp.doors.length} doors`);
-      const commons = dp.places.find((p) => p.purpose === "commons");
-      const [mx, my, mz, myaw, mpitch] = MEET_POSE.split(",").map(Number);
-      const meetCam = [mx, my, mz];
-      const plan = planLine(meetCam, myaw, DISTANCE, RADIUS);
-      const inCommons = (p) => commons && placeAt({ places: [commons] }, p);
-      if (!commons || plan.error || !inCommons(meetCam) || !inCommons(plan.start) || !inCommons(plan.end)) {
-        manifest.steps_ok.meet = { ok: false, detail: `the meeting pose ${MEET_POSE} or its line is not inside the Commons the game reports (${commons ? JSON.stringify([commons.min, commons.max]) : "no Commons"})${plan.error ? `: ${plan.error}` : ""}` };
+      const wPlace = dp.places.find((p) => p.id === `plot:${manifest.walker_plot}`);
+      if (!wPlace || !wPlace.door) throw new Error(`the walker's plot ${manifest.walker_plot} is not in the door points`);
+      const ownPlot = CS.ownPlot(dp);
+      const gameDoor = ownPlot && ownPlot.door ? ownPlot.door : manifest.home_things && manifest.home_things.respawn;
+      // What every walk is planned on: the report with the furniture that stops a walk in it.
+      const on = CS.furnished(dp, TREE);
+      const met = CS.meetingStage(dp, on, { gameDoor, walkerDoor: wPlace.door, distance: DISTANCE, radius: RADIUS, pose: ASKED.meet });
+      const pace = met.error ? met : CS.meetPace(met.walker.length, { speed: MEET_ROUTE_SPEED, maxSpeed: WALK_MPS, radius: RADIUS, lineSpeed: SPEED });
+      if (pace.error) {
+        manifest.steps_ok.meet = { ok: false, detail: `no meeting: ${pace.error}` };
         step("meet", false, manifest.steps_ok.meet.detail);
         throw new Error("no meeting place");
       }
-      const ownPlot = dp.places.find((p) => p.kind === "plot" && p.own);
-      const gameDoor = ownPlot && ownPlot.door ? ownPlot.door : manifest.home_things && manifest.home_things.respawn;
-      const gameWalk = doorRoute(dp, gameDoor, meetCam, MEET_STEP_M);
-      if (gameWalk.error) throw new Error(`no route for the game: ${gameWalk.error}`);
+      const { plan, cam: meetCam, yaw: myaw } = met;
+      const mpitch = ASKED.meet ? ASKED.meet.pitch : STAGE_PITCH;
+      const meetPose = poseText(meetCam, myaw, mpitch);
+      const gameWalk = { points: stepsAlong(gameDoor, met.game.waypoints, MEET_STEP_M), doors: met.game.doors };
+      step(
+        "meet_stage",
+        true,
+        `in ${met.place.id}: the camera at ${fmt(meetCam)} yaw ${myaw.toFixed(2)}, the line ${fmt(plan.start)} -> ${fmt(plan.end)}, ${met.clear.toFixed(1)} m clear all round; ${met.game.length.toFixed(0)} m for the game to walk, ${met.walker.length.toFixed(0)} m for the walker`,
+      );
       // From its door, so the walk is the one a person takes out of their home, ending facing
       // the line the walker will walk (BUG-165: it turns there as a person does).
       const markGame = walkerOut.length;
@@ -2601,7 +2669,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       await sleep(1500);
       // At the meeting pose already, facing the line: this only stands it exactly there (no move;
       // refused if the walk stopped short).
-      await turnTo(MEET_POSE);
+      await turnTo(meetPose);
       await sleep(2500);
       const c1 = await probe();
       await sleep(1000);
@@ -2616,7 +2684,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       manifest.steps_ok.meet_camera = {
         ok: parked,
         detail: camB
-          ? `the game moved from its door ${fmt(gameDoor)} through ${gameWalk.doors.join(", ")} in ${gameSteps.length} steps to ${fmt(camB.pos)} yaw ${camB.yaw.toFixed(3)} (asked ${MEET_POSE}, ${off.toFixed(3)} m off); ` +
+          ? `the game moved from its door ${fmt(gameDoor)} through ${gameWalk.doors.join(", ")} in ${gameSteps.length} steps to ${fmt(camB.pos)} yaw ${camB.yaw.toFixed(3)} (asked ${meetPose}, ${off.toFixed(3)} m off); ` +
             `${drift < 0.01 && turn < 0.001 ? "holding still" : `NOT holding still (${drift.toFixed(3)} m, ${turn.toFixed(4)} rad)`}; ${stillIn ? "still in the shared world" : "NOT in the shared world any more"}`
           : "the game never reported its camera",
       };
@@ -2635,27 +2703,22 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       const left = await stopWalker();
       step("meet_out", left, left ? `${PLOTS_WALKER_NAME} stepped out of the shared world (game_leave)` : "the walker did not stop when asked; it was killed (the relay holds its figure for its grace)");
       await sleep(1500);
-      const wPlace = dp.places.find((p) => p.id === `plot:${manifest.walker_plot}`);
-      if (!wPlace || !wPlace.door) throw new Error(`the walker's plot ${manifest.walker_plot} is not in the door points`);
       const wDoor = dp.doors.find((d) => d.from === wPlace.id || d.to === wPlace.id);
-      const wRoute = doorRoute(dp, wPlace.door, plan.start);
-      if (wRoute.error) throw new Error(`no route for the walker: ${wRoute.error}`);
+      const wRoute = met.walker;
       const routeArg = wRoute.waypoints.slice(0, -1); // the line's start is where the path begins
       const routeClearOk = routeClear([wPlace.door, ...wRoute.waypoints], { start: plan.start, end: plan.end });
-      const routeLen = [wPlace.door, ...wRoute.waypoints].slice(1).reduce((a, p, i, all) => a + Math.hypot(...p.map((v, k) => v - (i ? all[i - 1] : wPlace.door)[k])), 0);
-      // Sign-in, the route, the first pass (the pictures), back, and the forward leg after it
-      // that the walk is judged on (meetChecks), with margins.
-      const meetRecordS = Math.min(115, Math.ceil(10 + routeLen / MEET_ROUTE_SPEED + CYCLE_S + (2 * RADIUS) / SPEED + 8));
+      const routeLen = wRoute.length;
+      const { recordS: meetRecordS, speed: routeSpeed } = pace;
       // The builds held back for the length of the recording (BUG-161).
-      holdBuildsFor(`the meeting in the Commons (${order})`);
+      holdBuildsFor(`the meeting in ${met.place.id} (${order})`);
       clearDone("remote_players_done.json");
       req("remote_players_request.json", { seconds: meetRecordS });
-      step("meet_record", true, `recording ${meetRecordS} s: the walker's ${routeLen.toFixed(1)} m route through ${wRoute.doors.join(", ")} at ${MEET_ROUTE_SPEED} m/s, then the line`);
+      step("meet_record", true, `recording ${meetRecordS} s: the walker's ${routeLen.toFixed(1)} m route through ${wRoute.doors.join(", ")} at ${routeSpeed.toFixed(2)} m/s, then the line`);
       const w2 = spawnWalker([
         "--axis", plan.axis,
         "--center", plan.center.join(","),
         "--route", routeArg.map((p) => p.join(",")).join(";"),
-        "--route-speed", String(MEET_ROUTE_SPEED),
+        "--route-speed", routeSpeed.toFixed(3),
         "--home-spawn", wPlace.door_local.join(","),
       ]);
       const inWorld2 = await waitLine(SP.IN_WORLD_RE, 40000, w2.from);
@@ -2664,7 +2727,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       const w2start = [Number(inWorld2.m[2]), Number(inWorld2.m[3]), Number(inWorld2.m[4])];
       const atDoor = Math.hypot(...w2start.map((v, i) => v - wPlace.door[i]));
       step("meet_walker", atDoor < 0.5, `${PLOTS_WALKER_NAME} back in the world as entity ${w2id} at ${fmt(w2start)}, ${atDoor.toFixed(2)} m from its door ${fmt(wPlace.door)}; walking out through ${wRoute.doors.join(", ")}`);
-      const onPath2 = await waitLine(/on the path at/, (routeLen / MEET_ROUTE_SPEED + 30) * 1000, w2.from);
+      const onPath2 = await waitLine(/on the path at/, (routeLen / routeSpeed + 30) * 1000, w2.from);
       let shots = [];
       if (onPath2) {
         shots = await takeShots(PLOTS_WALKER_NAME, onPath2.hit.epoch + DRAW_DELAY_S * 1000, (2 * RADIUS) / SPEED, out, "meet_");
@@ -2686,8 +2749,8 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         .filter((x) => x && Number(x[1]) !== w2id)
         .map((x) => [Number(x[2]), Number(x[3]), Number(x[4])]);
       manifest.meet = {
-        pose: MEET_POSE,
-        commons: { min: commons.min, max: commons.max },
+        pose: meetPose,
+        place: { id: met.place.id, min: met.place.min, max: met.place.max },
         line: { start: plan.start, end: plan.end, center: plan.center, axis: plan.axis, radius: RADIUS },
         line_dir: plan.dir,
         camera_yaw: camB ? camB.yaw : myaw,
@@ -2715,16 +2778,10 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       // From here on the walker of the 1b legs is the one at the meeting (still walking its line).
       manifest.walker.meet_id = w2id;
 
-      // ── The crew in the Commons (increment 3): the game walks up the east aisle and looks
-      // at the crew at work there and in the mess hall (crewLook).
-      manifest.expect_crew = crewInTree();
-      const markCrew = walkerOut.length;
-      manifest.crew_look = await crewLook({ out, dp, from: camB ? camB.pos : meetCam, walkRoute, turnTo, step, showcase });
-      save();
-
-      // ── THE OVERSIZED JUMP (increment 4: the relay's speed check). The game stands still where
-      // the relay holds it, then jumps (the `cam` verb) to the shared zones' place farthest from
-      // there, farther than anyone can go in one update. The relay must answer with a correction,
+      // ── THE OVERSIZED JUMP (increment 4: the relay's speed check). At the meeting, where the walker
+      // sees it (on the ring the Commons, where the crew look comes next, is past the walker's view).
+      // The game stands still where the relay holds it, then jumps (the `cam` verb) to the shared
+      // zones' place farthest from there, farther than anyone can go in one update. The relay must answer with a correction,
       // the game stand back where the relay holds it, nothing of the jump reach the walker, and
       // the game's next move reach it: corrected, never frozen (the old 100 m rule refused such a
       // move without a word, and every one after it).
@@ -2737,12 +2794,12 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         const jFrom = camOf(pj0);
         const jYaw = pj0 && pj0.camera_end ? pj0.camera_end.yaw : 0;
         const jPitch = pj0 && pj0.camera_end ? pj0.camera_end.pitch : 0;
-        const heldSeen = gameEntity === null ? [] : seenSince(markCrew, gameEntity);
-        const jHeld = heldSeen.length ? heldSeen[heldSeen.length - 1] : null;
+        // Where the relay holds it: the last the walker heard, on joining or since (it stands still).
+        const jHeld = sawGame.length ? sawGame[sawGame.length - 1] : null;
         const allowance = bankedAllowanceM(fs.readFileSync(SHARED_WORLD_RON, "utf8"));
         // The shared place farthest from here that the walker at the meeting still has in view
         // (farPlaceInView): a jump the relay let through must reach someone to be caught.
-        const jTarget = farPlaceInView(dp, jFrom || meetCam, [plan.start, plan.end], farViewM());
+        const jTarget = CS.farStage(dp, on, { from: jFrom || meetCam, watchers: [plan.start, plan.end], viewM: farViewM() });
         if (!jTarget) throw new Error(`no shared place is within ${farViewM()} m of the walker's line ${fmt(plan.start)} to ${fmt(plan.end)}`);
         const markJump = walkerOut.length;
         await showcase({ cam: `${jTarget.join(",")},${jYaw},${jPitch}` });
@@ -2752,7 +2809,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         const pj1 = await probe();
         const relayedAfterJump = gameEntity === null ? [] : seenSince(markJump, gameEntity);
         const camJ = camOf(pj1);
-        const nudgedJ = camJ ? [camJ[0] - 1, camJ[1], camJ[2]] : null;
+        const nudgedJ = camJ ? CS.clearStep(camJ, groundWalls(on.route)) : null;
         const markNudgeJ = walkerOut.length;
         if (nudgedJ) await walkGame(nudgedJ, jYaw, jPitch, "jump_nudge");
         await sleep(2500);
@@ -2782,6 +2839,15 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         save();
       }
 
+      // ── The crew at work (increment 3): the game walks to the Commons and looks at them there and
+      // in the mess hall (crewLook).
+      manifest.expect_crew = crewInTree();
+      {
+        const here = await probe();
+        manifest.crew_look = await crewLook({ out, dp, on, from: camOf(here) || meetCam, walkRoute, turnTo, step, showcase });
+        save();
+      }
+
       // ── Step out of the shared world and back (the second review of 1b). The
       // relay takes the game out at its game_leave and, when it joins again,
       // spawns it AFRESH at its door, wherever the game stands. Out of the world,
@@ -2798,8 +2864,8 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       // still has in view (farPlaceInView). Since the twelve plots First Street runs 1.1 km, and
       // the relay sends nothing about a player out of view, so a far place past the walker's view
       // would leave walk_away, respawn_* and editor_* reading nothing.
-      const farTarget = farPlaceInView(dp, door || gameDoor, [plan.start, plan.end], farViewM());
-      if (!farTarget) throw new Error(`no shared place is within ${farViewM()} m of the walker's line ${fmt(plan.start)} to ${fmt(plan.end)}`);
+      const farTarget = CS.farStage(dp, on, { from: door || gameDoor, watchers: [plan.start, plan.end], viewM: farViewM(), walkFrom: [door || gameDoor] });
+      if (!farTarget) throw new Error(`no shared place within ${farViewM()} m of the walker's line ${fmt(plan.start)} to ${fmt(plan.end)} can be walked to`);
       const mark = walkerOut.length;
       await showcase({ solo: "1" });
       const outside = await until((p) => p.game_joined === false, 20000);
@@ -2848,7 +2914,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       const camera = settled && settled.camera_end ? settled.camera_end.pos : null;
       // One small step, by the same verb a person's walk amounts to: the move the
       // relay must pass on.
-      const nudged = camera ? [camera[0], camera[1], camera[2] + 1] : null;
+      const nudged = camera ? CS.clearStep(camera, groundWalls(on.route)) : null;
       const markNudge = walkerOut.length;
       if (nudged) await showcase({ cam: `${nudged.join(",")},${yaw},${pitch}` });
       await sleep(2500);
@@ -2856,13 +2922,27 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       manifest.rejoin = { far, relaySpawn, camera, nudged, seen, entity, door, far_target: farTarget };
       manifest.steps_ok.rejoin = { ok: true, detail: `rejoined as entity ${entity}, the relay spawned it at ${relaySpawn ? fmt(relaySpawn) : "(never seen)"}` };
       step("rejoin", true, `${manifest.steps_ok.rejoin.detail}; its camera at ${camera ? fmt(camera) : "(none)"}; ${seen.length} relayed move(s) seen after the nudge to ${nudged ? fmt(nudged) : "(none)"}`);
-      manifest.rejoin.crew_samples = await recordCrewAfter("rejoin_crew_samples.json", "rejoin_crew", out, step);
+      // The crew drawn again after a way back into the world: recorded where the relay tells of some of them. From the
+      // ring's second home that is a walk towards the Commons and back (copresence-stage.js `crewWatch`, 2026-12-24).
+      const crewAgain = async (leg, at, stepId) => {
+        const sites = CS.crewSites(dp, TREE.crew, TREE.shared);
+        const look = crewStageFrom(dp, on, CS.crewPlace(dp, TREE.crew), at);
+        const watch = look.error ? look : CS.crewWatch(on.route, at, look.cam, sites, inViewM(fs.readFileSync(SHARED_WORLD_RON, "utf8")));
+        if (watch.error) step(stepId, false, `nowhere to look for the crew from ${fmt(at)}: ${watch.error}`);
+        const there = !watch.error && (await walkRoute(watch.points, yaw, pitch, stepId));
+        leg.crew_at = there ? watch.at : at;
+        leg.crew_expected = crewExpected(dp, leg.crew_at);
+        leg.crew_samples = await recordCrewAfter(`${stepId}_samples.json`, stepId, out, step);
+        if (there) await walkRoute(watch.back, yaw, pitch, `${stepId}_back`);
+      };
+      await crewAgain(manifest.rejoin, nudged || door, "rejoin_crew");
       save();
 
       // ── THE HOME'S OWN TELEPORTER (the review of increment 4, R1: no leg stepped on one, so a
-      // lost declaration would have had every use of it corrected with every check green). The
-      // game's home has a pair: the west pad and the east one, 60.6 m apart, more than the relay
-      // lets anyone move in one update. From its door the game stands beside the west pad (one
+      // lost declaration would have had every use of it corrected with every check green). A home
+      // whose design has a pair is walked onto its west pad, which jumps it farther than the relay
+      // lets anyone move in one update. The ring's homestead has none (its verdict says so).
+      // From its door the game stands beside the west pad (one
       // `cam` step under the relay's allowance after standing still: the home's rooms are walled,
       // and this rig plans no routes through them), then walks onto the pad: the pad jumps it to
       // the east one and its next update declares the jump, which the relay must pass on with no
@@ -2873,9 +2953,11 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         const links = pt && Array.isArray(pt.transit) ? pt.transit.filter((l) => l.zone === "home") : [];
         // The west pad: the home link whose entry pad stands farthest west (least x).
         const link = links.slice().sort((a, b) => a.from_at[0] - b.from_at[0] || a.from_at[2] - b.from_at[2])[0] || null;
-        const tele = { link, allowance_m: allowanceT, entity };
+        const tele = { link, allowance_m: allowanceT, entity, design: TREE.home.kind, in_design: TREE.home.teleporters, links: pt && Array.isArray(pt.transit) ? links.length : null };
         manifest.tele = tele;
-        if (!link) {
+        if (tele.in_design === 0) {
+          step("tele", tele.links === 0, `the home's design (${tele.design}) has no teleporter to walk onto; the game reports ${tele.links} link(s) in the home`);
+        } else if (!link) {
           step("tele", false, `the game reports no teleporter link in its home (${links.length} home link(s))`);
         } else {
           // The walls of the pad's own storey (`from_at` is its floor point).
@@ -2928,7 +3010,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       // Respawn puts the game at its door, more than 100 m from where the relay
       // holds it: unless the relay stands it there too, every update is refused
       // and the others see it frozen at the far end.
-      const route = doorRoute(dp, nudged || door || farTarget, farTarget).points;
+      const route = routeTo(on, nudged || door || farTarget, farTarget);
       const markWalk = walkerOut.length;
       await walkRoute(route, yaw, pitch, "respawn");
       await sleep(1500);
@@ -2957,7 +3039,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       await sleep(1500);
       const afterRespawn = await probe();
       const camera2 = afterRespawn && afterRespawn.camera_end ? afterRespawn.camera_end.pos : null;
-      const nudged2 = camera2 ? [camera2[0], camera2[1], camera2[2] + 1] : null;
+      const nudged2 = camera2 ? CS.clearStep(camera2, groundWalls(on.route)) : null;
       const markNudge2 = walkerOut.length;
       if (nudged2) await showcase({ cam: `${nudged2.join(",")},${yaw},${pitch}` });
       await sleep(2500);
@@ -2968,7 +3050,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         detail: relayRespawn ? `respawned as entity ${respawnEntity}, the relay spawned it at ${fmt(relayRespawn)}` : "the walker never saw the game join again after Respawn",
       };
       step("respawn", true, `${manifest.steps_ok.respawn.detail}; its camera at ${camera2 ? fmt(camera2) : "(none)"}; ${seen2.length} relayed move(s) seen after the nudge`);
-      manifest.respawn.crew_samples = await recordCrewAfter("respawn_crew_samples.json", "respawn_crew", out, step);
+      await crewAgain(manifest.respawn, nudged2 || door, "respawn_crew");
       save();
 
       // ── Shutting the build editor far from the build spot (round 5 of the 1b
@@ -3013,7 +3095,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
       // the relay must pass on with no correction.
       if (toggled && buildSpot) {
         const allowanceE = bankedAllowanceM(fs.readFileSync(SHARED_WORLD_RON, "utf8"));
-        const ejTarget = editorJumpTarget(dp, buildSpot, allowanceE);
+        const ejTarget = editorJumpTarget(on.route, buildSpot, allowanceE);
         const ej = { buildSpot, allowance_m: allowanceE, target: ejTarget.at || null };
         manifest.editorjump = ej;
         if (ejTarget.error) {
@@ -3041,7 +3123,7 @@ async function runPlotsOnce(order, runStamp, cleanups) {
           );
         }
         save();
-        const route3 = doorRoute(dp, buildSpot, farTarget).points;
+        const route3 = routeTo(on, buildSpot, farTarget);
         const markWalk3 = walkerOut.length;
         await walkRoute(route3, yaw, pitch, "editor_far");
         await sleep(1500);
@@ -3106,9 +3188,9 @@ async function runPlotsOnce(order, runStamp, cleanups) {
         entry: again,
         joined: joined2,
         heldPlot,
-        // The relay hands out the ship file's plots in order, so the first is the one a newcomer's
+        // The relay hands out the ship's home plots in order, so the first is the one a newcomer's
         // game builds on (the ship's default plot).
-        defaultPlot: Array.isArray(manifest.plots) && manifest.plots.length ? manifest.plots[0].id : null,
+        defaultPlot: firstHomePlot(manifest.plots),
         bootPlot: pb ? pb.boot_plot : null,
         lastWelcome: pb ? pb.last_welcome : null,
         camera: pb && pb.camera_end ? pb.camera_end.pos : null,
@@ -3938,13 +4020,13 @@ async function runBuildOnce(runStamp, cleanups) {
     {
       const ownPlot = dp.places.find((p) => p.kind === "plot" && p.own);
       const door = ownPlot && ownPlot.door ? ownPlot.door : manifest.game.camera;
-      const [mx, my, mz, myaw, mpitch] = MEET_POSE.split(",").map(Number);
+      const [mx, my, mz, myaw, mpitch] = BUILD_POSE.split(",").map(Number);
       const meetCam = [mx, my, mz];
       const zoneBox = boxOf(BUILD_ZONE);
       const route = door ? doorRoute(dp, door, meetCam, MEET_STEP_M) : { error: "the game's door is unknown" };
       let walked = false;
       if (!zoneBox || !placeAt({ places: [zoneBox] }, meetCam)) {
-        manifest.zone.parked = { ok: false, detail: `the meeting pose ${MEET_POSE} is not inside ${BUILD_ZONE} as the game reports it` };
+        manifest.zone.parked = { ok: false, detail: `the meeting pose ${BUILD_POSE} is not inside ${BUILD_ZONE} as the game reports it` };
       } else if (route.error) {
         manifest.zone.parked = { ok: false, detail: `no route from the game's door to the Commons: ${route.error}` };
       } else {
@@ -3956,7 +4038,7 @@ async function runBuildOnce(runStamp, cleanups) {
         await sleep(1500);
         // At the meeting pose already, facing the way it asks: this only stands it exactly there
         // (no move; refused if the walk stopped short).
-        await turnTo(MEET_POSE);
+        await turnTo(BUILD_POSE);
         await sleep(2500);
         const c1 = await probe();
         await sleep(1000);
@@ -3972,7 +4054,7 @@ async function runBuildOnce(runStamp, cleanups) {
         manifest.zone.parked = {
           ok,
           detail: b
-            ? `walked from its door ${fmt(door)} through ${route.doors.join(", ")} to ${fmt(b.pos)} yaw ${b.yaw.toFixed(3)} (asked ${MEET_POSE}, ${off.toFixed(3)} m off); ${drift < 0.01 && turn < 0.001 ? "holding still" : `NOT holding still (${drift.toFixed(3)} m, ${turn.toFixed(4)} rad)`}; ${stillIn ? "still in the shared world" : "NOT in the shared world any more"}`
+            ? `walked from its door ${fmt(door)} through ${route.doors.join(", ")} to ${fmt(b.pos)} yaw ${b.yaw.toFixed(3)} (asked ${BUILD_POSE}, ${off.toFixed(3)} m off); ${drift < 0.01 && turn < 0.001 ? "holding still" : `NOT holding still (${drift.toFixed(3)} m, ${turn.toFixed(4)} rad)`}; ${stillIn ? "still in the shared world" : "NOT in the shared world any more"}`
             : "the game never reported its camera",
         };
       } else if (!manifest.zone.parked) {
@@ -5357,6 +5439,7 @@ async function runStartsOnce(runStamp, cleanups) {
       expectSha256: fresh.result && fresh.result.exe_sha256,
       prefix: "verify-copresence-relay-",
       config: { server_name: "verify-copresence starts relay" },
+      env: { PUBLIC_HOSTS: OUTSIDE_HOST },
     });
     manifest.relay = { url: relay.httpUrl, pid: relay.pid, dir: relay.dir, health: relay.health, listening: relay.listening.map((x) => x.line) };
     manifest.steps_ok.relay = relay.health
@@ -5438,7 +5521,7 @@ async function runStartsOnce(runStamp, cleanups) {
     manifest.door_points = dp;
 
     // ── 3. THE WALKER joins asking for a cabin, then asks where it lives.
-    const W = await joinBuilder({ ...STARTS_WALKER, extra: ["--start", data.chosen, "--forwarded-for", STARTS_WALKER_ADDR] });
+    const W = await joinBuilder({ ...STARTS_WALKER, extra: ["--start", data.chosen, "--forwarded-for", STARTS_WALKER_ADDR, "--as-host", OUTSIDE_HOST] });
     const plotLine = linesOf(W, W.from).map((l) => l.match(/home_plot (\{.*\})/)).find(Boolean);
     let homePlot = null;
     try {
@@ -5616,6 +5699,7 @@ async function runStartsOnce(runStamp, cleanups) {
         extra: [
           "--start", data.chosen,
           "--forwarded-for", STARTS_WALKER_ADDR,
+          "--as-host", OUTSIDE_HOST,
           "--center", wStand.join(","),
           "--route", routeArg.map((p) => p.join(",")).join(";"),
           "--route-speed", String(MEET_ROUTE_SPEED),

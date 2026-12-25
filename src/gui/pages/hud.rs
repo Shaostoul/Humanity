@@ -259,6 +259,12 @@ pub fn draw(
                     (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
+            } else if let Some((title, lines)) = state.world_people.line.hud_lines() {
+                // Waiting for a place in it (gui/world_line.rs): where, how long, and that this is their own world.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, title, 12.0, theme.accent());
+                for (i, line) in lines.iter().flat_map(|l| humanity_core::text::wrap(l, 64)).enumerate() {
+                    text_shadowed(painter, Pos2::new(16.0, y + 16.0 + 14.0 * i as f32), Align2::LEFT_TOP, &line, 11.0, theme.text_secondary());
+                }
             } else if let Some(note) = &state.world_people.copresence_refused_note {
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).
@@ -546,17 +552,16 @@ pub fn draw(
             // attack's card, and none covers another (hud_labels.rs).
             let guide = markers::guide_rect(painter, state, view_proj, screen);
             let mut in_view: Vec<(usize, Pos2, f32)> = Vec::new();
+            // The eye in ship metres, where the labels and what stands before them are.
+            let eye = state.world.home_frame.to_home(cam_pos);
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
                 }
-                // Project at the label's WORLD position: home content rides
-                // the orbital station, so the scene pass shifts it by
-                // station_off - a label projected at the raw local position
-                // floats where the home USED to be (v0.911) - and off the
-                // ship's frame turns it by the ship's attitude (rung 6).
-                let wpos = state.world.home_rot * label.pos + state.world.station_off;
-                let cam_dist = (wpos - cam_pos).length();
+                // Measured in the ship's metres, where the label and the eye are, and drawn below where the scene
+                // pass draws it: a label projected at the raw local position floats where the home USED to be
+                // (v0.911).
+                let cam_dist = (label.pos - eye).length();
                 if cam_dist > reach.dot_m {
                     continue; // beyond the coarsest level of detail
                 }
@@ -564,10 +569,10 @@ pub fn draw(
                 // camera and the machine hides the label, at the height the line
                 // crosses it, and so does a solid floor (in 3-D since the review of
                 // ship homes increment 7, `ship::sight`). Tab still reveals all.
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, wpos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, label.pos) {
                     continue;
                 }
-                let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
+                let Some(sp) = world_to_screen(state.world.home_frame.to_render(label.pos), view_proj, screen) else { continue };
                 in_view.push((i, sp, cam_dist));
             }
             // The machine looked at chooses its place first, then the nearest.
@@ -619,7 +624,7 @@ pub fn draw(
                 let Some((name, activity)) = crew_label_lines(&label.name, &crate::gui::talk::crew_said(&label.activity), cam_dist) else {
                     continue;
                 };
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, label.pos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, state.world.home_frame.to_home(label.pos)) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(label.pos, view_proj, screen) else { continue };
@@ -1006,7 +1011,7 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
+                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);
                 // In a tram or on its platform, where it goes and when (engine/trams.rs).
                 if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
@@ -1047,7 +1052,27 @@ pub fn draw(
 /// reads the name the HUD shows, not a copy of the rule. The walk-up station E opens (lib.rs, the
 /// wardrobe and the mirror) asks this one: a shaft opens no page.
 pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
-    let inside = rooms.iter().find(|r| {
+    room_among(rooms.iter(), eye)
+}
+
+/// `room_at` in the game: of the rooms near the eye, which the ship aboard knows (`BuildArea::ship_zones`).
+pub(crate) fn room_here(gui: &GuiState, eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
+    room_aboard(&gui.world.room_bounds, gui.build.ship_zones(), eye)
+}
+
+fn room_aboard<'a>(
+    rooms: &'a [humanity_ship::room_types::RoomBounds],
+    ship: Option<humanity_ship::zone_finder::Zones>,
+    eye: Vec3,
+) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let Some(ship) = ship else { return room_at(rooms, eye) };
+    let r = ROOM_EDGE_SLACK_M;
+    let near: Vec<_> = ship.rooms_near(rooms, [eye.x - r, eye.z - r, eye.x + r, eye.z + r]).collect();
+    room_among(near.iter().copied(), eye)
+}
+
+fn room_among<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds> + Clone, eye: Vec3) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let inside = rooms.clone().find(|r| {
         eye.x >= r.min.x && eye.x <= r.max.x && eye.y >= r.min.y && eye.y <= r.max.y && eye.z >= r.min.z && eye.z <= r.max.z
     });
     if inside.is_some() {
@@ -1060,9 +1085,8 @@ pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3
 
 /// The room on the storey of `eye` (a box whose heights hold it) nearest to it across the floor,
 /// if that is within `reach` metres (0 inside the box).
-fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: f32) -> Option<&humanity_ship::room_types::RoomBounds> {
+fn room_near<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds>, eye: Vec3, reach: f32) -> Option<&'a humanity_ship::room_types::RoomBounds> {
     rooms
-        .iter()
         .filter(|r| eye.y >= r.min.y && eye.y <= r.max.y)
         .map(|r| {
             let dx = (r.min.x - eye.x).max(eye.x - r.max.x).max(0.0);
@@ -1083,14 +1107,15 @@ fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: 
 /// it stands in; it names the elevator the whole ride now.
 pub(crate) fn room_card_at<'a>(
     rooms: &'a [humanity_ship::room_types::RoomBounds],
-    ship: Option<&humanity_ship::ship_structure::ShipStructure>,
+    ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>,
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
 ) -> Option<std::borrow::Cow<'a, humanity_ship::room_types::RoomBounds>> {
+    let ship: Option<humanity_ship::zone_finder::Zones> = ship.map(Into::into);
     if let Some(card) = ship.and_then(|s| lift_card(s, rooms, keys, eye)) {
         return Some(std::borrow::Cow::Owned(card));
     }
-    room_at(rooms, eye).map(std::borrow::Cow::Borrowed)
+    room_aboard(rooms, ship, eye).map(std::borrow::Cow::Borrowed)
 }
 
 /// How far from the middle of an elevator's shaft, across the floor, the room a stop serves may
@@ -1105,7 +1130,7 @@ const LIFT_STOP_ROOM_M: f32 = 2.0;
 /// Sprint, Shift, down one). An elevator with one stop goes nowhere, so its card says only its
 /// name. Its box is the shaft's, for the probe's floor; it opens no page.
 pub(crate) fn lift_card(
-    ship: &humanity_ship::ship_structure::ShipStructure,
+    ship: humanity_ship::zone_finder::Zones,
     rooms: &[humanity_ship::room_types::RoomBounds],
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
@@ -1118,7 +1143,7 @@ pub(crate) fn lift_card(
             continue;
         }
         // Keyed by the zone's id since the elevator-key follow-up (`ship::lifts::LiftKey`).
-        let Some(zone) = ship.zones.iter().find(|z| z.id == lift.key.0) else { continue };
+        let Some(zone) = ship.index_of(&lift.key.0).map(|zi| &ship.ship.zones[zi]) else { continue };
         let oy = zone.origin_vec().y;
         let storeys = zone.body.storeys();
         let top_stop = lift.stops.last().copied().unwrap_or(0.0);
@@ -1134,7 +1159,7 @@ pub(crate) fn lift_card(
         let at_stops: Vec<(&str, &str)> = lift
             .stops
             .iter()
-            .filter_map(|s| room_near(rooms, Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
+            .filter_map(|s| room_near(rooms.iter(), Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
             .filter(|r| !r.display_name.is_empty())
             .map(|r| (r.id.split_once(':').map_or(humanity_ship::ship_structure::HOME_ZONE_ID, |(z, _)| z), r.display_name.as_str()))
             .collect();

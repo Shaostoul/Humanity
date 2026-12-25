@@ -288,7 +288,7 @@ and [`docs/outreach/drafts/2026-11-29-rumble-api-request.md`](../outreach/drafts
 | Recognised sites | `data/social/sites.json`, read by `src/gui/pages/profile_links.rs` | the same file, fetched | not read |
 | Editing | Profile > Social links, Streaming (`src/gui/pages/profile_links.rs`); Studio's right panel | `web/pages/profile.html`, `profile-app.js` | `handlers/profile.rs` checks, `storage/profile.rs` keeps |
 | Saving | `own_profile.rs` `whole_update` | `web/chat/chat-profile.js` `buildProfileUpdate` | `profile_update`'s `socials`, `socials_for_friends` |
-| Showing | the profile card (`chat/modals.rs`), the member list (`chat/right_panel.rs`) | the View Profile card, the people list | `profile_data`, `full_user_list`'s `live` |
+| Showing | the profile card (`chat/modals.rs`), the member list (`chat/right_panel.rs`) | the View Profile card, the people list | `profile_data`, and `live` on a member's row (`members`, `members_page`) |
 | Icons | `src/gui/widgets/icons.rs` `social` | `web/shared/icons.js` | |
 
 Tests: the shared fixture in both suites (`profile_links_tests.rs`, `scripts/tests/profile-links-web.test.js`),

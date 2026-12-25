@@ -77,6 +77,8 @@ game_actions! {
     /// Swing the held tool (or bare hands) at the faced creature; takes down a piece in hand.
     AttackSwing => "attack_swing",
     Inventory => "inventory",
+    /// The light you carry, on or off (engine/held_light.rs).
+    HeldLight => "held_light",
     /// Held: peek hidden labels through walls.
     RevealPeek => "reveal_peek",
     /// Open the in-world chat panel.
@@ -102,6 +104,8 @@ game_actions! {
     ShoulderSwap => "shoulder_swap",
     /// Held: free the mouse cursor in the world (v0.735).
     FreeCursor => "free_cursor",
+    /// Take a photograph: a camera of its own beside you (engine/photo_mode.rs).
+    PhotoMode => "photo_mode",
     // World
     /// Open or close the construction editor.
     BuildEditor => "build_editor",

@@ -180,7 +180,7 @@ impl PlayerView {
         PlayerView {
             aboard: state.aboard_station,
             camera_pos: state.camera.position,
-            forward: state.camera.forward(),
+            forward: state.camera.view_dir(),
             eye_height: state.controller.eye_height(),
             body: state.frame_lock_body.clone(),
             anchor: state.frame_lock_anchor,
@@ -394,7 +394,7 @@ pub(crate) fn ghost(state: &EngineState, blueprint_id: &str, quarter_turns: u8) 
 /// and its rooms stand in whole metres from, as the server asks of a piece it keeps (`shared::pose_in_frame`).
 /// Anywhere else, the ship's own whole metres. Pure.
 pub(crate) fn grid_corner(ship: Option<&humanity_ship::ship_structure::ShipStructure>, at: Vec3) -> Vec3 {
-    ship.and_then(|s| humanity_ship::build_frames::BuildFrames::of_ship(s).frame_at(at).map(|f| f.origin)).unwrap_or(Vec3::ZERO)
+    ship.and_then(|s| humanity_ship::build_frames::frame_at(s, at).map(|f| f.origin)).unwrap_or(Vec3::ZERO)
 }
 
 /// Where `bp` is built aboard when aimed at the floor point `at` (ship metres) with
@@ -615,8 +615,8 @@ pub(crate) fn push_render_objects(
         let metal = gpu!(state).renderer.add_material_typed([0.45, 0.30, 0.25, 1.0], 0.6, 0.45, 0.0);
         // A door leaf is darker wood, so a shut door reads against its wall (2026-09-28).
         let door = gpu!(state).renderer.add_material_typed([0.30, 0.19, 0.11, 1.0], 0.0, 0.75, 0.0); // theme-exempt: world material, not UI
-        // Window glass: the home's own window glass (door panels), transparent pass.
-        let glass = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.10); // theme-exempt: world material, not UI
+        // Window glass: the home's own window glass (door panels), transparent pass. Gives off no light.
+        let glass = gpu!(state).renderer.add_material_full([0.55, 0.78, 0.92, 0.34], 0.0, 0.08, 1.0, 0.0); // theme-exempt: world material, not UI
         state.structure_mats = Some([scaffold, wood, stone, metal, door, glass]);
     }
     let (Some(unit_box), Some([scaffold_mat, wood_mat, stone_mat, metal_mat, door_mat, glass_mat])) = (state.structure_mesh, state.structure_mats) else {

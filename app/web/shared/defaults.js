@@ -5,25 +5,17 @@
   window.HOS_STORAGE_KEY = 'humanity_settings';
   window.HOS_DEFAULTS = {
     // Core UI
-    // Mirrors the native accent token in data/gui/theme.ron (--accent in the
-    // generated theme.css). Keep in sync if theme.ron's accent changes.
-    accent: '#ed8c24',
+    // Dark pages, light ones, or 'system': as the device is set.
     theme: 'dark',
-    fontSize: 'medium',
     fontSizePx: 16,
-    // Theme customizer
-    iconWeight: 3,
-    iconSize: 20,
-    // The corners and the line spacing have no default here: they are the theme's (theme.css,
-    // generated from theme.ron), which Settings change only when a person moves their slider.
+    // The Theme page (/theme)
+    menuIconSize: 20,
+    // How the icons are drawn (icon_line, icon_border, ...) starts from the look they come with, which
+    // shared/icons.js holds.
+    // The theme's own values, every colour and size, have no default here: they are theme.css's
+    // (generated from theme.ron), over which a person's own go (settings.js).
     contentWidth: 0,
     spacingScale: 100,
-    // A person's own state colours over the theme's (empty: the theme's). The stored names changed on
-    // 2026-12-19 with their meaning (kept only while they differ from the theme), as did the corners'
-    // and the line spacing's, because the old page saved its own numbers whether or not anyone chose.
-    successColour: '',
-    dangerColour: '',
-    warningColour: '',
     // Space background (faint galactic-core image behind every page)
     'space-bg': true,
     // Audio/chat
@@ -36,12 +28,8 @@
     timestamp_zone: 'local',
     // Layout
     compact: false,
-    'font-size': 'medium',
-    // Navigation
-    'rgb-nav': true,
-    'nav-tips': true,
     // The hint mode (2026-10-22): 'full' | 'hover' | 'off', as the desktop app's
-    // Settings > Appearance; shell.js applies it as <html data-hints>.
+    // Settings > Basics; shell.js applies it as <html data-hints>.
     hint_display: 'full',
     // Notifications
     'notif-dm': true,
@@ -72,9 +60,7 @@
     'reduce-motion': false,
     'no-rgb': false,
     'high-contrast': false,
-    'colorblind': 'none',
     'focus-ring': false,
-    'dyslexia-font': false,
     'aria-enhanced': false,
     // Audio/Video devices
     'mic-device': '',

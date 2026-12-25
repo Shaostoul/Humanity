@@ -47,7 +47,7 @@
   margin: 2px var(--space-sm) 0 0;
   padding: 0 6px;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--pill-radius);
   font-size: var(--text-xs);
   line-height: 1;
@@ -153,7 +153,7 @@
   padding: 4px;
   max-width: calc(100vw - 16px);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
   box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.31);
   animation: channeling 3s linear infinite;
@@ -194,7 +194,7 @@
   z-index: var(--z-tooltip);
   padding: 4px 8px;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
   box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.31);
   color: var(--text-secondary);
@@ -205,9 +205,6 @@
 }
 [data-no-rgb] .pill-popup,
 [data-reduced-motion] .pill-popup { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  .pill-popup { animation: none; }
-}
 /* On a touch screen every button takes a fingertip (at least 24 px, WCAG 2.2
    target size). The Þ and the reactions grow their touch area, not their box:
    a taller pill than the first line would push the words beside it onto a
@@ -349,7 +346,7 @@
   font-style: normal;
   color: var(--accent);
   background: none;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-sm);
   padding: 0 var(--space-sm);
   cursor: pointer;
@@ -372,7 +369,7 @@
 .message.mobile-selected .msg-actions { display: flex; }
 .msg-actions button {
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text-muted);
   font-size: var(--text-xs);
   padding: var(--space-xs) var(--space-md);
@@ -415,7 +412,7 @@
   align-items: center;
   gap: var(--space-md);
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-sm);
   padding: var(--space-sm) var(--space-lg);
   cursor: pointer;
@@ -516,7 +513,7 @@
 }
 .edit-area textarea {
   background: var(--bg-input);
-  border: 1px solid var(--accent);
+  border: var(--line-edge) var(--line-style) var(--accent);
   color: var(--text);
   padding: var(--space-md) var(--space-lg);
   border-radius: var(--radius-sm);
@@ -536,7 +533,7 @@
   padding: var(--space-xs) var(--space-lg);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  border: 1px solid var(--border);
+  border: var(--line);
 }
 .edit-area .edit-save {
   background: var(--accent);
@@ -570,7 +567,7 @@
   margin: 2px 0;
   padding: 8px;
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
 }
 .code-block-wrapper .code-lang {
@@ -628,7 +625,7 @@
 
 /* ── Link Previews ── */
 .link-preview {
-  border: 1px solid var(--border);
+  border: var(--line);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
   padding: var(--space-md) var(--space-lg);
@@ -655,7 +652,7 @@
   align-items: center;
   gap: var(--space-md);
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--space-md) var(--space-lg);
   margin: var(--space-xs) 0;
@@ -686,14 +683,14 @@
    chat page, raised over its rows. Its card keeps a line as big as the player saying where it is. */
 .file-card.file-card-media:has(> .file-video-away) { max-width: 560px; }
 .file-video-away { display: flex; align-items: center; justify-content: center; text-align: center; box-sizing: border-box; max-width: 100%; padding: var(--space-md); background: var(--bg); color: var(--text-muted); font-size: var(--text-sm); border-radius: var(--radius); }
-.chat-video-dock { position: fixed; z-index: calc(var(--z-page) + 3); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm); overflow: hidden; background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--radius); }
+.chat-video-dock { position: fixed; z-index: calc(var(--z-page) + 3); box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-sm); overflow: hidden; background: var(--bg-hover); border: var(--line); border-radius: var(--radius); }
 .chat-video-dock[hidden], .chat-video-dock-tab[hidden] { display: none; }
 .chat-video-dock .cvd-head { display: flex; align-items: center; gap: var(--space-xs); min-width: 0; }
 .chat-video-dock .cvd-from { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: var(--text-xs); }
 .chat-video-dock .cvd-picture { min-height: 0; }
 .chat-video-dock .cvd-picture video { display: block; width: 100%; max-height: 315px; aspect-ratio: auto 16 / 9; background: var(--bg); }
 .chat-video-dock .cvd-foot { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
-.chat-video-dock button, .chat-video-dock-tab { font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 2px var(--space-sm); cursor: pointer; }
+.chat-video-dock button, .chat-video-dock-tab { font: inherit; font-size: var(--text-sm); color: var(--text); background: var(--bg); border: var(--line); border-radius: var(--radius); padding: 2px var(--space-sm); cursor: pointer; }
 .chat-video-dock button:hover, .chat-video-dock-tab:hover { border-color: var(--accent); }
 .chat-video-dock-tab { position: fixed; z-index: calc(var(--z-page) + 3); }
 /* What kind of file it is (2026-10-17, /shared/file-risk.js): on a public file's card, a private
@@ -807,7 +804,7 @@
    (which rode in the sealed message) opens it. */
 .enc-attach {
   margin-top: 4px;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius, 8px);
   background: var(--bg-secondary);
   max-width: 340px;
@@ -820,7 +817,7 @@
   padding: 6px 10px;
   font-size: var(--text-xs);
   color: var(--text-muted);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
 }
 /* The file's name (after its lock and its type's badge, 2026-10-17). */
 .enc-attach-head .enc-attach-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -837,14 +834,14 @@
 .enc-attach-dl {
   font-size: var(--text-sm);
   padding: 6px 12px;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: 6px;
   background: var(--bg);
   color: var(--text);
   cursor: pointer;
 }
 .enc-attach-dl:hover { background: var(--bg-hover); }
-.enc-attach-dl:disabled { opacity: 0.6; cursor: default; }
+.enc-attach-dl:disabled { opacity: var(--off-solid); cursor: default; }
 /* A file too large to show in place, or to open in a browser (round 3, review 7). */
 .enc-attach-note { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: 6px; }
 /* A picture from someone who is not a friend loads on a click (10k), and a
@@ -855,7 +852,7 @@
   gap: 4px;
   font-size: var(--text-sm);
   padding: 6px 12px;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: 6px;
   background: var(--bg);
   color: var(--accent);
@@ -869,7 +866,7 @@
 .voice-note {
   margin-top: 4px;
   padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   max-width: 360px;
@@ -880,7 +877,7 @@
   min-height: 28px;
   min-width: 64px;
   padding: 0 var(--space-md);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-sm);
   background: var(--bg-input);
   color: var(--text);
@@ -958,7 +955,7 @@
 /* Device-to-device big files (2026-10-11, chat-file-transfer.js): a row per transfer in the
    conversation, the file card with a progress bar, the state in words, and its buttons. */
 .ft-row .enc-attach { max-width: 420px; }
-.ft-bar { height: 6px; border-radius: 3px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; margin-bottom: 6px; }
+.ft-bar { height: 6px; border-radius: 3px; background: var(--bg); border: var(--line); overflow: hidden; margin-bottom: 6px; }
 .ft-bar-fill { height: 100%; background: var(--accent); width: 0; transition: width 0.2s linear; }
 .ft-state { font-size: var(--text-sm); color: var(--text); }
 .ft-note { margin-top: 4px; margin-bottom: 0; }
@@ -981,7 +978,7 @@
    how many files and how much, Open) and opens out to its picture, who put it there, its
    description and every file it holds. Theme variables only. */
 .files-cards { display: flex; flex-direction: column; gap: var(--space-xs); margin: var(--space-xs) 0; white-space: normal; }
-.files-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); max-width: 520px; font-size: var(--text-sm); min-width: 0; }
+.files-card { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); max-width: 520px; font-size: var(--text-sm); min-width: 0; }
 .files-card-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); min-width: 0; }
 .files-card-toggle { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .files-card-triangle { width: 0; height: 0; border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 7px solid var(--text-secondary); transition: transform 0.15s; }
@@ -989,7 +986,7 @@
 .files-card-title { padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--text-base); font-weight: 700; color: var(--accent); cursor: pointer; text-align: left; overflow-wrap: anywhere; min-width: 0; }
 .files-card-title:hover { text-decoration: underline; }
 .files-card-count { color: var(--text-muted); }
-.files-card-btn { padding: 2px var(--space-sm); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.files-card-btn { padding: 2px var(--space-sm); border: var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .files-card-btn:hover { border-color: var(--border-focus); background: var(--bg-hover); }
 .files-card-more { display: flex; flex-direction: column; gap: var(--space-xs); margin-top: var(--space-xs); }
 .files-card-picture { align-self: flex-start; padding: 0; border: 0; background: transparent; cursor: pointer; max-width: 100%; }
@@ -1008,7 +1005,7 @@
 .message .line-status { font-size: 0.8em; color: var(--text-muted); margin-top: 2px; }
 .message.line-not-sent .line-status { color: var(--danger); }
 .message.line-not-sent .message-body, .message.line-not-sent .msg-text { text-decoration: line-through; text-decoration-color: var(--danger); }
-.line-send-again { background: none; border: 1px solid var(--danger); color: var(--danger); border-radius: 4px; padding: 0 6px; cursor: pointer; font-size: 1em; }
+.line-send-again { background: none; border: var(--line-edge) var(--line-style) var(--danger); color: var(--danger); border-radius: 4px; padding: 0 6px; cursor: pointer; font-size: 1em; }
 
 /* The outbox and the sent mark (2026-11-30, chat-outbox.js): a line written while the connection
    is gone waits; one the server has carries a quiet mark at its right. */

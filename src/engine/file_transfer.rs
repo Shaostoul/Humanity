@@ -1085,7 +1085,7 @@ fn join_link(gs: &mut GuiState, peer: &str) {
 
 /// Is `peer` in this server's list of people online?
 fn peer_online(gs: &GuiState, peer: &str) -> bool {
-    gs.chat.chat_users.iter().any(|u| u.public_key == peer)
+    gs.chat.chat_users.iter().any(|u| u.public_key == peer && u.status != "offline")
 }
 
 fn pump_preparing(gs: &mut GuiState) {

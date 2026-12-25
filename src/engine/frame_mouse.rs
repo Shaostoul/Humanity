@@ -37,6 +37,9 @@ pub(crate) fn button(state: &mut EngineState, button: winit::event::MouseButton,
     if state.gui_state.in_world_modal_open() && pressed {
         return;
     }
+    if crate::engine::photo_mode::button(state, button, pressed, egui_consumed) {
+        return;
+    }
     if left {
         state.lmb_held = pressed; // undo drag-coalescing (v0.575)
     }
@@ -273,7 +276,9 @@ pub(crate) fn wheel(state: &mut EngineState, delta: winit::event::MouseScrollDel
         // cheat_fly_mode is forced off when dev tooling is off
         // (Dev play mode + cheats switch, task #50), so this
         // path is inert for normal players.
+        // In photo mode the wheel changes the lens.
         if state.gui_state.world_dev.cheat_fly_mode
+            && state.photo.is_none()
             && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson
         {
             let exp = (state.gui_state.world_dev.cheat_fly_speed_mult.max(1.0).log10()

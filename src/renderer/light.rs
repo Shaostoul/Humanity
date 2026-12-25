@@ -10,6 +10,7 @@
 //! resolve as points -- their own shader stages (length falloff, emissive-surface synthesis) are a
 //! later follow-up.
 
+pub use super::exposure::curve::LUX_PER_UNIT;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -37,8 +38,8 @@ pub struct LightType {
     pub kind: LightKind,
     /// Linear RGB colour.
     pub color: (f32, f32, f32),
-    /// Brightness multiplier (the shader's inverse-square term scales from here).
-    pub intensity: f32,
+    /// How much light it gives, lumens (what a lamp's box says).
+    pub lumens: f32,
     /// Falloff radius in metres (the light fades to nothing by here).
     pub range: f32,
     /// Spot cone (degrees) -- inner = full bright, outer = edge. Unused for Point/Bar. (later stage)
@@ -82,6 +83,83 @@ pub fn light_type(id: &str) -> Option<&'static LightType> {
     light_types().iter().find(|t| t.id == id)
 }
 
+/// The light a glowing material of strength 1 gives, in the render's units: 2,000 nits, a lit
+/// ceiling panel's face (`CameraUniforms::exposure` z).
+pub const GLOW_UNITS: f32 = 2_000.0 / LUX_PER_UNIT;
+
+/// An `emissive` for a MARK: something drawn for the person building or finding their way, not a
+/// thing in the world (a corner's ball, a room's highlight). `strength` is how bright it is on the
+/// SCREEN, the same by day and by night, where a glowing thing's is light the eye adapts to.
+pub const fn mark(strength: f32) -> f32 {
+    -strength
+}
+
+/// How much of what the eye sees each channel of a linear colour carries (Rec. 709).
+pub fn luminance(c: [f32; 3]) -> f32 {
+    0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+}
+
+/// What to multiply `color` by, in the render's units, for it to measure `lux` (falling), `nits`
+/// (seen) or candela (sent): the meter weighs the colours as the eye does.
+pub fn units(measured: f32, color: [f32; 3]) -> f32 {
+    measured / LUX_PER_UNIT / luminance(color).max(1.0e-3)
+}
+
+impl LightType {
+    /// `RoomLight::intensity` for `lumens` of this type's light in `color`: a lamp sends its lumens
+    /// all round, a spotlight's all go into its cone (the middle of its soft edge bounds it).
+    pub fn intensity(&self, lumens: f32, color: [f32; 3]) -> f32 {
+        use std::f32::consts::PI;
+        let solid_angle = match self.kind {
+            LightKind::Spot => beam_solid_angle(self.cone_inner_deg, self.cone_outer_deg),
+            _ => 4.0 * PI,
+        };
+        units(lumens / solid_angle, color)
+    }
+
+    /// How bright the lit part of this lamp looks, nits: its lumens over the size it is drawn at
+    /// (engine/frame_build_gizmos.rs), for a surface that glows evenly every way. `length`: a strip's, metres.
+    pub fn face_nits(&self, lumens: f32, length: f32) -> f32 {
+        use std::f32::consts::PI;
+        let area = match self.kind {
+            LightKind::Bar => 2.0 * PI * STRIP_RADIUS_M * length.max(0.3),
+            LightKind::Spot => 4.0 * PI * SPOT_RADIUS_M * SPOT_RADIUS_M,
+            _ if self.panel_m > 0.0 => self.panel_m * self.panel_m,
+            _ => 4.0 * PI * BULB_RADIUS_M * BULB_RADIUS_M,
+        };
+        lumens / (PI * area)
+    }
+}
+
+/// The solid angle a beam fills, steradians: from full at `inner_deg` off its middle to nothing at
+/// `outer_deg`, bounded by the middle of that edge.
+pub fn beam_solid_angle(inner_deg: f32, outer_deg: f32) -> f32 {
+    let edge = (inner_deg.to_radians().cos() + outer_deg.to_radians().cos()) * 0.5;
+    (2.0 * std::f32::consts::PI * (1.0 - edge)).max(0.01)
+}
+
+/// The sizes lamps are drawn at, metres.
+pub const BULB_RADIUS_M: f32 = 0.09;
+pub const SPOT_RADIUS_M: f32 = 0.07;
+pub const STRIP_RADIUS_M: f32 = 0.035;
+/// The lens a spotlight or a flashlight shines through, metres: smaller than its housing.
+pub const SPOT_LENS_M: f32 = 0.025;
+
+/// How much of a lamp's strength is left `d` metres away: the inverse square of a source about as
+/// wide as a panel, eased to nothing at `range` (Karis 2013, "Real Shading in Unreal Engine 4": the
+/// light keeps its true falloff until near the end). Twins: 80-fragment-shared.wgsl's light loop,
+/// room_probes_update.wgsl's, and humanity_ship::plot_bake.
+pub fn falloff(d: f32, range: f32) -> f32 {
+    let x = d / range.max(1e-3);
+    let left = (1.0 - x * x * x * x).max(0.0);
+    left * left / (1.0 + d * d)
+}
+
+/// A sheet's half sides are whole numbers of a 128th of a metre, under 4,000 of them (31 m), so two fit one f32
+/// exactly (`RoomLight::sheet`; the shaders read them in 86-shiny.wgsl).
+const SHEET_PARTS: f32 = 128.0;
+const SHEET_MOST: f32 = 4000.0;
+
 /// A light resolved to real GPU-ready values, one per placed (or auto-filled) light (v0.639
 /// spot-cone rebuild). Every light is a point light with an OPTIONAL cone: `cos_outer > -1.0`
 /// marks it spot-shaped; the sentinel `cos_outer == -1.0` means "shine in all directions," and
@@ -91,17 +169,33 @@ pub fn light_type(id: &str) -> Option<&'static LightType> {
 pub struct RoomLight {
     pub pos: Vec3,
     pub color: [f32; 3],
+    /// Candela in the render's units (`LightType::intensity`).
     pub intensity: f32,
     pub range: f32,
     /// Aim direction (light-to-illuminated-area sense). Unused unless `cos_outer > -1.0`.
     pub dir: Vec3,
-    /// A spot's inner cone. A point light's half panel in metres (`panel`), or -1 for a bulb: the
-    /// light loop reads it only for a surface smooth enough to show the lamp's shape.
+    /// A spot's inner cone, or 2 and up for a flat sheet (`sheet`). A point light's half panel in metres
+    /// (`panel`), or -1 for a bulb: the light loop reads it only for a surface smooth enough to show the
+    /// lamp's shape.
     pub cos_inner: f32,
     pub cos_outer: f32,
 }
 
 impl RoomLight {
+    /// A lamp that sends `lumens` all round.
+    pub fn lamp(pos: Vec3, color: [f32; 3], lumens: f32, range: f32) -> Self {
+        Self::point(pos, color, units(lumens / (4.0 * std::f32::consts::PI), color), range)
+    }
+
+    /// A flat sheet that glows on one side (a screen): `half` its half width and half height in metres, `dir` the
+    /// way it faces, `intensity` its candela straight ahead. It is a cone from there to its own plane, whose soft
+    /// edge sends out as much in all as a sheet does; `cos_inner` is 2 and up and carries the size (the shaders and
+    /// `spot_cone_attenuation` read it as 1).
+    pub fn sheet(pos: Vec3, color: [f32; 3], intensity: f32, range: f32, dir: Vec3, half: (f32, f32)) -> Self {
+        let whole = |m: f32| (m * SHEET_PARTS).round().clamp(1.0, SHEET_MOST - 1.0);
+        Self { pos, color, intensity, range, dir: dir.normalize_or_zero(), cos_inner: 2.0 + whole(half.0) * SHEET_MOST + whole(half.1), cos_outer: 0.0 }
+    }
+
     /// A plain point light: no cone (the sentinel `cos_outer = -1.0`).
     pub fn point(pos: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Self {
         Self { pos, color, intensity, range, dir: Vec3::NEG_Y, cos_inner: -1.0, cos_outer: -1.0 }
@@ -124,6 +218,26 @@ impl RoomLight {
     /// plain point sentinel stays -1.0, a real spot is > -1.0).
     pub fn line(a: Vec3, b: Vec3, color: [f32; 3], intensity: f32, range: f32) -> Self {
         Self { pos: a, color, intensity, range, dir: b, cos_inner: -1.0, cos_outer: -2.0 }
+    }
+
+    /// How large what shines is, as the radius of a ball or a disk, metres: its shadows blur by it
+    /// (local_shadows::spread).
+    pub fn radius_m(&self) -> f32 {
+        const ROUND: f32 = 1.128; // a disk as large as a square has this times its half side
+        if self.cos_outer < -1.5 {
+            // A strip blurs along itself only: a compromise for both ways.
+            ((self.dir - self.pos).length() * 0.2).clamp(STRIP_RADIUS_M, 0.3)
+        } else if self.cos_outer == 0.0 && self.cos_inner >= 2.0 {
+            let whole = self.cos_inner - 2.0;
+            let wide = (whole / SHEET_MOST).floor();
+            (ROUND * (wide * (whole - wide * SHEET_MOST)).sqrt() / SHEET_PARTS).min(0.5)
+        } else if self.cos_outer > -1.0 {
+            SPOT_LENS_M
+        } else if self.cos_inner > 0.0 {
+            ROUND * self.cos_inner
+        } else {
+            BULB_RADIUS_M
+        }
     }
 
     /// A spot light aimed along `dir` (normalized on construction; a zero-length input falls back
@@ -335,7 +449,7 @@ pub fn spot_cone_attenuation(light_to_fragment: Vec3, dir: Vec3, cos_inner: f32,
         return 1.0;
     }
     let cos_angle = dir.normalize_or_zero().dot(light_to_fragment.normalize_or_zero());
-    smoothstep(cos_outer, cos_inner, cos_angle)
+    smoothstep(cos_outer, cos_inner.min(1.0), cos_angle)
 }
 
 /// WGSL-equivalent `smoothstep(edge0, edge1, x)`: 0 at/below `edge0`, 1 at/above `edge1`, smooth
@@ -355,9 +469,28 @@ mod tests {
         let types = light_types();
         assert!(!types.is_empty(), "expected the seeded catalog");
         let p = types.iter().find(|t| t.kind == LightKind::Point).expect("a Point preset exists");
-        assert!(p.intensity > 0.0 && p.range > 0.0, "a usable point light");
+        assert!(p.lumens > 0.0 && p.range > 0.0, "a usable point light");
         assert!(light_type(&p.id).is_some());
         assert!(light_type("nope").is_none());
+    }
+
+    /// A lamp's lit part gives off the lumens the lamp has, and a mirror shows a ceiling panel as bright as it is
+    /// (86-shiny.wgsl's `glow`: the strength over the half side squared).
+    #[test]
+    fn a_lamps_face_gives_off_its_lumens() {
+        use std::f32::consts::PI;
+        let white = [1.0, 1.0, 1.0];
+        let panel = light_type("ceiling_panel").expect("the ceiling panel");
+        let nits = panel.face_nits(panel.lumens, 0.0);
+        assert!((1_500.0..2_500.0).contains(&nits), "a ceiling panel's face is about 2,000 nits, not {nits}");
+        assert!((nits * PI * panel.panel_m * panel.panel_m - panel.lumens).abs() < 1.0, "the face gives off other lumens");
+        let half = panel.panel_m * 0.5;
+        let mirrored = panel.intensity(panel.lumens, white) / (half * half);
+        assert!((mirrored / units(nits, white) - 1.0).abs() < 1.0e-3, "a mirror shows {mirrored}, the panel is {}", units(nits, white));
+        for t in light_types() {
+            let nits = t.face_nits(t.lumens, t.length_m);
+            assert!((500.0..30_000.0).contains(&nits), "{}: {nits} nits is not a lamp's", t.id);
+        }
     }
 
     #[test]

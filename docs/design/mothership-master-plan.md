@@ -99,7 +99,7 @@ the entire homestead and start fresh to make sure we get all the weird artifacts
   the spine is weightless and the drum a plain 1 g.
   Since 2026-12-18 those are caps, not pushes: no drive can push the trains that hard (3.22.5).
 - **The fleet as a train** (2026-12-18, Proposal, 3.22). Since 1.14 the standard ring is the widest
-  steel ring, 2,286 m in radius and 2,670 m long, 17,055 homes on the 34 x 55 m plot (1.12), and the
+  steel ring, 2,286 m in radius and 2,670 m long, 16,577 homes on the 34 x 55 m plot (1.12) and a pasture belt, and the
   steel ship (two of them between two discs) is built first; ring D is removed, and there is no
   homes target (1.13). The rings ride a still spine like train
   cars between two still discs, and the discs are the spaceships: they build the rings, pull the
@@ -358,7 +358,8 @@ item 4 of minimum-home.md section 16; that edit is on the parked rung 2 branch,
     about 1.0 kW. So a sector at full draw needs 11 MW.
   - The closed-loop budget of 10.8 kW a person (closed-loop-test.md 6.3) is the larger figure
     once crops are lit at that scale.
-  - *Counted for the steel ship 2026-12-22 (1.24):* 35 reactors a ring and 70 in all, and the
+  - *Counted for the steel ship 2026-12-22 (1.24):* 35 reactors a ring and 70 in all (34 and 68 since the pasture
+    belt took 478 homes a ring, 2026-12-23), and the
     homestead as it is built now draws about 33 kW with everything on, not 21.9.
   - *The kind of reactor, 2026-12-23 (1.25):* "Let's make sure we go for the best reactors possible." A helium-cooled
     one that turns its own gas turbine, 302 MW each, still one for every 500 homes.
@@ -540,8 +541,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
     roof (4.27 t/m2), the air's weight (0.65 kPa) and the air's push across the 68 m from the hull
     to the roof's ties (3.0 kPa, 3.22.14).
   - The homes: 252 plots round the ring (63 blocks of four), 36 row pairs, 17,055 homes a ring and
-    34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. The 55 x 55 m
-    hangars on the underside (1.12), where each home also has its storm refuge; no shield water
+    34,110 the pair, 2,248 m2 of floor a home, so 1.11's allotment is 2,248 t a home. (Since the
+    pasture belt, 2026-12-23: 16,577 a ring, 33,154 the pair, 2,313 m2 a home. The sums of this section
+    are for 17,055.) The 55 x 55 m hangars on the underside (1.12), where each home also has its storm refuge; no shield water
     anywhere (1.11, 1.16).
   - The two discs (3.22.5) 4.7 km across, their frames holding no water, and the 80 m between the
     rings open, with no collar (1.16); 5.5 km long in all. (With one disc, decided 2026-12-20 in 1.18:
@@ -764,7 +766,9 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   outside the view, it sends its light to a turning mirror on the mast, and the mirror sends it down
   the axis as a narrow beam, about 300 m in radius round the spine: 368 suns, against a limit of
   about 46,000 for sunlight, so the mirrors hold it as a solar furnace's do. From the middle of
-  the bow ring the mast's mirror shows high in the view, 58 degrees up and 13 across. Sunlight
+  the bow ring the mast's mirror shows high in the view, 58 degrees up and 13 across. (*Corrected 2026-12-23, 1.26:* 53 and 12, since the whole
+  mirror stands clear of the ring; the beam widens to about 850 m in radius by the stern; and the
+  collector keeps its place beside the bow and does not swing round the mast.) Sunlight
   pushes on the film with about 350 N, which a tether to the mast holds. And since the collector
   no longer needs the axis on the star, the crops keep their sunlight whichever way the open end
   faces; the collector swings round the mast on its tether to stay in the sun.
@@ -913,7 +917,7 @@ percentage is the share of the view that comes through.
      1,335 m). About 0.38 to 0.76 Mt of glass, 0.05 to 0.1% of the ship. (Those figures are for a
      wall 66 m tall. Built 2026-12-22 it is 30 m tall, spans 17 degrees up from 100 m back and
      weighs 0.34 Mt: the last bullet of this section.)
-  4. **An observatory on the mast's tip,** ahead of its turning mirror: a glass dome (25 m in
+  4. **An observatory on the mast's tip** (its sizes: 1.26), ahead of its turning mirror: a glass dome (25 m in
      radius, a judgement) showing the whole sky ahead, every line through its glass straight on
      (81% coated). The mast is still, so the dome is weightless; it is reached by the spine's
      rail, and storm-shuttered as the ISS's Cupola is. At most about 5 kt and 9 GWh. Not on the
@@ -961,7 +965,7 @@ Planned the same day, each in its own document, with nothing built. Each ends wi
 
 - **Animals:** a pasture belt one row pair deep round each ring's disc end, which the herds walk in 94.5
   days; who can share ground with whom; the parks left to people ([ship-animals.md](ship-animals.md)). It
-  would take 474 of a ring's homes.
+  takes 478 of a ring's homes, and has stood in the ship generator since 2026-12-23.
 - **The gene vault:** every named species, up to 50 individuals each, asleep in a 24 m room behind 2.4 m
   of steel; about 50,000 t each, two in a ring and one in the disc ([gene-vault.md](gene-vault.md)).
 - **Sealing:** a holed hall stays open and the ring's air feeds it through flaps in the deck; small rooms
@@ -1036,8 +1040,8 @@ we want to make sure every home could be operating at 100% with all machines run
 catastrophe or war time." Until today the game had one reactor for the whole ship. These are the sums for
 the steel ship (1.14), from the fleet-train research's `power.js` (its section 18). All are derived.
 
-*Since 2026-12-23 the ship carries a better reactor (1.25):* the counts by his rule stay, 35 a ring and 70 in all, and each gives
-302 MW where these gave 30. The sums below are the KLT-40S's, kept because they show why it was not enough.
+*Since 2026-12-23 the ship carries a better reactor (1.25):* his rule stays, and each reactor gives
+302 MW where these gave 30. The same day the pasture belt took 478 homes a ring, so the counts are 34 a ring and 68 in all. The sums below are the KLT-40S's, kept because they show why it was not enough.
 
 **The rule, as data:** `homes_a_reactor: 500` in `data/ship_power.ron`, beside what one reactor gives (30 MW).
 The game counts the ship's homes from its generator, so another ship gets its own number. Each ring counts
@@ -1121,7 +1125,8 @@ All sums are derived, by the fleet-train research's `cooling.js` (its section 19
 the trees and the air twice, and over the choice of reactor once.
 
 **The answer: with the best reactor, the whole floor can have daylight between the stars, orchards and lawns too.** His
-rule stays as it is, one reactor for every 500 homes, 35 a ring. Daylight everywhere takes 28 of them. Seven are to spare.
+rule stays as it is, one reactor for every 500 homes, 34 a ring (16,577 homes, since the pasture belt of
+[ship-animals.md](ship-animals.md)). Daylight everywhere takes 28 of them. Six are to spare.
 
 **Why the reactor and not the hull.** Cooling was the only thing in the way (1.24), and four fifths of the heat was the
 reactors' own waste. The KLT-40S turns a fifth of its heat into electricity and throws the rest away barely warm. That is
@@ -1146,7 +1151,7 @@ and then make only 27 to 31%.)
 - **What is proven and what is not.** Japan's HTTR ran its core at 950 C and full power on 19 April 2004. The reactor
   half also runs in China at 750 C. The turbine is the open part: the one large helium turbine that made power,
   Oberhausen in Germany (1975 to 1988), made 30 MW where 50 was designed, at about 23% where 31% was. If this one
-  fell as far short in power, each would give 185 MW: a ring's 35 would light about three quarters of its floor, and the
+  fell as far short in power, each would give 185 MW: a ring's 34 would light about three quarters of its floor, and the
   whole floor would take 45. The hull would still cool them.
 - **The one to fall back on is the lead reactor,** BREST. With its panels at 127 C it lights the whole floor with 38 reactors
   and 31 km2, and one is being built.
@@ -1158,18 +1163,18 @@ and then make only 27 to 31%.)
   splits only about 140 kg of uranium in an ordinary year, and 130 kg more in a week of full daylight. Only part of the
   fuel a reactor loads gets split, so it takes on about 1.2 t of enriched uranium for an ordinary year.
 
-**Do 35 a ring fit?**
+**Do 34 a ring fit?**
 
-| | The 35 of a ring | Against | Fits? |
+| | The 34 of a ring | Against | Fits? |
 |---|---|---|---|
-| Weight | 175,000 t, at a guessed 5,000 t each with turbine and shield | 0.04% of a ring | yes |
+| Weight | 170,000 t, at a guessed 5,000 t each with turbine and shield | 0.04% of a ring | yes |
 | Room | 4,000 m2 each (a guess) | 0.4% of the underside | yes |
-| Panels | 0.44 km2 each, about 670 m square, on the hull's outside and insulated from it | 15.5 of 38.7 km2, and the rooms' own heat takes 14.4 | yes |
-| An ordinary day near a star | 93 MW | a third of one reactor | the rest stand by |
-| Every machine in every home on at once | 704 MW | 3 of them | yes |
+| Panels | 0.44 km2 each, about 670 m square, on the hull's outside and insulated from it | 15.1 of 38.7 km2, and the rooms' own heat takes 14.4 | yes |
+| An ordinary day near a star | 91 MW | a third of one reactor | the rest stand by |
+| Every machine in every home on at once | 686 MW | 3 of them | yes |
 
-**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 268,000
-fruit trees and 199,000 fruit bushes in the open: 15 trees and 12 bushes at an average home, and the rest in the parks, the
+**The orchards.** 1.24 lit the garden beds and the greenhouses and nothing else. By the garden plans a ring has 263,000
+fruit trees and 193,000 fruit bushes in the open: 15 trees and 12 bushes at an average home, and the rest in the parks, the
 commons, the town square and the mall. At 400 lux, about 1% of the game's day, they would probably have lost their
 fruit: 5 or 10 days under 92% shade made whole young apple trees drop all of theirs, when it came 18 to 28 days after
 bloom. Now they stand in daylight with everything else. If a ring is short of reactors they come right after the
@@ -1178,7 +1183,7 @@ beds: thirteen reactors keep the beds, the greenhouses and every fruit tree and 
 
 **The lawns** would have had a month of it, because the way to a neighbouring star has four stops in a row (1.23). In one
 trial of tall fescue kept under a cover, every plot lived through two weeks, 2 of 3 through four, and none through six. Meanwhile the ring's air would have gone from about 400 ppm of carbon dioxide to about 900
-after one week and 1,700 after four, stuffy but under the 3,700 where headaches start.
+after one week and 1,600 after four, stuffy but under the 3,700 where headaches start.
 
 **What was weighed for the hull itself:**
 
@@ -1213,6 +1218,92 @@ about 40% more power): [ship-lamps.md](ship-lamps.md) is their plan, with what t
 
 **Built 2026-12-23:** the reactor in `data/ship_power.ron` and on the Colony page, still one for every 500 homes. **Not
 built:** the lamps at a stop, the heat, the panels as things that can be hit. The ship stands by a star today.
+
+### 1.26 Worked out 2026-12-23: the bow mast, its mirror and the observatory
+
+The mast (1.18), its turning mirror (1.19) and the observatory on its tip (1.21) were decided on 2026-12-20. The
+mirror's beam and the dome had a radius, and nothing else had a size. The ship generator's lane asked for the
+rest, to build them. Derived by the fleet-train research's `bow-mast.js` (its section 21) unless marked (J), a
+judgement. An independent check the same day agreed with the sizes and corrected several of the reasons.
+
+**Where everything stands,** in metres ahead of the bow ring's open end, along the axis:
+
+| Ahead | What | Size |
+|---|---|---|
+| 0 | The spine's end. The spine is the still tube of 1.19 | 300 m across |
+| 0 to 60 | A steel cone (J) | from 300 m across down to the mast's 40 |
+| 60 to 785 | **The mast:** a plain steel tube, its wall 25 mm, the spine's rail inside it | 40 m across |
+| 100 to 700 | **The turning mirror,** at 45 degrees, its middle at 400 | an ellipse 600 x 849 m, with a hole 300 x 424 m in it |
+| 700 to 720 | The jump field's second pole (J): a plain dark drum round the mast | 60 m across |
+| 785 to 825 | **The observatory:** a ball of glass, its middle at 800 | 50 m across, 40 m of it glass |
+
+- **The mast goes through the middle of the mirror,** and holds it by four struts across the hole (J) from a
+  collar that can turn. The middle is dark anyway, since the spine stands there, so the mast shades only 2.8% of
+  the beam. **The mirror turns only when the ship faces something new.** *Corrected in 1.19:* the film need not
+  swing round the mast each day. Standing off the pole of the ship's orbit, it is in the sun all year and never
+  moves as seen from the ship; it only tilts to follow the Sun.
+- **The whole mirror stands clear of the ring,** 100 m ahead of its spinning end (J). At 45 degrees a beam 300 m
+  in radius needs a mirror that also reaches 300 m fore and aft of its middle. *This moves it from 1.19's
+  place:* from the middle of the bow ring it is now 53 degrees up and 12 across, and from the bow ring's far end
+  37 and 9.
+- **The mast is 40 m across for stiffness (J).** The rings turn once in 95 s and the two pass each other every
+  48, and whatever is out of balance pushes in time with that. On a spine that held still, a mast this wide
+  would sway in 20 s and make those pushes 5% and 23% stronger. One 20 m across would sway in 55 s and make the
+  second one nearly three times as strong. The spine's own bending is not in this yet.
+- **It weighs next to nothing:** the mast 20,000 t, the mirror 7,500 (J: 25 kg a m2), the observatory 5,100,
+  together 0.004% of the ship.
+- **The jump takes the observatory along.** 3.22.7 says the field fills the cylinder between its two poles,
+  which would leave the glass ball behind, and the docks on the disc's far face too. So the field reaches past
+  each pole, at least 150 m past the mast's (J; the jump is made up, so this is a rule and not a sum).
+
+**The observatory is four fifths of a ball,** cut where it is as wide as the mast, so it sits on the mast's end
+with nothing between. Half a ball would show only the sky ahead. This one also looks back, and that may be its
+best view: the bow ring's glass front wall, 4.6 km across and 2.4 km away, turning once every 95 s, and through
+the ring's open end the streets and gardens of its first 900 m or so, seen from steeply above. The mirror hides
+7 to 30% of that, on the film's side. For the weddings and pictures he spoke of (1.21), both views are there at
+once.
+
+- **Its glass is the roof's:** the same stack, 27 cm thick with 1.21's coatings, in its own pattern of
+  triangles. A ball of squares crowds its bars together dead ahead, where people look most. Triangles come out
+  nearly even: each edge of a twenty-sided solid cut in 10 gives about 1,590 panes 2.4 to 3.3 m a side, with one
+  whole pane dead ahead. The roof's glass is strong enough for triangles up to 4.1 m.
+- **Its bars are round and 10 cm across,** against the roof's 38 and the front wall's 15, because a small ball
+  needs far less to hold its air. Each follows the ball, bowing 5 cm over its length, so the air only pulls on
+  it; a straight bar would bend under its panes and need about 18. They hide about 12% of the view.
+- **The steel fifth** of the ball closes it inside the mast's end, with the door to the rail in it, so it holds
+  its own air whatever happens to the mast.
+- **Storm shutters:** steel, in hinged leaves that fold back to the mast (J). They also shut by themselves if
+  the film's light ever strays: a stray ray would pass 58 m behind the glass, as bright as 368 suns and as hot
+  as 135, since only the light plants use is sent.
+
+**What it looks like.** The mirror stands still while the floor turns under it. So from the middle of the bow
+ring it opens and closes once every 95 s, always 12 degrees wide, from 17 degrees the other way down to 2,
+nearly edge-on, when its dark back shows. With no film out, or between the stars, its face is dark and shows the
+stars. At work it is roughly as bright as a sunlit cloud, from the little light that dust scatters, and nobody
+on a floor ever stands in its beam. The mast and the cone are mirror-bright. The jump's pole never glows. What a
+jump looks like has not been designed, and nothing here should decide it.
+
+**Corrected in 1.19: the beam does not stay narrow.** Light squeezed 368 times leans up to 5.1 degrees either
+way, at best. So it is 300 m in radius at the mirror and about 850 at the stern ring's far end, well inside the
+roof's 2,220. To do no worse, the mirror is made of facets, each turned to its own piece of the film; one flat
+sheet would need the film 56 km away. Three things follow for the sunlight's own rung (3.22.9):
+
+- About a fifth of the light glances along the spine, so **the spine's skin is a mirror too.**
+- **The beam meets the spokes** where each ring joins the hub. Bare, they would stop about a quarter of it there
+  and nearly half before the stern ring, so all of them need the mirrored knife edges that 3.22.9 gives the
+  lifts.
+- **At night the film turns its light away.** Nothing on the rings takes it then, and 39 GW would land on the
+  stern disc.
+
+**What it needs first: the spine.** The generator has a hub 60 m across between the rings, bearings 30 m out
+from the axis, and no spine. The plan's spine is a still tube 300 m across from the disc to the bow ring's open
+end (3.22.4, 1.19), seen from every floor as a bar 7.5 degrees wide overhead. The mast stands on its end, and
+the hub and bearings have to grow to fit round it.
+
+**Not settled:** what holds the bow ring at its open end. 1.19 counts a bearing at each end of a ring, so there
+would be spokes across the open end too, and the generator has them at the hub's end only. The mirror stands
+clear either way, but without them the spine's end sways as well, and the mast with it. It waits for the
+structural pass, with the film's tether.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -3438,7 +3529,8 @@ jump, the rings cannot, and a crossing is several hops with stops between the st
 
 - **Where the hardware sits:** a jump core in the disc's solid centre, and nowhere else. The field's
   other pole is a fitting on the bow's mast, with no core (1.18), so **the field fills the cylinder
-  between them**. (Until 1.18 the poles were two yard discs, each with a core.)
+  between them** and reaches some way past each (1.26: the observatory and the disc's docks stand
+  beyond the poles). (Until 1.18 the poles were two yard discs, each with a core.)
 - **What it carries:** everything inside the field, which is the rings, the spine, craft docked on
   the disc, and craft parked in the bore. The bore is the vacuum inside the
   rings around the spine, sheltered by the rings and the discs: a harbour (since 1.16 from debris and the drive's exhaust,
@@ -4475,7 +4567,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
 35. **The steel ship's crew** (new, 2026-12-19, after 1.15). OPEN. *Recommendations*
     ([crowd-simulation.md](crowd-simulation.md#crew-who-do-the-work-and-have-lives-2026-12-19)):
     - **How many:** one adult per home less a tenth kept free for players and for moves, about
-      30,700 of the 34,110 homes. A free share is what lets a household move or a player arrive.
+      29,800 of the 33,154 homes. A free share is what lets a household move or a player arrive.
     - **Children and a fixed number:** the fixed number counts adults. A child is born into a
       household and, once grown, takes a free home on their ship, or moves to a ship that has one,
       so families spread through the fleet as he describes.
@@ -4534,7 +4626,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
     answer changed on 2026-12-23. Then we thought lamps could never light the whole floor, because the ring could
     not shed the heat. With the best reactors it can (1.25), if their turbine, which nobody has built yet, works as designed.
     *Recommendation:* an ordinary day, everywhere: gardens,
-    orchards, lawns and streets, on 28 of a ring's 35 reactors. Light goes only when reactors or panels are damaged or
+    orchards, lawns and streets, on 28 of a ring's 34 reactors. Light goes only when reactors or panels are damaged or
     switched off, and then the lawns and streets dim first, the trees next, and the beds last. So a dark street means
     something is wrong and somebody can mend it.
     **Working assumption since 2026-12-23, not his answer:** yes to all of it. The order is in `data/ship/lamps.ron`,

@@ -205,6 +205,9 @@ pub struct RegionDef {
     pub tint: Tint,
     /// How rough the surface reads (0 polished to 1 matte).
     pub roughness: f32,
+    /// How it takes light past that: a row of data/materials/surface_finishes.ron ("" = no more than that).
+    #[serde(default)]
+    pub finish: String,
 }
 
 /// How the look's height drives two of a body's shape targets.

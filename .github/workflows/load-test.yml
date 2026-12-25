@@ -1,0 +1,138 @@
+name: Load test
+
+# How many people one server holds when a crowd arrives at once, and what gives way first
+# (scripts/load-test.js, 2026-12-23). Started BY HAND (Actions, Load test, Run workflow): it answers
+# a question somebody asks, before an invitation or after a change to what the relay sends, and is no
+# gate on a push. Here and not on the operator's PC, which is his to use: this runner has 4 cores,
+# as the live server has.
+#
+# The crowd only ever meets the relay each job starts for itself on 127.0.0.1. The script takes no
+# server address and nothing here gives it one: aimed at a live server it would be an attack.
+#
+# Two crowds run side by side: one that walks in the town square, one that only reads and writes in
+# #global, as website visitors do. The tables are on the run's page; everything measured is in the
+# artifacts. What the runs found: docs/design/flood-defense.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      steps:
+        description: 'People in each step, commas between'
+        default: '25,50,100,200,400,600'
+        type: string
+      rate:
+        description: 'People arriving a second'
+        default: '10'
+        type: string
+      waiting:
+        description: 'More people standing in line for the shared world (the walking crowd only)'
+        default: '0'
+        type: string
+      world_people:
+        description: 'How many the shared world takes at once (0: no limit; empty: the shipped number)'
+        default: ''
+        type: string
+      slow:
+        description: 'How many walkers have a line that stops for 5, 10 and 20 seconds, as a phone in a lift'
+        default: '0'
+        type: string
+      max_connections:
+        description: 'The max_connections setting to try (empty: the shipped one)'
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: load-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build the relay as the deploy does
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust (the version rust-toolchain.toml pins)
+        run: |
+          rustup toolchain install
+          rustc -V
+
+      # The deploy's own cache (deploy.yml, its build job), only read here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: deploy-relay-2204-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: deploy-relay-2204-${{ runner.arch }}-
+
+      - name: Build the relay
+        run: cargo build --release --features relay --no-default-features
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: relay
+          path: target/release/HumanityOS
+          retention-days: 3
+
+  crowd:
+    name: A crowd (${{ matrix.crowd }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - crowd: walking
+            world: '1'
+          - crowd: chatting
+            world: '0'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: relay
+          path: target/release
+
+      - name: Bring in the crowd
+        env:
+          STEPS: ${{ inputs.steps || '25,50,100,200,400,600' }}
+          RATE: ${{ inputs.rate || '10' }}
+          MAX: ${{ inputs.max_connections }}
+          WORLD: ${{ matrix.world }}
+          WAITING: ${{ matrix.world != '0' && inputs.waiting || '0' }}
+          PEOPLE: ${{ inputs.world_people }}
+          SLOW: ${{ matrix.world != '0' && inputs.slow || '0' }}
+        run: |
+          chmod +x target/release/HumanityOS
+          # A socket is an open file, for the relay and for the crowd.
+          ulimit -n 65536
+          # A phone's line that stops: what is on its way waits in the system first, and on this computer that is several
+          # megabytes, more than twenty seconds of the shared world, so the relay would never notice. A server
+          # keeps some tens of kilobytes for a line that has stopped answering.
+          if [ "$SLOW" != "0" ]; then
+            sudo sysctl -w net.ipv4.tcp_rmem="4096 16384 65536" net.ipv4.tcp_wmem="4096 16384 65536"
+          fi
+          mkdir -p load
+          node scripts/load-test.js "$STEPS" --rate "$RATE" --world "$WORLD" ${MAX:+--max-connections "$MAX"} ${PEOPLE:+--world-people "$PEOPLE"} --waiting "$WAITING" --slow "$SLOW" --out "load/${{ matrix.crowd }}.json"
+
+      - name: Show the table
+        if: always()
+        run: cat "load/${{ matrix.crowd }}.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: load-${{ matrix.crowd }}
+          path: load/

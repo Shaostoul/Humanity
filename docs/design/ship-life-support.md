@@ -565,7 +565,7 @@ years."
 **The reactor** (`data/ship_power.ron`): *since 2026-12-23* a helium-cooled reactor that turns its own gas
 turbine, 302 MW net (Japan's GTHTR300 design at 950 C, 50.4% of its heat), after the operator's "Let's make sure
 we go for the best reactors possible." How it was chosen, and that nobody has built one yet:
-[mothership-master-plan.md](mothership-master-plan.md) 1.25. Still one for every 500 homes, 70 on the steel ship.
+[mothership-master-plan.md](mothership-master-plan.md) 1.25. Still one for every 500 homes, 68 on the steel ship.
 
 **Before that, 2026-09-27:** one KLT-40S-class plant, 35 MWe. The
 class is a game choice: the only ship-mounted reactor plant that supplies a
@@ -578,7 +578,7 @@ through a mirror, during the closed-loop review) gives "Power plant output, net
 carried the net 30 MWe from 2026-10-23 to 2026-12-23. At the family home's 61.8 kWh a day
 (2.6 kW) one reactor carries about 11,500 such homes, which is what
 "effectively unlimited" means: no home comes near it. *Since 2026-12-22* the ship
-has one for every 500 homes, the operator's rule of 2026-12-15, so 70 on the steel
+has one for every 500 homes, the operator's rule of 2026-12-15, so 68 on the steel
 ship, counted from the homes its generator gives it (`homes_a_reactor`,
 `ship_power::ShipPlant`; [mothership-master-plan.md](mothership-master-plan.md) 1.24
 has their weight, fuel and heat). Colony's Power card says how many.
@@ -883,8 +883,9 @@ the plan and never written down a second time.
 |---|---|
 | Floor | 38.35 km2, radius 2,286 m, 2,670 m long |
 | Air | 2.09 billion m3, 54.5 m deep on average under the roof's vaults |
-| Homes, one person each | 17,055, with 1,089 shared cells |
-| A home's share of the air | 122,000 m3, about 150 t, of it 34 t of oxygen |
+| Homes, one person each | 16,577, with 1,071 shared cells (17,055 and 1,089 until the pasture belt, 2026-12-23) |
+| The herds' pasture | 92.8 ha, where 478 homes, 12 parks and 6 commons stood |
+| A home's share of the air | 126,000 m3, about 150 t, of it 35 t of oxygen |
 
 Four stocks are kept, in grams a cubic metre: **carbon dioxide, oxygen, methane and water vapour.**
 Nitrogen is the rest, as in the home's air.
@@ -912,6 +913,9 @@ For one home's share of the ring, kg of CO2 a day, at 400 ppm:
 | Three hens | 3 | | 0.34 |
 | **Total** | | **40.9** | **40.9** |
 
+- **The herds' pasture is no home's share,** so it is not in the table: 92.8 ha a ring catch 22.6 t of CO2 a day, beside the
+  678 t the homes' share does, and burn or rot the same shares of it as the homes' grass (`pasture` in
+  `data/ship/air.ron`; its size is the ship generator's).
 - **Areas** come from the garden plans (`data/homes/gardens/`) by their weights (kitchen garden 2,
   market garden 2, orchard 1, lawn and beds 1, wild garden 1 since 2026-12-22, the same bed area a home as
   before), plus the parks and commons shared among the homes. A test holds the
@@ -969,8 +973,8 @@ Seen in the game the same day: three hens walking about inside the run, none thr
 still the small four-legged block every farm animal is drawn as, until [character-animation.md](character-animation.md)
 rung 5 gives each kind its own body.
 
-**What animals do to the ring's air: almost nothing.** The ring's 51,165 hens breathe out 5.7 t a day
-against the 700 t the plants catch. (The card on Colony says 281 t for the plants: what is left once they
+**What animals do to the ring's air: almost nothing.** The ring's 49,731 hens breathe out 5.6 t a day
+against the 700 t the plants catch. (The card on Colony says 282 t for the plants: what is left once they
 have burned some of it again themselves, 16.5 of the 40.9 kg a home in 12.3.) Methane is duller still:
 
 | Herd on one ring | Methane | After ten years with none removed | Explosive at 5% after |
@@ -1315,6 +1319,8 @@ flaps". Our deck is that floor, 55 m wide between its columns, with homes on it.
   and opens downward only, so smoke below never comes up;
 - together 118 m2 a hall, which holds the difference under 5 kPa for a hole of up to 54 m2. With the
   hall's three helix ramps open too it is 187 m2, and a 100 m2 hole costs 7 kPa;
+- **the deck under the herds' pasture has as many** (2026-12-23), in the streets beside it, though no home stands there: it
+  carries the same air;
 - **the works strips need them too** (found building it, 2026-12-22): the strips between two halls also lie under
   the homes, and no ramp opens into them;
 - 5 kPa is 16% more than the deck carries, and 1.4 t on a lift door. The deck and the lift doors are
@@ -1568,7 +1574,7 @@ in `data/ship/refuge.ron`; the door, the valve and the cards in `src/engine/refu
   days one person has left.
 - **A person is told, once each,** when their ring has a hole under it, when the place they stand in has one, and when
   it is patched, with where their refuge is.
-- **Only the refuge of the home your own game keeps is worked out,** never the ship's 34,110. Each game counts for
+- **Only the refuge of the home your own game keeps is worked out,** never the ship's 33,154. Each game counts for
   itself, and nothing is sent. The save keeps its air and what is used up.
 - **Not yet:** a neighbour's refuge holds the strip's air for you. Two people of one household see each other
   in it, but each game has its own door, valve and count. A wind through the doorway pushes on nobody, and never on

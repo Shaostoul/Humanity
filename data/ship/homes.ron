@@ -2,16 +2,15 @@
 // crates/humanity-ship/src/home_cells.rs. The ring's grid says which of its cells are homes
 // (data/ship/gen_rules.ron); this says which of those somebody can be given, and how many are drawn whole.
 //
-//   columns   the columns of plots people can live in, counted round the ring from Main Street: 0 is the first past
-//             it, -1 the first before it. A column holds up to 36 homes that face the ring's bow end, one a street.
-//             Only these two for now: their floor is level with Main Street, and the ring's curved floor is not
-//             walked yet (ship-generator.md section 11). A server and everyone on it need the same columns.
-//   stand     how many homes stand as themselves, with their rooms, lamps, doors and gardens. Every other home
-//             of the ring is a copy, drawn from outside alone. More of them cost more each frame. This is a
-//             matter of drawing, so it may differ from one computer to the next.
-//     near_yours    the nearest to your own home, without it
-//     near_middle   the nearest to the middle of the ring, where the town square is
+//   columns   how many columns of plots people can live in, the nearest to Main Street first: 2 is one on each
+//             side of it, and 252 is the whole ring. A column holds up to 72 homes, two a street: one on each
+//             side of it, facing each other. Each one makes the ship slower to read, so only two are open for
+//             now. A server and everyone on it need the same number.
+//   stand     how many homes stand as themselves, with their rooms, lamps, doors and gardens: that many, the
+//             nearest to where you are, and your own. Every other home of the ring is a copy, drawn from
+//             outside alone, and stands whole when you come near. More of them cost more each frame. This is
+//             a matter of drawing, so it may differ from one computer to the next.
 (
-    columns: [0, -1],
-    stand: (near_yours: 10, near_middle: 10),
+    columns: 2,
+    stand: 12,
 )

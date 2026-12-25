@@ -10,12 +10,12 @@ use super::*;
 #[test]
 fn present_flags_follow_the_output_and_the_switch() {
     use wgpu::TextureFormat as F;
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, true).flags, [255.0, 1.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Bgra8UnormSrgb, false).flags, [0.0, 1.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgba8Unorm, true).flags, [255.0, 0.0, 0.0, 0.0]);
-    assert_eq!(present_flags(F::Rgb10a2Unorm, true).flags[0], 1023.0);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, true, 0.04, &Seen::PLAIN).flags, [255.0, 1.0, 0.04, 0.0]);
+    assert_eq!(present_flags(F::Bgra8UnormSrgb, false, 0.0, &Seen::PLAIN).flags, [0.0, 1.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba8Unorm, true, 0.0, &Seen::PLAIN).flags, [255.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgb10a2Unorm, true, 0.0, &Seen::PLAIN).flags[0], 1023.0);
     // A float output does not quantise, so there is nothing to dither.
-    assert_eq!(present_flags(F::Rgba16Float, true).flags, [0.0, 0.0, 0.0, 0.0]);
+    assert_eq!(present_flags(F::Rgba16Float, true, 0.0, &Seen::PLAIN).flags, [0.0, 0.0, 0.0, 0.0]);
 }
 
 /// The 8-bit formats a surface can pick.
@@ -116,8 +116,8 @@ fn rgb_offsets(format: wgpu::TextureFormat) -> [usize; 3] {
 }
 
 /// THE ONE TONE CURVE, on a real device (increments 5 and 6, 2026-12-22).
-/// 1. The light the curve shows as each code presents as that code, in every channel, alpha
-///    untouched: the GPU's curve is the CPU twin's, and half precision holds it.
+/// 1. The light the curve shows as each code presents as that code, in every channel, and the
+///    picture is opaque whatever the scene's alpha says: the GPU's curve is the CPU twin's, and half precision holds it.
 /// 2. Light past display white shows white, up to the target's own ceiling and infinity; negative
 ///    light and a NaN show black; and black and white stay exact under the dither.
 /// Seen red 2026-12-23 with the present writing `light` instead of `tone_curve(light)`.
@@ -158,7 +158,7 @@ fn the_present_shows_light_through_the_one_curve() {
                 for ch in 0..3u32 {
                     assert_eq!(back[i + rgb[ch as usize]], code_of(x, y, ch), "{format:?}: code at ({x},{y}) ch {ch}");
                 }
-                assert_eq!(back[i + 3], code_of(x, y, 3), "{format:?}: alpha at ({x},{y})");
+                assert_eq!(back[i + 3], 255, "{format:?}: alpha at ({x},{y})");
             }
         }
 
@@ -327,9 +327,11 @@ fn display_texture(device: &wgpu::Device, w: u32, h: u32, format: wgpu::TextureF
 
 #[cfg(feature = "native")]
 fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w: u32, h: u32) -> Vec<u8> {
+    // The card wants each row to begin on a multiple of 256 bytes.
+    let row = (w * 4).next_multiple_of(wgpu::COPY_BYTES_PER_ROW_ALIGNMENT);
     let buffer = device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("present test readback"),
-        size: (w * h * 4) as u64,
+        size: (row * h) as u64,
         usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
         mapped_at_creation: false,
     });
@@ -338,7 +340,7 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
         wgpu::TexelCopyTextureInfo { texture: tex, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
         wgpu::TexelCopyBufferInfo {
             buffer: &buffer,
-            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) },
+            layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(h) },
         },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
     );
@@ -346,7 +348,179 @@ fn read_back(device: &wgpu::Device, queue: &wgpu::Queue, tex: &wgpu::Texture, w:
     let slice = buffer.slice(..);
     slice.map_async(wgpu::MapMode::Read, |_| {});
     let _ = device.poll(wgpu::PollType::wait_indefinitely());
-    let out = slice.get_mapped_range().expect("the readback buffer is mapped").to_vec();
+    let out = slice.get_mapped_range().expect("the readback buffer is mapped").chunks_exact(row as usize).flat_map(|r| r[..(w * 4) as usize].to_vec()).collect();
     buffer.unmap();
     out
+}
+
+/// THE LOOK OF THE PICTURE (2026-12-23, renderer/picture_look.rs) on a real device: every shipped look over a spread
+/// of light and colour comes out as the same sums worked out here, no look leaves no colour in a black and white
+/// picture, middle grey keeps its brightness, and half a look is half way.
+#[cfg(feature = "native")]
+#[test]
+fn a_look_changes_the_light_as_its_numbers_say() {
+    use super::super::picture_look::{looks, PictureLook};
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the picture look test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // Seven brightnesses, four stops under middle grey to two over, in four colours.
+    let colours = [[1.0f32, 1.0, 1.0], [1.6, 0.8, 0.4], [0.4, 0.9, 1.8], [0.5, 1.2, 0.6]];
+    let light: Vec<[f32; 3]> = (0..28).map(|i| colours[i / 7].map(|c| c * 0.18 * 2f32.powi(i as i32 % 7 - 4))).collect();
+    let scene = SceneTarget::new(device, &present, 28, 1);
+    upload_f16(queue, &scene, &light.iter().map(|c| [c[0], c[1], c[2], 1.0]).collect::<Vec<_>>(), 28, 1);
+    let weigh = |c: [f32; 3]| c[0] * 0.2126 + c[1] * 0.7152 + c[2] * 0.0722;
+    let even = |c: (f32, f32, f32)| [c.0, c.1, c.2].map(|v| v / weigh([c.0, c.1, c.2]));
+    for look in looks().iter() {
+        for strength in [1.0f32, 0.5] {
+            let asked = PictureLook { id: look.id.clone(), strength, pin: None };
+            present.set_look(queue, &asked.rows());
+            let got = present_and_read(device, queue, &present, &scene, format);
+            for (i, was) in light.iter().enumerate() {
+                let stops = (weigh(*was) / 0.18).log2();
+                let s = ((stops + 3.0) / 6.0).clamp(0.0, 1.0);
+                let t = s * s * (3.0 - 2.0 * s);
+                let (dark, bright) = (even(look.dark), even(look.bright));
+                let tinted: [f32; 3] = std::array::from_fn(|k| was[k] * (dark[k] + (bright[k] - dark[k]) * t));
+                let y = weigh(tinted);
+                let wide = (y / 0.18).powf(look.contrast - 1.0);
+                let want: [f32; 3] = std::array::from_fn(|k| {
+                    let done = ((y + (tinted[k] - y) * look.colour) * wide).max(0.0);
+                    super::super::tone_curve::tone_curve(was[k] + (done - was[k]) * strength) * 255.0
+                });
+                let seen: [f32; 3] = std::array::from_fn(|k| f32::from(got[i * 4 + k]));
+                assert!((0..3).all(|k| (seen[k] - want[k]).abs() <= 1.1), "{} at {strength}, {was:?}: {seen:?}, not {want:?}", look.id);
+                if look.colour == 0.0 && strength == 1.0 {
+                    assert!(seen[0] == seen[1] && seen[1] == seen[2], "no colour is left: {seen:?}");
+                }
+            }
+            // Middle grey (the fifth) is as bright as it was, whatever it leans to.
+            let (now, then) = (weigh(std::array::from_fn(|k| f32::from(got[4 * 4 + k]))), super::super::tone_curve::tone_curve(0.18) * 255.0);
+            assert!((now - then).abs() < 4.0, "{}: middle grey went from {then} to {now}", look.id);
+        }
+    }
+}
+
+/// COLOURS FADE IN THE DARK (2026-12-23, renderer/eye_night.rs) on a real device: at 10 nits every colour is as it was; at
+/// a thousandth of a nit none is left but the tint, a red thing is darker than a blue one as bright as it, and white is as bright as
+/// before; between them it is part of the way. Seen red with the cones left at one.
+#[cfg(feature = "native")]
+#[test]
+fn colours_fade_in_the_dark() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the night sight test");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // White, and red, green and blue of one brightness, over a little white.
+    let light = [[0.2f32, 0.2, 0.2], [0.6, 0.082, 0.082], [0.05, 0.264, 0.05], [0.1, 0.1, 1.486]];
+    let scene = SceneTarget::new(device, &present, 4, 1);
+    upload_f16(queue, &scene, &light.map(|c| [c[0], c[1], c[2], 1.0]), 4, 1);
+    let mut seen_at = |nits: f32| {
+        // What is shown at 0.2 is this bright, and the eye is used to it.
+        present.set_seen(queue, Seen { night: [0.9, 1.0, 1.3, nits / 0.2 * nits], own: [0.0, 0.0, 0.0, nits / 0.2], ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        [0, 1, 2, 3].map(|i| [0, 1, 2].map(|k| f32::from(got[i * 4 + k])))
+    };
+    let as_it_is = light.map(|c| c.map(|v| super::super::tone_curve::tone_curve(v) * 255.0));
+    let near = |a: [f32; 3], b: [f32; 3], by: f32| (0..3).all(|k| (a[k] - b[k]).abs() <= by);
+    let (lit, dusk, stars) = (seen_at(10.0), seen_at(0.16), seen_at(0.001));
+    for i in 0..4 {
+        assert!(near(lit[i], as_it_is[i], 1.1), "by a lamp {i} keeps its colour: {:?}, not {:?}", lit[i], as_it_is[i]);
+    }
+    // How much more of one colour there is than of another, as light: the curve pulls the dark ones apart.
+    let spread = |c: [f32; 3]| {
+        let l = c.map(|v| super::super::tone_curve::tone_curve_inverse(v.max(1.0) / 255.0));
+        l.iter().copied().fold(0.0, f32::max) / l.iter().copied().fold(f32::MAX, f32::min)
+    };
+    for i in 1..4 {
+        assert!(spread(stars[i]) < 1.5 && stars[i][2] > stars[i][0], "by the stars {i} has only the tint: {:?}", stars[i]);
+        assert!(spread(dusk[i]) > spread(stars[i]) && spread(dusk[i]) < spread(lit[i]), "{i} at dusk: {:?}", dusk[i]);
+    }
+    assert!(stars[1][1] * 1.5 < stars[3][1], "red goes dark before blue: {:?} and {:?}", stars[1], stars[3]);
+    assert!((stars[0][1] - as_it_is[0][1]).abs() < 12.0, "white is as bright: {:?}", stars[0]);
+}
+
+/// WHAT HAS A LAMP OF ITS OWN KEEPS ITS COLOUR (2026-12-23, renderer/eye_white.rs) on a real device: an eye used to amber street
+/// light sees a page under it as nearly white and a green thing under it greener, but a white window eight times
+/// as bright as that page is white, not blue; and an amber one that bright is the page's colour.
+/// Seen red with the whole picture whitened: the window's blue twice its red.
+#[cfg(feature = "native")]
+#[test]
+fn what_has_its_own_lamp_keeps_its_colour() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the window across the street");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let numbers = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads").white;
+    let amber = glam::Vec3::new(1.0, 0.45, 0.08) * 0.1;
+    let mut eye = super::super::exposure::white::White::default();
+    eye.step(amber, 0.0, &numbers, true);
+    let shown = eye.shown(&numbers, 1.0);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    present.set_seen(queue, Seen { white: shown, ..Seen::PLAIN });
+    let leaf = amber * glam::Vec3::new(0.1, 0.5, 0.1);
+    let light = [amber, leaf, glam::Vec3::splat(0.4), amber * 8.0, glam::Vec3::splat(0.02)];
+    let scene = SceneTarget::new(device, &present, 5, 1);
+    upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 5, 1);
+    let got = present_and_read(device, queue, &present, &scene, format);
+    let seen = |i: usize| [0, 1, 2].map(|k| f32::from(got[i * 4 + k]));
+    let want = |c: glam::Vec3| c.to_array().map(|v| super::super::tone_curve::tone_curve(v.max(0.0)) * 255.0);
+    let near = |a: [f32; 3], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() <= 2.1);
+    for (i, what) in [(0, "a page"), (1, "a leaf"), (3, "an amber window")] {
+        assert!(near(seen(i), want(shown.to * light[i])), "{what}: {:?}, not {:?}", seen(i), want(shown.to * light[i]));
+    }
+    assert!(near(seen(2), want(light[2])), "a white window: {:?}, not {:?}", seen(2), want(light[2]));
+    // Between the two it turns over a couple of doublings, so nothing has an edge of its own.
+    let dim = seen(4);
+    assert!(dim[2] >= want(light[4])[2] - 1.0 && dim[2] <= want(shown.to * light[4])[2] + 1.0, "{dim:?}");
+}
+
+/// A LIT ROOM ACROSS A DARK STREET (2026-12-23, renderer/eye_own.rs) on a real device: its walls and its lamp are shown
+/// one brighter than the other and in their own colour, where a camera set for the street makes them all white; the street itself is the same to the bit.
+/// Seen red with `own_share` always one.
+#[cfg(feature = "native")]
+#[test]
+fn a_lit_room_across_a_dark_street_is_no_white_hole() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the room across the street");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 0.4;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    let warm = glam::Vec3::new(1.0, 0.72, 0.42);
+    let warm = warm / warm.dot(glam::Vec3::new(0.2126, 0.7152, 0.0722));
+    // The ground, a pool of light, then a room's floor, wall and lampshade, in nits.
+    let light = [0.4f32, 3.0, 12.0, 40.0, 160.0].map(|nits| warm * nits * exposure / super::super::exposure::curve::LUX_PER_UNIT);
+    let scene = SceneTarget::new(device, &present, 5, 1);
+    upload_f16(queue, &scene, &light.map(|c| c.extend(1.0).to_array()), 5, 1);
+    let mut seen = |own: [f32; 4]| {
+        present.set_seen(queue, Seen { own, ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        [0, 1, 2, 3, 4].map(|i| [0, 1, 2].map(|k| f32::from(got[i * 4 + k])))
+    };
+    let camera = seen([0.0; 4]);
+    let [from, keeps] = look.own.told(exposure, used_to);
+    let eye = seen([from, keeps, 0.0, 0.0]);
+    assert_eq!(eye[..2], camera[..2], "the street is as it was");
+    assert!(camera[4].iter().all(|&v| v > 250.0), "a camera's window is a white hole: {:?}", camera[4]);
+    assert!(eye[2][1] + 8.0 < eye[3][1] && eye[3][1] + 8.0 < eye[4][1], "floor, wall and shade each brighter than the last: {eye:?}");
+    for i in 2..4 {
+        assert!(eye[i][0] > eye[i][2] * 1.2, "{i} keeps its warm colour: {:?}", eye[i]);
+    }
 }

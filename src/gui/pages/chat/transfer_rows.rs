@@ -64,7 +64,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, peer:
         }
     });
     let name = crate::engine::dm::dm_display_name(state, peer);
-    let online = state.chat.chat_users.iter().any(|u| u.public_key == peer);
+    let online = state.chat.chat_users.iter().any(|u| u.public_key == peer && u.status != "offline");
     let mut acts = Vec::new();
     egui::ScrollArea::vertical().id_salt("dm_transfer_rows").max_height(MAX_HEIGHT).show(ui, |ui| {
         for (id, file, size, done) in &preparing {

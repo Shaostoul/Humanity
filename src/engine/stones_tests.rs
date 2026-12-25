@@ -18,7 +18,7 @@ fn laid() -> Laid {
     Laid { kinds: [(wall.of.clone(), kinds)].into(), tile: Some(9999), looks, walls: vec![made], sorts: Some(sorts), ..Laid::default() }
 }
 
-const AS_IT_IS: (Quat, Vec3) = (Quat::IDENTITY, Vec3::ZERO);
+const AS_IT_IS: Stands = &|_| (Quat::IDENTITY, Vec3::ZERO);
 
 /// BESIDE A WALL ITS COST IS WHAT WAS STATED, AND PAST ITS REACH THERE IS NONE. From 65 cm off the face of a wall
 /// that goes on past the reach both ways: every detail is drawn, no more than a draw for each kind and detail, and
@@ -80,7 +80,14 @@ fn a_stone_is_placed_by_its_home() {
     let laid = laid();
     let home = (Quat::from_rotation_y(1.2) * Quat::from_rotation_x(0.4), Vec3::new(3.0, -20.0, 7.0));
     let here = laid.groups(Vec3::new(50.0, 1.5, 0.9), AS_IT_IS, &|_, _| true);
-    let there = laid.groups(Vec3::new(50.0, 1.5, 0.9), home, &|_, _| true);
+    let there = laid.groups(
+        home.0 * Vec3::new(50.0, 1.5, 0.9) + home.1,
+        &|z| {
+            assert_eq!(z, 0.0, "it asks for the plate its wall stands on");
+            home
+        },
+        &|_, _| true,
+    );
     let mut seen = 0;
     for (a, b) in here.values().flatten().zip(there.values().flatten()) {
         let (p, q) = (Vec3::new(a.pos_fade[0], a.pos_fade[1], a.pos_fade[2]), Vec3::new(b.pos_fade[0], b.pos_fade[1], b.pos_fade[2]));

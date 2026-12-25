@@ -105,7 +105,7 @@
           glyphsEl.appendChild(wrap);
         });
         // Same number, other systems, and the digits of the lowest glyph: the app's words.
-        var W = function (key, vars) { return window.i18n.t('settings.widgets.' + key, vars); };
+        var W = function (key, vars) { return window.i18n.t('theme_page.controls.' + key, vars); };
         decEl.textContent = W('cistercian_decimal_value', { n: fmt(n) });
         binEl.textContent = W('cistercian_binary_value', { n: n.toString(2) });
         var low = n % 10000;

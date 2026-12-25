@@ -486,6 +486,21 @@ pub(super) fn draw_corridor_section(ui: &mut egui::Ui, theme: &Theme, state: &mu
     ui.add_space(theme.spacing_xs);
 }
 
+/// How many plots the list shows at a time: each one shown is checked against the whole ship every frame.
+const PLOTS_SHOWN: usize = 12;
+
+/// The plots the list shows of all the ship's (2026-12-23, when more and more of the ring's thousands came to be open): those
+/// with `find` in their name, whatever its case, and with nothing typed the nearest to yours, yours first.
+fn plots_shown<'a>(plots: &'a [humanity_ship::ship_structure::Plot], own: &str, find: &str) -> Vec<&'a humanity_ship::ship_structure::Plot> {
+    let find = find.to_lowercase();
+    let mut shown: Vec<_> = plots.iter().filter(|p| p.id.to_lowercase().contains(&find)).collect();
+    if let Some(home) = plots.iter().find(|p| p.id == own).map(|p| glam::Vec3::from(p.origin)) {
+        shown.sort_by(|a, b| glam::Vec3::from(a.origin).distance(home).total_cmp(&glam::Vec3::from(b.origin).distance(home)));
+    }
+    shown.truncate(PLOTS_SHOWN);
+    shown
+}
+
 /// PLOTS and DISTRICTS (increment 1a of docs/design/ship-homes-and-logistics.md, Dev mode only,
 /// and offline only since increment 5: `config::ship_editing_for`): the ship-file records that
 /// have no zone of their own, so the zone tools cannot reach
@@ -529,12 +544,11 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
         .map(|z| z.id.clone())
         .collect();
     let plots: Vec<humanity_ship::ship_structure::Plot> = ship.plots.clone();
-    let plot_ids: Vec<String> = plots.iter().map(|p| p.id.clone()).collect();
     // "Add plot" copies the last plot of your home's kind (since ship homes increment 6 the file
     // ends with the cabins, whose hall is full; a homestead's copy goes on down First Street),
     // else the last plot.
     let own_kind = ship.home.as_ref().map(|a| a.kind.clone()).unwrap_or_default();
-    let add_model: Option<String> = plots.iter().rev().find(|p| p.kind == own_kind).map(|p| p.id.clone()).or_else(|| plot_ids.last().cloned());
+    let add_model: Option<String> = plots.iter().rev().find(|p| p.kind == own_kind).or(plots.last()).map(|p| p.id.clone());
     // The size boxes' prefixes: width, height and depth's first letters, which are words (another
     // language has its own); the axis letters x, y and z beside them are the same everywhere.
     let (pre_w, pre_h, pre_d) = (
@@ -543,6 +557,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
         format!("{} ", t("construction.ship_tools.depth_short")),
     );
     let pre_door = format!("{} ", t("construction.ship_tools.door_prefix"));
+    let mut shown: Vec<&humanity_ship::ship_structure::Plot> = Vec::new();
     egui::CollapsingHeader::new(RichText::new(tf("construction.ship_tools.plots_title", &[("count", &plots.len())])).strong().color(theme.text_primary()))
         .id_salt("ship_plots")
         .default_open(false)
@@ -552,7 +567,21 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                 .size(theme.font_size_small)
                 .color(theme.text_muted()),
             );
-            for p in &plots {
+            // The ring has thousands: a few at a time, the nearest yours, or the ones whose name you type.
+            let typed = ui.scope_id().with("ship_plots_find");
+            let mut find: String = ui.data_mut(|d| d.get_temp(typed)).unwrap_or_default();
+            if ui.add(egui::TextEdit::singleline(&mut find).hint_text(t("construction.ship_tools.plots_find")).desired_width(160.0)).hint("construction.ship_tools.plots_find_hint").changed() {
+                ui.data_mut(|d| d.insert_temp(typed, find.clone()));
+            }
+            shown = plots_shown(&plots, &own, find.trim());
+            if shown.len() < plots.len() {
+                ui.label(
+                    RichText::new(tf("construction.ship_tools.plots_shown", &[("shown", &shown.len()), ("count", &plots.len())]))
+                        .size(theme.font_size_small)
+                        .color(theme.text_muted()),
+                );
+            }
+            for p in &shown {
                 ui.add_space(theme.spacing_xs);
                 ui.horizontal(|ui| {
                     // The plot's id and its kind (the home design file it takes) are the ship
@@ -637,7 +666,7 @@ pub(super) fn draw_plots_and_districts(ui: &mut egui::Ui, theme: &Theme, state: 
                     .selected_text(default_plot.clone())
                     .width(60.0)
                     .show_ui(ui, |ui| {
-                        for id in &plot_ids {
+                        for id in shown.iter().map(|p| &p.id) {
                             if ui.selectable_label(id == &default_plot, id).hint("construction.ship_tools.offline_plot_option_hint").clicked() && id != &default_plot {
                                 act = Some(Act::Default(id.clone()));
                             }
@@ -872,6 +901,20 @@ mod tests {
         if let Some(id) = first_district {
             assert!(find_text_in_shapes(&out.shapes, &id).is_some(), "the districts are listed");
         }
+    }
+
+    /// THE LIST SHOWS A FEW PLOTS, WHATEVER THE RING HOLDS: with nothing typed yours and the nearest to it, and by its name any
+    /// other, however far round.
+    #[test]
+    fn the_plots_list_shows_the_nearest_and_any_by_its_name() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("assembles");
+        let near = plots_shown(&ship.plots, "r0-32-0", "");
+        assert_eq!((near.len(), near[0].id.as_str()), (PLOTS_SHOWN, "r0-32-0"));
+        let far = ship.plots.iter().max_by(|a, b| a.origin.0.total_cmp(&b.origin.0)).expect("a plot");
+        assert!(!near.iter().any(|p| p.id == far.id), "{} is at the ring's far end", far.id);
+        assert_eq!(plots_shown(&ship.plots, "r0-32-0", &far.id.to_uppercase())[0].id, far.id, "found by its name");
+        assert!(plots_shown(&ship.plots, "r0-32-0", "no such plot").is_empty());
     }
 
     /// One headless frame of the zone selector in a plain panel.

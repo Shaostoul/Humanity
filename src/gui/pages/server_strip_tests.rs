@@ -160,7 +160,7 @@ fn the_strip_shows_on_the_three_pages_and_no_other() {
 #[test]
 fn switching_from_the_strip_parks_and_unparks() {
     let mut state = two_servers();
-    state.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: None, starts: Vec::new(), chose: false, refused: None, message: String::new() });
+    state.homes.home_answer = Some(humanity_ship::starts::HomeAnswer::default());
     let (ctx, mut theme) = ctx_and_theme();
     let page = GuiPage::ServerSettings;
     let out = settled(&ctx, &mut theme, &mut state, page);

@@ -992,7 +992,7 @@ async function saveDetailEdit() {
   }
   const assignee = (document.getElementById('detail-assignee-input')?.value || '').trim();
   if (!await whenTaskWsBound()) {
-    alert(taskSignInHelp());
+    hosNotice(taskSignInHelp(), 'error');
     return;
   }
   // One update for all three (msg_handlers.rs handle_raw_task_update reads each it is given).
@@ -1048,7 +1048,7 @@ async function submitComment(taskId) {
     await new Promise(r => setTimeout(r, 500));
     await loadTaskComments(taskId);
   } else {
-    alert(taskSignInHelp());
+    hosNotice(taskSignInHelp(), 'error');
   }
   input.disabled = false;
   input.focus();
@@ -1832,7 +1832,7 @@ async function deleteProject(id) {
     renderControls();
     closeProjectModal();
   } catch (e) {
-    alert(i18n.t('tasks.delete_project_failed', { message: e.message }));
+    hosNotice(i18n.t('tasks.delete_project_failed', { message: e.message }), 'error');
   }
 }
 
@@ -2054,9 +2054,9 @@ function awardSkillXp(skillId, amount) {
     }
     localStorage.setItem('hos_skills_v1', JSON.stringify(data));
     const msg = leveled
-      ? '🎉 ' + i18n.t('tasks.quest_xp_level', { xp: amount, skill: skillId, level: s.level })
-      : '✅ ' + i18n.t('tasks.quest_xp_awarded', { xp: amount, skill: skillId });
-    quest_showToast(msg, 4000);
+      ? i18n.t('tasks.quest_xp_level', { xp: amount, skill: skillId, level: s.level })
+      : i18n.t('tasks.quest_xp_awarded', { xp: amount, skill: skillId });
+    hosNotice(msg, 'success');
   } catch(e) { console.warn('awardSkillXp error:', e); }
 }
 
@@ -2120,20 +2120,6 @@ function quest_saveQuest() {
 document.getElementById('quest-modal').addEventListener('click', function(e) {
   if (e.target === this) quest_closeModal();
 });
-
-function quest_showToast(msg, duration) {
-  let el = document.getElementById('quest-toast');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'quest-toast';
-    el.className = 'hos-card quest-toast';
-    document.body.appendChild(el);
-  }
-  el.textContent = msg;
-  el.style.opacity = '1';
-  clearTimeout(el._timer);
-  el._timer = setTimeout(() => { el.style.opacity = '0'; }, duration || 3000);
-}
 
 // Initialize quests
 quest_load();

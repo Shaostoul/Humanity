@@ -8,9 +8,9 @@
 //! 1. The curve's own numbers appear in two files only: the shared WGSL and its CPU twin. A module
 //!    that needs the curve is built behind the shared file (`tone_curve::with_curve`).
 //! 2. The forward curve is called only where light becomes a shown colour: the present pass, the
-//!    item preview (it draws straight to the interface), and two places inside the scene that need
-//!    to know how bright something will LOOK (the cloud march's history, the sky's coverage). A
-//!    scene shader that calls it anywhere else is writing display colours into light.
+//!    item preview (it draws straight to the interface), and three places inside the scene that need to
+//!    know how bright something will LOOK (the cloud march's history, that history re-exposed when
+//!    the eye adapts, and Edges only, which smooths where two pixels will look different). A scene shader that calls it anywhere else is writing display colours into light.
 //!
 //! Std-only, compiled standalone like the other lints (no native bin link):
 //!   CARGO_MANIFEST_DIR=<repo> rustc --test --edition 2021 tests/tone_curve_lint.rs
@@ -33,8 +33,16 @@ const SHOWS: &[(&str, usize)] = &[
     ("assets/shaders/present.wgsl", 1),
     ("src/gui/model_view/model_view.wgsl", 1),
     ("assets/shaders/pbr/45-cloud-temporal.wgsl", 1),
-    ("assets/shaders/pbr/30-atmosphere.wgsl", 1),
+    ("assets/shaders/cloud_resolve.wgsl", 1),
+    ("assets/shaders/edges_only.wgsl", 1),
 ];
+
+/// The shaders that may use the frame's exposure, and how many times: what a lit surface writes, how far the
+/// sunlight is held back, and which lamps are too faint to matter; the far gardens' copies of the first two;
+/// and which lamps are too faint to light the air.
+/// The clouds once took it a second time and turned solid white under the Moon (2026-12-23).
+const EXPOSES: &[(&str, usize)] =
+    &[("assets/shaders/lit_air.wgsl", 1), ("assets/shaders/pbr/80-fragment-shared.wgsl", 3), ("assets/shaders/plant_impostor.wgsl", 2)];
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
     for e in fs::read_dir(dir).into_iter().flatten().flatten() {
@@ -111,6 +119,18 @@ fn the_curve_is_written_once() {
         "\n\nA SECOND COPY OF THE TONE CURVE (left: the files that hold its numbers; right: the two that may).\n\
          The scene target holds light. A scene shader writes `light_out(color)`; a module that must show or\n\
          undo the curve is built behind the shared file with `tone_curve::with_curve`.\n"
+    );
+}
+
+#[test]
+fn light_takes_the_exposure_once() {
+    let files = sources();
+    let mut found: Vec<(&str, usize)> = files.iter().filter(|(p, _)| p.ends_with(".wgsl")).map(|(p, s)| (p.as_str(), code(s).matches("exposure.x").count())).filter(|(_, n)| *n > 0).collect();
+    found.sort();
+    assert_eq!(
+        found, EXPOSES,
+        "\n\nTHE EXPOSURE IS USED SOMEWHERE NEW (left: found; right: expected).\n\
+         Light takes it once, in `light_seen`. If a value came out of `light_seen` it has it already.\n"
     );
 }
 

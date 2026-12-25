@@ -43,8 +43,8 @@ fn walls_crossed(ship: &ShipStructure, line: &[Vec3], floor: f32) -> Vec<String>
 }
 
 /// A WALK FROM YOUR FRONT DOOR REACHES THE COMMONS ALONG THE STREETS, THROUGH NO WALL: out of your
-/// home through its gate onto Street 17, along it to Main Street, along Main Street to Street 15 and
-/// up it into the Commons (Street 14, on its far side, until 2026-12-23, when it came to fill its cell), the places in that order; every leg's metres add up to the route's
+/// home through its gate onto Street 17, along it to Main Street, and along Main Street to Street 15, which the Commons lies
+/// open to beside it (the Commons' middle on Main Street is 9 m further), the places in that order; every leg's metres add up to the route's
 /// length, which is the line's; it is longer than the straight line and shorter than going round
 /// every box; and no piece of the line crosses a wall that stops a body on the deck.
 ///
@@ -68,6 +68,31 @@ fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_
     assert!(r.length_m > straight && r.length_m < straight * 1.6, "{} m against {straight} m straight", r.length_m);
     let crossed = walls_crossed(&ship, &r.line, door.y);
     assert!(crossed.is_empty(), "the walk crosses no wall: {crossed:?}");
+}
+
+/// HALF WAY ROUND THE RING IS NO END OF A STREET: with the two columns of homes on each side of the line where the floor's numbers
+/// start again open, a walk from the street before the one to the home past it is as long as the ground between them, in both
+/// directions, and its line goes on without a leap.
+#[test]
+fn a_walk_goes_on_past_half_way_round_the_ring() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let file = crate::home_cells::Homes::load(&data).expect("homes.ron");
+    // Five plates a block, four of them columns of homes.
+    let half = shipped().floor.expect("the shipped ship has a floor").plates() / 5 * 2;
+    let ship = crate::ring_plots::world_ship_of(&data, &crate::home_cells::Homes { columns: vec![0, -1, half - 1, -half], ..file }).expect("the world ship");
+    let home = |col: i64| crate::home_cells::PlotKey::at(0, 32, col as u64, 2 * half as u64).to_string();
+    let (before, past) = (home(half - 1), home(half));
+    let street_by = |id: &str| {
+        let door = &ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no plot {id}")).door;
+        let z = ship.zones.iter().find(|z| z.id == door.zone).expect("its street");
+        (format!("zone:{}", z.id), Vec3::new(z.origin.0 + z.body.width / 2.0, z.origin.1, z.origin.2 + z.body.depth / 2.0))
+    };
+    let (ways, nodes) = Ways::build(&ship, &[], &[street_by(&before), street_by(&past)]);
+    assert!(ways.round_m.is_some_and(|r| r > 10_000.0), "{:?}", ways.round_m);
+    for (from, to) in [(0, &past), (1, &before)] {
+        let r = ways.route(nodes[from].expect("a street is a place"), Goal::Place(ways.place_index(&format!("plot:{to}")).expect("a home is a place"))).expect("a walk past half way round");
+        assert!((20.0..150.0).contains(&r.length_m) && (line_length(&r.line) - r.length_m).abs() < 0.1, "to {to}: {} m, its line {} m: {:?}", r.length_m, line_length(&r.line), r.line);
+    }
 }
 
 /// A WALK INTO A WALLED PLACE GOES ROUND WHAT STANDS IN IT: a table standing square across the

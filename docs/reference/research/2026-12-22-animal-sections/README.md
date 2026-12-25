@@ -284,8 +284,11 @@ time. It does not catch quiet carriers.
 ### One belt round the ring
 
 The plan (`docs/design/ship-animals.md`) uses one row pair of the grid as pasture, all the way round.
-`belt.js` beside this file has its sums: 92 ha of grass, 440 sheep, 60 goats and 40 cows with their young,
-a lap of 94.5 days with 90 days' rest, 900 L of milk a day, for 474 homes.
+`belt.js` beside this file has its sums: 92.8 ha of grass, 440 sheep, 60 goats and 40 cows with their young,
+a lap of 94.5 days with 90 days' rest, 900 L of milk a day, for 478 homes. (The first sums said 474 homes and 92 ha, from the ring's average share of shared
+places. Counted plot by plot on the ship generator's grid, 2026-12-23: 478 homes, 12 parks and 6 commons give way, and a
+stair, 4 ramps and 3 shafts stay. Three flocks and 4.5 days a stop rest the ground 90 days only on 63 blocks, a radius of
+2,266 m or more.)
 
 ## 5. Good lives
 

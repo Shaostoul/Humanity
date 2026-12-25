@@ -443,12 +443,8 @@ const STATION_FAR_M: f32 = 0.25;
 /// its anchor's object, facing the side the body is on; None when there is none, or the ladder type
 /// names no anchor the library has.
 pub(crate) fn ladder_near(state: &EngineState, lib: &CharacterLibrary, feet: Vec3) -> Option<Placed> {
-    let ship = state.gui_state.build.ship_structure.as_ref()?;
     let mut best: Option<(f32, Placed)> = None;
-    for (zi, zone) in ship.zones.iter().enumerate() {
-        if ship.is_away_home(zi) {
-            continue;
-        }
+    for (_, zone) in state.gui_state.build.ship_zones()?.fitted() {
         let o = zone.origin;
         for ps in &zone.body.structures {
             let Some(ty) = humanity_ship::structure::structure_type(&ps.type_id) else { continue };

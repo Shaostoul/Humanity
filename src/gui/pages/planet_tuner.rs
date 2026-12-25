@@ -128,6 +128,8 @@ fn dirty_fields(current: &PlanetDef, working: &PlanetDef) -> Vec<(&'static str, 
     };
     f32_field("gravity", current.gravity, working.gravity);
     f32_field("atmosphere_scale", current.atmosphere_scale, working.atmosphere_scale);
+    f32_field("ozone", current.ozone, working.ozone);
+    f32_field("haze", current.haze, working.haze);
     f32_field("sea_level", current.sea_level, working.sea_level);
     f32_field("surface_relief", current.surface_relief, working.surface_relief);
     f32_field("noise_frequency", current.noise_frequency, working.noise_frequency);
@@ -412,6 +414,24 @@ fn draw_editors(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             theme,
             state.prefs.settings.hint_display,
             t("planet_tuner.scale_height_hint"),
+        );
+        widgets::settings_row(ui, theme, t("planet_tuner.ozone"), |ui| {
+            with_hint(ui, "planet_tuner.ozone_hint", |ui| widgets::labeled_slider(ui, theme, "", &mut working.ozone, 0.0..=3.0));
+        });
+        widgets::setting_hint(
+            ui,
+            theme,
+            state.prefs.settings.hint_display,
+            t("planet_tuner.ozone_hint"),
+        );
+        widgets::settings_row(ui, theme, t("planet_tuner.haze"), |ui| {
+            with_hint(ui, "planet_tuner.haze_hint", |ui| widgets::labeled_slider(ui, theme, "", &mut working.haze, 0.0..=0.6));
+        });
+        widgets::setting_hint(
+            ui,
+            theme,
+            state.prefs.settings.hint_display,
+            t("planet_tuner.haze_hint"),
         );
     }
     let mut has_clouds = working.cloud_coverage.is_some();

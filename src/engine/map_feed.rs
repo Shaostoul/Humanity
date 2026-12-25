@@ -51,6 +51,8 @@ pub(crate) struct FeedInputs<'a> {
     pub station_pos: DVec3,
     pub station_vel: DVec3,
     pub station_rot: DQuat,
+    /// The ring's floor and the plate that pose is for; None while the page shows the plan.
+    pub floor: Option<(humanity_ship::floor::Floor, i64)>,
     pub aboard_bounds: Option<(Vec3, Vec3)>,
     pub spin: f64,
     pub sun: DVec3,
@@ -90,6 +92,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         ship_pos_m: i.station_pos,
         ship_vel_mps: i.station_vel,
         ship_rot: i.station_rot,
+        floor: i.floor,
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
         earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
@@ -118,7 +121,7 @@ fn where_aboard(state: &EngineState) -> (Option<i32>, Option<(String, String)>) 
     let eye = state.camera.position;
     let levels = humanity_ship::levels::ship_levels(ship);
     let level = humanity_ship::levels::level_at(&levels, eye.y - state.controller.eye_height()).map(|i| levels[i].ordinal);
-    let room = crate::gui::pages::hud::room_card_at(&g.world.room_bounds, Some(ship), &g.prefs.keybinds, eye).map(|r| (r.id.clone(), r.display_name.clone()));
+    let room = crate::gui::pages::hud::room_card_at(&g.world.room_bounds, g.build.ship_zones(), &g.prefs.keybinds, eye).map(|r| (r.id.clone(), r.display_name.clone()));
     (level, room)
 }
 
@@ -139,6 +142,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         station_pos: state.station_world_pos,
         station_vel: vel,
         station_rot: state.station_world_rot,
+        floor: state.home_frame().on.filter(|_| !crate::gui::pages::maps::ship_view::plan_shown(&state.gui_state.tools.maps)),
         aboard_bounds: state.aboard_bounds,
         spin: state.current_spin,
         sun: state.sun_world_pos,

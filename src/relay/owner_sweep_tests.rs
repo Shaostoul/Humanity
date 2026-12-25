@@ -95,10 +95,10 @@ fn the_owner_role_resolves_to_the_admin_role_and_ranks_first() {
         failed.push(format!("the owner's limit tier is admin: {}", db.limit_tier_for_role("owner")));
     }
 
-    // storage/pins.rs list_all_users_with_keys: the role a
+    // storage/pins.rs members_with_keys: the role a
     // name shows is its highest, the owner's above an admin's (the owner's linked laptop is an admin).
     db.register_name("Olive", &owner).unwrap();
-    let shown = |db: &Storage| -> String { db.list_all_users_with_keys().unwrap().into_iter().find(|u| u.0 == "Olive").map(|u| u.2).unwrap_or_default() };
+    let shown = |db: &Storage| -> String { db.members_with_keys().unwrap().into_iter().find(|u| u.0 == "Olive").map(|u| u.2).unwrap_or_default() };
     let role = shown(db);
     if role != "owner" {
         failed.push(format!("the user list shows Olive as the owner: {role:?}"));

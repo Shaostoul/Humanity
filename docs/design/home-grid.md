@@ -91,8 +91,9 @@ gameplay." Asked which house goes with it, he chose "34 x 55 house (Recommended)
 along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quarter, fills its 21 m
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
-backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,055 homes a ring,
-34,110 on the ship (section 8).
+backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,055 plots for homes a
+ring. The herds' pasture has 478 of them since 2026-12-23 ([ship-animals.md](ship-animals.md)), so 16,577 homes a
+ring and 33,154 on the ship (section 8).
 
 ## 0. In short
 
@@ -116,7 +117,7 @@ backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,05
 - **The underside is 13 m clear** (section 7), the tallest a store can be with sprinklers at the
   ceiling alone; its floor is 18 m below topside, at 1.008 g on the steel ship.
 - **The grid** (section 8): a ring unrolls to a flat sheet, 14,363 m round by 2,670 m along, so plots
-  tile it exactly: 17,055 homes a ring and about 1,089 shared cells.
+  tile it exactly: 17,055 plots for homes a ring and 1,089 shared cells, 496 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
 - **A town centre for each ring** (section 11): the town square, the town hall, the market hall, the
@@ -492,9 +493,11 @@ between blocks:
 |---|---|---|---|
 | A ring | 252 (63 blocks of 4) | 72 rows (36 pairs) | 18,144 |
 | Shared, 6% (`shared_fraction`) | | | 1,089 |
-| **Homes** | | | **17,055 a ring, 34,110 the ship** |
+| Plots for homes | | | 17,055 |
+| The herds' pasture, the last row pair (2026-12-23) | 252 | 2 rows | 496: 478 homes' plots, 12 parks, 6 commons |
+| **Homes** | | | **16,577 a ring, 33,154 the ship** |
 
-That is 2,248 m2 of floor a home, shared places included. The shared cells take turns by the
+That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
 218 stairs, 109 ramps and 109 shafts a ring, spread evenly over the grid (`RingGrid::cell_kind`;
 section 10.1). Today the Maps page draws them all. In the world, the homes stand in column 0 only
@@ -554,7 +557,8 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
-| Homes | 17,055 plots, 94% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row, in pairs back to back |
+| Homes | 16,577 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
+| The herds' pasture | the last pair of rows, 496 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
 | Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Four stand in the world today, across Main Street from the homes | spread evenly, about one per 39 homes |
 | Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
 | Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
@@ -589,7 +593,7 @@ sound).
 - **Along the axis**, each ring is the same from its disc end to its hub end, mirrored about its
   middle: 36 row pairs, and the middle street, Street 19, centred on the ring's middle between the
   town centre's two pairs (0 and +1, counted from halfway the generator's way).
-- **The hub end** is the ring's door to the rest of the ship: its 18 spoke lifts rise from the top
+- **The hub end** is the ring's door to the rest of the ship: its 37 spoke lifts rise from the top
   of its edge wall to the hub (section 12.7). **The disc end** faces the dry disc 30 m off.
 - **Round the floor** a ring has no ends and no favoured side: every block is like every other, so
   the shared cells are spread evenly round it, and only the town centre's block, at Main Street,
@@ -603,7 +607,7 @@ town hall." Sized by the [town centre scan](../reference/research/2026-12-20-tow
 
 ### 11.1 Two tiers, because nobody walks to one centre
 
-A ring of 17,055 people over 38.4 km2 is a small town spread thin: 2,248 m2 of floor a person. From
+A ring of 16,577 people over 38.4 km2 is a small town spread thin: 2,313 m2 of floor a person. From
 one centre at its middle the farthest home is 7,182 m round and 1,335 m along, 8.5 km by the paths
 and 101 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
 (the scan, section 7, derived). So the ring has two tiers:
@@ -1062,14 +1066,15 @@ walked, the hangar berth cannot be reached: the pod's roller door onto the works
 (section 15, rung 2), so a car kept there could not be driven out. A home design therefore names where
 its vehicles park, its `berth` (`HomeBerth` in `crates/humanity-ship/src/ship_structure.rs`), a
 rectangle in home-local metres, and the homestead's is the near half of its street: x -1.0 to -3.5 (the
-street runs from -6 to -1, past the 1 m verge), z 17.5 to 29.0, room for two cars nose to tail (the
-1975 Nova is 4.85 x 1.83 m) and 0.5 m short of the garden gate's 3 m walk. The open grass is no
+street runs from -6 to -1, past the 1 m verge), z 15.9 to 27.4, room for two cars nose to tail (the
+1975 Nova is 4.85 x 1.83 m), short of the garden gate's 3 m walk and of the plot's middle, so the home across the
+street, turned half round, parks past it. The open grass is no
 place for it: it is fenced, the hens' forage. A new home's starter vehicles park there once the home
 stands on its plot (`sim_boot::park_arrivals`), and a car on the berth goes with the home when it
 moves plots or is put away (`home_plot::carry_berth_vehicles`, `carry_saved_berth`). This follows
 open question 13's recommendation, small cars on the streets at walking pace. When vehicles reach the
-hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A mirrored pod
-(the ship generator's placement batch) mirrors the berth with the rest of the design.
+hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A home in an odd
+row stands turned half round, its berth with it (`crates/humanity-ship/src/half_turn.rs`).
 
 ### 12.11 A sale's route: from the seller's berth to the buyer's
 
@@ -1152,9 +1157,16 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
 The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
-neighbours need never match. An option can say what it never goes with (`unless`), so a cob house
-never takes a steel roof: the plot dealt both trades one with another plot, and every option keeps
+there is plenty to deal from. An option can say what it never goes with (`unless`), so a cob house
+never takes a steel roof: the home dealt both trades one with another, and every option keeps
 its share.
+
+**Fourteen model homes** (2026-12-23, ship generator rung F3). The recipe is dealt to a number of model homes (`models` in
+the file), not to the plots, and every plot is one of them by its own number from the hash
+(`home_variety::model_of`), never the same one as the plot beside it, behind it or across the street. Until then a home near you
+was dealt from all the combinations and the same home far off was one of thirteen pictures, so it changed
+its house, its walls and its garden as you walked up to it. Now it is one home at every distance. What it costs: 14 different
+homes on the ring, not thousands. One more model is 4.2 MB of the graphics card's memory, for its picture.
 
 **No wall reads as black** (2026-12-23, after the operator asked why some houses were painted
 charcoal). A house stands half in the shade of the ring's frames, and there a charcoal wall came out
@@ -1395,7 +1407,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     strip's 19, so `underside_lane_m`'s lane cannot pass them (dropped 2026-12-22);
   - the pod's place a plot, so the hand flip of section 13 can move it with the lift;
   - a lift up each edge wall at the hub end, from the underside to the spoke lifts' station
-    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 18 a ring);
+    (section 12.7; built 2026-12-22, one beside each spoke lift's foot, 37 a ring since the spine of 2026-12-23 gave them room);
   - `plot_look` read by its far-floor bake (rung 3b, section 13.5).
 - **[mothership-master-plan.md](mothership-master-plan.md)** (the fleet-design lane): the words in
   1.12, 1.14 and 1.16 ("the deck below"); a dated note in 3.18.8's zone table that the ring's air

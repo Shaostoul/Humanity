@@ -247,9 +247,8 @@ pub struct CloudRefCtx<'a> {
     pub sun_local: [f32; 3],
     /// Sun colour * intensity (camera.sun_color.rgb * sun_direction.w).
     pub sun_energy: [f32; 3],
-    /// The aerial sky hue the two-tone ambient reads
-    /// (camera.light2_cone_inner.yzw).
-    pub sky_aer: [f32; 3],
+    /// The sky's hue the two-tone ambient reads (`clouds::cloud_sky_hue`).
+    pub sky_hue: [f32; 3],
     /// Cloud material tint (material.base_color.rgb; 1,1,1 in practice).
     pub tint: [f32; 3],
     /// View-march step in km (0.001 = 1 m; the converged default).
@@ -481,9 +480,9 @@ impl<'a> CloudRefCtx<'a> {
         let sun_lum = self.sun_energy[0] * 0.2126
             + self.sun_energy[1] * 0.7152
             + self.sun_energy[2] * 0.0722;
-        let sky_peak = self.sky_aer[0]
-            .max(self.sky_aer[1])
-            .max(self.sky_aer[2])
+        let sky_peak = self.sky_hue[0]
+            .max(self.sky_hue[1])
+            .max(self.sky_hue[2])
             .max(1.0e-4);
 
         let dt = self.step_km * self.upkm;
@@ -520,9 +519,9 @@ impl<'a> CloudRefCtx<'a> {
             let h = clampf((v3_len(p) - self.rb) / (self.rt - self.rb), 0.0, 1.0);
             let amb_h = mixf(CLOUD_AMB_BASE, CLOUD_AMB_TOP, h) * (0.35 + 0.65 * (-tau * 0.12).exp());
             let amb_col = [
-                (self.sky_aer[0] / sky_peak) * amb_h + 1.0 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
-                (self.sky_aer[1] / sky_peak) * amb_h + 0.93 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
-                (self.sky_aer[2] / sky_peak) * amb_h + 0.82 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
+                (self.sky_hue[0] / sky_peak) * amb_h + 1.0 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
+                (self.sky_hue[1] / sky_peak) * amb_h + 0.93 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
+                (self.sky_hue[2] / sky_peak) * amb_h + 0.82 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
             ];
             let crown_floor = mixf(0.88, 0.62, reg.opacity);
             let crown_shade = mixf(crown_floor, 1.12, dc[2]);
@@ -812,7 +811,7 @@ mod tests {
                 [v[0] / l, v[1] / l, v[2] / l]
             },
             sun_energy: [2.5, 2.45, 2.4],
-            sky_aer: [0.35, 0.55, 0.95],
+            sky_hue: [0.35, 0.55, 0.95],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.004,
             sun_step_km: 0.008,
@@ -894,7 +893,7 @@ mod debug_probe {
             upkm: 1.0 / r_km,
             sun_local: [0.4, 0.819, 0.4],
             sun_energy: [2.5, 2.45, 2.4],
-            sky_aer: [0.35, 0.55, 0.95],
+            sky_hue: [0.35, 0.55, 0.95],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.004,
             sun_step_km: 0.008,
@@ -1009,7 +1008,7 @@ mod debug_probe3 {
             upkm: 1.0 / r_km,
             sun_local: [0.4, 0.819, 0.4],
             sun_energy: [2.5, 2.45, 2.4],
-            sky_aer: [0.35, 0.55, 0.95],
+            sky_hue: [0.35, 0.55, 0.95],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.008,
             sun_step_km: 0.016,
@@ -1054,7 +1053,7 @@ mod debug_probe4 {
             upkm: 1.0 / r_km,
             sun_local: [0.4, 0.819, 0.4],
             sun_energy: [2.5, 2.45, 2.4],
-            sky_aer: [0.35, 0.55, 0.95],
+            sky_hue: [0.35, 0.55, 0.95],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.008,
             sun_step_km: 0.016,
@@ -1160,7 +1159,7 @@ mod debug_probe6 {
             rb: 1.0 + 0.4 / r_km, rt: 1.0 + 12.0 / r_km, upkm: 1.0 / r_km,
             sun_local: [0.4, 0.819, 0.4],
             sun_energy: [2.5, 2.45, 2.4],
-            sky_aer: [0.35, 0.55, 0.95],
+            sky_hue: [0.35, 0.55, 0.95],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.008, sun_step_km: 0.016,
         };
@@ -1266,7 +1265,7 @@ mod gpu_vs_reference {
                 sun_col[1] * sun_int,
                 sun_col[2] * sun_int,
             ],
-            sky_aer: arr3(&dump["aerial_sky"]),
+            sky_hue: arr3(&dump["sky_hue"]),
             tint: arr3(&shell["tint"]),
             step_km: 0.004,
             sun_step_km: 0.008,
@@ -1419,9 +1418,9 @@ impl<'a> CloudRefCtx<'a> {
         let sun_lum = self.sun_energy[0] * 0.2126
             + self.sun_energy[1] * 0.7152
             + self.sun_energy[2] * 0.0722;
-        let sky_peak = self.sky_aer[0]
-            .max(self.sky_aer[1])
-            .max(self.sky_aer[2])
+        let sky_peak = self.sky_hue[0]
+            .max(self.sky_hue[1])
+            .max(self.sky_hue[2])
             .max(1.0e-4);
         // WGSL twin constants (keep in lockstep with 40-clouds.wgsl).
         let slab_h = self.rt - self.rb;
@@ -1486,9 +1485,9 @@ impl<'a> CloudRefCtx<'a> {
             let amb_h =
                 mixf(CLOUD_AMB_BASE, CLOUD_AMB_TOP, h) * (0.35 + 0.65 * (-tau * 0.12).exp());
             let amb_col = [
-                (self.sky_aer[0] / sky_peak) * amb_h + 1.0 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
-                (self.sky_aer[1] / sky_peak) * amb_h + 0.93 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
-                (self.sky_aer[2] / sky_peak) * amb_h + 0.82 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
+                (self.sky_hue[0] / sky_peak) * amb_h + 1.0 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
+                (self.sky_hue[1] / sky_peak) * amb_h + 0.93 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
+                (self.sky_hue[2] / sky_peak) * amb_h + 0.82 * (CLOUD_AMB_BOUNCE * (1.0 - h)),
             ];
             let crown_floor = mixf(0.88, 0.62, reg.opacity);
             let crown_shade = mixf(crown_floor, 1.12, dc[2]);
@@ -1598,7 +1597,7 @@ mod twin_vs_reference {
                 [v[0] / l, v[1] / l, v[2] / l]
             },
             sun_energy: [2.29, 2.0, 1.47],
-            sky_aer: [0.58, 0.61, 0.55],
+            sky_hue: [0.58, 0.61, 0.55],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.004,
             sun_step_km: 0.008,
@@ -1660,7 +1659,7 @@ mod tau_probe {
             rb: 1.0 + 0.4 / r_km, rt: 1.0 + 12.0 / r_km, upkm: 1.0 / r_km,
             sun_local: { let v=[0.4f32,0.819,0.4]; let l=(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]).sqrt(); [v[0]/l,v[1]/l,v[2]/l] },
             sun_energy: [2.29, 2.0, 1.47],
-            sky_aer: [0.58, 0.61, 0.55],
+            sky_hue: [0.58, 0.61, 0.55],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.004, sun_step_km: 0.008,
         };
@@ -1778,7 +1777,7 @@ mod field_map {
             rb: 1.0 + 0.4 / r_km, rt: 1.0 + 12.0 / r_km, upkm: 1.0 / r_km,
             sun_local: [0.24, 0.94, 0.24],
             sun_energy: [2.29, 2.0, 1.47],
-            sky_aer: [0.58, 0.61, 0.55],
+            sky_hue: [0.58, 0.61, 0.55],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.004, sun_step_km: 0.008,
         };
@@ -1855,7 +1854,7 @@ mod overhead_profile {
             upkm: 1.0 / f(&shell["radius_km"]),
             sun_local: dir_p(arr3(&dump["sun_dir"])),
             sun_energy: [sun_col[0]*si, sun_col[1]*si, sun_col[2]*si],
-            sky_aer: arr3(&dump["aerial_sky"]),
+            sky_hue: arr3(&dump["sky_hue"]),
             tint: arr3(&shell["tint"]),
             step_km: 0.004,
             sun_step_km: 0.008,
@@ -1936,7 +1935,7 @@ mod g2_calibration {
             rb: 1.0 + 0.4 / r_km, rt: 1.0 + 12.0 / r_km, upkm: 1.0 / r_km,
             sun_local: [0.24, 0.94, 0.24],
             sun_energy: [2.29, 2.0, 1.47],
-            sky_aer: [0.58, 0.61, 0.55],
+            sky_hue: [0.58, 0.61, 0.55],
             tint: [1.0, 1.0, 1.0],
             step_km: 0.004, sun_step_km: 0.008,
         };

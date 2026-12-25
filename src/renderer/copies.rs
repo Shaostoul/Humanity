@@ -157,7 +157,7 @@ mod tests {
         let c = CopyInstance::new(Vec3::new(1.0, 2.0, 3.0), Quat::IDENTITY, [0.9, 1.0, 1.1], -0.25);
         assert_eq!((c.pos_fade, c.turn, c.tint), ([1.0, 2.0, 3.0, -0.25], [0.0, 0.0, 0.0, 1.0], [0.9, 1.0, 1.1, 1.0]));
         let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
-        assert!(shader.contains("let is_copy = vertex.inst_grass.w > 0.5;"), "the shader reads the mark");
+        assert!(shader.contains("let is_copy = !is_grass && vertex.inst_grass.w > 0.5;"), "the shader reads the mark");
         let grass = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/frame_sky_body.rs"));
         let at = grass.find("GrassInstance {").expect("the grass is placed there");
         let last = grass[at..].split("grass: [").nth(1).and_then(|t| t.split(']').next()).expect("its last four numbers");

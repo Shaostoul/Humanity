@@ -144,8 +144,8 @@ pub enum Size {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub enum Each {
     One,
-    /// One for each home over it.
-    Home,
+    /// One for each plot over it, with a home on it or the herds' grass.
+    Plot,
     /// One for each of the ramps down from the homes that comes out in it.
     Ramp,
 }
@@ -300,8 +300,8 @@ pub struct Hull {
     bands: Vec<Band>,
     /// A room inside one of them, by its box in the world: the refuge.
     rooms: Vec<(usize, humanity_ship::ship_space::Aabb)>,
-    /// Where the ship's own frame stands in the world.
-    frame: glam::DVec3,
+    /// The ship's floor, whose metres places aboard are told in. None for a hull that has no such map.
+    floor: Option<humanity_ship::floor::Floor>,
 }
 
 /// One way through for the air this step: from, to, m2 and a flap's two differences.
@@ -320,7 +320,7 @@ const NOTHING_KPA: f64 = 1.0e-3;
 impl Hull {
     fn new(fleet: bool, outside: Air) -> Self {
         let outside = Part { id: SPACE.to_string(), m3: f64::INFINITY, air: outside, narrowest_m2: None, through_m3_s: 0.0, ring: None, still: true };
-        Self { fleet, parts: vec![outside], openings: Vec::new(), bands: Vec::new(), rooms: Vec::new(), frame: glam::DVec3::ZERO }
+        Self { fleet, parts: vec![outside], openings: Vec::new(), bands: Vec::new(), rooms: Vec::new(), floor: None }
     }
 
     /// The hull of a file that gives every size itself: a derelict.
@@ -343,16 +343,16 @@ impl Hull {
     /// The world ship's, from the data folder: a part for each hall and strip under each ring, named
     /// by ring and number from the bow ("hall-1-18"), as the hangars on the map are.
     pub fn of_ship(data_dir: &Path) -> Result<Self, String> {
-        let (plan, gen, frame) = humanity_ship::ring_plots::world_plan(data_dir)?;
-        humanity_core::embedded_data::load_text_or_embedded(data_dir, PARTS_FILE, |text| Self::under_rings(&HullData::parse(text)?, &plan, &gen, frame))
+        let (plan, gen, floor) = humanity_ship::ring_plots::world_plan(data_dir)?;
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, PARTS_FILE, |text| Self::under_rings(&HullData::parse(text)?, &plan, &gen, floor))
     }
 
-    fn under_rings(data: &HullData, plan: &humanity_ship::ship_gen::ShipPlan, gen: &humanity_ship::ship_gen::GenData, frame: glam::DVec3) -> Result<Self, String> {
+    fn under_rings(data: &HullData, plan: &humanity_ship::ship_gen::ShipPlan, gen: &humanity_ship::ship_gen::GenData, floor: humanity_ship::floor::Floor) -> Result<Self, String> {
         if data.outside != Air::NONE {
             return Err("the ship's rings lose their air as they do in space: leave its outside out".to_string());
         }
         let mut hull = Self::new(data.fleet, Air::NONE);
-        hull.frame = frame;
+        hull.floor = Some(floor);
         let stack = &gen.rules.stack;
         let cells = &gen.rules.shared_cells;
         let all: f64 = cells.iter().map(|c| f64::from(c.weight)).sum();
@@ -386,8 +386,10 @@ impl Hull {
                         let share = (b - a) / bands.iter().map(|(a, b)| b - a).sum::<f64>();
                         let count = match o.each {
                             Each::One => 1.0,
-                            Each::Home => ring.grid.homes as f64 * share,
-                            Each::Ramp => ring.grid.shared as f64 * ramps_share * share,
+                            // One to a plot, home or the herds' grass: the deck between the ring's air and an emptied hall
+                            // needs them all the same.
+                            Each::Plot => ring.grid.plots as f64 * share,
+                            Each::Ramp => (ring.grid.cells - ring.grid.plots) as f64 * ramps_share * share,
                         };
                         hull.openings.push(Opening { from: part, to, m2: o.area_m2 * count, kind: o.kind, filed: o.kind });
                     }
@@ -436,7 +438,7 @@ impl Hull {
         if let Some((room, _)) = self.rooms.iter().find(|(_, b)| humanity_ship::ship_space::in_box(b, p.as_vec3())) {
             return Some(*room);
         }
-        let p = p - self.frame;
+        let p = self.floor?.to_plan(p);
         let out = (p.y * p.y + p.z * p.z).sqrt();
         let within = |v: f64, (a, b): (f64, f64)| v >= a && v <= b;
         self.bands.iter().find(|b| within(p.x, b.along) && within(out, b.out)).map(|b| b.part)

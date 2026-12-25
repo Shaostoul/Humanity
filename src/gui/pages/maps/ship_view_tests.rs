@@ -5,6 +5,23 @@ use super::*;
 use crate::gui::pages::maps::camera::tests::feed_at;
 use humanity_ship::ship_structure::ShipStructure;
 
+/// THE MAP'S PLACES ARE WHERE THE PICTURE HAS THEM (2026-12-24, found by a review: names and the way stood in the air below homes some
+/// streets away): seen aslant, a place round the ring is up the ring, as `HomeFrame` lays out what is drawn; on the plan, which
+/// is flat, and on the plate you are on, it is where its numbers say.
+#[test]
+fn a_place_round_the_ring_is_where_the_picture_has_it() {
+    let data = std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
+    let (.., floor) = humanity_ship::ring_plots::world_plan(data).expect("the world ship");
+    let mut me = feed_at(0.0, DVec3::ZERO);
+    let (near, far) = (DVec3::new(20.0, 0.0, 30.0), DVec3::new(20.0, 0.0, 1000.0));
+    assert_eq!(me.place_to_world(far), me.ship_to_world(far));
+    me.floor = Some((floor, 1));
+    assert_eq!(me.place_to_world(near), me.ship_to_world(near));
+    let drawn = me.ship_rot.inverse() * (me.place_to_world(far) - me.ship_pos_m);
+    let frame = humanity_ship::home_frame::HomeFrame { on: me.floor, ..humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO) };
+    assert!((drawn - frame.to_render(far.as_vec3()).as_dvec3()).length() < 0.05 && drawn.y > 150.0, "{drawn}");
+}
+
 fn shipped() -> (ShipStructure, Vec<RoomBounds>) {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0");

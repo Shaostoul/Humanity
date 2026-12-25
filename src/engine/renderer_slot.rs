@@ -294,6 +294,23 @@ impl RendererSlot {
         }
     }
 
+    /// Where the menus are drawn this frame, and what is under them (renderer/hdr_display.rs).
+    pub(crate) fn menus_view(&self, picture: &wgpu::TextureView) -> (wgpu::TextureView, wgpu::LoadOp<wgpu::Color>) {
+        self.world().map_or_else(|| (picture.clone(), wgpu::LoadOp::Load), |r| r.menus_view(picture))
+    }
+
+    /// The menus are drawn: an HDR display gets them over the world.
+    pub(crate) fn show_menus(&self) {
+        if let Some(r) = self.world() {
+            r.show_menus();
+        }
+    }
+
+    /// The window's picture in 8 bits, for whatever copies it.
+    pub(crate) fn picture_of(&self, image: &wgpu::SurfaceTexture) -> wgpu::Texture {
+        self.world().map_or_else(|| image.texture.clone(), |r| r.picture_of(image))
+    }
+
     /// Apply a recorded present-mode change before the frame (BUG-077).
     pub(crate) fn apply_pending_surface_config(&mut self) {
         match self.world.get_mut() {

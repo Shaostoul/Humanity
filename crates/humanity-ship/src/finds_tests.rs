@@ -138,7 +138,7 @@ fn with_parks() -> Shipped {
     let (along, around) = (gen.rules.grid.cell_along_m as f32, gen.rules.grid.cell_around_m as f32);
     let designs: Vec<Option<ring_plots::CellDesign>> =
         gen.rules.shared_cells.iter().map(|c| c.design.as_ref().map(|k| ring_plots::CellDesign { kind: k.clone(), door: (along / 2.0, around), depth: around })).collect();
-    let ship = ring_plots::of_plan(&plan, &drums, &gen.rules, home.door, &shared, &crate::home_cells::Homes::load(&dir).expect("homes.ron"), &pod, &designs).expect("the ship with its parks");
+    let ship = ring_plots::of_plan(&plan, &gen.rules, home.door, &shared, &crate::home_cells::Homes::load(&dir).expect("homes.ron"), &pod, &designs).expect("the ship with its parks");
     let ship = ship.assemble(home, "r0-32-0").expect("your home on r0-32-0");
     let rooms = crate::room_types::RoomTypeRegistry::load(&dir).room_bounds(&ship.generate_meshes().room_info);
     let (things, prints) = ship_things(&dir, &ship);

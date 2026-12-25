@@ -56,7 +56,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     let raw_dt = (now - state.last_frame).as_secs_f32();
     let dt = raw_dt.min(0.1);
     // Recording: exactly 1/fps, whatever the frame took (engine::movie).
-    let movie_dt = crate::engine::movie::frame_step(state, now);
+    // Or held still while a photograph is made (engine::photo_mode).
+    let movie_dt = crate::engine::movie::frame_step(state, now).or_else(|| crate::engine::photo_mode::held_step(state, raw_dt));
     let dt = movie_dt.unwrap_or(dt);
     // Real time, uncapped (the movie's step while recording): the
     // shared-world clocks run on it (net::sync, 2026-10-03).

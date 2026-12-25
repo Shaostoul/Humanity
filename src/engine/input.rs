@@ -63,7 +63,8 @@ pub fn escape_closes_cloud_dev(gui: &mut GuiState) -> bool {
 /// creature editor v0.778, talk card v0.797), while an in-world panel is
 /// open (the vendor window, the privacy chooser or a pinned machine card,
 /// 2026-10-04: they needed Alt held) and while dead (the Respawn button
-/// needs the cursor). Everything else is first-person play: grabbed.
+/// needs the cursor), and in photo mode, whose panel stands beside the picture.
+/// Everything else is first-person play: grabbed.
 pub(crate) fn cursor_want_free(state: &EngineState) -> bool {
     cursor_free_for(&state.gui_state, state.free_cursor_held)
 }
@@ -79,6 +80,7 @@ pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
         || gui.in_world_modal_open()
         || gui.in_world_panel_open()
         || gui.world.player_death_cause.is_some()
+        || gui.world.photo.open
 }
 
 /// Whether raw mouse motion turns the camera this frame: lib.rs's
@@ -88,7 +90,7 @@ pub fn cursor_free_for(gui: &GuiState, free_cursor_held: bool) -> bool {
 /// (the Alt rule made sticky), while an in-world modal or panel is open and
 /// while dead. The showroom and the construction editor are NOT off here:
 /// their orbit camera turns only while a mouse button is held, which the
-/// camera controller decides. Anything that frees the cursor in first person
+/// camera controller decides; nor is photo mode, whose view turns the same way. Anything that frees the cursor in first person
 /// must also be off here, or the camera turns under the pointer the player
 /// is aiming at a button (`a_panel_that_frees_the_cursor_also_stops_the_look`).
 pub fn mouse_look_allowed(gui: &GuiState, free_cursor_held: bool) -> bool {

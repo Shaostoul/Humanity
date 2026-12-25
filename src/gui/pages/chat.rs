@@ -59,6 +59,7 @@ pub(crate) mod people;
 // The page's tools around the box: beside it on a desktop, in a row under it on a phone.
 mod composer_tools;
 use right_panel::draw_right_panel;
+pub(crate) use right_panel::end_of_list; // the members of Server Settings end with it too
 
 /// The overlays drawn on top of the panels: pins, search, the user profile,
 /// add-server, edit-channel, create/join group, the Commons explainer, the

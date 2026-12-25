@@ -1,0 +1,416 @@
+//! WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch
+//! under a fire and the wear a place has by its data, gathered every frame round the player and handed to
+//! the renderer (renderer/surface_marks.rs) in the render frame.
+//!
+//! For the picture only: prints are not saved and never sent (every player's game leaves its own under the
+//! same feet). The numbers and the kinds are files under data/marks/, read again when saved.
+
+use std::collections::{HashMap, VecDeque};
+
+use glam::{DQuat, DVec3, Quat, Vec3};
+use serde::Deserialize;
+
+use crate::engine::animation::FigureKey;
+use crate::engine::state::EngineState;
+use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
+use crate::renderer::surface_marks::{level, Mark, MarkKind};
+use humanity_core::embedded_data::load_data_or_embedded;
+
+pub(crate) const FOLDER: &str = "marks/";
+const KINDS: &str = "marks/kinds.ron";
+const FEET: &str = "marks/feet.ron";
+const PLACED: &str = "marks/placed.ron";
+/// The kind a fire burns into the ground under it.
+const SCORCH: &str = "scorch";
+/// A foot this far over the ground stands on something built, metres.
+pub(crate) const ON_THE_GROUND_M: f32 = 0.06;
+
+/// data/marks/feet.ron.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FeetRules {
+    snow_from_m: f32,
+    soft_from_wet: f32,
+    puddle_from: f32,
+    snow: String,
+    soft: String,
+    mud: String,
+    wet: String,
+    clean_after_steps: u8,
+    keep: usize,
+    grass: GrassUnderfoot,
+}
+
+/// A row of data/marks/placed.ron, in the home's frame.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PlacedMark {
+    kind: String,
+    at: [f32; 3],
+    #[serde(default = "straight_up")]
+    up: [f32; 3],
+    #[serde(default)]
+    turn_deg: f32,
+}
+
+fn straight_up() -> [f32; 3] {
+    [0.0, 1.0, 0.0]
+}
+
+/// The three files, read together.
+#[derive(Debug, Clone)]
+struct Files {
+    kinds: Vec<MarkKind>,
+    feet: Option<FeetRules>,
+    placed: Vec<PlacedMark>,
+}
+
+fn known(kinds: &[MarkKind], id: &str) -> Result<(), String> {
+    kinds.iter().any(|k| k.id == id).then_some(()).ok_or_else(|| format!("no kind of mark is called {id}"))
+}
+
+impl Files {
+    fn feet(text: &str, kinds: &[MarkKind]) -> Result<FeetRules, String> {
+        let f: FeetRules = ron::from_str(text).map_err(|e| e.to_string())?;
+        for id in [&f.snow, &f.soft, &f.mud, &f.wet] {
+            known(kinds, id)?;
+        }
+        if f.keep > 5000 {
+            return Err("keep is at most 5000".into());
+        }
+        f.grass.check()?;
+        Ok(f)
+    }
+
+    fn placed(text: &str, kinds: &[MarkKind]) -> Result<Vec<PlacedMark>, String> {
+        let l: Vec<PlacedMark> = ron::from_str(text).map_err(|e| e.to_string())?;
+        for p in &l {
+            known(kinds, &p.kind)?;
+            if p.at.iter().chain(&p.up).chain([&p.turn_deg]).any(|v| !v.is_finite()) || Vec3::from(p.up).length() < 0.01 {
+                return Err(format!("{} at {:?}: every number must be finite and up must point somewhere", p.kind, p.at));
+            }
+        }
+        Ok(l)
+    }
+
+    /// The data folder's files, each the shipped one when it is missing or does not read (said in the log).
+    fn read() -> Self {
+        let dir = humanity_core::storage::data_dir();
+        let text = |b: &[u8]| std::str::from_utf8(b).map(str::to_string).map_err(|e| e.to_string());
+        let kinds = load_data_or_embedded(&dir, KINDS, |b| MarkKind::parse(&text(b)?)).expect("the built-in marks/kinds.ron reads (a test reads it)");
+        // A person's own kinds may have dropped one the shipped rules name: then feet leave nothing.
+        let feet = load_data_or_embedded(&dir, FEET, |b| Self::feet(&text(b)?, &kinds)).ok();
+        let placed = load_data_or_embedded(&dir, PLACED, |b| Self::placed(&text(b)?, &kinds));
+        Self { feet, placed: placed.unwrap_or_default(), kinds }
+    }
+}
+
+/// A foot that came down this frame (engine/animation.rs), where the body is drawn: the home's frame
+/// aboard, the render frame on a planet.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Step {
+    pub who: FigureKey,
+    pub left: bool,
+    /// The middle of the sole on the ground, the ground's up, and the way the foot points.
+    pub at: Vec3,
+    pub up: Vec3,
+    pub ahead: Vec3,
+    /// How far over the ground the body stands: more than a little is a floor someone built.
+    pub over_ground_m: f32,
+}
+
+/// Where a mark lies, in a frame that does not move under it.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) enum Lies {
+    Home(Vec3, Quat),
+    Planet { body: String, at: DVec3, turn: DQuat },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+struct Print {
+    lies: Lies,
+    kind: String,
+    left: bool,
+    seed: u16,
+    strength: f32,
+    /// The game's clock when it was made, seconds.
+    at_s: f64,
+}
+
+/// What the soles carry, and how many steps it lasts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Sole {
+    Mud(u8),
+    Wet(u8),
+}
+
+/// The prints there are, and what everybody's soles carry.
+#[derive(Default)]
+pub(crate) struct Marks {
+    files: Option<Files>,
+    prints: VecDeque<Print>,
+    soles: HashMap<FigureKey, Sole>,
+    /// The steps the grass still shows.
+    tread: Tread,
+    seed: u16,
+    /// Showcase pin `marks`: a level's id.
+    pub(crate) pin: Option<String>,
+}
+
+impl Marks {
+    /// A file under data/marks/ was saved: read them again on the next frame.
+    pub(crate) fn reread(&mut self) {
+        self.files = None;
+    }
+
+    /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
+    pub(crate) fn underfoot(&self, body: &str, now_s: f64, eye_up: (Vec3, Vec3), place: impl Fn(DVec3) -> Vec3, turn: impl Fn(DVec3) -> Vec3) -> Option<Underfoot> {
+        self.tread.underfoot(&self.files.as_ref()?.feet.as_ref()?.grass, body, now_s, eye_up, place, turn)
+    }
+}
+
+/// What lies on the ground outdoors: how wet, how full the hollows, how deep the snow (metres).
+type Cover = [f32; 3];
+
+/// What a step leaves, and how strongly: `cover` is what lies on the ground it lands on (none on a floor).
+/// The soles pick up what they stand in and give it back on the next floor, fainter each step.
+fn leaves(r: &FeetRules, cover: Option<Cover>, sole: &mut Option<Sole>) -> Option<(String, f32)> {
+    if let Some([wet, hollows, snow]) = cover {
+        if snow >= r.snow_from_m {
+            *sole = Some(Sole::Wet(r.clean_after_steps));
+            return Some((r.snow.clone(), 1.0));
+        }
+        if hollows >= r.puddle_from || wet >= r.soft_from_wet {
+            *sole = Some(Sole::Mud(r.clean_after_steps));
+            return Some((r.soft.clone(), ((wet - r.soft_from_wet) / 0.3 + 0.4).clamp(0.0, 1.0)));
+        }
+        // Dry ground rubs the soles clean.
+        *sole = None;
+        return None;
+    }
+    let (kind, n) = match *sole {
+        Some(Sole::Mud(n)) => (&r.mud, n),
+        Some(Sole::Wet(n)) => (&r.wet, n),
+        None => return None,
+    };
+    if n == 0 {
+        *sole = None;
+        return None;
+    }
+    *sole = Some(if matches!(sole, Some(Sole::Mud(_))) { Sole::Mud(n - 1) } else { Sole::Wet(n - 1) });
+    Some((kind.clone(), f32::from(n) / f32::from(r.clean_after_steps.max(1))))
+}
+
+/// How much is left of a mark `age_s` old: all of it for the first half of its life, then less and less.
+fn left_of(lasts_s: f32, age_s: f64) -> f32 {
+    if lasts_s <= 0.0 {
+        return 1.0;
+    }
+    (2.0 - 2.0 * age_s.max(0.0) as f32 / lasts_s).clamp(0.0, 1.0)
+}
+
+/// A mark's own frame: +Y along `up`, +Z along `ahead` as nearly as the surface lets it.
+fn lying(up: Vec3, ahead: Vec3) -> Quat {
+    let y = up.normalize_or(Vec3::Y);
+    let z = (ahead - y * ahead.dot(y)).normalize_or(y.any_orthonormal_vector());
+    Quat::from_mat3(&glam::Mat3::from_cols(y.cross(z), y, z))
+}
+
+/// The frames a thing can lie still in while the render frame moves under it, this frame.
+pub(crate) struct Frames {
+    home: crate::engine::state::HomeFrame,
+    pub(crate) eye: Vec3,
+    anchor: DVec3,
+    /// Render to the planet's own frame.
+    into: DQuat,
+    /// The planet stood on, if any.
+    pub(crate) body: Option<String>,
+}
+
+impl Frames {
+    pub(crate) fn now(state: &EngineState) -> Self {
+        Self {
+            home: state.home_frame(),
+            eye: state.camera.position,
+            anchor: state.frame_lock_anchor,
+            into: crate::engine::planet_build::frame_body_rot(state).inverse(),
+            body: state.frame_lock_body.clone().filter(|_| state.gui_state.world.surface_altitude_m.is_some()),
+        }
+    }
+    /// Where something at `at` in the render frame lies: on the planet stood on, or else in the home.
+    pub(crate) fn lay(&self, at: Vec3, turn: Quat) -> Lies {
+        match &self.body {
+            Some(b) => Lies::Planet { body: b.clone(), at: self.anchor + self.into * (at - self.eye).as_dvec3(), turn: self.into * turn.as_dquat() },
+            None => Lies::Home(self.home.to_home(at), self.home.rot.inverse() * turn),
+        }
+    }
+    /// Where it is in the render frame now; none on another planet.
+    pub(crate) fn to_render(&self, l: &Lies) -> Option<(Vec3, Quat)> {
+        match l {
+            Lies::Home(at, turn) => Some((self.home.to_render(*at), self.home.rot * *turn)),
+            Lies::Planet { body, at, turn } => (Some(body) == self.body.as_ref()).then(|| {
+                let out = self.into.inverse();
+                (self.eye + (out * (*at - self.anchor)).as_vec3(), (out * *turn).as_quat())
+            }),
+        }
+    }
+}
+
+/// This frame's marks, handed to the renderer. Call before the scene is drawn, with the scene's frames set.
+pub(crate) fn run(state: &mut EngineState) {
+    let steps = std::mem::take(&mut state.animation.report.steps);
+    let l = level(state.marks.pin.as_deref().unwrap_or(&state.gui_state.prefs.settings.surface_marks));
+    let (reach, most) = (l.reach_m, l.most);
+    if most == 0 {
+        state.marks.prints.clear();
+        state.marks.tread.clear();
+        if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+            g.renderer.set_surface_marks(&[], &[]);
+        }
+        return;
+    }
+    let now_s = humanity_systems::time::elapsed_now(&state.data_store);
+    let at_rest = Frames::now(state);
+    let (eye, body) = (at_rest.eye, &at_rest.body);
+    let [wet, hollows, snow, _] = state.camera.cover[0];
+    let m = &mut state.marks;
+    let files = m.files.get_or_insert_with(Files::read);
+
+    for s in steps {
+        let Some(rules) = &files.feet else { break };
+        let outdoors = (body.is_some() && s.over_ground_m < ON_THE_GROUND_M).then_some([wet, hollows, snow]);
+        if let (Some(b), Some(_)) = (body, outdoors) {
+            if let Lies::Planet { at, turn, .. } = at_rest.lay(s.at, lying(s.up, s.ahead)) {
+                m.tread.step(&rules.grass, b, (s.who, s.left), at, turn * DVec3::Z, now_s);
+            }
+        }
+        let mut sole = m.soles.get(&s.who).copied();
+        let left_behind = leaves(rules, outdoors, &mut sole);
+        match sole {
+            Some(c) => m.soles.insert(s.who, c),
+            None => m.soles.remove(&s.who),
+        };
+        let Some((kind, strength)) = left_behind else { continue };
+        let turn = lying(s.up, s.ahead);
+        let lies = match body {
+            Some(_) => at_rest.lay(s.at, turn),
+            None => Lies::Home(s.at, turn),
+        };
+        m.seed = m.seed.wrapping_mul(25_173).wrapping_add(13_849);
+        m.prints.push_back(Print { lies, kind, left: s.left, seed: m.seed, strength, at_s: now_s });
+    }
+    let kinds = &files.kinds;
+    let find = |id: &str| kinds.iter().position(|k| k.id == id);
+    m.prints.retain(|p| find(&p.kind).is_some_and(|k| left_of(kinds[k].lasts_s, now_s - p.at_s) > 0.0));
+    while m.prints.len() > files.feet.as_ref().map_or(0, |f| f.keep) {
+        m.prints.pop_front();
+    }
+
+    // Everything near the eye, in the render frame: the place's own wear, the fires' scorches, the prints.
+    let to_render = |l: &Lies| at_rest.to_render(l);
+    let sized = |k: &MarkKind, seed: u16| {
+        let by = 1.0 + k.vary * (f32::from(seed % 997) / 498.0 - 1.0);
+        (k.size_m.0 * by * 0.5, k.size_m.1 * by * 0.5)
+    };
+    let mut out: Vec<Mark> = Vec::new();
+    let mut add = |k: usize, (pos, turn): (Vec3, Quat), left: bool, seed: u16, strength: f32| {
+        if pos.distance_squared(eye) < reach * reach {
+            out.push(Mark { pos, turn, half: sized(&kinds[k], seed), kind: k as u8, shape: kinds[k].shape, left, seed, strength });
+        }
+    };
+    for (i, p) in files.placed.iter().enumerate() {
+        let up = Vec3::from(p.up);
+        let turn = lying(up, Quat::from_axis_angle(up.normalize(), p.turn_deg.to_radians()) * up.normalize().any_orthonormal_vector());
+        if let (Some(k), Some(at)) = (find(&p.kind), to_render(&Lies::Home(p.at.into(), turn))) {
+            add(k, at, false, (i as u16).wrapping_mul(7919).wrapping_add(31), 1.0);
+        }
+    }
+    if let (Some(k), Some(b)) = (find(SCORCH), body) {
+        for (at, _) in humanity_systems::construction::fires::places(&state.game_world.world, b) {
+            let up = at.normalize_or(DVec3::Y).as_vec3();
+            let seed = (at.x.to_bits() >> 20) as u16;
+            if let Some(at) = to_render(&Lies::Planet { body: b.clone(), at, turn: lying(up, up.any_orthonormal_vector()).as_dquat() }) {
+                add(k, at, false, seed, 1.0);
+            }
+        }
+    }
+    for p in &m.prints {
+        if let (Some(k), Some(at)) = (find(&p.kind), to_render(&p.lies)) {
+            add(k, at, p.left, p.seed, p.strength * left_of(kinds[k].lasts_s, now_s - p.at_s));
+        }
+    }
+    // The nearest ones, still oldest first, so a fresh print lies over an old one.
+    if out.len() > most {
+        let mut far: Vec<f32> = out.iter().map(|m| m.pos.distance_squared(eye)).collect();
+        let (_, limit, _) = far.select_nth_unstable_by(most - 1, f32::total_cmp);
+        let limit = *limit;
+        out.retain(|m| m.pos.distance_squared(eye) <= limit);
+        out.truncate(most);
+    }
+    if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
+        g.renderer.set_surface_marks(&out, kinds);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use humanity_core::embedded_data::{MARKS_FEET_RON, MARKS_KINDS_RON, MARKS_PLACED_RON};
+
+    fn shipped() -> Files {
+        let kinds = MarkKind::parse(MARKS_KINDS_RON).unwrap();
+        Files { feet: Some(Files::feet(MARKS_FEET_RON, &kinds).unwrap()), placed: Files::placed(MARKS_PLACED_RON, &kinds).unwrap(), kinds }
+    }
+
+    /// Someone walks through snow, over wet soil and in at the door: prints of each, then muddy ones on
+    /// the floor that get fainter and stop.
+    #[test]
+    fn prints_follow_a_walk_from_the_snow_to_the_floor() {
+        let r = shipped().feet.unwrap();
+        let mut sole = None;
+        assert_eq!(leaves(&r, Some([0.0, 0.0, 0.0]), &mut sole), None, "dry ground takes none");
+        assert_eq!(leaves(&r, Some([0.5, 0.0, 0.05]), &mut sole), Some((r.snow.clone(), 1.0)));
+        assert_eq!(leaves(&r, None, &mut sole).unwrap().0, r.wet, "snow melts off the soles indoors");
+        assert_eq!(leaves(&r, Some([0.8, 0.0, 0.0]), &mut sole).unwrap().0, r.soft);
+        let floor: Vec<f32> = std::iter::from_fn(|| leaves(&r, None, &mut sole).map(|(k, s)| { assert_eq!(k, r.mud); s })).collect();
+        assert_eq!(floor.len(), usize::from(r.clean_after_steps));
+        assert!(floor.windows(2).all(|w| w[1] < w[0]), "{floor:?}");
+        assert_eq!(sole, None);
+        leaves(&r, Some([0.8, 0.0, 0.0]), &mut sole);
+        leaves(&r, Some([0.0, 0.0, 0.0]), &mut sole);
+        assert_eq!(leaves(&r, None, &mut sole), None, "dry ground rubbed them clean");
+    }
+
+    #[test]
+    fn a_mark_fades_over_the_second_half_of_its_life() {
+        assert_eq!(left_of(0.0, 1.0e9), 1.0);
+        assert_eq!(left_of(100.0, 49.0), 1.0);
+        assert!((left_of(100.0, 75.0) - 0.5).abs() < 1.0e-4);
+        assert_eq!(left_of(100.0, 101.0), 0.0);
+    }
+
+    /// A mark lies flat on a floor, a slope and a wall, and points the way it was told to.
+    #[test]
+    fn a_mark_lies_flat_on_what_it_is_on() {
+        for (up, ahead) in [(Vec3::Y, Vec3::X), (Vec3::new(0.5, 0.8, -0.2).normalize(), Vec3::Z), (Vec3::X, Vec3::Y), (Vec3::Y, Vec3::Y)] {
+            let q = lying(up, ahead);
+            assert!((q * Vec3::Y - up).length() < 1.0e-5, "{up}");
+            let along = ahead - up * ahead.dot(up);
+            if along.length() > 0.01 {
+                assert!((q * Vec3::Z - along.normalize()).length() < 1.0e-5, "{up} {ahead}");
+            }
+            assert!((q * Vec3::X).cross(q * Vec3::Y).dot(q * Vec3::Z) > 0.999, "not mirrored");
+        }
+    }
+
+    #[test]
+    fn rules_that_name_no_kind_are_refused() {
+        let f = shipped();
+        assert!(f.kinds.iter().any(|k| k.id == SCORCH));
+        assert!(!f.placed.is_empty());
+        assert!(Files::feet(&MARKS_FEET_RON.replace("print_snow", "print_sand"), &f.kinds).unwrap_err().contains("print_sand"));
+        assert!(Files::feet(&MARKS_FEET_RON.replace("over_deg: ", "over_deg: 9"), &f.kinds).unwrap_err().contains("over_deg"));
+        assert!(Files::placed("[(kind: \"paint\", at: (0.0, 0.0, 0.0))]", &f.kinds).unwrap_err().contains("paint"));
+        assert!(Files::placed("[(kind: \"mud\", at: (0.0, 0.0, 0.0), up: (0.0, 0.0, 0.0))]", &f.kinds).is_err());
+    }
+}

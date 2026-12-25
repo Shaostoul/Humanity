@@ -118,23 +118,28 @@ the screen-march pipeline has finished compiling in the background:
 1. Far-rung profile bake passes (only with the knob on; `gpu.cloud_profile`).
 2. **Cloud Light Bake Pass** (`gpu.cloud_light`): refreshes one eighth of the sun-shadow atlas slices,
    or all of them after a re-anchor.
-3. **Cloud March Pass** (`gpu.cloud_screen`): `fs_cloud_screen` (`45-cloud-temporal.wgsl:147`) marches
+3. **Cloud Shade** (`gpu.cloud_shade`, `cloud_shade.rs`, `fs_cloud_shade` in `45-cloud-temporal.wgsl`):
+   the map of what the clouds do to the light on the land to 48 km round the camera, 256 x 256, from the
+   atlas of step 2, copied beside the sky's picture for every surface to read (2026-12-22).
+4. **Cloud March Pass** (`gpu.cloud_screen`): `fs_cloud_screen` (`45-cloud-temporal.wgsl:147`) marches
    every pixel of a reduced-resolution grid (the divisor `cloud_res_div`: 4 = quarter, the default,
    2 = half, 1 = full), writing premultiplied colour and the first-hit distance.
-4. **Resolve** (`gpu.cloud_resolve`, `cloud_resolve.wgsl`): reprojects the history by the first-hit
+5. **Resolve** (`gpu.cloud_resolve`, `cloud_resolve.wgsl`): reprojects the history by the first-hit
    distance and the motion split, clips it to the current neighbourhood's range (variance clipping),
    and blends deep into an accumulation pair at twice the march resolution. Content the current frame
    cannot corroborate dies in one frame; corroborated content converges over many.
-5. **Composite** (`gpu.cloud_composite`, `cloud_composite.wgsl`): a fullscreen pass that draws the
+6. **Composite** (`gpu.cloud_composite`, `cloud_composite.wgsl`): a fullscreen pass that draws the
    accumulated clouds over the finished celestial image with its own per-pixel test against the scene
-   depth, so terrain hides exactly the cloud behind it. It always draws after the atmosphere dome
+   depth, so terrain hides exactly the cloud behind it. Its rays take off the frame's sub-pixel shift, since
+   the depth was drawn with it (BUG-703). It always draws after the atmosphere dome
    (`atmo_over` is pinned false, `frame_shells.rs:1267`, with the measured reason in the comment
    above it). The shell fragment discards while the composite is active.
 
 Elsewhere the same clouds are read on the CPU: `frame_lock::sun_cloud_alpha` samples the field where
-the camera-to-sun ray crosses the shell to dim the sun disc, its glare and the god rays (Earth only),
-and the terrain's type-12 branch samples the coverage field for cloud shadows on the ground (v0.898,
-fed by `cloud_ground_params`).
+the camera-to-sun ray crosses the shell to dim the sun disc, its glare and the god rays (Earth only).
+The shade on the ground, the sea and everything on them is the map of step 3 (2026-12-22). Land past its
+reach, seen from high up, still reads the coverage field straight down, as all textured ground did before
+(v0.898, fed by `cloud_ground_params`).
 
 ### 2.4 Three things the code calls a "regime"
 
@@ -207,6 +212,7 @@ The march resolution is the largest single lever: half resolution costs about fo
   `band` and four `params`; for band-0 (cloud slab) kinds, `params[0]` is the coverage floor at full
   intensity and `params[1]` the placement pull. Loaded at startup through the shared registry loader
   (disk first, the built-in copy otherwise): restart to apply.
+- **`data/weather/lightning.ron`**: which storms flash and how ([lightning.md](lightning.md)).
 - **`data/weather/events.ron`**: each event's `cloud: (coverage_boost, tint)`. Loaded at startup.
 - **`data/clouds/archetypes.ron`**: the four constructed genera (humilis, congestus, stratocumulus,
   cumulonimbus): width, aspect, lobe count, size exponent, base flatness, crown bias, blend. **Only the

@@ -108,6 +108,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const report = require(path.join(WEB, "shared", "report.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 const SPEC = fs.readFileSync(path.join(ROOT, "docs", "design", "blocking-and-safe-mode.md"), "utf8");
 // 10e with its line wrapping undone (a list or a sentence may wrap in the source).
@@ -362,6 +363,7 @@ async function loadChat(opts = {}) {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -405,7 +407,7 @@ async function loadChat(opts = {}) {
   store.setPassServer(SERVER);
   const users = [[ME, "Me_1", opts.myRole || ""], [ANN, "Ann", ""], [BEN, "Ben", ""], [CY, "Cy", ""]]
     .map(([k, name, role]) => ({ public_key: k, name, role, kyber_public: kyberOf(k), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   // "Anyone" may message me, so DMs from strangers are stored as messages.
   await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
   sock.sent.length = 0;

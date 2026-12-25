@@ -39,6 +39,7 @@ required-features = ["test-support"]
 
 [dependencies]
 humanity-core = { path = "../humanity-core", default-features = false }
+bytemuck = { workspace = true }
 glam = { workspace = true }
 log = { workspace = true }
 noise = { workspace = true }

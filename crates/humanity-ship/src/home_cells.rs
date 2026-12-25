@@ -15,19 +15,19 @@
 //! the home across Main Street from `r0-32-0` was `r0-32-251`, number 503, and would have been another number on a ring
 //! of any other size. Now it is `r0-32-1`, number 3, and stays so; a ring that grows has new names at its far side.
 //!
-//! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): the columns people can live in. The two beside Main
-//! Street for now, whose floor is level with it; the rest wait for the curved floor's rungs (ship-generator.md
-//! section 11). The odd rows wait for a home that faces the other way.
+//! WHICH ARE OPEN (data/ship/homes.ron, [`Homes`]): so many columns of the ring, the nearest to Main Street first. The
+//! two beside it as shipped: every open home is held in a list still, so the rest open when a home is worked out from
+//! its cell (ship-generator.md section 11, F3). In an odd row the home stands turned half round (half_turn.rs).
 //!
 //! WHICH STAND AS THEMSELVES. A home standing whole has its rooms, its lamps, its doors and its garden, and
 //! costs the frame for each; every other home of the ring is a copy of a home (engine/plot_copies.rs). So
-//! only the nearest few to your own home stand whole, with the nearest few to the middle of the ring, where
-//! the town square is ([`Stand`], `ShipStructure::standing_plots`). It is a matter of drawing alone: every
-//! open home is as real to the server, and the numbers are not in the ship's hash.
+//! only the few nearest to where you are stand whole ([`Homes::stand`], `ShipStructure::standing_plots`), and
+//! as you walk others take their place (engine/surroundings.rs). It is a matter of drawing alone: every
+//! open home is as real to the server, and the number is not in the ship's hash.
 
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer};
 
 /// The file, relative to the data dir.
 pub const HOMES_FILE: &str = "ship/homes.ron";
@@ -55,6 +55,13 @@ impl PlotKey {
         (self.out < around).then(|| if self.out % 2 == 0 { self.out / 2 } else { around - 1 - self.out / 2 })
     }
 
+    /// Its column as data/ship/homes.ron counts them, the same on a ring of any size: 0 is the first past Main Street, -1 the
+    /// first before it.
+    pub fn from_main_street(&self) -> i64 {
+        let n = (self.out / 2) as i64;
+        if self.out % 2 == 0 { n } else { -1 - n }
+    }
+
     /// The cell a home's plot id names; None for a park's or a commons' plot, and for anything else. Only the one
     /// spelling `Display` writes is read, so a plot has one name.
     pub fn of(id: &str) -> Option<PlotKey> {
@@ -63,9 +70,10 @@ impl PlotKey {
         (parts.next().is_none() && key.to_string() == id).then_some(key)
     }
 
-    /// The number of its street: the round path its row faces, counted from 1 at the ring's glass end.
+    /// The number of its street: the round path its row faces, counted from 1 at the ring's glass end. An even
+    /// row has it on its fore side and an odd row on its aft, so Street 18 runs between rows 33 and 34.
     pub fn street(&self) -> u64 {
-        self.row / 2 + 1
+        (self.row + 1) / 2 + 1
     }
 
     /// Its house number on that street.
@@ -76,8 +84,9 @@ impl PlotKey {
     /// The home with house number `house` on street `street` of ring `ring`; None for a number no street or no
     /// house has. The way back from an address: [`PlotKey::street`] and [`PlotKey::house`].
     pub fn at_address(ring: u64, street: u64, house: u64) -> Option<PlotKey> {
-        let (street, house) = (street.checked_sub(1)?, house.checked_sub(1)?);
-        Some(PlotKey { ring, row: street * 2 + house % 2, out: house / 2 })
+        let (way, house) = (street.checked_sub(1)?, house.checked_sub(1)?);
+        // No row stands before the first street.
+        Some(PlotKey { ring, row: (way * 2).checked_sub(house % 2)?, out: house / 2 })
     }
 }
 
@@ -97,23 +106,24 @@ pub fn address_words(plot: &str) -> String {
 }
 
 /// data/ship/homes.ron.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Homes {
     /// The columns people can live in, counted round the ring from Main Street: 0 is the first past it, -1
-    /// the first before it.
+    /// the first before it. The file says how many (`outward`).
+    #[serde(deserialize_with = "columns_outward")]
     pub columns: Vec<i64>,
-    pub stand: Stand,
+    /// How many homes stand as themselves, their rooms, doors and gardens and all: the nearest to where you are.
+    pub stand: usize,
 }
 
-/// How many homes stand as themselves, their rooms, doors and gardens and all.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Stand {
-    /// The nearest to your own home, without it.
-    pub near_yours: usize,
-    /// The nearest to the middle of the ring.
-    pub near_middle: usize,
+/// The nearest `n` columns to Main Street, one past it, one before it, and so on out.
+pub fn outward(n: u32) -> Vec<i64> {
+    (0..i64::from(n)).map(|k| if k % 2 == 0 { k / 2 } else { -1 - k / 2 }).collect()
+}
+
+fn columns_outward<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<i64>, D::Error> {
+    u32::deserialize(d).map(outward)
 }
 
 impl Homes {
@@ -160,7 +170,9 @@ mod tests {
         assert_eq!(addresses.len(), 2 * 18_144);
         let first = PlotKey { ring: 0, row: 32, out: 0 };
         assert_eq!((first.to_string().as_str(), first.house(), first.street()), ("r0-32-0", 1, 17));
-        assert_eq!((PlotKey { out: 1, ..first }.house(), PlotKey { row: 33, ..first }.house()), (3, 2));
+        assert_eq!((PlotKey { out: 1, ..first }.house(), PlotKey { row: 31, ..first }.house()), (3, 2));
+        assert_eq!((PlotKey { row: 31, ..first }.street(), PlotKey { row: 33, ..first }.street()), (17, 18), "across the street, and back to back with it");
+        assert_eq!(PlotKey::at_address(0, 1, 2), None, "nobody lives before the first street");
     }
 
     /// A NAME NEVER MOVES: on a ring of any size the home so many columns past Main Street or before it has the same
@@ -176,10 +188,11 @@ mod tests {
             assert_eq!(all, (0..around).collect::<Vec<u64>>(), "{around} columns, each its own name and none left out");
             assert_eq!(PlotKey { ring: 0, row: 32, out: around }.column(around), None);
         }
-        // The names go out from Main Street in the order the columns open in.
-        let homes = Homes { columns: vec![0, -1, 1, -2], stand: Stand { near_yours: 0, near_middle: 0 } };
-        let open: Vec<u64> = homes.columns_of(252).expect("the columns").into_iter().map(|c| PlotKey::at(0, 32, c, 252).out).collect();
-        assert_eq!(open, [0, 1, 2, 3]);
+        // The names go out from Main Street in the order the columns open in, and lead back to the file's own count.
+        let homes = Homes { columns: outward(12), stand: 0 };
+        let open: Vec<PlotKey> = homes.columns_of(252).expect("the columns").into_iter().map(|c| PlotKey::at(0, 32, c, 252)).collect();
+        assert_eq!(open.iter().map(|k| k.out).collect::<Vec<_>>(), (0..12).collect::<Vec<u64>>());
+        assert_eq!(open.iter().map(PlotKey::from_main_street).collect::<Vec<_>>(), homes.columns);
     }
 
     /// What a person reads of a plot is its address, never its id.
@@ -202,11 +215,17 @@ mod tests {
 
     #[test]
     fn the_columns_count_both_ways_from_main_street() {
-        let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: Stand { near_yours: 0, near_middle: 0 } };
+        let homes = |columns: &[i64]| Homes { columns: columns.to_vec(), stand: 0 };
         assert_eq!(homes(&[0, -1, 251]).columns_of(252), Ok(vec![0, 251]), "the last column is the one before Main Street");
         assert_eq!(homes(&[-252]).columns_of(252), Ok(vec![0]));
         assert!(homes(&[252]).columns_of(252).is_err() && homes(&[-253]).columns_of(252).is_err());
         let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        assert_eq!(Homes::load(&data).expect("homes.ron").columns_of(252), Ok(vec![0, 251]));
+        let file = Homes::load(&data).expect("homes.ron").columns_of(252).expect("columns of the ring");
+        assert_eq!(file[..2], [0, 251], "the two beside Main Street, whatever else is open");
+        // The file says how many: outward from Main Street, and 252 is every column of the ring once.
+        assert_eq!(outward(5), [0, -1, 1, -2, 2]);
+        let mut all = homes(&outward(252)).columns_of(252).expect("the whole ring");
+        all.sort_unstable();
+        assert_eq!(all, (0..252).collect::<Vec<u64>>());
     }
 }
