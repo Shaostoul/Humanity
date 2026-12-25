@@ -12134,3 +12134,23 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
   its way, so the words do not move when the server answers.
 - **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).
+
+## BUG-NEW: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
+- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
+- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
+  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
+  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
+- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
+  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
+  far off keep theirs whole: nobody is inside those.
+- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
+
+## BUG-NEW-2: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
+- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
+  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
+- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
+- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).

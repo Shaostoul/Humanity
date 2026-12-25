@@ -1364,8 +1364,9 @@ impl HomeStructure {
     /// (`lifts::floor_openings`, home-grid.md section 12.3). With none the floor is the one quad it
     /// always was. With `finishing` the body wears the finish it names for itself (`finishes`): the
     /// outside faces of the house's walls, its fences and its painted frames in their looks, and its
-    /// roof, all in the trim's groups; a part it names no finish for is drawn as the design is.
-    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], finishing: Option<&crate::home_variety::Finishing>) -> HomesteadMeshes {
+    /// roof, all in the trim's groups; a part it names no finish for is drawn as the design is. Beside `finishing`,
+    /// where the next homes' houses stand on this one's edges (`home_fence::Lines::taken`): no hedge goes there.
+    pub fn generate_meshes_open(&self, shell_cuts: &[ShellCut], open: &[(f32, f32, f32, f32)], finishing: Option<(&crate::home_variety::Finishing, &[crate::home_fence::Stretch])>) -> HomesteadMeshes {
         self.meshes_with_cuts(shell_cuts, open, Some(crate::room_trim::TrimDetail::Full), finishing)
     }
 
@@ -1547,10 +1548,11 @@ impl HomeStructure {
         shell_cuts: &[ShellCut],
         open: &[(f32, f32, f32, f32)],
         trim: Option<crate::room_trim::TrimDetail>,
-        finishing: Option<&crate::home_variety::Finishing>,
+        finishing: Option<(&crate::home_variety::Finishing, &[crate::home_fence::Stretch])>,
     ) -> HomesteadMeshes {
         let mut trims = trim.map_or_else(Vec::new, |detail| crate::room_trim::bake_trim(self, shell_cuts, detail));
-        let finish = finishing.and_then(|f| Some((f, f.of_design(self)?)));
+        let walled = finishing.map_or(&[][..], |f| f.1);
+        let finish = finishing.and_then(|(f, _)| Some((f, f.of_design(self)?)));
         let roofs: Vec<&FloorSlab> = self.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
         // One group a material, whatever part each piece is, but for the parts the body finishes itself.
         let mut by_mat: std::collections::BTreeMap<u32, (Vec<Vertex>, Vec<u32>)> = std::collections::BTreeMap::new();
@@ -1572,9 +1574,9 @@ impl HomeStructure {
             }
         }
         if let Some((f, _)) = &finish {
-            trims.extend(f.own_outside(self, shell_cuts));
+            trims.extend(f.own_outside(self, shell_cuts, walled));
         }
-        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts));
+        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts, walled));
         HomesteadMeshes { fences, ..self.meshes_around(by_mat, open, trims) }
     }
 
