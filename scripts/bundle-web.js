@@ -22,6 +22,8 @@ const SOURCES = [
   // its folder, so it sits at the root, as sync-web-root.sh puts it on the site).
   { src: 'web',                               dest: '',                 exts: ['.js'] },
   { src: 'web/shared',                        dest: 'shared',           exts: ['.js', '.css', '.json'] },
+  // The spec sheets the app writes for the website: their numbers and their models (docs/design/spec-sheets.md).
+  { src: 'web/shared/sheets',                 dest: 'shared/sheets',    exts: ['.json', '.glb'] },
   { src: 'web/shared/icons',                  dest: 'shared/icons',     exts: ['.png', '.svg', '.ico'] },
   { src: 'web/chat',                          dest: 'chat',             exts: ['.html', '.js', '.css', '.ico', '.png', '.svg'] },
   // web/activities was deleted in the 2026-07-05 fluff trim (game.html + the old
