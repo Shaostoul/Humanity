@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2585 Rust files (1,147,281 lines) under `src/` and `crates/*/src/`; 256 JavaScript files (149,266 lines) under `web/`.
+2585 Rust files (1,147,320 lines) under `src/` and `crates/*/src/`; 256 JavaScript files (149,264 lines) under `web/`.
 
 ## Folders
 
@@ -1226,7 +1226,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1644): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (9758): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+4 more).
+- `ui_snapshots.rs` (9762): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+4 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (40): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -1823,7 +1823,7 @@
 - `file_browser.rs` (936): Universal in-app file browser widget (v0.708). Main items: FsEntry, FilePickerState, FilePickerResult, list_dir, name_matches_ext, human_size, quick_roots, folder_offer (+4 more).
 - `file_caution.rs` (46): The word of caution under a file someone was sent (2026-10-17): what kind of thing it is when that deserves care (a program, a script, an archive, a document that can carry macros, a shortcut, a we... Main items: show, show_in_folder.
 - `file_picker_memory.rs` (265): What the in-app file picker remembers on this computer (2026-10-16): the person's favorite folders, shown as their own row in every picker, and the folder a file was last picked from, where the nex... Main items: PickerMemory, PickerView, same_folder, favorite_labels, load, save, with, MAX_FAVORITES (+1 more).
-- `file_views.rs` (378): The file picker's ways to show a folder (operator, 2026-10-17: "different view modes kinda like windows file explorer but, better. Main items: Act, Notes, SortBy, Look, view_names, type_of, toolbar, list (+5 more).
+- `file_views.rs` (377): The file picker's ways to show a folder (operator, 2026-10-17: "different view modes kinda like windows file explorer but, better. Main items: Act, Notes, SortBy, Look, view_names, type_of, toolbar, list (+5 more).
 - `fling.rs` (271): A FLICK KEEPS A LIST SCROLLING (2026-12-01). Main items: fling_step, release_speed, vertical, TAU, STOP_SPEED, WINDOW.
 - `floating_card.rs` (111): A CARD FLOATING OVER A PICTURE (the Map page's Find box and level picker, 2026-12-22): it stands where its page puts it, as wide as it is told, and AS TALL AS WHAT IS IN IT. Main items: drawn_rect, show, not_whole.
 - `flow.rs` (195): Where something comes from and where it goes, as bands whose widths are the amounts (a flow chart, also called a Sankey diagram; 2026-12-18, Your home's power and water, which took in the Ship stat... Main items: End, thicknesses, show.
@@ -1871,7 +1871,7 @@
 - `stacked_bar.rs` (81): Shares of one whole as one bar, with a legend that names each part and its count (2026-12-18, Your home's dashboard, rung D4; docs/design/companion-play.md, "The dashboard"). Main items: Part, widths, show.
 - `stat_tile.rs` (77): A tile that says how one thing stands, in a band of them across the top of a dashboard (2026-12-18, Your home's dashboard, rung D5; docs/design/companion-play.md, "The dashboard"). Main items: Stat, show.
 - `text_box_style.rs` (69): The app's text box, kept as it was through egui 0.37 (the egui 0.31 to 0.38 upgrade, 2026-12-07). Main items: install.
-- `thumbnails.rs` (268): Pictures on this computer shown small, for the file picker's Pictures view (2026-10-17), and videos by one of their frames where the computer's own decoders can give one (Windows, 2026-10-18, `medi... Main items: is_picture, is_previewable, size_for, get, failed, busy, next_frame, WORKERS (+2 more).
+- `thumbnails.rs` (303): Pictures on this computer shown small, for the file picker's Pictures view (2026-10-17), and videos by one of their frames where the computer's own decoders can give one (Windows, 2026-10-18, `medi... Main items: is_picture, is_previewable, size_for, get, failed, forget_all, busy, next_frame (+3 more).
 - `tile_grid.rs` (145): A grid of small square tiles, one per place of something (2026-12-18, Your home's dashboard, rung D3; docs/design/companion-play.md, "The dashboard"). Main items: Tile, across, tile_size, show.
 - `tint_section.rs` (152): One part of a window on a darker shade of the chat sidebar's section colours (the DMs' red, the groups' green, the servers' blue), edged in the colour itself, with a small title, so a window's part... Main items: Tint, color, edge, show, frame, rgb_border, painted, texts_at (+2 more).
 - `toasts.rs` (220): The pop-up notices: a short line that says something happened ("Theme saved"), gone by itself. Main items: room, toast_rects, draw_toasts.
@@ -2527,7 +2527,7 @@
 - `index-preflight.js` (31): Moved out of web/chat/index.html (2026-11-20) so the site's Content-Security-Policy can refuse
 - `pinned-text.js` (127): The text pinned at the top of a room (2026-12-24, docs/design/chat-channels.md section 8): what Main items: keyFor, fill, foldedRooms, of, draw.
 - `pq.js` (416): pq.js, post-quantum (Dilithium3 / ML-DSA-65) identity for the chat Main items: _pqLoad, pqDeriveIdentity, pqSignMessage, pqVerifyMessage, pqDeriveKyber, _dmAesKey, pqDmSeal, pqDmOpen (+11 more).
-- `read.js` (290): The chat's read-only view for a visitor without a name (2026-11-02, docs/design/chat-access.md Main items: status, linked, showInAddress, row, place, load, loadOlder, olderBox (+5 more).
+- `read.js` (288): The chat's read-only view for a visitor without a name (2026-11-02, docs/design/chat-access.md Main items: status, linked, showInAddress, row, place, load, loadOlder, olderBox (+5 more).
 
 ## web/chat/view/
 

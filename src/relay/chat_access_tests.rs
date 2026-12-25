@@ -253,7 +253,8 @@ fn a_members_channel_is_read_only_by_members_and_a_verified_one_only_by_the_veri
 /// #feedback) and not #lounge.
 /// 
 /// Seen red 2026-11-02 with GET /api/messages reading from 0 instead of `anyone_since`: "only what
-/// was posted after it opened" (left: ["before it opened", "after it opened"]).
+/// was posted after it opened" (left: ["before it opened", "after it opened"]). And 2026-12-25 with a
+/// list that says no heading: "#announcements's heading" (Null).
 #[test]
 fn a_visitor_reads_an_anyone_channel_since_it_opened_without_keys() {
     on_a_big_stack(|| async {

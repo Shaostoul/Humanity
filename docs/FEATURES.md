@@ -159,7 +159,7 @@ Real-time text chat with channels, threads, and message history.
   and the Server settings page's Channels panel (web, registry `channels.access`); the line above the box
   you type in and a badge beside each channel's name say who can read and post, in both apps; an
   unverified poster's links are drawn as plain words. The website's read-only view for a visitor
-  without a name: `/chat/read` (`web/chat/read.html`).
+  without a name: `/chat/read` (`web/chat/read.html`), the newest post on top.
 - **The channels every server has (2026-11-02, docs/design/chat-channels.md):** #general renamed
   #global (`humanity_protocol::chat_access::MAIN_CHANNEL`; the live servers' history, reactions,
   pins, threads and search index moved by the relay's upgrade, `storage/channels.rs`

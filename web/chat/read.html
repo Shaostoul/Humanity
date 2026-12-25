@@ -91,15 +91,16 @@
     </div>
     <!-- The text pinned at the channel's top (pinned-text.js). -->
     <p class="read-pinned" id="read-pinned" hidden></p>
-    <!-- The page before the oldest post shown, or the channel's start (read.js olderBox, BUG-552). -->
+    <p class="read-status" id="read-status" aria-live="polite"></p>
+    <!-- The newest post first (2026-12-25); under the last one the page before it, or the words that this
+         is the channel's start (read.js olderBox, BUG-552). -->
+    <ol class="read-list" id="read-list" data-i18n-aria-label="chat_read.messages_label" aria-label="Posts in this channel"></ol>
     <div class="read-older" id="read-older" hidden>
       <button type="button" class="read-refresh" id="read-older-btn"
-              data-i18n-tip="chat.older_show_hint" data-tip-desc="Reads the messages posted before the oldest one shown here, and puts them above it."
+              data-i18n-tip="chat.older_show_hint" data-tip-desc="Reads the messages posted before the oldest one shown here, and puts them below it."
               data-i18n="chat.older_show">Show older messages</button>
       <span id="read-older-words" aria-live="polite"></span>
     </div>
-    <ol class="read-list" id="read-list" data-i18n-aria-label="chat_read.messages_label" aria-label="Posts in this channel"></ol>
-    <p class="read-status" id="read-status" aria-live="polite"></p>
   </main>
 
   <!-- The channel every server has (MAIN_CHANNEL), and which channel a link names (2026-11-03). -->
@@ -108,6 +109,6 @@
   <script src="/shared/message-links.js?v=1"></script>
   <script src="/shared/room-headings.js?v=2026122401"></script>
   <script src="/chat/pinned-text.js?v=2026122402"></script>
-  <script src="/chat/read.js?v=2026122402"></script>
+  <script src="/chat/read.js?v=2026122501"></script>
 </body>
 </html>

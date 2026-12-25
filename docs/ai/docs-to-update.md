@@ -61,6 +61,8 @@ time deletes at once, and the room says its time. A room made again by hand come
 
 - Done in the same change: chat-channels.md, chat-layout.md, federation-activation.md, mobile-pilot.md, privacy-notice.md,
   storage.md, FEATURES.md, and the Chinese.
+- Since 2026-12-25 the page for visitors without a name (`/chat/read`) has the newest message on top and older ones below; the chat itself
+  keeps the newest at the bottom, beside the text box. A guide that shows a visitor reading should say so.
 - Out of date: the chat guides name none of the new rooms and do not say that a press folds the text or where a room shows its time;
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what

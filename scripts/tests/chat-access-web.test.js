@@ -130,6 +130,7 @@ test("2. a visitor without a name reads the channels anyone may read, as plain w
   for (const u of asked) assert.ok(u.startsWith("/api/"), "only this server: " + u);
   const rows = all(doc.getElementById("read-list")).filter((e) => e.className === "read-line");
   assert.strictEqual(rows.length, 2);
+  rows.reverse(); // the page has the newest first
   assert.ok(rows[0].textContent.startsWith("ann"), "the poster's name");
   assert.ok(rows[0].textContent.includes("see https://a.example and /uploads/1_cat.png"), "the words as written");
   assert.ok(rows[1].textContent.includes("<b>not markup</b>"), "words from the server stay words");

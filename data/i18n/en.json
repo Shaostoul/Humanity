@@ -1192,7 +1192,7 @@
     "older_retry": "Try again",
     "older_retry_hint": "Reads the older messages of this channel again.",
     "older_show": "Show older messages",
-    "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them above it.",
+    "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them below it.",
     "older_start": "This is the start of #{{channel}}: there are no older messages to read here.",
     "online": "online",
     "channel_desc_ring_1": "For everybody along the ship's first ring.",
