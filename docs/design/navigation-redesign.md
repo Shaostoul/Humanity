@@ -1725,7 +1725,7 @@ title screen as the four realms' blocks"); the big screen's four cards (section 
    and their size stay the same. Where even that is not enough the title scrolls, as before.
 
 Checked against the code 2026-12-19: `src/gui/pages/title.rs` (`draw_hub`, `realm_block`,
-`by_corner`, `corner_split`, `toc_row`, `CORNER_SIDES`, the hidden first pass in `draw_hub`), `src/gui/pages/menu/mod.rs` (`group_heading`),
+`by_corner`, `corner_split`, `toc_row`, `CORNER_SIDES`, the hidden first pass in `draw_hub`),
 `src/gui/pages/menu/corners.rs` (`on`, `sorted`, `open_realm`, `colour`).
 
 Tests: `src/gui/pages/title_toc_tests.rs` `with_the_corners_the_title_is_the_four_realms_in_their_corners`
