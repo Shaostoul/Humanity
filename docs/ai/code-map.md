@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2572 Rust files (1,149,336 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,348 lines) under `web/`.
+2572 Rust files (1,149,337 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,348 lines) under `web/`.
 
 ## Folders
 
@@ -1696,7 +1696,7 @@
 - `federation.rs` (394): Server Settings > ADMIN > Federation (rebuilt 2026-10-22 on the server's action registry, `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the peer servers this... Main items: peer_state_words, link_words, draw.
 - `flood.rs` (229): Server Settings > ADMIN > Flood defense (2026-11-27, docs/design/flood-defense.md, section 7): what the server sees (the attack state, the connections in use, the puzzles asked), the attack switch,... Main items: typed_numbers, number_box, draw, LIMITS, TIERS.
 - `held.rs` (225): Server Settings > Moderator > Held copies (2026-11-20, docs/design/hide-and-keep.md rung 5), for admins: the posts an admin hid and kept from a report, each sealed so only the server's owner can op... Main items: draw_refusal, draw.
-- `homes.rs` (142): Server Settings > ADMIN > Homes on the ship (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md): whether people may have a home yet, whether the map of homes is shown, how... Main items: draw, NUMBERS, SWITCHES, HOLD, ASIDE.
+- `homes.rs` (143): Server Settings > ADMIN > Homes on the ship (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md): whether people may have a home yet, whether the map of homes is shown, how... Main items: draw, NUMBERS, SWITCHES, HOLD, ASIDE.
 - `operator.rs` (481): Server Settings > Who runs this server (2026-11-30; the relay half is src/relay/storage/server_operator.rs, which says why). Main items: Keeps, Served, OperatorPanel, ask, inputs, long_lines, draw, sample (+2 more).
 - `owner.rs` (316): Server Settings: the server's owner (2026-11-20, docs/design/hide-and-keep.md, "How the owner role is set"). Main items: draw_claim, draw_check, draw_owner, successor_line, item_successor_line, draw_log.
 - `reports.rs` (445): Server Settings > Moderator > Reports (step D of docs/design/blocking-and-safe-mode.md, section 10e, 2026-10-09): the reports members sent this server, for its admins and moderators, in two lists (... Main items: draw, media_words.

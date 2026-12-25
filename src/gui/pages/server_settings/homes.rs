@@ -60,7 +60,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
         }
         ui.add_space(theme.spacing_xs);
-        widgets::body_hint(ui, theme, if view["fixed"] == true { t("homes_admin.numbers_stay") } else { t("homes_admin.numbers_may_change") });
+        let numbers = if view["fixed"] == true { "homes_admin.numbers_stay" } else { "homes_admin.numbers_may_change" };
+        widgets::body_hint(ui, theme, t(numbers));
         widgets::body_hint(ui, theme, t("homes_admin.away_rule"));
         let drafts = &mut state.servers.admin_console.homes_drafts;
         egui::Grid::new("homes_numbers").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {

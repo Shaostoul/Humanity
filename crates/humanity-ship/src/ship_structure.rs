@@ -998,7 +998,7 @@ pub struct ShipPlots {
     /// Each plot's id and the zone its door opens on, in the file's order: whose block a
     /// residence zone's respawner belongs to (`wake_eye`).
     pub door_zones: Vec<(String, String)>,
-    /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has 16,571.
+    /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has about 17,000.
     by_id: std::collections::HashMap<String, usize>,
     /// Every home of the ship, one nobody can live in yet too: a ring each, in `rings`' order, by their numbers (`RingMap::in_order`).
     homes: Vec<Vec<(u32, crate::home_cells::PlotKey)>>,

@@ -150,7 +150,7 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.strictEqual(got.bars, 24);
   assert.strictEqual(got.chart, 'Messages in each of the last 24 hours: 53 in all, 40 in the busiest hour.');
   assert.deepStrictEqual(got.joins.map((j) => j.slice(0, 2)), [['Mira', 'Member'], ['no name', 'verified']]);
-  assert.deepStrictEqual(got.homes, [false, false, '30'], 'homes not open yet, their map not shown, and how many days one is kept');
+  assert.deepStrictEqual(got.homes, [false, false, '30', '', ''], 'homes not open yet, their map not shown, how many days one is kept, and the two boxes to hold one for somebody');
   // The same sentences as the app's (src/gui/pages/server_settings/traffic.rs `sentences`).
   assert.deepStrictEqual(got.traffic.slice(0, 5), ['1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027.', 'At this rate it lasts until 28 December 2026.',
     'The shared world takes 104 people at once for now, so that the traffic lasts the month.', 'One person in the shared world costs 7.9 KB a second.', EN.traffic_admin.counts_machine]);
