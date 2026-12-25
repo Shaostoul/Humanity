@@ -311,8 +311,9 @@ struct Body<'a> {
 impl Body<'_> {
     fn column(&mut self, ui: &mut Ui, id: &str) {
         let theme = self.theme;
+        let reduce = self.state.prefs.settings.reduce_motion;
         match id {
-            "benches" => scrolling(ui, "workshop_benches", |ui| tint_section::frame(ui, theme, Tint::Yellow, |ui| self.benches(ui))),
+            "benches" => scrolling(ui, "workshop_benches", reduce, |ui| tint_section::frame(ui, theme, Tint::Yellow, |ui| self.benches(ui))),
             "recipes" => {
                 if self.picker {
                     self.bench_picker(ui);
@@ -329,7 +330,7 @@ impl Body<'_> {
                 ui.add_space(theme.spacing_xs);
                 crafting::draw_recipes(ui, theme, self.state, &scope);
             }
-            _ => scrolling(ui, "workshop_making", |ui| tint_section::frame(ui, theme, Tint::Cyan, |ui| crafting::draw_making(ui, theme, self.state))),
+            _ => scrolling(ui, "workshop_making", reduce, |ui| tint_section::frame(ui, theme, Tint::Cyan, |ui| crafting::draw_making(ui, theme, self.state))),
         }
     }
 
@@ -348,11 +349,11 @@ impl Body<'_> {
         }
         ui.add_space(theme.spacing_sm);
         // One bench needs no line for all of them.
-        if self.all.len() > 1 && bench_row(ui, theme, self.bench.is_none(), t("workshop.all"), self.all.iter().map(|b| b.recipes).sum(), None).hint("workshop.all_hint").clicked() {
+        if self.all.len() > 1 && bench_row(ui, theme, self.bench.is_none(), t("workshop.all"), self.all.iter().map(|b| b.recipes).sum(), None, "workshop.all_hint").clicked() {
             *self.press = Some(Press::Bench(None));
         }
         for b in self.all {
-            if bench_row(ui, theme, self.bench == Some(b.station.as_str()), &b.name, b.recipes, b.standing.as_ref()).hint("workshop.bench_hint").clicked() {
+            if bench_row(ui, theme, self.bench == Some(b.station.as_str()), &b.name, b.recipes, b.standing.as_ref(), "workshop.bench_hint").clicked() {
                 *self.press = Some(Press::Bench(Some(b.station.clone())));
             }
         }
@@ -392,12 +393,12 @@ impl Body<'_> {
     }
 }
 
-fn scrolling<R>(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::ScrollArea::vertical().id_salt(id).auto_shrink([false, false]).show(ui, add).inner
+fn scrolling<R>(ui: &mut Ui, id: &str, reduce: bool, add: impl FnOnce(&mut Ui) -> R) -> R {
+    widgets::fling::vertical(ui, id, reduce, egui::ScrollArea::vertical().auto_shrink([false, false]), add).inner
 }
 
-/// A bench: its name over how many recipes it has and how it stands, a row of the recipes' list's look.
-fn bench_row(ui: &mut Ui, theme: &Theme, on: bool, name: &str, recipes: usize, standing: Option<&(Mood, String)>) -> egui::Response {
+/// A bench: its name over how many recipes it has and how it stands, a row of the recipes' list's look. `hint`: a word key.
+fn bench_row(ui: &mut Ui, theme: &Theme, on: bool, name: &str, recipes: usize, standing: Option<&(Mood, String)>, hint: &'static str) -> egui::Response {
     let count = tn("workshop.recipes", recipes as i64, &[]);
     let row = crafting::row_frame(theme, on).show(ui, |ui| {
         ui.set_width(ui.available_width());
@@ -415,7 +416,7 @@ fn bench_row(ui: &mut Ui, theme: &Theme, on: bool, name: &str, recipes: usize, s
             }
         });
     });
-    let row = row.response.interact(egui::Sense::click());
+    let row = row.response.interact(egui::Sense::click()).hint(hint);
     // What a screen reader says of it.
     row.widget_info(|| {
         let words = standing.map_or_else(|| count.clone(), |(_, s)| format!("{count}, {s}"));
