@@ -125,7 +125,7 @@ networked (cosmetic steam and sizzle are local, CLAUDE.md's compute budget).
   `egg_boiled_0` (profile `eggs_cooked`) and `beans_cooked_0` (profile `legumes_cooked`, USDA SR
   Legacy NDB 16028). New recipes: `cook_boiled_eggs`, `cook_beans`, `cook_fish` (raw fish from the
   trading post), `cook_roast_chicken`. The homestead kit carries six eggs.
-- The Avatar page's Crafting section's cooking card (`src/gui/pages/cooking_panel.rs`); the website's recipe book shows
+- The Workshop page's cooking card (`src/gui/pages/cooking_panel.rs`); the website's recipe book shows
   each dish's method and its safety line from the same data.
 - The `Cook` objective (`quests/objectives.rs`): a dish that came out done or overcooked AND safe
   reports `cooked_<item>`.

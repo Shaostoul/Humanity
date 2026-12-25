@@ -712,7 +712,7 @@ Botulism, and none from water.
   (`data/medical/illnesses.ron`). You start with four sachets of Oral
   Rehydration Salts, and the trading post sells more. Mix one into a
   litre of drinking water, from your pack or the home's tap, with the
-  Mix Oral Rehydration Solution recipe in the Avatar page's Crafting section (Chemistry, by hand, no
+  Mix Oral Rehydration Solution recipe in the Workshop page (Chemistry, by hand, no
   skill needed). (The litre is for the game's sachet. Real ones differ, and
   too much or too little water is a mistake that matters, so use the amount
   printed on yours.) The litre keeps 24 hours, as the WHO's packet says, and

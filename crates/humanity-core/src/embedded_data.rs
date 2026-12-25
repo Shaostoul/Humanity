@@ -51,7 +51,7 @@ pub const FLEET_LEDGER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const GLOSSARY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/glossary.json"));
 // The How-to page's own words (2026-10-23, pages/how_to/words.rs), so a bare exe's page never
 // shows a bare key. The how-tos themselves are read from data/how_to/ (an index arrives with
-// increment 4, which is when the Crafting page needs one without a data folder).
+// increment 4, which is when the Workshop page needs one without a data folder).
 pub const HOW_TO_WORDS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/how_to/words.json"));
 // v0.199.0: Sol moved to the multi-system shape under data/star_systems/.
 // SOLAR_SYSTEM_JSON now points at the new file. See
@@ -374,6 +374,7 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
+pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
 pub const GARDEN_COMMONS_COURT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_court.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
@@ -831,6 +832,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
+        "homes/stones.ron" => Some(HOMES_STONES_RON),
         "homes/gardens/commons_court.ron" => Some(GARDEN_COMMONS_COURT_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
@@ -1527,6 +1529,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "governance/proposal_types.ron",
     "ship/household.ron",
     "homes/finishes.ron",
+    "homes/stones.ron",
     "homes/gardens/commons_court.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",

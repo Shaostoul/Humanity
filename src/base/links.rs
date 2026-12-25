@@ -23,7 +23,7 @@
 //! for the jobs whose waits are their own (an answer awaited for 15 seconds, the key cards' sweep).
 //!
 //! WHAT IT LEAVES OUT. The game's own traffic (`Deferred::Game`: there is no world here); a trade's
-//! wrapper changes nothing, since a trade settles only into a player in a world (market_trades.rs
+//! wrapper changes nothing, since a trade settles only into a player in a world (trading.rs
 //! `settle_completed`), so the game settles it when it next connects; a call's ring and voice, which
 //! move into the base service with the call code in piece 1g.
 

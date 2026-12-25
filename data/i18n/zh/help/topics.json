@@ -165,10 +165,7 @@
     "topics/library/body/2": "“<strong>词典</strong>”解释应用用到的每个术语。在应用的任何地方，把指针停在带彩色下划线的词上，就会显示它的意思。",
     "topics/library/body/3": "图书馆还会显示它自己的地图：一个人需要的每个主题，以及如实说明每个主题写到了什么程度。",
     "topics/library/body/4": "图书馆是给你读的；“教程”页面是带你一步一步做的。",
-    "topics/crafting/title": "制作",
-    "topics/crafting/body/0": "游戏里的每个配方，都在“化身”的“制作”一列里（网站上也有）：需要什么、做出什么，以及在哪里做。先选类别，再选配方，就能看到它的详情。",
-    "topics/crafting/body/1": "在桌面应用里，零件齐全的东西就可以制作：它会加入队列，队列会显示每件物品做到了哪里。",
-    "topics/crafting/body/2": "<strong>篝火</strong>需要 6 个石块和 3 根原木。在桌面应用里，在“结构”下面选中它，再按“<strong>建造</strong>”；也可以使用“篝火”能力。游戏只让你在行星的露天地面上生篝火，在飞船上或屋顶下都不行。在“普通”游戏模式里，你不会离开飞船；在“开发”游戏模式里开启作弊以后，可以用“作弊”页面的“传送”前往一颗行星。原木燃烧时，篝火有火焰、烟、几点火花和温暖的光，上方的热空气让后面的东西看起来在晃动，而且你站得越近就越暖和。原木烧完，火就灭了。在它旁边按使用键（E），可以从背包里添一根原木；火灭了以后，这样做也会把它重新点燃。",
+    "topics/workshop/body/4": "<strong>篝火</strong>需要 6 个石块和 3 根原木。在桌面应用里，在“结构”下面选中它，再按“<strong>建造</strong>”；也可以使用“篝火”能力。游戏只让你在行星的露天地面上生篝火，在飞船上或屋顶下都不行。在“普通”游戏模式里，你不会离开飞船；在“开发”游戏模式里开启作弊以后，可以用“作弊”页面的“传送”前往一颗行星。原木燃烧时，篝火有火焰、烟、几点火花和温暖的光，上方的热空气让后面的东西看起来在晃动，而且你站得越近就越暖和。原木烧完，火就灭了。在它旁边按使用键（E），可以从背包里添一根原木；火灭了以后，这样做也会把它重新点燃。",
     "topics/quests/title": "引导任务",
     "topics/quests/body/0": "你在游戏里的引导任务，一步一步列在“化身”的“引导任务和舰队”一列里：正在做的以及做到了哪里、可以接的，以及已经完成的。完成引导任务能得到经验值。点击一个引导任务，会显示它的整条任务链。",
     "topics/quests/body/1": "引导任务属于游戏。现实生活中的待办事项和边做边学的任务链在“任务”页面。",
@@ -268,12 +265,7 @@
     "topics/colony/body/4": "“<strong>飞船的空气</strong>”（选中母舰时）显示你家所在那一环的空气怎么样：二氧化碳、氧气、湿度和甲烷各有多少，如果有什么出了故障，接下来会怎样，以及什么在吸收空气里的二氧化碳、什么又把它放回空气里。如果某个机库大厅或两个大厅之间的厂区破了洞，它会说明是哪一个、每小时漏掉多少空气，以及还剩多少备用空气。",
     "topics/colony/body/5": "“<strong>造船区</strong>”显示飞船的下一个居住环造到了哪里（它用小行星的材料建造），以及进度快慢取决于什么。你的家可以从储存里给它铁、钢或镍，每按一次给一吨或十吨。给出去的拿不回来。",
     "topics/colony/body/6": "“<strong>认路</strong>”会打开“地图”，它能找到聚居地里的任何东西（地点、街道、住家、房间、升降梯和机库），并显示步行和乘升降梯过去的路线。“<strong>船长</strong>”、“<strong>船员</strong>”和“<strong>机库</strong>”以后会显示谁领导聚居地、谁在里面生活和工作，以及有什么进进出出；目前那里还没有内容。",
-    "topics/colony/body/7": "每个聚居地都是 data/colonies/ 里的一个文件；显示哪些组件、按什么顺序，由文件 data/gui/colony.json 决定：用任何文本编辑器编辑它们，保存后页面就会跟着变。在网站上，这个页面是一个示例。",
-    "topics/game-market/title": "“游戏”的“市场”",
-    "topics/game-market/body/0": "“游戏”的“市场”是玩家交易游戏物品的地方：用你在游戏里带着的东西，换别人带着的东西。真实的东西在“生活”的“市场”里。",
-    "topics/game-market/body/1": "要交易，你们双方都需要桌面应用（物品只在游戏里转移），要在同一个服务器上，而且都在线。对方给过你友谊通行证（在“聊天”中成为好友），或者在“聊天”的“安全”里把“交易”设为“任何人”，你的请求才能送达对方。",
-    "topics/game-market/body/2": "“<strong>找人交易</strong>”用对方的公钥向他提出交易。对方接受后，你们各自从背包里添加要给出的东西，然后双方都按“<strong>确认</strong>”：你给出的东西会离开你的背包，对方给出的东西会放进来。",
-    "topics/game-market/body/3": "“<strong>卖单</strong>”按价格列出游戏物品：按物品类型查找，从某个卖单购买，或者发布你自己的卖单。服务器只记录买卖；要拿到物品，请与卖家交易。"
+    "topics/colony/body/7": "每个聚居地都是 data/colonies/ 里的一个文件；显示哪些组件、按什么顺序，由文件 data/gui/colony.json 决定：用任何文本编辑器编辑它们，保存后页面就会跟着变。在网站上，这个页面是一个示例。"
   },
   "made_from": {
     "topics/identity/title": "eab1f4",
@@ -441,10 +433,7 @@
     "topics/library/body/2": "83ba1b",
     "topics/library/body/3": "cd2978",
     "topics/library/body/4": "a82862",
-    "topics/crafting/title": "f1a038",
-    "topics/crafting/body/0": "bb42d4",
-    "topics/crafting/body/1": "d68f16",
-    "topics/crafting/body/2": "c4a175",
+    "topics/workshop/body/4": "c4a175",
     "topics/quests/title": "c9d1ed",
     "topics/quests/body/0": "3e146b",
     "topics/quests/body/1": "50fa31",
@@ -544,11 +533,6 @@
     "topics/colony/body/4": "a4466c",
     "topics/colony/body/5": "f0c876",
     "topics/colony/body/6": "c2c07f",
-    "topics/colony/body/7": "caaf34",
-    "topics/game-market/title": "eab050",
-    "topics/game-market/body/0": "1fd4d7",
-    "topics/game-market/body/1": "1edbdc",
-    "topics/game-market/body/2": "c8c08f",
-    "topics/game-market/body/3": "1aced9"
+    "topics/colony/body/7": "caaf34"
   }
 }

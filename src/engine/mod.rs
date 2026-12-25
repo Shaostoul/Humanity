@@ -435,7 +435,7 @@ pub mod frame_settles;
 pub mod frame_mirrors;
 /// Practice quality between the skills and the screen (skills rung 2).
 pub(crate) mod practice_view;
-/// The skill rows the Skills section and the Crafting page read, built only on a frame that draws
+/// The skill rows the Skills section and the Workshop page read, built only on a frame that draws
 /// one of them and kept while nothing they are made from moved (2026-11-21).
 pub(crate) mod skills_mirror;
 /// The home's view for Your home and the Play hub's card, built on a frame that draws one of them,
@@ -470,6 +470,8 @@ pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The dry-stone walls' stones, drawn one by one round the eye.
+pub mod stones;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

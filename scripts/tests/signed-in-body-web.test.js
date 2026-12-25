@@ -8,12 +8,12 @@
 // `sig=` or `signature=` in an address, by string or through URLSearchParams.
 //
 // HOW A PAGE COMPLIES: send the signed fields as JSON in the body of a POST, PUT or DELETE, as
-// `vault_syncToCloud` (web/pages/settings-app.js) and `cancelOrder` (web/pages/market-trades.js) do.
+// `vault_syncToCloud` (web/pages/settings-app.js) and `cancelOrder` (web/pages/trading.js) do.
 //
 // RED EVIDENCE (2026-12-11): run against web/ before the fix, it failed at "no page puts a signature
 // in an address", naming web/pages/settings-app.js (the vault restore's
 // `/api/vault/sync?key=...&sig=...`), web/chat/chat-profile.js (URLSearchParams with `sig`) and
-// web/pages/market-trades.js (`'&sig=' + ...`).
+// web/pages/trading.js (`'&sig=' + ...`).
 //
 // Run alone: node --test scripts/tests/signed-in-body-web.test.js (HOS_WEB_DIR=<a copy of web/>
 // checks another tree).

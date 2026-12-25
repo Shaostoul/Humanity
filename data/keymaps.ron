@@ -28,7 +28,7 @@
         (action: "Hotbar abilities", keys: "{hotbar_1} to {hotbar_9}"),
         (action: "Construction editor", keys: "{build_editor}"),
         (action: "Toggle roof", keys: "{toggle_roof}"),
-        (action: "Placing a built piece (Build on the Crafting page): build it / turn it / done", keys: "{interact} / {toggle_roof} / {menu_back}"),
+        (action: "Placing a built piece (Build on the Workshop page): build it / turn it / done", keys: "{interact} / {toggle_roof} / {menu_back}"),
         (action: "Ship zone view: your ship / every size / cut in half / cut across", keys: "{toggle_zone_view}"),
         (action: "Ship zone view's look: zone colours / materials", keys: "{ship_look}"),
         (action: "First / third person", keys: "{toggle_view}"),

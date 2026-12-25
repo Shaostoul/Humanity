@@ -53,7 +53,7 @@ gated; `src/engine/frame_keys.rs:282`, `src/engine/frame_house_power.rs`), descr
    you look. The entity is `Vehicle { item_id }`, `Transform`, `Velocity`, a `VehicleSeat`
    (`pilot`) and a `Name`. Deploying practises the `deploy_vehicle` skill.
 3. **Or have it printed at the dock** (2026-12-22, [ore-to-parts.md](ore-to-parts.md) section 5). The `dock_printer` is the
-   ship's machine, on nobody's plot (`MachineDef::shared`), and is asked for a vehicle from the Crafting page like any
+   ship's machine, on nobody's plot (`MachineDef::shared`), and is asked for a vehicle from the Workshop page like any
    other. What it finishes parks at the home's berth (`ToPark`, `sim_boot::park_arrivals`), and waits, saved, while the
    berth is full. A vehicle made by a machine that has a place of its own rolls out onto its pad in the first free lane
    (the v0.679 pad-lane model). Bills of materials weigh what the

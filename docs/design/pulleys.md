@@ -258,7 +258,7 @@ Calculator panel's last answer obeys the same switch.
 alternatives in `docs/PAGES.md`: it is a calculator for a real job, so it belongs on a real-life
 page (the two realities rule: the app's pages are your real life; the game's item opens the same
 panel from inside the world, rung 3); it sits in the Tools menu beside the arithmetic; and the
-website's Calculator already has modes, so the mirror joins an existing switch. The Avatar page's Crafting section
+website's Calculator already has modes, so the mirror joins an existing switch. The Workshop page
 was the other candidate and was rejected: it is where gear is made, and designing a lift is not
 making it (the item's recipe will link to the panel instead).
 

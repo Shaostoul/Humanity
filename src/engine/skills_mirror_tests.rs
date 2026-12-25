@@ -108,15 +108,16 @@ fn the_reuse_switch_builds_the_rows_on_every_reading_frame() {
 }
 
 /// THE READERS. The skill sheet (Avatar's Skills section, since 2026-12-20) and the recipe book
-/// (Avatar's Crafting section, the Crafting page until 2026-12-19) are both on the Avatar page, on
+/// (the Workshop's, Avatar's Crafting column until 2026-12-24), on
 /// the main screen or on a wall screen. Nothing else reads the rows: not the Profile page, whose
 /// Skills part held the sheet until 2026-12-20.
 #[test]
-fn the_readers_are_on_the_avatar_page() {
-    use GuiPage::{Avatar, Maps, Profile, YourHome};
+fn the_readers_are_avatar_and_the_workshop() {
+    use GuiPage::{Avatar, Maps, Profile, Workshop, YourHome};
     let none = GuiPage::None;
     assert!(read_this_frame(Avatar, &[]), "the main screen's Avatar page");
     assert!(read_this_frame(none, &[Maps, Avatar]), "a wall screen's Avatar page");
+    assert!(read_this_frame(Workshop, &[]) && read_this_frame(none, &[Workshop]), "the Workshop, on either");
     assert!(!read_this_frame(Profile, &[]), "the Profile page no longer holds the sheet");
     assert!(!read_this_frame(none, &[]), "in the world with no page open, nothing reads them");
     assert!(!read_this_frame(YourHome, &[Maps]), "nor on pages that do not show them");

@@ -138,6 +138,9 @@ test('every choice shows at once, is kept, and is dropped when it is what the we
       const there = page() !== before, held = as in kept(), said = (e.parentNode.querySelector('.setting-value') || {}).textContent;
       set(e, was);
       await drawn();
+      // The top bar's own height is measured again on the next frame drawn (--hos-nav-h, shared/shell.js), which a busy
+      // machine draws late: main's check was red on it, 2026-12-24, "size_nav_primary_height: ... the page is as it was".
+      for (let i = 0; i < 100 && page() !== before; i++) await new Promise((r) => setTimeout(r, 20));
       const back = page() === before;
       if (on) set(on, first);
       out.push({ key, there, held, said, dropped: !(as in kept()), back });

@@ -1636,8 +1636,8 @@
     ] },
     { id: "play", href: "/avatar", icon: "helmet", label: "Play", key: "nav.play", hint: "Your avatar, and the way into the world.", hintKey: "nav.play_hint", colour: "--nav-cat-play", items: [ // i18n-exempt: en.json's words for its key
       { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Crops, animals, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The mothership and Earth, with real prices.", hintKey: "nav.colony_hint" }, // i18n-exempt: en.json's words for its key
-      { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
+      { id: "workshop", href: "/workshop", icon: "crafting", label: "Workshop", key: "nav.workshop", hint: "Every recipe, bench and big machine.", hintKey: "nav.workshop_hint" }, // i18n-exempt: en.json's words for its key
+      { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The mothership and Earth, with real prices.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "dev", href: "/dev", icon: "wrench", label: "Dev", key: "nav.dev", hint: "The developer's tools, in one place.", hintKey: "nav.dev_hint", colour: "--nav-cat-dev", items: [ // i18n-exempt: en.json's words for its key
       { id: "bugs", href: "/bugs", icon: "bug", label: "Bugs", key: "nav.bugs", hint: "Report a problem, or see known ones.", hintKey: "nav.bugs_hint" }, // i18n-exempt: en.json's words for its key
@@ -1816,13 +1816,13 @@
         { id: "theme", href: "/theme", icon: "palette", label: "Theme", key: "nav.theme", hint: "Colors, icons, sizes and motion.", hintKey: "nav.theme_hint" } // i18n-exempt: en.json's words for its key
       ] } // i18n-exempt: en.json's words for its key
     ] },
-    { id: "play", label: "Play", key: "realm.play", hint: "Your avatar, your home and the game's market.", hintKey: "realm.play_hint", cornerHint: "Your avatar, gear and quests.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet", corner: "bottom_left", colour: "--realm-play", items: [ // i18n-exempt: en.json's words for its key
+    { id: "play", label: "Play", key: "realm.play", hint: "Your avatar, your home and the Workshop.", hintKey: "realm.play_hint", cornerHint: "Your avatar, gear and quests.", cornerHintKey: "realm.play_corner_hint", page: "play", icon: "helmet", corner: "bottom_left", colour: "--realm-play", items: [ // i18n-exempt: en.json's words for its key
       { id: "play", href: "/avatar", icon: "helmet", label: "Avatar", key: "nav.avatar", hint: "Your characters, gear and quests.", hintKey: "nav.avatar_hint" }, // i18n-exempt: en.json's words for its key
       { id: "your_home", href: "/your-home", icon: "home", label: "Home and colony", key: "realm.home_and_colony", hint: "Your home in the game, and the colonies.", hintKey: "realm.home_and_colony_hint", parts: [ // i18n-exempt: en.json's words for its key
         { id: "your_home", href: "/your-home", icon: "home", label: "Your home", key: "nav.your_home", hint: "Crops, animals, machines and your things.", hintKey: "nav.your_home_hint" }, // i18n-exempt: en.json's words for its key
         { id: "colony", href: "/colony", icon: "mappin", label: "Colony", key: "nav.colony", hint: "The mothership and Earth, with real prices.", hintKey: "nav.colony_hint" } // i18n-exempt: en.json's words for its key
       ] }, // i18n-exempt: en.json's words for its key
-      { id: "game_market", href: "/game-market", icon: "market", label: "Market", key: "nav.game_market", hint: "Trade game items with other players.", hintKey: "nav.game_market_hint" } // i18n-exempt: en.json's words for its key
+      { id: "workshop", href: "/workshop", icon: "crafting", label: "Workshop", key: "nav.workshop", hint: "Every recipe, bench and big machine.", hintKey: "nav.workshop_hint" } // i18n-exempt: en.json's words for its key
     ] },
     { id: "society", label: "Society", key: "realm.society", hint: "Chat, people, rules and HumanityOS itself.", hintKey: "realm.society_hint", cornerHint: "What HumanityOS is, and its pages.", cornerHintKey: "realm.society_corner_hint", page: "humanity", chat: true, icon: "users", corner: "bottom_right", colour: "--realm-society", items: [ // i18n-exempt: en.json's words for its key
       { id: "chat", href: "/chat", icon: "chat", label: "Chat", key: "nav.chat", hint: "Messages with people, groups and servers.", hintKey: "nav.chat_hint" }, // i18n-exempt: en.json's words for its key

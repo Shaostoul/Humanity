@@ -23,7 +23,7 @@ use crate::renderer::camera::{Camera, CameraController};
 use std::path::PathBuf;
 use std::time::Instant;
 
-/// Work from beside the data folder, whoever started this program (src/start_folder.rs): main.rs calls it
+/// Work from beside the data folder, whoever started this program (src/start_folder.rs): program.rs calls it
 /// first, for the game, a plain launch, the base service and "Go back to the version before".
 #[cfg(not(target_os = "android"))]
 pub fn work_beside_the_data() {
@@ -159,7 +159,7 @@ impl EngineState {
         // ids, no recipes, empty skills + the quest shown by id. (load_world
         // re-loads them; idempotent.)
         // Since 2026-12-11 through the reload's own load (engine/registry_reload.rs), which also
-        // builds the Crafting page's recipe list from the same files and reports every file it
+        // builds the Workshop page's recipe list from the same files and reports every file it
         // read, so a save to any of them reads them again while the game runs.
         let t_boot = std::time::Instant::now();
         let (game_data, data_report) = crate::engine::registry_reload::load(&data_dir);

@@ -178,7 +178,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if let Some(d) = update_offer::detail(&state.updates.updater) {
             ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
         }
-        // The version the person went back from (src/updater/way_back.rs): not installed by itself again,
+        // The version the person went back from (crates/humanity-first, way_back.rs): not installed by itself again,
         // and where the copy of their files is.
         if let Some(r) = &state.updates.updater.went_back {
             let words = match &r.copy {

@@ -102,9 +102,8 @@ const WATCHED = P.IS_WINDOWS ? WATCHED_WINDOWS : WATCHED_ELSEWHERE;
 const GAME = P.EXE_NAME;
 
 /// Is this process name the game? The exe is not always called HumanityOS.exe:
-/// `just launch` and `just play` boot the newest ARCHIVE, named
-/// v<version>_HumanityOS.exe, and that is how the operator usually starts his
-/// own game. An exact-name match missed it (found 2026-10-04), so the one-GPU
+/// an ARCHIVE is named v<version>_HumanityOS.exe, and until 2026-12-24 that is
+/// what `just launch` and `just play` booted. An exact-name match missed it (found 2026-10-04), so the one-GPU
 /// wait could boot a rig beside his game. Any name ending in HumanityOS.exe,
 /// case-insensitive, counts. Off Windows the binary has no .exe (platform.js EXE_NAME); a name
 /// without it never occurs on Windows, so this changes nothing there.

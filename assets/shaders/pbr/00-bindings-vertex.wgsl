@@ -1804,7 +1804,17 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
             vec4<f32>(xz + w2.y, yz - w2.x, 1.0 - sq.x - sq.y, 0.0),
             vec4<f32>(0.0, 0.0, 0.0, 1.0),
         );
-        g_inst_model = mat4x4<f32>(g_inst_rot[0], g_inst_rot[1], g_inst_rot[2], vec4<f32>(vertex.inst_pos_fade.xyz, 1.0));
+        // A stretched copy's mark is its three stretches, in hundredths, as the digits of one whole number.
+        var stretch = vec3<f32>(1.0);
+        if (vertex.inst_grass.w > 1.5) {
+            let n = u32(vertex.inst_grass.w);
+            stretch = vec3<f32>(f32(n & 255u), f32((n >> 8u) & 255u), f32(n >> 16u)) * 0.01;
+        }
+        g_inst_model = mat4x4<f32>(g_inst_rot[0] * stretch.x, g_inst_rot[1] * stretch.y, g_inst_rot[2] * stretch.z, vec4<f32>(vertex.inst_pos_fade.xyz, 1.0));
+        // Its normals go by the inverse, so that they stay square to what was stretched.
+        g_inst_rot[0] = g_inst_rot[0] / stretch.x;
+        g_inst_rot[1] = g_inst_rot[1] / stretch.y;
+        g_inst_rot[2] = g_inst_rot[2] / stretch.z;
         g_inst_xform = true;
     }
     var world_pos = vs_model() * vec4<f32>(vertex.position, 1.0);

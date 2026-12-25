@@ -43,8 +43,8 @@ the middle of a long turn reads a "hold pushes" message only when that turn ends
 first and committed last, as this skill used to say: main moved under it twice, and with one edit made
 after the build began that was three builds lost. The tag needs only that its commit is on main, so once
 the release commit is pushed, whatever lands after it changes nothing here. So: `just lints` first
-(GitHub runs only some of them, so main can be red here), the fixes, the bundle, commit and push as
-section 4 shows, then build and check. A failed check is a new commit on top and a new build.
+(GitHub runs them on every push, minutes after it lands, so main can still be red here), the fixes, the
+bundle, commit and push as section 4 shows, then build and check. A failed check is a new commit on top and a new build.
 
 **Edit no compiled-in file once cargo has started.** The build script takes the sources' fingerprint in
 its first seconds, so a file changed after that is compiled but not in the label, and every rig and the

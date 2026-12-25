@@ -23,8 +23,9 @@ not filled this in says so in those words.
 
 - **You do not sign up.** Your identity is a key made on your own device from your recovery phrase.
   We never ask for your name, email, phone number, birth date or a password.
-- **The server keeps what you publish** (your chosen name, your profile, messages in rooms, files
-  you share) so that others can see it, **until you erase it.**
+- **The server keeps what you publish** so that others can see it: your chosen name, your profile
+  and files you share **until you erase them**, messages in rooms **for one year**, or until you
+  delete them. Pinned messages, and everything in #announcements, stay until someone deletes them.
 - **Private messages are sealed** on your device before they leave it. The server holds them for at
   most 30 days and cannot open them.
 - **Like every website, the server sees your internet address** (IP address) when you visit. The

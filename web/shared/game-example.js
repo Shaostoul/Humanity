@@ -228,13 +228,6 @@ var GameExample = (function () {
       b.appendChild(i18n.hint(el('div', 'game-sub', t('avatar.abilities')), 'avatar.abilities_hint'));
       b.appendChild(el('p', 'game-note', t('avatar.abilities_empty')));
     }],
-    // The recipe book (crafting-app.js), moved into the section: only Avatar's page carries it.
-    crafting: ['crafting.title', 'cyan', function (b) {
-      var book = document.getElementById('crafting-content');
-      if (!book) return;
-      book.hidden = false;
-      b.appendChild(book);
-    }],
   };
 
   /** Section `id` drawn from the example, or null for an id no section has. */

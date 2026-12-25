@@ -103,8 +103,8 @@ so it always matches the app. (Contributors: `node scripts/gen-every-page.js` af
 |---|---|---|---|
 | **Play** (the category's own page) | Your avatar, and the way into the world. | Desktop and website | `/avatar` |
 | Your home | Crops, animals, machines and your things. | Desktop and website | `/your-home` |
+| Workshop | Every recipe, bench and big machine. | Desktop and website | `/workshop` |
 | Colony | The mothership and Earth, with real prices. | Desktop and website | `/colony` |
-| Market | Trade game items with other players. | Desktop and website | `/game-market` |
 
 Planned, not built yet: Worlds, Servers.
 

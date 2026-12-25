@@ -40,6 +40,63 @@ six words. Updated in the commit: `navigation-redesign.md` (13.31 to 13.34), `na
 guide that says to press the Files, Market, Maps, Colony, Roadmap, Theme, Wallet or Governance icon in a corner, or that
 names a group such as Belongings or Talk.
 
+### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
+
+Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there
+from the Avatar page, which now has three columns: You, Quests and the fleet, and Skills. The Workshop has two parts,
+Your workshop (by hand, and a home's own benches) and The colony's laboratory (the big machines everyone shares, such
+as the dock's printer with the vehicles). Structures (walls, a campfire) are in Your workshop, among the recipes' kinds.
+
+- Done in the same change: every guide that said "the Avatar page's Crafting section" now says "the Workshop page"
+  (`docs/user/skills/`, `docs/user/creating/`, `docs/design/`), by the phrase alone. Worth a read: a sentence that says
+  where on the page something stands ("on the right", "the column").
+- `data/gameplay/activities.json` and `data/help/topics.json`'s other topics name crafting in passing.
+- `data/i18n/zh/`: the Workshop's words (`workshop.*`, `nav.workshop`), the help topic `workshop` (it was `crafting`),
+  Avatar's topic and hints, and the quest steps that say where to craft.
+
+### 2026-12-24, trading between players is on Colony; Play has no Market page (docs/design/top-menu-and-game-pages.md section 11)
+
+Two pages were called Market. Life's Market (real things) stays; Play's is gone from the app and the website
+(`/game-market` has no redirect). What it held is a wide card on Colony: how a trade works, your trades, Trade with
+someone, the sell orders. Life's Market has a button to it, and `/colony#trading` opens it on the website. On the
+website you ask, answer, watch and cancel a trade and use the sell orders; what you offer is chosen and confirmed in
+the desktop app.
+
+- Then out of date: anything in `docs/user/`, `docs/admin/` and the outreach notes that says "Play's Market" or "the
+  Market page under Play" (the two trading guides are done).
+- `data/i18n/zh/`: the glossary's Listing and Sell order, the Colony help topic, and the how-to about trading.
+
+### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
+
+The code for the map is in the app and on the website's `/your-home`, and it stays out of sight until a server or
+the ship says where the homes are (Homesteads' next landing). Write nothing about it until then. When it shows, a
+person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
+move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
+for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
+app, only the key Chat makes in the browser; anybody can look at the map without one, with how many homes, bunks and
+people waiting there are and how many were added in the last seven days.
+
+- Then out of date: `docs/user/` and `data/help/` wherever they say how a home on a server is chosen, or that
+  moving house comes later.
+
+### 2026-12-23, HumanityOS starts with a small program first, on Windows (updater.md, "Two parts on Windows")
+
+What a person sees: nothing new on a good day, besides an update of about 45 MB where it was 175. When the new version is
+missing or damaged, HumanityOS itself asks in a plain window whether to go back to the version before; with none to go
+back to, it says where to download it again. The first start after a download takes a few seconds longer and says
+"HumanityOS is getting ready". A version downloaded by hand is the one that runs, also an older one. With this the entry
+about going back to the version before (BUG-713 to BUG-715) is done, its Chinese included.
+**What the download page and the help should say**, on Windows only:
+- Size, on the download page: "About 45 MB to download (it was 175). HumanityOS unpacks itself the first time it
+  starts, and keeps the version before each update, so it takes about 230 MB on the disk and about 400 later."
+- The question, in the help: "If HumanityOS asks whether to go back to the version before, the new version has stopped
+  several times in a row or its file is damaged. Going back first makes a copy of your files, saves and messages, then
+  opens the version you had before. Keeping the new one changes nothing, and it asks again next time."
+Updated in the commit, English and Chinese: getting-started.md. English: updater.md, config-and-data-folders.md, platforms.md,
+release.md, updater-testing.md, FEATURES.md, the crate card. Left: the how-tos and data/help/, if one says that the
+program is one file or names `HumanityOS.exe.old`; docs/OVERVIEW.md ("One program") may stay as it is, since both parts
+are one program once it runs; docs/STATUS.md.
+
 ### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
 
 What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where
@@ -408,18 +465,6 @@ as they come", for our own clothes, furniture, instruments, sky and map packs. L
 - the glossary, if "pack" is not in it;
 - the Chinese of the new preset (`data/i18n/zh/gui/graphics_presets.json`) and of `graphics.best*`,
   `graphics.new_packs*` and `new_packs.*` in `data/i18n/zh.json`.
-
-### 2026-12-23, HumanityOS can go back to the version before (BUG-713 to BUG-715, updater.md)
-
-What a person sees: an update is started once before it takes its place, and one that does not run on this computer never
-goes in. One that starts and keeps stopping can be left again: the icon beside the clock offers "Go back to the version
-before" once the game stopped unexpectedly twice in a row, and the game asks by itself at the third start in a row that
-did not end well. It asks first, copies the person's own files, and does not install that version by itself again.
-"Install" may be pressed at any moment, in any order. Updated in the commits: getting-started.md, the-icon-beside-the-clock.md,
-updater.md, FEATURES.md. Out of date: the Chinese `data/i18n/zh/library/getting-started.md`, which still says that
-HumanityOS cannot go back by itself (the steps by hand are now only for when nothing opens) and to press Install only
-once. Chinese words missing, shown in English until then: `way_back.*`, `app_update.does_not_run`,
-`app_update.went_back*`, `app_update.why.trial_*`, `base.tray_go_back`.
 
 ### 2026-12-23, Peaceful or Combat, and nobody steals (game-modes.md section 7)
 

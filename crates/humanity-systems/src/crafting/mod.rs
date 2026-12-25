@@ -78,7 +78,7 @@ pub struct Recipe {
     /// What a machine on `one_of` says it waits for ("Asteroid Rock").
     #[serde(default)]
     pub one_of_words: String,
-    /// Only a machine makes it (a print): the Crafting page puts it on the machine's list, and nobody
+    /// Only a machine makes it (a print): the Workshop page puts it on the machine's list, and nobody
     /// crafts it by hand.
     #[serde(default)]
     pub by_machine: bool,

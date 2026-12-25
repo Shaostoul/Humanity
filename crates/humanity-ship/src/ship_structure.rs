@@ -2739,6 +2739,7 @@ impl ShipStructure {
             ceilings_opaque: (Vec::new(), Vec::new()),
             roof_frame: (Vec::new(), Vec::new()),
             room_info: Vec::new(),
+            fences: Vec::new(),
         };
         // NEIGHBOURS (increment 2): every other plot drawn as its kind's default design, with its
         // door corridor, render only. Their corridors also open a hole in the shared zone they
@@ -2771,6 +2772,7 @@ impl ShipStructure {
             }
             merge_shifted(&mut out.walls, m.walls, o);
             TrimGroup::merge_into(&mut out.trim, m.trim, o);
+            out.fences.extend(crate::home_fence::moved(m.fences, o));
             merge_shifted(&mut out.windows, m.windows, o);
             merge_shifted(&mut out.mirrors, m.mirrors, o);
             if z.body.roof_is_glass() {
