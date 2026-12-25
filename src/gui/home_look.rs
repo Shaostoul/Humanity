@@ -11,11 +11,13 @@ use glam::Vec3;
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::GameAction;
 use humanity_core::platform::device::{has, Capability};
+use humanity_protocol::chat_access as access;
 use humanity_ship::house_move::room_of;
 use humanity_ship::ship_structure::HomeDesign;
 use humanity_systems::home_copy::{rooms_to_shut, HomeCopy, Refused, ENDING, MOST_BYTES};
 use humanity_systems::persistence::{SaveSlot, WorldSave};
 
+use crate::gui::pages::chat::access::rank_of;
 use crate::gui::pages::files::api::{Item, ItemFile};
 use crate::gui::pages::files::item_view;
 
@@ -129,6 +131,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             });
             if !l.theirs {
                 widgets::body_hint(ui, theme, t("home_look.post_note"));
+                if only_the_address(state) {
+                    widgets::glossary_text(ui, theme, "home_look.post_unverified");
+                }
             }
             return;
         }
@@ -153,6 +158,13 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.homes.look.ask = ask;
         state.enter_world();
     }
+}
+
+/// Whether a home this person posted would be an address to the others here and no card: links are drawn for posters who are
+/// verified (pages/chat/access.rs). Not said while the server has not told who they are.
+fn only_the_address(state: &GuiState) -> bool {
+    let me = &state.profile.profile_public_key;
+    state.chat.chat_users.iter().any(|u| &u.public_key == me) && !access::shows_links(rank_of(state, me))
 }
 
 /// The rooms of `home` that can be left out of the copy, each with a tick.
@@ -242,4 +254,22 @@ pub(crate) const SHOWCASE: &str = "showcase";
 /// The key's words, for the HUD's line.
 pub fn keys(state: &GuiState) -> String {
     state.prefs.keybinds.key_words(GameAction::GoBackHome)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gui::ChatUser;
+
+    /// Who posts a home before an admin verified them is told what the others would see, and nobody else is.
+    #[test]
+    fn who_is_not_verified_is_told_their_home_would_be_a_bare_address() {
+        let mut state = GuiState::default();
+        state.profile.profile_public_key = "me".into();
+        assert!(!only_the_address(&state), "the server has not said who they are");
+        for (role, told) in [("member", true), ("verified", false), ("admin", false)] {
+            state.chat.chat_users = vec![ChatUser { name: "Ada".into(), public_key: "me".into(), role: role.into(), status: "online".into() }];
+            assert_eq!(only_the_address(&state), told, "{role}");
+        }
+    }
 }

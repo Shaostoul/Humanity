@@ -2168,6 +2168,7 @@ fn snapshot_chat_media_card() {
                     ..Default::default()
                 });
             }
+            state.chat.chat_users[0].public_key = "shao".into(); // links are drawn as cards for a poster who is verified or above
             state.tools.files.cards_turned.clear();
             state.tools.files.cards_turned.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
             state.chat.chat_active_channel = "global".into();
@@ -2186,6 +2187,7 @@ fn snapshot_chat_home_card() {
         if !state.tools.files.cards.contains_key(&7) {
             state.servers.server_url = SERVER.into();
             state.chat.connected_server_url = SERVER.into();
+            state.profile.profile_public_key = "me".into();
             crate::gui::pages::files::sync_server(state);
             state.tools.files.requested = true;
             let file = |n: i64, name: &str, kind: &str, size: i64| api::ItemFile { file: n, filename: format!("{n}_{name}"), original_name: name.into(), kind: kind.into(), size_bytes: size, url: format!("/uploads/{n}_{name}"), ..Default::default() };
@@ -2207,7 +2209,8 @@ fn snapshot_chat_home_card() {
                 cover: Some(file(1, "Home.png", "picture", 600_000)),
                 ..Default::default()
             };
-            state.profile.profile_public_key = "me".into();
+            // Links are drawn as cards for a poster who is verified.
+            state.chat.chat_users = vec![ChatUser { name: "Ada".into(), public_key: "me".into(), role: "verified".into(), status: "online".into() }];
             state.chat.image_cache.insert_for_test(ctx, &format!("{SERVER}/uploads/1_Home.png"), &files_snapshot_png()).expect("the picture decodes");
             state.tools.files.cards.insert(7, chat_card::CardState::Ready(home));
             let of = crate::relay::default_channels::all().iter().find(|c| c.id == crate::gui::home_look::SHOWCASE).expect("the ship has a room for it");
@@ -6477,6 +6480,8 @@ fn snapshot_home_show() {
                 let copy = humanity_systems::home_copy::HomeCopy::of(humanity_core::i18n::t("home_look.example_name"), "homestead", &home, &[]).expect("a copy");
                 let save = humanity_systems::persistence::WorldSave::new_offline(String::new(), String::new());
                 let back = Back { slot: Default::default(), save, at: Default::default(), pairing: String::new(), solo: true };
+                // Whoever is not verified yet is told what the others would see.
+                state.profile.profile_public_key = state.chat.chat_users[1].public_key.clone();
                 state.homes.look.now = Some(Looking { copy, theirs: false, n: 1, back });
                 ui.push_id("looking", |ui| crate::gui::home_look::draw_card(ui, theme, state));
                 state.homes.look.now = None;
