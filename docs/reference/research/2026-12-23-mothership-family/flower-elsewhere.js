@@ -1,5 +1,5 @@
-// cup.js (2026-12-25): the sail as an open flower with depth, 28 km across: stiff leaves on one bowl, a calyx of thick plates that shuts round the still front. The Orchestrator drew the leaves round
-// the rings; the sums compare that place (A) with one ahead of the bow (B). An independent reader worked both out anew; what it found is in here (README.md says what). Run: node cup.js. An idea, not decided.
+// flower-elsewhere.js (2026-12-25): two places for the open flower that lost to flower.js's, kept with their sums: round the rings (A), and ahead of the bow with a calyx of thick plates that shuts round the
+// still front (B). An independent reader worked both out anew; what it found is in here (README.md says what). Run: node flower-elsewhere.js
 // Metres; x along the ship toward its stern, the star behind the stern; r from its middle line. D: a decision or a figure of the plan. S: a source in README.md. J: judged
 const G = require('./ships.js'), A = require('./sail.js'), { f, OURS, S } = G, PI = Math.PI, rad = PI / 180, bad = [], must = (ok, why) => { if (!ok) bad.push(why); }, sum = (l, g) => l.reduce((a, v) => a + g(v), 0);
 const SB = 5.67e-8, P = A.SUN / 299792458, HULL = OURS.hull, LONG = 2 * OURS.len + G.GAP, V = 2 * PI / OURS.turn * HULL, DAY = 2 * PI / 86164, CM = 3000;

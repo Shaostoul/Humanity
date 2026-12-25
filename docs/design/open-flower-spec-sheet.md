@@ -12,9 +12,9 @@ The why behind each number is in [the master plan](mothership-master-plan.md) (1
 |---|---|---|
 | Across | 10.5 km with the lotus round its disc | 28 km |
 | Length | 6.8 km | 14.5 km |
-| Weight | 951 million tonnes | the same: the leaves weigh 75,000 tonnes |
+| Weight | 951 million tonnes | 1.2 million tonnes more: 89,000 tonnes of leaves, the rest what carries them |
 | Flying, turning quickly, jumping | yes | no: the leaves are put away first |
-| Daylight in the homes | sunlight from the mirror on the mast | the same: every leaf is behind the disc |
+| Daylight in the homes | sunlight from the mirror on the mast | the same, for every leaf is behind the disc; the arms that hold the armor's ring take 2% |
 | Craft leaving the homes | straight out from their doors | the same: no leaf is ever in their way |
 
 ## The leaves
@@ -27,15 +27,16 @@ Three crowns, side by side round the disc's still collar. Each leaf leans back t
 | Across | 28 km | 24 km | 20 km |
 | Each is long | 14.3 km | 11.0 km | 8.3 km |
 | Wide, at the widest | 2,700 m | 2,080 m | 1,410 m |
-| Its end sways once in | 13 minutes | 7 minutes | 4 minutes |
+| Its end sways once in | 14 minutes | 8 minutes | 4 minutes |
 
 ## What a leaf is made of
 
 |  |  |
 |---|---|
-| Glass | none: 454 square km of colored solar film, about 5 thousandths of a millimeter thick, in panes of 3 by 3 m with a cord round each. One person can change one |
+| Glass | none: 568 square km of colored film, about 5 thousandths of a millimeter thick, with solar cells on the inner part of each leaf |
+| Panes | 3 by 3 m, 200 grams each, held by four clips in a net of thin tapes. One person can change one, and a tear stops at the next tape |
 | Keel | a truss of carbon tubes, 150 m deep at its foot and 25 at its end, on the leaf's dark side |
-| Putting it away | the film folds, a leaf's into 1 to 6 shipping containers' room; the keel slides into itself, 15 pieces, down to a sleeve 1,050 m long. About 2.5 hours |
+| Putting it away | a leaf's film folds into 9, 19 or 33 shipping containers by its size, 793 in all; the keel slides into itself, 15 pieces, down to a sleeve 1,050 m long. About 2.5 hours |
 | Colors | gold, violet and rose, with a few panes of blue-green and red; dark lines between the fields, like lead in a church window |
 | At night | it is dark, with pairs of amber lamps along every keel |
 
@@ -44,7 +45,7 @@ Three crowns, side by side round the disc's still collar. Each leaf leans back t
 |  |  |
 |---|---|
 | A sight | seen from the star's side it is a star to the naked eye from up to 12 million km. A slowly turning mirror at a leaf's end flashes far brighter |
-| Electricity | up to 56 GW as far out as Earth, 2.7 times all 68 reactors: more than the ship can use, enough to make the steel for the next ring |
+| Electricity | 11 GW as far out as Earth, half as much as all 68 reactors: enough to make the steel for the next pair's first ring in ten years |
 | A radio ear | for waves of 100 m and more, most of which never reach the ground on Earth |
 | A push | almost none: a sail that really moved this ship would have to be about 2,200 km across, and the Moon is 3,475 |
 
@@ -54,10 +55,12 @@ The turning rings end in an open mouth, where the light comes in. These petals s
 
 |  |  |
 |---|---|
-| Petals | 12, each 2,540 m long and 1,230 m wide at the foot, 10 cm of steel |
-| Weight | about 29 million tonnes with the ring that carries them |
+| Petals | 12, each 2,540 m long and 1,260 m wide at the foot, 10 cm of steel in two layers |
+| Weight | about 30 million tonnes with the ring that carries them |
+| What they stop | stones: one of about 3 cm at 20 km a second even without the gap between the layers. A heavy gun they do not stop |
 | In peace | they stand straight out, clear of the light and of every door |
-| Under threat | they shut to a low cone over the mast, in about 30 minutes. The homes then have lamps' light only |
+| Under threat | they shut to a low cone over the mast, in about 45 minutes. The homes then have lamps' light only |
+| Craft, while it is shut | leave as always: 72 a minute through the locks in the rings' floors, which nothing covers |
 
 ## What nobody has proved
 

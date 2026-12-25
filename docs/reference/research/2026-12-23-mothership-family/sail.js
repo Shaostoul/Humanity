@@ -1,4 +1,4 @@
-// sail.js (2026-12-24, cut to this on the 25th): how large a sail must be to move a ship, and the star's light that every study here counts with. The flower that stands ahead of the bow is cup.js.
+// sail.js (2026-12-24, cut to this on the 25th): how large a sail must be to move a ship, and the star's light that every study here counts with. The flower itself is flower.js.
 // (Before it the sail was a bell of live ribbons, then three wheels of blades; README.md says why neither.) Run: node sail.js. D: a decision or a figure of the plan. S19: a source in README.md. J: a judgement of this study.
 const G = require('./ships.js'), { f } = G, PI = Math.PI, bad = [];
 const C = 299792458, SUN = 1361, REACTORS = 68, EACH = 302e6, LAMPS = 2 * 28 * EACH, CONE = -400;                                      // S19: watts a m2 at the Earth's distance; D (1.25): the ship's reactors, and the 28 a ring that an ordinary day by lamps everywhere takes; where the mast's mirror stands

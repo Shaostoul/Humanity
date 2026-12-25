@@ -105,7 +105,7 @@ From the study. Not decided yet.
 | No spokes and no cables | a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much |
 | The lotus | round the disc's rim, two crowns of towers that turn, so that people in them have weight, and long still petals that make 7.1 GW near a star like the Sun, enough to rest every reactor while the homes have sunlight. Chosen as the look to go for |
 | A flower behind the disc | 39 stiff leaves of stained glass, 28 km across, that slide out of the disc's still collar and sweep back toward the star: a landmark, and later a power station for the yard. See [its own sheet](open-flower-spec-sheet.md) |
-| Armor at the bow | 12 petals of steel on a still ring, open in peace, that shut over the open end of the ship in about 30 minutes |
+| Armor at the bow | 12 petals of steel on a still ring, open in peace, that shut over the open end of the ship in about 45 minutes |
 | Two spiral roads | one up and one down, from a ring's end to the still middle: 12 miles and 2.4 times round, in a car that gives you your full weight all the way |
 
 ## The other motherships (ideas)
