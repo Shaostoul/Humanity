@@ -275,6 +275,13 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
     say(ui, theme, who_words(guests).1, theme.text_secondary());
+    if (opening || guests == HomeGuests::Everybody) && state.chat.protected.setup.home_copy_allowed() {
+        say(ui, theme, t("household.who_copy"), theme.text_secondary());
+        match state.build.ship_structure.as_ref().filter(|_| state.homes.my_home_stands().is_some()).and_then(|s| s.home_design()) {
+            Some(home) => crate::gui::home_look::draw_closed(ui, theme, &home, &state.homes.private_kinds, &mut state.homes.closed_to_visitors),
+            None => say(ui, theme, t("household.who_rooms_later"), theme.text_muted()),
+        }
+    }
     if opening {
         say(ui, theme, t("household.who_question"), theme.text_primary());
         ui.horizontal_wrapped(|ui| {

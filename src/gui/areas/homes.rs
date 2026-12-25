@@ -171,6 +171,14 @@ pub struct HomesArea {
     pub open_rooms: crate::net::open_rooms::OpenRooms,
 }
 
+impl HomesArea {
+    /// The plot of my home on this server, when that home is the one standing in the world I am in.
+    pub fn my_home_stands(&self) -> Option<&str> {
+        let held = self.home_answer.as_ref()?.plot.as_ref()?;
+        (self.household.my_plot.as_ref() == Some(&held.id) && self.look.now.is_none()).then_some(held.id.as_str())
+    }
+}
+
 impl Default for HomesArea {
     fn default() -> Self {
         Self {

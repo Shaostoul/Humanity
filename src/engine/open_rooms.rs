@@ -16,11 +16,8 @@ use crate::net::open_rooms::{To, Went};
 /// Where the copy of my home goes now, or None: my home here is not open to everybody, or is not what stands in this world.
 /// On an app that is set up to protect a person none goes, whatever the server says of their door.
 fn goes_to(gs: &GuiState) -> Option<To> {
-    let answer = gs.homes.home_answer.as_ref().filter(|a| a.guests == Some(HomeGuests::Everybody))?;
-    let plot = answer.plot.as_ref().map(|p| p.id.clone()).filter(|p| gs.homes.household.my_plot.as_ref() == Some(p))?;
-    if !gs.chat.protected.setup.home_copy_allowed() || gs.homes.look.now.is_some() {
-        return None;
-    }
+    gs.homes.home_answer.as_ref().filter(|a| a.guests == Some(HomeGuests::Everybody) && gs.chat.protected.setup.home_copy_allowed())?;
+    let plot = gs.homes.my_home_stands()?.to_string();
     let token = crate::gui::pages::chat::upload_token_here(gs)?;
     Some(To { server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url), token, plot })
 }

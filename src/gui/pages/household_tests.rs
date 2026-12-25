@@ -516,6 +516,40 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     tidy(&gs);
 }
 
+/// WHICH ROOMS VISITORS FIND CLOSED (rung 3): before I open my home to everybody, and while it is open, the card says what the
+/// server keeps of it and has a tick for each room that can be closed, the same list as in the home showcase. With another home
+/// standing in the world it has none, and with a home that is shut it says nothing of it.
+#[test]
+fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, _sent) = on_p2(&[237; 32], "me-key", "rooms");
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    gs.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles"));
+    gs.homes.household.my_plot = Some("r0-32-0".into());
+    let held = humanity_ship::starts::HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into() };
+    let mut open = |gs: &mut GuiState, who| gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: Some(held.clone()), ..open_to(who) });
+    let (ticks, later) = ("Rooms visitors find closed:".to_string(), "Press Play to choose which rooms visitors find closed.".to_string());
+    let kept = t("household.who_copy").to_string();
+
+    open(&mut gs, HomeGuests::Nobody);
+    assert_eq!(missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), kept.clone(), later.clone()]).len(), 3, "shut");
+    click_in(body_after, &ctx, &theme, &mut gs, "Everybody");
+    let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), kept.clone()]);
+    assert!(gone.is_empty(), "before it is opened: {gone:?}");
+
+    open(&mut gs, HomeGuests::Everybody);
+    let home = gs.build.ship_structure.as_ref().unwrap().home_design().unwrap();
+    let room = humanity_systems::home_copy::rooms_to_shut(&home)[0].label.clone();
+    click_in(body_after, &ctx, &theme, &mut gs, &room);
+    assert_eq!(gs.homes.closed_to_visitors.values().collect::<Vec<_>>(), [&true], "{room}");
+
+    gs.homes.household.my_plot = None;
+    let out = body_frame(&ctx, &theme, &mut gs);
+    assert!(missing(&out, &[later]).is_empty() && missing(&out, &[ticks]).len() == 1, "my home is not the one that stands");
+    tidy(&gs);
+}
+
 /// WHO IS IN MY HOME, and SHOW OUT: the card asks the server while it shows, names who is there, shows one of them out at a
 /// press, and offers to let that one come again. With nobody there it says nothing.
 #[test]
