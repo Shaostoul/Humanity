@@ -58,6 +58,13 @@ impl Page {
         self.state.prefs.settings.find.found()
     }
 
+    /// The first result that says `name`: the box over the results may say the same words.
+    fn result(&self, out: &egui::FullOutput, name: &str) -> egui::Pos2 {
+        let typed_in = self.ctx.read_response(box_id()).expect("the box").rect;
+        let said = texts(out);
+        said.iter().find(|(w, r)| w == name && !typed_in.contains(r.center())).unwrap_or_else(|| panic!("{name:?} is listed at {:?}: {said:?}", self.size)).1.center()
+    }
+
     fn click(&mut self, pos: egui::Pos2) {
         let button = |pressed| vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE }];
         self.frame(0.0, vec![egui::Event::PointerMoved(pos)]);
@@ -94,7 +101,7 @@ fn a_press_goes_to_the_setting_and_marks_it() {
         // The last section but two, far down the page.
         let name = t("settings.controls.invert_y");
         let out = p.look_for(name);
-        p.click(at(&out, name).unwrap_or_else(|| panic!("{name:?} is listed at {size:?}: {:?}", texts(&out))).center());
+        p.click(p.result(&out, name));
         let out = p.draw(10, 0.0);
         let row = p.state.prefs.settings.find.rows.iter().find(|(_, r)| r.name == name).expect("its row").1.rect;
         assert!(row.top() > 0.0 && row.bottom() < size.y, "the setting is in sight at {size:?}: {row:?}");
@@ -144,7 +151,9 @@ fn every_section_listed_is_on_the_page() {
     let out = p.draw(2, 0.0);
     for (id, cat) in SECTIONS {
         let name = section_name(*cat);
-        assert!(texts(&out).iter().any(|(w, r)| w == name && r.left() > 300.0), "{id} is drawn beside the list");
+        let at: Vec<f32> = texts(&out).iter().filter(|(w, _)| w == name).map(|(_, r)| r.left()).collect();
+        let list = at.iter().copied().fold(f32::INFINITY, f32::min);
+        assert!(at.iter().any(|x| *x > list + 100.0), "{id} is drawn beside the list, not only in it: {at:?}");
     }
 }
 
