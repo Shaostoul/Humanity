@@ -168,6 +168,23 @@ Real-time text chat with channels, threads, and message history.
   `src/relay/default_channels.rs`). #local is an ordinary row under its server in both apps; a
   server's name folds its rooms; a room that is gone lands the app in #global. `just feedback`
   prints the newest #feedback lines from united-humanity.us (`scripts/feedback.js`).
+- **A text pinned at the top of every room (2026-12-24, docs/design/chat-channels.md section 8):** what
+  the room is for, above its messages, in both apps and the visitors' view; a press folds it to one
+  line. Written in Server Settings > Channels; the default channels come with theirs, in the reader's
+  language while an admin has not rewritten it (`src/relay/default_channels.rs`,
+  `src/gui/pages/chat/pinned_text.rs`, `web/chat/pinned-text.js`). A room without one shows its newest
+  pinned message there. A short conversation stands at the bottom, next to the text box.
+- **How long each room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9):** a time
+  for the whole server (one year unless changed) and one for any room, from a minute to ten years, or
+  forever, set in Server Settings in both apps (or `channels.keep`), which say what a shorter time
+  deletes before you save. Expired lines leave every screen as they leave the server; pinned ones stay
+  (`crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time.rs`,
+  `src/gui/widgets/keep_time.rs`, `web/shared/keep-time.js`).
+- **The ship's rooms, under a heading (2026-12-24, docs/design/chat-channels.md section 10):** #ship,
+  #ring-1, #ring-2 and #town-1 stand under "The ship" in the list, each server's own; #help and
+  #showcase on every server, and #ama where an admin makes it. A heading is a room's own setting, in
+  Server Settings > Channels in both apps (or `channels.heading`)
+  (`src/gui/pages/chat/headings.rs`, `web/shared/room-headings.js`).
 - **One room row for every server (2026-11-03, BUG-242, docs/design/chat-channels.md section 6):**
   the desktop draws a room under the active server and under every other one with one drawer,
   `src/gui/pages/chat/channel_row.rs` `draw_room_row`: the voice column (mic or speaker, or empty),

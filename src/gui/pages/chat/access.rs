@@ -3,7 +3,7 @@
 //! - **The line just above the box you type in**, for a server channel: who can read it ("Anyone
 //!   can read this, even without signing up." and so on), then why you cannot post there, or, for a
 //!   member not yet verified, the one-link rule with a glossary card saying what Verified means,
-//!   and last how long the room keeps its messages ([`kept_words`], BUG-469).
+//!   and last how long the room keeps its messages (chat/keep_time.rs, BUG-469).
 //! - **The pickers** an admin sets a channel's levels with: Server Settings > Channels and the
 //!   channel's own editor (chat/modals.rs) both draw these two.
 //! - **Whether a poster's links show as links.** A line from someone below Verified on this server
@@ -74,27 +74,6 @@ pub(crate) fn audience_words(read: ReadLevel, post: PostLevel, me: Rank) -> (&'s
     (who_reads, more)
 }
 
-/// How long the room `id` keeps its messages on a server that keeps them `days` (BUG-469). 0: until
-/// somebody deletes them, and so for everything in #announcements on any server (relay
-/// storage/channels.rs `expire_messages_in`). The website's twin: `keptWords`
-/// (web/shared/chat-access.js).
-pub(crate) fn kept_words(id: &str, days: i64) -> String {
-    if days <= 0 || id == crate::relay::front_door::ANNOUNCEMENTS {
-        return t("chat.kept_always").to_string();
-    }
-    match days {
-        365 => t("chat.kept_year").to_string(),
-        1 => t("chat.kept_day").to_string(),
-        _ => tf("chat.kept_days", &[("days", &days)]),
-    }
-}
-
-/// The same for `ch` on the server I am on, once it has told this app its settings (it does at
-/// every sign-in, and again when an admin changes them); None until then.
-fn kept_here(state: &GuiState, ch: &crate::gui::ChatChannel) -> Option<String> {
-    state.servers.server_settings.as_ref().map(|s| kept_words(&ch.id, s.message_retention_days))
-}
-
 /// Paint a channel's read-level badge in `rect` (docs/design/chat-access.md 6.1, the operator:
 /// "Anyone, members, verified, mods/admins"): a globe for Anyone, a person for Members, a tick for
 /// Verified. Painted shapes, so no glyph the font draws as a box; a channel where only moderators
@@ -152,7 +131,7 @@ pub(crate) fn draw_audience_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
         if let Some(more) = more {
             widgets::glossary_words(ui, theme, more, theme.font_size_small, theme.text_muted());
         }
-        if let Some(kept) = kept_here(state, ch) {
+        if let Some(kept) = super::keep_time::kept_here(state, ch) {
             ui.label(RichText::new(kept).size(theme.font_size_small).color(theme.text_muted()));
         }
     });
@@ -176,7 +155,7 @@ pub(crate) fn draw_audience_words(ui: &mut egui::Ui, theme: &Theme, state: &GuiS
     if let Some(more) = more {
         widgets::glossary_words(ui, theme, more, theme.font_size_body, theme.text_secondary());
     }
-    if let Some(kept) = kept_here(state, ch) {
+    if let Some(kept) = super::keep_time::kept_here(state, ch) {
         ui.add(egui::Label::new(RichText::new(kept).color(theme.text_secondary())).wrap());
     }
 }

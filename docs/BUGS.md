@@ -7366,7 +7366,7 @@ he noticed the "2+ hour task".
 
 ## BUG-245: the invite links always name united-humanity.us, whichever server they are for (FIXED 2026-11-04, found 2026-11-03)
 
-**Recorded** in `docs/design/chat-channels.md` section 9 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
+**Recorded** in `docs/design/chat-channels.md` section 12 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
 - **FIXED (2026-11-04): both show and copy the server's own chat address, `https://<the server>/chat`, the way Copy link builds a room's.** `src/gui/pages/chat/channel_link.rs` `invite_address` (the server's origin from `server_origin`, as the app dials it, and whether its host is public by `is_public_host`, the rules shared with the website's `web/shared/chat-links.js`) and `copy_invite_link`, which copies it and says so through the same words as Copy link (`chat.copy_link_done`, or `chat.copy_link_done_private` for a server with no public address: copied all the same, the notice saying it opens only on this computer or its home network). Server Settings draws the address, a line under it for a server with no public address (`chat.invite_private`), and the same button. Words by key (`chat.copy_invite_link` and its hint, `chat.invite_link_label`); the hint keeps the old tooltip's note that an invite-only server also needs a one-time code from an admin.
   - *Gone with it:* Server Settings' group branch, `https://united-humanity.us/chat/group/<id>`. No page of either app opens that address, and its condition (`resolve_group`, the profile card's key matched against the group ids) is never true for a person's key; a group's invite is its ticket, on the group's cog in the chat.
   - *The website* lists only its own server's chat and has no invite link, so there is nothing to mirror.
@@ -11879,3 +11879,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
   since that is the newest.
 - **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
+## BUG-751: a wall screen went blank for a frame when its page asked to be laid out again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: a page on a screen in the world (the chat in the screens den) flashed empty for one frame whenever a page
+  read back in, a window grew to fit, or a short conversation settled at the bottom.
+- **Cause**: egui draws a frame a second time when the page asks (`request_discard`), and `src/gui/screen_surface.rs`
+  `ScreenCore::run_with` handed its content over once: the second drawing, the one shown, was empty.
+- **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
+- **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
+  `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.

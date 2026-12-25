@@ -7,7 +7,7 @@
 
 use egui::{ScrollArea, Vec2};
 
-use super::{composer, key_change, notices, org_chat, phone, protected, reach, room_history, rows, transfer_rows, video_dock};
+use super::{composer, key_change, notices, org_chat, phone, pinned_text, protected, reach, room_history, rows, transfer_rows, video_dock};
 use crate::gui::theme::Theme;
 use crate::gui::GuiState;
 
@@ -23,8 +23,8 @@ pub(crate) fn draw_open(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
 }
 
 /// The conversation under the header, on a desktop and a phone alike, and in the chat box on the
-/// other pages (`place`, gui/chat_box.rs): a direct message's notices, the message list and the
-/// input bar.
+/// other pages (`place`, gui/chat_box.rs): a direct message's notices, the room's pinned text, the
+/// message list and the input bar.
 fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, place: composer::Place) {
     // A message to this person was refused by their "who can reach me" (step B): say so above the
     // conversation, and whether a contact request went (chat/reach.rs).
@@ -34,6 +34,7 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, pla
         reach::draw_refusal_notice(ui, theme, state, &peer);
         transfer_rows::draw(ui, theme, state, &peer); // files going device to device with them
     }
+    pinned_text::draw(ui, theme, state); // what the room is for, above its messages
 
     // ── Message area ──
     let active_channel = state.chat.chat_active_channel.clone();
@@ -68,8 +69,10 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, pla
     }
     let list = ui.scope_builder(egui::UiBuilder::new().max_rect(messages_rect), |ui| {
         crate::gui::widgets::fling::vertical(ui, "chat_messages_scroll", reduce, area, |ui| {
-            room_history::draw_top(ui, theme, state); // a page on its way, one that failed, the first post
-            rows::draw(ui, theme, state, &active_channel, None);
+            from_the_bottom(ui, place, messages_rect.height(), |ui| {
+                room_history::draw_top(ui, theme, state); // a page on its way, one that failed, the first post
+                rows::draw(ui, theme, state, &active_channel, None);
+            });
         })
     });
     let out = list.inner;
@@ -88,4 +91,25 @@ fn draw_conversation(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, pla
     );
 
     composer::draw(ui, theme, state, place, input_rect, composer_cap);
+}
+
+/// Draw a conversation's lines so that a few of them stand at the bottom of the list, next to the
+/// box you type in, and the empty room is above them (the operator, 2026-12-24: "originating from
+/// the bottom of the page next the text entry box"). `height`: the list's. The room above is what
+/// the lines leave, measured as they were last drawn; when that changed, egui lays this frame out
+/// again, so nobody sees them jump.
+fn from_the_bottom(ui: &mut egui::Ui, place: composer::Place, height: f32, lines: impl FnOnce(&mut egui::Ui)) {
+    let id = place.id("chat_lines_height");
+    let was = ui.ctx().data(|d| d.get_temp::<f32>(id)).unwrap_or(height);
+    ui.add_space((height - was).max(0.0).floor());
+    let top = ui.cursor().min.y;
+    lines(ui);
+    let now = (ui.min_rect().max.y - top).max(0.0);
+    if (now - was).abs() > 0.5 {
+        ui.ctx().data_mut(|d| d.insert_temp(id, now));
+        // Only where it moves something: two lists taller than their room stand the same.
+        if now < height || was < height {
+            ui.ctx().request_discard("chat: a short conversation stands at the bottom");
+        }
+    }
 }

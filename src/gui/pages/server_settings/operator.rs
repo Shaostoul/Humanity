@@ -50,9 +50,10 @@ pub const ITEMS: [(&str, &str); 5] = [
 pub struct Keeps {
     #[serde(default)]
     pub private_message_days: i64,
-    /// 0: kept until the author deletes them or erases their account.
+    /// In minutes (a room can have a time of its own); 0: kept until the author deletes them or
+    /// erases their account; None: the server does not say, and neither does the page.
     #[serde(default)]
-    pub room_message_days: i64,
+    pub room_message_minutes: Option<i64>,
     #[serde(default)]
     pub erased_account_days: i64,
     #[serde(default)]
@@ -162,11 +163,13 @@ pub fn inputs(op: &ServerOperator) -> serde_json::Value {
 /// "How long it is kept", in this server's numbers.
 pub fn long_lines(k: &Keeps) -> Vec<String> {
     let mut out = vec![tf("server_operator.long_private", &[("days", &k.private_message_days)])];
-    out.push(if k.room_message_days > 0 {
-        tf("server_operator.long_rooms_days", &[("days", &k.room_message_days)])
-    } else {
-        t("server_operator.long_rooms_kept").to_string()
-    });
+    out.extend(k.room_message_minutes.map(|m| {
+        if m > 0 {
+            tf("server_operator.long_rooms_for", &[("time", &crate::gui::widgets::keep_time::words(m))])
+        } else {
+            t("server_operator.long_rooms_kept").to_string()
+        }
+    }));
     out.push(t("server_operator.long_logs").to_string());
     out.push(tf("server_operator.long_erased", &[("days", &k.erased_account_days)]));
     out.push(tf("server_operator.long_reports", &[("days", &k.report_days_after_decision)]));
@@ -379,7 +382,7 @@ pub(crate) fn sample(filled: bool) -> Served {
         ServerOperator::default()
     };
     let regs = op.regulators_named().into_iter().cloned().collect();
-    Served { operator: op, regulators: regs, keeps: Keeps { private_message_days: 30, room_message_days: 0, erased_account_days: 30, report_days_after_decision: 90 } }
+    Served { operator: op, regulators: regs, keeps: Keeps { private_message_days: 30, room_message_minutes: Some(0), erased_account_days: 30, report_days_after_decision: 90 } }
 }
 
 #[cfg(test)]
@@ -411,7 +414,7 @@ mod tests {
 
     fn served(op: ServerOperator) -> Served {
         let regs = op.regulators_named().into_iter().cloned().collect();
-        Served { operator: op, regulators: regs, keeps: Keeps { private_message_days: 30, room_message_days: 0, erased_account_days: 30, report_days_after_decision: 90 } }
+        Served { operator: op, regulators: regs, keeps: Keeps { private_message_days: 30, room_message_minutes: Some(0), erased_account_days: 30, report_days_after_decision: 90 } }
     }
 
     /// AN UNFILLED SERVER SAYS SO IN WORDS, NEVER A BLANK; A FILLED ONE SHOWS WHAT ITS OWNER SAID.

@@ -4,16 +4,13 @@
 use std::sync::Arc;
 
 use crate::relay::relay::{
-    CategoryInfo, ChannelInfo, RelayMessage, RelayState,
+    ChannelInfo, RelayMessage, RelayState,
     TaskData, VoiceChannelData, VoiceRoomParticipant,
 };
 
-/// Broadcast updated channel list (with categories) to all clients.
+/// Broadcast the updated channel list to all clients.
 pub fn broadcast_channel_list(state: &Arc<RelayState>) {
-    let infos = build_channel_list(&state.db);
-    let categories: Vec<CategoryInfo> = state.db.list_categories().unwrap_or_default().into_iter()
-        .map(|(id, name, pos)| CategoryInfo { id, name, position: pos }).collect();
-    let _ = state.broadcast_tx.send(RelayMessage::ChannelList { channels: infos, categories: Some(categories) });
+    let _ = state.broadcast_tx.send(RelayMessage::ChannelList { channels: build_channel_list(&state.db) });
 }
 
 /// This person's own line limit as a `my_limits` message: their role's `max_chars`, the first check
@@ -53,31 +50,31 @@ pub fn build_task_list(db: &crate::relay::storage::Storage) -> Vec<TaskData> {
     }).collect()
 }
 
-/// Build ChannelInfo list with category data from the database. As of
+/// Build the ChannelInfo list from the database. As of
 /// v0.192.0 this includes `voice_enabled` so the client can persist the
 /// admin-toggled state across restarts (operator bug 2026-05-08: voice
 /// re-enabled itself on app restart).
 pub fn build_channel_list(db: &crate::relay::storage::Storage) -> Vec<ChannelInfo> {
-    let categories = db.list_categories().unwrap_or_default();
-    let cat_map: std::collections::HashMap<i64, String> = categories.into_iter().map(|(id, name, _)| (id, name)).collect();
-    let channels = db.list_channels_with_categories_and_voice().unwrap_or_default();
-    channels.into_iter().map(|(id, name, desc, (read, post), cat_id, voice_enabled)| {
-        let cat_name = cat_id.and_then(|cid| cat_map.get(&cid).cloned());
+    let channels = db.list_channels_whole().unwrap_or_default();
+    channels.into_iter().map(|(id, name, desc, (read, post), heading, voice_enabled)| {
         let federated = db.is_channel_federated(&id).unwrap_or(false);
         let local_only = db.is_channel_local_only(&id).unwrap_or(false);
         let max_chars = db.channel_max_chars(&id);
+        let pinned_text = db.channel_pinned_text(&id);
+        let keep_minutes = db.channel_keep_minutes(&id);
         ChannelInfo {
             id,
             name,
             description: desc,
             read_level: read.as_str().to_string(),
             post_level: humanity_protocol::chat_access::normalized_post(read, post).as_str().to_string(),
-            category_id: cat_id,
-            category_name: cat_name,
+            heading,
             federated,
             voice_enabled,
             local_only,
             max_chars,
+            pinned_text,
+            keep_minutes,
         }
     }).collect()
 }
@@ -374,12 +371,12 @@ pub async fn build_voice_channel_list_msg(state: &Arc<RelayState>) -> RelayMessa
     // voice-enabled channel keyed by its string id, with its live roster from the
     // in-memory voice_rooms (empty if no one is connected). Sending all of them
     // (not just active ones) lets clients clear a roster when the last leaves.
-    let text_channels = state.db.list_channels_with_categories_and_voice().unwrap_or_default();
+    let text_channels = state.db.list_channels_whole().unwrap_or_default();
     let rooms = state.voice_rooms.read().await;
     let channels: Vec<VoiceChannelData> = text_channels
         .into_iter()
         .filter(|(_, _, _, _, _, voice_enabled)| *voice_enabled)
-        .map(|(id, name, _desc, _ro, _cat, _ve)| {
+        .map(|(id, name, _desc, _levels, _heading, _ve)| {
             let participants = rooms
                 .get(&id)
                 .map(|r| {

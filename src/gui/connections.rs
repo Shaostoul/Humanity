@@ -1597,7 +1597,7 @@ mod settings_draft_tests {
     fn real() -> ServerSettings {
         let mut s = ServerSettings::default();
         s.dm_mailbox_ttl_days = 365;
-        s.message_retention_days = 90;
+        s.message_keep_minutes = 90;
         s
     }
 
@@ -1760,7 +1760,7 @@ mod settings_draft_tests {
         clock.updated_by = "another_admin".into();
         assert!(!said(Some(&edited), Some(&older), &clock, false), "the page said a clock change was a change under its edits");
         let mut other = clock.clone();
-        other.message_retention_days = 7;
+        other.message_keep_minutes = 7;
         assert!(said(Some(&edited), Some(&older), &other, false), "a real change under the edits came with a clock change and went unsaid");
     }
 }
