@@ -172,7 +172,9 @@ impl GrassInstance {
     }
 }
 
-/// GPU-resident mesh with vertex and index buffers.
+/// GPU-resident mesh with vertex and index buffers. A clone draws from the same buffers, which stay on the card until the last
+/// of them is gone.
+#[derive(Clone)]
 pub struct Mesh {
     pub vertex_buffer: wgpu::Buffer,
     /// The same vertices LAST frame, in the same layout, for the motion target of temporal

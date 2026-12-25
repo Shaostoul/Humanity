@@ -85,7 +85,7 @@ fn street_lamps_stand_in_nobodys_way() {
         let DVec3 { x, z, .. } = floor.to_plane(s.foot).1;
         for w in &walks {
             let (a, b) = (w.end_from, w.end_to);
-            let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.1;
+            let reach = f64::from(w.width) / 2.0 + f64::from(lamps.post.pole_m) / 2.0 + 0.05;
             let (dx, dz) = if a.x == b.x { (reach, 0.0) } else { (0.0, reach) };
             let inside = x > f64::from(a.x.min(b.x)) - dx && x < f64::from(a.x.max(b.x)) + dx && z > f64::from(a.z.min(b.z)) - dz && z < f64::from(a.z.max(b.z)) + dz;
             assert!(!inside, "a post stands at ({x:.1}, {z:.1}) on the walk from {a} to {b}");

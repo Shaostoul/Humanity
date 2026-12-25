@@ -154,7 +154,7 @@ fn a_park_or_a_commons_is_found_by_its_kind_never_as_a_home() {
     }
     let on_main = parks.iter().filter(|p| p.door.zone == ring_plots::SPINE_ID).count();
     let asked = format!("{} {main_street}", humanity_core::i18n::t_dyn("ship_gen.shared.park"));
-    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (3, 3), "{asked} finds the three parks open on it");
+    assert_eq!((on_main, search(&l, &asked, None, 50).iter().filter(|f| f.id.starts_with("plot:")).count()), (6, 4), "six places open on Main Street, and {asked} finds the four parks of them");
     let homes = l.iter().filter(|f| f.kind == FindKind::Home).count();
     assert_eq!(homes, s.ship.plots.len() - parks.len(), "one home a home's plot");
     let park_word = humanity_core::i18n::t_dyn("ship_gen.shared.park").to_lowercase();

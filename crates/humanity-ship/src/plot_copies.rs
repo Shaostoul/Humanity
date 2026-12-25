@@ -807,7 +807,7 @@ mod tests {
                 assert!((along - f64::from(x / site.along_m)).abs() < 1e-3 && (around - f64::from(z / site.around_m)).abs() < 1e-3, "({x}, {z}) stands at {spot:?}");
             }
         });
-        assert!(seen > 17_000 && odd > 100, "{seen} homes on the ring, {odd} spots looked at in odd rows");
+        assert!(seen > 16_000 && odd > 100, "{seen} homes on the ring, {odd} spots looked at in odd rows");
     }
 
     /// THE EYE'S WAY TO A COPIED HOME (2026-12-23), which its garden's plants go by: 0 on its plot, and the

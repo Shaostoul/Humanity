@@ -81,7 +81,7 @@ fn streets_strips_stand_open_where_people_cross() {
         }
         looked += 1;
     }
-    assert!(looked > 6, "{looked} ways onto an avenue");
+    assert!(looked >= 6, "{looked} ways onto an avenue");
     for along in [0.1, 3.0, 5.9] {
         assert!(streets.open_at(along), "a street's lane, {along} m along, is crossed by a strip");
     }

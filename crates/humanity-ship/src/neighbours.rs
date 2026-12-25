@@ -735,7 +735,7 @@ mod tests {
         let view = neighbour_view(&ship);
         let others: Vec<&Plot> = ship.standing_neighbours();
         let parks = others.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).count();
-        assert!(others.len() - parks >= 10 && parks == 5, "the homes that stand and the ring's parks: {} and {parks}", others.len() - parks);
+        assert!(others.len() - parks >= 10 && parks == 6, "the homes that stand and the ring's parks: {} and {parks}", others.len() - parks);
         for p in &others {
             let street = ship.zone_index(&p.door.zone).unwrap_or_else(|| panic!("{}'s street {}", p.id, p.door.zone));
             let cuts: Vec<ShellCut> = view.zone_cuts(street).collect();

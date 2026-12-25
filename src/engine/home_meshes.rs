@@ -1072,7 +1072,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
 /// rebuild finds the lists in step and takes the move path, and the home looks the same before and
 /// after an edit.
 pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humanity_ship::machines::PlacedMachine]) {
-    use crate::engine::machine_models::{part_key, part_mesh, ReadPart};
+    use crate::engine::machine_models::{part_key, Bodies};
     use std::collections::{HashMap, HashSet};
     state.machine_objects.clear();
     state.gui_state.build.machine_labels.clear();
@@ -1096,12 +1096,11 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         &state.gui_state.prefs.settings.furniture_detail,
         crate::renderer::bounced_light_detail::adapter_memory(),
     );
-    let mut model_mesh_bytes: u64 = 0;
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
     // to three 1,024-pixel pictures, so they are read several at a time (engine/machine_models.rs).
-    // Local to this call and dropped with it, so nothing is kept between builds; every instance still
-    // gets its own GPU mesh (below).
+    // Local to this call and dropped with it, so nothing is kept between builds. Every instance keeps a
+    // mesh slot of its own, and equal bodies are one upload (`Bodies`).
     let wanted: HashSet<&str> = placements.iter().filter(|_| divisor > 0).filter_map(|p| p.model.as_deref()).collect();
     let reuse = humanity_core::reuse::enabled();
     let kept: HashSet<&str> = wanted
@@ -1143,6 +1142,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     let slots = take_machine_slots(state, placements.len() + further);
     let mut spare_slots = slots[placements.len()..].iter().copied();
     let mut machine_parts = Vec::with_capacity(further);
+    let mut bodies = Bodies::default();
+    // Each model's maker is credited, and one that did not read is told, once.
+    let mut credited: HashMap<&str, bool> = HashMap::new();
+    let mut told: HashSet<&str> = HashSet::new();
     // The download packs (data/models/packs.ron), read once per build: a piece whose model is in a
     // pack not installed says so on its card (below).
     let packs = crate::model_packs::catalog::ModelPackCatalog::load(state.asset_manager.data_dir()).ok();
@@ -1161,19 +1164,11 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                     // about half real scale, so an unfitted model put a 0.46 m chair
                     // next to a player whose eyes are at 1.7 m. Turned inside its box first by the
                     // def's model_yaw, and centred on the placement (`fit_for_machine`).
-                    let mut cpu = model.mesh.clone();
-                    cpu.fit_for_machine(p.size.1, p.model_yaw);
+                    let meshes = bodies.of_model(&gpu_ref!(state).renderer.device, m, model, p.size.1, p.model_yaw);
                     model_path = Some(m);
-                    // Each instance owns its meshes (above), so each one counts.
-                    let mut made = |state: &EngineState, part: &ReadPart| {
-                        let mesh = part_mesh(&gpu_ref!(state).renderer.device, &cpu, part);
-                        model_mesh_bytes += mesh.vertex_buffer.size() + mesh.index_buffer.size();
-                        mesh
-                    };
                     for (n, part) in model.parts.iter().enumerate().skip(1) {
-                        let mesh = made(state, part);
                         let Some((mi, own_ma)) = spare_slots.next() else { break };
-                        gpu!(state).renderer.replace_mesh(mi, mesh);
+                        gpu!(state).renderer.replace_mesh(mi, meshes[n].clone());
                         let ma = match state.machine_model_materials.get(&part_key(m, n)) {
                             Some(k) => k.slot,
                             // Its picture did not decode (the log says so): the row's flat colour.
@@ -1184,17 +1179,19 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                         };
                         machine_parts.push(MachinePart { machine: i, slot: (mi, ma), clear: part.clear });
                     }
-                    Some(made(state, &model.parts[0]))
+                    Some(meshes[0].clone())
                 }
                 Err(e) => {
-                    log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
+                    if told.insert(m) {
+                        log::warn!("machine {} model '{m}' failed: {e}; primitive fallback", p.id);
+                    }
                     None
                 }
             })
             .unwrap_or_else(|| {
                 let ty = type_by_id.get(&p.id).map_or("", String::as_str);
                 let tower = crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty);
-                machine_body_mesh(&gpu!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size)
+                bodies.of_shape(ty, &p.shape, p.size, || machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size))
             });
         // The model's shared material, made above; none for a file with no picture, which draws in its
         // row's flat colour.
@@ -1206,21 +1203,22 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         // medicine cabinet), and the card must not teach a wrong number as a fact
         // (docs/design/simready-props.md, section 6).
         let mut stats = p.stats.clone();
-        if let Some(mp) = &model_path {
-            let file = state.asset_manager.resolve_model_path(mp);
-            match crate::assets::model_physics::ModelPhysics::beside(&file) {
-                Some(Ok(phys)) => {
-                    if phys.package_id.starts_with("simready.") {
-                        stats.push(humanity_ship::machines::MachineStat {
-                            kind: "credit".to_string(),
-                            value: humanity_core::i18n::t("model_physics.credit_simready").to_string(),
-                            status: "ok".to_string(),
-                        });
-                    }
+        let simready = model_path.is_some_and(|mp| {
+            *credited.entry(mp).or_insert_with(|| match crate::assets::model_physics::ModelPhysics::beside(&state.asset_manager.resolve_model_path(mp)) {
+                Some(Ok(phys)) => phys.package_id.starts_with("simready."),
+                Some(Err(e)) => {
+                    log::warn!("machine {}: {e}", p.id);
+                    false
                 }
-                Some(Err(e)) => log::warn!("machine {}: {e}", p.id),
-                None => {}
-            }
+                None => false,
+            })
+        });
+        if simready {
+            stats.push(humanity_ship::machines::MachineStat {
+                kind: "credit".to_string(),
+                value: humanity_core::i18n::t("model_physics.credit_simready").to_string(),
+                status: "ok".to_string(),
+            });
         }
         // A model that was asked for and not drawn (the furniture fixes, 2026-11-15): the card says
         // why it is a plain box where the piece is met. A download pack not installed names its
@@ -1287,7 +1285,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             }
         }
     }
-    crate::gui::furniture_detail::note_model_memory(texture_bytes, model_mesh_bytes, divisor, started.elapsed());
+    crate::gui::furniture_detail::note_model_memory(texture_bytes, bodies.model_bytes, divisor, started.elapsed());
     crate::gui::furniture_detail::note_built(divisor);
     // Record grow anchors for the procedural plant pass (v0.862/0.863):
     // EVERY placed machine, with its catalog type, footprint and top

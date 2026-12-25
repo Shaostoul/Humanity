@@ -829,7 +829,7 @@ mod tests {
         for p in &homes {
             *in_column.entry(PlotKey::of(&p.id).unwrap_or_else(|| panic!("{} names its cell", p.id)).out).or_insert(0usize) += 1;
         }
-        assert_eq!((in_column[&0], in_column[&1]), (55, 57), "the homes on each side of Main Street");
+        assert_eq!((in_column[&0], in_column[&1]), (56, 50), "the homes on each side of Main Street");
         assert_eq!(in_column.len(), crate::ring_plots::tests::homes().columns.len(), "every open column has homes: {in_column:?}");
         assert!(in_column.values().all(|n| *n >= 50), "{in_column:?}");
         assert_eq!((ship.plots[0].id.as_str(), ship.plots[0].origin.0, ship.plots[0].origin.2), ("r0-32-0", 0.0, 0.0));
@@ -857,7 +857,7 @@ mod tests {
     }
 
     /// EVERYTHING STANDS LEVEL ON THE FLOOR (2026-12-23, ship-generator.md section 11): every plot, street
-    /// and place at y 0, whole metres from r0-32-0's corner, each inside one plate of the ring, so none of it
+    /// and place at y 0, whole half metres from r0-32-0's corner, each inside one plate of the ring, so none of it
     /// floats and none of it steps (a street across Main Street runs on over its verge, 1 m). The pods and the station stand on the underside's floor, as its
     /// freight lanes do (their top LEVEL_M over it).
     #[test]
@@ -878,7 +878,7 @@ mod tests {
         };
         for p in &ship.plots {
             assert_eq!(p.origin.1, 0.0, "{} stands on the ways' top", p.id);
-            assert_eq!((p.origin.0.fract(), p.origin.2.fract()), (0.0, 0.0), "{} starts at {:?}, no whole metre", p.id, p.origin);
+            assert_eq!(((2.0 * p.origin.0).fract(), (2.0 * p.origin.2).fract()), (0.0, 0.0), "{} starts at {:?}, no whole half metre", p.id, p.origin);
             on_one_plate(&p.id, p.origin.2, p.size.2);
         }
         // On the lower deck: the places under a shared place (the station), and every home's pod.
@@ -1053,7 +1053,7 @@ mod tests {
         let ship = of_plan(&plan, &data.rules, design.door, &shared, &beside_main_street(), &pod, &designs).expect("the ship with its parks");
         let parks: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind != PLOT_KIND).collect();
         let ids: Vec<&str> = parks.iter().map(|p| p.id.as_str()).collect();
-        assert_eq!(ids, ["commons-r0-41-1", "commons-r0-46-1", "park-r0-21-1", "park-r0-26-1", "park-r0-31-1", "park-r0-36-1"], "what the steel ship shares on either side of Main Street");
+        assert_eq!(ids, ["park-r0-21-1", "park-r0-26-1", "park-r0-31-1", "park-r0-36-1", "commons-r0-41-1", "commons-r0-46-1"], "what the steel ship shares on either side of Main Street");
         assert_eq!(ship.plots.iter().filter(|p| p.kind == PLOT_KIND).count(), HOMES, "the homes as before");
         assert_eq!(ship.default_plot.as_deref(), Some("r0-32-0"));
         let starts = crate::starts::Starts::load(&data_dir());
