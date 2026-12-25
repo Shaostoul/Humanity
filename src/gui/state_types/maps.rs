@@ -309,8 +309,8 @@ pub struct MapsState {
     pub frame_seq: u64,
     /// The frame the page last drew in (`frame_seq` at the time).
     pub drawn_seq: u64,
-    /// The Compare ships view (maps/lineup_view.rs): its mode, the kind shown alone, the plans it
-    /// keeps and its order panel.
+    /// The Compare ships view (maps/lineup_view.rs): its mode, the kind shown alone and the plans it
+    /// keeps.
     pub lineup: crate::gui::pages::maps::lineup_view::LineupState,
     /// The world layer the engine rendered for the page.
     pub world: MapWorldLayer,

@@ -75,7 +75,7 @@ use serde::Deserialize;
 use crate::gui::kept_json::{KeptJson, KeptJsonDir, KeptRon};
 use crate::gui::model_view::load::thousands;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::spec_sheet::{SpecSheet, Thing};
+use crate::gui::widgets::spec_sheet::{self, Thing};
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards};
 use crate::gui::{GuiPage, GuiState, How};
@@ -268,7 +268,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         Some(Press::Map) => state.go(GuiPage::Maps, How::From),
         Some(Press::Choose(id)) => choose(ctx, id),
         Some(Press::Give(grams)) => state.acting.pending_yard_gift = Some(grams),
-        Some(Press::Sheet(name)) => state.shell.spec_sheet = Some(SpecSheet::open(Thing::WorldShip, &name)),
+        Some(Press::Sheet(name)) => spec_sheet::open(&mut state.shell.spec_sheet, Thing::Ship(None), &name, false),
         None => {}
     }
 }

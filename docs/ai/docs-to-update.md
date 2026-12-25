@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, change the ship on its spec sheet (spec-sheets.md, rung 2)
+
+What a person sees, in the app only: "Change it" on a ship's spec sheet puts sliders and buttons under what can be changed. It is a
+copy; the ship people live on is never altered. Undo, Back to the original, and Save as mine under a name. Compare ships on the
+Maps page shows the ships a person saved among the others, and its Change buttons open the sheet; its old form, which wrote over the
+game's own order files, is gone. The files are the person's: `designs/ship/orders/mine-<number>.ron` beside their settings, laid out as
+`data/ship/orders/` is. Out of date: `docs/user/creating/ship-and-home.md` says nothing of saved ships or the sheet yet. Chinese: the words of
+the old form (`ship_gen.lineup`: shape, front, head, tail, shield, vaults) are now `sheets.ship`, some with the same English.
+
 ### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
 
 What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its

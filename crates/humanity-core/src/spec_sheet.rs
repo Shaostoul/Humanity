@@ -44,6 +44,109 @@ pub struct Row {
     /// Under "More numbers", not in the short list.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub more: bool,
+    /// How a person changes it, for a row that can be.
+    #[serde(default, skip_serializing_if = "Change::is_no")]
+    pub change: Change,
+}
+
+/// How a row is changed (rung 2). `at` is the way to the one value it sets, in the thing's own data as the facts hold it
+/// ("order.size.Radius"), its steps parted by dots like `from`'s. A thing whose data has no such place (a ship without a
+/// glass roof has no roof bars to turn) can't be changed there, and shows no control.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Change {
+    /// It is worked out, or not a person's to set.
+    #[default]
+    No,
+    /// A slider from `least` to `most`, `step` at a time, in the row's own unit. `each`: how much the value set grows for
+    /// one of the row's (0.5 where the row says a width and the data holds half of it).
+    Slide {
+        at: String,
+        least: f64,
+        most: f64,
+        step: f64,
+        #[serde(default = "one")]
+        each: f64,
+    },
+    /// One of a few, listed here.
+    Pick { at: String, of: Vec<Choice> },
+    /// One of a list the facts hold (the hull metals data/ship/gen_rules.ron knows): `list` the way to it, `is` the field
+    /// of each that is set, `label` the field that is the key of its name.
+    PickFrom { at: String, list: String, is: String, label: String, hint: String },
+}
+
+fn one() -> f64 {
+    1.0
+}
+
+impl Change {
+    fn is_no(&self) -> bool {
+        matches!(self, Change::No)
+    }
+
+    /// The way to the value it sets.
+    pub fn at(&self) -> Option<&str> {
+        match self {
+            Change::No => None,
+            Change::Slide { at, .. } | Change::Pick { at, .. } | Change::PickFrom { at, .. } => Some(at),
+        }
+    }
+
+    /// The choices of a row that has some, with these facts.
+    pub fn choices(&self, facts: &Value) -> Vec<Choice> {
+        match self {
+            Change::Pick { of, .. } => of.clone(),
+            Change::PickFrom { list, is, label, hint, .. } => {
+                let one = |v: &Value| Some(Choice { label: v.get(label)?.as_str()?.to_string(), hint: hint.clone(), is: v.get(is)?.clone() });
+                find(facts, list).and_then(Value::as_array).map(|l| l.iter().filter_map(one).collect()).unwrap_or_default()
+            }
+            _ => Vec::new(),
+        }
+    }
+}
+
+/// One of the things a row can be.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Choice {
+    /// Its name and what it means, keys of data/i18n/en.json.
+    pub label: String,
+    pub hint: String,
+    /// What the thing's data holds when it is this one.
+    pub is: Value,
+}
+
+impl Choice {
+    /// Whether the data's `now` is this choice: the same, or the same kind with other numbers inside (a glass roof is a
+    /// glass roof however high it stands).
+    pub fn is_now(&self, now: &Value) -> bool {
+        let kind = |v: &Value| v.as_object().filter(|o| o.len() == 1).and_then(|o| o.keys().next().cloned());
+        self.is == *now || matches!((kind(&self.is), kind(now)), (Some(a), Some(b)) if a == b)
+    }
+}
+
+/// The value at `way` in `facts`, its steps parted by dots; None where there is no such place.
+fn find<'a>(facts: &'a Value, way: &str) -> Option<&'a Value> {
+    way.split('.').try_fold(facts, |at, step| match at {
+        // Past something the thing doesn't have, there is nothing either.
+        Value::Null => Some(at),
+        Value::Array(list) => list.get(step.parse::<usize>().ok()?),
+        _ => at.get(step),
+    })
+}
+
+/// The value at `way`, for a control to show. None where this thing has no such place.
+pub fn value_at<'a>(facts: &'a Value, way: &str) -> Option<&'a Value> {
+    find(facts, way).filter(|v| !v.is_null())
+}
+
+/// Put `to` at `way` in `facts`. False, and nothing changed, where there is no such place.
+pub fn put(facts: &mut Value, way: &str, to: Value) -> bool {
+    let place = way.split('.').try_fold(facts, |at, step| match at {
+        Value::Array(list) => list.get_mut(step.parse::<usize>().ok()?),
+        _ => at.get_mut(step),
+    });
+    place.map(|p| *p = to).is_some()
 }
 
 /// How a value is said.
@@ -74,14 +177,16 @@ pub enum Unit {
     Months,
     /// A name: the value is a key of data/i18n/en.json.
     Name,
+    /// Whichever of its choices (`change`) it is now, by name.
+    Choice,
 }
 
 /// What the facts say to a row.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Answer<'a> {
+pub enum Answer {
     Number(f64),
     Two(f64, f64),
-    Name(&'a str),
+    Name(String),
     /// This thing has none (a ship without a mast has no mast's length): the row is left out.
     None,
     /// Nobody knows it: the row asks for something the facts don't hold, which is a mistake in the file.
@@ -99,24 +204,27 @@ impl Sheet {
 }
 
 impl Row {
-    pub fn answer<'a>(&self, facts: &'a Value) -> Answer<'a> {
-        let find = |way: &str| way.split('.').try_fold(facts, |at, step| match at {
-            // Past something the thing doesn't have, there is nothing either.
-            Value::Null => Some(at),
-            Value::Array(list) => list.get(step.parse::<usize>().ok()?),
-            _ => at.get(step),
-        });
-        let Some(value) = find(&self.from) else { return Answer::Unknown };
+    pub fn answer(&self, facts: &Value) -> Answer {
+        // Data that is one kind or another has no place for the other kind's numbers, so where a row says the very value
+        // it sets, a way that leads nowhere is a part this thing doesn't have. A word misspelt is caught by the test on
+        // things that have them all.
+        if self.change.at() == Some(&self.from) && value_at(facts, &self.from).is_none() {
+            return Answer::None;
+        }
+        let Some(value) = find(facts, &self.from) else { return Answer::Unknown };
+        if self.unit == Unit::Choice {
+            return self.change.choices(facts).into_iter().find(|c| c.is_now(value)).map_or(Answer::Unknown, |c| Answer::Name(c.label));
+        }
         let second = match self.by.as_str() {
             "" => None,
-            way => match find(way) {
+            way => match find(facts, way) {
                 Some(v) => Some(v),
                 None => return Answer::Unknown,
             },
         };
         match (value, second, self.unit) {
             (Value::Null, _, _) | (_, Some(Value::Null), _) => Answer::None,
-            (Value::String(key), None, Unit::Name) => Answer::Name(key),
+            (Value::String(key), None, Unit::Name) => Answer::Name(key.clone()),
             (_, _, Unit::Name) => Answer::Unknown,
             (v, None, _) => v.as_f64().map_or(Answer::Unknown, Answer::Number),
             (v, Some(w), _) => match (v.as_f64(), w.as_f64()) {
@@ -153,7 +261,7 @@ pub fn number(n: f64, decimals: usize) -> String {
 pub fn said(unit: Unit, n: f64) -> (&'static str, String, Option<String>) {
     let one = |key: &'static str, decimals: usize, n: f64| (key, number(n, decimals), None);
     match unit {
-        Unit::Count | Unit::Name => one("spec_sheet.units.count", 0, n),
+        Unit::Count | Unit::Name | Unit::Choice => one("spec_sheet.units.count", 0, n),
         Unit::Metres if n.abs() < 1.0 => one("spec_sheet.units.millimetres", 0, n * 1000.0),
         Unit::Metres => one("spec_sheet.units.metres", 0, n),
         Unit::Kilometres => one("spec_sheet.units.kilometres", 2, n / 1000.0),
@@ -181,9 +289,9 @@ pub fn words(unit: Unit, answer: &Answer) -> Option<String> {
             None => crate::i18n::tf(key, &[("n", &a)]),
         }
     };
-    match *answer {
-        Answer::Number(n) => Some(say(n)),
-        Answer::Two(a, b) => Some(crate::i18n::tf("spec_sheet.units.by", &[("a", &said(unit, a).1), ("b", &say(b))])),
+    match answer {
+        &Answer::Number(n) => Some(say(n)),
+        &Answer::Two(a, b) => Some(crate::i18n::tf("spec_sheet.units.by", &[("a", &said(unit, a).1), ("b", &say(b))])),
         Answer::Name(key) => Some(crate::i18n::t_dyn(key).to_string()),
         Answer::None | Answer::Unknown => None,
     }
@@ -195,7 +303,7 @@ mod tests {
     use serde_json::json;
 
     fn row(from: &str, by: Option<&str>, unit: Unit) -> Row {
-        Row { label: "l".into(), hint: "h".into(), from: from.into(), by: by.unwrap_or_default().into(), unit, more: false }
+        Row { label: "l".into(), hint: "h".into(), from: from.into(), by: by.unwrap_or_default().into(), unit, more: false, change: Change::No }
     }
 
     /// WHAT THE THING HAS, WHAT IT HASN'T, AND WHAT NOBODY KNOWS are three answers: a ship with no mast leaves its
@@ -205,7 +313,7 @@ mod tests {
         let facts = json!({ "sums": { "turn_s": 96.0, "mast": null, "name": "a.key" }, "rings": [{ "x": 3 }] });
         assert_eq!(row("sums.turn_s", None, Unit::Seconds).answer(&facts), Answer::Number(96.0));
         assert_eq!(row("rings.0.x", Some("sums.turn_s"), Unit::Metres).answer(&facts), Answer::Two(3.0, 96.0));
-        assert_eq!(row("sums.name", None, Unit::Name).answer(&facts), Answer::Name("a.key"));
+        assert_eq!(row("sums.name", None, Unit::Name).answer(&facts), Answer::Name("a.key".into()));
         assert_eq!(row("sums.mast", None, Unit::Metres).answer(&facts), Answer::None);
         assert_eq!(row("sums.mast.long", None, Unit::Metres).answer(&facts), Answer::None, "nothing past what it hasn't");
         assert_eq!(row("sums.turns", None, Unit::Seconds).answer(&facts), Answer::Unknown, "a word misspelt");
@@ -220,6 +328,34 @@ mod tests {
         assert!(sheet("label: \"l\", hint: \"h\", from: \"sums.turn_s\", unit: Seconds").is_ok());
         assert!(sheet("label: \"l\", hint: \"h\", from: \"sums.turn_s\", unit: Seconds, value: 96").is_err());
         assert!(sheet("label: \"l\", hint: \"h\", from: 96, unit: Seconds").is_err());
+    }
+
+    /// WHAT A PERSON CAN CHANGE, from the file's own words: a slider, a choice listed there and one from a list the facts
+    /// hold. A choice is told by its kind, whatever numbers are inside it, and a change to a part the thing doesn't have
+    /// does nothing.
+    #[test]
+    fn a_row_says_how_it_is_changed() {
+        let row = |unit: &str, change: &str| {
+            let text = format!("(about: \"a\", groups: [(title: \"t\", rows: [(label: \"l\", hint: \"h\", from: \"own.roof\", unit: {unit}, change: {change})])])");
+            Sheet::from_ron(&text).expect("the row reads").groups[0].rows[0].clone()
+        };
+        let facts = json!({ "own": { "wide": 10.0, "metal": "b", "roof": { "Glass": { "high": 40 } } }, "rules": { "metals": [{ "id": "a", "name": "m.a" }, { "id": "b", "name": "m.b" }] } });
+
+        let slide = row("Metres", "Slide(at: \"own.wide\", least: 1.0, most: 90.0, step: 1.0, each: 0.5)").change;
+        assert_eq!(slide, Change::Slide { at: "own.wide".into(), least: 1.0, most: 90.0, step: 1.0, each: 0.5 });
+        assert_eq!(value_at(&facts, slide.at().unwrap()), Some(&json!(10.0)));
+
+        let roof = row("Choice", "Pick(at: \"own.roof\", of: [(label: \"r.none\", hint: \"h\", is: \"None\"), (label: \"r.glass\", hint: \"h\", is: {\"Glass\": {\"high\": 36}})])");
+        assert_eq!(roof.answer(&facts), Answer::Name("r.glass".into()), "a glass roof of another height is still one");
+        let mut changed = facts.clone();
+        assert!(put(&mut changed, "own.roof", roof.change.choices(&facts)[0].is.clone()));
+        assert_eq!(roof.answer(&changed), Answer::Name("r.none".into()));
+        assert!(!put(&mut changed, "own.roof.Glass.high", json!(50)), "a ship with no roof has no height of it to set");
+        assert_eq!(value_at(&changed, "own.roof.Glass.high"), None);
+
+        let metal = row("Name", "PickFrom(at: \"own.metal\", list: \"rules.metals\", is: \"id\", label: \"name\", hint: \"h\")").change;
+        let names: Vec<_> = metal.choices(&facts).into_iter().map(|c| (c.label.clone(), c.is_now(&facts["own"]["metal"]))).collect();
+        assert_eq!(names, [("m.a".to_string(), false), ("m.b".to_string(), true)]);
     }
 
     /// Numbers as people read them.

@@ -1097,15 +1097,15 @@ fn ship_gen_every_part_names_a_zone_kind_and_every_word_exists() {
 }
 
 #[test]
-fn ship_gen_order_panel_rewrites_fields_in_place() {
-    // The order panel (GUI-first) writes the fields into the file's own lines, so its comments
-    // stay, and what it writes reads back as the order it meant.
+fn ship_gen_an_order_is_written_into_its_own_lines() {
+    // A ship saved from its spec sheet has its fields written into the file's own lines, so its
+    // comments stay, and what it writes reads back as the order it meant.
     let text = std::fs::read_to_string(order_path(&data_dir(), "steel_ship")).unwrap();
     let mut o = Order::from_ron(&text).unwrap();
     o.shape = RingShape::Drum;
     o.size = RingSize::Radius(5000.0);
     o.head = Head::Locomotive { diameter_m: 800.0, parking: Parking::InEndCaps };
-    let out = o.written_into(&text).expect("the shipped order's layout takes the panel's rewrite");
+    let out = o.written_into(&text).expect("the shipped order's layout takes the rewrite");
     assert_eq!(Order::from_ron(&out).unwrap(), o);
     assert!(out.contains("// HumanityOS SHIP ORDER"), "the header comment stays");
     assert!(out.contains("Master plan 1.13 and 1.14: S690QL at its widest ring"), "a comment inside the order stays");

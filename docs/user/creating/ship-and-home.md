@@ -327,6 +327,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   `None`). A train has one disc, at its back, so its front is always open to the stars, a planet or
   the Sun (decided 2026-12-20). `sector_car.ron` explains every
   field. A new file is a new size: it joins Compare ships and the row in the world by itself.
+  You can also start one without Notepad: open **Spec sheet** on the Colony page, or press a ship's
+  **Change** button in Compare ships, press **Change it**, move the sliders and choose **Save as mine**.
+  That writes an order file like these, `mine-1.ron` and so on, into `designs/ship/orders/` beside the
+  game's own settings (on Windows, press the Windows key and R, type `%APPDATA%\HumanityOS` and press
+  Enter). Compare ships shows it. Your saved ships change nothing in the world, so they never keep you
+  off a server; to stand one in the world's row, copy its file into `data/ship/orders/`.
 - **`data/ship/gen_rules.ron`**: the rules every order is built by: the cell grid of the floor and
   its path widths (`grid`), the `shared_cells`, the `hull_materials`, the ribs and stringers and
   the glass roof's ribs, gutters and columns (`structure`), the hubs, the loads, power and air. A

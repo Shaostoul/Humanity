@@ -6,8 +6,9 @@
 //! its zone kinds. Nothing here knows a ship's numbers; a new size is a new order file. Two modes:
 //! True scale (every ship to one scale bar, along one line) and Each fitted (each ship as wide as
 //! the view, a row each, with its own scale bar). The legend names every kind; a click on one shows
-//! that kind alone. A click on a part names it. Change opens a small form that writes the order's
-//! fields into its file (GUI-first; the same file stays Notepad's).
+//! that kind alone. A click on a part names it. Change opens the ship's spec sheet
+//! (widgets/spec_sheet.rs), where a person changes a copy of it and saves it as theirs; their own
+//! ships stand here among the rest.
 //!
 //! THE CUT. Each ship is drawn as the plane through its spin axis sees it, through the middle of
 //! the first column of cells, so the floor, the layers under it, the hull, the caps or the roof
@@ -25,12 +26,13 @@ use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
-use humanity_ship::ship_gen::{self, arch_height, CellKind, Front, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
+use humanity_ship::ship_gen::{self, arch_height, CellKind, GenData, Shape, ShipPlan, VaultLayout, ZoneKinds};
+use humanity_systems::ship_sheet::refusal_words;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::hint::Hint;
-use crate::gui::widgets::window_fit::Fitted as _; // every window fits a phone (2026-11-23)
+use crate::gui::widgets::spec_sheet::{self, designs_dir, Thing};
 use crate::gui::GuiState;
 
 /// A rectangle narrower than this on screen is a detail too small to see: a repeated part is not
@@ -63,28 +65,17 @@ pub struct LineupState {
     // generated again every frame.
     loaded: Option<Loaded>,
     checked: Option<Instant>,
-    edit: Option<OrderEdit>,
-    status: Option<String>,
 }
 
 impl Default for LineupState {
     fn default() -> Self {
-        Self { fitted: false, only_kind: None, picked: None, pan: Vec2::ZERO, zoom: 1.0, loaded: None, checked: None, edit: None, status: None }
+        Self { fitted: false, only_kind: None, picked: None, pan: Vec2::ZERO, zoom: 1.0, loaded: None, checked: None }
     }
 }
 
 struct Loaded {
     stamp: u64,
     result: Result<(GenData, Vec<ShipPlan>), String>,
-}
-
-/// The order panel's working copy.
-struct OrderEdit {
-    id: String,
-    order: Order,
-    by_homes: bool,
-    homes: u64,
-    radius: f64,
 }
 
 /// A stamp of every file the generator reads: their names, sizes and modification times.
@@ -103,11 +94,13 @@ fn files_stamp(data_dir: &Path) -> u64 {
     for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE] {
         note(&data_dir.join(rel));
     }
-    if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
-        let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
-        paths.sort();
-        for p in paths {
-            note(&p);
+    for folder in [data_dir, &designs_dir()] {
+        if let Ok(entries) = std::fs::read_dir(folder.join(ship_gen::ORDERS_DIR)) {
+            let mut paths: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+            paths.sort();
+            for p in paths {
+                note(&p);
+            }
         }
     }
     h.finish()
@@ -126,7 +119,9 @@ fn refresh(lineup: &mut LineupState) {
     if humanity_core::reuse::keeps(lineup.loaded.as_ref().map(|l| l.stamp), stamp, reuse) {
         return;
     }
-    let result = GenData::load(&dir).map(|d| {
+    let result = GenData::load(&dir).map(|mut d| {
+        // The person's own ships, saved from a spec sheet, stand among the rest.
+        d.orders.extend(ship_gen::mine::load(&designs_dir()));
         let plans = d.plans();
         (d, plans)
     });
@@ -204,31 +199,8 @@ fn figure_lines(plan: &ShipPlan, data: &GenData) -> (Vec<String>, Vec<String>) {
     if let Some(l) = &f.locomotive {
         lines.push(tf("ship_gen.lineup.figures.locomotive", &[("length", &length_words(l.length_m)), ("craft", &commas(l.craft as f64))]));
     }
-    let refusals = plan.refusals.iter().map(|r| refusal_words(r, data)).collect();
+    let refusals = plan.refusals.iter().map(|r| refusal_words(r, &data.rules)).collect();
     (lines, refusals)
-}
-
-/// Why part of an order cannot be built, in words.
-fn refusal_words(r: &Refusal, data: &GenData) -> String {
-    match r {
-        Refusal::UnknownMaterial { id } => tf("ship_gen.refusals.unknown_material", &[("id", id)]),
-        Refusal::HullCannotHoldItself { material, own_mpa, working_mpa, widest_m } => {
-            let name = data.rules.material(material).map(|m| t_dyn(&m.name_key)).unwrap_or(material.as_str());
-            tf(
-                "ship_gen.refusals.hull_cannot_hold_itself",
-                &[("material", &name), ("own", &format!("{:.0}", own_mpa)), ("working", &format!("{:.0}", working_mpa)), ("widest", &format!("{:.1}", widest_m / 1000.0))],
-            )
-        }
-        Refusal::NoRadiusHoldsHomes { homes, max_radius_m } => {
-            tf("ship_gen.refusals.no_radius", &[("max", &format!("{:.0}", max_radius_m / 1000.0)), ("homes", &commas(*homes as f64))])
-        }
-        Refusal::NoEndCapsToBerthIn => t("ship_gen.refusals.no_end_caps").to_string(),
-        Refusal::MastNeedsASpine { from_radius_m } => tf("ship_gen.refusals.mast_needs_a_spine", &[("radius", &length_words(*from_radius_m))]),
-        Refusal::RoofRibsTooThin { diameter_m, mpa, working_mpa, needs_m } => tf(
-            "ship_gen.refusals.roof_ribs_too_thin",
-            &[("across", &format!("{:.0}", diameter_m * 100.0)), ("mpa", &format!("{:.0}", mpa)), ("working", &format!("{:.0}", working_mpa)), ("needs", &format!("{:.0}", (needs_m * 100.0).ceil()))],
-        ),
-    }
 }
 
 // ─────────────────────────────── The cut ───────────────────────────────
@@ -458,7 +430,7 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         }
     };
 
-    let mut open_edit: Option<String> = None;
+    let mut change: Option<(String, String)> = None;
     ui.horizontal_top(|ui| {
         // The legend: every kind, its colour, what it covers; a click shows that kind alone.
         ui.allocate_ui_with_layout(Vec2::new(250.0, ui.available_height()), egui::Layout::top_down(egui::Align::Min), |ui| {
@@ -486,16 +458,12 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 ui.add_space(theme.spacing_md);
                 ui.label(RichText::new(p).color(theme.text_primary()));
             }
-            if let Some(s) = &lineup.status {
-                ui.add_space(theme.spacing_sm);
-                ui.label(RichText::new(s).size(theme.font_size_small).color(theme.text_muted()));
-            }
             ui.add_space(theme.spacing_md);
-            // Change: one button per ship, opening the order panel.
+            // Change: one button per ship, opening its spec sheet (widgets/spec_sheet.rs), ready to change.
             for plan in plans {
                 let label = humanity_core::words::labelled(t("ship_gen.lineup.edit"), t_dyn(&plan.name_key));
                 if widgets::Button::secondary(&label).hint("ship_gen.lineup.edit_hint").show(ui, theme) {
-                    open_edit = Some(plan.order_id.clone());
+                    change = Some((plan.order_id.clone(), plan.name_key.clone()));
                 }
             }
         });
@@ -538,18 +506,9 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         );
     });
 
-    if let Some(id) = open_edit {
-        if let Some((_, order)) = data.orders.iter().find(|(i, _)| *i == id) {
-            let (by_homes, homes, radius) = match order.size {
-                RingSize::HomesPerRing(n) => (true, n, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.radius_m).unwrap_or(1000.0)),
-                RingSize::Radius(r) => (false, plans.iter().find(|p| p.order_id == id).map(|p| p.figures.homes_per_ring).unwrap_or(1000), r),
-            };
-            lineup.edit = Some(OrderEdit { id, order: order.clone(), by_homes, homes, radius });
-            lineup.status = None;
-        }
+    if let Some((id, name)) = change {
+        spec_sheet::open(&mut state.shell.spec_sheet, Thing::Ship(Some(id)), &name, true);
     }
-    let materials: Vec<(String, String)> = data.rules.hull_materials.iter().map(|m| (m.id.clone(), m.name_key.clone())).collect();
-    order_panel(ui.ctx(), theme, lineup, &materials);
 }
 
 /// Where each ship goes on the canvas, in the mode's layout.
@@ -695,163 +654,4 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
     };
     let kind_name = data.kinds.get(kind).map(|k| t_dyn(&k.name_key)).unwrap_or(kind);
     humanity_core::words::labelled(t_dyn(&plan.name_key), tf("ship_gen.lineup.picked", &[("part", &name), ("kind", &kind_name)]))
-}
-
-// ─────────────────────────────── The order panel ───────────────────────────────
-
-/// The small form that changes an order and saves it into its file (ship-generator.md section 7).
-fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, materials: &[(String, String)]) {
-    let Some(edit) = lineup.edit.as_mut() else { return };
-    let mut close = false;
-    let mut save = false;
-    let title = tf("ship_gen.lineup.edit_title", &[("ship", &t_dyn(&edit.order.name_key))]);
-    let id = egui::Id::unique("ship_gen_order_panel");
-    crate::gui::layers::window(ctx, id, title, crate::gui::layers::Layer::PageFloat).collapsible(false).resizable(false).anchor(Align2::RIGHT_TOP, Vec2::new(-theme.spacing_lg, 80.0)).show_fitted(ctx, |ui| {
-        ui.horizontal(|ui| {
-            if widgets::Button::secondary(t("ship_gen.lineup.size_by_homes")).active(edit.by_homes).hint("ship_gen.lineup.size_by_homes_hint").show(ui, theme) {
-                edit.by_homes = true;
-            }
-            if widgets::Button::secondary(t("ship_gen.lineup.size_by_radius")).active(!edit.by_homes).hint("ship_gen.lineup.size_by_radius_hint").show(ui, theme) {
-                edit.by_homes = false;
-            }
-        });
-        if edit.by_homes {
-            ui.horizontal(|ui| {
-                ui.label(t("ship_gen.lineup.homes_per_ring"));
-                ui.add(egui::DragValue::new(&mut edit.homes).range(1..=10_000_000).speed(100.0)).hint("ship_gen.lineup.homes_per_ring_hint");
-            });
-        } else {
-            ui.horizontal(|ui| {
-                ui.label(t("ship_gen.lineup.radius"));
-                ui.add(egui::DragValue::new(&mut edit.radius).range(50.0..=100_000.0).speed(5.0)).hint("ship_gen.lineup.radius_hint");
-            });
-        }
-        ui.horizontal(|ui| {
-            ui.label(t("ship_gen.lineup.shape"));
-            let drum = matches!(edit.order.shape, RingShape::Drum);
-            if widgets::Button::secondary(t("ship_gen.lineup.shape_drum")).active(drum).hint("ship_gen.lineup.shape_drum_hint").show(ui, theme) {
-                edit.order.shape = RingShape::Drum;
-            }
-            if widgets::Button::secondary(t("ship_gen.lineup.shape_band")).active(!drum).hint("ship_gen.lineup.shape_band_hint").show(ui, theme) && drum {
-                // Master plan 3.21.3's vaults, gutters 30 m up, rising 36 m more, turned round the
-                // ring over every third street (1.21).
-                edit.order.shape = RingShape::Band { roof: Roof::Vaults { runs: VaultsRun::Round { streets_per_vault: 3 }, rise_m: 36.0, spring_m: 30.0 }, front: Front::Glazed };
-            }
-        });
-        // Which way a glass roof's vaults run (master plan 1.21, question 40): both built from the
-        // same members, to compare by eye.
-        if let RingShape::Band { roof: Roof::Vaults { runs, .. }, front } = &mut edit.order.shape {
-            ui.horizontal(|ui| {
-                ui.label(t("ship_gen.lineup.vaults_run"));
-                let along = matches!(runs, VaultsRun::Along { .. });
-                if widgets::Button::secondary(t("ship_gen.lineup.vaults_along")).active(along).hint("ship_gen.lineup.vaults_along_hint").show(ui, theme) && !along {
-                    // One vault a block round (master plan 3.21.3).
-                    *runs = VaultsRun::Along { blocks_per_vault: 1 };
-                }
-                if widgets::Button::secondary(t("ship_gen.lineup.vaults_round")).active(!along).hint("ship_gen.lineup.vaults_round_hint").show(ui, theme) && along {
-                    // Valleys over every third street (master plan 1.21).
-                    *runs = VaultsRun::Round { streets_per_vault: 3 };
-                }
-            });
-            // What faces the open bow (master plan 1.21, question 40): glass with its promenade, or a
-            // steel wall as every other end of a ring has.
-            ui.horizontal(|ui| {
-                ui.label(t("ship_gen.lineup.front"));
-                for (kind, word, hint) in [
-                    (Front::Glazed, "ship_gen.lineup.front_glazed", "ship_gen.lineup.front_glazed_hint"),
-                    (Front::Steel, "ship_gen.lineup.front_steel", "ship_gen.lineup.front_steel_hint"),
-                ] {
-                    if widgets::Button::secondary(t(word)).active(*front == kind).hint(hint).show(ui, theme) {
-                        *front = kind;
-                    }
-                }
-            });
-        }
-        ui.horizontal(|ui| {
-            ui.label(t("ship_gen.lineup.shield"));
-            for (shield, word, hint) in [
-                (Shield::OnRing, "ship_gen.lineup.shield_on_ring", "ship_gen.lineup.shield_on_ring_hint"),
-                (Shield::StillShell, "ship_gen.lineup.shield_still", "ship_gen.lineup.shield_still_hint"),
-                (Shield::Bare, "ship_gen.lineup.shield_bare", "ship_gen.lineup.shield_bare_hint"),
-            ] {
-                if widgets::Button::secondary(t(word)).active(edit.order.shield == shield).hint(hint).show(ui, theme) {
-                    edit.order.shield = shield;
-                }
-            }
-        });
-        // What leads the rings: nothing (the bow open), a mast (master plan 1.26) or a locomotive
-        // (3.19.3). A locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
-        // other size.
-        ui.horizontal(|ui| {
-            ui.label(t("ship_gen.lineup.head"));
-            let is_loco = matches!(edit.order.head, Head::Locomotive { .. });
-            if widgets::Button::secondary(t("ship_gen.lineup.head_none")).active(edit.order.head == Head::None).hint("ship_gen.lineup.head_none_hint").show(ui, theme) {
-                edit.order.head = Head::None;
-            }
-            if widgets::Button::secondary(t("ship_gen.lineup.head_mast")).active(edit.order.head == Head::Mast).hint("ship_gen.lineup.head_mast_hint").show(ui, theme) {
-                edit.order.head = Head::Mast;
-            }
-            if widgets::Button::secondary(t("ship_gen.lineup.head_locomotive")).active(is_loco).hint("ship_gen.lineup.head_locomotive_hint").show(ui, theme) && !is_loco {
-                edit.order.head = Head::Locomotive { diameter_m: 800.0, parking: Parking::InLocomotive };
-            }
-        });
-        // What ends the train: nothing, or a still disc at the stern (master plan 1.18 and 3.22.5:
-        // one disc a train, the bow left open).
-        ui.horizontal(|ui| {
-            ui.label(t("ship_gen.lineup.tail"));
-            for (tail, word, hint) in [
-                (Tail::None, "ship_gen.lineup.tail_none", "ship_gen.lineup.tail_none_hint"),
-                (Tail::Disc, "ship_gen.lineup.tail_disc", "ship_gen.lineup.tail_disc_hint"),
-            ] {
-                if widgets::Button::secondary(t(word)).active(edit.order.tail == tail).hint(hint).show(ui, theme) {
-                    edit.order.tail = tail;
-                }
-            }
-        });
-        ui.horizontal(|ui| {
-            ui.label(t("ship_gen.lineup.material"));
-            let current = materials.iter().find(|(id, _)| *id == edit.order.hull_material).map(|(_, k)| t_dyn(k)).unwrap_or(edit.order.hull_material.as_str());
-            egui::ComboBox::from_id_salt("ship_gen_material")
-                .selected_text(current)
-                .show_ui(ui, |ui| {
-                    for (id, key) in materials {
-                        ui.selectable_value(&mut edit.order.hull_material, id.clone(), t_dyn(key)).hint("ship_gen.lineup.material_hint");
-                    }
-                })
-                .response
-                .hint("ship_gen.lineup.material_hint");
-        });
-        ui.horizontal(|ui| {
-            ui.label(t("ship_gen.lineup.cars"));
-            ui.add(egui::DragValue::new(&mut edit.order.cars).range(1..=50)).hint("ship_gen.lineup.cars_hint");
-        });
-        ui.horizontal(|ui| {
-            if widgets::Button::primary(t("ship_gen.lineup.save")).hint("ship_gen.lineup.save_hint").show(ui, theme) {
-                save = true;
-            }
-            if widgets::Button::secondary(t("ship_gen.lineup.close")).hint("ship_gen.lineup.close_hint").show(ui, theme) {
-                close = true;
-            }
-        });
-    });
-    if save {
-        edit.order.size = if edit.by_homes { RingSize::HomesPerRing(edit.homes) } else { RingSize::Radius(edit.radius) };
-        if let (RingShape::Band { .. }, Head::Locomotive { parking: Parking::InEndCaps, .. }) = (edit.order.shape, edit.order.head) {
-            // Saved as asked; the plan shows the refusal (a band has no end caps).
-        }
-        let path = ship_gen::order_path(&humanity_core::storage::data_dir(), &edit.id);
-        let result = std::fs::read_to_string(&path)
-            .map_err(|e| e.to_string())
-            .and_then(|text| edit.order.written_into(&text))
-            .and_then(|out| std::fs::write(&path, out).map_err(|e| e.to_string()));
-        lineup.status = Some(match result {
-            Ok(()) => tf("ship_gen.lineup.saved", &[("file", &path.display().to_string())]),
-            Err(why) => tf("ship_gen.lineup.save_failed", &[("why", &why)]),
-        });
-        // Read the files again at once rather than at the next check.
-        lineup.checked = None;
-    }
-    if close || save {
-        lineup.edit = None;
-    }
 }

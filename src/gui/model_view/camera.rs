@@ -45,6 +45,23 @@ impl Orbit {
         }
     }
 
+    /// This fit, seen the way the person had the model before (`was`), for one made again after a change. Turned as it
+    /// was, and from as far off, so a ship made wider looks wider, until the new one no longer fits the view or fills
+    /// under a third of it: then from where it fits. A person who had come closer, or moved it aside, stays that close to
+    /// the same part of it.
+    pub fn seen_as(mut self, was: &Orbit) -> Orbit {
+        self.yaw = was.yaw;
+        self.pitch = was.pitch;
+        let closer = was.distance / was.fit_distance;
+        if closer < 0.999 || was.target != was.fit_target {
+            self.distance = self.fit_distance * closer;
+            self.target = self.fit_target + (was.target - was.fit_target) * (self.radius / was.radius);
+        } else if (0.35..=1.0).contains(&(self.fit_distance / was.distance)) {
+            self.distance = was.distance;
+        }
+        self
+    }
+
     /// Back to the fit.
     pub fn reset(&mut self) {
         self.yaw = START_YAW_DEG.to_radians();

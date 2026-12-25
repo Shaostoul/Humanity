@@ -23,6 +23,7 @@
 //! - `sizing.rs`: the arithmetic ported from the sizing research's scripts (the grid, the radius
 //!   search, spin, the hull wall, the air, the shield, spin-up, power, the locomotive).
 //! - `parts.rs`: the parts every ring, hub and head is made of.
+//! - `mine.rs`: a person's own ships, saved from a spec sheet into their own folder.
 //! - `mast.rs`: the mast on the bow end of a spine: its mirror, its pole and its observatory.
 //! - `tests.rs`: the master plan's numbers, pinned.
 
@@ -30,6 +31,7 @@ use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 pub mod mast;
+pub mod mine;
 pub mod sizing;
 mod parts;
 /// Where a ring's deck stands open over a shaft (a lift's, a public stair's).
@@ -198,11 +200,10 @@ impl Order {
         ron::from_str(text).map_err(|e| e.to_string())
     }
 
-    /// The order file's text `text` with this order's fields written into it, the way the order
-    /// panel saves (GUI-first, and the same file stays Notepad's): each `field: value,` line is
-    /// rewritten in place, so the file's comments stay where they are. Err when a field's line is
-    /// not found on a line of its own (a file laid out by hand some other way): the panel then
-    /// says so instead of rewriting the file without its comments.
+    /// The order file's text `text` with this order's fields written into it, the way a ship changed
+    /// on its spec sheet is saved (`mine`; the same file stays Notepad's): each `field: value,` line
+    /// is rewritten in place, so the file's comments stay where they are. Err when a field's line is
+    /// not found on a line of its own (a file laid out by hand some other way).
     pub fn written_into(&self, text: &str) -> Result<String, String> {
         let fields: [(&str, String); 10] = [
             ("name_key", one_line(&self.name_key)?),
@@ -256,6 +257,12 @@ fn one_line<T: Serialize>(v: &T) -> Result<String, String> {
             continue;
         }
         out.push(c);
+        // An escaped letter is part of the string, a quote mark in a name included.
+        if in_string && c == '\\' {
+            out.extend(chars.get(i + 1));
+            i += 2;
+            continue;
+        }
         match c {
             '"' => in_string = !in_string,
             ':' | ',' if !in_string => out.push(' '),

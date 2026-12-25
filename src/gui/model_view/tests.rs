@@ -229,6 +229,32 @@ fn the_camera_fits_turns_moves_and_zooms_as_the_spec_says() {
     assert!(close(o.target, m.bounds.center) && (o.distance - d).abs() < 1e-4, "back to the fit");
 }
 
+/// A MODEL MADE AGAIN IS SEEN AS THE LAST ONE WAS: turned the same way and from as far off, so a bigger one looks
+/// bigger, unless it would not fit the view or be a speck in it; and as close as a person had come to the last.
+#[test]
+fn a_model_made_again_is_seen_as_the_last_was() {
+    let m = load::load("cube.glb", &fixture("model-cube.glb")).unwrap();
+    let sized = |by: f32| {
+        let mut b = m.bounds;
+        (b.min, b.max, b.center, b.radius) = (b.min * by, b.max * by, b.center * by, b.radius * by);
+        Orbit::fit(&b)
+    };
+    let mut was = sized(1.0);
+    was.turn(120.0, -40.0);
+    let smaller = sized(0.7).seen_as(&was);
+    assert_eq!((smaller.yaw, smaller.pitch, smaller.distance), (was.yaw, was.pitch, was.distance), "smaller looks smaller");
+    for (by, why) in [(1.5, "one that would not fit"), (0.1, "a speck")] {
+        let seen = sized(by).seen_as(&was);
+        assert!((seen.distance - sized(by).distance).abs() < 1e-4 * by, "{why} is fitted again");
+    }
+    let whole = was.distance;
+    was.zoom(300.0);
+    let near = was.distance / whole;
+    assert!(near < 0.95);
+    let seen = sized(2.0).seen_as(&was);
+    assert!((seen.distance / sized(2.0).distance - near).abs() < 1e-3, "as close to it as before");
+}
+
 /// One pass of a viewer, `width` points wide, with `events`; its output.
 fn pass(ctx: &egui::Context, theme: &crate::gui::theme::Theme, viewer: &mut Viewer, events: Vec<egui::Event>) -> egui::FullOutput {
     let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 700.0))), events, ..Default::default() };

@@ -493,9 +493,10 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
     width, with its own scale bar);
   - under each ship, its figures from section 5;
   - the legend, with the click-to-show-one-kind cue from section 6.
-- **Changing an order in the app:** a small panel beside the lineup edits an order's fields and
-  saves the file; the plan rebuilds at once. The rule is GUI-first, and the same file stays editable
-  in Notepad. This panel is a form, not a second editor. From rung 2, when a generated ship can be
+- **Changing a ship in the app:** each ship's Change button opens its spec sheet
+  ([spec-sheets.md](spec-sheets.md), 2026-12-24), where a person changes a copy, sees it built at once and saves it
+  as an order of their own (`ship_gen/mine.rs`), which then stands in the lineup among the rest. The orders in
+  `data/ship/orders/` are changed in Notepad only. The sheet is no second editor. From rung 2, when a generated ship can be
   walked, editing it moves into the construction editor's ship mode (habitat-generation.md, the
   operator's decision of 2026-09-15: keep developing the existing construction editor, no second one).
 - **Rung 0 draws the lineup in 2-D:** side views cut along the axis, painted by the page's own
@@ -567,7 +568,8 @@ Each rung is a piece of the final system, never a stand-in to throw away.
      - a plan of a few hundred parts at the 1,000,000 size.
    - **Red first:** each test is seen failing before it passes.
    - **The lineup:** Compare ships on the Maps page, both modes, the legend with its show-one-kind
-     cue, the figures, and the order panel.
+     cue, the figures, and a form that changed an order (folded into the ship's spec sheet
+     2026-12-24, [spec-sheets.md](spec-sheets.md), which changes a copy instead).
    - **Words and colours:** every word by i18n key, every control with a hint, the page's own
      colours from theme tokens, the zone colours from data.
    - **The palette:** its hex values read from the source figure.

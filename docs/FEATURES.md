@@ -3416,12 +3416,17 @@ page's right edge, in a strip of its own, which opens it again; each page rememb
 `data/help/topics.json`, the sizes `data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`,
 `web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
 
-### Spec sheets (rung 1, 2026-12-24)
+### Spec sheets (rungs 1 and 2, 2026-12-24)
 
 A thing's own sheet: a model of it you can turn, by dragging or with the arrow keys, and its numbers beside it, with "More numbers"
-for the rest. The first is the mothership's, from "Spec sheet" on the Colony page, read only. No number is typed: the rows are
+for the rest. The first is the mothership's, from "Spec sheet" on the Colony page. No number is typed: the rows are
 `data/sheets/ship.ron` (Notepad, read again when saved), and each says where its number comes from in what the ship generator
-worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it. Code:
+worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it.
+
+**Change it** (in the app): sliders and buttons under the rows, for a copy of the ship: its width, the weight you feel, pairs of rings,
+hull metal, roof, front, back, water shield, a locomotive. Numbers and model follow; what can't be built says why and goes back. Undo,
+Back to the original, and Save as mine, into the person's own folder (`crates/humanity-ship/src/ship_gen/mine.rs`), where Compare
+ships shows it too. How each row is changed is in the same rows file (`change`). Code:
 `src/gui/widgets/spec_sheet.rs`, `crates/humanity-core/src/spec_sheet.rs`, `crates/humanity-systems/src/ship_sheet.rs`,
 `crates/humanity-ship/src/ship_model.rs`; web: `web/shared/spec-sheet.js` with `web/shared/sheets/`, which the app writes.
 Design: `docs/design/spec-sheets.md`.
@@ -4173,8 +4178,8 @@ at 10,000, 100,000 and 1,000,000 homes. True scale puts them to one scale bar al
 fitted gives each a row and its own scale bar. Under each ship its figures (homes, rings, spin,
 length, the hull wall or its refusal, floor, shield, air, power, radiators, spin-up, the
 locomotive); the legend names each zone kind and a click shows that kind alone; a click on a part
-names it; Change opens a small form that writes an order's fields back into its file (comments
-kept). Nothing in it is drawn by hand: the generator turns each order into a plan of named parts
+names it; Change opens the ship's spec sheet, where you change a copy of it and save it as yours, and your
+own ships stand in the row (2026-12-24; until then a form wrote over the order's own file). Nothing in it is drawn by hand: the generator turns each order into a plan of named parts
 by rules about the spin axis, with the master plan's numbers pinned by tests (homes on the grid,
 spins, hull walls, steel refused at the 1,000,000 size with its reason, lengths, air, power, the
 band roof, the locomotive from the space program). A new size is a new order file. The website's
@@ -4301,13 +4306,13 @@ sized for its 225 m end vaults.
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
   0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). The ship's spec sheet has it under "At the back".
 - **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
   whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
   785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
   dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
-  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
-  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
+  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. The ship's spec sheet has
+  it under "At the front": a mast, a locomotive or nothing. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's

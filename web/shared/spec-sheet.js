@@ -111,7 +111,7 @@
         show(sheet);
         rows.querySelector('button').focus();
       });
-      rows.appendChild(i18n.hint(more, all ? 'spec_sheet.fewer_hint' : 'spec_sheet.more_hint'));
+      rows.append(i18n.hint(more, all ? 'spec_sheet.fewer_hint' : 'spec_sheet.more_hint'), el('p', 'spec-sheet-foot', t('spec_sheet.web_change')));
     }
     const done = fetch(FOLDER + kind + '.json', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))

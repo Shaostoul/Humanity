@@ -17,8 +17,19 @@
 //              rules     data/ship/gen_rules.ron
 //     by     a second number beside the first ("34 x 55 m"). Left out for one number.
 //     unit   how it is said: Count, Metres, Kilometres, SquareMetres, Tonnes, Seconds, Speed (metres a second), Gravity
-//            (g), Percent (of one), Watts, Megapascals, Months, or Name (the value is a word, not a number).
+//            (g), Percent (of one), Watts, Megapascals, Months, Name (the value is a word, not a number), or Choice (below).
 //     more   true puts the row under "More numbers". Left out, it is always shown.
+//     change how a person changes it once "Change it" is pressed. Left out, it is worked out, not chosen. What they
+//            change is a copy: the ship's own file is never written.
+//              Slide     a slider from `least` to `most`, `step` at a time, in the row's own unit. `each`: how much the
+//                        order's number grows for one of the row's (0.5 where the row says how wide and the order holds
+//                        half of it, the radius)
+//              Pick      a few to choose from: each one's name, what it means, and what the order holds for it (`is`)
+//              PickFrom  a list to choose from: where the list is, and which of each one's fields is the order's (`is`)
+//                        and which its name (`label`)
+//            `at` is the one place in the order it sets. A ship whose order has no such place (a drum has no glass roof
+//            to turn) leaves the row out.
+//            With unit Choice a row says which of its choices the ship has now.
 //
 // A row about a part this ship doesn't have (a mast, on a ship without one) leaves itself out. A row whose `from` names
 // nothing the game knows is named at the foot of the sheet, and a test fails.
@@ -31,20 +42,26 @@
             (label: "sheets.ship.homes", hint: "sheets.ship.homes_hint", from: "figures.homes", unit: Count),
             (label: "sheets.ship.homes_open", hint: "sheets.ship.homes_open_hint", from: "sums.homes_open", unit: Count),
             (label: "sheets.ship.weight", hint: "sheets.ship.weight_hint", from: "sums.weight_t", unit: Tonnes),
-            (label: "sheets.ship.built_of", hint: "sheets.ship.built_of_hint", from: "sums.hull_material", unit: Name),
+            (label: "sheets.ship.built_of", hint: "sheets.ship.built_of_hint", from: "sums.hull_material", unit: Name, change:
+                PickFrom(at: "order.hull_material", list: "rules.hull_materials", is: "id", label: "name_key", hint: "sheets.ship.built_of_pick")),
             (label: "sheets.ship.power", hint: "sheets.ship.power_hint", from: "sums.power_w", unit: Watts),
         ]),
         (title: "sheets.ship.ring", rows: [
             (label: "sheets.ship.rings", hint: "sheets.ship.rings_hint", from: "figures.rings", unit: Count),
-            (label: "sheets.ship.ring_floor", hint: "sheets.ship.ring_floor_hint", from: "sums.floor_across_m", unit: Metres),
+            (label: "sheets.ship.pairs", hint: "sheets.ship.pairs_hint", from: "order.cars", unit: Count, more: true, change:
+                Slide(at: "order.cars", least: 1, most: 12, step: 1)),
+            (label: "sheets.ship.ring_floor", hint: "sheets.ship.ring_floor_hint", from: "sums.floor_across_m", unit: Metres, change:
+                Slide(at: "order.size.Radius", least: 400, most: 12000, step: 20, each: 0.5)),
             (label: "sheets.ship.ring_hull", hint: "sheets.ship.ring_hull_hint", from: "sums.hull_across_m", unit: Metres),
             (label: "sheets.ship.ring_long", hint: "sheets.ship.ring_long_hint", from: "figures.length_m", unit: Metres),
             (label: "sheets.ship.turn", hint: "sheets.ship.turn_hint", from: "figures.turn_s", unit: Seconds),
-            (label: "sheets.ship.gravity", hint: "sheets.ship.gravity_hint", from: "order.gravity_g", unit: Gravity),
+            (label: "sheets.ship.gravity", hint: "sheets.ship.gravity_hint", from: "order.gravity_g", unit: Gravity, change:
+                Slide(at: "order.gravity_g", least: 0.1, most: 1.5, step: 0.1)),
             (label: "sheets.ship.floor_speed", hint: "sheets.ship.floor_speed_hint", from: "sums.floor_speed_m_s", unit: Speed),
             (label: "sheets.ship.walking", hint: "sheets.ship.walking_hint", from: "sums.walking_share", unit: Percent),
             (label: "sheets.ship.wall", hint: "sheets.ship.wall_hint", from: "figures.hull.wall_m", unit: Metres),
-            (label: "sheets.ship.ring_homes", hint: "sheets.ship.ring_homes_hint", from: "figures.homes_per_ring", unit: Count),
+            (label: "sheets.ship.ring_homes", hint: "sheets.ship.ring_homes_hint", from: "figures.homes_per_ring", unit: Count, change:
+                Slide(at: "order.size.HomesPerRing", least: 100, most: 100000, step: 100)),
             (label: "sheets.ship.plot", hint: "sheets.ship.plot_hint", from: "rules.grid.cell_along_m", by: "rules.grid.cell_around_m", unit: Metres),
             (label: "sheets.ship.reactors", hint: "sheets.ship.reactors_hint", from: "sums.reactors_a_ring", unit: Count),
             (label: "sheets.ship.blocks", hint: "sheets.ship.blocks_hint", from: "grid.blocks", unit: Count, more: true),
@@ -55,6 +72,45 @@
             (label: "sheets.ship.pull", hint: "sheets.ship.pull_hint", from: "figures.hull.own_mpa", unit: Megapascals, more: true),
             (label: "sheets.ship.holds", hint: "sheets.ship.holds_hint", from: "figures.hull.working_mpa", unit: Megapascals, more: true),
             (label: "sheets.ship.spin_up", hint: "sheets.ship.spin_up_hint", from: "figures.spin_up_months", unit: Months, more: true),
+        ]),
+        (title: "sheets.ship.kinds", rows: [
+            (label: "sheets.ship.shape", hint: "sheets.ship.shape_hint", from: "order.shape", unit: Choice, change: Pick(at: "order.shape", of: [
+                (label: "sheets.ship.shape_band", hint: "sheets.ship.shape_band_hint", is:
+                    {"Band": {"roof": {"Vaults": {"runs": {"Round": {"streets_per_vault": 3}}, "rise_m": 36.0, "spring_m": 30.0}}, "front": "Glazed"}}),
+                (label: "sheets.ship.shape_drum", hint: "sheets.ship.shape_drum_hint", is: "Drum"),
+            ])),
+            (label: "sheets.ship.vaults", hint: "sheets.ship.vaults_hint", from: "order.shape.Band.roof.Vaults.runs", unit: Choice, more: true, change: Pick(at: "order.shape.Band.roof.Vaults.runs", of: [
+                (label: "sheets.ship.vaults_round", hint: "sheets.ship.vaults_round_hint", is: {"Round": {"streets_per_vault": 3}}),
+                (label: "sheets.ship.vaults_along", hint: "sheets.ship.vaults_along_hint", is: {"Along": {"blocks_per_vault": 1}}),
+            ])),
+            (label: "sheets.ship.gutters", hint: "sheets.ship.gutters_hint", from: "order.shape.Band.roof.Vaults.spring_m", unit: Metres, more: true, change:
+                Slide(at: "order.shape.Band.roof.Vaults.spring_m", least: 15, most: 120, step: 1)),
+            (label: "sheets.ship.vault_rise", hint: "sheets.ship.vault_rise_hint", from: "order.shape.Band.roof.Vaults.rise_m", unit: Metres, more: true, change:
+                Slide(at: "order.shape.Band.roof.Vaults.rise_m", least: 10, most: 110, step: 1)),
+            (label: "sheets.ship.front", hint: "sheets.ship.front_hint", from: "order.shape.Band.front", unit: Choice, change: Pick(at: "order.shape.Band.front", of: [
+                (label: "sheets.ship.front_glazed", hint: "sheets.ship.front_glazed_hint", is: "Glazed"),
+                (label: "sheets.ship.front_steel", hint: "sheets.ship.front_steel_hint", is: "Steel"),
+            ])),
+            (label: "sheets.ship.head", hint: "sheets.ship.head_hint", from: "order.head", unit: Choice, change: Pick(at: "order.head", of: [
+                (label: "sheets.ship.head_mast", hint: "sheets.ship.head_mast_hint", is: "Mast"),
+                (label: "sheets.ship.head_locomotive", hint: "sheets.ship.head_locomotive_hint", is: {"Locomotive": {"diameter_m": 800.0, "parking": "InLocomotive"}}),
+                (label: "sheets.ship.head_none", hint: "sheets.ship.head_none_hint", is: "None"),
+            ])),
+            (label: "sheets.ship.locomotive", hint: "sheets.ship.locomotive_hint", from: "order.head.Locomotive.diameter_m", unit: Metres, change:
+                Slide(at: "order.head.Locomotive.diameter_m", least: 200, most: 2000, step: 20)),
+            (label: "sheets.ship.parking", hint: "sheets.ship.parking_hint", from: "order.head.Locomotive.parking", unit: Choice, change: Pick(at: "order.head.Locomotive.parking", of: [
+                (label: "sheets.ship.parking_head", hint: "sheets.ship.parking_head_hint", is: "InLocomotive"),
+                (label: "sheets.ship.parking_rings", hint: "sheets.ship.parking_rings_hint", is: "InEndCaps"),
+            ])),
+            (label: "sheets.ship.tail", hint: "sheets.ship.tail_hint", from: "order.tail", unit: Choice, change: Pick(at: "order.tail", of: [
+                (label: "sheets.ship.tail_disc", hint: "sheets.ship.tail_disc_hint", is: "Disc"),
+                (label: "sheets.ship.tail_none", hint: "sheets.ship.tail_none_hint", is: "None"),
+            ])),
+            (label: "sheets.ship.shield", hint: "sheets.ship.shield_hint", from: "order.shield", unit: Choice, change: Pick(at: "order.shield", of: [
+                (label: "sheets.ship.shield_bare", hint: "sheets.ship.shield_bare_hint", is: "Bare"),
+                (label: "sheets.ship.shield_on_ring", hint: "sheets.ship.shield_on_ring_hint", is: "OnRing"),
+                (label: "sheets.ship.shield_still", hint: "sheets.ship.shield_still_hint", is: "StillShell"),
+            ])),
         ]),
         (title: "sheets.ship.still", rows: [
             (label: "sheets.ship.spine", hint: "sheets.ship.spine_hint", from: "sums.spine_across_m", unit: Metres),

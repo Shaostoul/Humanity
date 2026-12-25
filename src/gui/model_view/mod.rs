@@ -91,6 +91,8 @@ enum Progress {
 enum Stage {
     Fetching(Receiver<Progress>),
     Reading(Receiver<Progress>),
+    /// Somebody else makes the model and hands it over ([`Viewer::put`]).
+    Waiting,
     Ready { model: Arc<Model>, key: u64, inspection: Arc<Inspection> },
     Failed(String),
 }
@@ -161,6 +163,25 @@ impl Viewer {
 
     fn new(name: &str, size: i64, stage: Stage) -> Viewer {
         Viewer { id: next_id(), name: name.to_string(), size, stage, orbit: None, inspecting: false, look: inspect_view::Look::default() }
+    }
+
+    /// A viewer for a model its page makes itself and hands over with [`Viewer::put`] (a spec sheet's worker).
+    pub fn waiting(name: &str) -> Viewer {
+        Self::new(name, 0, Stage::Waiting)
+    }
+
+    /// The model `made` for this view, or why there is none. One that follows another takes its place, seen the way the
+    /// person had the last (`Orbit::seen_as`); words never take a model's place.
+    pub fn put(&mut self, made: Result<Model, String>) {
+        match made {
+            Ok(model) => {
+                let fit = Orbit::fit(&model.bounds);
+                self.orbit = Some(self.orbit.map_or(fit, |was| fit.seen_as(&was)));
+                self.stage = Stage::Ready { model: Arc::new(model), key: next_id(), inspection: Arc::default() };
+            }
+            Err(words) if !self.ready() => self.stage = Stage::Failed(words),
+            Err(_) => {}
+        }
     }
 
     /// A viewer already holding `model` (the snapshot tests draw only a few frames).
@@ -236,7 +257,7 @@ impl Viewer {
                 foot(ui);
                 return;
             }
-            Stage::Reading(_) => {
+            Stage::Reading(_) | Stage::Waiting => {
                 ui.label(RichText::new(t("model_view.reading")).size(theme.font_size_body).color(theme.text_muted()));
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
                 foot(ui);
@@ -320,7 +341,7 @@ impl Viewer {
                 return;
             }
             Stage::Failed(words) => (words.as_str(), theme.warning()),
-            Stage::Fetching(_) | Stage::Reading(_) => {
+            Stage::Fetching(_) | Stage::Reading(_) | Stage::Waiting => {
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
                 (waiting, theme.text_muted())
             }

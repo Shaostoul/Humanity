@@ -9,6 +9,7 @@
 .spec-sheet-picture { min-width: 0; }
 .spec-sheet-rows { min-width: 0; overflow-y: auto; padding-right: var(--space-xs); }
 .spec-sheet-about { margin: 0 0 var(--space-md); color: var(--text-secondary); line-height: 1.45; }
+.spec-sheet-foot { margin: var(--space-md) 0 0; color: var(--text-muted); line-height: 1.45; }
 .spec-sheet-group { margin-bottom: var(--space-md); }
 .spec-sheet-heading { margin: 0 0 var(--space-xs); font-size: var(--text-lg); color: var(--text); }
 .spec-sheet-list { margin: 0; }

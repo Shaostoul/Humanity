@@ -71,6 +71,7 @@ async function USE() {
   }
   $('.spec-sheet-rows > .hos-button').click();
   out.long = rows();
+  out.foot = $('.spec-sheet-rows').lastElementChild.textContent;
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   out.closed = !$('.spec-sheet') && document.activeElement === button;
   return out;
@@ -96,6 +97,7 @@ test('3. drawn: the button opens it, the model beside or over the rows, an arrow
     assert.strictEqual(got.short, all.filter((r) => !r.more).length, 'the short list ' + at);
     assert.strictEqual(got.long, all.length, 'every row ' + at);
     assert.ok(got.inside && got.closed && got.wide <= 0, at);
+    assert.strictEqual(got.foot, word('spec_sheet.web_change'), 'where a ship can be changed ' + at);
     assert.ok(width > 800 ? got.beside : got.over, 'the model and the rows ' + at);
     if (got.graphics) assert.ok(got.turned, 'an arrow key turned nothing ' + at);
   }
