@@ -15621,7 +15621,6 @@
         "cancelled_stored": "已取消。文件当时已经保存，所以也一并删除了。",
         "cannot_upload": "你在这个服务器上的角色不能上传文件，所以没有显示“添加到文件页面”按钮。管理员可以在 服务器设置 > 角色 中更改。",
         "click_to_show": "点击显示",
-        "country": "国家",
         "empty": "文件页面上还没有任何内容。",
         "empty_filtered": "没有符合这些筛选条件的内容。",
         "every_item": "所有项目",
@@ -22525,6 +22524,7 @@
       "walk_lift_short": "{{distance}}，步行加乘升降梯不到一分钟",
       "walk_short": "{{distance}}，步行不到一分钟",
       "walk_tram": "步行 {{distance}}，其余路程乘升降梯和电车，全程约 {{minutes}} 分钟",
+      "walk_tram_only": "步行 {{distance}}，其余路程乘电车，全程约 {{minutes}} 分钟",
       "your_home": "你的家",
       "your_pod": "你的家用舱"
     },
@@ -42198,7 +42198,6 @@
           "cancelled_stored": "78e394",
           "cannot_upload": "e1d025",
           "click_to_show": "d0098f",
-          "country": "f4fe75",
           "empty": "c5a488",
           "empty_filtered": "2ede93",
           "every_item": "cfd369",
@@ -49102,6 +49101,7 @@
         "walk_lift_short": "10d9a2",
         "walk_short": "6bc7b1",
         "walk_tram": "dc1390",
+        "walk_tram_only": "590c12",
         "your_home": "dacd28",
         "your_pod": "efa0f5"
       },

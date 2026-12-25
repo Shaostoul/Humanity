@@ -255,8 +255,8 @@ for (const cat of manifest.categories) {
       tags: d.tags || [],
       search: d.search,
       headings,
-      // Whitespace collapsed; markup left in place because stripping it would
-      // change offsets and the snippet is rendered as plain text anyway.
+      // Whitespace collapsed; markup left in place, because a passage is found by its heading's marks.
+      // The page takes it out of the snippet it shows (library-app.js, plainPassage).
       text: text.replace(/\s+/g, ' ').trim(),
     });
   }
