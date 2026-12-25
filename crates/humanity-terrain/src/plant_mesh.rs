@@ -82,6 +82,9 @@ pub struct PlantVisualDef {
     /// where a plant does not stand in the ground (a tower's net cup).
     #[serde(default)]
     pub planet_tree: Option<String>,
+    /// Such a tree pruned so that people walk under it: how much of its height is bare trunk, 0 to 1 (`TreeDef::pruned`).
+    #[serde(default)]
+    pub pruned: Option<f32>,
 }
 
 /// What a full crown is made of, at its full height; a younger tree has less of it.
@@ -135,6 +138,7 @@ pub fn generic_visual(def_id: &str) -> PlantVisualDef {
         fruit_color_ripe: [0.7, 0.45, 0.2],
         crown: None,
         planet_tree: None,
+        pruned: None,
     }
 }
 
@@ -949,6 +953,7 @@ mod tests {
             fruit_color_ripe: [0.85, 0.12, 0.15],
             crown: None,
             planet_tree: None,
+            pruned: None,
         }
     }
 

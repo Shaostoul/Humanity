@@ -24,6 +24,7 @@
 // sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
 // leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
 // comes out (a test tells). It costs what a tree with a crown may: up to 8,600 triangles close by and 3,000 farther off.
+// pruned: how much of such a tree's height is bare trunk, 0 to 1: a street's or a square's, so that people and carts pass under it.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
     // holds as many plants as its floor fits at the crop's spacing
@@ -119,7 +120,7 @@
             flower_at: 0.4, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
-            planet_tree: Some("sakura"),
+            planet_tree: Some("sakura"), pruned: Some(0.48),
         ),
         // Birch: the birch of the planet's own woods, a young one, slim and tall, for the shade of a walk. The deck's 1.2 m of
         // soil is enough: a paper birch keeps most of its roots in the top 60 cm and grows no taproot (British Columbia's Tree
@@ -146,7 +147,7 @@
             flower_at: 2.0, fruit_at: 2.0,
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.6, 0.35, 0.2),
-            planet_tree: Some("momiji"),
+            planet_tree: Some("momiji"), pruned: Some(0.52),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
         // of its crown). The sizes are a garden's, the colours judgement.

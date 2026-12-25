@@ -19,7 +19,7 @@
 //!
 //! ONE OF THE PLANET'S OWN TREES (`PlantVisualDef::planet_tree`): a recipe can name a species of
 //! data/vegetation/trees.ron instead of a crown. It is that tree as it stands on the planet, at the height the recipe gives
-//! it, with its own bark and the pictures of its twigs, and its far picture is taken of the same tree
+//! it and pruned as it says, with its own bark and the pictures of its twigs, and its far picture is taken of the same tree
 //! (`planet_tree_to_picture`). Plain it is the same branches and the same pictures without what nobody sees from there: the
 //! single leaves, which are for an arm's length away, and the thin wood; and of the pictures `PLAIN_CARDS`, each as much larger.
 //!
@@ -130,12 +130,13 @@ pub fn grown_tree(id: &str, def: &PlantVisualDef, stage: u32, wilt: f32, detail:
 /// `species` as the recipe `def` of the plant `id` stands it: at the recipe's height, its colours wilted.
 fn on_the_planet(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wilt: f32) -> TreeBuild {
     let (h, seed) = grows(id, def, stage);
-    build_tree_and_cards(&thirsty(species, wilt), h, seed)
+    build_tree_and_cards(&kept(species, def, wilt), h, seed)
 }
 
-/// `species` in its colours at `wilt`.
-fn thirsty(species: &TreeDef, wilt: f32) -> TreeDef {
+/// `species` as the recipe `def` keeps it: pruned as it says, and in its colours at `wilt`.
+fn kept(species: &TreeDef, def: &PlantVisualDef, wilt: f32) -> TreeDef {
     TreeDef {
+        pruned: def.pruned,
         trunk_color: wilted(species.trunk_color, wilt),
         leaf_color: wilted(species.leaf_color, wilt),
         blossom_color: wilted(species.blossom_color, wilt),
@@ -146,7 +147,7 @@ fn thirsty(species: &TreeDef, wilt: f32) -> TreeDef {
 /// The wood of `on_the_planet` without what is thinner than `THIN_M`, for its bark: the same branches, which grow the same however
 /// few leaves hang on them.
 fn thick_wood(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wilt: f32) -> PlantMeshBuilder {
-    let ((h, seed), species) = (grows(id, def, stage), thirsty(species, wilt));
+    let ((h, seed), species) = (grows(id, def, stage), kept(species, def, wilt));
     let h = h.max(0.5);
     let mut parts = TreeParts::new(&species, h);
     parts.leave_out_m = THIN_M;

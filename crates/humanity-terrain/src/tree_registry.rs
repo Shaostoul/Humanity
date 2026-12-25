@@ -57,6 +57,10 @@ pub struct TreeDef {
     /// quarter to a third. Near 0 it is a bush, in leaf from the ground up.
     #[serde(default)]
     pub bole: Option<f32>,
+    /// A broadleaf whose lower branches were sawn off, as a street's trees are, so that people walk and drive under it:
+    /// how much of its height is bare trunk, 0 to 1 (2026-12-25). None: as it grew.
+    #[serde(default)]
+    pub pruned: Option<f32>,
     /// Cluster-card foliage (v0.1088). Absent = this species carries only the
     /// geometric blade layer, exactly as it did through v0.1087.
     #[serde(default)]
