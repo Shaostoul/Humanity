@@ -11889,3 +11889,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
 - **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
   `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
+
+## BUG-NEW: visitors saw the ship's rooms without the heading they stand under (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website, minutes after the rooms went up: `/chat/read` listed #ship, #ring-1, #ring-2 and #town-1 in one row
+  with the others, with no "The ship" before them. The chat itself had it.
+- **Cause**: `GET /api/channels` (`src/relay/chat_access.rs`), the visitors' own list, was given each room's text and not its heading,
+  and the page's test answers with a list of its own.
+- **Fix**: the list says the heading.
+- **Held by**: `relay::chat_access::tests::a_visitor_reads_an_anyone_channel_since_it_opened_without_keys`, which asks a running relay.
