@@ -299,7 +299,7 @@ impl SharedPlaces {
         for (k, column) in grid.centre_columns(rules).into_iter().enumerate().filter(|(_, c)| *c != 0 && open.contains(c)) {
             let avenue = avenue_at(column / u64::from(rules.grid.block_cells), grid.blocks);
             let its = |id: &str| format!("{id}-avenue-{avenue}");
-            let here = || self.places.iter().zip(&self.centres.places).filter(|(_, at)| at.stands_in(k)).map(|(p, _)| p);
+            let here = || self.places.iter().zip(&self.centres.places).filter(move |(_, at)| at.stands_in(k)).map(|(p, _)| p);
             out.places.extend(here().map(|p| {
                 let mut p = SharedPlace { column, tram_stop: p.tram_stop.as_deref().map(its), ..p.clone() };
                 for zone in std::iter::once(&mut p.zone).chain(&mut p.below) {
