@@ -693,7 +693,7 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
     let grass = cell.and_then(CellKind::grass).and_then(|s| data.rules.sections.get(s));
     let centre = matches!(cell, Some(CellKind::Centre(_)));
     let (name, kind) = match (grass, shared) {
-        _ if centre => (t("ship_gen.centre").to_string(), OPEN_LAND),
+        _ if centre => (t("ship_gen.centre"), OPEN_LAND),
         (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), OPEN_LAND),
         (_, Some(c)) => (t_dyn(&format!("ship_gen.shared.{}", c.id)), c.zone.as_str()),
         (None, None) => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),
