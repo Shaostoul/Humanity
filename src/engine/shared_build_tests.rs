@@ -1840,6 +1840,8 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
     g.frame(0.016);
     g.out(0.016);
     assert!(g.gui.homes.household.open_homes.is_empty(), "another server has other homes");
+    household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
+    assert!(g.gui.homes.household.open_homes.is_empty(), "told as I left: no home opens outside the shared world");
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
