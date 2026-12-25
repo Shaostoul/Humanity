@@ -284,6 +284,9 @@ pub struct HeldHome {
     pub id: String,
     pub kind: String,
     pub start: String,
+    /// Its number on its ring's list of homes, 1 for the nearest to the first town hall.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
 }
 
 /// One start as the answer offers it: its words (from the server's own starts file, so a client
@@ -340,6 +343,8 @@ pub enum HomeRefusal {
     NoBunk,
     /// Moving house, and you moved less than the server's wait ago (`HomeAnswer::wait_s` says how long is left).
     TooSoon,
+    /// This server gives no homes yet (`HomeAnswer::open`).
+    NotOpen,
 }
 
 /// WHERE EVERYBODY GOES WHEN NO HOME IS FREE (the operator, 2026-12-23): a bunk in the barracks, and with those full
@@ -413,6 +418,13 @@ pub struct HomeAnswer {
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
+    /// Whether this server gives homes at all yet (data/server/homes.ron `open`). Not there in an answer that says
+    /// nothing of homes (too busy, no ship).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<bool>,
+    /// The plot of the home held for them, while they live elsewhere or nowhere: they may move there at any time, homes open or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_for_you: Option<String>,
     /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub away_days: u32,
@@ -487,6 +499,7 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
         HomeRefusal::NoBunk => "Every bunk in the barracks is taken.".into(),
         // The server adds how long is left (handlers/home_plots.rs).
         HomeRefusal::TooSoon => "You moved house a moment ago.".into(),
+        HomeRefusal::NotOpen => "Homes on this server are not open yet.".into(),
     }
 }
 
@@ -658,7 +671,7 @@ mod tests {
         let cabin = starts.get("cabin").unwrap();
         let apartment = starts.get("apartment").unwrap();
         let held = HomeAnswer {
-            plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into() }),
+            plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into(), number: None }),
             starts: vec![StartOffer::of(cabin, 14), StartOffer::of(apartment, 0)],
             ..Default::default()
         };
@@ -675,12 +688,12 @@ mod tests {
                 ],
             })
         );
-        for absent in ["chose", "moved", "map", "wait_s", "room", "new_7_days", "refused", "message", "away_days", "went"] {
+        for absent in ["chose", "moved", "map", "wait_s", "room", "new_7_days", "refused", "message", "open", "away_days", "went"] {
             assert!(wire.get(absent).is_none(), "{absent} is left out when it says nothing");
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
 
-        let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into() };
+        let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into(), number: None };
         let refused = HomeAnswer {
             plot: Some(mine.clone()),
             refused: Some(HomeRefusal::HoldsOne),
@@ -712,6 +725,7 @@ mod tests {
             (HomeRefusal::BunkFree, "bunk_free"),
             (HomeRefusal::NoBunk, "no_bunk"),
             (HomeRefusal::TooSoon, "too_soon"),
+            (HomeRefusal::NotOpen, "not_open"),
         ] {
             assert_eq!(serde_json::to_value(r).unwrap(), wire);
         }

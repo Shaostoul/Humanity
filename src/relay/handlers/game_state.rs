@@ -449,6 +449,8 @@ pub struct HomeAssignment {
     /// The start asked for when no plot of its kind was free and the player held none: why they
     /// are a guest. None for a player with a plot, and for a guest whose join named no ship.
     pub full: Option<String>,
+    /// They are a guest because homes on this server are not open yet and none is held for them (homes_away.rs `homes_for`).
+    pub not_open: bool,
     /// For a guest: every offered start with how many homes of its kind can be had now (homes_away.rs
     /// `to_be_had`), in the starts file's order. Empty for a player with a plot. Counts only: never who holds the
     /// others (plan 3.11).
@@ -473,7 +475,8 @@ impl HomeAssignment {
     /// For a guest only (ship homes increment 6, plan 3.5): `"home_full"`, the start they asked
     /// for when none of its kind was free, and `"home_free"`, {start id: how many free} for every
     /// offered start, so their game can say which homes they could choose instead (plan 3.7).
-    /// A player with a plot gets neither. Counts, never who lives where (plan 3.11).
+    /// While homes on this server are not open yet, `"home_not_open": true` instead of the first. A player with a plot gets
+    /// none of them. Counts, never who lives where (plan 3.11).
     pub fn add_to_welcome(&self, welcome: &mut serde_json::Value) {
         if self.plot.is_some() {
             return;
@@ -481,6 +484,9 @@ impl HomeAssignment {
         let Some(w) = welcome.as_object_mut() else { return };
         if let Some(full) = &self.full {
             w.insert("home_full".into(), serde_json::json!(full));
+        }
+        if self.not_open {
+            w.insert("home_not_open".into(), serde_json::json!(true));
         }
         if !self.free.is_empty() {
             let free: serde_json::Map<String, serde_json::Value> = self.free.iter().map(|(id, n)| (id.clone(), serde_json::json!(n))).collect();
@@ -1251,16 +1257,18 @@ impl GameWorld {
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
         let owner = plot_owner_id(owner_key);
-        let mut full = None;
+        let (mut full, mut not_open) = (None, false);
         let held = if all.is_empty() {
             None
         } else if !is_this_ship(sp, join) {
             tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
             None
         } else {
+            // Whoever holds one keeps it; while homes are not open a new one goes only to the person it is held for.
             match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
                 Ok(None) => {
-                    full = Some(asked.id.clone());
+                    not_open = !super::homes_away::Rules::load(db).open;
+                    full = (!not_open).then(|| asked.id.clone());
                     None
                 }
                 Ok(id) => id,
@@ -1288,7 +1296,7 @@ impl GameWorld {
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
         let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
-        HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, free }
+        HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
     }
 
     /// The ids of this ship's plots of `kind`, in the order they are given out (`ShipPlots::nearest_first`): where a start of that

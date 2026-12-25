@@ -110,7 +110,8 @@ fn the_app_and_the_website_offer_the_same() {
     assert!(cases.len() > 10, "{}", cases.len());
     for c in cases {
         let room: Option<Room> = serde_json::from_value(c["room"].clone()).unwrap();
-        let got = offer(room.as_ref(), c["home"].as_bool().unwrap(), whole(&c["free"]));
+        let yes = |name: &str| c[name].as_bool().unwrap();
+        let got = offer(room.as_ref(), yes("home"), whole(&c["free"]), yes("held"), yes("closed"));
         let want = &c["offer"];
         let key = |v: &Value| v.as_str().map(|k| format!("home_map.{k}"));
         assert_eq!(Some(got.says.to_string()), key(&want["says"]), "{c}");
@@ -124,13 +125,20 @@ fn the_app_and_the_website_offer_the_same() {
 #[test]
 fn the_app_and_the_website_count_the_homes_the_same() {
     let f = fixture();
-    let (p, _) = ring(&f);
+    let (p, st) = ring(&f);
     let numbers: Vec<u32> = (0..p.plots()).map(|i| p.home_number(i).unwrap_or(0)).collect();
     assert_eq!(numbers, list(&f["numbers"]).iter().map(|n| whole(n) as u32).collect::<Vec<_>>());
     for (i, n) in numbers.iter().enumerate().filter(|(_, n)| **n > 0) {
         assert_eq!(p.home_numbered(*n), Some(i));
     }
-    assert_eq!((p.home_numbered(0), p.home_numbered(p.home_numbers().1 + 1)), (None, None));
+    assert_eq!((p.home_numbered(0), p.home_numbered(p.last_home() + 1)), (None, None));
+    for near in list(&f["nearest_free_number"]) {
+        assert_eq!(p.nearest_free_number(&st, whole(&near["n"]) as u32), plot(&near["i"]), "{near}");
+    }
+    // As the server wrote them down, on a ship that counts them otherwise.
+    let written: Vec<u32> = numbers.iter().map(|n| if *n > 0 { 1000 - n } else { 0 }).collect();
+    let q = Plan::new(Ring { written: written.clone(), ..p.said.clone() }).unwrap();
+    assert_eq!((0..q.plots()).map(|i| q.home_number(i).unwrap_or(0)).collect::<Vec<_>>(), written);
 }
 
 #[test]

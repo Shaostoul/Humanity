@@ -8,7 +8,7 @@
 //! The ring is flat here: `s` metres round the floor from Main Street, `x` metres along the ship
 //! from the glass front. Both in f64: a ring is 14 km round (CLAUDE.md, the planet-scale rule).
 
-use humanity_ship::home_cells::PlotKey;
+use humanity_ship::home_cells::{self, PlotKey};
 use serde::Deserialize;
 
 /// A person's walking pace, metres a second (data/ship/space_program.toml, `walk_m_per_s`).
@@ -28,6 +28,10 @@ pub enum Standing {
     Mine,
     /// A home nobody can live in yet.
     Shut,
+    /// A home the server's owner keeps aside, to give away.
+    Prize,
+    /// A home nobody is ever given: the hens'.
+    Never,
 }
 
 /// A plot's address: its street, and its number on it.
@@ -58,11 +62,15 @@ pub struct Ring {
     pub squares: Vec<(usize, usize)>,
     /// The middle of the first town hall, metres round and along: home number 1 is the nearest to it.
     pub hall_m: (f64, f64),
-    /// How many homes the rings before this one have.
-    pub homes_before: u64,
     /// One letter a plot, row by row: h a free home, t one somebody lives in, x one nobody can live
-    /// in yet; c a shared place, p a park, s stairs, r a ramp, l a shaft, a pasture.
+    /// in yet, g one kept for a prize, n one nobody is given; c a shared place, p a park, s stairs, r a ramp, l a shaft, a pasture.
     pub kinds: String,
+    /// The homes' numbers never change again.
+    #[serde(default)]
+    pub fixed: bool,
+    /// The numbers as the server wrote them down, plot by plot, when the ship counts them otherwise (`RingMap::written`).
+    #[serde(default)]
+    pub written: Vec<u32>,
 }
 
 /// What the ship says of its barracks and its emergency transport list, and this person's place on
@@ -93,6 +101,10 @@ pub struct New7Days {
 pub struct Told {
     /// The row and column of the person's own home.
     pub mine: Option<(usize, usize)>,
+    /// The same of a home held for them, which they do not live in.
+    pub held: Option<(usize, usize)>,
+    /// Homes are not open yet: nobody can take one but whoever it is held for.
+    pub closed: bool,
     /// The barracks and the transport list; None on a server with neither.
     pub room: Option<Room>,
     /// Seconds until they may move again.
@@ -122,14 +134,19 @@ pub struct Offer {
 /// A place for everybody: a home, then a bunk in the barracks, then the emergency transport list for
 /// the next mothership (the operator's order and his name for it, 2026-12-23), so there is always a
 /// next step. `room` is None on a server with neither; `home`: they have a home here; `free`: how
-/// many homes are free.
-pub fn offer(room: Option<&Room>, home: bool, free: usize) -> Offer {
-    let home_free = free > 0;
+/// many homes are free; `held`: another is held for them; `closed`: homes are not open yet.
+pub fn offer(room: Option<&Room>, home: bool, free: usize, held: bool, closed: bool) -> Offer {
     if home {
-        return Offer { says: "home_map.you_live", better: None, note: None, can: Vec::new() };
+        return Offer { says: "home_map.you_live", better: held.then_some("home_map.held_for_you"), note: None, can: Vec::new() };
     }
+    if held {
+        return Offer { says: "home_map.held_for_you", better: None, note: None, can: Vec::new() };
+    }
+    let home_free = free > 0 && !closed;
+    // While homes are not open that is why there is none, however many are taken.
+    let none = |says| if closed { "home_map.not_open" } else { says };
     let Some(room) = room else {
-        return Offer { says: if home_free { "home_map.no_home" } else { "home_map.none_free" }, better: None, note: None, can: Vec::new() };
+        return Offer { says: if home_free { "home_map.no_home" } else { none("home_map.none_free") }, better: None, note: None, can: Vec::new() };
     };
     let bunk_free = room.bunks_free > 0;
     let better_home = home_free.then_some("home_map.home_free_now");
@@ -148,9 +165,9 @@ pub fn offer(room: Option<&Room>, home: bool, free: usize) -> Offer {
     }
     let (says, note, can) = match (home_free, bunk_free) {
         (true, _) => ("home_map.no_home", None, Vec::new()),
-        (false, true) => ("home_map.bunk_offer", bunk_note, vec![Step::TakeBunk]),
-        (false, false) if room.bunks > 0 => ("home_map.list_offer", Some("home_map.list_note"), vec![Step::JoinList]),
-        (false, false) => ("home_map.list_offer_no_bunks", Some("home_map.list_note"), vec![Step::JoinList]),
+        (false, true) => (none("home_map.bunk_offer"), bunk_note, vec![Step::TakeBunk]),
+        (false, false) if room.bunks > 0 => (none("home_map.list_offer"), Some("home_map.list_note"), vec![Step::JoinList]),
+        (false, false) => (none("home_map.list_offer_no_bunks"), Some("home_map.list_note"), vec![Step::JoinList]),
     };
     Offer { says, better: None, note, can }
 }
@@ -168,7 +185,7 @@ pub struct Plan {
     /// The floor's way round, metres, and its length along the ship.
     pub round_m: f64,
     pub long_m: f64,
-    /// Each plot's number on the ship's list of homes, 0 for one that is no home.
+    /// Each plot's number on the ring's list of homes, 0 for one that is no home.
     homes: Vec<u32>,
 }
 
@@ -193,7 +210,11 @@ impl Plan {
             said: ring,
             homes: Vec::new(),
         };
-        plan.homes = humanity_ship::home_cells::numbered(plan.said.kinds.as_bytes(), |i| plan.middle(i), plan.said.hall_m, plan.round_m, plan.said.homes_before);
+        plan.homes = if plan.said.written.len() == plan.said.kinds.len() {
+            plan.said.written.clone()
+        } else {
+            humanity_ship::home_cells::numbered(plan.said.kinds.as_bytes(), |i| plan.middle(i), plan.said.hall_m, plan.round_m)
+        };
         Some(plan)
     }
 
@@ -241,7 +262,7 @@ impl Plan {
         Address { street: key.street() as usize, number: key.house() as usize }
     }
 
-    /// Plot `i`'s number on the ship's list of homes, 1 for the home nearest the first town hall; None for a plot that is no home.
+    /// Plot `i`'s number on the ring's list of homes, 1 for the home nearest the first town hall; None for a plot that is no home.
     pub fn home_number(&self, i: usize) -> Option<u32> {
         self.homes.get(i).copied().filter(|n| *n > 0)
     }
@@ -251,9 +272,14 @@ impl Plan {
         self.homes.iter().position(|&m| m == n && n > 0)
     }
 
-    /// The numbers of this ring's homes, the lowest and the highest.
-    pub fn home_numbers(&self) -> (u32, u32) {
-        (self.said.homes_before as u32 + 1, self.homes.iter().copied().max().unwrap_or(0))
+    /// The highest number a home of this ring has.
+    pub fn last_home(&self) -> u32 {
+        self.homes.iter().copied().max().unwrap_or(0)
+    }
+
+    /// The free home whose number is nearest to `n`, the lower of two as near.
+    pub fn nearest_free_number(&self, st: &[Standing], n: u32) -> Option<usize> {
+        (0..self.plots()).filter(|&i| st[i] == Standing::Free).min_by_key(|&i| (self.homes[i].abs_diff(n), self.homes[i]))
     }
 
     /// The plot at an address; None where the ring has none (the first and last street have one side).
@@ -298,10 +324,12 @@ impl Plan {
     pub fn standings(&self, mine: Option<usize>) -> Vec<Standing> {
         (0..self.plots())
             .map(|i| match self.kind(i) {
-                b'h' | b't' | b'x' if mine == Some(i) => Standing::Mine,
-                b'h' => Standing::Free,
-                b't' => Standing::Taken,
-                b'x' => Standing::Shut,
+                k if mine == Some(i) && home_cells::is_home(k) => Standing::Mine,
+                home_cells::FREE => Standing::Free,
+                home_cells::TAKEN => Standing::Taken,
+                home_cells::SHUT => Standing::Shut,
+                home_cells::PRIZE => Standing::Prize,
+                home_cells::NEVER => Standing::Never,
                 _ => Standing::Shared,
             })
             .collect()

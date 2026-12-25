@@ -93,6 +93,11 @@ impl Storage {
         })
     }
 
+    /// Forget a server state value.
+    pub fn clear_state(&self, key: &str) -> Result<(), rusqlite::Error> {
+        self.with_conn(|conn| conn.execute("DELETE FROM server_state WHERE key = ?1", params![key])).map(|_| ())
+    }
+
     // ── User data sync methods ──
 
     /// Save user data blob (JSON string). Upserts by public key.

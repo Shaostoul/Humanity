@@ -26,13 +26,13 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 72,462 lines in 129 files, 10,603 of them in 35 test files.
+- **Size:** 72,622 lines in 129 files, 10,603 of them in 35 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 199 of 200.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 18, `test-support` 7.
-- **May use** (the plan): core. **Uses today** (references in non-test code): core 148.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 581, gui 244, systems 76, relay 71.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 19, `test-support` 7.
+- **May use** (the plan): core. **Uses today** (references in non-test code): core 150.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 581, gui 245, systems 76, relay 72.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 742 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 743 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -58,7 +58,7 @@ just test-lib --crate humanity-ship
 | `machines::MachineInstance` | 10 | engine 7, gui 3 |
 | `ship_structure::Plot` | 10 | engine 6, gui 4 |
 
-And 351 more items, 726 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 350 more items, 728 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

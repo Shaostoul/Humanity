@@ -150,7 +150,7 @@ function offer(s, free) {
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", away_days = 0, went = null } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, away_days = 0, went = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
   if (map) a.map = map;
   if (room) a.room = room;
@@ -160,6 +160,7 @@ function answer({ plot = null, starts = [], map = null, room = null, new_7_days 
   if (wait_s !== null) a.wait_s = wait_s;
   if (refused) a.refused = refused;
   if (message) a.message = message;
+  if (open !== null) a.open = open;
   if (away_days) a.away_days = away_days;
   if (went) a.went = went;
   return a;
@@ -274,7 +275,7 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", away_days: 30, went: { days: 30, kept: 2 } });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, away_days: 30, went: { days: 30, kept: 2 } });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
@@ -282,7 +283,7 @@ test("the wire is starts.rs's: ask, choose and read the answer by its own names"
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
   for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, !["plot", "starts"].includes(k), `${k} is left out when empty: ${f.optional}`);
   assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
-  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY]);
+  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY, "not_open"]);
 
   const page = loadPage();
   assert.deepEqual(page.sock.sent, [{ type: HOME_REQUEST }], "opening the window asks with HOME_REQUEST, nothing else");
@@ -319,6 +320,17 @@ test("how long a home is kept, and what became of one, are said as the server sa
     assert.ok(!text.includes("You were away"), text);
     assert.equal(text.includes("what does not fit here is kept for you"), kept > 0, text);
   }
+});
+
+// 2026-12-24, question 20 of ship-homes-and-logistics.md.
+test("while homes are not open it says so, counts none as taken, and nothing can be chosen", () => {
+  const page = loadPage();
+  page.answer(answer({ starts: offersOf({}), open: false }));
+  assert.ok(page.text().includes("Homes on this server are not open yet."));
+  assert.ok(!page.text().includes("none free"));
+  assert.ok(page.chooseButtons().length > 0 && page.chooseButtons().every((b) => b.disabled));
+  page.answer(answer({ starts: offersOf({ cabin: 1 }), open: true }));
+  assert.ok(!page.text().includes("not open yet"));
 });
 
 // ── 0b. The repo's own starts ──────────────────────────────────────────────
@@ -476,6 +488,7 @@ test("each refusal shows the server's own sentence, word for word", () => {
     not_offered: { starts: offers },
     no_ship: {},
     again: {},
+    not_open: { starts: offers },
   };
   assert.deepEqual(Object.keys(shapes), REFUSALS, "every refusal in starts.rs is tried");
   for (const refused of REFUSALS) {

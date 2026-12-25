@@ -24,6 +24,11 @@ fn fade(c: Color32, a: f64) -> Color32 {
     c.gamma_multiply(a.clamp(0.0, 1.0) as f32)
 }
 
+/// A square standing on its corner, `d` from its middle to each.
+pub fn diamond(at: Pos2, d: f32, colour: Color32) -> Shape {
+    Shape::convex_polygon(vec![at + vec2(0.0, -d), at + vec2(d, 0.0), at + vec2(0.0, d), at + vec2(-d, 0.0)], colour, Stroke::NONE)
+}
+
 /// The colour a kind of shared place is drawn in.
 fn kind_colour(theme: &Theme, kind: u8) -> Color32 {
     match kind {
@@ -189,9 +194,14 @@ impl Map<'_> {
                     }
                     over.push(point(*at, size, th.map_home_free(), on));
                 }
-                Standing::Taken => {
+                Standing::Taken | Standing::Never => {
                     under.push(point(*at, q * 1.7, th.map_home_taken(), 0.22));
                     top.push(Shape::rect_filled(Rect::from_center_size(*at, egui::Vec2::splat(q as f32 * 2.0)), CornerRadius::ZERO, fade(th.map_home_taken(), dots)));
+                }
+                // Not to be had either, and nobody there: the same colour, standing on its corner.
+                Standing::Prize => {
+                    let d = q as f32 * std::f32::consts::SQRT_2;
+                    top.push(diamond(*at, d, fade(th.map_home_taken(), dots)));
                 }
                 Standing::Mine => {}
             }
@@ -210,7 +220,8 @@ impl Map<'_> {
             let (colour, fill, line) = match s {
                 Standing::Shared => (kind_colour(th, kind), 0.18, 0.55),
                 Standing::Free => (th.map_home_free(), 0.05, 0.55),
-                Standing::Taken => (th.map_home_taken(), 0.20, 0.8),
+                Standing::Taken | Standing::Never => (th.map_home_taken(), 0.20, 0.8),
+                Standing::Prize => (th.map_home_taken(), 0.05, 0.8),
                 Standing::Mine => (th.map_home_yours(), 0.30, 1.0),
                 Standing::Shut => (th.map_label_minor(), 0.02, 0.22),
             };
@@ -240,7 +251,7 @@ impl Map<'_> {
             let part = |q: [f64; 4]| self.floor(s0 + q[1], from_street(q[0], q[2]), q[3], q[2]);
             let parts = house_parts(*r, *c);
             let on = homes * if s == Standing::Shut { 0.35 } else { 1.0 };
-            let roof = if s == Standing::Free { 0.22 } else { 0.65 };
+            let roof = if matches!(s, Standing::Free | Standing::Prize) { 0.22 } else { 0.65 };
             self.paint.rect(part(parts.house), CornerRadius::ZERO, fade(colour, roof * on), Stroke::new(1.2_f32, fade(colour, 0.9 * on)), StrokeKind::Middle);
             self.paint.rect_stroke(part(parts.glass), CornerRadius::ZERO, Stroke::new(0.8_f32, fade(colour, 0.6 * on)), StrokeKind::Middle);
             for bed in parts.beds {
@@ -371,7 +382,7 @@ impl Map<'_> {
                 continue;
             }
             let d = 4.5 * std::f32::consts::SQRT_2;
-            self.paint.add(Shape::convex_polygon(vec![sq + vec2(0.0, -d), sq + vec2(d, 0.0), sq + vec2(0.0, d), sq + vec2(-d, 0.0)], th.map_home_street(), Stroke::NONE));
+            self.paint.add(diamond(sq, d, th.map_home_street()));
             if n > 0 && !roomy {
                 continue;
             }

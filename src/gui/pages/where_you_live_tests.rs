@@ -85,7 +85,7 @@ pub(crate) fn guest_answer(starts: &Starts) -> HomeAnswer {
 pub(crate) fn held_answer_of(starts: &Starts, start: &str, plot: &str) -> HomeAnswer {
     let kind = starts.get(start).map(|s| s.plot_kind.clone()).unwrap_or_else(|| start.to_string());
     HomeAnswer {
-        plot: Some(HeldHome { id: plot.into(), kind, start: start.into() }),
+        plot: Some(HeldHome { id: plot.into(), kind, start: start.into(), number: None }),
         ..guest_answer(starts)
     }
 }
@@ -445,6 +445,15 @@ fn where_you_live_in_words() {
     assert!(words.contains("cottage"), "the refusal names the kind: {words}");
     assert_eq!(missing(&out, &[words.as_str()]), Vec::<String>::new());
     assert_eq!(color_of(&out, &words), Some(theme.warning()));
+
+    // Homes there are not open yet: that is said, and not that none is free.
+    let mut closed = HomeAnswer { open: Some(false), ..guest_answer(&starts) };
+    closed.starts.iter_mut().for_each(|s| s.free = 0);
+    let out = frame(&ctx, Vec::new(), &mut |ui| {
+        draw_server(ui, &theme, &starts, Some(&closed), false);
+    });
+    assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
+    assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
 
     // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
     // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good

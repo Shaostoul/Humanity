@@ -149,6 +149,7 @@ pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
         HomeRefusal::HomeFree => "where_you_live.refused_home_free",
         HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
         HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
+        HomeRefusal::NotOpen => "where_you_live.refused_not_open",
     })
     .to_string()
 }
@@ -254,7 +255,7 @@ pub fn held_line(starts: &Starts, answer: &HomeAnswer) -> Option<String> {
         .map(|o| o.name.clone())
         .or_else(|| starts.get(&held.start).map(|s| s.name.clone()))
         .unwrap_or_else(|| held.kind.replace(['_', '-'], " "));
-    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &humanity_ship::home_cells::address_words(&held.id))]))
+    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &humanity_ship::home_cells::home_words(&held.id, held.number))]))
 }
 
 /// "12 free", "1 free", "none free".
@@ -568,6 +569,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
+                if a.open == Some(false) {
+                    say(ui, theme, t("where_you_live.refused_not_open"), theme.warning());
+                    ui.add_space(theme.spacing_xs);
+                }
                 heading(ui, theme);
                 if a.starts.is_empty() && a.refused.is_none() {
                     say(ui, theme, t("where_you_live.none_offered"), theme.text_secondary());
@@ -591,7 +596,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                         ui.horizontal_wrapped(|ui| {
                             let ink = if kind.offered { theme.text_primary() } else { theme.text_muted() };
                             ui.label(RichText::new(name).strong().color(ink));
-                            if kind.offered {
+                            if kind.offered && a.open != Some(false) {
                                 let free_color = if free > 0 { theme.success() } else { theme.warning() };
                                 ui.label(RichText::new(free_text(free)).size(theme.font_size_small).color(free_color));
                             }
@@ -617,7 +622,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                     card_fold(ui, theme, Place::Server, kind)
                 });
             }
-            if let Some(why) = a.refused {
+            if let Some(why) = a.refused.filter(|_| a.plot.is_some() || a.open != Some(false)) {
                 ui.add_space(theme.spacing_xs);
                 let line = if a.message.is_empty() { refused_words(why, a.wait_s) } else { a.message.clone() };
                 say(ui, theme, &line, theme.warning());

@@ -97,6 +97,15 @@ impl Storage {
         })
     }
 
+    /// Every home somebody holds here, as (ship, plot, holder), the longest held first.
+    pub fn all_homes(&self) -> Result<Vec<(String, String, String)>, rusqlite::Error> {
+        self.with_conn(|c| {
+            let mut stmt = c.prepare("SELECT world_id, plot_id, owner_did FROM game_plots ORDER BY assigned_at, plot_id")?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+            rows.collect()
+        })
+    }
+
     /// Every home `owner` holds here, as (ship, plot): one on a ship at most, but this server may have had another ship before.
     pub fn homes_of(&self, owner: &str) -> Result<Vec<(String, String)>, rusqlite::Error> {
         self.with_conn(|c| {

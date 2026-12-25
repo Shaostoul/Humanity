@@ -16,24 +16,31 @@
 //! - Whoever comes back is told in one sentence ([`HomeWent`], in the welcome and in `game_home`); their own game
 //!   says it in their language. Each server judges for itself: no other server is asked or told.
 //!
+//! WHETHER HOMES ARE OPEN AT ALL (2026-12-24, question 20): while they are not, nobody is given one on any way there is, and nobody's
+//! is freed for somebody else; but whoever a home is held for may have that one.
+//!
 //! A HOME HELD FOR ONE PERSON (2026-12-24; the operator: "I want to be the first home in the list closest to the town hall"): the server's
 //! owner names a home and whose it is ([`HeldFor`]). It is the first given to that person, and to nobody else, by a join, a choice or a
-//! move, on a full ship or not, however long they stay away; to the rest it reads as lived in. Whoever lives on it when it is named
-//! keeps it.
+//! move, while homes are not open too, on a full ship or not, however long they stay away; to the rest it reads as lived in. Whoever lives
+//! on it when it is named keeps it.
 //!
-//! A NUMBER KEPT ASIDE (the operator, 2026-12-24, gives homes away by number: 69, 420): the owner lists home numbers that go to nobody by
-//! a join, a choice or a move, until they hold that home for a person or take its number off the list. On the map of homes it
-//! reads as a home nobody can live in yet. Whoever lives on it already keeps it.
+//! A NUMBER KEPT ASIDE (the operator, 2026-12-24, gives homes away as gifts and prizes, by number: 69, 420): the owner lists home numbers that
+//! go to nobody, on any ring, until they hold that home for a person or take its number off the list. The map says "kept for a prize". And
+//! one nobody is ever given (`never`): the hens'.
 //!
-//! The number of days, the held homes and the numbers kept aside: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
+//! OPENING DAY ([`numbers_stay`]): once homes are open, the order they are counted in is written down, and no home's number changes again,
+//! whatever is rebuilt. Before that day an owner can let every home go and start over ([`start_over`]).
+//!
+//! The settings: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
 //! Every function here that takes `world` is called with the game world's write lock held, as every claim is.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
+use humanity_ship::home_cells::{self, RingMap};
 use humanity_ship::ship_structure::ShipPlots;
-use humanity_ship::starts::HomeWent;
+use humanity_ship::starts::{HomeRefusal, HomeWent};
 use serde::{Deserialize, Serialize};
 
 use crate::relay::handlers::game_state::{is_this_ship, start_of_kind, GameWorld, JoinHome};
@@ -43,21 +50,26 @@ use crate::relay::relay::RelayState;
 use crate::relay::storage::homes_away::today;
 use crate::relay::storage::{plot_owner_id, Storage, StoredPiece};
 
-/// How long the homes of people who stay away are kept, and which are held for whom (data/server/homes.ron).
+/// Whether people may have a home yet, whether the map of them is shown, how long the homes of people who stay away are
+/// kept, and which homes are not for just anybody (data/server/homes.ron).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Rules {
+    pub open: bool,
+    pub map: bool,
     pub away_days: u32,
     pub held: Vec<HeldFor>,
-    /// Home numbers kept aside, for the owner to give.
+    /// Home numbers kept aside on every ring, for the owner to give.
     pub aside: Vec<u32>,
+    /// Home numbers nobody is ever given, on every ring.
+    pub never: Vec<u32>,
 }
 
 /// A home of the ship held for one person.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HeldFor {
-    /// Which: its number on the list of homes, or its address (`ShipPlots::home_named`).
+    /// Which: its number, with its ring's when that is not the first, or its address (`ShipPlots::home_named`).
     pub home: String,
     /// Whose: their `did:hum:` id, or their public key.
     pub person: String,
@@ -106,74 +118,150 @@ pub async fn run(state: Arc<RelayState>) {
     }
 }
 
-/// Every home held back, by its plot's id: whose it is, as plots are held, or nobody's (empty) when its number is kept aside. Of two rows for
-/// one home the first holds; one that names no home of this ship, or one nobody can live in yet, holds nothing.
-pub fn held(world: &GameWorld, db: &Storage) -> HashMap<String, String> {
-    let mut held = HashMap::new();
+/// Why a home is not for just anybody.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Back {
+    /// Held for one person: the id their plot is held under.
+    For(String),
+    /// Kept aside, to give away.
+    Aside,
+    /// Nobody is ever given it.
+    Never,
+}
+
+/// Every home that is not for just anybody, by its plot's id, one nobody can live in yet too. Of two rows for one home the first
+/// holds; one that names no home of this ship holds nothing.
+pub fn kept_back(world: &GameWorld, rules: &Rules) -> HashMap<String, Back> {
+    let ship = &world.ship_plots;
+    let mut back = HashMap::new();
+    let of = |numbers: &[u32]| numbers.iter().flat_map(|&n| ship.homes_numbered(n)).collect::<Vec<_>>();
+    for plot in of(&rules.never) {
+        back.insert(plot, Back::Never);
+    }
+    for h in &rules.held {
+        if let Some((_, _, plot)) = ship.home_named(&h.home) {
+            back.entry(plot.to_string()).or_insert_with(|| Back::For(h.owner()));
+        }
+    }
+    for plot in of(&rules.aside) {
+        back.entry(plot).or_insert(Back::Aside);
+    }
+    back
+}
+
+/// The home held for the person with `key` that they do not live in, by its plot's id: None for none, for one nobody can live in yet, and while
+/// somebody lives there.
+pub fn held_for(world: &GameWorld, db: &Storage, rules: &Rules, key: &str) -> Option<String> {
+    let me = Back::For(plot_owner_id(key));
+    let home = kept_back(world, rules).into_iter().find(|(_, b)| *b == me)?.0;
+    let lived_in = db.plot_holder(&world.ship_plots.ship_id, &home).inspect_err(|e| tracing::warn!("Game: could not read who lives in a held home: {e}"));
+    world.ship_plots.plot(&home).filter(|_| matches!(lived_in, Ok(None)))?;
+    Some(home)
+}
+
+/// Why the person with `key` cannot have the home `plot`, whether or not somebody lives there: homes are not open yet, or it is not for
+/// them. None: they can.
+pub fn refusal(world: &GameWorld, db: &Storage, key: &str, plot: &str) -> Option<HomeRefusal> {
     let rules = Rules::load(db);
-    for h in rules.held {
-        if let Some(plot) = world.ship_plots.home_named(&h.home) {
-            held.entry(plot.id.clone()).or_insert_with(|| h.owner());
-        }
-    }
-    for n in rules.aside {
-        if let Some(plot) = world.ship_plots.home_named(&n.to_string()) {
-            held.entry(plot.id.clone()).or_default();
-        }
-    }
-    held
-}
-
-/// The homes the person with `key` cannot have, by plot id: the ones held for somebody else, and the ones kept aside.
-pub fn held_for_others(world: &GameWorld, db: &Storage, key: &str) -> HeldBack {
-    let me = plot_owner_id(key);
-    HeldBack::of(held(world, db).into_iter().filter(|(_, owner)| *owner != me))
-}
-
-/// The homes nobody can have by joining, choosing or moving, by plot id.
-#[derive(Debug, Default)]
-pub struct HeldBack {
-    /// Held for a person: it reads as lived in.
-    pub for_somebody: HashSet<String>,
-    /// Its number is kept aside: it reads as a home nobody can live in yet.
-    pub aside: HashSet<String>,
-}
-
-impl HeldBack {
-    pub fn of(held: impl IntoIterator<Item = (String, String)>) -> HeldBack {
-        let (aside, for_somebody): (Vec<_>, Vec<_>) = held.into_iter().partition(|(_, owner)| owner.is_empty());
-        let ids = |rows: Vec<(String, String)>| rows.into_iter().map(|(plot, _)| plot).collect();
-        HeldBack { for_somebody: ids(for_somebody), aside: ids(aside) }
-    }
-
-    pub fn has(&self, plot: &str) -> bool {
-        self.for_somebody.contains(plot) || self.aside.contains(plot)
+    match kept_back(world, &rules).get(plot) {
+        Some(Back::For(who)) if *who == plot_owner_id(key) => None,
+        _ if !rules.open => Some(HomeRefusal::NotOpen),
+        Some(_) => Some(HomeRefusal::Taken),
+        None => None,
     }
 }
 
-/// The homes of `kind` that may go to the person with `key`, in the order they are given: the one held for them, then the rest as
-/// `GameWorld::plot_ids_of_kind` has them, without the ones held for others.
+/// The homes of `kind` that may go to the person with `key`, in the order they are given: the one held for them, then, once homes are
+/// open, the rest as `GameWorld::plot_ids_of_kind` has them, without the ones kept back.
 pub fn homes_for<'a>(world: &'a GameWorld, db: &Storage, kind: &str, key: &str) -> Vec<&'a str> {
-    let (held, me) = (held(world, db), plot_owner_id(key));
-    let whose = |id: &str| held.get(id).map(|owner| *owner == me);
+    let rules = Rules::load(db);
+    let (back, me) = (kept_back(world, &rules), Back::For(plot_owner_id(key)));
+    let mine = |id: &str| back.get(id).map(|b| *b == me);
     let mut ids = world.plot_ids_of_kind(kind);
-    ids.retain(|id| whose(id) != Some(false));
-    ids.sort_by_key(|id| whose(id).is_none());
+    ids.retain(|id| mine(id).unwrap_or(rules.open));
+    ids.sort_by_key(|id| mine(id).is_none());
     ids
 }
 
+/// The ring `map` as the person with `key` sees it, None for anybody at all: a home somebody lives in (`lived_in`) or that is held for
+/// somebody else is taken, and never whose; one kept aside or never given says so.
+pub fn shown<'a>(world: &GameWorld, rules: &Rules, map: &RingMap, lived_in: impl IntoIterator<Item = &'a str>, key: Option<&str>) -> RingMap {
+    let (back, me) = (kept_back(world, rules), key.map(plot_owner_id));
+    let which = |what: fn(&Back) -> bool| back.iter().filter(move |(_, b)| what(b)).map(|(plot, _)| plot.as_str());
+    let others = back.iter().filter(|(_, b)| matches!(b, Back::For(who) if Some(who) != me.as_ref())).map(|(plot, _)| plot.as_str());
+    map.with(lived_in, home_cells::TAKEN).with(others, home_cells::TAKEN).with(which(|b| *b == Back::Aside), home_cells::PRIZE).with(which(|b| *b == Back::Never), home_cells::NEVER)
+}
+
+/// Where the order of the homes is kept once it is written down (`Storage::set_state`).
+const NUMBERS: &str = "home_numbers";
+
+/// THE HOMES' NUMBERS STAY FROM THE DAY HOMES ARE OPEN (the Orchestrator, 2026-12-24: "write the order down once, on opening day, and
+/// read it from then on"): the first time homes are found open their order is written down, and from then on it is read. Called when the
+/// server starts, when its owner changes a setting, and when the map is told anew, for the file can be changed by hand.
+pub fn numbers_stay(world: &mut GameWorld, db: &Storage) {
+    let ship = &mut world.ship_plots;
+    if ship.rings.is_empty() || ship.rings.iter().all(|m| m.fixed) {
+        return;
+    }
+    let kept = match db.get_state(NUMBERS) {
+        Ok(kept) => kept,
+        Err(e) => return tracing::warn!("Game: could not read the homes' numbers: {e}; they are counted anew until it can be read"),
+    };
+    let text = match kept {
+        Some(text) => text,
+        None if Rules::load(db).open => {
+            let text = ship.numbers_text();
+            if let Err(e) = db.set_state(NUMBERS, &text) {
+                return tracing::error!("Game: could not write down the homes' numbers: {e}");
+            }
+            tracing::info!("Game: homes are open, and their numbers are written down");
+            text
+        }
+        None => return,
+    };
+    ship.write_down(&text);
+}
+
+/// EVERY HOME ON THE SHIP GOES, but the one lived in by the person it is held for (the operator, 2026-12-24: "all homes are unclaimed except
+/// mine"), and the numbers are counted anew. What stood on one is packed for whoever lived there, for their next home. Somebody in the world now
+/// keeps theirs. How many went, and how many are in the world.
+pub fn start_over(state: &RelayState, world: &mut GameWorld) -> Result<(usize, usize), rusqlite::Error> {
+    let (db, ship) = (&state.db, world.ship_plots.ship_id.clone());
+    db.clear_state(NUMBERS)?;
+    world.ship_plots.count_anew();
+    let back = kept_back(world, &Rules::load(db));
+    let (mut went, mut here) = (0, 0);
+    for (was, plot, owner) in db.all_homes()? {
+        if was == ship && back.get(&plot) == Some(&Back::For(owner.clone())) {
+            continue;
+        }
+        if world.plot_holder_in_world(&owner) {
+            here += 1;
+            continue;
+        }
+        let frame = shared_build::plot_frame_id(&plot);
+        db.home_left_behind(&was, &ship, &plot, &frame, &owner)?;
+        if was == ship {
+            shared_build::forget_frame(state, world, &frame);
+        }
+        went += 1;
+    }
+    world.lived_in.read_again();
+    Ok((went, here))
+}
+
 /// How many homes of each kind on offer the person with `key`, without one, can have now, as (start id, how many), in the starts
-/// file's order: the free ones, and, when there is none of any kind, the ones that would go to whoever asks. Counts,
-/// never whose.
+/// file's order: the free ones, and, when there is none of any kind, the ones that would go to whoever asks. While homes are not
+/// open, only the one held for them. Counts, never whose.
 pub fn to_be_had(world: &GameWorld, db: &Storage, key: &str) -> Vec<(String, u32)> {
     let kinds: Vec<(&str, &str)> = world.starts.offered().map(|s| (s.id.as_str(), s.plot_kind.as_str())).collect();
+    let rules = Rules::load(db);
     let count = || -> Result<Vec<(String, u32)>, rusqlite::Error> {
         let free = kinds.iter().map(|(id, kind)| Ok((id.to_string(), free_of(world, db, kind, key)?))).collect::<Result<Vec<_>, rusqlite::Error>>()?;
-        if free.iter().any(|(_, n)| *n > 0) {
+        if !rules.open || free.iter().any(|(_, n)| *n > 0) {
             return Ok(free);
         }
-        let days = Rules::load(db).away_days;
-        kinds.iter().map(|(id, kind)| Ok((id.to_string(), away(world, db, kind, days)?.len() as u32))).collect()
+        kinds.iter().map(|(id, kind)| Ok((id.to_string(), away(world, db, kind, rules.away_days)?.len() as u32))).collect()
     };
     count().unwrap_or_else(|e| {
         tracing::warn!("Game: could not count the free homes: {e}");
@@ -193,8 +281,8 @@ fn away(world: &GameWorld, db: &Storage, kind: &str, days: u32) -> Result<Vec<(S
     }
     let mut away = db.homes_away(&world.ship_plots.ship_id, &world.plot_ids_of_kind(kind), today() - i64::from(days))?;
     if !away.is_empty() {
-        let held = held(world, db);
-        away.retain(|(plot, _)| !held.contains_key(plot));
+        let back = kept_back(world, &Rules::load(db));
+        away.retain(|(plot, _)| !back.contains_key(plot));
         let here: HashSet<String> = world.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.as_deref()).map(plot_owner_id).collect();
         away.retain(|(_, holder)| !here.contains(holder));
     }
@@ -228,7 +316,7 @@ fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
     if !world.ship_plots.ship_hash.is_empty() {
         left_the_ship(db, &world.ship_plots, key)?;
     }
-    if world.ship_plots.ship_hash.is_empty() || db.held_by(&ship, &plot_owner_id(key))?.is_some_and(|plot| world.ship_plots.plot(&plot).is_some()) {
+    if world.ship_plots.ship_hash.is_empty() || !Rules::load(db).open || db.held_by(&ship, &plot_owner_id(key))?.is_some_and(|plot| world.ship_plots.plot(&plot).is_some()) {
         return Ok(());
     }
     for start in world.starts.offered() {

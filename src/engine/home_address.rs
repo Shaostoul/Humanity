@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 
 use glam::Vec3;
 use humanity_core::i18n::{t, tf};
-use humanity_ship::home_cells::{address_words, PlotKey, RingMap};
+use humanity_ship::home_cells::{address_words, home_words, PlotKey, RingMap};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::starts::{HomeAnswer, TAKE_BUNK, TRANSPORT_LIST};
 use humanity_systems::persistence::live_save::active_home;
@@ -104,10 +104,11 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
         line_every: at(ring.line_every),
         squares: ring.squares.iter().map(|(row, col)| (at(*row), at(*col))).collect(),
         hall_m: ring.hall_m,
-        homes_before: ring.homes_before,
         kinds: ring.kinds.clone(),
+        fixed: ring.fixed,
+        written: ring.written.clone(),
     };
-    let own = mine.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
+    let on_it = |plot: Option<&str>| plot.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
     let Some(plan) = map_plan::Plan::new(said) else { return };
     let room = said_of.room.map(|r| map_plan::Room {
         bunks: r.bunks as usize,
@@ -118,11 +119,12 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
     });
     let grown = said_of.new_7_days.unwrap_or_default();
     let told = Told {
-        mine: own,
+        mine: on_it(mine),
+        held: on_it(said_of.held_for_you.as_deref()),
+        closed: said_of.open == Some(false),
         room,
         wait_s: u64::from(said_of.wait_s.unwrap_or(0)),
         new_7_days: map_plan::New7Days { homes: more(grown.homes), bunks: more(grown.bunks), waiting: more(grown.waiting) },
-        ..Told::default()
     };
     gui.homes.home_map.take(plan, told);
     gui.homes.home_map_of = Some((gui.player.save_slot.clone(), mine.map(str::to_string)));
@@ -183,7 +185,7 @@ pub(crate) fn hear(gui: &mut GuiState, answer: &HomeAnswer) {
     if let Some(why) = answer.refused {
         tell(gui, crate::gui::pages::where_you_live::refused_words(why, answer.wait_s), false);
     } else if let Some(home) = answer.plot.as_ref().filter(|_| answer.chose) {
-        tell(gui, tf("home_map.you_live", &[("address", &address_words(&home.id))]), true);
+        tell(gui, tf("home_map.you_live", &[("address", &home_words(&home.id, home.number))]), true);
     } else if gui.homes.home_map.asking_a_place() && here {
         // The page says where they stand now by itself.
         tell(gui, String::new(), true);
@@ -272,25 +274,25 @@ mod tests {
     fn the_house_moves_and_the_person_stays_unless_they_were_in_the_way() {
         let ship = at_home("r0-32-0");
         let corner = |id: &str| ship.plots.iter().find(|p| p.id == id).map(|p| Vec3::new(p.origin.0, p.origin.1, p.origin.2)).unwrap();
-        let (old, new) = (corner("r0-32-0"), corner("r0-18-1"));
+        let (old, new) = (corner("r0-32-0"), corner("r0-20-1"));
         let street = ship.zones.iter().find(|z| z.id == "commons").unwrap().origin_vec() + Vec3::new(5.0, 1.7, 5.0);
 
-        let m = plan(&ship, "r0-18-1", Some(street)).unwrap();
-        assert_eq!((m.ship.home_plot().map(|p| p.id.as_str()), m.stand_at), (Some("r0-18-1"), None));
+        let m = plan(&ship, "r0-20-1", Some(street)).unwrap();
+        assert_eq!((m.ship.home_plot().map(|p| p.id.as_str()), m.stand_at), (Some("r0-20-1"), None));
         assert!(m.ship.neighbour_plots().any(|p| p.id == "r0-32-0"), "the old plot is a neighbour's");
-        assert!(plot_ground_of(&m.ship, m.door).is_some_and(|p| p.id == "r0-18-1"), "home is there now: {:?}", m.door);
+        assert!(plot_ground_of(&m.ship, m.door).is_some_and(|p| p.id == "r0-20-1"), "home is there now: {:?}", m.door);
 
         for inside in [Vec3::new(17.0, 1.7, 30.0), Vec3::new(17.0, -16.0, 5.0)] {
-            let at = plan(&ship, "r0-18-1", Some(old + inside)).unwrap().stand_at.expect("the house went from around them");
+            let at = plan(&ship, "r0-20-1", Some(old + inside)).unwrap().stand_at.expect("the house went from around them");
             assert!(plot_ground_of(&m.ship, at).is_none(), "on the street: {at:?}");
             assert!((at - old).length() < 90.0 && (at.y - 1.7).abs() < 0.2, "by the old door: {at:?}");
         }
-        let m = plan(&ship, "r0-18-1", Some(new + Vec3::new(10.0, 1.7, 20.0))).unwrap();
+        let m = plan(&ship, "r0-20-1", Some(new + Vec3::new(10.0, 1.7, 20.0))).unwrap();
         assert_eq!(m.stand_at, Some(m.door), "the house came to where they stood");
-        assert_eq!(plan(&ship, "r0-18-1", None).unwrap().stand_at, None, "not aboard");
+        assert_eq!(plan(&ship, "r0-20-1", None).unwrap().stand_at, None, "not aboard");
 
         assert!(plan(&ship, "park-r23", None).is_err() && plan(&ship, "p1", None).is_err());
-        assert!(plan(&ship.put_home_away().unwrap(), "r0-18-1", None).is_err(), "a guest");
+        assert!(plan(&ship.put_home_away().unwrap(), "r0-20-1", None).is_err(), "a guest");
     }
 
     /// THE MAP ON YOUR HOME, IN YOUR OWN WORLD: nothing before the page is open; then the ship's homes with yours among
@@ -307,9 +309,9 @@ mod tests {
         feed_map(&mut gui);
         assert!(gui.homes.home_map.ready());
         assert_eq!(gui.homes.home_map_of, Some((SaveSlot::Offline, Some("r0-32-0".into()))));
-        gui.homes.home_map.ask_for(Ask::Home { row: 18, col: 251 });
+        gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 251 });
         feed_map(&mut gui);
-        assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-18-1"));
+        assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-20-1"));
         tell(&mut gui, "done".into(), true);
         assert!(!gui.homes.home_map.asking() && gui.shell.pending_notices.is_empty(), "said beside the button");
 
@@ -319,7 +321,7 @@ mod tests {
         gui.player.save_slot = crate::gui::pages::where_you_live::server_slot(&gui).expect("a server");
         feed_map(&mut gui);
         assert!(!gui.homes.home_map.ready() && gui.homes.home_map_asked.is_none(), "not connected, so not asked");
-        let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].lived_in(["r0-30-0"]);
+        let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].with(["r0-30-0"], humanity_ship::home_cells::TAKEN);
         hear(&mut gui, &HomeAnswer { map: Some(ring), wait_s: Some(7), ..Default::default() });
         assert!(gui.homes.home_map.ready() && gui.homes.home_map_of.as_ref().is_some_and(|(_, mine)| mine.is_none()), "a guest's");
 

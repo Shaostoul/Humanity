@@ -3386,7 +3386,17 @@ impl Storage {
         let dir = humanity_core::test_temp::dir(tag);
         let mut storage = Self::open(&dir.join("relay.db")).expect("open test db");
         storage.temp = Some(std::sync::Arc::new(dir));
-        storage
+        storage.homes_open()
+    }
+
+    /// Tests only: on a test's server homes are open and the map of them is shown, whatever data/server/homes.ron says a
+    /// new server starts with. What a test set itself stays.
+    #[cfg(test)]
+    fn homes_open(self) -> Self {
+        if self.get_state("homes").expect("the test db reads").is_none() {
+            self.set_state("homes", r#"{"open":true,"map":true}"#).expect("the test db writes");
+        }
+        self
     }
 
     /// Tests only (BUG-159): open the database at `guard`'s path and keep a share of the
@@ -3398,7 +3408,7 @@ impl Storage {
     pub(crate) fn open_sharing(guard: &std::sync::Arc<humanity_core::test_temp::TempPath>) -> Self {
         let mut storage = Self::open(guard).expect("open test db");
         storage.temp = Some(guard.clone());
-        storage
+        storage.homes_open()
     }
 }
 

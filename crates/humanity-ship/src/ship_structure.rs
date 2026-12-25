@@ -1000,10 +1000,12 @@ pub struct ShipPlots {
     pub door_zones: Vec<(String, String)>,
     /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has 16,571.
     by_id: std::collections::HashMap<String, usize>,
-    /// Each plot's number on the list of homes (`RingMap::numbers`), 0 for a park.
-    numbers: Vec<u32>,
-    /// The order homes are given out in: where each stands in `plots`, by its number, home number 1 first, and what has none last. The file's
-    /// own order on a ship without its rings' maps.
+    /// Every home of the ship, one nobody can live in yet too: a ring each, in `rings`' order, by their numbers (`RingMap::in_order`).
+    homes: Vec<Vec<(u32, crate::home_cells::PlotKey)>>,
+    /// The way back: a home's number on its ring's list.
+    numbers: std::collections::HashMap<crate::home_cells::PlotKey, u32>,
+    /// The order homes are given out in: where each stands in `plots`, ring by ring by its number, home number 1 first, and what has none last. The
+    /// file's own order on a ship without its rings' maps.
     nearest_first: Vec<usize>,
     /// `ShipStructure::rings`.
     pub rings: Vec<crate::home_cells::RingMap>,
@@ -1059,16 +1061,54 @@ impl ShipPlots {
             .collect();
         let door_zones = ship.plots.iter().map(|p| (p.id.clone(), p.door.zone.clone())).collect();
         let by_id = ship.plots.iter().enumerate().map(|(i, p)| (p.id.clone(), i)).collect();
-        let rings: Vec<_> = ship.rings.iter().map(|m| (m, m.numbers())).collect();
-        let number = |id: &str| {
-            let key = crate::home_cells::PlotKey::of(id)?;
-            let (map, of) = rings.iter().find(|(m, _)| m.ring == key.ring)?;
-            of.get((key.row * map.cols + key.column(map.cols)?) as usize).copied()
+        let mut plots = ShipPlots {
+            ship_id: ship.id.clone(),
+            ship_hash: ship.ship_hash(),
+            plots,
+            guest_spawn: ship.guest_spawn(),
+            door_zones,
+            by_id,
+            rings: ship.rings.clone(),
+            ..Default::default()
         };
-        let numbers: Vec<u32> = ship.plots.iter().map(|p| number(&p.id).unwrap_or(0)).collect();
-        let mut nearest_first: Vec<usize> = (0..ship.plots.len()).collect();
-        nearest_first.sort_by_key(|&i| if numbers[i] == 0 { u32::MAX } else { numbers[i] });
-        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id, numbers, nearest_first, rings: ship.rings.clone() }
+        plots.list_homes();
+        plots
+    }
+
+    /// The lists of homes, from the rings' maps.
+    fn list_homes(&mut self) {
+        self.homes = self.rings.iter().map(crate::home_cells::RingMap::in_order).collect();
+        self.numbers = self.homes.iter().flatten().map(|(n, key)| (*key, *n)).collect();
+        let place = |id: &str| {
+            let key = crate::home_cells::PlotKey::of(id)?;
+            Some((key.ring, *self.numbers.get(&key)?))
+        };
+        let mut nearest_first: Vec<usize> = (0..self.plots.len()).collect();
+        nearest_first.sort_by_cached_key(|&i| place(&self.plots[i].id).unwrap_or((u64::MAX, u32::MAX)));
+        self.nearest_first = nearest_first;
+    }
+
+    /// Every home of the ship by its number, ring by ring, as the server writes it down on the day its owner opens the homes: plots' ids with a space
+    /// between them. What [`ShipPlots::write_down`] reads.
+    pub fn numbers_text(&self) -> String {
+        self.homes.iter().flatten().map(|(_, key)| key.to_string()).collect::<Vec<_>>().join(" ")
+    }
+
+    /// The homes have the numbers they were written down with (`RingMap::write_down`).
+    pub fn write_down(&mut self, text: &str) {
+        let order: Vec<_> = text.split(' ').filter_map(crate::home_cells::PlotKey::of).collect();
+        for map in &mut self.rings {
+            map.write_down(&order);
+        }
+        self.list_homes();
+    }
+
+    /// The homes are counted from the ship's files again, as before they were written down.
+    pub fn count_anew(&mut self) {
+        for map in &mut self.rings {
+            (map.fixed, map.written) = (false, Vec::new());
+        }
+        self.list_homes();
     }
 
     /// A plot by id.
@@ -1081,33 +1121,37 @@ impl ShipPlots {
         self.nearest_first.iter().filter_map(|&i| self.plots.get(i))
     }
 
-    /// A plot's number on the list of homes, 1 for the home nearest the first town hall; None for a park.
+    /// A plot's number on its ring's list of homes, 1 for the home nearest the first town hall; None for a park. A home nobody can live in yet has
+    /// one too.
     pub fn number(&self, id: &str) -> Option<u32> {
-        self.numbers.get(*self.by_id.get(id)?).copied().filter(|n| *n > 0)
+        self.numbers.get(&crate::home_cells::PlotKey::of(id)?).copied()
     }
 
-    /// The home `name` means: its number on the list of homes, or its address, "2 Street 18".
-    /// None for a park, and for a home nobody can live in yet or this ship does not have.
-    pub fn home_named(&self, name: &str) -> Option<&PlotArrival> {
-        let home = |p: &&PlotArrival| crate::home_cells::PlotKey::of(&p.id).is_some();
-        match name.trim().parse::<u32>() {
-            Ok(n) => self.plots.get(self.numbers.iter().position(|&m| m == n && n > 0)?),
-            Err(_) => self.plot(&crate::home_cells::PlotKey::named(name)?.to_string()).filter(home),
+    fn numbered(&self, ring: usize, n: u32) -> Option<crate::home_cells::PlotKey> {
+        let homes = self.homes.get(ring)?;
+        homes.binary_search_by_key(&n, |(m, _)| *m).ok().map(|i| homes[i].1)
+    }
+
+    /// The home of that number on each ring that has one, by its plot's id.
+    pub fn homes_numbered(&self, n: u32) -> impl Iterator<Item = String> + '_ {
+        (0..self.homes.len()).filter_map(move |ring| self.numbered(ring, n)).map(|key| key.to_string())
+    }
+
+    /// The home a person means, one nobody can live in yet too: the ring as people count them, its number there, and its plot. By its number, "69" or
+    /// "home 69", which is on the first ring; with the ring's, "ring 2, home 69" or "2, 69"; or by its address, "2 Street 18". None for a park, and
+    /// for a home this ship does not have.
+    pub fn home_named(&self, name: &str) -> Option<(usize, u32, crate::home_cells::PlotKey)> {
+        if let Some(key) = crate::home_cells::PlotKey::named(name) {
+            let ring = self.rings.iter().position(|m| m.ring == key.ring)?;
+            return Some((ring + 1, *self.numbers.get(&key)?, key));
         }
-    }
-
-    /// The same for any home of the ship, one nobody can live in yet too: its number and its plot's id. It counts a whole ring, so it is for a
-    /// person's question and not for every join.
-    pub fn any_home_named(&self, name: &str) -> Option<(u32, String)> {
-        let (number, key) = match name.trim().parse::<u32>() {
-            Ok(n) => (n, self.rings.iter().find_map(|m| m.home_numbered(n))?),
-            Err(_) => {
-                let key = crate::home_cells::PlotKey::named(name)?;
-                let map = self.rings.iter().find(|m| m.ring == key.ring)?;
-                (*map.numbers().get((key.row * map.cols + key.column(map.cols)?) as usize)?, key)
-            }
+        let words = name.split([' ', ',', '/', '\t']).filter(|w| !w.is_empty()).map(str::to_lowercase).collect::<Vec<_>>();
+        let (ring, n) = match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+            [n] | ["home", n] => (1, n.parse().ok()?),
+            ["ring", ring, "home", n] | [ring, n] => (ring.parse::<usize>().ok()?, n.parse().ok()?),
+            _ => return None,
         };
-        (number > 0).then(|| (number, key.to_string()))
+        Some((ring, n, self.numbered(ring.checked_sub(1)?, n)?))
     }
 }
 

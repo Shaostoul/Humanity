@@ -15,8 +15,8 @@ function answers() {
   const rows=8,cols=24;let kinds='';for(let i=0;i<rows*cols;i++)kinds+='hhhhhhhphhhhshhhhhhlhhhrhhhhhhc'[i%30];
   for(const c of [0,14])kinds=kinds.slice(0,3*cols+c)+'c'+kinds.slice(3*cols+c+1);
   // The first in five homes is lived in, some of the rest are not ready yet.
-  kinds=[...kinds].map((k,i)=>k!=='h'?k:i%5===2?'t':i%11===4?'x':k).join('');
-  const ring={ring:0,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,squares:[[3,0],[3,14]],hall_m:[21.5,118.25],homes_before:40,kinds};
+  kinds=[...kinds].map((k,i)=>k!=='h'?k:i%5===2?'t':i%11===4?'x':i%37===6?'g':i===133?'n':k).join('');
+  const ring={ring:0,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,squares:[[3,0],[3,14]],hall_m:[21.5,118.25],kinds};
   const mine={street:2,number:9};
   const p=M.makePlan(ring),st=M.states(p,M.plotAt(p,2,9));
   const r6=(v)=>+v.toFixed(6),r=(a)=>a.map(r6);
@@ -25,14 +25,15 @@ function answers() {
    return {w,h,s:vs,x,z,settled:r([v.s,v.x,v.z]),scales:r([k.s,k.x]),box_of_330_150:r(box),under:pts.map(q=>[q[0],q[1],M.plotUnder(p,v,q[0],q[1])])}});
   const from=[[2,9],[1,1],[4,48],[5,2]];
   // Homes free or none, bunks free, full or none built, and a person with nothing, a home, a bunk or a number.
-  const offers=[];for(const free of [3,0])for(const [bunks,bunks_free] of [[144,5],[144,0],[0,0]])for(const [home,bunk,number] of [[false,false,0],[true,false,0],[false,true,0],[false,false,214]]){if(bunk&&!bunks)continue;const room={bunks,bunks_free,waiting:213,bunk,number};offers.push({free,home,room,offer:M.offer(room,home,free)})}
+  const offers=[];for(const free of [3,0])for(const [bunks,bunks_free] of [[144,5],[144,0],[0,0]])for(const [home,bunk,number] of [[false,false,0],[true,false,0],[false,true,0],[false,false,214]]){if(bunk&&!bunks)continue;const room={bunks,bunks_free,waiting:213,bunk,number};for(const [held,closed] of [[false,false],[false,true],[true,true]])offers.push({free,home,held,closed,room,offer:M.offer(room,home,free,held,closed)})}
   // A server with no barracks and no list.
-  for(const free of [3,0])for(const home of [false,true])offers.push({free,home,room:null,offer:M.offer(null,home,free)});
+  for(const free of [3,0])for(const home of [false,true])for(const [held,closed] of [[false,false],[false,true],[true,false]])offers.push({free,home,held,closed,room:null,offer:M.offer(null,home,free,held,closed)});
   const out={_:"The answers web/shared/home-map.js and src/gui/pages/home_map/plan.rs must both give (scripts/tests/home-map.test.js, plan_tests.rs). Written by scripts/tests/home-map.test.js --write after a change made on purpose.",
    ring,mine,
    standings:Array.from(st).join(''),
    homes:homes.map(i=>({i,id:M.idOf(p,i),address:M.address(p,i),middle:r([M.middle(p,i).s,M.middle(p,i).x]),walk_m:r6(M.walkMetres(p,i)),minutes:M.walkMinutes(p,i)})),
    numbers:Array.from({length:rows*cols},(_,i)=>M.homeNumber(p,i)),
+   nearest_free_number:[1,33,69,150,999].map(n=>({n,i:M.nearestFreeNumber(p,st,n)})),
    none:[[0,1],[1,2],[5,1],[6,1],[2,0],[2,49]],
    free:from.map(([street,number])=>({street,number,next:M.nextFree(p,st,street,number,1),before:M.nextFree(p,st,street,number,-1),list:M.freeOnStreet(p,st,street,number,5)})),
    nearest:[[0,100],[700,20],[1400,250]].map(([a,b])=>({s:a,x:b,i:M.nearestFree(p,st,a,b)})),nearest_square:M.nearestSquare(p,st),
@@ -55,11 +56,14 @@ if (process.argv.includes("--write")) {
   test("the map gives the answers the app gives", () => assert.deepStrictEqual(JSON.parse(JSON.stringify(answers())), kept));
 
   test("a home's number finds it again, and a plot that is no home has none", () => {
-    const homes = [...kept.ring.kinds].filter((k) => "htx".includes(k)).length;
+    const LETTERS = "htxgn", homes = [...kept.ring.kinds].filter((k) => LETTERS.includes(k)).length;
+    for (const k of LETTERS) assert.ok(kept.ring.kinds.includes(k), k + " is on the ring");
     const seen = kept.numbers.filter((n) => n > 0).sort((a, b) => a - b);
-    assert.deepStrictEqual(seen, Array.from({ length: homes }, (_, i) => kept.ring.homes_before + 1 + i), "every home has one number, and they go on from the ring before");
-    kept.numbers.forEach((n, i) => { if (n) assert.equal(M.homeNumbered(plan, n), i); else assert.ok(!"htx".includes(kept.ring.kinds[i])); });
-    for (const n of [0, -1, kept.ring.homes_before, kept.ring.homes_before + homes + 1]) assert.equal(M.homeNumbered(plan, n), -1);
+    assert.deepStrictEqual(seen, Array.from({ length: homes }, (_, i) => i + 1), "every home has one number, from 1");
+    kept.numbers.forEach((n, i) => { if (n) assert.equal(M.homeNumbered(plan, n), i); else assert.ok(!LETTERS.includes(kept.ring.kinds[i])); });
+    const written = kept.numbers.map((n) => (n ? 1000 - n : 0)), other = M.makePlan({ ...kept.ring, written });
+    assert.strictEqual(M.homeNumbered(other, 1000 - kept.numbers[0]), 0, "as the server wrote them down, on a ship that counts them otherwise");
+    for (const n of [0, -1, homes + 1]) assert.equal(M.homeNumbered(plan, n), -1);
   });
 
   test("every plot of the ship's ring has an address of its own, there and back", () => {
@@ -113,8 +117,8 @@ if (process.argv.includes("--write")) {
 
   // Worked out by hand: a home that is lived in or not ready is a home all the same, and no other ring's.
   test("a letter a plot says what it is, and an id names one plot of this ring", () => {
-    const p = M.makePlan({ ...kept.ring, rows: 2, cols: 4, squares: [[0, 0]], kinds: "htxcpslz" });
-    assert.deepStrictEqual(Array.from(M.states(p, 1)), [M.FREE, M.MINE, M.SHUT, M.SHARED, M.SHARED, M.SHARED, M.SHARED, M.SHARED], "a letter not known is no home");
+    const p = M.makePlan({ ...kept.ring, rows: 2, cols: 4, squares: [[0, 0]], kinds: "htxcgnlz" });
+    assert.deepStrictEqual(Array.from(M.states(p, 1)), [M.FREE, M.MINE, M.SHUT, M.SHARED, M.PRIZE, M.NEVER, M.SHARED, M.SHARED], "a letter not known is no home");
     assert.strictEqual(M.states(p, -1)[1], M.TAKEN);
     assert.strictEqual(M.idOf(p, 5), "r0-1-2");
     assert.strictEqual(M.plotOfId(p, "r0-1-2"), 5);
@@ -129,8 +133,11 @@ if (process.argv.includes("--write")) {
     assert.deepStrictEqual(M.offer({ ...room, bunks_free: 0 }, false, 0).can, ["join_list"]);
     assert.strictEqual(M.offer({ ...room, bunks: 0, bunks_free: 0 }, false, 0).says, "list_offer_no_bunks", "no word of bunks where none stand");
     assert.deepStrictEqual(M.offer({ ...room, number: 214 }, false, 0), { says: "list_mine", better: "bunk_free_now", note: "bunk_note", can: ["take_bunk", "leave_list"] });
-    for (const { offer, home, free, room: r } of kept.offers.filter((o) => o.room)) {
-      assert.ok(home || r.bunk || r.number || free || offer.can.length, "nothing to do: " + JSON.stringify(r));
+    assert.deepStrictEqual(M.offer(room, false, 3, false, true), { says: "not_open", better: null, note: "bunk_note", can: ["take_bunk"] }, "homes are not open, whatever is free");
+    assert.strictEqual(M.offer(room, false, 0, true, true).says, "held_for_you", "but theirs is theirs");
+    assert.strictEqual(M.offer(room, true, 0, true, false).better, "held_for_you");
+    for (const { offer, home, held, free, closed, room: r } of kept.offers.filter((o) => o.room)) {
+      assert.ok(home || held || r.bunk || r.number || (free && !closed) || offer.can.length, "nothing to do: " + JSON.stringify(r));
       assert.ok(!offer.can.includes("take_bunk") || r.bunks_free > 0, "a bunk that is not there");
     }
   });

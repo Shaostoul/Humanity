@@ -424,6 +424,16 @@ function mirrorData(srcData, destData) {
 }
 
 /**
+ * On a rig's relay homes are open and the map of them is shown, whatever the tree's data/server/homes.ron says a new
+ * server starts with (2026-12-24): a rig tries what a person does with a home. `destData` is its own copy (mirrorData).
+ */
+function openHomes(destData) {
+  const file = path.join(destData, "server", "homes.ron");
+  if (!fs.existsSync(file)) return;
+  fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace(/^(\s*(?:open|map): )false,/gm, "$1true,"));
+}
+
+/**
  * Start a throwaway relay and wait (bounded) for it to answer /health.
  *
  *   sourceExe  the build to copy and run (required).
@@ -543,7 +553,10 @@ async function startRelay({
 
   // The tree's data/ first (the relay reads it from its working folder), then
   // the caller's config, which mirrorData never copies from the tree.
-  if (dataFrom) h.data = mirrorData(dataFrom, path.join(dir, "data"));
+  if (dataFrom) {
+    h.data = mirrorData(dataFrom, path.join(dir, "data"));
+    openHomes(path.join(dir, "data"));
+  }
   else fs.mkdirSync(path.join(dir, "data"));
   if (config) fs.writeFileSync(path.join(dir, "data", "server-config.json"), JSON.stringify(config));
   fs.copyFileSync(sourceExe, h.exe);
