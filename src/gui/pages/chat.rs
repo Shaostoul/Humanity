@@ -62,13 +62,13 @@ use right_panel::draw_right_panel;
 pub(crate) use right_panel::end_of_list; // the members of Server Settings end with it too
 
 /// The overlays drawn on top of the panels: pins, search, the user profile,
-/// add-server, edit-channel, create/join group, the Commons explainer, the
+/// add-server, create/join group, the Commons explainer, the
 /// slash-command help, and the voice call. See `chat/modals.rs`.
 mod modals;
 pub(crate) use modals::{card_name, create_p2p_group, draw_call_bar, draw_incoming_call_modal, draw_user_modal, hang_up_call, open_profile};
 use modals::{
     draw_add_server_modal, draw_commons_info_modal, draw_create_group_modal,
-    draw_edit_channel_modal, draw_help_modal, draw_join_group_modal, draw_pins_modal,
+    draw_help_modal, draw_join_group_modal, draw_pins_modal,
 };
 /// Finding words in messages (C12): on this device (`local_search`), a room on its server, the dialog.
 pub(crate) mod local_search;
@@ -200,7 +200,7 @@ pub(crate) mod notices;
 // phone and the chat box (gui/chat_box.rs, 2026-12-18).
 mod conversation;
 mod pinned_text; // the text pinned at the top of a room (2026-12-24)
-mod headings; // the headings rooms stand under in the list (2026-12-24)
+pub(crate) mod headings; // the headings rooms stand under in the list (2026-12-24)
 pub(crate) mod keep_time; // how long a room keeps its messages, and lines whose time is up (2026-12-24)
 pub(crate) use conversation::draw_open;
 #[cfg(test)]
@@ -330,11 +330,6 @@ pub(crate) fn windows(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, 
     // ── ADD SERVER MODAL (v0.187.0) ──
     if state.chat.show_add_server_modal {
         draw_add_server_modal(ctx, theme, state);
-    }
-
-    // ── EDIT CHANNEL MODAL ──
-    if state.chat.show_channel_edit_modal {
-        draw_edit_channel_modal(ctx, theme, state);
     }
 
     // ── CREATE GROUP MODAL ──

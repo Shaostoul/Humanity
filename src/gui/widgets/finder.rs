@@ -4,16 +4,19 @@
 //! - [`rank`]: how well a name, or the other words people use for it, is meant by what was typed.
 //! - [`result`]: one row of what was found: its name, and under it the place it is in.
 //! - [`ring`]: the ring round the thing gone to, for the few seconds it stays marked.
-//! - [`look_for`] and [`found_at`]: where a control of a given name is drawn. The widgets that show a name
-//!   say it while somebody looks (a button, a form row, a small heading, a settings row).
+//! - [`marked`]: draw something, and bring the control of a given name in it into sight and ring it, in
+//!   whichever scrolling part of the page it stands. The widgets that show a name say it while somebody looks
+//!   (a button, a form row, a small heading, a settings row).
 
-use egui::{Color32, Context, CornerRadius, Id, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
+use egui::{Color32, CornerRadius, Id, Rect, Response, Sense, Stroke, StrokeKind, Ui, Vec2};
 
 use super::Hint as _;
 use crate::gui::theme::{translucent, Theme};
 
 /// How long a thing gone to stays marked, in seconds.
 pub const MARKED_FOR: f64 = 5.0;
+/// How far under the top of what it scrolls in a thing gone to stands.
+const ROOM_OVER: f32 = 24.0;
 /// How strongly the ring's ground and a row under the pointer are filled.
 const FILL: u8 = 34;
 
@@ -73,39 +76,64 @@ pub fn result(ui: &mut Ui, theme: &Theme, name: &str, under: &str, accent: Color
 
 /// The ring round `rect`, the thing gone to. The caller draws it until the time is up, `left` seconds on.
 pub fn ring(ui: &Ui, theme: &Theme, rect: Rect, accent: Color32, left: f64) {
-    let rect = rect.expand(theme.spacing_xs);
-    let corners = CornerRadius::same(theme.border_radius as u8);
-    ui.painter().rect_filled(rect, corners, translucent(accent, FILL));
-    ui.painter().rect_stroke(rect, corners, Stroke::new(theme.nav_active_border_width, accent), StrokeKind::Outside);
-    ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(left.max(0.0)));
+    Mark::new(theme, accent, Some(left)).show(ui, rect);
 }
 
-/// The name looked for, and where it was drawn first.
-type Looked = Option<(String, Option<Rect>)>;
+/// How the thing gone to is marked.
+#[derive(Debug, Clone, Copy)]
+struct Mark {
+    accent: Color32,
+    /// Seconds until it goes. None: the first frame, which brings the thing into sight as well.
+    left: Option<f64>,
+    room: f32,
+    corners: CornerRadius,
+    line: f32,
+}
+
+impl Mark {
+    fn new(theme: &Theme, accent: Color32, left: Option<f64>) -> Self {
+        Self { accent, left, room: theme.spacing_xs, corners: CornerRadius::same(theme.border_radius as u8), line: theme.nav_active_border_width }
+    }
+
+    /// Ring `rect`, drawn in `ui`: what scrolls it is what `ui` stands in, and its edges cut the ring too.
+    fn show(self, ui: &Ui, rect: Rect) {
+        if self.left.is_none() {
+            let mut from = rect;
+            from.min.y -= ROOM_OVER;
+            ui.scroll_to_rect(from, Some(egui::Align::Min));
+        }
+        let rect = rect.expand(self.room);
+        ui.painter().rect_filled(rect, self.corners, translucent(self.accent, FILL));
+        ui.painter().rect_stroke(rect, self.corners, Stroke::new(self.line, self.accent), StrokeKind::Outside);
+        ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(self.left.unwrap_or(0.0).max(0.0)));
+    }
+}
+
+/// The name looked for, and how it is marked where it is drawn first. None: nothing, or it was found.
+type Looked = Option<(String, Mark)>;
 
 fn id() -> Id {
     Id::unique("hos_finder_looks_for")
 }
 
-/// From here on, watch for a control called `name`.
-pub fn look_for(ctx: &Context, name: &str) {
-    ctx.data_mut(|d| d.insert_temp::<Looked>(id(), Some((name.to_string(), None))));
-}
-
-/// Where it was drawn since [`look_for`], and stop looking.
-pub fn found_at(ctx: &Context) -> Option<Rect> {
-    ctx.data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<Looked>(id()))).and_then(|(_, at)| at)
+/// Draw `draw`, which says where it drew, and mark the control called `name` in it: in `accent`, for `left`
+/// seconds more, or, with None, for the first time, bringing it into sight. When nothing in it has that name,
+/// all of it is marked.
+pub fn marked(ui: &mut Ui, theme: &Theme, name: &str, accent: Color32, left: Option<f64>, draw: impl FnOnce(&mut Ui) -> Rect) {
+    let mark = Mark::new(theme, accent, left);
+    ui.data_mut(|d| d.insert_temp::<Looked>(id(), Some((name.to_string(), mark))));
+    let whole = draw(ui);
+    if ui.data_mut(|d| std::mem::take(d.get_temp_mut_or_default::<Looked>(id()))).is_some() {
+        mark.show(ui, whole);
+    }
 }
 
 /// A control called `name` was drawn at `rect` (the widgets that show a name call it).
 pub(crate) fn note(ui: &Ui, name: &str, rect: Rect) {
-    ui.data_mut(|d| {
-        if let Some((wanted, at @ None)) = d.get_temp_mut_or_default::<Looked>(id()) {
-            if wanted.as_str() == name {
-                *at = Some(rect);
-            }
-        }
-    });
+    let found = ui.data_mut(|d| d.get_temp_mut_or_default::<Looked>(id()).take_if(|(wanted, _)| wanted.as_str() == name));
+    if let Some((_, mark)) = found {
+        mark.show(ui, rect);
+    }
 }
 
 #[cfg(test)]
@@ -125,25 +153,35 @@ mod tests {
         assert_eq!(rank("house", "Homes", "house, plot", ""), Some(2), "a place is found by its other words, after what is called that");
     }
 
-    /// A CONTROL LOOKED FOR IS FOUND WHERE IT STANDS, the first of that name, and looking ends there.
+    /// A CONTROL LOOKED FOR IS BROUGHT INTO SIGHT WHERE IT STANDS, in a list that scrolls by itself inside the page:
+    /// the first of that name, and looking ends there.
     #[test]
-    fn a_control_looked_for_is_found_where_it_stands() {
+    fn a_control_looked_for_is_brought_into_sight_where_it_stands() {
+        use super::super::Button;
         let ctx = crate::gui::headless::context();
         let theme = crate::gui::theme::load_theme();
-        let (mut drawn, mut at) = (Rect::NOTHING, None);
-        for _ in 0..2 {
-            let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {
+        ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
+        let (mut first, mut view) = (Rect::NOTHING, Rect::NOTHING);
+        for frame in 0..4 {
+            let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, Vec2::new(400.0, 300.0))), ..Default::default() };
+            let _ = ctx.run_pass(input, |ctx| {
                 ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| {
-                    look_for(ui.ctx(), "Mute");
-                    super::super::Button::secondary("Kick").show(ui, &theme); // hint-exempt: a test's own button
-                    drawn = ui.scope(|ui| super::super::Button::secondary("Mute").show(ui, &theme)).response.rect; // hint-exempt: a test's own button
-                    super::super::Button::secondary("Mute").show(ui, &theme); // hint-exempt: a test's own button
-                    at = found_at(ui.ctx());
+                    let left = if frame == 0 { None } else { Some(MARKED_FOR) };
+                    marked(ui, &theme, "Mute", theme.accent(), left, |ui| {
+                        let area = egui::ScrollArea::vertical().max_height(200.0).show(ui, |ui| {
+                            ui.add_space(900.0);
+                            first = ui.scope(|ui| Button::secondary("Mute").show(ui, &theme)).response.rect; // hint-exempt: a test's own button
+                            ui.add_space(900.0);
+                            Button::secondary("Mute").show(ui, &theme); // hint-exempt: a test's own button
+                        });
+                        view = area.inner_rect;
+                        view
+                    });
                 }));
             });
         }
-        let at = at.expect("the button is found");
-        assert!(drawn.expand(1.0).contains_rect(at), "where it stands: {at:?} in {drawn:?}");
-        assert_eq!(found_at(&ctx), None, "and nobody looks any more");
+        assert!(view.contains_rect(first), "in sight in its own list: {first:?} in {view:?}");
+        assert!(first.top() - view.top() < 2.0 * ROOM_OVER, "near its top: {first:?} in {view:?}");
+        assert!(ctx.data_mut(|d| d.get_temp_mut_or_default::<Looked>(id()).is_none()), "and nobody looks any more");
     }
 }

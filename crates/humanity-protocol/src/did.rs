@@ -245,6 +245,7 @@ mod tests {
 
     /// A PERSON HAS ONE COLOUR, THE SAME IN THE APP AND ON THE WEBSITE: the fixture both read
     /// (scripts/tests/person-colors-web.test.js is the website's half) says which hue each key and each text has.
+    /// Seen red 2026-12-25 with 359 hues in place of 360.
     #[test]
     fn a_person_has_one_colour_the_website_agrees_on() {
         let fx: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/scripts/tests/fixtures/person-colors-v1.json"))).unwrap();

@@ -31,7 +31,7 @@ pub(crate) fn draw_row_action(
         return;
     }
     let btn = widgets::Button::danger(admin_erase::action_label()).hint("server_settings.admin_erase.action_hint");
-    if super::row_cell(ui, 200.0, |ui| btn.size(widgets::ButtonSize::Small).min_height(super::CHANNEL_ROW_H).show(ui, theme)) {
+    if super::row_cell(ui, 200.0, |ui| btn.size(widgets::ButtonSize::Small).min_height(super::ROW_H).show(ui, theme)) {
         // With their whole key, which the server is asked for when this app does not have it.
         member_rows::open(state, member, member_rows::For::Erase);
     }

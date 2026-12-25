@@ -200,17 +200,17 @@
       "what": "Adds a new chat channel, optionally read-only, with an optional description.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Channels grid > '+ New channel' row > Create (channel_create WS message) (src/gui/pages/server_settings.rs:1466-1691).",
+      "how": "Server Settings > Channels > New channel > Make the channel (src/gui/pages/server_settings/channels.rs); sends /channel-create.",
       "also_available": [
         "chat-command: /channel-create <name> [--readonly] [description] (src/relay/relay.rs:3806)"
       ]
     },
     {
-      "name": "Edit a channel (name, description, read-only, voice, federated flags)",
-      "what": "A spreadsheet of every channel where you can rename it, change its description, and flip whether it is read-only, a voice channel, or shared with other servers.",
+      "name": "Change a channel (its name, who can read and post, voice calls and the rest)",
+      "what": "One channel at a time: its name and heading, what it is about, the text pinned at its top, who can read and who can post, whether people can call each other there, whether linked servers have it too, how long it keeps messages and how long one may be.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Channels grid: edit cells, click the row's Save (channel_update WS message) (src/gui/pages/server_settings.rs:1466-1691).",
+      "how": "Server Settings > Channels: choose the channel, change it, then Save (channel_update WS message) (src/gui/pages/server_settings/channels.rs).",
       "also_available": [
         "chat-command: /channel-edit <old> name <new> (rename only, src/relay/relay.rs:3838)",
         "chat-command: /channel-readonly <name> (src/relay/relay.rs:3921)",
@@ -219,30 +219,28 @@
     },
     {
       "name": "Delete a channel",
-      "what": "Removes a channel for everyone at once: the app's Delete asks no question first. Its past messages stay in the server's database. The global channel cannot be deleted. Moderators can do this too, not only admins.",
+      "what": "Removes a channel for everyone at once. The app's Delete asks first; the chat command does not. Its past messages stay in the server's database. The global channel cannot be deleted. Moderators can do this too, not only admins.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > Channels: Delete in the channel's row (src/gui/pages/server_settings.rs draw_channels_admin); sends /channel-delete.",
+      "how": "Server Settings > Channels: choose the channel, then Delete at the end of it (src/gui/pages/server_settings/channels.rs); sends /channel-delete.",
       "also_available": [
         "chat-command: /channel-delete <name>"
       ]
     },
     {
       "name": "Reorder channels",
-      "what": "Moves a channel up or down in the sidebar list.",
+      "what": "Moves a channel up or down in everybody's list, or under another heading.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Channels grid > per-row Up/Down buttons (src/gui/pages/server_settings.rs:1556-1581); each sends /channel-reorder (src/relay/relay.rs:3950).",
-      "also_available": [
-        "chat-command: /channel-reorder <name> <position>"
-      ]
+      "how": "Server Settings > Channels: drag a channel in the list, or choose it and use Move up or Move down (src/gui/pages/server_settings/channels.rs); sends the whole order through the signed action registry POST /api/admin/actions/run (src/relay/admin/channels.rs): channels.order.",
+      "also_available": []
     },
     {
       "name": "Put channels under a heading",
       "what": "Rooms with the same heading stand together in the list, below the rooms without one.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Channels > Heading, under each channel's row (src/gui/pages/server_settings.rs); the website's Server settings page has the same box."
+      "how": "Server Settings > Channels: choose the channel, then Heading in the list (src/gui/pages/server_settings/channels.rs); the website's Server settings page has the same box."
     },
     {
       "name": "Pin and unpin messages",
@@ -336,7 +334,7 @@
       "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.channel, the \"Channels that travel to peers\" boxes.",
       "also_available": [
         "web-page: the admin page, Federation",
-        "native-app: Server Settings > Channels grid, Federated column",
+        "native-app: Server Settings > Channels: choose the channel, then Shared with linked servers",
         "chat-command: /server-federate <channel> (toggles)"
       ]
     },

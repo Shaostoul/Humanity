@@ -90,6 +90,9 @@ pub mod shelf;
 // One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page,
 // Server settings.
 pub mod contents_list;
+/// A switch that says in words what it does now.
+pub mod said_switch;
+pub use said_switch::said_switch;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
 pub mod cards;

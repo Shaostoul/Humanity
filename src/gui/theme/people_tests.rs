@@ -1,4 +1,5 @@
-// Child of theme/people.rs (#[path]): the colours of people's names and pictures.
+// Child of theme/people.rs (#[path]): the colours of people's names and pictures. Both seen red 2026-12-25 with
+// names in the picture's own color, whatever they stand on.
 
 use super::*;
 use crate::gui::theme::share;

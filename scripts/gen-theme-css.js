@@ -346,6 +346,9 @@ function buildCss(tokens) {
   v('server-bg');
   v('server-row-bg');
   v('server-row-hover');
+  // The two grounds a list's rows take in turn (native widgets/contents_list.rs).
+  v('list-row-bg');
+  v('list-row-alt-bg');
   // The ink a conversation's header names it in: native's dm_accent ("DM: Ada") and group_accent
   // (a P2P group's name), src/gui/pages/chat.rs, the channel header.
   v('dm-accent');

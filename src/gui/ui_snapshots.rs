@@ -2610,16 +2610,71 @@ fn snapshot_server_settings_topics_looks() {
     server_settings_topic("server_settings_topics_find", 1440, 900, 100.0, "plain", "admin", "you", "delete");
 }
 
-// Server Settings > Channels (2026-12-19): the snapshots' sample channels (#global,
-// #announcements and #garden, `demo_state`), #announcements posted in by Moderators and admins,
-// the longest choice, which once pushed that row's later columns right of every other row's.
-// Nothing has changed, so the titles' one Save is greyed. Built in memory; nothing is sent.
-#[test]
-    #[ignore = "GPU snapshot; run via `just snapshots`"]
-    fn snapshot_server_settings_channels() {
-    render_page_png("server_settings_channels", 1000, 560, |ctx, theme, state| {
-        settings_panel(ctx, theme, state, crate::gui::pages::server_settings::draw_channels_admin);
+/// SERVER SETTINGS > CHANNELS (2026-12-25, server_settings/channels.rs): a server of twelve channels under two
+/// headings, one open. `typed`: what is changed in it and not saved.
+fn server_settings_channels(name: &str, width: u32, height: u32, percent: f32, worn: &str, chosen: &str, typed: impl Fn(&mut crate::gui::ChannelDraft)) {
+    use humanity_protocol::chat_access::{PostLevel, ReadLevel};
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            state.profile.profile_public_key = "robin000000000000000".into();
+            state.chat.chat_users = vec![ChatUser { name: "Robin".into(), public_key: "robin000000000000000".into(), role: "admin".into(), status: "online".into() }];
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            state.servers.server_settings = Some(Default::default());
+            state.servers.admin_console.federation = Some(serde_json::json!({ "peers": [{ "name": "Hillside", "federates": true }] }));
+            state.servers.server_settings_page.topic = "channels".into();
+            let ch = |id: &str, heading: &str, about: &str, read, post, federated| ChatChannel {
+                id: id.into(), name: id.into(), heading: heading.into(), description: about.into(), read_level: read, post_level: post, federated, voice_enabled: post != PostLevel::Mods, ..Default::default()
+            };
+            let ship = "The ship";
+            state.chat.chat_channels = vec![
+                ch("global", "", "For everybody, here and on linked servers.", ReadLevel::Anyone, PostLevel::Members, true),
+                ch("announcements", "", "What is new, in plain words.", ReadLevel::Anyone, PostLevel::Mods, true),
+                ch("feedback", "", "What broke, and what you wish for.", ReadLevel::Anyone, PostLevel::Members, false),
+                ch("garden", "", "Seeds, soil and what is ripe this week.", ReadLevel::Members, PostLevel::Members, false),
+                ch("kitchen", "", "Recipes, and who cooks on Friday.", ReadLevel::Members, PostLevel::Members, false),
+                ch("moderators", "", "", ReadLevel::Verified, PostLevel::Mods, false),
+                ch("ship", ship, "The whole ship: every ring and every town.", ReadLevel::Members, PostLevel::Members, false),
+                ch("ring-1", ship, "Everybody who lives in ring 1.", ReadLevel::Members, PostLevel::Members, false),
+                ch("ring-2", ship, "Everybody who lives in ring 2.", ReadLevel::Members, PostLevel::Members, false),
+                ch("ring-3", ship, "Everybody who lives in ring 3.", ReadLevel::Members, PostLevel::Members, false),
+                ch("rosewood", ship, "The town of Rosewood, ring 1.", ReadLevel::Members, PostLevel::Members, false),
+                ch("lakeside", ship, "The town of Lakeside, ring 1.", ReadLevel::Members, PostLevel::Members, false),
+            ];
+            state.chat.chat_channels[3].pinned_text = "Welcome to the garden. Say what you grow, ask what is wrong with a plant, and tell us what is ripe. A picture of the leaf helps most.".into();
+            state.servers.server_settings_channels.chosen = chosen.into();
+            if let Some(ch) = state.chat.chat_channels.iter().find(|c| c.id == chosen) {
+                let mut draft = crate::gui::pages::server_settings::channels::draft_of(ch);
+                typed(&mut draft);
+                state.servers.server_settings_channel_drafts.insert(ch.id.clone(), draft);
+            }
+        }
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
     });
+}
+/// One open and saved; the same in the light look; and with changes not saved, one of which deletes messages.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_channels() {
+    server_settings_channels("server_settings_channels", 1920, 1080, 100.0, "plain", "garden", |_| {});
+    server_settings_channels("server_settings_channels_light", 1440, 900, 100.0, "light", "garden", |_| {});
+    server_settings_channels("server_settings_channels_changed", 1920, 1080, 100.0, "plain", "garden", |d| {
+        d.read_level = humanity_protocol::chat_access::ReadLevel::Anyone;
+        d.federated = true;
+        d.keep_minutes = Some(60 * 24);
+        d.max_chars = 4_000;
+        d.heading = "Growing things".into();
+    });
+}
+/// With everything twice the size; and on a phone's width, the list, and a channel.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_channels_small() {
+    server_settings_channels("server_settings_channels_200", 1920, 1080, 200.0, "plain", "garden", |_| {});
+    server_settings_channels("server_settings_channels_narrow_list", 412, 915, 100.0, "plain", "", |_| {});
+    server_settings_channels("server_settings_channels_narrow", 412, 915, 100.0, "plain", "garden", |_| {});
 }
 
 // Server Settings > Warnings (2026-10-22, docs/design/in-app-ops.md): two

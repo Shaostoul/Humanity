@@ -45,7 +45,7 @@
       bg_panel: ['bg-panel'], bg_sidebar: ['bg-sidebar'], bg_sidebar_dark: ['bg-sidebar-dark'],
       dm_bg: ['dm-bg'], dm_row_bg: ['dm-row-bg'], dm_row_hover: ['dm-row-hover'], group_bg: ['group-bg'], group_row_bg: ['group-row-bg'],
       dm_accent: ['dm-accent'], group_row_hover: ['group-row-hover'], server_bg: ['server-bg'], server_row_bg: ['server-row-bg'],
-      server_row_hover: ['server-row-hover'], group_accent: ['group-accent'], scratchpad_accent: ['scratchpad-accent'],
+      server_row_hover: ['server-row-hover'], list_row_bg: ['list-row-bg'], list_row_alt_bg: ['list-row-alt-bg'], group_accent: ['group-accent'], scratchpad_accent: ['scratchpad-accent'],
       slider_track: ['slider-track'], badge_donor: ['badge-donor'], badge_live: ['badge-live'],
     },
     // The older names of the app's red, green and blue groups are the ones the website wears.

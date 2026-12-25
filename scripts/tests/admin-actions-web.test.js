@@ -56,10 +56,10 @@ test('a chat command is filled from the inputs, and a confirm word is exact', ()
 });
 
 test('a form becomes the inputs the relay takes', () => {
-  const reorder = find('channels.reorder');
-  assert.deepStrictEqual(A.adminInputsFromForm(reorder, { name: ' global ', position: '3' }), { ok: true, inputs: { name: 'global', position: 3 } }, 'a number is sent as a number');
-  assert.strictEqual(A.adminInputsFromForm(reorder, { name: 'global', position: 'three' }).ok, false);
-  assert.strictEqual(A.adminInputsFromForm(reorder, { position: '3' }).ok, false, 'a required box refused when empty');
+  const length = find('channels.length');
+  assert.deepStrictEqual(A.adminInputsFromForm(length, { channel: ' global ', max_chars: '3' }), { ok: true, inputs: { channel: 'global', max_chars: 3 } }, 'a number is sent as a number');
+  assert.strictEqual(A.adminInputsFromForm(length, { channel: 'global', max_chars: 'three' }).ok, false);
+  assert.strictEqual(A.adminInputsFromForm(length, { max_chars: '3' }).ok, false, 'a required box refused when empty');
   const chan = find('federation.channel');
   assert.deepStrictEqual(A.adminInputsFromForm(chan, { channel: 'global', federated: false }).inputs, { channel: 'global', federated: false }, 'an unticked box is false');
 });

@@ -12,6 +12,9 @@
 //! row's contents in the rectangle it is given; the list draws the row's ground, takes the press
 //! and says what was pressed ([`Did`]). The keyboard is the caller's: it knows what a press opens.
 //!
+//! A LIST OF THINGS WITH MORE TO SAY has taller rows, on two grounds in turn so each stands out from the next,
+//! and lets the mouse drag one to another place ([`Rows`]; Server settings > Channels, 2026-12-25).
+//!
 //! Colours and sizes are the theme's. Web mirror: `.contents-list` (web/pages/apps-app.js and
 //! web/pages/apps.html).
 
@@ -38,6 +41,18 @@ pub struct Group<'a> {
     pub tint: Option<Tint>,
 }
 
+/// What the rows are like, where they are more than one line of words.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Rows {
+    /// A row's height. None: one line's ([`row_height`]).
+    pub tall: Option<f32>,
+    /// They stand on the theme's two row colours in turn, so each stands out from the next.
+    pub banded: bool,
+    /// The mouse can drag one to another place, under another heading too. Not on a phone, where a drag moves
+    /// the list.
+    pub drags: bool,
+}
+
 /// What a press did. Groups and rows by their place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Did {
@@ -47,6 +62,8 @@ pub enum Did {
     Pick(usize, usize),
     /// A double press: open the thing itself.
     Open(usize, usize),
+    /// A row was dragged from its place to before another's (a group's number of rows: to its end).
+    Move { from: (usize, usize), to: (usize, usize) },
 }
 
 /// `text` on one line no wider than `width`, cut with an ellipsis.
@@ -78,6 +95,13 @@ fn tops(groups: &[Group], head: f32, row: f32) -> Vec<f32> {
     out
 }
 
+/// The place among the rows nearest `y`, from the list's top: its group, and the row it stands before.
+fn place_at(groups: &[Group], tops: &[f32], head: f32, row: f32, y: f32) -> (usize, usize) {
+    let g = tops[..groups.len()].iter().rposition(|top| *top <= y).unwrap_or(0);
+    let before = if groups[g].open { ((y - tops[g] - head) / row).round().max(0.0) as usize } else { groups[g].rows };
+    (g, before.min(groups[g].rows))
+}
+
 /// Where heading `i` of `n` is drawn, for a list scrolled to `from` and `tall` high: its own place
 /// `top`, or the edge it waits at.
 fn heading_at(top: f32, i: usize, n: usize, from: f32, tall: f32, head: f32) -> f32 {
@@ -88,7 +112,7 @@ fn heading_at(top: f32, i: usize, n: usize, from: f32, tall: f32, head: f32) -> 
 
 /// Draw the list in the room left in `ui`, a finger's flick keeping it going (`widgets::fling`; not with
 /// `reduce_motion`). `salt` is this list's own name. `chosen` is the row whose details are shown; `bring` puts
-/// it in sight (after a key moved it). `name` is a row's name (said to a screen reader) and `hint`
+/// it in sight (after a key moved it). `rows` says what a row is like. `name` is a row's name (said to a screen reader) and `hint`
 /// its hover words; `paint` draws a row's contents in the rectangle given.
 #[allow(clippy::too_many_arguments)]
 pub fn show(
@@ -99,16 +123,20 @@ pub fn show(
     groups: &[Group],
     chosen: Option<(usize, usize)>,
     bring: bool,
+    rows: Rows,
     name: impl Fn(usize, usize) -> String,
     hint: impl Fn(usize, usize) -> String,
     mut paint: impl FnMut(&mut Ui, Rect, usize, usize),
 ) -> Vec<Did> {
     let mut did = Vec::new();
-    let (head, row) = (heading_height(ui, theme), row_height(ui, theme));
+    let (head, row) = (heading_height(ui, theme), rows.tall.unwrap_or_else(|| row_height(ui, theme)));
     let tops = tops(groups, head, row);
     let n = groups.len();
     let radius = egui::CornerRadius::same(theme.border_radius as u8);
     let id = Id::unique(salt);
+    // The row being dragged, and where to it would go if it were let go now.
+    let held_id = id.with("held");
+    let held: Option<(usize, usize)> = if rows.drags { ui.data(|d| d.get_temp(held_id)) } else { None };
     let room = ui.available_rect_before_wrap();
     super::fling::vertical(ui, salt, reduce_motion, egui::ScrollArea::vertical().auto_shrink([false, false]), |ui| {
         let origin = ui.max_rect().min;
@@ -135,12 +163,25 @@ pub fn show(
             // The rows between the view's edges.
             let from = ((view.min.y - first) / row).floor().max(0.0) as usize;
             let to = (((view.max.y - first) / row).ceil().max(0.0) as usize).min(group.rows);
-            for r in from..to {
+            // And the one being dragged, wherever the list has gone since: a drag ends with the thing dragged.
+            let dragged = held.filter(|(hg, hr)| *hg == g && *hr < group.rows && !(from..to).contains(hr)).map(|(_, hr)| hr);
+            for r in (from..to).chain(dragged) {
                 let rect = at(first + r as f32 * row, row);
-                let resp = ui.interact(rect, id.with((g, r)), Sense::CLICK);
+                let resp = ui.interact(rect, id.with((g, r)), if rows.drags { Sense::CLICK | Sense::DRAG } else { Sense::CLICK });
+                if resp.drag_started_by(egui::PointerButton::Primary) {
+                    ui.data_mut(|d| d.insert_temp(held_id, (g, r)));
+                }
+                if held == Some((g, r)) && !resp.dragged() {
+                    ui.data_mut(|d| d.remove_temp::<(usize, usize)>(held_id));
+                    let place = ui.ctx().pointer_latest_pos().map(|p| place_at(groups, &tops, head, row, p.y - origin.y));
+                    // Its own place, before it or after it, is no move.
+                    did.extend(place.filter(|p| *p != (g, r) && *p != (g, r + 1)).map(|to| Did::Move { from: (g, r), to }));
+                }
                 let on = chosen == Some((g, r));
                 resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, name(g, r)));
-                let ground = if on {
+                let ground = if rows.banded {
+                    Some(band(theme, r, on, resp.hovered()))
+                } else if on {
                     Some(theme.accent().gamma_multiply(0.22))
                 } else if resp.hovered() {
                     Some(theme.row_stripe().gamma_multiply(1.6))
@@ -148,7 +189,7 @@ pub fn show(
                     None
                 };
                 if let Some(fill) = ground {
-                    ui.painter().rect_filled(rect, radius, fill);
+                    ui.painter().rect_filled(rect, if rows.banded { egui::CornerRadius::ZERO } else { radius }, fill);
                 }
                 if on {
                     // Said by a bar as well, never by the colour alone.
@@ -236,8 +277,34 @@ pub fn show(
                 t("contents_list.unfold_hint")
             });
         }
+        // Over everything, the line where the dragged row would go; and near an edge the list goes on.
+        if let (Some(_), Some(p)) = (held, ui.ctx().pointer_latest_pos()) {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+            let (g, before) = place_at(groups, &tops, head, row, p.y - origin.y);
+            let y = tops[g] + head + if groups[g].open { before as f32 * row } else { 0.0 };
+            let line = Rect::from_center_size(at(y, 0.0).center(), Vec2::new((width - clear).max(0.0), theme.spacing_xs));
+            ui.painter().rect_filled(line, radius, theme.accent());
+            let (over, under) = (room.top() + head - p.y, p.y - room.bottom() + head);
+            let push = if over > 0.0 { over } else { -under.max(0.0) };
+            if push != 0.0 {
+                let step = push.clamp(-head, head) * 12.0 * ui.input(|i| i.stable_dt).min(0.1);
+                ui.scroll_with_delta_animation(Vec2::new(0.0, step), egui::style::ScrollAnimation::none());
+                ui.ctx().request_repaint();
+            }
+        }
     });
     did
+}
+
+/// The ground of row `r` in a banded list. The chosen one's and the pointed one's are the second blue on its way
+/// to the theme's information blue; the chosen one has a bar as well. The website's: `.contents-list.banded`.
+fn band(theme: &Theme, r: usize, on: bool, pointed: bool) -> egui::Color32 {
+    let own = if r % 2 == 0 { theme.list_row_bg() } else { theme.list_row_alt_bg() };
+    match (on, pointed) {
+        (true, _) => theme.list_row_alt_bg().lerp_to_gamma(theme.info(), 0.4),
+        (_, true) => own.lerp_to_gamma(theme.info(), 0.15),
+        _ => own,
+    }
 }
 
 #[cfg(test)]
@@ -264,6 +331,50 @@ mod tests {
             assert!(ys.windows(2).all(|w| w[1] - w[0] >= head - 0.01), "none over another at {from}: {ys:?}");
         }
         assert_eq!(heading_at(tops[1], 1, 4, 0.0, tall, head), tops[1], "one whose place is in sight stands at it");
+    }
+
+    /// A DRAGGED ROW GOES TO THE PLACE NEAREST THE POINTER: between two rows, to a group's end, under a heading
+    /// with nothing in it, and at the end of a folded one.
+    #[test]
+    fn a_dragged_row_goes_to_the_place_nearest() {
+        let (head, row) = (30.0, 20.0);
+        let groups = [group(3, true), group(0, true), group(4, false)];
+        let tops = tops(&groups, head, row);
+        let at = |y: f32| place_at(&groups, &tops, head, row, y);
+        assert_eq!((at(-50.0), at(10.0), at(35.0)), ((0, 0), (0, 0), (0, 0)), "over the first row, however far");
+        assert_eq!((at(45.0), at(69.0), at(88.0)), ((0, 1), (0, 2), (0, 3)), "nearest a row's top or its bottom");
+        assert_eq!((at(95.0), at(130.0)), ((1, 0), (1, 0)), "under a heading with nothing in it");
+        assert_eq!((at(145.0), at(900.0)), ((2, 4), (2, 4)), "a folded group's end");
+    }
+
+    /// EACH ROW STANDS OUT FROM THE NEXT, AND THE CHOSEN ONE FROM BOTH, in every ready-made look, with words that
+    /// can be read on all of them (4.5 to 1, WCAG 1.4.3).
+    #[test]
+    fn the_bands_differ_and_their_words_can_be_read() {
+        let light = |c: egui::Color32| {
+            let part = |v: u8| { let v = f64::from(v) / 255.0; if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) } };
+            0.2126 * part(c.r()) + 0.7152 * part(c.g()) + 0.0722 * part(c.b())
+        };
+        let ratio = |a: egui::Color32, b: egui::Color32| { let (a, b) = (light(a), light(b)); (a.max(b) + 0.05) / (a.min(b) + 0.05) };
+        let mut wrong = Vec::new();
+        for made in crate::gui::theme::share::all() {
+            let mut look = crate::gui::theme::load_theme();
+            look.wear(&made.worn.values);
+            let grounds = [("one", band(&look, 0, false, false)), ("the next", band(&look, 1, false, false)), ("the chosen", band(&look, 1, true, false))];
+            for (i, (what, a)) in grounds.iter().enumerate() {
+                for (other, b) in &grounds[i + 1..] {
+                    if ratio(*a, *b) < 1.1 {
+                        wrong.push(format!("{}: {what} and {other} look the same: {a:?}, {b:?}", made.id));
+                    }
+                }
+                for (ink, c) in [("the name", look.text_primary()), ("the line under it", if i == 2 { look.text_primary() } else { look.text_secondary() })] {
+                    if ratio(*a, c) < 4.5 {
+                        wrong.push(format!("{}: {ink} on {what} is {:.1} to 1", made.id, ratio(*a, c)));
+                    }
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
     }
 
     /// A FOLDED GROUP TAKES A HEADING'S ROOM, an open one with nothing in it one line's more.

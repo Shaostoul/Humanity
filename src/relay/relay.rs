@@ -4136,36 +4136,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 }
                                             }
                                         }
-                                        "/channel-reorder" => {
-                                            // Usage: /channel-reorder <name> <position>
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can reorder channels.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /channel-reorder <name> <position>\nLower numbers appear first (e.g., 0, 1, 2, 10, 20).".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let ch_name = parts[1];
-                                                    if let Ok(pos) = parts[2].parse::<i32>() {
-                                                        if state_clone.db.set_channel_position(ch_name, pos).unwrap_or(false) {
-                                                            // Broadcast updated list.
-                                                            broadcast_channel_list(&state_clone);
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel #{} moved to position {}.", ch_name, pos) };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        } else {
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel '{}' not found.", ch_name) };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        }
-                                                    } else {
-                                                        let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Position must be a number.".to_string() };
-                                                        let _ = state_clone.broadcast_tx.send(private);
-                                                    }
-                                                }
-                                            }
-                                        }
                                         // The owner claim (2026-11-20, handlers/owner.rs): the code from the server's
                                         // own log makes its bearer the owner. Anyone may try; the misses are limited.
                                         "/claim" => {

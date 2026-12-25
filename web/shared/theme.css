@@ -301,6 +301,8 @@
   --server-bg: #0f0f2d;
   --server-row-bg: #141437;
   --server-row-hover: #191946;
+  --list-row-bg: #0a2032;
+  --list-row-alt-bg: #113552;
   --dm-accent: #dc7878;
   --group-accent: #78dc78;
   --scratchpad-accent: #a08cc8;
@@ -487,6 +489,8 @@
   --server-bg: #e6e6f6;
   --server-row-bg: #dadaf0;
   --server-row-hover: #ccccea;
+  --list-row-bg: #e4eef8;
+  --list-row-alt-bg: #cfe1f2;
   --dm-accent: #a33a3a;
   --group-accent: #2a6e2a;
   --section-cyan-bg: #e2f3f5;

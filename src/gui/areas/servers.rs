@@ -7,11 +7,8 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
-/// In-flight edit state for one row of the Server Settings → Channels
-/// spreadsheet (v0.188.0). Held only while the row differs from its channel
-/// (2026-12-19): an untouched row shows the channel as the server last sent
-/// it, and the table's one Save sends each row that has a draft as
-/// `channel_update`.
+/// A channel's boxes in Server Settings > Channels (pages/server_settings/channels.rs), as they are typed. Held
+/// only while they differ from the channel: an untouched one shows what the server last sent.
 #[derive(Debug, Clone, Default)]
 pub struct ChannelDraft {
     pub name: String,
@@ -56,15 +53,11 @@ pub struct ServersArea {
     pub server_check_error: String,
     /// The Server Settings page: its topic, its search, its two panes (pages/server_settings/contents.rs).
     pub server_settings_page: crate::gui::pages::server_settings::contents::Page,
-    /// Per-channel-row draft state for the Channels spreadsheet — keyed
-    /// by channel id, value is the in-flight edit (name, desc, flags).
-    /// A row has one only while it differs from its channel (2026-12-19), and
-    /// the table's one Save sends every row that has one.
+    /// Its Channels: the one shown, and what is being done to them (pages/server_settings/channels.rs).
+    pub server_settings_channels: crate::gui::pages::server_settings::channels::Page,
+    /// What is typed in a channel's boxes and not saved, by the channel's id.
     pub server_settings_channel_drafts: std::collections::HashMap<String, ChannelDraft>,
-    /// What the Channels table's last Save did, a line per row it touched: saved, or not saved
-    /// and why (2026-12-19). Drawn under the titles' Save.
-    pub server_settings_channel_lines: Vec<StatusLine>,
-    /// Pending "new channel" row at the bottom of the Channels grid.
+    /// The name and the line typed for a new channel.
     pub server_settings_new_channel: ChannelDraft,
     /// Cached server-wide settings received from the relay (v0.200.0).
     /// Populated on `server_settings_state` WS message. None means we
@@ -171,8 +164,8 @@ impl Default for ServersArea {
             server_check_rx: None,
             server_check_error: String::new(),
             server_settings_page: Default::default(),
+            server_settings_channels: Default::default(),
             server_settings_channel_drafts: std::collections::HashMap::new(),
-            server_settings_channel_lines: Vec::new(),
             server_settings_new_channel: ChannelDraft::default(),
             server_settings: None,
             server_settings_requested: false,

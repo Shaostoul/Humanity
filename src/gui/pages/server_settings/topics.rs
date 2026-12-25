@@ -42,6 +42,10 @@ pub struct Topic {
 pub struct Part {
     pub id: String,
     pub who: Who,
+    /// It has a list and details of its own, each scrolling by itself, so it takes the topic's whole room: who sees
+    /// it sees no other part of the topic.
+    #[serde(default)]
+    pub panes: bool,
     /// The keys of the words it shows, for "Find a setting".
     #[serde(default)]
     pub settings: Vec<String>,
@@ -97,7 +101,8 @@ impl Topic {
 
     /// Its parts for somebody of this `role`, in order.
     pub fn parts_for<'a>(&'a self, role: &'a str) -> impl Iterator<Item = &'a Part> + 'a {
-        self.parts.iter().filter(move |p| p.who.sees(role))
+        let whole = self.parts.iter().any(|p| p.panes && p.who.sees(role));
+        self.parts.iter().filter(move |p| p.who.sees(role) && (p.panes || !whole))
     }
 }
 

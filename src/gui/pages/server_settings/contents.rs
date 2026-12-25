@@ -14,6 +14,9 @@
 //! "FIND A SETTING" knows the topics by their names and by the other words people use for them, and what each
 //! part shows by the keys the data file names. A press opens the topic, brings the setting into sight and marks
 //! it for a few seconds (widgets/finder.rs), as Settings' own does.
+//!
+//! A PART WITH PANES OF ITS OWN (the channels, channels.rs) has all the room under the topic's name, and scrolls
+//! inside them.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -35,8 +38,6 @@ use crate::gui::{GuiPage, GuiState, How};
 /// The panes at their narrowest, and the shares they open at.
 const NARROWEST: f32 = 270.0;
 const SHARES: [f32; 2] = [0.24, 0.76];
-/// How far under the top of the topic a setting gone to stands.
-const ROOM_OVER: f32 = 24.0;
 
 /// The page's own state, for as long as the app runs.
 #[derive(Debug, Clone, Default)]
@@ -133,7 +134,7 @@ fn found(typed: &str, seen: &[(&Heading, Vec<&Topic>)], role: &str) -> Vec<Found
 }
 
 /// Show another topic: a step of the history, as a section pressed in Settings is.
-fn open(state: &mut GuiState, topic: &str) {
+pub(super) fn open(state: &mut GuiState, topic: &str) {
     if state.servers.server_settings_page.topic != topic {
         state.servers.server_settings_status.clear();
     }
@@ -143,6 +144,16 @@ fn open(state: &mut GuiState, topic: &str) {
 fn open_found(state: &mut GuiState, found: Found) {
     open(state, &found.topic);
     state.servers.server_settings_page.gone_to = found.setting.map(|(part, name)| GoneTo { topic: found.topic, part, name: name.to_string(), until: None });
+}
+
+/// The setting of the part called `part` that somebody went to and that is still marked, by the words it shows.
+pub(super) fn gone_to<'a>(state: &'a GuiState, part: &str) -> Option<&'a str> {
+    state.servers.server_settings_page.gone_to.as_ref().filter(|g| g.part == part).map(|g| g.name.as_str())
+}
+
+/// The narrowest a pane may be: wider words need wider panes.
+pub(super) fn narrowest(theme: &Theme) -> f32 {
+    NARROWEST.max(theme.font_size_body * 14.0)
 }
 
 /// The box's id, for the keyboard and the tests.
@@ -161,8 +172,7 @@ pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         let head = egui::Margin { left: side, right: side, top: side, bottom: 0 };
         egui::Panel::top("server_settings_head").frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(head)).show(root, |ui| super::draw_header(ui, theme, state));
         egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
-            // Wider words need wider panes.
-            let narrowest = NARROWEST.max(theme.font_size_body * 14.0);
+            let narrowest = narrowest(theme);
             if ui.available_width() < 2.0 * narrowest + theme.spacing_md {
                 menu(ui, theme, state, &seen, &role);
                 ui.add_space(theme.spacing_sm);
@@ -247,6 +257,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
         &groups,
         chosen,
         bring,
+        contents_list::Rows::default(),
         |g, r| seen[g].1[r].name().to_string(),
         |g, r| hover_words(state, seen[g].1[r], role),
         |ui, rect, g, r| row(ui, theme, state, rect, seen[g].1[r], role, tint_of(g)),
@@ -260,6 +271,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
                 }
             }
             Did::Pick(g, r) | Did::Open(g, r) => open(state, &seen[g].1[r].id),
+            Did::Move { .. } => {}
         }
     }
 }
@@ -343,10 +355,18 @@ fn topic_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Headin
             super::draw_status_banner(ui, theme, &state.servers.server_settings_status);
         });
     }
+    let page = &mut state.servers.server_settings_page;
+    page.gone_to.take_if(|g| g.topic != topic.id);
+    let colour = tint_section::edge(theme, tint_of(heading));
+    if let Some(part) = topic.parts_for(role).find(|p| p.panes) {
+        topic_head(ui, theme, state, topic, colour);
+        part_drawn(ui, theme, state, &part.id, colour);
+        return;
+    }
     // Each topic keeps its own place when it is left and opened again.
     let salt = format!("server_settings_topic_{}", topic.id);
     let still = state.prefs.settings.reduce_motion;
-    let body = |ui: &mut Ui| topic_body(ui, theme, state, topic, tint_of(heading), role);
+    let body = |ui: &mut Ui| topic_body(ui, theme, state, topic, colour, role);
     if topic.wide {
         // Sideways too: a table with more columns than the window has room for.
         widgets::fling::vertical(ui, &salt, still, ScrollArea::both().auto_shrink([false, false]), body);
@@ -355,22 +375,28 @@ fn topic_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Headin
     }
 }
 
-/// The topic: its name, what it is for, its parts, and one Save under the last of its settings.
-fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, tint: Tint, role: &str) {
+/// A topic's name and what it is for.
+fn topic_head(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, colour: egui::Color32) {
     // Over whatever is shown, until they are dealt with: a server nobody owns yet, and a change of owner
     // that waits for this device.
     super::owner::draw_claim(ui, theme, state);
     super::owner::draw_check(ui, theme, state);
     ui.horizontal(|ui| {
         if let Some(icon) = icons::named(&topic.icon) {
-            let (rect, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_title), egui::Sense::hover());
-            icon.paint(ui.painter(), rect, tint_section::edge(theme, tint));
+            // As high as the name's line, so the two are level.
+            let line = ui.fonts_mut(|f| f.row_height(&egui::FontId::proportional(theme.font_size_title)));
+            let (place, _) = ui.allocate_exact_size(Vec2::new(theme.font_size_title, line), egui::Sense::hover());
+            icon.paint(ui.painter(), Rect::from_center_size(place.center(), Vec2::splat(theme.font_size_title)), colour);
         }
         ui.add(egui::Label::new(RichText::new(topic.name()).size(theme.font_size_title).color(theme.text_primary())).wrap());
     });
     widgets::body_hint(ui, theme, topic.about());
     ui.add_space(theme.spacing_md);
+}
 
+/// The topic: its name, what it is for, its parts, and one Save under the last of its settings.
+fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, colour: egui::Color32, role: &str) {
+    topic_head(ui, theme, state, topic, colour);
     // Until the server's settings arrive their forms are not drawn, so nobody edits what is not the server's.
     let mut parts: Vec<_> = topic.parts_for(role).collect();
     if state.servers.server_settings.is_none() {
@@ -383,47 +409,37 @@ fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, t
     }
     let fields: Vec<&'static str> = parts.iter().flat_map(|p| super::form_fields(&p.id)).copied().collect();
     let last_form = parts.iter().rposition(|p| !super::form_fields(&p.id).is_empty());
-    let mut gone_to = state.servers.server_settings_page.gone_to.take().filter(|g| g.topic == topic.id);
     for (i, part) in parts.iter().enumerate() {
         if i > 0 {
             ui.add_space(theme.spacing_md);
             ui.separator();
             ui.add_space(theme.spacing_sm);
         }
-        let looked_for = gone_to.as_ref().filter(|g| g.part == part.id).map(|g| g.name.clone());
-        if let Some(name) = &looked_for {
-            finder::look_for(ui.ctx(), name);
-        }
-        // Its own ids, so two parts with a box of the same name are two boxes.
-        let drawn = ui.push_id(&part.id, |ui| super::draw_part(ui, theme, state, &part.id)).response.rect;
-        if looked_for.is_some() {
-            let at = finder::found_at(ui.ctx()).unwrap_or(drawn);
-            gone_to = gone_to.and_then(|g| mark(ui, theme, g, at, tint_section::edge(theme, tint)));
-        }
+        part_drawn(ui, theme, state, &part.id, colour);
         if last_form == Some(i) {
             settings_draft::save_bar(ui, theme, state, &fields);
         }
     }
-    // Unless a press in the topic went somewhere else meanwhile.
-    let page = &mut state.servers.server_settings_page;
-    page.gone_to = page.gone_to.take().or(gone_to);
     ui.add_space(theme.spacing_xl);
 }
 
-/// The setting gone to, at `at`: brought into sight in its first frame, then ringed until its time is up.
-fn mark(ui: &mut Ui, theme: &Theme, mut gone: GoneTo, at: Rect, colour: egui::Color32) -> Option<GoneTo> {
+/// Draw the part called `id`, and, while a setting of its own is the one gone to, mark that: brought into sight
+/// in its first frame, then ringed until its time is up.
+fn part_drawn(ui: &mut Ui, theme: &Theme, state: &mut GuiState, id: &str, colour: egui::Color32) {
     let now = ui.input(|i| i.time);
-    let until = *gone.until.get_or_insert_with(|| {
-        let mut rect = at;
-        rect.min.y -= ROOM_OVER;
-        ui.scroll_to_rect(rect, Some(egui::Align::Min));
-        now + finder::MARKED_FOR
-    });
-    if now >= until {
-        return None;
+    state.servers.server_settings_page.gone_to.take_if(|g| g.until.is_some_and(|until| now >= until));
+    let gone = state.servers.server_settings_page.gone_to.clone().filter(|g| g.part == id);
+    // Its own ids, so two parts with a box of the same name are two boxes.
+    let draw = |ui: &mut Ui| ui.push_id(id, |ui| super::draw_part(ui, theme, state, id)).response.rect;
+    let Some(gone) = gone else {
+        draw(ui);
+        return;
+    };
+    finder::marked(ui, theme, &gone.name, colour, gone.until.map(|until| until - now), draw);
+    // Unless a press in the part went somewhere else meanwhile.
+    if let Some(g) = state.servers.server_settings_page.gone_to.as_mut().filter(|g| **g == gone) {
+        g.until.get_or_insert(now + finder::MARKED_FOR);
     }
-    finder::ring(ui, theme, at, colour, until - now);
-    Some(gone)
 }
 
 /// The arrow keys, unless something is being typed or chosen. True when the topic moved, so the list brings
@@ -449,4 +465,4 @@ fn keys(ctx: &egui::Context, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic
 
 #[cfg(test)]
 #[path = "contents_tests.rs"]
-mod tests;
+pub(crate) mod tests;

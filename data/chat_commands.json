@@ -64,7 +64,6 @@
         { "cmd": "/channel-delete", "args": "<name>", "does": "chat.modals.cmd.channel_delete" },
         { "cmd": "/channel-edit", "args": "<old> name <new>", "does": "chat.modals.cmd.channel_edit" },
         { "cmd": "/channel-readonly", "args": "<name>", "does": "chat.modals.cmd.channel_readonly" },
-        { "cmd": "/channel-reorder", "args": "<name> <pos>", "does": "chat.modals.cmd.channel_reorder" },
         { "cmd": "/donor", "args": "<name>", "does": "chat.modals.cmd.donor" },
         { "cmd": "/gc", "args": "", "does": "chat.modals.cmd.gc" },
         { "cmd": "/lockdown", "args": "", "does": "chat.modals.cmd.lockdown" },

@@ -9,15 +9,15 @@ const DESKTOP: Vec2 = Vec2::new(1600.0, 1000.0);
 /// A phone held upright.
 const PHONE: Vec2 = Vec2::new(412.0, 915.0);
 
-struct Shown {
-    ctx: egui::Context,
-    theme: Theme,
-    state: GuiState,
-    size: Vec2,
+pub(crate) struct Shown {
+    pub ctx: egui::Context,
+    pub theme: Theme,
+    pub state: GuiState,
+    pub size: Vec2,
 }
 
 /// The page as somebody of this `role` sees it, on a server with three channels.
-fn as_a(role: &str, size: Vec2) -> Shown {
+pub(crate) fn as_a(role: &str, size: Vec2) -> Shown {
     crate::config::keep_saves_off_disk();
     let ctx = crate::gui::headless::context();
     crate::gui::install_fonts(&ctx);
@@ -37,20 +37,20 @@ fn as_a(role: &str, size: Vec2) -> Shown {
 }
 
 impl Shown {
-    fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
+    pub fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, self.size)), events, ..Default::default() };
         let Shown { ctx, theme, state, .. } = self;
         ctx.run_pass(input, |ctx| crate::gui::pages::server_settings::draw(ctx, theme, state))
     }
 
-    fn settled(&mut self) -> egui::FullOutput {
+    pub fn settled(&mut self) -> egui::FullOutput {
         for _ in 0..3 {
             self.frame(Vec::new());
         }
         self.frame(Vec::new())
     }
 
-    fn press(&mut self, words: &str) {
+    pub fn press(&mut self, words: &str) {
         let out = self.settled();
         let pos = at(&out, words).unwrap_or_else(|| panic!("{words:?} is drawn: {:?}", said(&out))).center();
         let modifiers = egui::Modifiers::default();
@@ -60,25 +60,25 @@ impl Shown {
         }
     }
 
-    fn key(&mut self, key: egui::Key) {
+    pub fn key(&mut self, key: egui::Key) {
         for pressed in [true, false] {
             self.frame(vec![egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::default() }]);
         }
     }
 
-    fn type_in_the_box(&mut self, words: &str) {
+    pub fn type_in_the_box(&mut self, words: &str) {
         self.settled();
         self.ctx.memory_mut(|m| m.request_focus(box_id()));
         self.frame(vec![egui::Event::Text(words.into())]);
     }
 
-    fn topic(&self) -> &str {
+    pub fn topic(&self) -> &str {
         &self.state.servers.server_settings_page.topic
     }
 }
 
 /// Every text drawn, to say what was there when something is missing.
-fn said(out: &egui::FullOutput) -> Vec<String> {
+pub(crate) fn said(out: &egui::FullOutput) -> Vec<String> {
     texts(out).into_iter().map(|(words, _)| words).collect()
 }
 
@@ -94,12 +94,12 @@ fn a_press_shows_one_topic_and_back_returns() {
         }
     }
     assert!(exact(&out, t("chat.disconnect_server")), "it opens at You");
-    assert!(!exact(&out, t("server_settings.page.new_channel_title")), "and shows nothing of the others");
+    assert!(!exact(&out, t("server_settings.channels.new")), "and shows nothing of the others");
 
     p.press(topic_name("channels"));
     let out = p.settled();
     assert_eq!(p.topic(), "channels");
-    assert!(exact(&out, t("server_settings.page.new_channel_title")), "the channels: {:?}", said(&out));
+    assert!(exact(&out, t("server_settings.channels.new")), "the channels: {:?}", said(&out));
     assert!(!exact(&out, t("chat.disconnect_server")), "and nothing of You");
 
     assert!(p.state.back(), "a step to go back to");

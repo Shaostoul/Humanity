@@ -327,12 +327,6 @@ pub struct ChatArea {
     /// True once a `muted_list_request` has been sent this session.
     /// Reset on disconnect (mirrors chat_banned_requested).
     pub chat_muted_requested: bool,
-    pub show_channel_edit_modal: bool,
-    pub edit_channel_id: String,
-    pub edit_channel_name: String,
-    pub edit_channel_description: String,
-    /// Whether the delete confirmation is showing in the edit modal.
-    pub edit_channel_confirm_delete: bool,
     /// reuse: an `ImageCache` (it obeys the switch inside): fetches, decodes and keeps images in
     /// chat messages so they render inline instead of as raw /uploads/... text.
     pub image_cache: crate::gui::widgets::image_cache::ImageCache,
@@ -531,11 +525,6 @@ impl Default for ChatArea {
             p2p_group_loading: false,
             #[cfg(feature = "native")]
             p2p_group_seen_obj_ids: std::collections::HashSet::new(),
-            show_channel_edit_modal: false,
-            edit_channel_id: String::new(),
-            edit_channel_name: String::new(),
-            edit_channel_description: String::new(),
-            edit_channel_confirm_delete: false,
             image_cache: crate::gui::widgets::image_cache::ImageCache::new(),
             image_viewer_url: None,
             chat_model_view: None,

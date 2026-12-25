@@ -1,5 +1,5 @@
 {
-  "_comment": "Server settings, one topic at a time: the list on its left (src/gui/pages/server_settings/topics.rs; the plan: docs/design/server-settings-page.md, 7.1). A heading holds topics, a topic holds parts. Names are words in data/i18n/en.json: server_settings.topics.headings.<id>, and for a topic server_settings.topics.<id>.name, .about (one sentence, also its hover words) and .called (the other words people look for it by, with commas). icon: a file in data/gui/icons. who: everybody, moderator, admin or owner; nobody sees a topic none of whose parts are theirs. settings: the words each part shows, by their keys, so \"Find a setting\" knows them before the topic is opened. wide: it holds a table and may take more room. To move a part, move its line to another topic; each part stands in exactly one.",
+  "_comment": "Server settings, one topic at a time: the list on its left (src/gui/pages/server_settings/topics.rs; the plan: docs/design/server-settings-page.md, 7.1). A heading holds topics, a topic holds parts. Names are words in data/i18n/en.json: server_settings.topics.headings.<id>, and for a topic server_settings.topics.<id>.name, .about (one sentence, also its hover words) and .called (the other words people look for it by, with commas). icon: a file in data/gui/icons. who: everybody, moderator, admin or owner; nobody sees a topic none of whose parts are theirs. settings: the words each part shows, by their keys, so \"Find a setting\" knows them before the topic is opened. wide: it holds a table and may take more room. panes: the part has a list and details of its own and takes its topic's whole room, so whoever sees it sees no other part there. To move a part, move its line to another topic; each part stands in exactly one.",
   "headings": [
     { "id": "you", "topics": [
       { "id": "you", "icon": "user", "parts": [
@@ -14,9 +14,9 @@
       ] }
     ] },
     { "id": "talking", "topics": [
-      { "id": "channels", "icon": "hash", "wide": true, "parts": [
+      { "id": "channels", "icon": "hash", "parts": [
         { "id": "pin", "who": "moderator", "settings": ["server_settings.page.pin_last"] },
-        { "id": "channels", "who": "admin", "settings": ["server_settings.page.new_channel_title", "server_settings.page.col_description", "server_settings.page.pinned_text", "server_settings.page.heading", "chat.level_read_label", "chat.level_post_label", "server_settings.page.col_voice", "server_settings.page.col_federated", "server_settings.page.col_max_chars", "keep_time.label"] }
+        { "id": "channels", "who": "admin", "panes": true, "settings": ["server_settings.channels.new", "server_settings.channels.name", "server_settings.channels.heading", "server_settings.channels.about", "server_settings.channels.pinned", "server_settings.channels.pin_newest", "chat.level_read_label", "chat.level_post_label", "server_settings.channels.voice", "server_settings.channels.linked", "keep_time.label", "server_settings.channels.longest", "server_settings.channels.place"] }
       ] },
       { "id": "reports", "icon": "flag", "parts": [
         { "id": "reports", "who": "moderator", "settings": ["server_settings.reports.tab_open", "server_settings.reports.tab_decided"] },

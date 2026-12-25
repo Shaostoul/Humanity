@@ -1,4 +1,6 @@
-// Child of chat/person_color.rs (#[path]): whose colour a name is drawn in, and the badge after it.
+// Child of chat/person_color.rs (#[path]): whose colour a name is drawn in, and the badge after it. All five seen
+// red 2026-12-25 with the color taken from the name and not the key, the words around a name in its color too, and
+// no room kept for the badge.
 
 use super::*;
 use crate::gui::pages::chat::{right_panel, rows};

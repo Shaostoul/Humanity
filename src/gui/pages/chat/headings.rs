@@ -10,7 +10,7 @@ use crate::gui::ChatChannel;
 /// first, then each heading's together, in the order the headings come in the server's list. A room
 /// has `Some` heading when that heading is drawn above it. Only rooms that are `shown` count, so a
 /// heading never stands over nothing.
-pub(super) fn grouped(rooms: &[ChatChannel], shown: impl Fn(&ChatChannel) -> bool) -> Vec<(usize, Option<String>)> {
+pub(crate) fn grouped(rooms: &[ChatChannel], shown: impl Fn(&ChatChannel) -> bool) -> Vec<(usize, Option<String>)> {
     let mut headings = vec![""];
     for r in rooms {
         if !headings.contains(&r.heading.as_str()) {
@@ -28,7 +28,7 @@ pub(super) fn grouped(rooms: &[ChatChannel], shown: impl Fn(&ChatChannel) -> boo
 }
 
 /// A heading in the reader's language while it is one we give, else as its admin wrote it.
-fn words(heading: &str) -> &str {
+pub(crate) fn words(heading: &str) -> &str {
     crate::relay::default_channels::heading_key(heading).map_or(heading, |key| humanity_core::i18n::t_dyn(key))
 }
 

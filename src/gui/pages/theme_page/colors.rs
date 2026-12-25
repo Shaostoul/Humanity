@@ -84,6 +84,8 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme) -> bool {
         (t("theme_page.colors.names.server_bg"), &mut theme.server_bg),
         (t("theme_page.colors.names.server_row_bg"), &mut theme.server_row_bg),
         (t("theme_page.colors.names.server_row_hover"), &mut theme.server_row_hover),
+        (t("theme_page.colors.names.list_row_bg"), &mut theme.list_row_bg),
+        (t("theme_page.colors.names.list_row_alt_bg"), &mut theme.list_row_alt_bg),
         (t("theme_page.colors.names.group_accent"), &mut theme.group_accent),
         (t("theme_page.colors.names.scratchpad_accent"), &mut theme.scratchpad_accent),
         (t("theme_page.colors.names.slider_track"), &mut theme.slider_track),

@@ -277,13 +277,13 @@ mod tests {
     /// 2026-10-22 with every value sent as text: "a number is sent as a number".
     #[test]
     fn a_form_becomes_the_inputs_the_action_takes() {
-        let reorder = crate::relay::admin::find("channels.reorder").unwrap();
+        let length = crate::relay::admin::find("channels.length").unwrap();
         let mut f = HashMap::new();
-        f.insert("name".to_string(), " global ".to_string());
-        f.insert("position".to_string(), "3".to_string());
-        assert_eq!(inputs_from_form(reorder, &f).unwrap(), json!({ "name": "global", "position": 3 }), "a number is sent as a number");
-        f.insert("position".to_string(), "three".to_string());
-        assert!(inputs_from_form(reorder, &f).is_err());
+        f.insert("channel".to_string(), " global ".to_string());
+        f.insert("max_chars".to_string(), "3".to_string());
+        assert_eq!(inputs_from_form(length, &f).unwrap(), json!({ "channel": "global", "max_chars": 3 }), "a number is sent as a number");
+        f.insert("max_chars".to_string(), "three".to_string());
+        assert!(inputs_from_form(length, &f).is_err());
         let chan = crate::relay::admin::find("federation.channel").unwrap();
         let mut g = HashMap::new();
         g.insert("channel".to_string(), "global".to_string());

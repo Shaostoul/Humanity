@@ -604,6 +604,32 @@ async fn a_rooms_heading_is_set() {
     assert_eq!(run(&st, signed_run(&ada, "channels.heading", r#"{"channel":"nowhere","heading":"The ship"}"#, tick())).await.0, 404);
 }
 
+/// THE ROOMS' ORDER, SET FROM THE REGISTRY: an admin gives the whole order at once, from positions with gaps in
+/// them as a new server has, and the channel list carries it. A room it does not name stands after them, in the
+/// order it had. A member is refused, and so is a room that is not there, with nothing moved.
+#[tokio::test]
+async fn the_rooms_stand_in_the_order_given() {
+    let st = state("order");
+    let (ann, ada) = (person(0x75), person(0x76));
+    st.db.set_role(&ada.key, "admin").unwrap();
+    for (id, position) in [("one", 2), ("two", 3), ("three", 10), ("four", 30)] {
+        st.db.create_channel(id, id, None, "test", humanity_protocol::chat_access::PostLevel::Members).unwrap();
+        st.db.set_channel_position(id, position).unwrap();
+    }
+    let list = || crate::relay::handlers::broadcast::build_channel_list(&st.db).into_iter().map(|c| c.id).collect::<Vec<_>>();
+    assert_eq!(list(), ["one", "two", "three", "four"], "as they were made");
+    let order = r##"{"order":"#four one  two three"}"##;
+    assert_eq!(run(&st, signed_run(&ann, "channels.order", order, tick())).await.0, 403, "a member is refused");
+    let (code, v) = run(&st, signed_run(&ada, "channels.order", order, tick())).await;
+    assert_eq!((code, v["data"]["channels"][0]["id"].as_str()), (200, Some("four")), "{v}");
+    assert_eq!(list(), ["four", "one", "two", "three"], "the last is the first");
+    let (code, _) = run(&st, signed_run(&ada, "channels.order", r#"{"order":"three four"}"#, tick())).await;
+    assert_eq!((code, list()), (200, ["three", "four", "one", "two"].map(String::from).to_vec()), "the ones not named after them, as they stood");
+    let (code, _) = run(&st, signed_run(&ada, "channels.order", r#"{"order":"two nowhere"}"#, tick())).await;
+    assert_eq!((code, list()[0].as_str()), (404, "three"), "one that is not there moves nothing");
+    assert_eq!(run(&st, signed_run(&ada, "channels.order", r#"{"order":"  "}"#, tick())).await.0, 400);
+}
+
 /// WHO IS TOLD THAT LINES ARE GONE: a room's own only those who may read it, as with its lines (the
 /// send loop asks `chat_access::line_channel`); every room without a time of its own names no room,
 /// and everybody is told.

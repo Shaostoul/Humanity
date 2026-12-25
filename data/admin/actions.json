@@ -944,17 +944,16 @@
       "chat": "/channel-readonly {name}"
     },
     {
-      "id": "channels.reorder",
-      "label": "Move a channel in the list",
-      "description": "Lower numbers come first (0, 1, 2, 10, 20).",
+      "id": "channels.order",
+      "label": "Put the channels in order",
+      "description": "The channels by their ids, as in the list, in the order they should stand, with spaces between them. Any left out stand after them, in the order they have now.",
       "category": "channels",
       "role": "admin",
       "danger": "safe",
       "inputs": [
-        { "name": "name", "label": "The channel", "kind": "text", "required": true, "max_len": 24 },
-        { "name": "position", "label": "Position", "kind": "number", "required": true, "min": 0, "max": 10000 }
+        { "name": "order", "label": "The channels, in order (their ids, with spaces between)", "kind": "text", "required": true, "max_len": 20000 }
       ],
-      "chat": "/channel-reorder {name} {position}"
+      "run": "here"
     },
     {
       "id": "channels.heading",
