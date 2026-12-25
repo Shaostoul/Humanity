@@ -17,6 +17,4 @@
     // How many people you may add to the picture (their poses are in data/characters/poses.ron). 15 is the most that
     // are drawn whole beside you.
     most_people: 12,
-    // The folder the pictures go to, inside your Pictures folder.
-    folder: "HumanityOS",
 )

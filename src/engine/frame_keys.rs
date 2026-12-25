@@ -73,6 +73,13 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         let does = |a: GA| acts.contains(&a);
         let back = pressed && does(GA::MenuBack);
 
+        // The screenshot key (engine/pictures.rs), on every screen and over every panel: except a key
+        // that is being typed into a text box, for a person who gave it a letter.
+        if pressed && !event.repeat && does(GA::Screenshot) && !(event.text.is_some() && state.egui_ctx.egui_wants_keyboard_input()) {
+            crate::engine::pictures::asked(&mut state.gui_state);
+            return;
+        }
+
         // Hold-to-free-the-cursor (v0.735, Alt as shipped): reconcile_cursor reads this every
         // frame. Its own flag, apart from `alt_held`, which says only that Alt is down.
         if does(GA::FreeCursor) {
@@ -233,8 +240,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             state.gui_state.world_dev.show_system_overlay = !state.gui_state.world_dev.show_system_overlay;
             return;
         }
-        // The debug console (F12 as shipped): the latest log lines over everything. Toggled here
-        // with the other developer keys since 2026-12-08 (the console used to read F12 itself).
+        // The debug console (F7 as shipped; F12 until 2026-12-24, now the screenshot key): the latest log
+        // lines over everything.
         if pressed && does(GA::DebugConsole) {
             state.gui_state.shell.debug_console_visible = !state.gui_state.shell.debug_console_visible;
             return;

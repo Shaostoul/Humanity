@@ -70,8 +70,8 @@ The strength runs from 0 to 2 times the shutter.
 | P again, or Escape | closes |
 
 The panel has the lens, the brightness in stops, the tilt, the blur with its f number and focus, "Leave me out of
-the picture" and "Hold the world still". Pictures go to a HumanityOS folder in your Pictures folder, as PNG, at the
-window's size, without any of the interface on them.
+the picture" and "Hold the world still". A picture is a PNG at the window's size, without any of the interface on it;
+where it goes and what it is called is section 5.
 
 **The body never moves.** `Camera::photo` is a second view, beside the body's own place and angles, that only the
 drawing reads (`view_dir`, `effective_position`, `rolled_up`). Walking, saving, what other players see and what
@@ -114,14 +114,32 @@ and `crew`.
 **What it costs**: each is one more person near you, about what one of the crew beside you costs. A pose is worked out
 once, not every frame, and again when the row, the person or their clothes change.
 
-## 5. Checks
+## 5. Pictures: the screenshot key, one folder, one way to name them (2026-12-24)
+
+Code: `src/engine/pictures.rs`, `src/gui/pages/settings/pictures.rs`. **F12**, on every screen (`screenshot` in
+`data/keybinds.toml`), saves a picture of what is on the screen. It is the key people know from Steam (the operator,
+2026-12-24); the debug console, which had it, is on F7. Started from Steam, Steam saves a picture of its own with the same
+press: the setting says so while the key is F12. PrintScreen stays the computer's own: the game never gets it. In photo mode the key takes that mode's picture.
+
+- **One folder for all of them**, chosen on Settings > Graphics > Image (`picture_folder` in `config.json`; empty is a
+  HumanityOS folder in the person's Pictures, made with the first picture). The key, photo mode and the Testing page's
+  buttons save there. The rigs' `debug/screenshot_N.png` is not a person's picture and stays where scripts look for it.
+- **The name says when and where**: `2026-12-24 18-05-33 Kitchen.png`. The place is the page open, else the room, else
+  the ship or the body stood on. Only letters, digits, spaces and dashes of it are kept, so no name leads out of the
+  folder. The file is made, empty, before the picture is written into it, so no two pictures share a name.
+- **"Leave the game's interface out"** (`picture_without_interface`, off as shipped) takes the key's picture of the world
+  before the interface is painted over it. A page is what a picture of it is for, so a page is always in it.
+- **The game does not stop for it.** The pixels are read in the picture's own frame; making the PNG is a thread's work.
+  A notice says where the picture went, or why it was not saved; in photo mode the panel says it.
+
+## 6. Checks
 
 `camera_blur_tests.rs` runs the passes on a graphics card: a still picture comes out unchanged to the last bit, a
 moving bar covers what it should at both ends and the ground behind it stays, a turning view is left alone under
 "Moving things", what is in focus keeps its edge in front of a blurred ground, a lamp out of focus becomes a disc of
 the size the lens gives, and the focus settles on what the middle shows. `photo_mode.rs` checks that the view flies
-and the body stays, that the leash and the ground hold it, and that a second picture in one second does not replace
-the first.
+and the body stays, and that the leash and the ground hold it. `pictures.rs` checks the names: the moment and the
+place, a second picture in one second beside the first, and no place that leads out of the folder.
 
 `photo_people_tests.rs` puts every pose of the shipped file on six dressed people, three women and three men of
 different heights, and measures the drawn mesh: nobody is more than 2 cm in the ground or off it, or off their seat,
@@ -133,7 +151,7 @@ broken on purpose and seen to fail (2026-12-24).
 **Cost** on the RTX 4070 at 2560 x 1440, in a still view of the kitchen: depth of field 0.33 ms (`gpu.depth_of_field`),
 motion blur 0.3 ms (`gpu.motion_blur`), and nothing while they are off.
 
-## 6. Limits
+## 7. Limits
 
 - See-through things (glass, water, smoke) are blurred by what stands behind them: only one distance is kept for
   each pixel.

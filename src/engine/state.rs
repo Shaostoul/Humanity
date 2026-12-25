@@ -1294,6 +1294,8 @@ pub(crate) struct EngineState {
     pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// What the people posed in the picture hold (engine/photo_people.rs).
     pub(crate) photo_things: crate::engine::photo_people::Things,
+    /// The pictures a person took, on their way to the disk (engine/pictures.rs).
+    pub(crate) pictures: crate::engine::pictures::Pictures,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no
     /// buffer until the first capture).
     pub(crate) stream_capture: crate::renderer::stream_capture::StreamCapture,

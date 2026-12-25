@@ -528,7 +528,7 @@ pub(crate) fn poll_screenshot_request(
         }
     };
     let ppp = state.egui_ctx.pixels_per_point();
-    execute_screenshot_capture(state, frame_texture, size, lists, find.map(|a| a.json(ppp)));
+    execute_screenshot_capture(state, frame_texture, size, lists, find.map(|a| a.json(ppp)), None);
     crate::engine::capture_find::done();
 }
 
@@ -3084,10 +3084,19 @@ pub(crate) fn execute_screenshot_capture(
     // The request's `find`, answered from this very frame's shapes (engine/capture_find.rs), for
     // the done file's `find`; None when the request asked for none (the Testing page's buttons).
     find: Option<serde_json::Value>,
+    // Where the picture goes when a person asked for it (engine/pictures.rs `new_picture`); None for
+    // a rig's, numbered in debug/ from 1 at each start.
+    theirs: Option<std::path::PathBuf>,
 ) {
     const DONE_PATH: &str = "debug/screenshot_done.json";
-    state.screenshot_counter += 1;
-    let out_path = screenshot_output_path(state.screenshot_counter);
+    let a_persons = theirs.is_some();
+    let out_path = match theirs {
+        Some(path) => path.display().to_string(),
+        None => {
+            state.screenshot_counter += 1;
+            screenshot_output_path(state.screenshot_counter)
+        }
+    };
     // Whether a window capture's picture is of a settled history (the wait in `poll_screenshot_request`):
     // false when that wait ran out, or for a Testing page button pressed mid-motion.
     let settled = matches!(size, ScreenshotSize::Window)
@@ -3104,6 +3113,9 @@ pub(crate) fn execute_screenshot_capture(
         }
         ScreenshotSize::Invalid(msg) => Err(msg),
     };
+    if a_persons && result.is_err() {
+        let _ = std::fs::remove_file(&out_path); // the empty file its name was kept with
+    }
     let mut done = screenshot_done_json(&result, &out_path);
     // Perf snapshot rides along (v0.815): the capture protocol is how
     // scripted/AI sessions see the running game, so the done file also

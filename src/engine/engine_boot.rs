@@ -662,6 +662,7 @@ impl EngineState {
             movie: None,
             photo: None,
             photo_things: Default::default(),
+            pictures: Default::default(),
             stream_capture: crate::renderer::stream_capture::StreamCapture::new(),
         };
         // Interior (ship / homestead) gravity from data/game.csv, the

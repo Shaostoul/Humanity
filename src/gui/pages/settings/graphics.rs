@@ -1121,6 +1121,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_picture_look(ui, theme, state, Some(hint));
         draw_hdr_display(ui, theme, state, hint);
         draw_camera_blur(ui, theme, state, hint);
+        super::pictures::draw_pictures(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.

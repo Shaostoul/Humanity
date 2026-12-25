@@ -222,6 +222,7 @@
         (id: "motion_blur", cost: [Gpu(["gpu.motion_blur"]), Memory(["vram.camera_blur"])]),
         (id: "motion_blur_strength", cost: [Gpu(["gpu.motion_blur"])]),
         (id: "photo_mode", words: Some("photo.title"), cost: [Free("graphics.free.photo_mode")]),
+        (id: "pictures", words: Some("pictures.title"), cost: [Free("graphics.free.pictures")]),
         // Water surface (2026-12-23, renderer/clear_water.rs): a copy of the scene, then the sea over it.
         (id: "clear_water", cost: [Gpu(["gpu.scene_copy", "gpu.clear_water"]), Memory(["vram.clear_water"])]),
         // Real waves (2026-12-23, renderer/sea_waves.rs): worked out every frame, then read by the sea's own shading.
