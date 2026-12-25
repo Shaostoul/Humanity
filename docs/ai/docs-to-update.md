@@ -36,9 +36,11 @@ copy, "Put it in #showcase" takes a picture and opens the Files page's form with
 Files page (a fifth kind, Homes) with a card in #showcase, and anybody in the desktop app presses Walk through on it. The
 website shows the card and says where it can be walked through. A file ending in `.home` is taken only when it is one.
 "Rooms visitors find closed" on that card is one list, saved with the home: the bathroom and any bedroom are closed until their
-owner unticks them. "Homes you posted" opens the Files page on the person's own homes, each with its Remove.
+owner unticks them. "Homes you posted" opens the Files page on the person's own homes, each with its Remove. Everybody in #showcase can open a
+posted copy, somebody the owner has blocked too. Under the protected setup no copy of a home can be posted or sent.
 
 - `docs/FEATURES.md` and `docs/STATUS.md` have no line for it.
+- What is written about the protected setup (Settings > Safety) doesn't say that a copy of a home stays on the device.
 - `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
 - The Files page's guides and `docs/design/files-*.md` name four kinds of item; Homes is the fifth.
 - `data/i18n/zh.json` has no words yet for `home_look.*` and `controls.action.go_back_home`, and `data/i18n/zh/keymaps.ron.json`
