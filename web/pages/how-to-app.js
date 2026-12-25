@@ -300,7 +300,7 @@
     var answers = function (hay) { return !typed.length || PW.found(hay, typed); };
     var written = st.index.filter(function (e) {
       if (ids && !ids[e.category]) return false;
-      if (!answers(e.search + ' ' + e.title.toLowerCase())) return false;
+      if (!answers(PW.plain(e.search + ' ' + e.title))) return false;
       if (st.easy && e.difficulty > 1) return false;
       if (st.quick && e.time.active_min + e.time.waiting_min >= 30) return false;
       return true;
@@ -312,7 +312,7 @@
     if (!st.easy && !st.quick) {
       st.planned.filter(function (p) {
         if (ids && !ids[p.category]) return false;
-        return answers((p.title + ' ' + p.summary).toLowerCase());
+        return answers(PW.plain(p.title + ' ' + p.summary));
       }).sort(function (a, b) { return cmpOrder(a.category, b.category) || a.title.localeCompare(b.title); }).forEach(function (p) { out.push({ planned: p }); });
     }
     return out;

@@ -1,0 +1,22 @@
+{
+  "words": {
+    "slots/head/label": "Cabeza",
+    "slots/chest/label": "Pecho",
+    "slots/legs/label": "Piernas",
+    "slots/feet/label": "Pies",
+    "slots/hands/label": "Manos",
+    "slots/grip_r/label": "Mano derecha",
+    "slots/grip_l/label": "Mano izquierda",
+    "slots/back/label": "Espalda"
+  },
+  "made_from": {
+    "slots/head/label": "972a51",
+    "slots/chest/label": "0553c8",
+    "slots/legs/label": "7982b5",
+    "slots/feet/label": "61cb4e",
+    "slots/hands/label": "d3f1e0",
+    "slots/grip_r/label": "726fd7",
+    "slots/grip_l/label": "f7138f",
+    "slots/back/label": "954b00"
+  }
+}

@@ -31,6 +31,7 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const L = require(path.join(ROOT, 'web/shared/how-to-logic.js'));
+const PW = require(path.join(ROOT, 'web/shared/plain-words.js'));
 const blake3 = require(path.join(ROOT, 'web/shared/blake3.js'));
 const CHECK = process.argv.includes('--check');
 // --show-red prints each fixture's refusal, the evidence that its gate fired.
@@ -146,7 +147,7 @@ for (const [f, t] of texts) {
   L.refusals(findings).forEach((x) => fail('data/how_to/' + f + ': ' + x.code + ': ' + x.message));
   findings.filter((x) => L.SEVERITY[x.code] === 'warn').forEach((x) => warnings.push('data/how_to/' + f + ': ' + x.code + ': ' + x.message));
   if (!howTo || L.refusals(findings).length) continue;
-  const words = Array.from(new Set(L.searchText(howTo).split(/[^a-z0-9']+/).filter((w) => w.length > 1))).join(' ');
+  const words = Array.from(new Set(PW.plain(L.searchText(howTo)).split(/[^a-z0-9']+/).filter((w) => w.length > 1))).join(' ');
   entries.push({
     id: howTo.id,
     file: f,
