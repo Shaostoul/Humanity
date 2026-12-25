@@ -346,11 +346,11 @@ fn the_snapshot_shows_the_shipped_garment_plan() {
     let two = plan.level("2k").unwrap();
     assert!(two.published, "the compiled-in catalog has the 2K pack");
     let pack = gt::packs::catalog().pack(&two.packs[0]).unwrap();
-    let mut made_2k: Vec<&str> = arts.iter().filter(|g| g.art_px >= 2048).map(|g| g.id.as_str()).collect();
+    let mut made_2k: Vec<&str> = arts.iter().filter(|g| g.art_px >= 2048 && g.shipped_px < 2048).map(|g| g.id.as_str()).collect();
     let mut held: Vec<&str> = pack.garments.iter().map(|g| g.id.as_str()).collect();
     made_2k.sort_unstable();
     held.sort_unstable();
-    assert_eq!(held, made_2k, "the 2K pack holds exactly the garments made at 2048");
+    assert_eq!(held, made_2k, "the 2K pack holds exactly the garments made at 2048 and shipped smaller");
     let shown = crate::gui::ui_snapshots::shipped_garment_plan(true);
     let strip = |p: &gt::Plan| p.levels.iter().map(|l| (l.id.clone(), l.px, l.reaching, l.below.clone(), l.bytes, l.download, l.published)).collect::<Vec<_>>();
     assert_eq!(strip(&shown), strip(&plan), "the snapshot's plan differs from the shipped data's");
@@ -401,7 +401,7 @@ fn a_level_change_plans_the_pools_once() {
             continue;
         }
         let (path, file_px, max_px) = garment_read(&data, &look.garments[g].def, &arts[g], size);
-        if size == k2 && arts[g].art_px >= 2048 {
+        if size == k2 && arts[g].art_px >= 2048 && arts[g].shipped_px < 2048 {
             assert!(path.to_string_lossy().contains("garments-2k"), "{} at 2K reads its pack's file: {}", arts[g].id, path.display());
         }
         let class = crate::engine::look_textures::class_for(file_px, max_px, size.compressed);
@@ -678,10 +678,11 @@ fn ray_hit(o: Vec3, d: Vec3, a: Vec3, b: Vec3, c: Vec3) -> Option<f32> {
 /// within 1.2 cm of the cloth hidden too, 0 for the casual suit and 4 at the sport top's hem, 2.2 cm,
 /// and 13 and 19 crouched and seated; with skin under the cloth along its normal hidden instead
 /// (`COVER_REACH_M`), as now, every outfit but the sport top at 0. The readings: `LOOK_DEBUG=1`.
+/// And the clothes follow the muscles (2026-12-24): the same bounds with every muscle at its biggest.
 #[test]
 fn no_skin_pokes_through_the_clothes_in_poses() {
     let lib = read_library(&repo_data()).unwrap();
-    let none = std::collections::BTreeMap::new();
+    let strong: std::collections::BTreeMap<String, f32> = lib.look.as_ref().unwrap().recipe.value_ids().into_iter().map(|id| (id, 1.0)).collect();
     let mut red_total = 0usize;
     let mut fails = Vec::new();
     // Each outfit with the most body vertices it may leave through it in a pose: none to speak of for
@@ -692,20 +693,129 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
         let bi = body_index(&lib, choice);
         let b = &lib.bodies[bi];
         let worn = garments(&lib, &[suit, shoe]);
-        let covered = build(&lib, bi, &none, &worn, true, true);
-        let bare = build(&lib, bi, &none, &worn, false, true);
+        for (who, detail) in [("as made", &Default::default()), ("strong", &strong)] {
+        let covered = build(&lib, bi, detail, &worn, true, true);
+        let bare = build(&lib, bi, detail, &worn, false, true);
         for (clip, t) in [("walk", 0.3), ("walk", 0.8), ("crouch_walk", 0.4), ("sit_idle", 1.0)] {
             let (w, n) = poke_through(&lib, b, &covered, clip, t);
             let (rw, rn) = poke_through(&lib, b, &bare, clip, t);
             if debug() {
-                eprintln!("{choice} {suit} {clip} @{t}: covers on {n} vertices out, worst {w:.4} m; covers off {rn} out, worst {rw:.4} m");
+                eprintln!("{choice} {who} {suit} {clip} @{t}: covers on {n} vertices out, worst {w:.4} m; covers off {rn} out, worst {rw:.4} m");
             }
             if n > most || (most <= 4 && w >= 0.01) {
-                fails.push(format!("{choice} {suit} {clip} at {t} s: {n} body vertices through the clothes, the worst {w:.3} m out"));
+                fails.push(format!("{choice} {who} {suit} {clip} at {t} s: {n} body vertices through the clothes, the worst {w:.3} m out"));
             }
             red_total += rn;
+        }
         }
     }
     assert!(fails.is_empty(), "{fails:#?}");
     assert!(red_total > 400, "the red arm (covers off) should show skin through the clothes, found {red_total}");
+}
+
+/// EVERYONE HAS THE SKIN OF THEIR BODY, THEIR AGE AND NEAREST THEIR COLOUR (2026-12-24,
+/// docs/design/bodies-from-bones.md rung 0), on the shipped library: each body has every age in light and
+/// in dark; the age a look names is worn, "none" is one plain colour and an age nothing lists is the
+/// wearer kind's own; a crew is of several ages and each member keeps theirs; a skin's id named as hair
+/// is no hair; and each skin's file reads at the sizes the levels draw it at.
+#[test]
+fn everyone_has_the_skin_of_their_body_age_and_colour() {
+    use humanity_animation::DressChoice;
+    let data = repo_data();
+    let lib = read_library(&data).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let (light, dark) = ([0.6, 0.4, 0.3], [0.1, 0.05, 0.03]);
+    let of = |g: usize| &look.skins.iter().find(|(_, at)| *at == g).expect("a skin").0;
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        for age in &look.skin_ages {
+            let wants = DressChoice { skin: Some(age.clone()), ..Default::default() };
+            let (l, d) = (lib.skin_for(bi, "player", 1, &wants, light).unwrap(), lib.skin_for(bi, "player", 1, &wants, dark).unwrap());
+            assert!(of(l).body == choice && of(d).body == choice && of(l).age == *age && of(d).age == *age, "{choice} {age}: {} and {}", of(l).id, of(d).id);
+            assert!(of(l).mean.0 > 0.4 && of(d).mean.0 < 0.2, "{choice} {age}: light took {:?}, dark {:?}", of(l).mean, of(d).mean);
+        }
+        assert_eq!(lib.skin_for(bi, "player", 1, &DressChoice { skin: Some("none".into()), ..Default::default() }, light), None);
+        let odd = DressChoice { skin: Some("ancient".into()), ..Default::default() };
+        assert_eq!(lib.skin_for(bi, "player", 1, &odd, light), lib.skin_for(bi, "player", 1, &DressChoice::default(), light));
+        let crew: Vec<&str> = (0..60).map(|s| of(lib.skin_for(bi, "crew", s, &DressChoice::default(), light).unwrap()).age.as_str()).collect();
+        assert!(look.skin_ages.iter().all(|a| crew.contains(&a.as_str())), "a crew of 60 has every age: {crew:?}");
+        assert_eq!(crew[7], of(lib.skin_for(bi, "crew", 7, &DressChoice::default(), light).unwrap()).age, "and each keeps theirs");
+        // And not all of one colour: some take the light skins, some the dark.
+        let tones: std::collections::HashSet<[u32; 3]> = (0..60).map(|s| lib.wearer("crew").unwrap().varied_complexion(s).skin.map(f32::to_bits)).collect();
+        assert!(tones.len() >= 8, "a crew of 60 has {} skin colours", tones.len());
+        let darks = (0..60).filter(|s| of(lib.skin_for(bi, "crew", *s, &DressChoice::default(), lib.wearer("crew").unwrap().varied_complexion(*s).skin).unwrap()).mean.0 < 0.2).count();
+        assert!((10..=50).contains(&darks), "{darks} of a crew of 60 wear a dark skin");
+        // A skin worn as hair: the default's hair instead, never a head without any.
+        let wrong = DressChoice { hair: Some(look.skins[0].0.id.clone()), ..Default::default() };
+        let worn = |c: &DressChoice| lib.dress_for(bi, "player", 1, c, &|_| Some(None));
+        assert_eq!(worn(&wrong), worn(&DressChoice::default()));
+    }
+    let (arts, _) = read_garment_arts(&data).unwrap();
+    for (s, at) in &look.skins {
+        for px in [512, 1024, 2048] {
+            let (path, file_px, max_px) = garment_read(&data, &look.garments[*at].def, &arts[*at], TexSize { level_px: px, compressed: true, packs: 0 });
+            let read = crate::engine::look_textures::read(&path, file_px, max_px, true).unwrap_or_else(|e| panic!("{} at {px}: {e}", s.id));
+            assert_eq!((read.class.width, read.class.height), (px * 2, px), "{}", s.id);
+        }
+    }
+}
+
+/// EACH MUSCLE MOVES ITS OWN SKIN, AND ONLY SKIN (2026-12-24, docs/design/bodies-from-bones.md rung 1), on both
+/// shipped bodies: every value of people's recipe moves some skin by 4 mm or more each way, bigger filling the
+/// body out and smaller taking from it; a left one leaves the right side alone; no bone moves; the front and the
+/// back of the arm together are MakeHuman's own whole arm; and all of them at once, either way, fold nothing.
+#[test]
+fn each_muscle_moves_its_own_skin_and_no_bone() {
+    let lib = read_library(&repo_data()).unwrap();
+    assert!(lib.warnings.is_empty(), "{:?}", lib.warnings);
+    let look = lib.look.as_ref().expect("the look reads");
+    let ids = look.recipe.value_ids();
+    let set = |v: f32, which: &[&str]| -> std::collections::BTreeMap<String, f32> { ids.iter().filter(|id| which.is_empty() || which.contains(&id.as_str())).map(|id| (id.clone(), v)).collect() };
+    // How much room the body's skin encloses (its triangles against the origin).
+    let room = |m: &PersonMesh| -> f32 {
+        m.model.primitives.iter().map(|p| p.indices.chunks_exact(3).map(|t| {
+            let at = |k: u32| Vec3::from(p.vertices[k as usize].position);
+            at(t[0]).dot(at(t[1]).cross(at(t[2]))) / 6.0
+        }).sum::<f32>()).sum()
+    };
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        assert_eq!(b.muscles.iter().map(|m| &m.id).collect::<Vec<_>>(), ids.iter().collect::<Vec<_>>(), "{choice}");
+        let plain = build(&lib, bi, &Default::default(), &[], true, true);
+        for id in &ids {
+            let [low, high] = [-1.0, 1.0].map(|v| build(&lib, bi, &set(v, &[id]), &[], true, true));
+            assert!(room(&low) < room(&plain) || id == "belly", "{choice}: a smaller {id} takes no room off");
+            assert!(room(&high) > room(&plain) || id == "belly", "{choice}: a bigger {id} fills nothing out");
+            for (m, way) in [(&low, "smaller"), (&high, "bigger")] {
+                let moves: Vec<(f32, f32)> = m.model.primitives.iter().zip(&plain.model.primitives).flat_map(|(a, c)| a.vertices.iter().zip(&c.vertices).map(|(x, y)| (y.position[0], (Vec3::from(x.position) - Vec3::from(y.position)).length()))).collect();
+                let most = moves.iter().map(|m| m.1).fold(0.0f32, f32::max);
+                assert!(most > 0.004, "{choice}: a {way} {id} moves the skin {most:.4} m");
+                // Five centimetres past the middle, on the other side.
+                let side = if id.ends_with("_left") { 1.0 } else if id.ends_with("_right") { -1.0 } else { continue };
+                let across = moves.iter().filter(|(x, _)| x * side < -0.05).map(|m| m.1).fold(0.0f32, f32::max);
+                assert!(across < most * 0.25, "{choice}: a {way} {id} moves the other side {across:.4} m, its own {most:.4}");
+            }
+            for j in 0..b.skeleton.joint_count() {
+                assert!((high.skeleton.rest_position(j) - plain.skeleton.rest_position(j)).length() < 1.0e-3, "{choice}: {id} moved joint {}", b.skeleton.names[j]);
+            }
+        }
+        // The two halves of the arm are the whole sculpted arm.
+        let whole = &look.details.targets[look.details.index("l-upperarm-muscle-incr").unwrap()].1;
+        let mut halves: std::collections::HashMap<u32, Vec3> = Default::default();
+        for m in b.muscles.iter().filter(|m| m.id == "arm_front_left" || m.id == "arm_back_left") {
+            for &(v, d) in &m.high {
+                *halves.entry(v).or_default() += d;
+            }
+        }
+        for &(v, d) in whole {
+            let want = Vec3::new(d[0] as f32, d[1] as f32, d[2] as f32) * humanity_core::look_data::DETAIL_UNIT_M;
+            assert!((halves.get(&v).copied().unwrap_or_default() - want).length() < 1.0e-4, "{choice}: base vertex {v}");
+        }
+        for v in [-1.0, 1.0] {
+            let m = build(&lib, bi, &set(v, &[]), &[], true, true);
+            let f = folds(b, &|pi, k| Vec3::from(m.model.primitives[pi].vertices[k].position));
+            assert!(f.0 == 0 && f.2 <= 60.5, "{choice}: every muscle at {v} turned {} triangles over, and creased an edge {:.1} degrees", f.0, f.2);
+        }
+    }
 }

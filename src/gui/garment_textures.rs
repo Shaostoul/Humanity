@@ -223,12 +223,15 @@ impl Plan {
 pub fn plan_for(levels: &[TextureLevel], garments: &[GarmentArt], near_cap: usize, compressed: bool, catalog: &packs::GarmentPackCatalog) -> Plan {
     let mut out = Vec::new();
     for l in levels {
-        let reaching = garments.iter().filter(|g| g.art_px >= l.max_px).count();
+        // The page counts garments; the people's skins (kind "Skin") take memory and are drawn at the
+        // level like them, shipped at their full size.
+        let worn = || garments.iter().filter(|g| g.kind != "Skin");
+        let reaching = worn().filter(|g| g.art_px >= l.max_px).count();
         if reaching == 0 {
             continue;
         }
         let mut below: BTreeMap<u32, usize> = BTreeMap::new();
-        for g in garments.iter().filter(|g| g.art_px < l.max_px) {
+        for g in worn().filter(|g| g.art_px < l.max_px) {
             *below.entry(drawn_px(g, l.max_px)).or_default() += 1;
         }
         let mut need: Vec<String> = Vec::new();

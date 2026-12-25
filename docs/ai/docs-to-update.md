@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, people have photographed skin and a slider for each muscle (bodies-from-bones.md)
+
+In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
+chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
+own). Crew members no longer all have one skin colour. Out of date:
+- `docs/user/getting-started.md`, where it lists what the look editor changes;
+- `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
+- `docs/STATUS.md`, the people's row.
+
 ### 2026-12-23, the ring's floor goes all the way round, and homes stand on both sides of a street (ship-generator.md 11.3)
 
 What a person sees: the streets and cross paths curve up and right round the ring, and can be walked. 112 homes can be lived in where

@@ -1596,6 +1596,10 @@ pub struct Appearance {
     pub brows: String,
     #[serde(default)]
     pub lashes: String,
+    /// The age of their photographed skin (`data/characters/skins.ron`'s ages; "" is the wearer kind's
+    /// default, "none" one plain colour). Its colour is always `skin_tone`.
+    #[serde(default)]
+    pub skin_age: String,
 }
 
 impl Default for Appearance {
@@ -1611,6 +1615,7 @@ impl Default for Appearance {
             detail: std::collections::BTreeMap::new(),
             brows: String::new(),
             lashes: String::new(),
+            skin_age: String::new(),
         }
     }
 }

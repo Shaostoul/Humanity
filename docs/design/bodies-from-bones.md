@@ -1,0 +1,132 @@
+# Bodies from bones and muscles
+
+How a person's body is made to look like a person, and the plan for making any creature the same way.
+Written 2026-12-24. Rungs 0 (in part) and 1 are built; the rest is planned.
+
+**Code:** `crates/humanity-core/src/body_recipe.rs` (the recipe file), `crates/humanity-animation/src/muscles.rs`
+(how the skin moves), `crates/humanity-animation/src/look.rs` (`LookLibrary::skin`, `build_person`),
+`src/engine/animation.rs` (`skin_material`, `detail_blocks`), `src/gui/pages/showroom.rs` (`draw_details`,
+`draw_wearables`), `scripts/gen-makehuman-skins.js`, `scripts/lib/skin-texture.js`.
+**Data:** `data/characters/recipes/person.ron`, `data/characters/skins.ron`, `data/characters/characters.ron`
+(`dress`), `assets/models/characters/makehuman/skins/`.
+**Around it:** [character-animation.md](character-animation.md) (the bodies, how they move, sections 14 and 16),
+[surface-finishes.md](surface-finishes.md) (how skin, cloth and eyes take light).
+
+## What the operator asked (2026-12-24, his words)
+
+"Oh, we could add NPCs to pictures to show not empty rooms. We can even pose people in silly fashions. Also, our weakest
+3D model right now is the player model. Can we somehow recreate humans in a Spore game like fashion where we use the bones
+layout the body and the the muscles and stuff are procedurally generated. Muscles could be made bigger or smaller on a
+slider in game. Other body features as well. I imagine a lot of the structure is just vertex and uhm... nurbs/vectors and
+lines? If we do this right it can make creating infinite unique creatures really easy and cheap."
+
+## The idea
+
+One recipe describes any body: BONES (points joined by lines), MUSCLES (a rounded shape along a line between two places on
+the bones), and a SKIN over them. The recipe is a text file. Sliders and seeds change its numbers. The game turns it into
+triangles once, when it changes, and from then on draws and moves it like every other body.
+
+Two skins over one recipe:
+
+1. **Creatures: the skin is made from the recipe** (rung 3). The bones' and muscles' shapes are blended into one smooth
+   surface, cut into triangles, and each point takes its bones from the shapes that made it. This is what Spore did
+   (Chris Hecker, "My Liner Notes for Spore"). His warnings to design for: big spine pieces give rough weights, and fat
+   bodies shear at the torso.
+2. **People: a real human skin, moved by the muscles under it.** A face, hands and feet made of blended round shapes look
+   like clay, and everybody notices a wrong human. So a person keeps the MakeHuman surface.
+
+**NURBS, vectors and lines (his question).** Bones are lines, and a muscle is a rounded shape along a line. Neither needs
+NURBS: graphics cards draw triangles, and a smooth surface from blended shapes joins limbs without seams, which NURBS
+patches do badly. Lines stay in the recipe, where they are cheap to keep and to send.
+
+## Photographed skin (rung 0, built 2026-12-24)
+
+Until now a person's skin was one flat colour, so a face had no lips, freckles, stubble or lines.
+
+- **The pictures** are twelve of MakeHuman's photographic skins (CC0): young, middle-aged and old, on the female and the
+  male body, one light and one dark. `scripts/gen-makehuman-skins.js` packs each like a garment's texture: the colour in
+  the left half, the relief (worked out from the fine shade: pores and lines lie deeper) in the right, BC7, every level.
+- **The colour stays the person's own choice.** The picture is divided by its own middle colour and multiplied by the
+  chosen one, so the middle of the face is exactly the colour picked, and the lips, lids and lines keep their difference
+  from it. Light or dark is taken by itself, whichever is nearer to the colour.
+- **Only what shows is a photograph.** From the collarbones to the knees the picture is one plain colour: the clothes are
+  over it.
+- **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
+  (`characters.ron`'s `dress`: players young or middle, others all three). It never names a picture, so a new skin needs
+  no new words over the network.
+- **A crew is no longer one colour.** Each member without a look of their own has a skin, hair and eye colour from
+  `characters.ron`'s `complexions`, from the list of the ancestry that counts most in their shape.
+- **No shader changed**, and no new memory pool: a skin is held, loaded and let go as a garment without a mesh. It ships
+  at 2048 a half, 10.7 MB each, 128 MB in all. Video memory: 32 MB more at the 1K texture level, 128 MB at 2K.
+- **A shaved head** shows the scalp's own stubble. Under hair the scalp keeps the hair's colour, as before.
+
+Limits: middle bodies (15 m and further) keep flat colours; the eyes, teeth and tongue are still the simple ones, though
+MakeHuman has photographed ones beside the skins.
+
+## A person's muscles (rung 1, built 2026-12-24)
+
+- **The recipe** is `data/characters/recipes/person.ron`: thirteen muscle groups, eleven of them with a left and a right.
+  Each is one or more strands, written for the left side and mirrored. Its head explains every number, and the game reads
+  it again when it is saved.
+- **How the skin moves** (`muscles.rs`), worked out once for each body when the library loads:
+  - Where MakeHuman's artists made a muscle's shape by hand, the strands only DIVIDE that shape: each point of the skin
+    goes to the strands nearest to it, by the fourth power of the distance measured in strand thicknesses. So the front
+    and the back of the arm are two sliders, and both at full are the artist's whole arm exactly.
+  - Where they made none (the neck, and from the neck to the shoulders), the strands push the skin straight out,
+    evened over its neighbours. The clothes' fitting points there move with the skin nearest to them.
+  - Tried first and dropped: every muscle pushing the skin out from its strands. Shoulders, back and neck came out lumpy.
+- **It joins the face and body sliders' movement** before the fold guard, so the guard, the clothes, the normals and the
+  feet treat both alike. A muscle moves no bone. A frame costs nothing.
+- **The sliders** are the first group under Face and body details on the character page: "Both sides the same" moves the
+  left and the right together, and off gives each its own. The eight muscle sliders that moved both sides at once, and
+  Belly firmness, are gone from the other groups: the muscles replace them.
+- **Over the network** a muscle is one more detail value (`arm_front_left`), so only what was changed is sent, and the
+  relay drops an unknown one and clamps the rest (`LookIds`).
+
+## What the first plan had wrong
+
+Checked against the code 2026-12-24:
+
+- It put the recipe in `data/bodies/`. `data/characters/bodies/` already means the body meshes, and the game already
+  watches `data/characters/` for changes, so recipes are in `data/characters/recipes/`.
+- It said there was one muscle slider for the whole body. There were eight more for parts of it, both sides at once.
+- It had the sliders on the Avatar page. They are on the character page, which Avatar opens.
+- It had each muscle move the skin out along the surface. For people that is only the fallback (above).
+
+## Rungs
+
+0. **Say what is weak, first.** Pictures from close, 2 m and 10 m, by day and by lamplight, and the missing cues ranked.
+   Photographed skin is built. The pictures and the ranking are not done yet.
+1. **The recipe and the muscles of a person.** Built, above.
+2. **Muscles that work.** They shorten and bulge as the joint bends (a corrective for each muscle from the joint's
+   angle, not a simulation). The strands already say where each muscle starts and ends. Simplified mode: off.
+3. **One creature from a recipe.** Spine, legs, neck, head, tail; the skin made from it; legs that place themselves.
+   Start with a real animal of `data/creatures.csv` from its real skeleton's proportions, beside a picture of it. Then
+   the box figures go, one after the other. The recipe gains bones of its own here; a person's are the humanoid skeleton.
+4. **Endless creatures.** The alien families' parts fill the recipe by seed. New parts beat new seeds: count what people
+   notice.
+5. **The maker.** Pull a bone, grow a muscle, add a pair of legs, watch it walk; a build code shares it. Limits say why
+   ("these legs cannot carry that weight").
+6. **Far away.** The same recipe cut coarser, for crowds.
+
+**People in pictures** (planned): poses as data, one row a pose, read again when saved; photo mode's "Add a person"
+(who, which pose, where), gone when it closes; the picture tool's views naming people the same way.
+
+## Rules that must stay true
+
+- Nothing is worked out each frame that can be worked out once when the body changes. Reuse obeys the off switch.
+- Sent to others: only the changed numbers, clamped by the relay.
+- Works without any AI. No download is needed.
+- Made-up people only: never a real person's face or name.
+- Children, when they come: only ordinary clothed figures, with no body sliders beyond age and height.
+- No code from Spore or another game, published descriptions only. Anny (NAVER, Apache 2.0) covers all ages, but its
+  package may fetch assets with other terms: read them and write a dated finding before using anything from it.
+
+## Sources
+
+- Chris Hecker, My Liner Notes for Spore: https://www.chrishecker.com/My_Liner_Notes_for_Spore
+- Hecker and others, Real-time Motion Retargeting to Highly Varied User-Created Morphologies (SIGGRAPH 2008):
+  https://chrishecker.com/Real-time_Motion_Retargeting_to_Highly_Varied_User-Created_Morphologies
+- Outside-In Anatomy Based Character Rigging (SCA 2005): https://dgp.toronto.edu/~patrick/papers/anatomySca2005/index.html
+- Abdrashitov and others, Interactive Modelling of Volumetric Musculoskeletal Anatomy (2021): https://arxiv.org/pdf/2106.05161
+- Anny: https://arxiv.org/abs/2511.03589

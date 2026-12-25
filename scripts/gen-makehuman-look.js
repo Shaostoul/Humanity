@@ -68,6 +68,9 @@ const ROOT = process.env.HUMANITY_LOOK_ROOT || path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
 const GARMENT_DIR = path.join(OUT, 'garments');
 const DETAILS_RON = path.join(ROOT, 'data', 'characters', 'details.ron');
+// People's bones and muscles (docs/design/bodies-from-bones.md): a shape a muscle there names is that
+// muscle's to move, so it stays in the targets' file and gets no slider here.
+const RECIPE_RON = path.join(ROOT, 'data', 'characters', 'recipes', 'person.ron');
 const GARMENTS_RON = path.join(ROOT, 'data', 'characters', 'garments.ron');
 const NOTE = path.join(OUT, 'LOOK-SOURCE.md');
 const MH = 'E:\\HumanityOS\\makehuman-src';
@@ -305,7 +308,11 @@ function makeSliders(src, mods, manifest, used) {
   for (const s of sliders) for (const t of [...s.low, ...s.high]) if (!targets.has(t)) targets.set(t, readTarget(src, manifest, relOf.get(t), used));
   sliders.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
   for (const s of sliders) if (!GROUP_ORDER.includes(s.group)) fail(`slider ${s.id} has group ${s.group}, which the page does not order`);
-  return { sliders, targets };
+  const shapes = new Set([...fs.readFileSync(RECIPE_RON, 'utf8').replace(/\/\/.*$/gm, '').matchAll(/Sculpt\("([^"]+)"\)/g)].map((m) => m[1]));
+  const shapeOf = (t) => t.replace(/^[lr]-/, '').replace(/-(decr|incr)$/, '');
+  const own = sliders.filter((s) => ![...s.low, ...s.high].every((t) => shapes.has(shapeOf(t))));
+  for (const n of shapes) if (![...targets.keys()].some((t) => shapeOf(t) === n)) fail(`person.ron names the shape ${n}, which MakeHuman's sliders do not have`);
+  return { sliders: own, targets };
 }
 
 /**
@@ -381,7 +388,7 @@ const GROUP_WORDS = {
   chin: ['Chin and jaw', 'The chin and the jaw.'],
   ears: ['Ears', 'The ears, both sides together.'],
   neck: ['Neck', 'The neck.'],
-  torso: ['Torso', 'The chest and back as a whole, and their muscles.'],
+  torso: ['Torso', 'The chest and back as a whole.'],
   chest: ['Chest', 'The breasts and chest.'],
   stomach: ['Belly', 'The belly and the navel.'],
   hips: ['Hips', 'The hips, the waist and the bottom.'],
@@ -398,20 +405,20 @@ const GROUP_WORDS = {
 const NAMED = {
   neck_double: 'Double chin', leg_valgus: 'Knock knees', chin_jaw_drop: 'Jaw drop', chin_bones: 'Jaw width at the back',
   chin_prognathism: 'Underbite', chin_prominent: 'Chin jut', cheek_bones: 'Cheekbones', cheek_inner: 'Inner cheeks', cheek_volume: 'Cheek fullness',
-  torso_muscle_dorsi: 'Back muscles', torso_muscle_pectoral: 'Chest muscles', mouth_philtrum_volume: 'Groove above the lip',
+  mouth_philtrum_volume: 'Groove above the lip',
   breast_volume_vert: 'Breast fullness, high or low', hip_waist: 'Waist height', lowerlegs_height: 'Lower leg length', upperlegs_height: 'Thigh length',
   eye_bag_incr: 'Eye bags', eye_bag_out: 'Eye bags, in or out', eye_eyefold_angle: 'Eyelid fold tilt', eye_eyefold_convex: 'Eyelid fold shape',
   eye_eyefold_up: 'Eyelid fold height', eye_push1: 'Upper eyelid, in or out', eye_push2: 'Lower eyelid, in or out', eye_epicanthus: 'Inner eye fold',
   eye_height1: 'Upper eyelid height', eye_height2: 'Eye opening', eye_height3: 'Lower eyelid height', eye_corner1: 'Inner eye corner',
   eye_corner2: 'Outer eye corner', eye_scale: 'Eye size', head_age: 'Head age', head_fat: 'Head fullness', forehead_nubian: 'Brow ridge',
   forehead_temple: 'Temples', ear_rot: 'Ear turn', ear_wing: 'Ears stand out', ear_flap: 'Ear rim', stomach_navel_out: 'Navel, in or out',
-  stomach_navel_up: 'Navel height', stomach_pregnant: 'Pregnancy', stomach_tone: 'Belly firmness', pelvis_tone: 'Pelvis firmness',
-  buttocks_volume: 'Bottom fullness', nose_greek: 'Straight nose profile', nose_septumangle: 'Nose base angle', nose_compression: 'Nose pinch',
+  stomach_navel_up: 'Navel height', stomach_pregnant: 'Pregnancy', pelvis_tone: 'Pelvis firmness',
+  nose_greek: 'Straight nose profile', nose_septumangle: 'Nose base angle', nose_compression: 'Nose pinch',
   mouth_angles: 'Mouth corners', mouth_cupidsbow: 'Upper lip curve', mouth_cupidsbow_width: 'Upper lip curve width', mouth_laugh_lines: 'Smile lines',
   mouth_lowerlip_ext: 'Lower lip corners', mouth_upperlip_ext: 'Upper lip corners', mouth_dimples: 'Dimples', breast_trans: 'Breast height',
   breast_dist: 'Breast spacing', breast_point: 'Breast point', nipple_size: 'Nipple size', nipple_point: 'Nipple point',
   hand_fingers_distance: 'Finger spacing', hand_fingers_diameter: 'Finger thickness', hand_fingers_length: 'Finger length',
-  upperarm_shoulder_muscle: 'Shoulder muscle', m_frontchest_dist: 'Chest width at the front', m_lowerleg_height: 'Lower leg length',
+  m_frontchest_dist: 'Chest width at the front', m_lowerleg_height: 'Lower leg length',
   m_upperleg_height: 'Thigh length', m_neck_height: 'Neck length', m_napetowaist_dist: 'Back length, neck to waist',
   m_waisttohip_dist: 'Waist to hip length', m_shoulder_dist: 'Shoulder width', m_lowerarm_length: 'Forearm length', m_upperarm_length: 'Upper arm length',
   m_underbust_circ: 'Under the bust, around', eye_bag_height: 'Eye bag height', ear_scale: 'Ear size', ear_vert: 'Ear height',
@@ -1108,4 +1115,4 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-module.exports = { parseMhclo, parseObj, decodePng, sliderId };
+module.exports = { parseMhclo, parseObj, decodePng, sliderId, packReader, PACK_SRC, PACK_ZIP, PACK_SHA256 };

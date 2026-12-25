@@ -34,8 +34,12 @@ pub struct CharactersGui {
     /// data/characters/details.ron, published with `body_choices`): the character page draws the
     /// chosen body's and writes their values into `appearance.detail`.
     pub detail_sliders: std::collections::BTreeMap<String, Vec<humanity_core::player_look::DetailBlock>>,
+    /// The muscle sliders move the left and the right each on its own (the page's "Both sides the same"
+    /// is off). Never saved: a look with two different sides turns it on by itself.
+    pub sides_apart: bool,
     /// The hair styles, brows and lashes a character can wear (garment ids of
-    /// data/characters/garments.ron), by kind: "hair", "brows", "lashes". Empty until the look loads.
+    /// data/characters/garments.ron), by kind: "hair", "brows", "lashes", and the ages
+    /// of data/characters/skins.ron as "skin". Empty until the look loads.
     pub wearables: std::collections::BTreeMap<String, Vec<String>>,
     /// Done was pressed on the character page with a look that may have changed: the engine sends
     /// it to the shared world (`engine::net_route`, at most once every ten seconds, the latest).
@@ -53,6 +57,7 @@ impl Default for CharactersGui {
             show_skeletons: false,
             feet_on_world: true,
             detail_sliders: Default::default(),
+            sides_apart: false,
             wearables: Default::default(),
             look_send: false,
             look_sent_at: None,

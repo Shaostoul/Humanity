@@ -6622,6 +6622,13 @@ newcomer takes the room of a person out of the near tier (one whose room alone f
 longest out), and when the free room is in
 pieces the people near are packed down one a frame; a mesh past the plan is drawn with the shared
 body and logged. Its memory shows under the garment textures in Settings > Graphics.
+**Muscles and photographed skin (2026-12-24; `docs/design/bodies-from-bones.md`)**: the character page's Muscles
+group has a slider for each of thirteen muscle groups (neck, neck to shoulders, shoulders, chest, back, belly, front
+and back of the upper arms, forearms, bottom, front and back of the thighs, calves), both sides together or each side
+on its own, from a text file of bones and muscles (`data/characters/recipes/person.ron`, read again when saved); and
+Skin's age gives a near person's skin the lines, freckles, stubble and lips of a photograph (young, middle-aged, old or
+plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscles.rs`,
+`crates/humanity-core/src/body_recipe.rs`, `scripts/gen-makehuman-skins.js`.
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
   `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),

@@ -26,8 +26,8 @@ clothes and sliders). How your characters relate to your saves and to servers is
 Your character's look is part of the character, saved with it, and changed inside the game:
 
 - **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
-  the skin, hair and eye colours, the height, the build and proportions, the face details, the
-  hairstyle, brows and lashes.
+  the skin, hair and eye colours, the height, the build and proportions, the face details, a
+  slider for each muscle, the hairstyle, brows and lashes, and how old the skin looks.
 - **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
   same look editor opens.
 - **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
@@ -148,7 +148,8 @@ Each entry has:
 | `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. |
 | `shape` | How varied their bodies are: each slider's range from 0 to 1, for example `"muscle": (0.3, 0.75)`. Each person gets a value inside it that stays theirs. |
 | `height` | The height range, where 1.0 is the body's own height: `Some((0.94, 1.06))`. |
-| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
+| `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them. Without it, everyone has `skin`, `hair` and `eyes`. |
+| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`), the ages of their skin (`"young"`, `"middle"`, `"old"`; an empty list is one plain colour) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
 
 Save, and the game reads every file in `characters/` again at once. So a change shows while you
 watch, which makes this a good file to experiment with.
@@ -170,13 +171,17 @@ lives") and the "Built" sections after it:
 - `bodies/*.ron`: each body's painted areas (which part takes the skin colour, the hair colour, a
   clothing slot's colour) and its shape sliders. A slider's words are `characters.shape_<id>` in
   `i18n/en.json`.
+- `recipes/person.ron`: where each muscle lies on the bones, and how the skin over it moves with its slider in the
+  look editor. The notes at its top explain every number. A muscle you add needs its words,
+  `characters.muscle_<id>` and `characters.muscle_<id>_hint`, in `i18n/en.json`. In a shared world others see only
+  the muscles the game came with. More: [Bodies from bones and muscles](../../design/bodies-from-bones.md).
 - `clips.ron`, `locomotion.ron`, `interactions.ron`, `grips.ron`: the animations, how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
 
-**Do not edit `garments.ron`, `details.ron` or `garment_packs.ron`.** All three are written by a
-converter (`scripts/gen-makehuman-look.js`) from MakeHuman's data, say so on their first line, and
+**Do not edit `garments.ron`, `details.ron`, `skins.ron` or `garment_packs.ron`.** All are written by
+converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`) from MakeHuman's data, say so on their first line, and
 are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
 textures offered in Settings > Graphics > Garment textures; it is built into the app, so editing the
 copy in your data folder changes nothing.

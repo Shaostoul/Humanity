@@ -2645,8 +2645,8 @@ fn snapshot_garment_textures_2k() {
 }
 
 /// The shipped library's garments as the plan sees them (2026-11-10): 24 garments made at 2048 (12
-/// outfits, 2 hats, 10 hair styles), 6 shoes at 1024, 16 brows and lashes at 512, the near tier's cap
-/// 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
+/// outfits, 2 hats, 10 hair styles), 6 shoes at 1024, 16 brows and lashes at 512, the 12 skins at 2048
+/// (shipped whole), the near tier's cap 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
 /// reads from the shipped data, so the picture cannot drift from it.
 pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::GarmentArt>, usize) {
     let mut out = Vec::new();
@@ -2661,6 +2661,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
     add(6, "Shoes", 1024, 1024);
     add(12, "Brows", 512, 512);
     add(4, "Lashes", 512, 512);
+    add(12, "Skin", 2048, 2048);
     (out, 16)
 }
 
@@ -2670,7 +2671,7 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
     // kind, so the 2K pack is made to hold them for the picture.
     let mut cat = crate::gui::garment_textures::packs::catalog().clone();
     for p in &mut cat.packs {
-        p.garments = arts.iter().filter(|a| a.art_px >= p.px).map(|a| crate::gui::garment_textures::packs::PackGarment { id: a.id.clone(), sha256: String::new() }).collect();
+        p.garments = arts.iter().filter(|a| a.art_px >= p.px && a.shipped_px < p.px).map(|a| crate::gui::garment_textures::packs::PackGarment { id: a.id.clone(), sha256: String::new() }).collect();
     }
     crate::gui::garment_textures::plan_for(crate::gui::garment_textures::levels(), &arts, near_cap, compressed, &cat)
 }
@@ -6974,9 +6975,11 @@ fn snapshot_character_shape() {
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_character_look() {
     use humanity_core::player_look::{DetailBlock, DetailSliderView};
-    let pair = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false };
+    let pair = |id: &str, low: &str, high: &str| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false };
+    let muscle = |id: &str, paired: bool| DetailSliderView { paired, ..pair(id, "decr", "incr") };
     let blocks = vec![
-        DetailBlock { group: "head".into(), sliders: vec![pair("head_age", "decr", "incr"), DetailSliderView { id: "head_oval".into(), low: "none".into(), high: "full".into(), single: true }] },
+        DetailBlock { group: "muscles".into(), sliders: vec![muscle("neck", false), muscle("shoulder", true), muscle("arm_front", true), muscle("arm_back", true), muscle("calf", true)] },
+        DetailBlock { group: "head".into(), sliders: vec![pair("head_age", "decr", "incr"), DetailSliderView { id: "head_oval".into(), low: "none".into(), high: "full".into(), single: true, paired: false }] },
         DetailBlock { group: "nose".into(), sliders: vec![pair("nose_trans_up", "down", "up"), pair("nose_hump", "decr", "incr"), pair("nose_curve", "concave", "convex")] },
         DetailBlock { group: "chin".into(), sliders: vec![pair("chin_width", "decr", "incr"), pair("chin_prognathism", "decr", "incr")] },
         DetailBlock { group: "measure".into(), sliders: vec![pair("m_waist_circ", "decr", "incr")] },
@@ -7004,11 +7007,11 @@ fn snapshot_character_look() {
             state.player.characters.wearables = wearables.clone();
             state.player.appearance.body_type = "female".into();
             state.player.appearance.hair_style = "bob01".into();
-            state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
+            state.player.appearance.detail = [("nose_hump", 0.6), ("chin_width", -0.4), ("arm_front_left", 0.5), ("arm_front_right", 0.5)].into_iter().map(|(k, v)| (k.to_string(), v)).collect();
             crate::gui::pages::showroom::draw(ctx, theme, state);
         },
         |_, out| {
-            for want in ["Hair style", "Bob 1", "Brows", "Lashes", "Face and body details", "Nose (1 changed)", "Nose bump", "Chin and jaw (1 changed)", "Reset this group", "Reset all details"] {
+            for want in ["Hair style", "Bob 1", "Brows", "Lashes", "Face and body details", "Muscles (1 changed)", "Both sides the same", "Front of the upper arms", "Nose (1 changed)", "Nose bump", "Chin and jaw (1 changed)", "Reset this group", "Reset all details"] {
                 if crate::gui::screen_surface::find_text_in_shapes(&out.shapes, want).is_none() {
                     return Err(format!("the page drew no {want:?}"));
                 }

@@ -86,10 +86,23 @@ pub struct Wearer {
     /// The look height range (1.0 = the body's own) picked the same way; None keeps 1.0.
     #[serde(default)]
     pub height: Option<(f32, f32)>,
+    /// Skin, hair and eyes for people of this kind with no look of their own, by the slider of `shape`
+    /// that counts most in them (their ancestry): one of its list, by the same hash. Empty: everyone
+    /// has `skin`, `hair` and `eyes`.
+    #[serde(default)]
+    pub complexions: BTreeMap<String, Vec<Complexion>>,
     /// What a wearer of this kind wears when their look does not say (2026-11-09, "the look"), by
     /// body choice id ("female", "male"): each list's item picked by a stable hash of who they are.
     #[serde(default)]
     pub dress: BTreeMap<String, DressDef>,
+}
+
+/// A person's own colours, linear 0 to 1.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct Complexion {
+    pub skin: [f32; 3],
+    pub hair: [f32; 3],
+    pub eyes: [f32; 3],
 }
 
 /// A wearer kind's default dress on one body: garment ids for the hair, brows and lashes
@@ -104,6 +117,9 @@ pub struct DressDef {
     pub brows: Vec<String>,
     #[serde(default)]
     pub lashes: Vec<String>,
+    /// The ages of their skins (`data/characters/skins.ron`); an empty list is one plain colour.
+    #[serde(default)]
+    pub skin: Vec<String>,
     #[serde(default)]
     pub outfit: BTreeMap<String, Vec<String>>,
 }
@@ -115,6 +131,8 @@ pub struct DressChoice {
     pub hair: Option<String>,
     pub brows: Option<String>,
     pub lashes: Option<String>,
+    /// The age of their skin (`data/characters/skins.ron`).
+    pub skin: Option<String>,
     /// Outfit slot to cosmetic id.
     pub outfit: BTreeMap<String, String>,
 }
@@ -144,6 +162,13 @@ impl Wearer {
     pub fn varied(&self, seed: u64, slider: &str) -> Option<f32> {
         let &(lo, hi) = self.shape.get(slider)?;
         Some((lo + (hi - lo) * stable_unit(seed, slider)).clamp(0.0, 1.0))
+    }
+
+    /// The colours of a person of this kind with no look of their own (`complexions`).
+    pub fn varied_complexion(&self, seed: u64) -> Complexion {
+        let most = self.complexions.iter().max_by(|a, b| self.varied(seed, a.0).unwrap_or(0.0).total_cmp(&self.varied(seed, b.0).unwrap_or(0.0)));
+        let one = most.and_then(|(_, list)| list.get((stable_unit(seed, "complexion") * list.len() as f32) as usize));
+        one.copied().unwrap_or(Complexion { skin: self.skin, hair: self.hair, eyes: self.eyes })
     }
 
     /// The look height of a person of this kind with no look of their own.
@@ -419,6 +444,8 @@ pub struct LoadedBody {
     pub foot_vertices: [Vec<(usize, usize)>; 2],
     /// Its base file read (the look), when it has one and the library reads the look.
     pub base: Option<humanity_core::look_data::BodyBase>,
+    /// How its skin moves with each muscle value of the look's recipe; empty without a look.
+    pub muscles: Vec<crate::muscles::MuscleMoves>,
     /// Its arms, hands and head (rung 2b: arm IK, grips, look-at), None for a body without arms.
     pub hands: Option<crate::interact::HandRig>,
     /// The vertices (primitive, vertex) the interaction probe and the seat's contact read: those
@@ -718,6 +745,7 @@ impl CharacterLibrary {
                 feet,
                 foot_vertices,
                 base,
+                muscles: Vec::new(),
                 hands,
                 seat_vertices,
                 hand_vertices,
@@ -746,6 +774,16 @@ impl CharacterLibrary {
         }
         bodies.push(fallback);
         let humanoid = humanoid.unwrap_or(fallback_humanoid);
+        // The muscles last: a recipe naming a bone that is not there leaves the bodies as made, and says so.
+        if let Some(l) = &look {
+            for b in &mut bodies {
+                let Some(base) = &b.base else { continue };
+                match crate::muscles::muscle_moves(&l.recipe, &l.details, &l.shared, &b.model, base, &b.skeleton, &humanoid) {
+                    Ok(m) => b.muscles = m,
+                    Err(e) => warnings.push(format!("data/characters/recipes/person.ron: {e}, so the muscle sliders change nothing on body {}", b.choice)),
+                }
+            }
+        }
 
         let graph_def = Graph::parse(&read("locomotion.ron")?)?;
         if graph_def.id != characters.locomotion {
@@ -773,6 +811,11 @@ impl CharacterLibrary {
                 for id in d.hair.iter().chain(&d.brows).chain(&d.lashes) {
                     if look.as_ref().is_some_and(|l| l.garment(id).is_none()) {
                         return Err(format!("data/characters/characters.ron: wearer {kind}'s dress on {choice} names garment {id}, which garments.ron does not list"));
+                    }
+                }
+                for age in &d.skin {
+                    if look.as_ref().is_some_and(|l| !l.skin_ages.contains(age)) {
+                        return Err(format!("data/characters/characters.ron: wearer {kind}'s dress on {choice} names skin age {age}, which skins.ron does not list"));
                     }
                 }
             }
@@ -853,18 +896,36 @@ impl CharacterLibrary {
             };
             push(garment);
         }
-        let mut one = |chosen: &Option<String>, list: &[String], what: &str| {
+        use crate::look::GarmentKind as K;
+        let mut one = |chosen: &Option<String>, list: &[String], what: &str, kind: K| {
             let id = match chosen.as_deref() {
                 Some(WEAR_NONE) => None,
-                Some(id) if look.garment(id).is_some() => Some(id.to_string()),
+                Some(id) if look.garment(id).is_some_and(|g| look.garments[g].def.kind == kind) => Some(id.to_string()),
                 _ => pick(list, what),
             };
             push(id);
         };
-        one(&choice.hair, &def.hair, "hair");
-        one(&choice.brows, &def.brows, "brows");
-        one(&choice.lashes, &def.lashes, "lashes");
+        one(&choice.hair, &def.hair, "hair", K::Hair);
+        one(&choice.brows, &def.brows, "brows", K::Brows);
+        one(&choice.lashes, &def.lashes, "lashes", K::Lashes);
         out
+    }
+
+    /// The photographed skin a person has (an index into the look's garments): the age their look
+    /// chooses, else one of their wearer kind's on this body by `seed`, light or dark by whichever is
+    /// nearer their skin `colour`. None is one plain colour all over.
+    pub fn skin_for(&self, body: usize, wearer: &str, seed: u64, choice: &DressChoice, colour: [f32; 3]) -> Option<usize> {
+        let look = self.look.as_ref()?;
+        let on = self.bodies.get(body)?.choice.as_str();
+        let age = match choice.skin.as_deref() {
+            Some(WEAR_NONE) => return None,
+            Some(age) if look.skin_ages.iter().any(|a| a == age) => age,
+            _ => {
+                let ages = &self.wearer(wearer)?.dress.get(on)?.skin;
+                ages.get(((stable_unit(seed, "skin") * ages.len() as f32) as usize).min(ages.len().checked_sub(1)?))?
+            }
+        };
+        look.skin(on, age, colour)
     }
 
     /// A body by the id a look chooses it with.

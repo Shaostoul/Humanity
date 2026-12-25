@@ -1,0 +1,81 @@
+// A PERSON, AS BONES AND MUSCLES (docs/design/bodies-from-bones.md; read by
+// crates/humanity-core/src/body_recipe.rs and crates/humanity-animation/src/muscles.rs).
+//
+// The bones are the ones people already move by (data/characters/skeletons/humanoid.ron). Each muscle here is
+// one or more STRANDS: a rounded shape along a line between two places on the bones. Write the left side only:
+// the right is its mirror image. Change a number, save, and the game reads the file again.
+//
+// Each muscle:
+//   id       its name in the game's files (its words: characters.muscle_<id> in data/i18n/en.json)
+//   paired   true: the left and the right can differ. false: one slider moves both.
+//   strands  from and to: `bone`, `toward` (another bone), `at` (0 at the first, 1 at the second, past
+//            either end too) and `off`, metres from there: to the person's left, up, and to the front, on a
+//            person whose head joint stands `head_m` high. radius: how thick it is, metres.
+//   skin     how the skin above it moves when it grows or shrinks:
+//              Sculpt("name")  MakeHuman's hand-made shape of that name (CC0). Muscles that name the same
+//                              shape divide it, each point of the skin going to the strands nearest to it.
+//              Push(grow, shrink)  straight out by this many metres at the thickest point, for the places
+//                              MakeHuman made no shape for.
+(
+    id: "person",
+    skeleton: "humanoid",
+    head_m: 1.58,
+    muscles: [
+        (
+            id: "neck", paired: false, skin: Push(grow: 0.011, shrink: 0.005),
+            strands: [(from: (bone: "upperChest", toward: "neck", at: 0.75, off: (0.045, 0.0, 0.02)), to: (bone: "neck", toward: "head", at: 0.75, off: (0.055, 0.0, 0.0)), radius: 0.085)],
+        ),
+        // From the back of the head down to the shoulder's tip, and down the spine.
+        (
+            id: "trapezius", paired: true, skin: Push(grow: 0.026, shrink: 0.012),
+            strands: [
+                (from: (bone: "neck", toward: "head", at: 0.45, off: (0.045, 0.0, -0.04)), to: (bone: "leftShoulder", toward: "leftUpperArm", at: 0.72, off: (0.0, 0.05, -0.03)), radius: 0.075),
+                (from: (bone: "neck", toward: "head", at: 0.0, off: (0.03, 0.0, -0.06)), to: (bone: "chest", toward: "upperChest", at: 0.9, off: (0.05, 0.0, -0.10)), radius: 0.075),
+            ],
+        ),
+        (
+            id: "shoulder", paired: true, skin: Sculpt("upperarm-shoulder-muscle"),
+            strands: [(from: (bone: "leftShoulder", toward: "leftUpperArm", at: 0.92, off: (0.005, 0.03, 0.0)), to: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.5, off: (0.03, 0.01, 0.0)), radius: 0.05)],
+        ),
+        (
+            id: "chest", paired: true, skin: Sculpt("torso-muscle-pectoral"),
+            strands: [(from: (bone: "upperChest", toward: "neck", at: 0.0, off: (0.03, -0.03, 0.12)), to: (bone: "leftShoulder", toward: "leftUpperArm", at: 0.95, off: (-0.005, -0.06, 0.05)), radius: 0.06)],
+        ),
+        (
+            id: "back", paired: true, skin: Sculpt("torso-muscle-dorsi"),
+            strands: [(from: (bone: "spine", toward: "chest", at: 0.4, off: (0.06, 0.0, -0.05)), to: (bone: "leftShoulder", toward: "leftUpperArm", at: 0.85, off: (0.0, -0.09, -0.055)), radius: 0.07)],
+        ),
+        (
+            id: "belly", paired: false, skin: Sculpt("stomach-tone"),
+            strands: [(from: (bone: "spine", toward: "chest", at: -0.6, off: (0.032, 0.0, 0.10)), to: (bone: "chest", toward: "upperChest", at: 0.4, off: (0.036, 0.0, 0.11)), radius: 0.05)],
+        ),
+        (
+            id: "arm_front", paired: true, skin: Sculpt("upperarm-muscle"),
+            strands: [(from: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.15, off: (0.0, 0.0, 0.02)), to: (bone: "leftUpperArm", toward: "leftLowerArm", at: 1.02, off: (0.0, 0.0, 0.018)), radius: 0.03)],
+        ),
+        (
+            id: "arm_back", paired: true, skin: Sculpt("upperarm-muscle"),
+            strands: [(from: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.08, off: (0.0, 0.0, -0.022)), to: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.98, off: (0.0, 0.0, -0.02)), radius: 0.03)],
+        ),
+        (
+            id: "forearm", paired: true, skin: Sculpt("lowerarm-muscle"),
+            strands: [(from: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.93, off: (0.0, 0.0, 0.008)), to: (bone: "leftLowerArm", toward: "leftHand", at: 0.8, off: (0.0, 0.0, 0.008)), radius: 0.03)],
+        ),
+        (
+            id: "seat", paired: true, skin: Sculpt("buttocks-volume"),
+            strands: [(from: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: -0.22, off: (-0.035, 0.0, -0.055)), to: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.2, off: (0.0, 0.0, -0.05)), radius: 0.07)],
+        ),
+        (
+            id: "thigh_front", paired: true, skin: Sculpt("upperleg-muscle"),
+            strands: [(from: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.04, off: (0.01, 0.0, 0.04)), to: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.97, off: (0.01, 0.0, 0.025)), radius: 0.05)],
+        ),
+        (
+            id: "thigh_back", paired: true, skin: Sculpt("upperleg-muscle"),
+            strands: [(from: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.08, off: (0.0, 0.0, -0.045)), to: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.99, off: (0.0, 0.0, -0.035)), radius: 0.05)],
+        ),
+        (
+            id: "calf", paired: true, skin: Sculpt("lowerleg-muscle"),
+            strands: [(from: (bone: "leftUpperLeg", toward: "leftLowerLeg", at: 0.97, off: (0.0, 0.0, -0.03)), to: (bone: "leftLowerLeg", toward: "leftFoot", at: 0.66, off: (0.0, 0.0, -0.022)), radius: 0.04)],
+        ),
+    ],
+)

@@ -280,6 +280,15 @@ function packAndEncode({ id, diffuse, normal, ao, cards, px = TEXTURE_PX }) {
     if (colour[i + 3] >= 128) { lum += 0.2126 * TO_LINEAR[colour[i]] + 0.7152 * TO_LINEAR[colour[i + 1]] + 0.0722 * TO_LINEAR[colour[i + 2]]; n++; }
   }
   const meanLuma = n ? Math.round((lum / n) * 1000) / 1000 : 0.5;
+  return { ...encodeHalves(colour, normals, size, cards), meanLuma, hasNormal: !!normal };
+}
+
+/**
+ * The two halves, each `size` texels a side (RGBA; the normal map already sRGB-encoded), mipmapped
+ * half by half and BC7-encoded side by side into one DDS: { size, dds, psnr }. Also the people's
+ * skins' (scripts/lib/skin-texture.js), which the game draws the same way.
+ */
+function encodeHalves(colour, normals, size, cards) {
   const left = chain(colour, size, cards ? 'cards' : 'colour');
   const right = chain(normals, size, 'colour');
   const blocks = [];
@@ -306,7 +315,7 @@ function packAndEncode({ id, diffuse, normal, ao, cards, px = TEXTURE_PX }) {
       if (cards) psnr.alpha = round2(bc7.psnr(left[0], ld, [3]));
     }
   }
-  return { size, dds: bc7.writeDds(size * 2, size, blocks), meanLuma, hasNormal: !!normal, psnr };
+  return { size, dds: bc7.writeDds(size * 2, size, blocks), psnr };
 }
 
 // Two decimals; an exact match (no error at all) as the word.
@@ -321,7 +330,7 @@ async function packAll(jobs, threads) {
   const results = new Array(jobs.length);
   let next = 0;
   const run = () => new Promise((resolve, reject) => {
-    const w = new Worker(__filename);
+    const w = new Worker(__filename, { workerData: 'garment-texture' });
     const feed = () => {
       if (next >= jobs.length) { w.terminate(); resolve(); return; }
       const k = next++;
@@ -339,8 +348,9 @@ async function packAll(jobs, threads) {
   return results;
 }
 
-const { isMainThread, parentPort } = require('worker_threads');
-if (!isMainThread && parentPort) {
+const { isMainThread, parentPort, workerData } = require('worker_threads');
+// Only as a garment's own worker: the skins' worker (skin-texture.js) reads this file as a module.
+if (!isMainThread && parentPort && workerData === 'garment-texture') {
   parentPort.on('message', (job) => {
     try {
       const r = packAndEncode(job);
@@ -353,4 +363,4 @@ if (!isMainThread && parentPort) {
   });
 }
 
-module.exports = { packAndEncode, packAll, decodePng, TEXTURE_PX, MIP_MIN_PX };
+module.exports = { packAndEncode, encodeHalves, packAll, decodePng, toSrgb, TO_LINEAR, TEXTURE_PX, MIP_MIN_PX };

@@ -46,6 +46,7 @@ pub mod joint_map;
 pub mod library;
 pub mod look;
 pub mod motion;
+pub mod muscles;
 pub mod pose;
 pub mod retarget;
 pub mod role_map;

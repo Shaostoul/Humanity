@@ -94,6 +94,10 @@ test("a hand-edited garment pack hash fails --check-pack", (t) => {
     assert.notStrictEqual(edited, text, "the catalog lists fedora01");
     fs.mkdirSync(path.join(tmp, "data", "characters"), { recursive: true });
     fs.writeFileSync(path.join(tmp, rel), edited);
+    // The converter reads which shapes are the muscles' from people's recipe.
+    const recipe = path.join("data", "characters", "recipes", "person.ron");
+    fs.mkdirSync(path.dirname(path.join(tmp, recipe)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, recipe), path.join(tmp, recipe));
     const env = { ...process.env, HUMANITY_LOOK_ROOT: tmp };
     const r = spawnSync(process.execPath, [SCRIPT, "--check-pack", "--only", "fedora01,fedora_cocked"], { encoding: "utf8", env });
     if (r.status === 3) {

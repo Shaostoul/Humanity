@@ -514,7 +514,9 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         let p = data_dir.join("characters").join(rel);
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
-    let defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?)?;
+    let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?)?;
+    // The skins after them, as the library holds them.
+    defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
     let near_cap = humanity_animation::CharactersDef::parse(&text("characters.ron")?)?.tiers.near_cap;
     Ok((garment_arts(defs.into_iter()), near_cap))
 }
@@ -840,6 +842,8 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                 Some(look) => [("hair", humanity_animation::GarmentKind::Hair), ("brows", humanity_animation::GarmentKind::Brows), ("lashes", humanity_animation::GarmentKind::Lashes)]
                     .into_iter()
                     .map(|(name, kind)| (name.to_string(), look.garments.iter().filter(|g| g.def.kind == kind).map(|g| g.def.id.clone()).collect()))
+                    // The skin by its age: light or dark follows the colour chosen.
+                    .chain([("skin".to_string(), look.skin_ages.clone())])
                     .collect(),
                 None => Default::default(),
             };
@@ -866,23 +870,24 @@ fn faulty_file(e: &str) -> Option<(&str, &str)> {
     e.strip_prefix("data/")?.split_once(": ").filter(|(rel, _)| rel.starts_with("characters/") && !rel.contains(' '))
 }
 
-/// A body's detail sliders as the character page draws them: in details.ron's group order, each
-/// group's sliders in the file's order, only those for this body.
+/// A body's detail sliders as the character page draws them: the muscles of people's recipe
+/// (data/characters/recipes/person.ron), then details.ron's in its group order, each group's sliders
+/// in the file's order, only those for this body.
 pub(crate) fn detail_blocks(look: &humanity_animation::LookLibrary, choice: &str) -> Vec<humanity_core::player_look::DetailBlock> {
-    use humanity_core::player_look::{DetailBlock, DetailSliderView};
-    look.details_def
-        .groups
-        .iter()
-        .map(|g| DetailBlock {
-            group: g.clone(),
-            sliders: look
-                .sliders_for(choice)
-                .filter(|s| &s.group == g)
-                .map(|s| DetailSliderView { id: s.id.clone(), low: s.ends.0.clone(), high: s.ends.1.clone(), single: s.single() })
-                .collect(),
-        })
-        .filter(|b| !b.sliders.is_empty())
-        .collect()
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, MUSCLES};
+    let muscles = DetailBlock {
+        group: MUSCLES.into(),
+        sliders: look.recipe.muscles.iter().map(|m| DetailSliderView { id: m.id.clone(), low: "decr".into(), high: "incr".into(), single: false, paired: m.paired }).collect(),
+    };
+    let groups = look.details_def.groups.iter().map(|g| DetailBlock {
+        group: g.clone(),
+        sliders: look
+            .sliders_for(choice)
+            .filter(|s| &s.group == g)
+            .map(|s| DetailSliderView { id: s.id.clone(), low: s.ends.0.clone(), high: s.ends.1.clone(), single: s.single(), paired: false })
+            .collect(),
+    });
+    std::iter::once(muscles).chain(groups).filter(|b| !b.sliders.is_empty()).collect()
 }
 
 /// The facing angle (turn of +Z about +Y) of a body looking along a camera at `yaw` (which looks
@@ -1041,6 +1046,7 @@ pub(crate) fn parse_lineup(spec: &str, feet: Vec3, forward: Vec3) -> Option<Vec<
                         "hair" => dress.hair = Some(plain(v)),
                         "brows" => dress.brows = Some(plain(v)),
                         "lashes" => dress.lashes = Some(plain(v)),
+                        "skin" => dress.skin = Some(plain(v)),
                         _ if k.starts_with("wear:") => {
                             dress.outfit.insert(plain(&k["wear:".len()..]), plain(v));
                         }
@@ -1117,7 +1123,8 @@ pub(crate) fn region_colour(lib: &CharacterLibrary, tint: &Tint, p: &Person) -> 
 
 /// A colour as a material key (64 steps a channel).
 fn colour_key(c: [f32; 3]) -> [u8; 3] {
-    c.map(|x| (x.clamp(0.0, 1.0) * 63.0).round() as u8)
+    // Steps the eye sees as even: in plain linear steps a dark skin's or black hair's shades were one.
+    c.map(|x| (x.clamp(0.0, 1.0).sqrt() * 63.0).round() as u8)
 }
 
 /// A plain material's colour and roughness, its finish's number and the person's own colour in it.
@@ -1135,13 +1142,35 @@ fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crat
     })
 }
 
+/// Whether a region painted as clothes is skin on this person: `under` a garment that is worn, or bare
+/// because nothing is worn there (their hands).
+fn bare(lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef, p: &Person, under: bool, c: [f32; 3]) -> bool {
+    under || matches!(&region.tint, Tint::Slot(s) if matches!(lib.wearer(p.wearer).and_then(|w| w.clothes.get(s)), Some(Fallback::Skin)) && c == region_colour(lib, &Tint::Skin, p))
+}
+
+/// A person's photographed skin (docs/design/bodies-from-bones.md, rung 0): the picture `template` holds, under
+/// `c`, the colour they chose, over the picture's own (`GarmentDef::colour`), so the middle of the face is
+/// exactly that colour and the lips, lids and lines keep their difference from it. Kept with the garments'
+/// materials, so it lets its texture go, and takes it up again, with theirs.
+fn skin_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef, (g, template): (usize, usize), c: [f32; 3]) -> usize {
+    *shared.entry((g, colour_key(c), SKIN_PASS)).or_insert_with(|| {
+        let base = [c[0] / def.colour.0, c[1] / def.colour.1, c[2] / def.colour.2, 1.0];
+        let hn = if def.normal_map { 1.0 } else { 0.0 };
+        let made = renderer.add_material_like(template, base, def.roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, [1.0, hn, 0.0, 0.0]).unwrap_or(template);
+        let finish = renderer.surface_finishes.number("skin");
+        renderer.set_finish(made, finish, c);
+        made
+    })
+}
+
+/// The skin's place in the garment materials' key, beside the hair's two passes (0 and 1).
+const SKIN_PASS: u8 = 2;
+
 /// How a region of a body takes light: its own finish, or skin's where the clothes painted on it are not
 /// worn and the wearer goes bare there (their hands). With the person's own colour in it: their skin's,
 /// their eyes'.
 fn region_finish(renderer: &mut crate::renderer::Renderer, lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef, p: &Person, under: bool, c: [f32; 3]) -> (u16, [f32; 3]) {
-    let bare = under
-        || matches!(&region.tint, Tint::Slot(s) if matches!(lib.wearer(p.wearer).and_then(|w| w.clothes.get(s)), Some(Fallback::Skin)) && c == region_colour(lib, &Tint::Skin, p));
-    let finish = renderer.surface_finishes.number(if bare { "skin" } else { &region.finish });
+    let finish = renderer.surface_finishes.number(if bare(lib, region, p, under, c) { "skin" } else { &region.finish });
     (finish, if renderer.surface_finishes.is_eye(finish) { region_colour(lib, &Tint::Eyes, p) } else { c })
 }
 
@@ -1153,7 +1182,7 @@ fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_anima
         K::Clothes => "Clothes",
         K::Shoes => "Shoes",
         K::Hat => "Hat",
-        K::Hair | K::Brows | K::Lashes => return 0,
+        K::Hair | K::Brows | K::Lashes | K::Skin => return 0,
     };
     renderer.surface_finishes.garment(&def.id, kind)
 }
@@ -1469,7 +1498,7 @@ pub(crate) fn garment_slots(kind: humanity_animation::GarmentKind) -> &'static [
         K::Clothes => &["chest", "legs"],
         K::Shoes => &["feet"],
         K::Hat => &["head"],
-        K::Hair | K::Brows | K::Lashes => &[],
+        K::Hair | K::Brows | K::Lashes | K::Skin => &[],
     }
 }
 
@@ -1674,6 +1703,13 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             out.push(p);
         }
     }
+    // Each of a crew has colours of their own, as they have a shape of their own.
+    for p in &mut out {
+        if let (ShapeValues::Varied(seed), Some(w)) = (&p.shape, lib.as_deref().and_then(|l| l.wearer(p.wearer))) {
+            let c = w.varied_complexion(*seed);
+            (p.skin, p.hair, p.eyes) = (p.skin.or(Some(c.skin)), p.hair.or(Some(c.hair)), p.eyes.or(Some(c.eyes)));
+        }
+    }
     out
 }
 
@@ -1857,7 +1893,7 @@ fn face_anchor(lib: &CharacterLibrary, placed: &crate::engine::interact::Placed,
 /// What another player's look says they wear ("" is the viewer's default for that part).
 pub(crate) fn dress_of_wear(w: &humanity_core::player_look::LookWear) -> humanity_animation::DressChoice {
     let id = |s: &str| (!s.is_empty()).then(|| s.to_string());
-    humanity_animation::DressChoice { hair: id(&w.hair), brows: id(&w.brows), lashes: id(&w.lashes), outfit: w.outfit.clone() }
+    humanity_animation::DressChoice { hair: id(&w.hair), brows: id(&w.brows), lashes: id(&w.lashes), skin: id(&w.skin), outfit: w.outfit.clone() }
 }
 
 /// What the player's look says they wear: the hair, brows and lashes chosen on the character page
@@ -1869,6 +1905,7 @@ pub(crate) fn my_dress(app: &humanity_core::ecs::components::Appearance, outfit:
         hair: id(&app.hair_style),
         brows: id(&app.brows),
         lashes: id(&app.lashes),
+        skin: id(&app.skin_age),
         outfit: outfit.equipped.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
     }
 }
@@ -2900,6 +2937,14 @@ pub(crate) fn draw_people(
                     humanity_animation::Part::Garment(g) => look.garments.get(*g).map(|x| x.def.kind),
                     _ => None,
                 }).collect();
+                // Their photographed skin, once its picture is in: one plain colour until then.
+                let own = region_colour(lib, &Tint::Skin, p);
+                let photo = if rt.textures_on { lib.skin_for(bi, p.wearer, figure_seed(p.key), &p.dress, own) } else { None };
+                let photo = photo.and_then(|g| {
+                    garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads).map(|(template, _, _)| (g, template))
+                });
+                // A shaved head shows the scalp's own stubble; under hair it takes the hair's colour.
+                let shaved = !worn.iter().any(|k| matches!(k, humanity_animation::GarmentKind::Hair | humanity_animation::GarmentKind::Hat));
                 let mut out = Vec::with_capacity(o.mesh.parts.len());
                 for (k, part) in o.mesh.parts.iter().enumerate() {
                     let m = match *part {
@@ -2907,8 +2952,14 @@ pub(crate) fn draw_people(
                             let region = &body.def.regions[r];
                             let under = matches!(&region.tint, Tint::Slot(s) if worn.iter().any(|kind| garment_slots(*kind).contains(&s.as_str())));
                             let c = if under { region_colour(lib, &Tint::Skin, p) } else { region_colour(lib, &region.tint, p) };
-                            let finish = region_finish(renderer, lib, region, p, under, c);
-                            tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
+                            let scalp = shaved && matches!(&region.tint, Tint::Slot(s) if s == "head") && c == region_colour(lib, &Tint::Hair, p);
+                            match photo {
+                                Some(at) if region.finish == "skin" || scalp || bare(lib, region, p, under, c) => skin_material(&mut rt.garment_materials, renderer, &look.garments[at.0].def, at, own),
+                                _ => {
+                                    let finish = region_finish(renderer, lib, region, p, under, c);
+                                    tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
+                                }
+                            }
                         }
                         humanity_animation::Part::Garment(g) => {
                             let def = &look.garments[g].def;
