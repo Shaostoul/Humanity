@@ -112,6 +112,7 @@ fn dice(i: u32, k: u32) -> f32 {
     ((h ^ (h >> 16)) >> 8) as f32 / 16_777_216.0
 }
 
+/// Seen red (2026-12-25), while a stone might be wider than its square: "called `Result::unwrap_err()` on an `Ok` value".
 #[test]
 fn the_shipped_file_reads_and_a_broken_one_says_why() {
     let p = shipped();
@@ -140,6 +141,7 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
 
 /// THEY STAY LIT ALL NIGHT (the operator, 2026-12-24: "they need to stay visible"): brightest at dusk, slowly down to
 /// about a third, there until morning, and no step at any minute.
+/// Seen red (2026-12-25), when a tenth of the file's share was held till morning: "and at dusk: 0.6310526".
 #[test]
 fn the_glow_lasts_the_night() {
     let day = the_day();
@@ -160,6 +162,7 @@ fn the_glow_lasts_the_night() {
 
 /// THE LATTICE IS THE SHIP'S: each stretch of street starts where the ship's own floor has it, a town's own street and the ones
 /// round the far side of the ring too, and the shader finds the same ones round a spot.
+/// Seen red (2026-12-25), with a street round the ring begun inside its avenue: "Round by path 0 starts at 296, 4.6".
 #[test]
 fn the_streets_lie_where_the_ship_has_them() {
     let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
@@ -229,6 +232,8 @@ fn bands(kind: Street, g: &RingGrid) -> Vec<(f32, f32, String)> {
 /// EVERYTHING LIES ON WHAT IT IS MEANT FOR, as data/ship/streets.ron lays the streets: the stones and the lines on the
 /// sidewalks, along the edges of the lane that walkers and carts share, the grass in the planted strips, and the drawings on the
 /// roads, between the painted lines.
+/// Seen red (2026-12-25), with a strip moved 15 cm in the file: "a strip of drawings from 1.9 to 3.65 m across a Avenue
+/// street lies on none of its ["street_road"]".
 #[test]
 fn everything_lies_on_the_streets_own_bands() {
     let (plan, p) = (the_plan(), shipped());
@@ -258,6 +263,8 @@ fn everything_lies_on_the_streets_own_bands() {
 
 /// Every pattern melts into its own average: as many stones on a stretch of sidewalk seen from far as from near. Were one off,
 /// its town would grow brighter or dimmer as you come up to it.
+/// Seen red (2026-12-25), with the flowers closer together than their average is for: "Mandalas: 0.32192984 of the squares
+/// hold a stone, and 0.27561677 from far off".
 #[test]
 fn a_pattern_holds_as_many_stones_from_far_as_from_near() {
     let p = shipped();
@@ -281,6 +288,7 @@ fn a_pattern_holds_as_many_stones_from_far_as_from_near() {
 }
 
 /// Neighboring towns never look the same, the last and the first of a ring too, and the game starts in the first deal.
+/// Seen red (2026-12-25), when only the first town was looked at: "ring 0, town 1: [0, 3, 3, 6, 4, 2, 2, 2]".
 #[test]
 fn neighboring_towns_differ() {
     let p = shipped();
@@ -299,6 +307,8 @@ fn neighboring_towns_differ() {
 
 /// THE SAME LIGHT FROM NEAR AND FAR: with a pixel far smaller than a stone, as wide as one, and many squares wide,
 /// a sidewalk sends what its stones add up to. Were they to differ, a dim band would walk along it ahead of you.
+/// Seen red (2026-12-25), with a quarter less of the average: "pattern 0, a pixel [0.9, 0.9] squares wide: 0.7509877 of the
+/// light there is".
 #[test]
 fn a_sidewalk_is_as_bright_from_far_off_as_from_near() {
     let p = shipped();
@@ -368,6 +378,8 @@ fn floor_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> (
 
 /// EVERYBODY SEES THE SAME STONES: a spot of Main Street, or of another avenue, has the same light and the same color for an
 /// eye that stands on it, one some way off and one on the far side of the ring, and the road beside it has none for any.
+/// Seen red (2026-12-25), when the stones were numbered from the eye and not from the ring's first street: "spot 8:
+/// ([1.8265561e-7, 4.9247074e-6, 1.5717904e-5]".
 #[test]
 fn everybody_sees_the_same_stones() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
@@ -415,6 +427,8 @@ fn the_same_stones(plan: &ShipPlan, day: &Sunline, p: &Paths, kind: Street, path
 /// THE GRASS GLOWS THE SAME NEAR AND FAR. Past the last tufts the ground sends what they would: the glowing leaf the
 /// file's numbers come to is the leaf of the tufts that are drawn, added up from their mesh with the shader's own
 /// `grass_tip`; under the eye the ground sends nothing, far off all of it, and by day nothing at all.
+/// Seen red (2026-12-25), with half of the tufts left at 12 m in the shader alone: "7 m off 0.9166666 of the tufts are
+/// drawn, not 0.8851852".
 #[test]
 fn the_ground_shines_as_the_tufts_do() {
     use humanity_terrain::grass::{grass_detail_for, grass_ramp_at, grass_tiller_mesh_at, GRASS_FAR_M, GRASS_MID_FRACTION, GRASS_MID_M};
@@ -527,6 +541,7 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
 /// WHAT IS PAINTED LIES WHERE IT IS MEANT TO: on its street's road, or on the walkers' way across one, off the stones. And no
 /// crossing is more than five bars, so that however close it is, it is not a strong pattern (BT.1702-3 counts more than five
 /// pairs of light and dark).
+/// Seen red (2026-12-25), with a crossing moved half a metre in the file: "leaves [(0.0, 2.0), (9.5, 11.5)]".
 #[test]
 fn the_paint_lies_on_the_roads() {
     let (plan, p) = (the_plan(), shipped());
@@ -555,6 +570,8 @@ fn the_paint_lies_on_the_roads() {
 
 /// A STREET READS AS ONE: across a town's own street the road is dark, its side lines white, the dashes in its middle yellow with
 /// road between them, a reflector stands between two dashes and gives light back, and the bars of a crossing lie at its end.
+/// Seen red (2026-12-25), when a line's roughness was multiplied by where the grass's rows lie: "what lies 3.17 m across and
+/// 8 m along is 59.94115 rough".
 #[test]
 fn main_street_has_its_lines() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
@@ -597,6 +614,7 @@ fn main_street_has_its_lines() {
 
 /// A LINE IS AS MUCH OF THE ROAD FROM FAR AS FROM NEAR: all the pixels that see a line hold together what it covers, from a
 /// pixel of 3 cm to one of over a metre.
+/// Seen red (2026-12-25), with the far share a fifth too large: "a pixel 1.3 m wide: 8.063999 square metres of 6.720004".
 #[test]
 fn a_line_is_as_wide_from_far_as_from_near() {
     let p = shipped();
@@ -631,6 +649,7 @@ fn a_line_is_as_wide_from_far_as_from_near() {
 }
 
 /// A REFLECTOR LIGHTS UP FOR THE ONE WHO HOLDS THE LAMP, and sends back no more light than falls on it.
+/// Seen red (2026-12-25), with the light sent back twice as wide: "0.4666347 0.0136074815 0.00007094808".
 #[test]
 fn a_reflector_answers_your_own_lamp() {
     let module = Evaluator::parse(&shader(None)).expect("the part parses");

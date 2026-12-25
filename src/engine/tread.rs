@@ -288,6 +288,7 @@ mod tests {
 
     /// GRASS ANSWERS A FOOT: it swells up under it, shines while the foot stands, and is gone some seconds after it
     /// lifts; further from the sole less, on the floor below not at all.
+    /// Seen red (2026-12-25), when the light went twenty times too fast: "0.0000009536743".
     #[test]
     fn a_step_lights_the_grass_and_the_light_goes() {
         let g = shipped_glow();
@@ -351,6 +352,7 @@ mod tests {
         }
     }
 
+    /// Seen red (2026-12-25), while grass might lean by 185 degrees: "called `Result::unwrap_err()` on an `Ok` value".
     #[test]
     fn numbers_that_cannot_be_drawn_are_refused() {
         assert_eq!(G.check(), Ok(()));

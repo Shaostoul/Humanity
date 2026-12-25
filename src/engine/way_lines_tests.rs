@@ -41,6 +41,7 @@ fn read(code: u8) -> (bool, bool, Option<f64>) {
     }
 }
 
+/// Seen red (2026-12-25), while a swell might come ten times a second: "called `Result::unwrap_err()` on an `Ok` value".
 #[test]
 fn a_broken_bundle_says_why() {
     let good = shipped();
@@ -63,6 +64,8 @@ fn a_broken_bundle_says_why() {
 
 /// THE LINES LEAD THERE: from every crossing a line starts at, whoever follows it street by street comes to a door of a
 /// place it is for, the nearest one, by a way that is no longer than the streets allow.
+/// Seen red (2026-12-25), when the last stretch to a door counted nine times: "line 0 leads one way from crossing 0, 2 on:
+/// []".
 #[test]
 fn following_a_line_leads_to_the_nearest_door() {
     let (plan, places) = the_ring();
@@ -130,6 +133,7 @@ fn most_streets_have_no_line_and_a_home_is_not_told() {
 }
 
 /// The table fits the numbers it is sent as, and the shader reads back what was laid.
+/// Seen red (2026-12-25), when the third line was looked for in the second number: "piece 0, line 2: U32(0), not 1".
 #[test]
 fn the_shader_reads_the_table() {
     let (plan, places) = the_ring();
@@ -163,6 +167,8 @@ fn the_shader_reads_the_table() {
 
 /// THE FIVE LOOKS: none reaches past its dark rim, each is another shape than the others, goes on without a seam where one
 /// piece of street ends and the next begins, and from far off, where it is a plain band, is as bright as from near.
+/// Seen red (2026-12-25), with the bolt's average a quarter too wide: "look 2: it covers 0.015727943 m to each side, and
+/// 0.0197 from far off".
 #[test]
 fn every_look_is_its_own_and_keeps_its_light() {
     let module = Evaluator::parse(&shader(Some(&[[0.0; 4]]))).expect("the part parses");
@@ -199,6 +205,7 @@ fn every_look_is_its_own_and_keeps_its_light() {
 }
 
 /// A NAME COMES BACK as it was drawn, dot by dot, where the line's row says it lies.
+/// Seen red (2026-12-25), with sixteen shades divided by sixteen: "dot 0, 1".
 #[test]
 fn the_shader_reads_a_name() {
     let ways = shipped();
@@ -224,6 +231,7 @@ fn the_shader_reads_a_name() {
 
 /// THEY TURN CORNERS: on every way through a crossing, how far to the side and how far along are a metre a metre, with
 /// no jump, from the middle of the lane where it comes in to the middle of the lane where it goes out.
+/// Seen red (2026-12-25), with a bend that began 35 cm early: "0 to 2 starts -0.3499999 m on, -0 m aside".
 #[test]
 fn a_line_goes_round_a_corner_without_a_break() {
     let module = Evaluator::parse(&shader(Some(&[[0.0; 4]]))).expect("the part parses");

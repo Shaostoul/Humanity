@@ -214,6 +214,8 @@ mod tests {
 
     /// THE TUFTS STAND IN THEIR STRIPS, on the ring's own ground, as thick as the file says and none where an avenue's strip is
     /// paved, and two people who stand apart see the same ones where both look: by a town's own street and by another avenue.
+    /// Seen red (2026-12-25), when the paved places were cut out of the wrong kind of street: "a tuft at 217.6550979468284
+    /// along, -3.6095792515892864 round stands in no strip".
     #[test]
     fn everybody_sees_the_same_tufts_beside_the_streets() {
         let (plan, _, floor) = world_plan(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship generates");
@@ -262,6 +264,7 @@ mod tests {
 
     /// ITS TIPS GLOW, AND MORE WHERE A FOOT CAME DOWN: how bright each tuft is comes back out of the number the shader is
     /// given, with the way it faces.
+    /// Seen red (2026-12-25), when the glow was packed out of 250: "1 comes back as 0.98039216".
     #[test]
     fn a_tufts_glow_rides_with_its_yaw() {
         let blade = |yaw: f32| GrassInstance { pos_fade: [0.0; 4], up_scale: [0.0, 1.0, 0.0, 0.2], grass: [yaw, 0.0, 0.0, 0.0] };
@@ -275,6 +278,7 @@ mod tests {
     }
 
     /// Nothing is looked up again until the eye has gone a way, and what is drawn then is the same.
+    /// Seen red (2026-12-25), when no more were gathered than the eye sees at first: "3115 kept, 3118 fresh".
     #[test]
     fn the_tufts_are_kept_while_the_eye_stays_near() {
         let (plan, _, floor) = world_plan(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship generates");

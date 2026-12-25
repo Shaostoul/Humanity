@@ -39,6 +39,7 @@ fn corners(l: &Laid, floor: &Floor) -> [(f64, f64); 4] {
 
 /// ON THE ROAD, on every day of a year: each drawing lies flat on its strip, clear of the crossings and of every other one, and
 /// there are as many in chalk and in paint as the file says.
+/// Seen red (2026-12-25), when a drawing's own width was not taken off the room it has: "one lies off its road".
 #[test]
 fn drawings_lie_on_their_roads() {
     let (plan, floor, eye) = the_ring();
@@ -71,6 +72,8 @@ fn drawings_lie_on_their_roads() {
 
 /// THE SAME FOR EVERYBODY: two people who stand apart see the same drawings where both look, and on the next day still.
 /// A week later others have taken their places.
+/// Seen red (2026-12-25), when a place's number was counted from the eye: "the other sees none at [1037.0428766686694,
+/// -2322.3928818284726, -0.6095567280022539]".
 #[test]
 fn everybody_sees_the_same_drawings_until_they_are_drawn_anew() {
     let (plan, floor, eye) = the_ring();
@@ -96,6 +99,7 @@ fn everybody_sees_the_same_drawings_until_they_are_drawn_anew() {
 
 /// Seen from above, a drawing's right-hand side is to the right of where its top points, as the shader has it: the way -X of
 /// the mark's own frame goes.
+/// Seen red (2026-12-25), when any picture might be turned over: "words are mirrored".
 #[test]
 fn words_read_the_right_way_round() {
     let (plan, floor, eye) = the_ring();

@@ -27,6 +27,7 @@ fn chalk(p: &Picture, (x0, x1): (f32, f32), (y0, y1): (f32, f32)) -> f32 {
 
 /// EVERY SHIPPED DRAWING IS WHOLE: there is chalk on it, none at its edge, where it would be cut off, and drawn twice it
 /// is the same to the last dot, as it must be on everybody's computer.
+/// Seen red (2026-12-25), with an edge that softens over half a stroke: "sun is cut off at 78, 182 of 183 by 183".
 #[test]
 fn every_shipped_drawing_is_whole_and_the_same_each_time() {
     let (l, d) = shipped();
@@ -45,6 +46,7 @@ fn every_shipped_drawing_is_whole_and_the_same_each_time() {
 }
 
 /// THE RIGHT WAY ROUND AND THE RIGHT WAY UP: an L stands at the left and lies along the foot.
+/// Seen red (2026-12-25), with the letters turned over: "the upright at the left".
 #[test]
 fn letters_are_not_mirrored() {
     let p = sheet("(draw: Words(\"L\", (0.2, 0.1), 0.8), color: \"white\", wide_m: 0.04)");
@@ -55,6 +57,7 @@ fn letters_are_not_mirrored() {
 }
 
 /// Rubbing to and fro fills the shape, stays in it, and lets some of the stone through.
+/// Seen red (2026-12-25), with the strokes begun outside the shape: "it goes over the lines".
 #[test]
 fn coloring_in_stays_inside_the_lines() {
     let p = sheet("(draw: Line([(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8), (0.2, 0.2)]), filled: Some(30.0), color: \"white\", press: 0.7, wide_m: 0.03)");
@@ -64,6 +67,7 @@ fn coloring_in_stays_inside_the_lines() {
 }
 
 /// A can covers evenly, fades from one color into the other, and only its mist goes past the edge.
+/// Seen red (2026-12-25), when the inside of a sprayed shape was left out: "it covers all of it".
 #[test]
 fn a_can_covers_evenly_and_fades() {
     let l = letters(LETTERS).unwrap();
@@ -79,6 +83,8 @@ fn a_can_covers_evenly_and_fades() {
 }
 
 /// Round a middle and mirrored, each copy is where it belongs.
+/// Seen red (2026-12-25), with the turn shared out among one copy too many: "one of four is missing at (0.46, 0.54), (0.7,
+/// 0.9)".
 #[test]
 fn copies_go_round_and_across() {
     let p = sheet("(draw: Line([(0.7, 0.5), (0.9, 0.5)]), around: Some(((0.5, 0.5), 4)), color: \"white\", wide_m: 0.04)");
@@ -90,6 +96,7 @@ fn copies_go_round_and_across() {
 }
 
 /// What is wrong with a file is said, by the drawing's name.
+/// Seen red (2026-12-25), while two drawings might have one name: "called `Result::unwrap_err()` on an `Ok` value".
 #[test]
 fn a_drawing_that_cannot_be_drawn_says_why() {
     let l = letters(LETTERS).unwrap();

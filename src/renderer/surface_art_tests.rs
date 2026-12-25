@@ -55,6 +55,8 @@ fn few_heads(rows: &[[u32; 4]], n: usize) -> Vec<[u32; 4]> {
 
 /// WHAT WAS DRAWN IS WHAT IS READ: at the middle of a dot its own color and cover, for the first picture and the next;
 /// past the edge nothing; and from so far off that all of it is one dot, its average.
+/// Seen red (2026-12-25), with red and blue packed the wrong way round: "picture 0, dot 0, 0: [0.18250917, 0.4327393,
+/// 0.67926747, 0.92941177]".
 #[test]
 fn the_shader_reads_what_was_drawn() {
     let (a, mut b) = (small(), small());
@@ -80,6 +82,8 @@ fn the_shader_reads_what_was_drawn() {
 }
 
 /// AS MUCH CHALK NEAR AS FAR: what catches on the grains is all or nothing, and on average what was drawn.
+/// Seen red (2026-12-25), with the grains' edge set by twice the slope: "0.1 of the stone, 0.0004 m to a pixel:
+/// 0.0065596867".
 #[test]
 fn the_grains_keep_as_much_chalk() {
     let module = Evaluator::parse(&shader(&[[0; 4]])).expect("the part parses");
@@ -102,6 +106,7 @@ fn the_grains_keep_as_much_chalk() {
 }
 
 /// The shipped drawings fit, and too many or too big ones are refused.
+/// Seen red (2026-12-25), while twice as many pictures were let in: "called `Result::unwrap_err()` on an `Ok` value".
 #[test]
 fn the_shipped_drawings_fit() {
     let (_, all) = shipped();

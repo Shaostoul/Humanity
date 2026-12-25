@@ -55,6 +55,7 @@ fn a_spot_far_from_any_mark_is_cheap() {
 }
 
 /// The sidewalks' stones stand after everything of the marks, with marks and without, and the marks keep theirs.
+/// Seen red (2026-12-25), when the paths' place was one row off: "left: (1, 2, 3)".
 #[test]
 fn the_paths_follow_the_marks() {
     for n in [0, 3] {

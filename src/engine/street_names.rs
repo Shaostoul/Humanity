@@ -113,6 +113,7 @@ mod tests {
     }
 
     /// Every line has a name in English, a key of the app's words.
+    /// Seen red (2026-12-25), with a key that is not there: "maps.find.tram_stops_no is no key of en.json".
     #[test]
     fn every_line_has_a_name() {
         let ways = shipped();
@@ -124,6 +125,7 @@ mod tests {
     }
 
     /// The letters are there, upright, inside the picture, Chinese ones from the bundled fonts too.
+    /// Seen red (2026-12-25), with the letters set too low: "nothing is cut off".
     #[test]
     fn a_name_is_drawn_in_two_languages() {
         let fonts = fonts();

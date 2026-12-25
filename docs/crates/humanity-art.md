@@ -15,7 +15,7 @@ core, and because the server never draws: the relay build never compiles it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** all of `crates/humanity-art/`, a crate of its own since the crate split cut it (`scripts/crate-layers.json` gives its `dir`; the rung is in `docs/design/crate-split.md`); the modules its `lib.rs` declares, by the gate each compiles under:
   - no gate (every build): `crates/humanity-art/src/drawing.rs`
-- **Size:** 587 lines in 3 files, 110 of them in 1 test files.
+- **Size:** 594 lines in 3 files, 117 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 1.
 - **May be used by** (the plan): renderer, gui, engine, base, app, big-part. **Used today by:** engine 2, renderer 1.
