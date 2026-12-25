@@ -524,6 +524,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                     pending_reports.push(ChatMessage::clone(msg));
                 }
                 if a_person
+                    && crate::engine::block::blockable(state, &msg.sender_key)
                     && ui.button(humanity_core::i18n::t("chat.block")).hint(blocking::BLOCK_HINT).clicked()
                 {
                     pending_blocks.push(msg.sender_key.clone());

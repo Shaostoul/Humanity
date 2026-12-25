@@ -1811,6 +1811,11 @@ async function sendComposedContent(content) {
   // DM view -> Kyber E2EE, FAIL CLOSED. Never transmit plaintext to the
   // relay and never fall back to a public channel. Mirrors the text-DM path.
   if (peer) {
+    // Nothing goes to somebody I blocked: writing to them starts with Unblock (the desktop's build_dm_puts).
+    if (typeof isBlockedKey === 'function' && isBlockedKey(peer)) {
+      addSystemMessage(i18n.t('chat.safety.blocked_first'));
+      return false;
+    }
     // Writing to someone who has not befriended you depends on THEIR "who
     // can reach me" setting (step B, 2026-10-09), which is theirs to know:
     // if they take messages from anyone, it is a "knock", capped per day by

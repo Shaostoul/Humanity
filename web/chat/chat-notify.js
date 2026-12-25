@@ -585,7 +585,10 @@
     return noticesOpen && !(box && box.hidden);
   }
 
+  /** What waited is seen, if it can be: word that the box opened, or that the bell was pressed, comes as a
+   *  message, and the box may be closed again by then (BUG-754). It is told once more as the box opens. */
   function markSeen() {
+    if (!noticesShown()) return;
     list.forEach(function (e) { e.seen = true; });
     unseen = 0;
   }

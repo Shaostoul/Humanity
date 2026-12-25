@@ -423,15 +423,17 @@ window.syncSocialFromStore = syncSocialFromStore;
  * ({serial, may, kind}), the message gives a friendship pass and waits for the
  * server's answer (10l, holdPassPut): its self-copy is held back until then,
  * for every pass (10n N5). `ts`, when given, is the time it was made, which it
- * is signed with (an Unfollow made while not connected keeps its own).
+ * is signed with (a follow or an Unfollow made while not connected keeps its own).
  */
 async function sendDmControl(peer, text, ctlCert, pass, ts) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return false;
-  const built = await pqBuildDmPuts(text, peer, Number(ts) || Date.now(), ctlCert ? { ctlCert } : undefined);
+  const now = window.hosDmStore && hosDmStore.ready ? hosDmStore.dateFor(peer) : Date.now();
+  const built = await pqBuildDmPuts(text, peer, Number(ts) || now, ctlCert ? { ctlCert } : undefined);
   if (!built) {
     console.warn('control not sent (no key for peer yet):', text, peer.slice(0, 12));
     return false;
   }
+  if (!ws || ws.readyState !== WebSocket.OPEN) return false; // closed while it was sealed
   if (pass && !holdPassPut(peer, built, pass)) return false;
   ws.send(JSON.stringify(built.recipientPut));
   if (!pass) ws.send(JSON.stringify(built.selfPut));
@@ -500,7 +502,7 @@ function holdPassPut(peer, built, pass) {
   built.recipientPut.ref = ref;
   // From here it may be standing on the server, answered or not. Past four
   // unanswered for this friend, the oldest are withdrawn now.
-  if (store.passSending(peer, pass.serial, pass.may).length) sendPendingWithdrawals();
+  if (store.passSending(peer, pass.serial, pass.may, built.inner && built.inner.ts).length) sendPendingWithdrawals();
   const entry = {
     ref, peer, serial: pass.serial, may: pass.may, kind: pass.kind || 'pass',
     selfPut: built.selfPut || null,
@@ -663,15 +665,15 @@ async function sendFriendCertTo(peer) {
 
 /**
  * Send `cert_revoke` for every withdrawal the relay has not confirmed yet. A
- * choice note or an Unfollow still waiting to go (made while not connected)
- * goes first (10n N1, N3), so my other devices hear the new choice before they
+ * choice note, a follow or an Unfollow still waiting to go (made while not
+ * connected) goes first (10n N1, N3), so my other devices hear the new choice before they
  * hear an old pass was withdrawn. The withdrawals go even when one of those
  * cannot go yet: taking consent back is never held up.
  */
 function sendPendingWithdrawals() {
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
   if (!store || !ws || ws.readyState !== WebSocket.OPEN) return;
-  if (store.choiceNotesPending.length || store.unfollowsPending.length) {
+  if (store.choiceNotesPending.length || store.followsPending.length) {
     flushSelfNotes().then(sendWithdrawalsNow, sendWithdrawalsNow);
     return;
   }
@@ -687,22 +689,35 @@ function sendWithdrawalsNow() {
 }
 
 /**
- * Take back every pass I gave `peer` (on Unfollow and Block): standing, never
- * answered, or still on its way, a contact request's too (10n N9: its answer,
- * when it comes, records nothing and I do not follow them). My choice for
- * them is cleared as of `at` (chat-dm-store.js withdrawPassesTo); `force`
- * (Block) clears it whatever its time.
+ * Take back every pass I gave `peer` (on Unfollow): standing, never
+ * answered, or still on its way, a contact request's too. My choice for
+ * them is cleared as of `at` (chat-dm-store.js withdrawPassesTo).
  */
-function withdrawPassesTo(peer, at, force) {
+function withdrawPassesTo(peer, at) {
   if (!(window.hosDmStore && hosDmStore.ready)) return;
+  hosDmStore.withdrawPassesTo(peer, at);
+  dropWithdrawnPuts(peer);
+  sendPendingWithdrawals();
+}
+
+/** The same for the passes to `peer` for which `goes({serial, may, at})` is true (a Block, chat-privacy.js takeBackFrom). */
+function takeBackPasses(peer, goes) {
+  if (!hosDmStore.withdrawPassesWhere(peer, goes).length) return;
+  dropWithdrawnPuts(peer);
+  sendPendingWithdrawals();
+}
+window.takeBackPasses = takeBackPasses;
+
+/** A put to `peer` whose pass was withdrawn while it was on its way is not waited for any more: its
+ *  answer, when it comes, records nothing, and I do not follow them for it (10n N9). */
+function dropWithdrawnPuts(peer) {
+  const waits = hosDmStore.passesUnsure[peer] || [];
   for (const [ref, p] of _passPuts) {
-    if (p.peer !== peer) continue;
+    if (p.peer !== peer || waits.some((w) => w.serial === p.serial)) continue;
     clearTimeout(p.timer);
     _passPuts.delete(ref);
     passPutAnswer(p, { taken: false, outcome: 'withdrawn', reason: null });
   }
-  hosDmStore.withdrawPassesTo(peer, at, force);
-  sendPendingWithdrawals();
 }
 
 /**
@@ -728,8 +743,8 @@ function applyChoiceToPasses(peer) {
 }
 
 // ── Notes to my own devices that wait (10n N1, N3) ──────────────────────
-// A choice made, or an Unfollow, while no server is connected is kept
-// (chat-dm-store.js choiceNotesPending, unfollowsPending, across reloads) and
+// A choice made, a follow or an Unfollow, while no server is connected is kept
+// (chat-dm-store.js choiceNotesPending, followsPending, across reloads) and
 // goes on the next connection, before that friend's withdrawals and passes.
 // One flush runs at a time, so they go once each, in order.
 let selfNotesSending = Promise.resolve();
@@ -752,22 +767,25 @@ async function sendQueuedSelfNotes() {
     ws.send(JSON.stringify(built.put));
     store.choiceNoteSent(n.peer, n.at);
   }
-  // An Unfollow of someone I follow again by now, or have blocked since, is
-  // void: dropped, never sent (10o O3, the desktop app's rule). Nothing is ever
-  // sent to someone I blocked, and the block's own note already tells my other
-  // devices to stop following them.
-  const voided = (peer) => store.following.has(peer) || store.isBlocked(peer);
-  for (const u of store.unfollowsPending.slice()) {
-    if (voided(u.peer)) { store.dropQueuedUnfollow(u.peer); continue; }
-    const built = await pqBuildDmPuts(CTL_UNFOLLOW, u.peer, u.at);
+  // An Unfollow of someone I follow again by now, a follow of someone I no
+  // longer do, or either of someone I have blocked since, is void: dropped,
+  // never sent (10o O3, the desktop app's rule). Nothing is ever sent to
+  // someone I blocked, and the block list already tells my other devices to
+  // stop following them.
+  const voided = (u) => store.following.has(u.peer) !== u.on || store.isBlocked(u.peer);
+  for (const u of store.followsPending.slice()) {
+    if (voided(u)) { store.dropQueuedFollow(u.peer); continue; }
+    const built = await pqBuildDmPuts(u.on ? CTL_FOLLOW : CTL_UNFOLLOW, u.peer, u.at);
     if (!built) continue; // their DM key is not known here yet: it waits for the member list
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    // A follow made while it was sealed replaced it.
-    if (!store.unfollowsPending.some((x) => x.peer === u.peer && x.at === u.at)) continue;
-    if (voided(u.peer)) { store.dropQueuedUnfollow(u.peer); continue; }
+    // A later word made while it was sealed replaced it.
+    if (!store.followsPending.some((x) => x.peer === u.peer && x.at === u.at)) continue;
+    if (voided(u)) { store.dropQueuedFollow(u.peer); continue; }
     ws.send(JSON.stringify(built.recipientPut));
     ws.send(JSON.stringify(built.selfPut));
-    store.dropQueuedUnfollow(u.peer);
+    store.dropQueuedFollow(u.peer);
+    // As for a follow made while connected (setFollowLocal).
+    if (u.on && typeof reachWantRequest === 'function') reachWantRequest(u.peer);
   }
 }
 window.flushSelfNotes = flushSelfNotes;
@@ -802,6 +820,8 @@ async function sweepFriendPasses() {
   _sweeping = true;
   try {
     store.setPassServer(window.hosServerDid);
+    // First what a block took back, in case the page was closed before it had been.
+    if (typeof takeBackFromEveryone === 'function') takeBackFromEveryone(store);
     // What was chosen or unfollowed while not connected goes first (N1, N3).
     await flushSelfNotes();
     sendPendingWithdrawals();
@@ -952,6 +972,11 @@ window.friendPassFor = friendPassFor;
 /** Follow / unfollow (the UI entry point everywhere in the web client). */
 async function setFollowLocal(peer, on) {
   if (!peer || peer === myKey) return;
+  // A block takes the follow back; following again starts with Unblock (the desktop's set_follow).
+  if (on && window.hosDmStore && hosDmStore.ready && hosDmStore.isBlocked(peer)) {
+    addSystemMessage(i18n.t('chat.safety.blocked_first'));
+    return;
+  }
   // With the protected setup on, following someone (or following back) makes a
   // friend, so it needs the PIN unless the PIN holder already let them be one
   // (10h, /shared/protected.js). Unfollowing never does, and a new friendship
@@ -964,14 +989,17 @@ async function setFollowLocal(peer, on) {
   // be sent again, from what this device knows.
   if (on) passPersonChoseFor(peer);
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
-  if (store) store.setFollowing(peer, on);
+  const followedAt = store ? store.dateFor(peer) : Date.now();
+  if (store) store.setFollowing(peer, on, followedAt);
   if (on) myFollowing.add(peer); else myFollowing.delete(peer);
   if (on) {
     // A follow replaces an Unfollow still waiting to go (10n N3).
-    if (store) store.dropQueuedUnfollow(peer);
+    if (store) store.dropQueuedFollow(peer);
     // They asked me first: this is my Accept, and what goes to them presents their pass.
     if (typeof takeListedRequest === 'function') await takeListedRequest(peer);
-    const followSent = await sendDmControl(peer, CTL_FOLLOW);
+    const followSent = await sendDmControl(peer, CTL_FOLLOW, undefined, undefined, followedAt);
+    // Not connected, or their DM key is not known yet: it waits as an Unfollow does, both copies.
+    if (!followSent && store && store.following.has(peer)) store.queueFollow(peer, true, followedAt);
     // Following is asking to be in touch: if their gate refuses the follow notice, the contact
     // request goes by itself (chat-privacy.js reachAskIfWanted, 2026-12-20).
     if (followSent && typeof reachWantRequest === 'function') reachWantRequest(peer);
@@ -986,7 +1014,7 @@ async function setFollowLocal(peer, on) {
     // of, on every device.
     const at = store ? store.choiceTimeNow(peer) : Date.now();
     if (store) {
-      store.queueUnfollow(peer, at);
+      store.queueFollow(peer, false, at);
       await flushSelfNotes();
     } else {
       await sendDmControl(peer, CTL_UNFOLLOW, undefined, undefined, at);
@@ -1019,12 +1047,33 @@ async function ingestChoiceNote(inner) {
   if (!note) return;
   // One about someone I blocked is ignored before it is recorded as seen
   // (10o O7, the desktop app's order): after an Unblock, the same note
-  // delivered again can still apply.
-  if (store.isBlocked(note.key)) return;
+  // delivered again can still apply. So is one from before a block that has been lifted since.
+  if (store.blockedSince(note.key, inner.ts)) return;
   if (!await store.selfNoteFirstSight(inner.sig)) return;
   if (store.applyChoiceNote(note.key, note.may, inner.ts)) applyChoiceToPasses(note.key);
   updateFriendIndicators();
   if (typeof renderSafetyPanel === 'function') renderSafetyPanel();
+}
+
+/** A note from me to myself that this version does not know: an older version's, or a newer one's on
+ *  my other device. Never kept or shown (the desktop's net/dm_pq.rs is_unknown_note). */
+function isUnknownNote(inner) {
+  return inner.from === inner.to && typeof inner.text === 'string' && inner.text.startsWith('[[hum:') && !inner.text.startsWith('[[hum:file:v1]]');
+}
+
+/**
+ * Is `inner` a follow, a pass or a contact request of mine for someone I have
+ * blocked since, unblocked again or not: from a device that had not heard of the
+ * block yet, or read in the mailbox by one set up later? The block ended it, and
+ * its pass is withdrawn here: the device that gave it may be gone.
+ */
+function voidSinceABlock(store, inner, pass) {
+  if (!store || !inner.to || !store.blockedSince(inner.to, inner.ts)) return false;
+  if (pass) {
+    store.withdrawSerial(pass.serial);
+    sendPendingWithdrawals();
+  }
+  return true;
 }
 
 /**
@@ -1067,29 +1116,22 @@ async function ingestDmControl(inner) {
     if (typeof ingestFileNote === 'function') await ingestFileNote(inner);
     return true;
   }
-  if (![CTL_FOLLOW, CTL_UNFOLLOW, CTL_FRIEND_CERT].includes(inner.text)) return false;
+  if (![CTL_FOLLOW, CTL_UNFOLLOW, CTL_FRIEND_CERT].includes(inner.text)) return isUnknownNote(inner);
   const fromMe = inner.from === myKey;
   const peer = fromMe ? inner.to : inner.from;
   const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
-  // My own follow or pass for someone I have since blocked, echoed from a
-  // device that had not heard of the block yet: the block wins. (Their own
-  // notices never get this far: blockScreenDm drops them first.)
-  if (fromMe && store && store.isBlocked(peer)) {
-    if (inner.text === CTL_FRIEND_CERT && inner.cert) {
-      const pass = friendPassParse(inner.cert);
-      if (pass) store.recordPassSent(peer, pass.serial, pass.may);
-      withdrawPassesTo(peer);
-    }
-    return true;
-  }
+  // (Notices of somebody I blocked never get this far: blockScreenDm drops them first.)
+  if (fromMe && inner.text !== CTL_UNFOLLOW && voidSinceABlock(store, inner, inner.cert ? friendPassParse(inner.cert) : null)) return true;
+  // A follow or an Unfollow of mine from before the one still waiting to go from here: the later word stands.
+  if (fromMe && store && inner.text !== CTL_FRIEND_CERT && store.saidLater(peer, inner.ts)) return true;
   if (inner.text === CTL_FOLLOW) {
     if (fromMe) {
-      // My own follow, echoed from another device: an Unfollow of them still
-      // waiting to go from this one is void (10o O3), as a follow made here
-      // voids it (setFollowLocal).
+      // My own follow, echoed from another device: an older Unfollow of them
+      // still waiting to go from this one is void (10o O3), as a follow made
+      // here voids it (setFollowLocal), and an older follow has been told.
       if (store) {
-        store.setFollowing(peer, true);
-        store.dropQueuedUnfollow(peer);
+        store.setFollowing(peer, true, inner.ts);
+        store.dropQueuedFollow(peer);
       }
       myFollowing.add(peer);
     } else {
@@ -1107,7 +1149,7 @@ async function ingestDmControl(inner) {
       // time on every device), and with the protected setup on they leave its
       // approved list here too, as an Unfollow made on this device does
       // (setFollowLocal): a new friendship with them needs the PIN again.
-      if (store) store.setFollowing(peer, false);
+      if (store) { store.setFollowing(peer, false); store.dropQueuedFollow(peer); }
       myFollowing.delete(peer);
       withdrawPassesTo(peer, inner.ts);
       if (typeof protectedForget === 'function') protectedForget(peer);
@@ -1124,7 +1166,7 @@ async function ingestDmControl(inner) {
       // already withdrawing it. It never changes the choice and never
       // withdraws another pass (chat-dm-store.js adoptEchoedPass).
       const pass = friendPassParse(inner.cert);
-      if (store && pass && store.adoptEchoedPass(peer, pass.serial, pass.may).length) sendPendingWithdrawals();
+      if (store && pass && store.adoptEchoedPass(peer, pass.serial, pass.may, inner.ts).length) sendPendingWithdrawals();
     } else if (await pqVerifyFriendCert(inner.from, myKey, inner.cert)) {
       keepPassFrom(inner.from, inner.cert);
     } else {

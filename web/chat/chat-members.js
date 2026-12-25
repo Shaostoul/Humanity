@@ -453,7 +453,6 @@
     if (typeof hosKeyCards !== 'undefined') hosKeyCards._people().forEach(add);
     groups.forEach((g) => ((g && g.members) || []).forEach(add));
     list.fetched().forEach(add);
-    if (root.hosDmStore && root.hosDmStore.ready) root.hosDmStore.blockedList().forEach((b) => add(b.key));
     return out;
   }
 

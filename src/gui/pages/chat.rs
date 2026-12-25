@@ -2555,12 +2555,16 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
 ///   - `"missing_peer_key"`  — no key for them from a key card checked here (engine/key_cards.rs)
 ///   - `"bad_own_key"`       — keypair derivation failed
 ///   - `"encryption_failed"` — signing or sealing errored
+///   - `"blocked"`           — I blocked them: nothing is ever sent to them until Unblock
 fn build_dm_puts(
     state: &GuiState,
     partner_key: &str,
     content: &str,
     ts: u64,
 ) -> Result<(String, String, crate::net::dm_pq::DmInner), &'static str> {
+    if crate::engine::block::is_blocked(state, partner_key) {
+        return Err("blocked");
+    }
     let keys = state.identity.identity_keys.as_ref().ok_or("no_own_key")?;
     let my_kp = keys.dm_keypair()
         .map_err(|_| "bad_own_key")?;
