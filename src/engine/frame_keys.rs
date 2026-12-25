@@ -337,6 +337,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if does(GA::PushToTalk) {
             state.gui_state.calls.voice_ptt_held = pressed;
         }
+        // Held to put down what is in the hand (engine/giving.rs, 2026-12-23); let go of on any screen.
+        if does(GA::DropThing) && (!pressed || (state.gui_state.shell.active_page == GuiPage::None && !egui_consumed)) {
+            state.giving.key_down = pressed;
+        }
 
         // Clipboard image paste (Ctrl+V as shipped) — detected HERE at the
         // raw winit layer because egui-winit intercepts the
@@ -652,8 +656,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // A built bed (sleep) or chest (open): engine/built_uses.rs.
             } else if crate::engine::death_pack::activate(state) {
                 // A pack left where you fell: take back what fits (engine/death_pack.rs).
+            } else if crate::engine::giving::activate(state) {
+                // Something that was put down: pick it up (engine/giving.rs).
             } else if crate::engine::effects_row::activate(state) {
                 // A stand of the effects row, in Developer mode: its panel (engine/effects_row.rs).
+            } else if crate::engine::home_door::activate(state) {
+                // The gate of a home that is not open to you: a knock (engine/home_door.rs).
             } else if state.gui_state.build.selected_machine.is_some() {
                 // Not looking at any machine but a card is pinned: E closes it
                 // (so "[E] close" works from anywhere, not just at the machine).
@@ -782,6 +790,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && !state.gui_state.build.showroom_active
         {
             crate::engine::held_light::toggle(state);
+            return;
+        }
+
+        // H goes back from a copy of a home you look round (engine/home_look.rs).
+        if does(GA::GoBackHome) && pressed && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.homes.look.now.is_some() {
+            state.gui_state.homes.look.ask = Some(crate::gui::home_look::Ask::Back);
             return;
         }
 

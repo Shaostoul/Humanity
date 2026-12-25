@@ -28,6 +28,9 @@ mod federation_history_tests;
 #[cfg(test)]
 pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
+pub mod lying;
+/// What somebody had in their hands when they went down, lent until the fight is over.
+pub mod lending;
 pub mod friend_passes;
 pub mod game_interest;
 /// Players' movement, one message a beat to each person (2026-12-23).
@@ -40,6 +43,13 @@ pub mod gameplay_rules;
 #[cfg(test)]
 mod server_books_tests;
 pub mod held;
+/// Who is let into whose home: the relay's own list of the permits that worked (2026-12-25).
+pub mod home_doors;
+pub mod home_guests;
+pub mod home_knocks;
+pub mod home_watch;
+pub mod home_shared;
+pub mod home_show_out;
 pub mod home_plots;
 /// A full ship and the homes of people who stay away (2026-12-24).
 pub mod homes_away;

@@ -145,6 +145,12 @@ impl PlotFloor {
         PlotFloor { width: w as u32, height: rows as u32 + 1, texels }
     }
 
+    /// The table's texels with no home on any cell: grass and streets alone, for a home looked at by itself.
+    pub fn bare(&self) -> Vec<[u8; 4]> {
+        let head = self.width as usize;
+        self.texels.iter().enumerate().map(|(i, t)| if i < head { *t } else { [0; 4] }).collect()
+    }
+
     /// Which picture cell (`row`, `col`) shows, and its tone: None for bare ground.
     pub fn at(&self, row: u64, col: u64) -> Option<(usize, u8)> {
         let t = self.texels.get((row as usize + 1) * self.width as usize + col as usize)?;
@@ -263,6 +269,22 @@ mod tests {
             assert_eq!(floor.spot(0.5, ring.x0 + g.row_x(&d.rules, 4) + 1.0), None);
             assert_eq!(floor.spot(TAU * g.radius_m - 0.5, ring.x0 + g.row_x(&d.rules, 4) + 1.0), None);
             assert_eq!(floor.spot(mid, ring.x0 + g.length_m - 1.0), None);
+        }
+    }
+
+    /// A HOME LOOKED AT BY ITSELF (engine/home_look.rs) has grass and streets round it: the same ground, and no home's picture.
+    #[test]
+    fn plot_floor_bare_keeps_the_streets_and_shows_no_home() {
+        let (drums, d, plan) = steel_ship();
+        let floor = floor_of(&drums, &d, &plan, 0, &BTreeSet::new()).0;
+        let bare = PlotFloor { texels: floor.bare(), ..floor.clone() };
+        let shown = |f: &PlotFloor| (0..u64::from(f.height) - 1).flat_map(|r| (0..u64::from(f.width)).map(move |c| (r, c))).filter(|&(r, c)| f.at(r, c).is_some()).count();
+        assert!(shown(&floor) > 100 && shown(&bare) == 0, "{} homes, {} left", shown(&floor), shown(&bare));
+        let g = &plan.rings[0].grid;
+        let whole = TAU * plan.rings[0].radius_m;
+        for i in 0..400 {
+            let (round, x) = (whole * f64::from(i) / 400.0, plan.rings[0].x0 + g.length_m * f64::from(i % 37) / 37.0);
+            assert_eq!(floor.paved(round, x), bare.paved(round, x), "the paving at ({round}, {x})");
         }
     }
 

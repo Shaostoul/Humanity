@@ -865,7 +865,7 @@ fn measure(state: &mut EngineState) {
 
 /// The stand in reach in front of the player; one past the last is the one that shows the next part.
 fn target(state: &EngineState) -> Option<usize> {
-    if crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() {
+    if crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() || !state.gui_state.world.giving.prompt.is_empty() {
         return None;
     }
     let plan = state.effects_row.plan.as_ref()?;

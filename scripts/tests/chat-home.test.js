@@ -150,7 +150,7 @@ function offer(s, free) {
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, away_days = 0, went = null } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, away_days = 0, went = null, guests = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
   if (map) a.map = map;
   if (room) a.room = room;
@@ -163,6 +163,7 @@ function answer({ plot = null, starts = [], map = null, room = null, new_7_days 
   if (open !== null) a.open = open;
   if (away_days) a.away_days = away_days;
   if (went) a.went = went;
+  if (guests) a.guests = guests;
   return a;
 }
 const held = (id, kind, start) => ({ id, kind, start: start || kind });
@@ -275,7 +276,7 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, away_days: 30, went: { days: 30, kept: 2 } });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, away_days: 30, went: { days: 30, kept: 2 }, guests: "nobody" });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
@@ -322,6 +323,66 @@ test("while homes are not open it says so, counts none as taken, and nothing can
   assert.ok(page.chooseButtons().length > 0 && page.chooseButtons().every((b) => b.disabled));
   page.answer(answer({ starts: offersOf({ cabin: 1 }), open: true }));
   assert.ok(!page.text().includes("not open yet"));
+});
+
+// ── 0a2. Who may come in ───────────────────────────────────────────────────
+
+// docs/design/who-may-come-in.md, rung 2: the website's side of the Household card's choice (src/gui/pages/household.rs
+// `draw_who`), by the same words. The server's answer says what stands; nothing is painted as done before it.
+test("who may come in: what the server says stands, everybody is asked first, and it goes by its own names", () => {
+  const page = loadPage();
+  const who = (w) => page.dom.all(page.overlay()).find((n) => n.getAttribute("data-who") === w);
+  const plot = held("c2", "cabin");
+  const starts = offersOf({ cabin: 14 });
+  page.answer(answer({ starts }));
+  assert.equal(who("nobody"), undefined, "nothing to open without a home");
+  page.answer(answer({ plot, starts }));
+  assert.equal(who("nobody"), undefined, "nor on a server that says nothing of it");
+
+  page.answer(answer({ plot, starts, guests: "nobody" }));
+  const pressed = () => ["nobody", "friends", "everybody"].filter((w) => who(w).getAttribute("aria-pressed") === "true");
+  assert.deepEqual(pressed(), ["nobody"]);
+  assert.ok(page.text().includes("Your home is shut."));
+  who("everybody").click();
+  assert.equal(page.sock.sent.length, 1, "asked first: nothing is sent yet");
+  assert.ok(page.text().includes("People will know that this is your home. Open it to everybody?"));
+  page.dom.getElementById("where-keep-shut").click();
+  assert.ok(!page.text().includes("Open it to everybody?"), "Cancel takes the question away");
+  who("everybody").click();
+  page.dom.getElementById("where-open-it").click();
+  assert.deepEqual(page.sock.sent[1], { type: "game_home_guests", who: "everybody" });
+  assert.deepEqual(pressed(), ["nobody"], "still shut until the server says otherwise");
+  assert.equal(page.status(), "Telling the server...");
+  assert.ok(who("friends").disabled, "one thing at a time");
+  page.answer(answer({ plot, starts, guests: "everybody" }));
+  assert.deepEqual(pressed(), ["everybody"]);
+  assert.ok(page.text().includes("A sign stands at your gate"));
+  assert.equal(page.status(), "");
+  who("friends").click();
+  assert.deepEqual(page.sock.sent[2], { type: "game_home_guests", who: "friends" }, "friends needs no question");
+  page.fireTimers();
+  assert.equal(page.status(), "The server did not answer. Try again.");
+  page.answer(answer({ plot, starts, guests: "<b>anybody</b>" }));
+  assert.equal(who("nobody"), undefined, "a word the server does not have is not shown");
+
+  // The wire's name, and the three words, are the server's.
+  const constOf = (name) => fs.readFileSync(path.join(ROOT, "crates", "humanity-ship", "src", "starts.rs"), "utf8").match(new RegExp("pub const " + name + ': &str = "([a-z_]+)"'))[1];
+  assert.equal(constOf("HOME_GUESTS"), "game_home_guests");
+  const guests = fs.readFileSync(path.join(ROOT, "crates", "humanity-core", "src", "build_permission.rs"), "utf8");
+  assert.deepEqual([...guests.matchAll(/HomeGuests::\w+ => "(\w+)"/g)].map((m) => m[1]), ["nobody", "friends", "everybody"]);
+});
+
+test("the protected setup opens no home, and still shuts one that is open", () => {
+  const page = loadPage();
+  page.ctx.protectedCurrent = () => ({});
+  const who = (w) => page.dom.all(page.overlay()).find((n) => n.getAttribute("data-who") === w);
+  const a = { plot: held("c2", "cabin"), starts: offersOf({ cabin: 14 }) };
+  page.answer(answer({ ...a, guests: "nobody" }));
+  assert.equal(who("nobody"), undefined, "a shut home stays shut, and nothing is offered");
+  page.answer(answer({ ...a, guests: "everybody" }));
+  assert.deepEqual(["nobody", "friends"].map((w) => who(w).disabled), [false, true]);
+  who("nobody").click();
+  assert.deepEqual(page.sock.sent[1], { type: "game_home_guests", who: "nobody" });
 });
 
 // ── 0b. The repo's own starts ──────────────────────────────────────────────

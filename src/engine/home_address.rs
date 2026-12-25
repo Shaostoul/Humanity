@@ -58,7 +58,7 @@ fn plan(ship: &ShipStructure, to: &str, standing: Option<Vec3>) -> Result<Moving
     let ship = ship.ship_file().assemble(design, to)?;
     let stand_at = match (leaves, comes) {
         (_, true) => Some(door),
-        (true, false) => off_neighbours_ground(&ship, standing),
+        (true, false) => off_neighbours_ground(&ship, standing, None),
         _ => None,
     };
     Ok(Moving { ship, door, stand_at })
@@ -117,6 +117,7 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
     let grown = said_of.new_7_days.unwrap_or_default();
     let told = Told {
         mine: own,
+        open: said_of.open,
         room,
         wait_s: u64::from(said_of.wait_s.unwrap_or(0)),
         new_7_days: map_plan::New7Days { homes: more(grown.homes), bunks: more(grown.bunks), waiting: more(grown.waiting) },
@@ -157,8 +158,9 @@ fn feed_map(gui: &mut GuiState) {
             return;
         }
         let Some(ring) = ship.rings.iter().find(|r| r.ring == RING).cloned() else { return };
-        // Your own world has a home for you: no barracks to sleep in, no list, and no wait.
-        show_map(gui, &ring, mine.as_deref(), &HomeAnswer::default());
+        // Your own world has a home for you, and nobody else's: every other is yours to move to at once, today. No barracks
+        // to sleep in, no list, and no wait.
+        show_map(gui, &ring, mine.as_deref(), &HomeAnswer { open: Some(true), ..HomeAnswer::default() });
     } else if gui.homes.home_map_asked.is_none_or(|at| at.elapsed() >= MAP_ASKED_EVERY) {
         let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else { return };
         ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_REQUEST, "ring": RING }).to_string());
@@ -293,7 +295,8 @@ mod tests {
 
     /// THE MAP ON YOUR HOME, IN YOUR OWN WORLD: nothing before the page is open; then the ship's homes with yours among
     /// them; and a home picked on it is asked for the one way in. On a server it is that server's word alone: nothing of
-    /// your own world's map, and what it says of a move stands beside the button, not in a notice.
+    /// your own world's map, whether homes can be chosen there yet, and what it says of a move stands beside the button, not
+    /// in a notice.
     #[test]
     fn the_map_is_the_worlds_own_and_a_home_picked_on_it_is_asked_for() {
         let mut gui = GuiState::default();
@@ -303,7 +306,7 @@ mod tests {
         assert!(!gui.homes.home_map.ready(), "nobody looks at it");
         gui.shell.active_page = GuiPage::YourHome;
         feed_map(&mut gui);
-        assert!(gui.homes.home_map.ready());
+        assert!(gui.homes.home_map.ready() && gui.homes.home_map.is_open(), "your own world waits for no day");
         assert_eq!(gui.homes.home_map_of, Some((SaveSlot::Offline, Some("r0-32-0".into()))));
         gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 251 });
         feed_map(&mut gui);
@@ -318,8 +321,14 @@ mod tests {
         feed_map(&mut gui);
         assert!(!gui.homes.home_map.ready() && gui.homes.home_map_asked.is_none(), "not connected, so not asked");
         let ring = gui.build.ship_structure.as_ref().unwrap().rings[0].lived_in(["r0-30-0"]);
-        hear(&mut gui, &HomeAnswer { map: Some(ring), wait_s: Some(7), ..Default::default() });
+        let said = |open| HomeAnswer { map: Some(ring.clone()), wait_s: Some(7), open, ..Default::default() };
+        hear(&mut gui, &said(None));
         assert!(gui.homes.home_map.ready() && gui.homes.home_map_of.as_ref().is_some_and(|(_, mine)| mine.is_none()), "a guest's");
+        // Closed until this server says otherwise; an answer that says nothing of it changes nothing.
+        for (open, stands) in [(None, false), (Some(true), true), (None, true), (Some(false), false)] {
+            hear(&mut gui, &said(open));
+            assert_eq!(gui.homes.home_map.is_open(), stands, "after {open:?}");
+        }
 
         let refused = HomeAnswer { refused: Some(humanity_ship::starts::HomeRefusal::Taken), ..Default::default() };
         gui.homes.home_map.ask_for(Ask::Home { row: 30, col: 0 });

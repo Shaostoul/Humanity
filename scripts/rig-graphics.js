@@ -297,6 +297,7 @@ const KNOWN_VISUAL = new Set([
   "near_shade",
   "surface_relief",
   "clear_water",
+  "clear_vessels",
   "depth_of_field",
   "picture_look",
   "render_scale",

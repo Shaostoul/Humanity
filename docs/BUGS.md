@@ -12144,6 +12144,105 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: both read the one list (`membersOf`, `scripts/lib/lib-test-programs.js`).
 - **Held by**: `scripts/tests/verify-changed.test.js`, whose workspace has the crate now.
 
+## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the poses' own test, on a made-up skeleton whose arms are quite straight. The bodies the game has bend
+  theirs by a few degrees even at rest, so nobody has met it; a body made from its bones could.
+- **Cause**: `two_bone` (`crates/humanity-animation/src/feet.rs`) turns a nearly straight limb about its own line until the
+  elbow is on the side it bends to. On a straight one the elbow is off the line by rounding alone, and that speck was taken
+  for a direction. It is not square to the line, so the turn carried the hand away.
+- **Fix**: an elbow or a knee less than a tenth of a millimetre off the line says nothing; the limb then bends the way it is
+  told to.
+- **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
+  humanity-animation.
+
+## BUG-770: the OpenStreetMap credit stayed on the screen aboard the ship (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: after a visit to a place on Earth, "Map data (c) OpenStreetMap contributors (ODbL)" stayed at the bottom right
+  back aboard the ship, with no map in view, until you were near Earth's ground again.
+- **Cause**: the list of map packs drawn is written where Earth's ground is drawn (`src/engine/frame_sky_body.rs`), which only happens near
+  Earth. Going from the ground straight to the ship left the last list standing.
+- **Fix**: every frame starts with no pack drawn (`src/engine/frame_sky.rs`), and the ground names its packs when it is drawn. The credit
+  still shows wherever the map does.
+- **Held by**: `engine::frame_sky::tests::the_map_credit_goes_when_the_ground_is_out_of_view`.
+
+## BUG-771: everybody on a server without an owner read how to claim it, in the channel they had open (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Your home lane, on its own test server.
+- **What a person met**: at each connect a long line in the chat, "This server has no owner yet. If it is YOUR server, read
+  the claim code from the server's log ...". It looked like a message in that channel, about something they could not do. On the
+  website a second, shorter line with a Claim ownership button stood under it.
+- **Cause**: the server sent the line to every connection while nobody owned it (since v0.936), from before the apps had a place
+  for the claim. They have had one since 2026-11-20, and the website wrote its own line into everybody's chat for want of one.
+- **Fix**: neither line. The apps are told whether there is an owner (`owner_state`), and Claim ownership is offered in Server
+  settings: in the app as before, on the website on the card somebody who is no admin meets there, whose button opens the window in
+  the chat (`/chat#owner=claim`). `/api/server-info` says `has_owner` for it, which anybody who signed in was told already. The
+  server's log, the code's file and the guide say where to go.
+- **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
+  `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
+
+## BUG-772: the website's Roadmap had empty boxes where its planets belong (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: on united-humanity.us/roadmap every world, the band of gas behind them and the ship were empty boxes. The two
+  drawings of a flood day on Your home's map were missing the same way, and a score's Download on the Music page answered "not found".
+- **Found**: by looking at the live page after its deploy. Every test and every picture before it read the repo's own files.
+- **Cause**: `scripts/sync-web-root.sh` names the files of `data/` the website gets, and neither `data/gui/pictures` nor the scores were
+  among them.
+- **Fix**: they are.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
+  whether the site gets the file.
+
+## BUG-773: a server's name in the chat's list was cut to one letter (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: the server you are on stood in the left list as "U..." with "(current)" beside it, at the usual text size too.
+- **Found**: on a picture of the Chat page made for sharing.
+- **Cause**: the row kept room for its longest tag, "(all shared)", before it gave the name any, and the list starts 220 points wide.
+- **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
+  by its name's colour, and shared rooms by the row's sign.
+- **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
+
+## BUG-774: "Drop" on the backpack's page did nothing (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, reading what the button does before building the key that puts a thing down.
+- **What a person met**: they chose a stack, pressed Drop, and it stayed in the backpack.
+- **Cause**: the button emptied the page's own copy of the slot, which is filled again from the real backpack every frame
+  (`src/engine/frame_mirrors.rs`). There was no such thing as a dropped thing for it to make.
+- **Fix**: the stack is put down in the world in front of the person, where anybody can pick it up (`src/engine/giving.rs`).
+- **Held by**: `only_what_is_free_leaves_the_backpack` (`src/engine/giving_tests.rs`). The press on the page itself is not in a test.
+
+## BUG-775: a worn tool was new again once it had been in the hand (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, asking what a tool that is put down would be like for whoever picks it up.
+- **What a person met**: take a hammer with a few blows left into the hand and put it back: it was as good as new, and a well-made
+  one had lost its grade.
+- **Cause**: what is worn and held was kept by its name alone, so its wear and its grade were gone the moment it left the backpack.
+- **Fix**: `Outfit` keeps both for each slot (`crates/humanity-core/src/ecs/components.rs`), and they go back with it
+  (`put_away` in `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `a_thing_is_as_it_was_when_it_is_picked_up` and `what_has_no_room_stays_where_it_is`
+  (`crates/humanity-systems/src/giving_tests.rs`).
+- **Not covered**: a tool that is in the hand does not wear by being used, as before; only the one in the backpack does.
+
+## BUG-776: what one held or wore at home was there on every server too (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by a review of putting things down, asking how a changed or an unchanged game could make one thing into two.
+- **What a person met**: a tool in the hand at home was also in the hand in a server's world, a copy of it, and whatever they had
+  held there was gone. Looking at a character on the Characters page while on a server did the same.
+- **Cause**: the look that crosses into every world (`Look`, `src/engine/save_slot.rs`) carried the whole outfit, and an outfit
+  holds looks from the Wardrobe and real things alike.
+- **Fix**: only looks cross, and every real thing stays in the world it is in (`change_looks`,
+  `crates/humanity-core/src/cosmetics.rs`). The Wardrobe says when a thing is worn where a look would go.
+- **Held by**: `a_look_goes_along_and_a_thing_stays`, `a_fresh_server_save_carries_only_the_look`, `the_look_crosses_at_every_entry`.
+- **Not covered**: that Enter on the Characters page keeps what is worn is not in a test.
+
+## BUG-777: taking a fresh tool in the hand could give back the worn one (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the same review.
+- **What a person met**: with a worn hammer in the hand and a fresh one in the backpack, Equip could put the worn one straight back.
+- **Cause**: the worn one went into the backpack first, and the one to hold was then looked for from the end of it.
+- **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
+  `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
+
 ## BUG-NEW: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
 
 - **What a person met**: Credits in the list of sections did nothing when pressed, and scrolling to the end of Settings never

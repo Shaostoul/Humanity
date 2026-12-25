@@ -640,7 +640,8 @@ three are new (Who, Where, and on the desktop When).
 - **Roadmap (When), on the desktop.** `data/roadmap.json`, the file the website's page renders
   (held together by a `page_parity_lint` pair), its tiers drawn the same way; the newest three
   update cards at its top with "Every update", which opens the Devlog. **Built 2026-12-17**
-  (`pages/roadmap.rs`); the website's page took the same three cards and its words by key.
+  (`pages/roadmap.rs`); the website's page took the same three cards and its words by key. Since
+  2026-12-25 it is a path to fly along, and that list is its other view (roadmap-flight.md).
 - **Devlog, on the desktop.** **Built 2026-12-17** (`pages/devlog.rs`). The update cards (the
   front door's rung 5 widget, `widgets/update_card.rs`, the signed dressing included) from the
   connected server's `/api/releases`, a page at a time; once the release notes move onto our own site, a card opens

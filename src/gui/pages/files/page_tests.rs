@@ -698,7 +698,7 @@ fn add_to_media_is_in_three_parts_the_file_first_with_its_type() {
     std::fs::write(&file, b"solid wedge\nendsolid wedge\n").unwrap();
     let mut form = add::Form::new(add::Source::Picked { path: file.to_path_buf(), name: "wedge.stl".into(), len: 27 });
     // A further file, on its own row with its type (the website's rows, 2026-10-17).
-    form.more = vec![super::resumable::MoreFile { path: file.with_extension("zip"), name: "wedge textures.zip".into(), size: 4000 }];
+    form.more = vec![super::resumable::MoreFile { path: file.with_extension("zip"), name: "wedge textures.zip".into(), size: 4000, ..Default::default() }];
     let look = crate::net::file_clean::look_file(&file, "wedge.stl").map_err(|e| e.to_string());
     state.tools.files.look = Some((form.id, crate::gui::pages::chat::attach_step::Looking::known(look)));
     state.tools.files.form = Some(form);

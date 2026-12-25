@@ -343,10 +343,10 @@ pub struct FilesState {
     /// The uploads the server has named that did not finish, kept in the app's config (each says
     /// which server and person it is for, so it survives a change of either).
     pub unfinished: Vec<resumable::Unfinished>,
-    /// Items posted in chat, as their cards know them (chat_card.rs), the cards opened out by their
-    /// key, and what the cards asked for, done at the start of the chat's next frame.
+    /// Items posted in chat, as their cards know them (chat_card.rs), the cards a person opened out
+    /// or folded up, by their key, and what the cards asked for, done at the start of the chat's next frame.
     pub cards: std::collections::HashMap<i64, chat_card::CardState>,
-    pub cards_open: std::collections::HashSet<String>,
+    pub cards_turned: std::collections::HashSet<String>,
     pub card_acts: Vec<chat_card::Act>,
     /// The publishes on their way, by the number of the upload or form that asked: Cancel reaches
     /// them through this (publishing.rs).
@@ -920,6 +920,22 @@ pub(crate) fn open_item_by_number(state: &mut GuiState, id: i64) {
     item_view::open_by_number(state, id);
     // Shown in the panes, wherever the page was left.
     panes::set_gallery(state, false);
+    state.go(GuiPage::Files, crate::gui::How::From);
+}
+
+/// The Files page on what this person put there of one kind (the Your home page's "Homes you posted"), each with its Remove.
+pub(crate) fn open_mine(state: &mut GuiState, kind: &str) {
+    sync_server(state);
+    let (me, name) = (state.profile.profile_public_key.clone(), state.profile.user_name.clone());
+    let m = &mut state.tools.files;
+    // Named in the person filter also while the list holds nothing of theirs.
+    if !m.people.iter().any(|(key, _)| *key == me) {
+        m.people.push((me.clone(), name));
+    }
+    m.filters = Filters { kind: Some(kind.to_string()), by: Some(me), ..Default::default() };
+    m.search.clear();
+    m.place = Place::Shared;
+    reload_list(state);
     state.go(GuiPage::Files, crate::gui::How::From);
 }
 

@@ -27,7 +27,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=2026122507">
+  <link rel="stylesheet" href="/shared/theme.css?v=2026122508">
   <link rel="stylesheet" href="/chat/base.css?v=5">
   <link rel="stylesheet" href="/chat/layout.css?v=13">
   <link rel="stylesheet" href="/chat/sidebar.css?v=13">
@@ -90,7 +90,7 @@
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
   <script src="/shared/server-strip.js?v=2026122306"></script>
   <script src="/shared/defaults.js"></script>
-  <script src="/shared/theme-values.js?v=2026122507"></script>
+  <script src="/shared/theme-values.js?v=2026122508"></script>
   <script src="/shared/settings.js?v=25"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
@@ -829,7 +829,7 @@
   <!-- chat-files-card.js: a Media item posted in chat as a card under the words (2026-10-17), its
        Open bringing up the item's own page in the upload window's frame. Before app.js and
        chat-dms.js, which ask it while they draw a message. -->
-  <script src="/chat/chat-files-card.js?v=2026122401"></script>
+  <script src="/chat/chat-files-card.js?v=2026122502"></script>
   <!-- Who can read and post in a channel (2026-11-02): the twin of the relay's rules; before app.js. -->
   <script src="/shared/chat-access.js?v=2026122402"></script>
   <!-- How long a room keeps its messages, in words (2026-12-24); before app.js. -->
@@ -937,7 +937,7 @@
   <!-- The server owner (2026-11-20): Claim ownership while the server has none, and in Held copies
        who the owner and the successor are and the owner log, read only (owner changes happen only
        in the desktop app), built as DOM. After chat-held.js, whose view it draws into. -->
-  <script src="/chat/chat-owner.js?v=2026122251"></script>
+  <script src="/chat/chat-owner.js?v=2026122508"></script>
   <!-- Warnings on messages and the recovery-phrase guard (step F, 2026-10-10): warnings under
        received DMs and group messages, the stranger link line, the Safety switch, and the check
        every send path runs before anything I wrote leaves. -->
@@ -958,7 +958,7 @@
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
        home it offers with how many are free and a Choose for each; every name and sentence is the
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
-  <script src="/chat/chat-home.js?v=8"></script>
+  <script src="/chat/chat-home.js?v=9"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
   <script src="/chat/chat-onboarding.js?v=2026122306"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->

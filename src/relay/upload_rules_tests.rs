@@ -369,6 +369,69 @@ async fn a_heic_upload_is_stored_without_where_it_was_taken() {
     assert_eq!(std::fs::read(waiting.join(done["filename"].as_str().unwrap())).unwrap(), broken);
 }
 
+/// A HOME'S COPY IS STORED AS THE GAME WRITES IT, NEVER AS IT CAME (docs/design/home-showcase.md): a word hidden in the
+/// file, twice under one name, in a room's label or beside the home, is not in what others download, whatever the person who
+/// sent it chose to keep. What is no home is refused in plain words and nothing of it stays.
+#[tokio::test]
+async fn a_home_is_stored_as_the_game_writes_it() {
+    use crate::relay::resumable::{piece_core, start_core, StartBody};
+    use crate::relay::storage::files::{kind_of, Folders};
+    use humanity_ship::ship_structure::HomeDesign;
+    use humanity_systems::{home_copy::HomeCopy, home_copy::MOST_BYTES, persistence::SavedHome};
+    let state = relay("rules_home_upload");
+    let (seed, ann) = test_identity(93);
+    uploader(&state, &ann, "tok", |_| {}).await;
+    let dir = |name: &str| humanity_core::test_temp::dir(&format!("rules_home_{name}"));
+    let (uploads, members, resume, waiting) = (dir("uploads"), dir("members"), dir("resume"), dir("waiting"));
+    let folders = || Folders { uploads: &uploads, members: &members, resume: &resume, waiting: &waiting };
+    let send = |bytes: &[u8], keep: bool| {
+        let body = StartBody {
+            filename: "The blue house.home".into(),
+            size: bytes.len() as u64,
+            content_type: Some("application/octet-stream".into()),
+            media: Some(1),
+            blake3: keep.then(|| blake3_hex(bytes)),
+            keep_metadata: keep.then_some(1),
+            keep: keep.then(|| test_keep(&seed, &ann, bytes)),
+        };
+        let (state, bytes) = (state.clone(), axum::body::Bytes::copy_from_slice(bytes));
+        async move {
+            let (_, started) = start_core(&state, folders(), Some("tok"), body).await?;
+            let id = started.0["id"].as_str().unwrap().to_string();
+            piece_core(&state, folders(), &id, Some("tok"), Some(0), bytes).await.map(|j| j.0)
+        }
+    };
+
+    let home = SavedHome { design: HomeDesign::built_in("homestead").expect("the homestead is built in"), machines: Default::default() };
+    let good = HomeCopy::of("The blue house", "homestead", &home, &[]).expect("a copy").to_bytes();
+    // The first of two names is the one a reader never sees, and the file still holds it.
+    let twice = String::from_utf8(good.clone()).unwrap().replacen('{', "{\"name\":\"14 Elm Street\",", 1).into_bytes();
+    let mut labelled: serde_json::Value = serde_json::from_slice(&good).unwrap();
+    labelled["design"]["body"]["zones"][0]["label"] = "14 Elm Street".into();
+    let labelled = serde_json::to_vec_pretty(&labelled).unwrap();
+    for (what, bytes) in [("as the game made it", &good), ("a word under a name given twice", &twice), ("a word on a room", &labelled)] {
+        for keep in [false, true] {
+            let done = send(bytes, keep).await.unwrap_or_else(|e| panic!("{what}: {e:?}"));
+            let name = done["filename"].as_str().unwrap();
+            assert!(name.ends_with(".home") && kind_of(name) == "home", "{what}: {name}");
+            let stored = std::fs::read(waiting.join(name)).unwrap();
+            assert!(!contains(&stored, b"Elm"), "{what}, kept by choice: {keep}");
+            assert!(stored == good, "{what}: it is the game's own writing");
+            assert_eq!(done["size"].as_u64(), Some(good.len() as u64));
+        }
+    }
+
+    let kept = || std::fs::read_dir(&waiting).unwrap().count();
+    let before = kept();
+    match send(b"{\"name\": \"14 Elm Street\"}", false).await {
+        Err(refused) => assert_eq!((refused.status(), refused.words()), (StatusCode::BAD_REQUEST, HOME_UNREADABLE.to_string())),
+        Ok(done) => panic!("it is no home: stored as {done}"),
+    }
+    let too_large = send(&vec![b' '; MOST_BYTES + 1], false).await.expect_err("larger than a home may be");
+    assert_eq!(too_large.status(), StatusCode::PAYLOAD_TOO_LARGE);
+    assert_eq!(kept(), before, "nothing of a refused file stays");
+}
+
 /// THE STORED NAME KEEPS ITS WORDS AND ITS EXTENSION (2026-10-17). A member's `WH40K Marriah
 /// Carey.mp4` was stored as `<ms>_WH40KMarriahCareymp4.mp4`, because the whole name, extension
 /// included, went through the filter. Now the stem alone does: spaces and dots become `_`, the

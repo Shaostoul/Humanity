@@ -7,6 +7,9 @@ use crate::engine::frame_prelude::*;
 
 /// Places and draws the solar system for this frame.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
+    // The OpenStreetMap credit names what THIS frame draws: nothing, until Earth's ground is drawn and
+    // says so (frame_sky_body.rs). Before every way out of this step (BUG-770).
+    state.gui_state.tools.osm_packs_drawn.clear();
     // Nothing to draw into before the world's renderer is built (a pages-only start, a phone:
     // engine/renderer_slot.rs): the solar system's bodies and orbit lines.
     if !crate::engine::world_prep::drawn(state) { // or before the world is entered (world_prep.rs)
@@ -145,4 +148,24 @@ pub(crate) struct SkyBodies {
     pub body_draws: Vec<crate::renderer::key_lights::BodyDraw>,
     pub disc_cands: Vec<crate::renderer::key_lights::DiscCandidate>,
     pub spin_f64: f64,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Back aboard after a visit to a place on Earth, the ground is out of view and nothing says so: the
+    /// step that names the drawn map packs only runs near the ground. The credit goes all the same.
+    /// Seen red 2026-12-25 without the `clear` above: "aboard, the map credit is still on the
+    /// screen".
+    #[test]
+    fn the_map_credit_goes_when_the_ground_is_out_of_view() {
+        let data = std::path::PathBuf::from(env!("HUMANITY_REPO_ROOT")).join("data");
+        let mut s = crate::engine::sim_verbs::Session::boot(&data).expect("the homestead entered with no GPU");
+        // What a frame over Silverdale leaves behind.
+        s.state.gui_state.tools.osm_packs_drawn = vec!["f00-320230.hmpack".into()];
+        assert!(crate::gui::map_credit::visible(&s.state.gui_state), "over Silverdale the credit shows");
+        run(&mut s.state, &mut FrameVars::new(std::time::Instant::now()));
+        assert!(!crate::gui::map_credit::visible(&s.state.gui_state), "aboard, the map credit is still on the screen");
+    }
 }

@@ -131,6 +131,8 @@ pub(crate) fn report(probe: &FootProbe) -> serde_json::Value {
         FigureKey::Player(id) => format!("player:{id}"),
         FigureKey::Crew(id) => format!("crew:{id}"),
         FigureKey::Crowd(i) => format!("crowd:{i}"),
+        FigureKey::Town(n) => format!("town:{n:x}"),
+        FigureKey::Posed(who) => format!("posed:{who}"),
     };
     let mut people: Vec<(&FigureKey, &ProbeRow)> = probe.rows.iter().collect();
     people.sort_by_key(|(k, _)| key_name(k));

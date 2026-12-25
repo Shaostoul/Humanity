@@ -226,9 +226,11 @@ pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
 }
 
 /// Whether the home everyone starts with is the one to stand on the plot, to be built on there: the
-/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`).
+/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`), and never while a copy of a home is
+/// looked round (engine/home_look.rs): what is built there is nobody's.
 pub fn stands_the_default_home(gui: &crate::gui::GuiState) -> bool {
-    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home
+    let copy = matches!(gui.player.save_slot, humanity_systems::persistence::SaveSlot::Shown { .. });
+    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home && !copy
 }
 
 /// Whether build edits are written to the shared data files (the Dev mode) or kept in the character's
@@ -499,6 +501,10 @@ pub struct AppConfig {
     /// each place is, folded until the person opens it. A config without it has it closed.
     #[serde(default)]
     pub files_how_open: bool,
+    /// The Roadmap as a plain list instead of a path of worlds (2026-12-25, pages/roadmap.rs). A config
+    /// without it has the path.
+    #[serde(default)]
+    pub roadmap_list: bool,
     /// The How-to page's Short or Full (2026-10-23, pages/how_to.rs), remembered for the person,
     /// not per how-to. A config without it reads Full.
     #[serde(default)]
@@ -778,6 +784,10 @@ pub struct AppConfig {
     /// false = each is its colour and gloss alone.
     #[serde(default = "default_true")]
     pub surface_finishes: bool,
+    /// Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs): true = you see the water in them (the default),
+    /// false = they have solid walls.
+    #[serde(default = "default_true")]
+    pub clear_vessels: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
@@ -1084,6 +1094,9 @@ pub struct AppConfig {
     /// the design's level, Full.
     #[serde(default = "default_effects")]
     pub effects: String,
+    /// How many people a town square holds: a level's id (data/crowd/town_day.ron, engine/town_life.rs).
+    #[serde(default = "default_townspeople")]
+    pub townspeople: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     #[serde(default)]
     pub look: String,
@@ -1149,6 +1162,10 @@ pub struct AppConfig {
     /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
     #[serde(default)]
     pub press_once: bool,
+    /// Knocks at the door of my home are heard (2026-12-25, the Household card). On by default. Held in GuiState as
+    /// `settings.hear_knocks`.
+    #[serde(default = "default_true")]
+    pub hear_knocks: bool,
     /// Camera shake (2026-12-23): how much of a hit's movement of the picture is drawn, 0 to 1
     /// (engine/hit_feel.rs). An old settings file reads as all of it. Held in GuiState as
     /// `settings.camera_shake`.
@@ -1538,6 +1555,7 @@ fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
+fn default_townspeople() -> String { humanity_ship::town_life::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
 fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
@@ -1892,6 +1910,7 @@ impl AppConfig {
             apps_epic_covers: state.prefs.settings.apps_epic_covers,
             apps_how_open: state.prefs.settings.apps_how_open,
             files_how_open: state.prefs.settings.files_how_open,
+            roadmap_list: state.prefs.settings.roadmap_list,
             how_to_view: state.prefs.settings.how_to_view,
             how_to_how_open: state.prefs.settings.how_to_how_open,
             page_guides: state.prefs.settings.page_guides.clone(),
@@ -1954,6 +1973,7 @@ impl AppConfig {
             sun_shadows: state.prefs.settings.sun_shadows,
             open_sky: state.prefs.settings.open_sky,
             surface_finishes: state.prefs.settings.surface_finishes,
+            clear_vessels: state.prefs.settings.clear_vessels,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
@@ -2030,6 +2050,7 @@ impl AppConfig {
             precip_density: state.prefs.settings.precip_density,
             fog_density: state.prefs.settings.fog_density,
             effects: state.prefs.settings.effects.clone(),
+            townspeople: state.prefs.settings.townspeople.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
             label_reach: state.prefs.settings.label_reach,
@@ -2045,6 +2066,7 @@ impl AppConfig {
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
             press_once: state.prefs.settings.press_once,
+            hear_knocks: state.prefs.settings.hear_knocks,
             camera_shake: state.prefs.settings.camera_shake,
             crouch_toggle: state.prefs.settings.crouch_toggle,
             pipe_marking_full: state.prefs.settings.pipe_marking_full,
@@ -2207,6 +2229,7 @@ impl AppConfig {
         state.prefs.settings.apps_epic_covers = self.apps_epic_covers;
         state.prefs.settings.apps_how_open = self.apps_how_open;
         state.prefs.settings.files_how_open = self.files_how_open;
+        state.prefs.settings.roadmap_list = self.roadmap_list;
         state.prefs.settings.how_to_view = self.how_to_view;
         state.prefs.settings.how_to_how_open = self.how_to_how_open;
         state.prefs.settings.page_guides = self.page_guides.clone();
@@ -2351,6 +2374,7 @@ impl AppConfig {
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.open_sky = self.open_sky;
         state.prefs.settings.surface_finishes = self.surface_finishes;
+        state.prefs.settings.clear_vessels = self.clear_vessels;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         state.prefs.settings.ship_detail = self.ship_detail.clamp(0.0, SHIP_DETAIL_MAX);
@@ -2448,6 +2472,7 @@ impl AppConfig {
         state.prefs.settings.precip_density = self.precip_density;
         state.prefs.settings.fog_density = self.fog_density;
         state.prefs.settings.effects = self.effects.clone();
+        state.prefs.settings.townspeople = self.townspeople.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.label_reach = self.label_reach;
@@ -2491,6 +2516,7 @@ impl AppConfig {
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
         state.prefs.settings.press_once = self.press_once;
+        state.prefs.settings.hear_knocks = self.hear_knocks;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
         state.prefs.settings.crouch_toggle = self.crouch_toggle;
         state.prefs.settings.pipe_marking_full = self.pipe_marking_full;
@@ -3471,20 +3497,25 @@ mod play_mode_tests {
         state.prefs.settings.fp_body = false;
         state.prefs.settings.reduce_motion = true;
         state.prefs.settings.camera_shake = 0.25;
+        assert!(state.prefs.settings.hear_knocks, "and knocks are heard");
+        state.prefs.settings.hear_knocks = false;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
         assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
         assert_eq!(fresh.prefs.settings.camera_shake, 0.25, "so does Camera shake");
+        assert!(!fresh.prefs.settings.hear_knocks, "and knocks stay switched off");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
         old.as_object_mut().unwrap().remove("camera_shake");
+        old.as_object_mut().unwrap().remove("hear_knocks");
         let read: AppConfig = serde_json::from_value(old).expect("a settings file from before the switches reads");
         assert!(read.fp_body, "a settings file from before the switch shows the body");
         assert!(!read.reduce_motion);
         assert_eq!(read.camera_shake, 1.0, "and shakes the picture as a new one does");
+        assert!(read.hear_knocks, "and hears knocks");
     }
 
     /// The pipe-marking mode (2026-10-04) starts Simplified and a chosen Full survives a save

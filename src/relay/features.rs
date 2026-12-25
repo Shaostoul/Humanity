@@ -1065,43 +1065,40 @@ mod tests {
         assert!(tokens_of(key.clone()).await.is_empty(), "no token of theirs is left");
     }
 
-    /// W9 (2026-10-11). THE "NO OWNER YET" NOTICE GOES TO THE SOCKET THAT SIGNED IN, ONLY: on a
-    /// server nobody has claimed, a second socket of the same person (a standalone page, or a
-    /// reconnect) is told, and the first socket is not told again.
+    /// A SERVER NOBODY OWNS YET TELLS THE APPS, AND WRITES NOTHING IN THE CHAT (BUG-771, 2026-12-25).
+    /// Signing in brings `owner_state`, which is what makes the apps offer Claim ownership, and no line of
+    /// words: everybody who signed in read how to claim the server, in the channel they had open, at each
+    /// connect. /api/server-info says the same, for the website's Server settings page.
     ///
-    /// Seen red 2026-10-11 with the notice sent as a Private to the key again (as merged): "the
-    /// first socket is not told again: [\"This server has no admin yet. ...\"]".
+    /// Seen red 2026-12-25 with the line still sent: "nothing about it in the chat: [This server has no
+    /// owner yet. If it is YOUR server, read the claim code ...]".
     #[tokio::test]
-    async fn the_unclaimed_notice_goes_to_the_signing_in_socket_only() {
-        let (state, port) = spawn_relay("unclaimed_once", Features::default()).await;
-        *state.claim_code.write().await = Some("claim-test".into());
-        let seed = [54u8; 32];
-        /// The notices a socket is sent within 0.8 s.
-        async fn notices(sock: &mut TestSocket) -> Vec<String> {
-            use futures::StreamExt;
-            let mut heard = Vec::new();
-            let mut signed_in = false;
-            let _ = tokio::time::timeout(std::time::Duration::from_millis(800), async {
-                while let Some(Ok(msg)) = sock.next().await {
-                    if let Ok(text) = msg.into_text() {
-                        signed_in |= text.contains("\"type\":\"peer_list\"");
-                        if text.contains("has no owner yet") {
-                            // A page takes a System line before the peer list for a refusal (BUG-611).
-                            assert!(signed_in, "the notice came before the peer list");
-                            heard.push(text.to_string());
-                        }
-                    }
+    async fn a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat() {
+        use futures::StreamExt;
+        let (state, port) = spawn_relay("unclaimed", Features::default()).await;
+        let mut open = Vec::new(); // each stays signed in, so the next is one more
+        for (live, has_owner) in [(1, false), (2, true)] {
+            *state.claim_code.write().await = (!has_owner).then(|| "claim-test".to_string());
+            let (mut sock, _) = bind_socket(&state, port, [54u8; 32], Some("Unclaimed"), live).await;
+            let (mut told, mut lines) = (None, Vec::new());
+            // The channel list comes after everything a sign-in is told about the server.
+            loop {
+                let next = tokio::time::timeout(std::time::Duration::from_secs(20), sock.next()).await;
+                let msg = next.expect("the channel list comes").expect("the socket stays open").unwrap();
+                let Ok(frame) = serde_json::from_str::<Value>(msg.to_text().unwrap_or("")) else { continue };
+                match frame["type"].as_str() {
+                    Some("owner_state") => told = frame["has_owner"].as_bool(),
+                    Some("system" | "private") => lines.push(frame["message"].to_string()),
+                    Some("channel_list") => break,
+                    _ => {}
                 }
-            })
-            .await;
-            heard
+            }
+            assert_eq!(told, Some(has_owner), "the app is told whether there is an owner");
+            assert!(!lines.iter().any(|l| l.contains("owner")), "nothing about it in the chat: {lines:?}");
+            let info = humanity_protocol::http_client::client().get(format!("http://127.0.0.1:{port}/api/server-info")).send().await.unwrap();
+            assert_eq!(info.json::<Value>().await.unwrap()["has_owner"], has_owner, "and so is a page that asks");
+            open.push(sock);
         }
-        let (mut first, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 1).await;
-        assert_eq!(notices(&mut first).await.len(), 1, "the first socket is told");
-        let (mut second, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 2).await;
-        assert_eq!(notices(&mut second).await.len(), 1, "the second socket is told");
-        let again = notices(&mut first).await;
-        assert!(again.is_empty(), "the first socket is not told again: {again:?}");
     }
 
     type TestSocket =
@@ -2644,12 +2641,14 @@ mod tests {
     // ── Increment 3: the relay's world is the ship ────────────────────────────
 
     /// Walk from `from` to `to` the way the relay's speed check takes (increment 4): legs of at
-    /// most 15 m, half a second apart, ending at `to`.
+    /// most 15 m, half a second apart, ending at `to`. Between the two they go over the roofs: the
+    /// straight way between two places of the ship crosses homes that are shut to them.
     async fn walk_steps(sock: &mut TestSocket, from: [f32; 3], to: [f32; 3]) {
         let n = (dist(from, to) / 15.0).ceil().max(1.0) as usize;
         for k in 1..=n {
             let t = k as f32 / n as f32;
-            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]).await;
+            let over = if k < n { 10.0 } else { 0.0 };
+            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + over, from[2] + (to[2] - from[2]) * t]).await;
             if k < n {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             }
@@ -4698,11 +4697,11 @@ mod tests {
     /// The household permit the player with seed `[issuer; 32]` (key `issuer_key`) signs for
     /// `grantee` (a did:hum) on `plot` of the server the giver's app opened as `aud`, running out
     /// at `expiry`, minted at `minted`, as the game mints one (pq_crypto.rs `build_plot_permit`),
-    /// under a fresh serial (permit v3, 2026-11-21).
+    /// under a fresh serial; one to build (permit v4).
     fn mint_permit(issuer: u8, issuer_key: &str, aud: &str, plot: &str, grantee: &str, expiry: u64, minted: u64) -> humanity_core::build_permission::Permit {
         let serial = humanity_protocol::pq_crypto::new_friend_cert_serial().expect("randomness");
-        let sig = humanity_protocol::pq_crypto::build_plot_permit(&[issuer; 32], aud, plot, grantee, &serial, expiry, minted).expect("minted");
-        humanity_core::build_permission::Permit { issuer: issuer_key.into(), aud: aud.into(), plot: plot.into(), grantee: grantee.into(), serial, expiry, sig }
+        let sig = humanity_protocol::pq_crypto::build_plot_permit(&[issuer; 32], aud, plot, grantee, "build", &serial, expiry, minted).expect("minted");
+        humanity_core::build_permission::Permit { issuer: issuer_key.into(), aud: aud.into(), plot: plot.into(), grantee: grantee.into(), may: humanity_core::build_permission::PermitMay::Build, serial, expiry, sig }
     }
 
     /// The relay's clock, Unix seconds.
@@ -5010,6 +5009,50 @@ mod tests {
     /// A `game_permit_check` numbered `req_id` for permit `p`, as the game sends it.
     fn permit_check_msg(req_id: u32, p: &humanity_core::build_permission::Permit) -> Value {
         serde_json::json!({ "type": "game_permit_check", "req_id": req_id, "permit": p })
+    }
+
+    /// THE SERVER ITSELF KEEPS A HOME SHUT, on a real relay: Bo's game sends steps into Ann's garden, as one
+    /// that ignores every wall would. Without a permit he is put back on the street and told why, and Ann never
+    /// sees him in her garden; once the relay has checked her permit for him, only to come in, the same step
+    /// is taken and she does.
+    #[tokio::test]
+    async fn nobody_steps_into_a_home_they_were_not_let_into() {
+        let path = plots_db("home_doors");
+        let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
+        let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
+        assert_eq!(ann_plot.as_deref(), Some("r0-32-0"));
+        let (gate, garden) = {
+            let w = state.game_world.read().await;
+            let p = w.ship_plots.plot("r0-32-0").cloned().expect("Ann's plot");
+            let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+            let gate = glam::Vec3::from(w.outside_of("r0-32-0", mid));
+            (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
+        };
+        stand_at(&state, &bo_key, gate).await;
+        step_applied(&mut bo, garden, 0).await;
+        let c = next_game_of(&mut bo, &["game_position_correction"]).await.expect("Bo is put back");
+        assert_eq!((c["reason"].as_str(), c["position"].clone()), (Some("not_let_in"), serde_json::json!(gate)), "{c}");
+        let seen: Vec<Value> = game_messages_for(&mut ann, 400).await.into_iter().flat_map(|g| moves_in(&g, garden)).filter(|m| dist_v(&m["position"], garden) < 1.0).collect();
+        assert!(seen.is_empty(), "Ann saw somebody in her garden: {seen:?}");
+
+        let here = crate::relay::audience::test_pass_audience(&state);
+        let now = unix_now();
+        let grantee = crate::relay::storage::plot_owner_id(&bo_key);
+        let mut permit = mint_permit(96, &ann_key, &here, "r0-32-0", &grantee, now + 86_400, now);
+        permit.may = humanity_core::build_permission::PermitMay::ComeIn;
+        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-32-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
+        later(&clock);
+        send_json(&mut bo, permit_check_msg(1, &permit)).await;
+        assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
+        step_applied(&mut bo, garden, 1).await;
+        next_move(&mut ann, garden).await.expect("Ann sees her guest come in");
+        assert!(dist(relay_position(&state, &bo_key).await, garden) < 1e-3, "the relay holds him in her garden");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
+        server.abort();
     }
 
     /// The relay's answer to permit check `req_id`: the next `game_permit_status` carrying it.

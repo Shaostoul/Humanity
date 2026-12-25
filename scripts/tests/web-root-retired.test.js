@@ -254,6 +254,26 @@ test('the data step publishes every translated file the pages ask for', () => {
   assert.deepStrictEqual(asked.filter((f) => !files.has(f)), []);
 });
 
+// Every file under /data/ the website's own code names, and of every folder it names at least one file (the rest of a
+// path is often worked out). A page tested on a checkout finds them all, whatever the live site has: on 2026-12-25 the
+// Roadmap went out without one of its planets (BUG-772).
+// Seen red that day on the list as it was: "the website asks for these, and the live site does not have them:
+// data/music/scores/ (web/pages/music-app.js), ... data/gui/pictures/ (web/shared/space.js)".
+test('the data step publishes everything under data/ the website asks for by name', () => {
+  // The Library's folder goes out whole, by a line of its own.
+  assert.match(scriptText(), /^rsync -a --delete "\$SRC\/data\/library\/" /m);
+  const files = webDataFiles(scriptText()).concat(fs.readdirSync(path.join(REPO, 'data', 'library')).map((f) => `data/library/${f}`));
+  const has = (name) => (name.endsWith('/') ? files.some((f) => f.startsWith(name)) : files.includes(name));
+  const asked = new Map();
+  for (const f of execFileSync('git', ['ls-files', 'web'], { cwd: REPO, encoding: 'utf8' }).split('\n').filter((f) => /\.(js|css|html)$/.test(f))) {
+    if (!fs.existsSync(path.join(REPO, f))) continue;
+    for (const m of fs.readFileSync(path.join(REPO, f), 'utf8').matchAll(/["'`(]\/(data\/[A-Za-z0-9_.\/-]+)/g)) if (!asked.has(m[1])) asked.set(m[1], f);
+  }
+  assert.ok(asked.size > 60 && asked.has('data/roadmap.json') && asked.has('data/gui/pictures/'), `the paths are read (${asked.size})`);
+  const missing = [...asked].filter(([name]) => !has(name)).map(([name, f]) => `${name} (${f})`);
+  assert.deepStrictEqual(missing, [], `the website asks for these, and the live site does not have them: ${missing.join(', ')}`);
+});
+
 // Without them the Theme page's Panels and backgrounds would offer files the site does not have.
 test('the data step publishes what may lie behind the pages, each as its list says', () => {
   const files = webDataFiles(scriptText()).filter((f) => f.startsWith('data/gui/backgrounds/')).map((f) => path.posix.basename(f));

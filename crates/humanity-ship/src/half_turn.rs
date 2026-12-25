@@ -70,6 +70,7 @@ impl HomeStructure {
             at(&mut s.a);
             at(&mut s.b);
             s.roof_eaves = s.roof_eaves.map(|(x0, z0, x1, z1)| (x1, z1, x0, z0));
+            s.climbs = s.climbs.map(|up| 0.0 - up);
         }
         for s in &mut b.open_shell {
             at(&mut s.a);

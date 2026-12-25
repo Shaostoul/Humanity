@@ -46,7 +46,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: auth.key, timestamp: auth.timestamp, sig: auth.sig }),
       });
-      if (res.status === 403) return gate(t('server_admin_page.gate_not_admin'));
+      if (res.status === 403) { offerClaim(); return gate(t('server_admin_page.gate_not_admin')); }
       if (res.status === 401) return gate(t('server_admin_page.gate_refused'));
       if (!res.ok) return gate(t('server_admin_page.gate_failed', { error: (await res.text()) || res.status }));
       return await res.json();
@@ -60,6 +60,12 @@
     byId('dashboard').hidden = true;
     byId('auth-status').textContent = why;
     return null;
+  }
+
+  /** Somebody signed in who is no admin: on a server nobody owns yet, it may be theirs to claim. */
+  async function offerClaim() {
+    const info = await fetch('/api/server-info').then(function (r) { return r.json(); }).catch(function () { return {}; });
+    byId('claim-offer').hidden = info.has_owner !== false;
   }
 
   // ── System health ──

@@ -1,9 +1,11 @@
 {
   "words": {
+    "loops/water/name": "Agua",
     "loops/nutrients/requirements/0/item": "Compostera",
     "loops/shelter/requirements/7/item": "Recicladora"
   },
   "made_from": {
+    "loops/water/name": "355666",
     "loops/nutrients/requirements/0/item": "f797bd",
     "loops/shelter/requirements/7/item": "2a8b52"
   }

@@ -14,7 +14,8 @@ struct BakeFrame {
     // xyz = the direction this frame looks FROM (plant frame, unit), w = the picture's radius (m).
     dir: vec4<f32>,
     // xyz = the picture's centre (plant frame, m), w = how the part's colour is read: 0 = sample
-    // the texture (a stage model), 1 = decode the colour packed in the UV channel (plant_mesh).
+    // the texture (a stage model), 1 = decode the colour packed in the UV channel (plant_mesh), 2 = the
+    // picture of a twig (a planet tree's cards, material type 21).
     centre: vec4<f32>,
 };
 @group(0) @binding(0) var<uniform> frame: BakeFrame;
@@ -43,10 +44,27 @@ struct BakeOut {
     @location(1) normal_depth: vec4<f32>,
 };
 
+// The megashader's own (10-lighting-patterns.wgsl), word for word: a twig deep in the crown is darker.
+fn crown_depth_shade(ao: f32) -> vec3<f32> {
+    let tint = mix(
+        vec3<f32>(0.88, 0.98, 1.10),
+        vec3<f32>(1.10, 1.03, 0.84),
+        ao);
+    return tint * (0.35 + 0.65 * ao);
+}
+
 @fragment
 fn fs_bake(in: VsOut) -> BakeOut {
     var albedo: vec3<f32>;
-    if (frame.centre.w > 0.5) {
+    if (frame.centre.w > 1.5) {
+        // A TWIG'S PICTURE: uv.x = 2 * (its depth in the crown, 0 to 63) + u, as 90-fragment-main.wgsl reads it.
+        let code = floor(in.uv.x * 0.5);
+        let c = textureSampleLevel(tex, samp, vec2<f32>(in.uv.x - 2.0 * code, in.uv.y), 0.0);
+        if (c.a < 0.5) {
+            discard;
+        }
+        albedo = c.rgb * crown_depth_shade(code / 63.0);
+    } else if (frame.centre.w > 0.5) {
         // PACKED COLOUR: the type-20 decode, as 90-fragment-main.wgsl and billboard_bake.rs's
         // BAKE_WGSL read it: r and g are integers in uv.x, b rides uv.y.
         let packed = u32(round(max(in.uv.x, 0.0)));

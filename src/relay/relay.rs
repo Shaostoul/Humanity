@@ -324,6 +324,8 @@ pub struct RelayState {
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
     /// world's lock while holding this one.
     pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
+    /// What people who are down had in their hands, and who has it now (handlers/lending.rs).
+    pub lending: std::sync::Mutex<super::handlers::lending::Lending>,
     /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
     /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
     pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
@@ -519,6 +521,7 @@ impl RelayState {
             game_world: RwLock::new(game_world),
             attacks: Default::default(),
             attack_pictures: Default::default(),
+            lending: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -3234,9 +3237,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 info!("Peer connected");
 
-                // Whether the server has an owner goes to every socket ("Claim ownership" shows while not).
-                let unclaimed = state.claim_code.read().await.is_some();
-                let owner_state = RelayMessage::OwnerState { has_owner: !unclaimed };
+                // Whether the server has an owner goes to every socket: while not, the apps offer Claim
+                // ownership in Server settings, and nothing is written in the chat (BUG-771).
+                let owner_state = RelayMessage::OwnerState { has_owner: crate::relay::handlers::owner::has_owner(&state).await };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
@@ -3253,19 +3256,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
-
-                // Unclaimed-server notice (v0.936): while no admin exists, tell
-                // each connecting (non-bot) user how the owner claims it. Tells
-                // a stranger nothing useful - the code itself only exists on
-                // the host's console/disk. Said on THIS socket only (W9, 2026-10-11): a Private
-                // reaches every socket of the key, so the Chat tab repeated it each time a
-                // standalone page signed in or a socket reconnected.
-                // After the peer list: a System line before it is a refused sign-in to a page
-                // (web/shared/relay-session.js), so Files, Market and Settings read it as one (BUG-611).
-                if !public_key.starts_with("bot_") && unclaimed {
-                    let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
-                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
-                }
 
                 // The user's own full profile on connect, so the client can pre-fill its editor: only
                 // for a name registered to this key (handlers/profile.rs `own_copy_on_connect`).
@@ -3930,8 +3920,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
+                            // Putting a thing down, picking one up, holding one out, and one's own list of them (2026-12-23).
+                            Some(kind @ ("game_put_down" | "game_pick_up" | "game_offer_off" | "game_lend_back" | "game_moves_request" | "game_moves_had")) => {
+                                super::handlers::lying::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
+                                continue;
+                            }
                             // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).
-                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            // Which of my friends' homes may I come into? (home_guests.rs)
+                            Some("game_friends_homes") => { super::handlers::home_guests::friends_homes(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // A knock at somebody's door, and what they say to it (home_knocks.rs).
+                            Some("game_knock") => { super::handlers::home_knocks::knock(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_let_in") => { super::handlers::home_knocks::let_in(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // Who is in my home, and showing one of them out (home_show_out.rs).
+                            Some("game_in_my_home") => { super::handlers::home_show_out::in_my_home(&state_clone, &my_key_for_recv).await; continue; }
+                            // What I built at a home I shared goes home with me (home_shared.rs).
+                            Some("game_things_home") => { super::handlers::home_shared::things_home(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_show_out") => { super::handlers::home_show_out::show_out(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }

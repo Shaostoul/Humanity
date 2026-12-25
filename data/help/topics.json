@@ -444,8 +444,9 @@
     "roadmap": {
       "title": "Roadmap",
       "body": [
-        "Where HumanityOS is going, by theme: what is done, what is being built and what is planned next. It is the same list the people building HumanityOS work from.",
-        "At the top: Right now (what is being worked on next) and the newest three updates, with Every update to open the Devlog. The filters show only what is done, being built, next, planned or for the future, and each theme folds away."
+        "Where HumanityOS is going, as a path to fly along. Every world on it is one thing the people building HumanityOS work on: a finished one is alive, one being built is half done, and a planned one is only lines.",
+        "Press a world to read what it is, and Read more for all of it. Turn the mouse wheel, drag, or press the arrow keys to fly along. Done, Now, Next and Later jump there.",
+        "As a list shows the same things by theme, with a filter and the newest three updates at the top."
       ]
     },
     "devlog": {

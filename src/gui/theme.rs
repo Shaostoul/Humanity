@@ -135,6 +135,18 @@ pub struct Theme {
     /// The clouds' second colour.
     #[serde(default = "default_map_home_cloud_2")]
     pub map_home_cloud_2: C,
+    /// The Roadmap's path. Finished: a living world, and its stretch of the path.
+    #[serde(default = "default_map_road_done")]
+    pub map_road_done: C,
+    /// The Roadmap's path. Being built: half a world.
+    #[serde(default = "default_map_road_now")]
+    pub map_road_now: C,
+    /// The Roadmap's path. Next: a world of lines.
+    #[serde(default = "default_map_road_next")]
+    pub map_road_next: C,
+    /// The Roadmap's path. Later: a world of lines further on.
+    #[serde(default = "default_map_road_later")]
+    pub map_road_later: C,
     /// A planet's orbit line width on the Maps page, points (moons draw at 80%,
     /// minor bodies at 65%).
     #[serde(default = "default_map_orbit_width")]
@@ -828,6 +840,10 @@ impl Theme {
     pub fn map_home_street(&self) -> Color32 { Self::c32(&self.map_home_street) }
     pub fn map_home_cloud(&self) -> Color32 { Self::c32(&self.map_home_cloud) }
     pub fn map_home_cloud_2(&self) -> Color32 { Self::c32(&self.map_home_cloud_2) }
+    pub fn map_road_done(&self) -> Color32 { Self::c32(&self.map_road_done) }
+    pub fn map_road_now(&self) -> Color32 { Self::c32(&self.map_road_now) }
+    pub fn map_road_next(&self) -> Color32 { Self::c32(&self.map_road_next) }
+    pub fn map_road_later(&self) -> Color32 { Self::c32(&self.map_road_later) }
     pub fn map_room_fill(&self) -> Color32 { Self::c32(&self.map_room_fill) }
     pub fn map_room_edge(&self) -> Color32 { Self::c32(&self.map_room_edge) }
     pub fn emoji_outline(&self) -> Color32 { Self::c32(&self.emoji_outline) }
@@ -1193,6 +1209,10 @@ fn default_map_home_shared() -> C { (1.0, 0.50, 0.38, 1.0) }
 fn default_map_home_street() -> C { (0.93, 0.74, 0.40, 1.0) }
 fn default_map_home_cloud() -> C { (0.34, 0.30, 0.68, 1.0) }
 fn default_map_home_cloud_2() -> C { (0.62, 0.27, 0.62, 1.0) }
+fn default_map_road_done() -> C { (0.20, 0.84, 0.48, 1.0) }
+fn default_map_road_now() -> C { (1.0, 0.67, 0.27, 1.0) }
+fn default_map_road_next() -> C { (0.35, 0.71, 1.0, 1.0) }
+fn default_map_road_later() -> C { (0.71, 0.55, 1.0, 1.0) }
 fn default_map_orbit_width() -> f32 { 1.2 }
 fn default_map_label_size() -> f32 { 12.5 }
 fn default_map_room_fill() -> C { (0.55, 0.58, 0.64, 1.0) } // a neutral grey-blue floor
@@ -1394,6 +1414,10 @@ pub(crate) fn default_theme() -> Theme {
         map_home_street: default_map_home_street(),
         map_home_cloud: default_map_home_cloud(),
         map_home_cloud_2: default_map_home_cloud_2(),
+        map_road_done: default_map_road_done(),
+        map_road_now: default_map_road_now(),
+        map_road_next: default_map_road_next(),
+        map_road_later: default_map_road_later(),
         map_orbit_width: default_map_orbit_width(),
         map_label_size: default_map_label_size(),
         map_room_fill: default_map_room_fill(),

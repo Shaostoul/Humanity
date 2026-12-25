@@ -49,6 +49,10 @@ pub mod level_picker;
 // A card floating over a picture, as tall as what is in it (2026-12-22): the Map page's Find box and level
 // picker, and where they stand for the names that keep off them.
 pub mod floating_card;
+/// A box with two corners cut off, for words, cards and buttons over a picture.
+pub mod cut_box;
+/// Space behind a page, and the worlds in it.
+pub mod space;
 /// How long a room's messages are kept: the words, and the picker Server Settings sets it with.
 pub mod keep_time;
 pub mod markdown;

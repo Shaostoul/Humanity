@@ -260,7 +260,7 @@ problem: it holds only changes.
 How far the code is from "every binding rebindable in a file Notepad can edit, reloaded while
 running" (checked 2026-12-11):
 
-- **Met for the keyboard in the 3D game and the app-wide shortcuts:** all 58 actions, both files,
+- **Met for the keyboard in the 3D game and the app-wide shortcuts:** all 59 actions, both files,
   live reload, refusal with line numbers, the Controls page.
 - **Mouse buttons are not in the keymap.** `src/engine/frame_mouse.rs:11-12` reads the left and right
   buttons directly; the wheel and the side buttons are not bindable. Mouse sensitivity, invert and

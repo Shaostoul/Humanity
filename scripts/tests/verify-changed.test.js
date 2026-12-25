@@ -394,6 +394,23 @@ test("the changed paths: commits off main, staged, unstaged, deleted and untrack
   }
 });
 
+// Seen red 2026-12-25: with the lib tests counted to the data part, "no machine stands idle"; with the steps left to
+// others unnamed, "what a part leaves is named: 9 !== 12"; with the node steps in every part, "no step twice".
+test("three machines side by side: every step runs in exactly one part, and each part names what it leaves", () => {
+  // Every kind of step at once: a website page, a data file, Rust in the engine and a KAT's input.
+  const whole = V.plan(["web/shared/shell.js", "data/i18n/en.json", "src/lib.rs", "Cargo.lock"], V.readContext(REPO));
+  const ids = (p) => p.steps.map((s) => s.id);
+  assert.ok(["lints", "rig-tests", "ratchet-relay", "validate-data", "lib-tests"].every((id) => ids(whole).includes(id)), ids(whole).join(", "));
+  const parts = V.PARTS.map((part) => V.onlyPart(whole, part));
+  assert.deepStrictEqual(parts.flatMap(ids).sort(), ids(whole).sort(), "the parts together are the whole check, no step twice");
+  assert.ok(parts.every((p) => p.steps.length), "no machine stands idle");
+  for (const p of parts) assert.strictEqual(p.steps.length + p.skipped.filter((s) => /^left to the part/.test(s.why)).length, whole.steps.length, "what a part leaves is named");
+  // The workflow starts one machine for each part, by the tool's own list.
+  const yml = fs.readFileSync(path.join(REPO, ".github", "workflows", "changed.yml"), "utf8");
+  assert.deepStrictEqual(/part: \[([a-z, ]+)\]/.exec(yml)[1].split(", "), V.PARTS);
+  assert.match(yml, /verify-changed\.js --part/);
+});
+
 test("the runner: node steps first and all of them, cargo steps skipped after a cargo failure, exit 1", () => {
   const ran = path.join(os.tmpdir(), `hum_verify_changed_ran_${process.pid}.txt`);
   fs.rmSync(ran, { force: true });

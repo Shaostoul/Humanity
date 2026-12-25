@@ -76,9 +76,13 @@ game_actions! {
     Interact => "interact",
     /// Swing the held tool (or bare hands) at the faced creature; takes down a piece in hand.
     AttackSwing => "attack_swing",
+    /// Held: put down what is in the hand. Tapped: pick up again what was put down last (engine/giving.rs).
+    DropThing => "drop_thing",
     Inventory => "inventory",
     /// The light you carry, on or off (engine/held_light.rs).
     HeldLight => "held_light",
+    /// Leave the copy of a home you look round, back to where you were (engine/home_look.rs).
+    GoBackHome => "go_back_home",
     /// Held: peek hidden labels through walls.
     RevealPeek => "reveal_peek",
     /// Open the in-world chat panel.

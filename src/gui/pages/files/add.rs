@@ -327,7 +327,12 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                 for m in &form.more {
                     ui.horizontal_wrapped(|ui| {
                         widgets::file_badge::show(ui, theme, &crate::net::file_risk::file_type(&m.name, None));
-                        ui.label(RichText::new(humanity_core::i18n::aside(&m.name, api::size_words(m.size as i64))).size(theme.font_size_small).color(theme.text_primary()));
+                        let size = api::size_words(m.size as i64);
+                        let line = match m.role {
+                            super::api_items::FileRole::Cover => tf("files.item_view.cover_line", &[("name", &m.name), ("size", &size)]),
+                            super::api_items::FileRole::File => humanity_core::i18n::aside(&m.name, size),
+                        };
+                        ui.label(RichText::new(line).size(theme.font_size_small).color(theme.text_primary()));
                     });
                 }
             }
@@ -392,6 +397,10 @@ pub(crate) fn draw_form(ctx: &egui::Context, theme: &Theme, state: &mut GuiState
                     ui.radio_value(&mut form.members_only, false, t("files.add.public")).hint("files.add.public_hint");
                     ui.radio_value(&mut form.members_only, true, t("files.add.members_only")).hint("files.add.members_only_hint");
                 });
+                // A home's card stands in a room anybody reads.
+                if form.members_only && form.post_on && form.file().0.ends_with(".home") {
+                    widgets::body_hint(ui, theme, t("home_look.members_note"));
+                }
             }
             // The licence and the game tick (Media round 5), with the server's words beside them, and
             // what putting a file on this server lets its people do (the hosting paragraph): all from
@@ -636,9 +645,14 @@ pub(crate) fn shown_licence(form: &Form, licences: &api::Licences) -> String {
 /// Send the form: a picked file starts its upload, which joins the list on the page and is
 /// published when it is up with what this form says (true: the form is done and closes); a file
 /// already on the server is published now, the form waiting for the answer.
-fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> bool {
+pub(crate) fn send_form(state: &mut GuiState, form: &mut Form, members_server: bool) -> bool {
     let (name, _) = form.file();
     let name = name.to_string();
+    let stays = std::iter::once(&name).chain(form.more.iter().map(|m| &m.name)).find_map(|n| crate::gui::home_look::stays_here(state, n));
+    if let Some(words) = stays {
+        form.problem = words.to_string();
+        return false;
+    }
     // The recovery phrase guard (step F): nothing published may carry it.
     if crate::engine::warnings::guard_stops(state, &[&form.title, &form.description, &name]) {
         return false;

@@ -509,3 +509,18 @@ fn every_room_is_walked_into_round_its_furniture() {
     let red = walk_problems(&homes[i], &home).problems;
     assert!(red.iter().any(|m| m.contains("room-dressing") && m.contains("is not walked to")), "a room whose middle is cut off is caught: {red:?}");
 }
+
+/// THE ROOM TWO HOMES SHARE (data/homes/joined.ron, joined.rs): over both homes as one, its furniture leaves the clear zone of its four
+/// doors free, the two houses' front doors and the two garden doors, and its middle is walked to from them.
+#[test]
+fn the_room_two_homes_share_keeps_its_four_doors_free() {
+    let (design, machines) = crate::joined::tests::pair();
+    let h = Home { kind: "a joined pair".into(), design, file: "joined.ron".into(), cuts: Vec::new() };
+    let line = h.design.body.width * 0.5;
+    let into_it = doorways(&h.design.body, &h.cuts).into_iter().filter(|d| (d.centre.x - line).abs() < 5.1 && d.centre.y > 20.9 && d.centre.y < 34.1).count();
+    assert_eq!(into_it, 4, "two front doors and two garden doors");
+    let out = zone_problems(&h, &machines);
+    assert!(out.is_empty(), "{}", out.join("\n"));
+    let walk: Vec<String> = walk_problems(&h, &machines).problems.into_iter().filter(|p| p.contains(crate::joined::ROOM)).collect();
+    assert!(walk.is_empty(), "{}", walk.join("\n"));
+}

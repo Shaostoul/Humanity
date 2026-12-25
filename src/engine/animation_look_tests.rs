@@ -653,7 +653,7 @@ fn shod_feet_stand_on_the_floor() {
             let worn = garments(&lib, &[shoe]);
             let shod = build(&lib, bi, &none, &worn, true, true);
             let red = build(&lib, bi, &none, &worn, true, false);
-            for clip in ["idle", "walk"] {
+            for clip in ["stand", "walk"] {
                 let on = planted_clearances(&lib, b, &shod, clip, 2.5);
                 let off = planted_clearances(&lib, b, &red, clip, 2.5);
                 let (lo, hi) = (on.iter().copied().fold(f32::INFINITY, f32::min), on.iter().copied().fold(f32::NEG_INFINITY, f32::max));
@@ -1133,6 +1133,93 @@ fn a_skirt_stays_closed_in_a_stride() {
     }
     assert!(is < 0.03, "the skirt's vent opens {:.1} cm further in a walk", is * 100.0);
     assert!(was > 0.06, "the red arm opens only {:.1} cm", was * 100.0);
+}
+
+/// A SKIRT HANGS SMOOTHLY ON SOMEBODY WHO STANDS (2026-12-25): clothes are made on a body with its legs apart, and
+/// standing pressed the skirt's middle into a step down the front. Taken is the sharpest crease standing at ease puts in
+/// it: how much further two of its triangles beside each other are turned than when it hangs under straight legs. What
+/// is left of it are the folds beside the slit at the back, where one leg stands ahead of the other. The red arm is the
+/// same skirt stored as it is tailored, which is how it was drawn until then. Red with the front's middle on its own
+/// bones, the hips' mostly: 97 degrees (GitHub's run 51803063955).
+#[test]
+fn a_skirt_hangs_smoothly_when_one_stands() {
+    let lib = read_library(&repo_data()).unwrap();
+    let (g, bi) = (lib.look.as_ref().unwrap().garment("female_elegantsuit01").unwrap(), body_index(&lib, "female"));
+    let b = &lib.bodies[bi];
+    let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
+    let at = m.parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
+    let new = as_body(b, &m);
+    let skeleton = &new.skeleton;
+    let skinned = |body: &LoadedBody, model: &[Mat4]| -> Vec<Vec3> {
+        let mut rows = Vec::new();
+        pose::palette_rows(skeleton, model, &mut rows);
+        skin_all(&body.model, &rows, &Mat4::IDENTITY).swap_remove(at)
+    };
+
+    // The body as made, each leg turned straight down under its hip.
+    let (mut pose, mut straight) = (Pose::default(), Vec::new());
+    pose.joints.extend_from_slice(&skeleton.rest);
+    pose::model_matrices(skeleton, &pose, &mut straight);
+    for side in ["left", "right"] {
+        let (hip, foot) = (skeleton.joint_by_role(&lib.humanoid, &format!("{side}UpperLeg")).unwrap(), skeleton.joint_by_role(&lib.humanoid, &format!("{side}Foot")).unwrap());
+        let (h, f) = (skeleton.rest_position(hip), skeleton.rest_position(foot));
+        let turn = Mat4::from_translation(h) * Mat4::from_rotation_z(-(f.x - h.x).atan2(h.y - f.y)) * Mat4::from_translation(-h);
+        for j in 0..straight.len() {
+            let mut up = Some(j);
+            while up.is_some_and(|k| k != hip) {
+                up = skeleton.parents[up.unwrap()];
+            }
+            if up.is_some() {
+                straight[j] = turn * straight[j];
+            }
+        }
+    }
+    let hangs = skinned(&new, &straight);
+    let mut old = as_body(b, &m);
+    for (v, p) in old.model.primitives[at].vertices.iter_mut().zip(&hangs) {
+        v.position = p.to_array();
+    }
+
+    // The skirt's edges between two triangles, its vertices welded where they lie on each other.
+    let made: Vec<[u32; 3]> = m.model.primitives[at].vertices.iter().map(|v| v.position.map(f32::to_bits)).collect();
+    let drawn = lib.look.as_ref().unwrap().garments[g].data.drawn.len() as u32;
+    let mut edges: std::collections::BTreeMap<([u32; 3], [u32; 3]), Vec<[usize; 3]>> = Default::default();
+    for t in m.model.primitives[at].indices.chunks_exact(3) {
+        // (A garment seen from both sides has its drawn vertices twice; the front ones are enough.)
+        if t.iter().any(|&k| k >= drawn || hangs[k as usize].y > 0.8) {
+            continue;
+        }
+        let t = [t[0] as usize, t[1] as usize, t[2] as usize];
+        for k in 0..3 {
+            let (a, c) = (made[t[k]], made[t[(k + 1) % 3]]);
+            edges.entry((a.min(c), a.max(c))).or_default().push(t);
+        }
+    }
+    let pairs: Vec<([usize; 3], [usize; 3])> = edges.values().filter(|e| e.len() == 2).map(|e| (e[0], e[1])).collect();
+    assert!(pairs.len() > 300, "only {} edges of a skirt", pairs.len());
+    let turned = |at: &[Vec3], (a, c): &([usize; 3], [usize; 3])| -> f32 {
+        let n = |t: &[usize; 3]| (at[t[1]] - at[t[0]]).cross(at[t[2]] - at[t[0]]).normalize_or_zero();
+        n(a).dot(n(c)).clamp(-1.0, 1.0).acos().to_degrees()
+    };
+    let clip = b.clips.get(b.clips.index(humanity_animation::standing::STAND).unwrap());
+    let sharpest = |body: &LoadedBody| -> f32 {
+        let mut most = 0.0_f32;
+        for step in 0..8 {
+            let (mut pose, mut model) = (Pose::default(), Vec::new());
+            clip.sample(skeleton, step as f32 * 0.4, &mut pose);
+            humanity_animation::retarget::apply_twists(skeleton, &lib.humanoid, &mut pose);
+            pose::model_matrices(skeleton, &pose, &mut model);
+            let stands = skinned(body, &model);
+            most = pairs.iter().map(|p| turned(&stands, p) - turned(&hangs, p)).fold(most, f32::max);
+        }
+        most
+    };
+    let (is, was) = (sharpest(&new), sharpest(&old));
+    if debug() {
+        eprintln!("standing creases the skirt by {is:.0} degrees at most, {was:.0} as it was stored before");
+    }
+    assert!(is < 45.0, "standing creases the skirt by {is:.0} degrees ({was:.0} as it was stored before)");
+    assert!(was > 60.0, "the red arm creases by {was:.0} degrees only");
 }
 
 /// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;

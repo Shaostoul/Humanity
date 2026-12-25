@@ -11,5 +11,5 @@
   "gap": 24,
   "least_page": 1100,
   "tab": 24,
-  "start_folded": ["/chat", "/maps", "/studio", "/watch"]
+  "start_folded": ["/chat", "/maps", "/roadmap", "/studio", "/watch"]
 }
