@@ -1420,7 +1420,8 @@ fn snapshot_settings_find() {
                 state.go(crate::gui::GuiPage::Settings, crate::gui::How::Beside);
                 state.prefs.settings.find = crate::gui::pages::settings::find::Finder::looking_for("GUI scale");
             }
-            // The rows it finds are the ones the first frame drew.
+            // The rows it finds are the ones the first frame drew. The section named at the top is a frame
+            // behind, so the picture of the phone, its third frame, still says the first section.
             if drawn.get() == 2 {
                 crate::gui::pages::settings::find::open_first(state);
             }

@@ -122,9 +122,8 @@ fn a_press_goes_to_the_setting_and_marks_it() {
 }
 
 /// THE SECTION NAMED AS CURRENT IS THE SETTING'S OWN, on a phone's own layout, for the first setting of
-/// every section: those stand closest under their titles, where the room kept over a setting reached past
-/// the title and the list named the section before (seen in a picture, 2026-12-25: "Account", at "Size of
-/// everything").
+/// every section: those stand closest under their titles, so too much room kept over a setting
+/// (`ROOM_OVER`) names the section before it.
 #[test]
 fn a_setting_gone_to_names_its_own_section() {
     humanity_core::platform::device::set_phone_preview_here(Some(true));
