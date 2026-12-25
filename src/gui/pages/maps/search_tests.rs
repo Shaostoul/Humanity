@@ -508,5 +508,9 @@ fn the_web_ship_plan_finds_are_current() {
         Ok(_) => "stale",
         Err(_) => "missing",
     };
+    let text: Vec<char> = want.trim_end().chars().collect();
+    for (i, part) in text.chunks(3000).enumerate() {
+        println!("SHIPFIND {i:04} {}|", part.iter().collect::<String>());
+    }
     panic!("data/maps/ship_find.json is not the app's finds on the shipped ship ({why}); write it again with HUMANITY_WRITE_SHIP_PLAN=1");
 }
