@@ -97,6 +97,9 @@ const ALLOWLIST = {
   // is saved. The look in use is read from disk (src/gui/theme/file.rs), and a rig's data/ is the tree's,
   // so a rig shows the built-in one only by pressing that button.
   "data/gui/theme.ron": "the look in use is disk first (src/gui/theme/file.rs); the built-in copy is what Theme > Back to the start puts back",
+  // The small program's few questions (crates/humanity-first/build.rs cuts them out of data/i18n, 2026-12-23): built in
+  // alone, since it must speak when no data folder can be read. A rig starts no small program and is never asked.
+  "OUT_DIR/words.json": "the questions of the small program that starts first; asked in the system's own window, never of a rig",
   // The default keys (2026-12-08, data/keybinds.toml). src/config/keybinds_file.rs `read` and
   // `load_at_boot` read the data folder's copy first and note the built-in one when it is missing or
   // does not read; Keymap::shipped's other readers are Keybinds::default (the keys until boot reads
@@ -764,8 +767,8 @@ function analyse(root = REPO, opts = {}) {
     const embeddedOnly = e.reads.filter((r) => !r.disk_first && !r.reviewed);
     for (const r of e.reads) if (r.reviewed && !r.disk_first) reviewUsed.add(r.key);
     if (target.startsWith("OUT_DIR/")) {
-      cls = target === "OUT_DIR/hos_src_stamp.txt" ? "stamp" : "UNCLASSIFIED";
-      reason = cls === "stamp" ? "the source stamp itself, written by build.rs from the fingerprinted inputs" : "an OUT_DIR file that is not the stamp";
+      cls = target === "OUT_DIR/hos_src_stamp.txt" ? "stamp" : allow[target] ? "allowlisted" : "UNCLASSIFIED";
+      reason = cls === "stamp" ? "the source stamp itself, written by build.rs from the fingerprinted inputs" : allow[target] || "an OUT_DIR file that is not the stamp";
     } else if (underInputs(target)) {
       cls = "fingerprinted";
       reason = `under ${underInputs(target)}`;

@@ -22,7 +22,7 @@ use humanity_core::i18n::{t, tf};
 use humanity_core::platform::autostart::{self, Entry};
 use std::path::Path;
 
-/// The word that starts the base service alone (src/main.rs).
+/// The word that starts the base service alone (src/program.rs).
 const BACKGROUND: &str = "--background";
 
 /// What the person chose to start when they sign in.

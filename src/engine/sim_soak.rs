@@ -619,7 +619,7 @@ fn routine_arg(args: &[String]) -> Result<Option<String>, String> {
     }
 }
 
-/// `HumanityOS --sim ...` (src/main.rs dispatches here before any window, relay or update check):
+/// `HumanityOS --sim ...` (src/program.rs dispatches here before any window, relay or update check):
 /// the report on standard output and, with `--report`, as JSON in a file. Returns the exit code:
 /// 0 done, 2 refused or asked wrongly.
 pub fn cli_main(args: &[String]) -> i32 {

@@ -17,7 +17,7 @@ same types, and because it is all of AI a person who never chooses AI has in the
 - **Size:** 453 lines in 2 files, 124 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): ai-engine, gui, engine, base, app. **Used today by:** ai-engine 25, gui 17.
+- **May be used by** (the plan): ai-engine, gui, engine, base, app, big-part. **Used today by:** ai-engine 25, gui 17.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 4 tests, and this runs exactly them, checked against every test's name:
 

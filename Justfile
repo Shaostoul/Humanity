@@ -865,7 +865,7 @@ verify-phone-web *args:
 # make-clips (just clips) and boot-timing. Each also checks, after copying the
 # exe into its rig, that the copy is byte-identical to what the gate judged,
 # and starts the game with HUMANITY_NO_HANDOFF=1 so it cannot hand itself to a
-# newer v*_HumanityOS.exe (src/main.rs find_newer_exe).
+# newer v*_HumanityOS.exe (src/program.rs find_newer_exe).
 #
 # NOT in `just verify` and never will be: verify runs headless in CI with no
 # GPU. This needs the dev machine. Takes ~3 minutes. Run it before pushing
@@ -1516,6 +1516,9 @@ clippy:
 # right, the tags were right, and the operator spent two days testing a build
 # from before all of it.
 #
+# On Windows the taskbar copy is in two parts, as everybody's program is (docs/design/updater.md): archive-build.js links
+# them from this build, about a minute more. The versioned archive stays the plain program, as the rigs' is.
+#
 # Build + archive + refresh the taskbar exe
 deliver:
     cargo build --features native --release
@@ -1546,7 +1549,7 @@ check-delivery:
 # interactive launches, so they carry the proof. Agents must NEVER use
 # play/launch; they get launch-bg / probe-sweep.
 play: deliver
-    HUMANITY_TAKE_FOCUS=1 node scripts/archive-build.js --launch
+    HUMANITY_TAKE_FOCUS=1 node scripts/archive-build.js --launch-only
 
 # Launch latest build without rebuilding (operator's interactive launch)
 launch:
@@ -1556,8 +1559,8 @@ launch:
 # whatever you are doing and never grabs the cursor.
 #
 # Boots target/release/ DIRECTLY and deliberately. It must not go through
-# archive-build.js --launch-only, which boots the newest v*_HumanityOS.exe in the
-# repo root instead: that is the last `just deliver` ARCHIVE, which is older
+# archive-build.js --launch-only, which boots the operator's copy in the
+# repo root instead: that is the last `just deliver`, which is older
 # than the build you just made. An agent verifying a renderer change against a
 # binary that predates the change sees no panic and reports success, which is
 # exactly the v0.782-784 / v0.1029-1038 failure class. Found by a doc-truth audit

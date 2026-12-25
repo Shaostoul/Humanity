@@ -30,7 +30,7 @@
 //   (requireBootCopy), and the game is started through lib/game-launch.js
 //   spawnGame, which checks that copy again right before it spawns, sets
 //   HUMANITY_NO_HANDOFF=1 so it cannot hand itself to a newer
-//   v*_HumanityOS.exe (src/main.rs), and, should an older build do it anyway,
+//   v*_HumanityOS.exe (src/program.rs), and, should an older build do it anyway,
 //   stops the handed-off process and reports it. When the pre-boot machine wait
 //   actually waited, the gate runs again after it: what we waited for may have
 //   been a build of this very exe, which would otherwise fail the copy check.

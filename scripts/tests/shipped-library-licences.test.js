@@ -61,6 +61,11 @@ const FINDING = "docs/reference/findings/2026-11-21-dxc-redistribution.md";
  * `["dxcompiler.dll", FINDING]`. */
 const PENDING = new Map([]);
 
+/** Our own code, built by this workflow as a library: the big part of the Windows program, packed inside the exe
+ * (docs/design/updater.md; its packages' notices are in THIRD-PARTY-NOTICES.txt as for any program), and the stand-in
+ * for it that a check runs. Only by the names cargo gives them, and never copied into the download. */
+const OUR_OWN = new Set(["humanity_big_part.dll", "humanity_first.dll"]);
+
 /** A library file by its name: Windows DLLs, Linux shared objects (versioned too), macOS dylibs. */
 const isLibrary = (name) => /\.(dll|dylib)$/i.test(name) || /\.so(\.\d+)*$/i.test(name);
 /** A library named anywhere in a word (a path, a variable-prefixed path). */
@@ -177,7 +182,7 @@ function workflowDownload(text) {
       continue;
     }
     w.forEach((word, i) => {
-      if (MENTIONS_LIBRARY.test(word) && !FILE_TESTS.has(w[i - 1])) {
+      if (MENTIONS_LIBRARY.test(word) && !FILE_TESTS.has(w[i - 1]) && !OUR_OWN.has(path.posix.basename(word))) {
         unknown.push({ line, what: `"${word}" in a \`${w[0]}\` command (not a cp/mv this check can read)` });
       }
     });
@@ -240,6 +245,13 @@ test("a way in it cannot see fails as unknown; a file test of a library does not
   assert.strictEqual(unknown.length, 2, JSON.stringify(unknown));
   assert.match(unknown[0].what, /recursive copy/);
   assert.match(unknown[1].what, /extra\.dll/);
+});
+
+test("our own library packed into the program needs no licence of its own; beside it, as a copy, it would", () => {
+  assert.deepStrictEqual(workflowDownload(SAMPLE_HEAD + "          node join.js small.exe $out/humanity_big_part.dll $out/x.exe\n").unknown, []);
+  assert.strictEqual(workflowDownload(SAMPLE_HEAD + "          node join.js small.exe $out/other_engine.dll $out/x.exe\n").unknown.length, 1);
+  const { shipped } = workflowDownload(SAMPLE_HEAD + "          cp $out/humanity_big_part.dll dist/HumanityOS/\n");
+  assert.deepStrictEqual(librariesWithoutLicence(shipped.map((s) => s.path)), ["humanity_big_part.dll"]);
 });
 
 // ---- the real download ----
