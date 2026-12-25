@@ -22,7 +22,7 @@ pub(crate) fn feed_at(t: f64, origin: DVec3) -> MapSelf {
     let rot = orbit::attitude(&def.attitude, pos, vel);
     MapSelf {
         ship_id: "home".into(),
-        ship_name: "UHS Mothership".into(),
+        ship_name: "UHS Kintsugi".into(),
         parent: "earth".into(),
         parent_mu: orbit::MU_EARTH,
         ship_pos_m: origin + pos,

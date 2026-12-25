@@ -91,6 +91,7 @@ use humanity_systems::persistence::ShipPlace;
 use humanity_ship::ship_structure::{HomeBerth, ShipStructure};
 use humanity_ship::starts::Starts;
 use glam::Vec3;
+use humanity_core::round_the_ring::apart;
 
 /// The sentence a player reads when the server's ship is not theirs (one copy, shared with
 /// the relay, which refuses such a join with it).
@@ -455,7 +456,7 @@ pub(crate) fn plan_welcome(ship: Option<&ShipStructure>, welcome: &serde_json::V
     // there.
     let held = relay_holds_us(welcome);
     let rejoin = welcome.get("rejoin").and_then(|r| r.as_bool()).unwrap_or(false);
-    let stand = stand_where_held(is_arrival(ctx.arrived_on, ctx.server), rejoin, held.map(|h| h.distance(ctx.camera)));
+    let stand = stand_where_held(is_arrival(ctx.arrived_on, ctx.server), rejoin, held.map(|h| apart(h, ctx.camera, ship.round_m()).length()));
     let stand_at = |door: Option<Vec3>| if stand { held.or(door) } else { None };
     // The home of a friend they live in, whose permit the server has just read (relay/handlers/home_shared.rs).
     let lives_in = welcome.get("lives_in").and_then(|p| p.as_str());
@@ -575,7 +576,7 @@ pub(crate) fn guest_stand(ship: &ShipStructure, held: Option<Vec3>, door: Option
         return (wanted, false);
     }
     match held.filter(|h| !shut(*h)).or(door) {
-        Some(at) => (Some(at), held.is_some_and(|h| h.distance(at) > FAR_FROM_HELD_M)),
+        Some(at) => (Some(at), held.is_some_and(|h| apart(h, at, ship.round_m()).length() > FAR_FROM_HELD_M)),
         // No Commons, and the relay holds us on a plot: nowhere better to stand.
         None => (wanted, false),
     }
@@ -2146,7 +2147,7 @@ mod tests {
             let (p1, p2) = (plot("r0-32-0"), plot("r0-30-0"));
             let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the ship has the Commons");
             let tube = ship.plot_door_tube(&p1, None).expect("r0-32-0 has a door corridor");
-            // The last home: the parks across Main Street (2026-12-20) come after the homes.
+            // The last home: the parks and commons (2026-12-20) come after the homes.
             let last = ship.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes");
             let street = ship.zones.iter().find(|z| z.id == last.door.zone).expect("the last plot's street");
             Places {
@@ -3513,6 +3514,10 @@ mod tests {
         let new = home_went(&welcome(0), &stay, false).expect("told");
         assert!(new.contains("away for more than 30 days") && new.ends_with("all your things are safe."), "{new}");
         assert!(home_went(&welcome(2), &stay, false).unwrap().ends_with("what does not fit here is kept for you."));
+        // 0 days: nobody was given it, the ship changed.
+        let left = serde_json::json!({ "type": "game_welcome", "home_went": { "days": 0, "kept": 0 } });
+        assert!(home_went(&left, &stay, false).unwrap().starts_with("The ship was rebuilt"));
+        assert!(home_went(&left, &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
         assert!(home_went(&welcome(2), &guest, true).unwrap().contains("you get a home again as soon as one can be had"));
         assert_eq!(home_went(&welcome(2), &guest, false), None, "a guest who was told is not told again");
         assert_eq!(home_went(&welcome(2), &refuse, false), None);

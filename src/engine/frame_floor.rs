@@ -190,7 +190,8 @@ mod tests {
         let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
         let at = |x: f32, z: f32| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [0.0; 2] };
         let square = |z0: f32, z1: f32| [at(0.0, z0), at(1.0, z0), at(1.0, z1), at(0.0, z1)];
-        let verts: Vec<Vertex> = [square(-60.0, -8.0), square(-8.0, 0.0), square(0.0, 55.0), square(3.0, 9.0)].concat();
+        let [near, far] = floor.plate(0).z.map(|z| z as f32);
+        let verts: Vec<Vertex> = [square(near - 50.0, near), square(near, far), square(far, far + 55.0), square(3.0, 9.0)].concat();
         let indices: Vec<u32> = (0..4u32).flat_map(|q| [0, 2, 1, 0, 3, 2].map(|k| q * 4 + k)).collect();
         let parts = by_plate(&floor, &verts, &indices);
         assert_eq!(parts.iter().map(|(p, v, i)| (*p, v.len(), i.len())).collect::<Vec<_>>(), [(-1, 4, 6), (0, 4, 6), (1, 8, 12)]);

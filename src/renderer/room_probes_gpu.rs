@@ -1037,7 +1037,7 @@ impl Renderer {
         // offset by it before `set_point_lights` earlier this frame. Written
         // whether or not room GI is on: a floor is lighting, not bounce.
         let render_slabs: Vec<OccluderSlab> =
-            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().map(|s| s.shifted(shift((s.min + s.max) * 0.5))).collect() };
+            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().filter_map(|s| s.laid(shift)).collect() };
         // The sun's list (`room_probes::layered_rows`): the slabs grouped into
         // layers behind a layer row each, so a fragment crosses each layer's
         // plane once and skips a layer its path misses (a low sun's), and
@@ -1603,7 +1603,7 @@ mod tests {
         // The glass room has a window onto a ring's deck in its -x wall and an open door to the hall in
         // its -z one (renderer/room_openings.rs).
         let (a, b) = (glass_room.min, glass_room.max);
-        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: 0 };
+        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: Some(0) };
         let ways = [
             way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
             way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),

@@ -11,9 +11,8 @@
 //!    it was built from changes (`NavCache`, keyed by a fingerprint of its inputs), and every time
 //!    while the Dev page's "Turn off all reuse" switch is off (the caller passes
 //!    `humanity_core::reuse::enabled()`).
-//! 2. THE PATH (`path`): A* over the rectangles (Hart, Nilsson and Raphael, 1968), the corridor of
-//!    rectangles string-pulled into the shortest line through their portals by the funnel algorithm
-//!    (Lee and Preparata, 1984; the "simple stupid funnel" form, Mononen, 2010).
+//! 2. THE PATH (`path`): the shortest walk there is, by Polyanya (Cui, Harabor and Grastien, 2017): a search that
+//!    looks through each opening between two rectangles from the last corner on the way.
 //! 3. AVOIDANCE (`avoid`): optimal reciprocal collision avoidance between people (ORCA; van den Berg,
 //!    Guy, Lin and Manocha, "Reciprocal n-Body Collision Avoidance", ISRR 2009, published 2011): each
 //!    person takes half the responsibility for missing each neighbour, and keeps clear of the

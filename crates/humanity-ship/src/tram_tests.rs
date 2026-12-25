@@ -202,7 +202,9 @@ fn the_ship_s_line_calls_at_its_platforms() {
     let ship = crate::ring_plots::world_ship(&data).expect("the world ship");
     ship.check_trams().expect("the line runs");
     let tracks = ship.tram_tracks();
-    let [t] = tracks.as_slice() else { panic!("one line, not {}", tracks.len()) };
+    // Main Street's, then one for each further town centre whose column is open.
+    let [t, ..] = tracks.as_slice() else { panic!("no line") };
+    assert_eq!(tracks.len(), ship.trams.len());
     assert_eq!(t.line.calls_at, ["fore", "town", "hub"]);
     let panels = crate::door_panels::ship_panel_placements(&ship);
     let doors: Vec<_> = panels.iter().filter(|p| !p.is_window && t.stop_at_edge(p.center, 0.2).is_some()).collect();

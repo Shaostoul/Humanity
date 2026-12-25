@@ -599,6 +599,10 @@ that screen, and on the mess hall's wall under its camera. The cables are rows o
 ceiling, and a square has none. What shows is the box and the short ends that come up out of the floor. The same
 test that keeps the cameras off gardens holds that each has its cable.
 
+**In every town centre.** Each of the ring's eight has these cameras, boxes and screens again (home-grid.md 11.2): a
+screen there shows its own centre's camera, and the cog lists it with its avenue ("The town square, from above,
+Avenue 15").
+
 | Camera | Where | What it sees | State |
 |---|---|---|---|
 | `camera_square` | a mast at the square's end by the homes, 14 m up, looking down 48 degrees | the whole floor map, the town hall's side, the tram's stop, Main Street | placed |

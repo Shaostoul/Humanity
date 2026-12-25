@@ -317,6 +317,9 @@ pub struct HeldHome {
     pub id: String,
     pub kind: String,
     pub start: String,
+    /// Its number on its ring's list of homes, 1 for the nearest to the first town hall.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub number: Option<u32>,
 }
 
 /// One start as the answer offers it: its words (from the server's own starts file, so a client
@@ -410,10 +413,11 @@ fn is_zero(n: &u32) -> bool {
 }
 
 /// A home that went to somebody else while its holder stayed away and the ship was full (2026-12-24,
-/// src/relay/handlers/homes_away.rs): what its holder is told when they come back, in the app's own words.
+/// src/relay/handlers/homes_away.rs), or one whose plot the ship has no more since its files changed: what its holder is told
+/// when they come back, in the app's own words.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HomeWent {
-    /// They had been away longer than this many days.
+    /// They had been away longer than this many days. 0: nobody was given it, the ship changed.
     pub days: u32,
     /// How many of the pieces that stood on their plot are packed for them still.
     pub kept: u32,
@@ -451,6 +455,9 @@ pub struct HomeAnswer {
     /// nothing of homes (too busy, no ship).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open: Option<bool>,
+    /// The plot of the home held for them, while they live elsewhere or nowhere: they may move there at any time, homes open or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held_for_you: Option<String>,
     /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub away_days: u32,
@@ -623,10 +630,11 @@ mod tests {
         use crate::ship_structure::{HomeDesign, ShipStructure};
         let starts = the_file();
         let ship = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
+        let of_each = crate::test_homes::one_of_each_kind(&ship);
         let types = crate::structure::zone_types();
         // The drafts for developers too (`dev`): a Dev game makes them, so they must stand.
         for s in starts.starts.iter().filter(|s| s.offered) {
-            let plots: Vec<&str> = ship.plots.iter().filter(|p| p.kind == s.plot_kind).map(|p| p.id.as_str()).collect();
+            let plots: Vec<&str> = ship.plots.iter().filter(|p| p.kind == s.plot_kind && of_each.contains(&p.id)).map(|p| p.id.as_str()).collect();
             assert!(!plots.is_empty(), "the {} start lives on {} plots, and the shipped ship has none", s.id, s.plot_kind);
             let design = HomeDesign::built_in(&s.design).expect("the design is built in");
             for id in &plots {
@@ -700,7 +708,7 @@ mod tests {
         let cabin = starts.get("cabin").unwrap();
         let apartment = starts.get("apartment").unwrap();
         let held = HomeAnswer {
-            plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into() }),
+            plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into(), number: None }),
             starts: vec![StartOffer::of(cabin, 14), StartOffer::of(apartment, 0)],
             ..Default::default()
         };
@@ -722,7 +730,7 @@ mod tests {
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
 
-        let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into() };
+        let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into(), number: None };
         let refused = HomeAnswer {
             plot: Some(mine.clone()),
             refused: Some(HomeRefusal::HoldsOne),

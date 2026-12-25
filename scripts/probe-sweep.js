@@ -195,6 +195,9 @@ const BP2 = require("./lib/bed-probe-check.js");
 // The tree card gate (BUG-301): a vantage with `min_tree_cards` must draw its card stage, read from
 // the counter every screenshot's done file carries (`tree_cards`).
 const TC = require("./lib/tree-cards-check.js");
+// The ring clock gate (BUG-776): a vantage with `ring_clock` must find the ship's ring lit at the ship's
+// own hour, from its side of the glass, read from every screenshot's done file (`ring_light`).
+const RC = require("./lib/ring-clock-check.js");
 // The foot_probe vantage check (character animation rung 2a): every near body's drawn feet against
 // the ground under them.
 const FP2 = require("./lib/foot-probe-check.js");
@@ -468,6 +471,29 @@ function checkStationPark(v, done, rec, label, misses) {
   if (!verdict.ok) misses.push(`${label}: ${verdict.message}`);
 }
 
+// Wait until the game is in the world: its own answer to the autopilot's request. The world's shaders take 10 to 30 s on a
+// quiet PC and minutes on a busy one (2026-12-25: none after 180 s, while its pages were drawn all along), so a game that
+// still runs has ten minutes. A game that ended is said at once, and a start that failed leaves its logs in
+// .probe-rig/failed-starts/, since the next start overwrites them.
+async function waitWorld(game) {
+  const t0 = Date.now();
+  let told = false;
+  let why = "not in the world after 10 minutes, though the game still runs";
+  while (Date.now() - t0 < 600000) {
+    const ap = await waitFile("autopilot_done.json", 5000);
+    if (ap && ap.ok === true) return ap;
+    if (ap) { why = JSON.stringify(ap); break; }
+    if (game && game.exited()) { why = game.describe(); break; }
+    if (!told && Date.now() - t0 > 180000) {
+      told = true;
+      log("  the world is not open after 3 minutes, which is what a very busy PC does; the game still runs, so waiting up to 10");
+    }
+  }
+  const keep = path.join(RIG, "failed-starts", new Date().toISOString().replace(/[:.]/g, "-"));
+  fs.mkdirSync(keep, { recursive: true });
+  for (const f of fs.readdirSync(path.join(RIG, "logs"))) fs.copyFileSync(path.join(RIG, "logs", f), path.join(keep, f));
+  throw new Error(`autopilot failed: ${why} (its logs are kept in ${keep})`);
+}
 async function waitBoot(timeoutMs, game = null) {
   const t0 = Date.now();
   while (Date.now() - t0 < timeoutMs) {
@@ -865,8 +891,8 @@ async function main() {
     log("entering world (autopilot)...");
     clearDone("autopilot_done.json");
     req("autopilot_request.json", {}); // no server_url: the pinned one stands. An empty one let the game fill in the live server and dial it (2026-10-05, BUG-160)
-    const ap = await waitFile("autopilot_done.json", 180000);
-    if (!ap || ap.ok !== true) throw new Error(`autopilot failed: ${JSON.stringify(ap)}`);
+    const ap = await waitWorld(game);
+    log(`in the world ${((ap.waited_for_world_ms || 0) / 1000).toFixed(1)} s after it was asked for`);
 
     // HIDDEN FROM THE OPERATOR'S SCREEN (2026-11-14, src/engine/rig_window.rs). Asked of the window
     // itself, from outside the game (lib/window-state.js: DWM's cloak read-back, the extended style,
@@ -1224,6 +1250,12 @@ async function main() {
           const tcv = TC.judgeTreeCards(v, shot);
           rec.tree_cards = { judged: tcv.judged, ok: tcv.ok, message: tcv.message, reading: shot.tree_cards === undefined ? null : shot.tree_cards };
           if (tcv.judged) log(`  tree cards: ${tcv.message}`);
+        }
+        // THE RING'S CLOCK (BUG-776): the hour the ship's ring is lit at, judged below.
+        {
+          const rcv = RC.judgeRingClock(v, shot);
+          rec.ring_clock = rcv;
+          if (rcv.judged) log(`  ring clock: ${rcv.message}`);
         }
         // PAIRED capture (environment program increment 2): a vantage
         // with `captures: 2` shoots again after `pair_gap_s`, producing
@@ -1595,6 +1627,10 @@ async function main() {
             rec.ok = false;
             rec.error = `TREE CARDS: ${rec.tree_cards.message}`;
           }
+        }
+        if (rec.ok && rec.ring_clock && !rec.ring_clock.ok) {
+          rec.ok = false;
+          rec.error = `RING CLOCK: ${rec.ring_clock.message}`;
         }
         if (rec.ok && rec.ground_probe && !rec.ground_probe.ok) {
           rec.ok = false;

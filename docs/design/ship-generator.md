@@ -58,6 +58,8 @@ whose scripts this generator ports to Rust.
   material ships follow once it works. Built the same day: the steel ship, its homes on the plot,
   the hangars under them and a dry disc at each end (master plan 1.16); the colony orders removed.
   *Since 2026-12-20* (master plan 1.18): one disc a train, at the stern, the bow open.
+  *Since 2026-12-23* the rings are 2,322.4 m in radius, so that eight town centres stand evenly round each (the operator:
+  "Let's do 8. That way the drum divides evenly easily.").
 - **Rung 0 needs no renderer and no game boot:** the generator plus a 2-D side-view lineup drawn
   by the Maps page. Rung 0 can be dispatched now. The 3D rungs follow ship-geometry's rungs.
 
@@ -94,7 +96,8 @@ An order is a few lines. The steel ship, the world ship (comments shortened):
 // data/ship/orders/steel_ship.ron
 (
     name_key: "ship_gen.orders.steel_ship",
-    size: Radius(2286.0),            // or HomesPerRing(n): the generator finds the smallest radius
+    // or Radius(r), as long as the rules allow; or HomesPerRing(n): the generator finds the smallest radius
+    size: RadiusAndRows(radius_m: 2322.4, row_pairs: 36),
     rings_per_car: 2,                // rings come in pairs that spin opposite ways (3.17.2)
     cars: 1,                         // pairs in a train (Drum 1 is 3)
     // or Drum; front: what faces the open bow, Glazed or Steel (master plan 1.21)
@@ -111,10 +114,14 @@ A bow (the mothership's) and a stern (the jump reactors and the main radiators) 
 and tails, not yet in the order.
 
 **The steel ship** (master plan 1.14, 2026-12-19), on 1.12's plot (34 m along the axis, 55 m round
-the ring), the world ship: two bare rings of S690QL steel, 2,286 m in radius at the floor, each
-2,670 m long (36 row pairs of 74 m and a path) with 252 plots round (63 blocks of four), 17,055
-plots for homes a ring, a turn every 96 s (0.63 rpm). Since 2026-12-23 the last row pair is the herds' pasture
-(`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), so 16,577 homes stand on a ring. The tests in `tests.rs` pin these.
+the ring), the world ship: two bare rings of S690QL steel, 2,322.4 m in radius at the floor, each
+2,670 m long (36 row pairs of 74 m and a path) with 256 plots round (64 blocks of four), 17,326
+plots for homes a ring, a turn every 97 s (0.62 rpm). (Until 2026-12-23: 2,286 m and 63 blocks. Eight town centres
+stand evenly round 64.) Since the same day the last row pair is the herds' pasture
+(`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), and since 2026-12-24 eight town centres
+have their cells (`centres` in `data/ship/shared_places.ron`) and
+three rows are kept free of homes for a race track, a sea and a stream (`kept_rows` in
+`data/ship/gen_rules.ron`), so 16,005 homes stand on a ring. The tests in `tests.rs` pin these.
 
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
@@ -127,19 +134,31 @@ walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home
 the cross paths.
 
 **The disc at the stern** (master plan 3.22.5, 1.14, 1.16 and 1.18; the order's `tail: Disc`): one
-still disc past the steel ship's last ring, 30 m off it, its rim 55 m past the rings' floor (4,682 m
+still disc past the steel ship's last ring, 30 m off it, 60 m deep, its rim 55 m past the rings' floor (4,755 m
 across), and the bow open. One disc a train since 2026-12-20 (master plan 1.18, question 37, the
 operator: "Also, let's only have one disc. That way one side of the ship is always open with a place
 to see stars or the planet."); a dry disc stood at each end from 2026-12-19 until then. Since 1.16
 no ship of the fleet carries shield water (the operator: "Let's go ahead and get rid of it. Since we
 got rid of the main shields."), so the disc is its steel frame alone (`stern_disc.disc_frame`, 1.5 t
-a square metre: 0.19 m of S690QL drawn as a plate, the size it had for 10 t/m2 of water, kept until
-the disc's own pass), and there is no skirt and no collar: the bow and the 80 m gap between the
-rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
-still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
-a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,455 m long without its mast (6,275 with it) and 0.91 Gt: the hull 455 Mt, the floor and
-soil 305, the roof 101, the disc's frame 26, the spine 14 and the air 5. Question 39's
+a square metre: 0.19 m of S690QL were it one plate, the size it had for 10 t/m2 of water), and there is
+no skirt and no collar: the bow and the 80 m gap between the
+rings are open. It is no air closure, since each ring's
+own edge walls hold its air.
+
+*Its back, built 2026-12-24* (`ship_gen/fittings.rs`; the sizes are the fleet study's,
+`docs/reference/research/2026-12-23-mothership-family`): the main hub and its dome, eight piers with 16 berths
+and 16 cranes, eight tanks of water and eight of liquid air, eight main engines, the repair bay, eight rows of
+still homes, eight cooling blades, the thrusters, three dishes, the rails, the hatches, the painted figures and
+the yard's 64 arms. **They are a list in data**, `gen_rules.ron`'s `discs.back`: a form (a box, a drum, a ball, a
+dome, a dish, a track round the disc, a painted figure), its sizes, how many, how far out from the axis or the
+rim, and which way round. A new thing is a new row there, a look in `drums.ron`'s `materials` and a name in
+`en.json`. Budget, stated before it was built: under 20,000 faces, 0.1 ms a frame with the whole disc in view and
+nothing from aboard. Not yet: ships at the berths, lights at night, the cranes at work, the disc standing still
+while the rings turn, and what is inside it (the jump core, the reactors). Not seen in the game yet.
+
+The ship is 5,515 m long without its mast and the cooling blades (6,770 from the tip of one to the tips of the
+others) and 0.93 Gt without what fills the disc's tanks, 12 Mt: the hull 474 Mt, the floor and
+soil 310, the roof 103, the disc's frame 27, the spine 14 and the air 5 (0.91 Gt until the ring had 64 blocks, 2026-12-23). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
 adds (1.14's hull to load 1.0): the hull carries 55.6 kPa, 722 mm of S690QL (5.67 t/m2), where
@@ -148,8 +167,8 @@ panes at 0.79 to 0.84 Gt counting the thicker glass alone (`rib-view.js`); the g
 the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
-past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
-1.11 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
+past the floor; then the ship is 5,525 m long, the disc, skirt and collar 240 Mt and the whole ship
+1.15 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
 or the disc.
 
 **The spine, built 2026-12-23** (master plan 3.22.4, 1.19 and 1.26; `gen_rules.ron`'s `spine`): a
@@ -199,7 +218,7 @@ A new size is a new file in `data/ship/orders/`, never code (infinite-of-x).
 
 **Where the player's home sits is data too:** `world_ship` in `data/ship/drums.ron` names the
 order, `steel_ship` since 2026-12-19 (master plan 1.14; `colony_1m` before, 1.10). At that ring's
-radius a 55 m plot sags about 165 mm below a straight line across it (derived: 55² / (8 x 2,286)),
+radius a 55 m plot sags about 163 mm below a straight line across it (derived: 55² / (8 x 2,322.4)),
 against 1.51 m on Drum 1 (home-grid.md section 8's table), so a home built flat sits on it as on
 gentle ground.
 
@@ -295,13 +314,14 @@ the structural solver or the operator to correct).
    - **Trams along the ring** (home-grid.md 12.6; built 2026-12-22): a walker at 1.4 m/s takes 3.6
      minutes along a 300 m sector ring but 111 minutes along a 9.3 km ring (derived). So rings of 1
      km in radius and up have tram lines along their length on the underside's floor, one under
-     every third cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
-     `tram_lines`): 21 on the steel ship, 684 m apart. Each stops under the middle row pair and the
+     every fourth cross path, Main Street's first (`gen_rules.ron`'s `trams`; the part
+     `tram_lines`): 16 on the steel ship, 912 m apart (every third, 21 of them, on the 63 blocks it had until
+     2026-12-23). Each stops under the middle row pair and the
      next, and every fourth pair outward, 10 stops a line, and a public stair stands over each of
-     the 210 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
+     the 160 (`RingGrid::stop_cells`): the stair is the last plot before the line's cross path, or
      the one before it where a park or another shared cell stands there. The other shared cells do
-     not move for them; 8 of the ring's 218 stairs stay evenly spread. A ring whose blocks three does
-     not divide takes the largest number under three that does. The lines are the superstructure's
+     not move for them; the ring's other stairs stay evenly spread. A ring whose blocks four does
+     not divide takes the largest number under four that does. The lines are the superstructure's
      transit line (mothership-superstructure.md, M2). Not yet: the stops and the cars.
    - **The underside's other ways** (home-grid.md 12.5 to 12.9; built 2026-12-22 as parts of the plan,
      `gen_rules.ron`'s `underside_ways`), on the rings that have trams:
@@ -520,7 +540,7 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
 
 ## 8. Budgets
 
-- **Generating a plan:** under 10 ms for any order on one core (judgement, measured by a test).
+- **Generating a plan:** under 25 ms for any order on one core (judgement, measured by a test).
   Grids are rules, so the 1,000,000 module costs about what the sector car does.
 - **The 2-D lineup:** under 1 ms of CPU a frame for a few hundred shapes, and nothing on the GPU
   beyond the page itself.
@@ -593,7 +613,7 @@ Each rung is a piece of the final system, never a stand-in to throw away.
      - The structure's mass is not reported until rung 4's solver sizes the members.
      - Corrections found by the tests: the steel wall of 3.19.2 (6.9 t/m2 at 355 MPa, not 7.0) and
        the locomotive (section 4.7), both noted in the master plan with the date.
-     - **Cost:** a plan of any size is under 300 parts and generates in under 10 ms (both tested);
+     - **Cost:** a plan of any size is under 300 parts and generates in under 25 ms (both tested; under 10 until the ring of 64 paths, 2026-12-24);
        the view keeps the five plans between frames, tagged with the files' stamp (checked once a
        second, every frame with `HUMANITY_NO_REUSE=1`), and paints only what is on the canvas.
        No GPU work beyond the page's own shapes.
@@ -777,7 +797,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        turned half round (mirrored until 2026-12-23), so every home has its street, and each cell is a little lighter,
        darker, warmer or cooler than the next (within 12%).
      - **The pictures** (`humanity_ship::plot_bake`): each garden on its design drawn once, straight
-       down, by a worker thread from the same parts a near plot is drawn from (the shell with its
+       down, by up to six worker threads (since 2026-12-25; one alone took 29 to 39 s, and until they are
+       done the far floor is bare grass) from the same parts a near plot is drawn from (the shell with its
        glass, the ground, the beds, every plant). Three layers of 512 x 512 texels, 7 cm along and 11
        round: colour with the share of sky each spot sees, normal with roughness, and the light of the
        garden's own lamps (3d). The smaller
@@ -830,7 +851,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
-       plots, in the paving's own look, from where the near streets' slabs stop.
+       plots, from where the near streets stop. Since 2026-12-24 a street is laid in bands, sidewalks, planted
+       strips, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
+       ones by the shader from the same file. The front walks and the paths of the shared places are laid in the look the
+       zone type "street" names (`data/blueprints/zone_types.ron`; BUG-777: until then the near ones were bare steel,
+       white at noon).
      - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
        half round to their own street: the same meshes, so the homes take half the memory they did while the odd
        rows' were mirror images (2026-12-23).
@@ -932,6 +957,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Not yet:** the light through leaves; and whether the
        sunline is a point overhead or a line that shines on walls facing fore and aft too, which is
        the operator's to choose.
+   - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
+     sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
+     own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the
+     bow's opening, lit where the way there stays clear of the floor and the disc at the stern, with an edge as
+     soft as the Sun is wide (0.00465 of the distance); under the roof, less by its glass and ribs. Things in
+     that patch need shadows from the Sun as well as from the deck's light: a second near view, drawn only while
+     the Sun comes in. Whether it shines by the ship's night too is the operator's to say.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window
@@ -1032,10 +1064,10 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.
      **2026-12-20:** one disc a train, at the stern (`tail: Disc`, the paragraph in section 3).
-   - **Still to build: the disc's own design.** A disc carries no water (master plan 1.16, the
-     operator's question 31 finished), but it stays: the yard, the docks, the drive, the jump core,
-     the hub and the still homes stand on it (1.18), and the frame is sized from what it carries
-     then, in place of 1.16's kept 1.5 t/m2. With it, the light mast on the bow end (1.19).
+   - **Built 2026-12-24: what stands on the disc's back** (section 3): the hub, the docks, the drive, the
+     tanks and the rest, a list in data.
+   - **Still to build:** what is inside the disc (the jump core, its three reactors), and its frame sized
+     from what it carries, in place of 1.16's kept 1.5 t/m2.
 
 ## 10. Risks
 
@@ -1154,8 +1186,8 @@ F9 comes last.
   column. The game counts from the home's own block. *Proof:* one save lived in at column 0, then at column 126,
   with nothing in the home moved.
   **The place written 2026-12-23, seen in no game yet: any number of columns, one number in `data/ship/homes.ron`
-  (`columns`).** Homes are given out from the town square outward. Two columns are open: 112 homes, 58 this side of
-  Main Street and 54 across it. All 252 make 16,571 homes and shared cells and 9,046 rooms, nearly all of them stretches of street.
+  (`columns`).** Homes are given out from the town square outward. 48 columns are open since 2026-12-25 (two until then): 3,003 homes on
+  the first ring. All 252 make 16,571 homes and shared cells and 9,046 rooms, nearly all of them stretches of street.
   - *What stood in the way was looking things up:* each room, door and home was looked for in the whole list, so the work grew with
     the square of the homes. `crates/humanity-ship/src/zone_finder.rs` notes once where every room is, by its name and by
     64 m squares of floor. The game keeps that until the ship changes (`BuildArea::ship_zones`).
@@ -1202,11 +1234,16 @@ F9 comes last.
   - *The Dev mode's Plots list* shows the twelve plots nearest yours, and any other by its name.
   - *The website's map* holds the two columns beside Main Street however many are open, and says so, because everyone who opens it
     downloads the file (`ring_plots::web_ship`).
-  - *Left, a step of its own before many columns open:* **a park or a commons is walked into only across Main Street.** Anywhere else it is
-    seen, and a person is stopped at its edge; with every column open that is about 640 of them. What it takes: a plot for each in an open
-    column, named by its row and column; a way in from its street, with a gap in its low wall, beside the open side that
-    faces the cross path where there is one (so a plot has more than one front walk); the turn kept on the plot instead of read
-    off its row, so that the open side faces a cross path on either side of it; and only the few nearest standing whole, as with homes.
+  - **A park and a commons in every open column (written 2026-12-24, seen in no game yet).** Until now only the ones across Main Street
+    could be walked into; anywhere else a person was stopped at the edge, about 640 of them with every column open. Each in
+    an open column is a plot now, named by its kind and its cell (`park-r0-24-1`), and called by the address a home there would
+    have: "Park, 3 Street 13". Which way it is open is one function's to say (`ring_plots::shared_cell_faces`): in the column
+    before a cross path its front is on that path, a verge away. Anywhere else a home stands past its front, so that side takes the low
+    wall and the side along its street is open instead, the same design with the two swapped
+    (`HomeDesign::by_its_street`), turned half round in an odd row as a home is. So nothing opens straight onto a cross path
+    from the column after it, where there is no verge to cross. The turn is the plot's own (`Plot::turned`), no longer read
+    off its row, and the far floor's table says it a cell at a time. The few nearest stand whole (homes.ron `stand`, `shared`),
+    and the rest are pictures and copies, as homes are.
 - **F5, the odd rows (M).** `HomeDesign::half_turned` and the same for a household's rows, its garden and its built
   pieces; the pictures and standing homes follow. *Proof:* turned twice is the same file, and the turned home's
   shell is the home's shell, turned.
@@ -1222,8 +1259,7 @@ F9 comes last.
 - **F8, small numbers all the way round (M).** The count moves with you from block to block, so the far side is as
   fine as home. The flat numbers also start again half way round, between columns 125 and 126. Walking over that line, being drawn
   there, directions, the room light, a friend a step past it, and who and what the server says is near are right already
-  (`humanity_core::round_the_ring`). Still to do: the walls between you and somebody past it are not
-  asked about when you strike at them.
+  (`humanity_core::round_the_ring`), and so is a blow at somebody over it, with the walls on both sides asked about.
 - **F9, the spin, felt and seen (M; asked for 2026-12-23).** Today aboard has one weight, 9.81 straight down
   (`gravity_m_s2`), and nothing turns the ring against the stars. The flat numbers know the axis, and which way and how fast the
   ring turns is `Floor::spin_rad_s` (over 0 is towards growing z, the way columns are counted; the second ring turns the
