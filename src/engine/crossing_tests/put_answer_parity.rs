@@ -340,6 +340,50 @@ fn a_parked_server_fetches_a_skipped_live_dm_and_never_reads_past_it() {
     tidy(&gs);
 }
 
+/// FOLLOWS AND PASSES ON A PARKED SERVER (BUG-753): friends made or lost there while the app is on
+/// another server count, and none of the notes is filed as a message.
+#[test]
+fn a_parked_server_takes_in_follows_and_passes() {
+    use crate::net::dm_pq::CTL_FRIEND_CERT;
+    crate::config::keep_saves_off_disk();
+    let (seed, me) = identity(236);
+    let (ben, cy) = (identity(237), identity(238));
+    let (mut gs, _active) = app(seed.secret(), &me, "parked-follow-active", &[]);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let url = crate::gui::pages::chat::norm_server_url(&format!("https://parked-follow-{nanos}.example"));
+    gs.chat.connections.push(crate::gui::ServerConnection { url: url.clone(), display_url: url.clone(), mailbox: MailboxFetch::already_read(), ..Default::default() });
+    let store = || DmStore::load(&seed, &me, &url);
+    let mut s = store();
+    s.set_following(&cy.1, true);
+    s.record_pass_sent(&cy.1, SentPass { serial: "c1".repeat(16), may: "invite,message".into() });
+    s.save();
+
+    let pass = |issuer: &(crate::net::keys::IdentityKeys, String), to: &str, serial: &str| {
+        humanity_protocol::pq_crypto::build_friend_cert(issuer.0.secret(), "relay.example", &issuer.1, to, &serial.repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap()
+    };
+    let mine = (identity(236).0, me.clone());
+    let mut id = 0u64;
+    let mut arrives = |gs: &mut GuiState, from: &(crate::net::keys::IdentityKeys, String), to: &str, text: &str, cert: Option<String>| {
+        id += 1;
+        let inner = crate::net::dm_pq::build_signed_inner_ext(&from.0, &from.1, to, BASE + id, text, cert.as_deref()).unwrap();
+        bg_dm_new(gs, 0, &json!({ "type": "dm_new", "id": id, "content": crate::net::dm_pq::seal_v2(&kyber(seed.secret()), &inner).unwrap() }));
+    };
+    arrives(&mut gs, &ben, &me, CTL_FOLLOW, None);
+    arrives(&mut gs, &ben, &me, CTL_FRIEND_CERT, Some(pass(&ben, &me, "b1")));
+    arrives(&mut gs, &mine, &ben.1, CTL_FOLLOW, None);
+    arrives(&mut gs, &mine, &ben.1, CTL_FRIEND_CERT, Some(pass(&mine, &ben.1, "b2")));
+    arrives(&mut gs, &mine, &cy.1, CTL_UNFOLLOW, None);
+
+    let s = store();
+    assert!(s.is_follower(&ben.1) && s.is_following(&ben.1), "friends there");
+    assert!(s.cert_for(&ben.1).is_some() && s.cert_sent_to(&ben.1), "with both passes");
+    assert!(!s.is_following(&cy.1) && !s.cert_sent_to(&cy.1), "and unfollowed there");
+    assert_eq!(s.pending_withdrawals(), ["c1".repeat(16)], "her pass is withdrawn once we are on that server");
+    assert!(s.conversation(&ben.1).is_empty() && s.conversation(&cy.1).is_empty() && gs.chat.connections[0].dms.is_empty(), "none of it is a message");
+    s.remove_file_for_test();
+    tidy(&gs);
+}
+
 /// BUG-466'S `resync` ON THE SERVER WE ARE ON: the relay told this socket it skipped frames (it fell
 /// behind the broadcast channel), so a live DM, the last one too, or a put's answer may be gone. A
 /// pass to Ben and a DM to Ben are on their way, neither answered. On `resync` the mailbox is

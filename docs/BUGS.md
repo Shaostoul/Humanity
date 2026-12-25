@@ -11912,3 +11912,17 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `scripts/tests/notify-list-web.test.js`, test 11, seen red for each of the two words. The bell's browser test
   (`scripts/tests/top-bar-web.test.js`), which failed now and then on GitHub, failed for this: on a busy machine 14 times of 75 before the
   fix and 0 of 75 after it.
+
+## BUG-753: a follow or a friendship pass that came over a server you were not looking at was filed as a message and lost (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: reading how a block reaches the servers the desktop app is parked on (BUG-437).
+- **What a person met**: with two servers saved in the desktop app and the other one open, somebody following them, giving
+  them a pass or unfollowing them there changed nothing. The conversation in the sidebar showed `[[hum:follow]]` as if
+  the person had written it, and the read position had moved on, so opening that server never made it good. Their own
+  follows and unfollows made on another device went the same way: a pass that device had withdrawn still counted as given.
+- **Cause**: the parked path (`src/engine/bg_connections.rs` `bg_screen`) asked for every other kind of note, and not for
+  these three.
+- **Fix**: both paths take them in with one function (`src/engine/dm.rs` `apply_control`). What is left to send, a pass
+  owed or a withdrawal, waits in that server's store until the app is on it (`ingest_control_parked`).
+- **The website** has one server open at a time and is not touched by it.
+- **Held by**: `a_parked_server_takes_in_follows_and_passes` (src/engine/crossing_tests/put_answer_parity.rs).
