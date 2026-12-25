@@ -92,7 +92,7 @@ Both stand still. Both are in the game.
 | Spine | 300 m across, through both rings; its wall is 350 mm of steel in the game and 460 mm in the plan |
 | Mast | 785 m long and 40 m across, ahead of the open bow |
 | Mirror | 600 x 849 m at 45 degrees, with a hole for the mast; it sends sunlight down the middle of the ship |
-| Observatory | a glass ball 50 m across on the tip |
+| Observatory | a glass ball 50 m across on the tip; planned for 300 people at once, 500 at an event |
 
 ## Ideas for our ship
 

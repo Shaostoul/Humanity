@@ -3,7 +3,7 @@
 // The "In the game" column is the ship generator's: what it makes from data/ship/orders/steel_ship.ron, pinned by the tests in
 // crates/humanity-ship/src/ship_gen/tests.rs. GAME below holds the figures the sums here cannot give; the rest of that column is worked out
 // with the same ring() at 63 blocks and must agree with it.
-const fs = require('fs'), path = require('path'), G = require('./ships.js'), N = require('./nested.js'), V = require('./vanguard.js'), L = require('./sail.js'), { f, S, OURS, BACK: B, WEIGHT: W } = G;
+const fs = require('fs'), path = require('path'), G = require('./ships.js'), N = require('./nested.js'), V = require('./vanguard.js'), L = require('./sail.js'), O = require('../2026-12-18-fleet-train/observatory.js'), { f, S, OURS, BACK: B, WEIGHT: W } = G;
 const OUT = path.join(__dirname, '../../../design/mothership-spec-sheet.md'), bad = [], must = (ok, why) => { if (!ok) bad.push(why); };
 
 const GAME = { blocks: 63, homes: 16577, open: 112, long: 6275, disc: 4682, gt: { hull: 455, floor: 305, roof: 101, frame: 26, spine: 14, air: 5 }, wall: 722, reactors: 34 };   // the generator, main of 2026-12-24
@@ -57,7 +57,7 @@ table('The disc', 'It stands still behind the rings. It carries the docks, the y
 
 table('The spine and the mast', 'Both stand still. Both are in the game.', ['', 'Size'], [
   ['Spine', `300 m across, through both rings; its wall is 350 mm of steel in the game and ${f(1e3 * 0.46)} mm in the plan`], ['Mast', '785 m long and 40 m across, ahead of the open bow'],
-  ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast; it sends sunlight down the middle of the ship'], ['Observatory', 'a glass ball 50 m across on the tip'],
+  ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast; it sends sunlight down the middle of the ship'], ['Observatory', `a glass ball 50 m across on the tip; planned for ${O.usual} people at once, ${O.event} at an event`],
 ]);
 
 table('Ideas for our ship', 'From the study. Not decided yet.', ['', 'What it is'], [

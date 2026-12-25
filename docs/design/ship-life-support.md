@@ -1365,6 +1365,9 @@ shipyard's bulkhead.
 that a 1 m2 hole would empty to 37.6 kPa inside a minute (under about 7,200 m3) keeps its doors shut,
 because no door wins that race.
 
+**The glass observatory on the mast is the other way round** (2026-12-24, master plan 1.26). It holds up to 500 people and 65,000 m3, so its two
+wide doorways stand open and the mast's air feeds it, as the ring feeds a holed hall. Someone in the mast shuts them once nobody is left in the ball.
+
 ### 13.5 Rules every airtight door keeps
 
 1. **It opens toward the air it holds,** so the pressure shuts it. The price is that a rise in pressure

@@ -1289,11 +1289,64 @@ once.
 - **Its bars are round and 10 cm across,** against the roof's 38 and the front wall's 15, because a small ball
   needs far less to hold its air. Each follows the ball, bowing 5 cm over its length, so the air only pulls on
   it; a straight bar would bend under its panes and need about 18. They hide about 12% of the view.
-- **The steel fifth** of the ball closes it inside the mast's end, with the door to the rail in it, so it holds
-  its own air whatever happens to the mast.
+- **The steel fifth** of the ball closes it inside the mast's end, with two wide openings to the mast and its
+  rail. Their doors stand open (below). Shut, they hold the ball's air whatever happens to the mast.
 - **Storm shutters:** steel, in hinged leaves that fold back to the mast (J). They also shut by themselves if
   the film's light ever strays: a stray ray would pass 58 m behind the glass, as bright as 368 suns and as hot
   as 135, since only the light plants use is sent.
+
+**It holds 300 people at once, and 500 for an event** (asked by the operator, worked out 2026-12-24 by the fleet-train
+research's `observatory.js`, its section 22). Nobody weighs anything there, so people fill the room and not a floor. The
+air and the room would allow more. Building codes ask for two ways out above 49 people and a third above 500, and this
+place has room for two, so 500 is the most. 300 is a judgement (J): everyone gets a place at the glass, and two rail cars take
+them all home in 20 minutes.
+
+| | 300 people | 500 people |
+|---|---|---|
+| Room | 195 m3 each | 117 m3 each |
+| A place 2 m from the glass | 18 m2 each, 4% of the sky hidden from the middle | 11 m2 each, 6% hidden |
+| Carbon dioxide, if no fresh air came in | up 108 ppm an hour, 27 hours from 1,000 ppm to NASA's limit | up 179 ppm an hour, 16 hours |
+| Fresh air wanted | 2.4 m3 a second | 4 m3 a second |
+| Everyone out of the ball | about 3 minutes, 5 by one opening | about 4 minutes, 7 by one opening |
+| Everyone back at the hub, both cars waiting | 20 minutes | 36 minutes |
+
+At 300 an hour for 12 hours a day, everybody on a full ship has been once in about five weeks.
+
+- **Two wide openings, not one small door.** The plan had one door. Through a door 0.9 x 2 m, 300 people take 20
+  minutes, and a lost pane takes the ball's air down to 37.6 kPa, where people stop thinking clearly, in 1 to 2. So the steel
+  fifth gets two round openings 9 m across, 26 m between their middles (J). The code asks for half the room's width, 25 m.
+- **They stand open, so the mast feeds the ball,** as the ring feeds a holed hangar hall (ship-life-support.md
+  13.3). The mast is full of air, 904,000 m3 of it (J: the plan had not said). With one whole pane gone and nobody
+  closing anything, the air reaches 70 kPa, like 3,000 m up, after 6 to 11 minutes, and 37.6 after 16 to 29. By then everyone has been
+  out for a long time. If one opening is blocked, 500 people are out in 7 minutes, with the air at 65 kPa or better: short of breath,
+  cold and in fog, but able to think. They pull themselves along the rails against a wind of 4 to 12 m a second.
+- **The refuge is the mast itself.** Once nobody is left in the ball, the crew let the lids close from the mast's side. Each
+  opening has a lid on both faces of the steel fifth, and each lid closes the way the wind blows, so the air presses it home against buffers. No
+  lid moves by itself, so nobody is shut in with a hole. The mast then holds 500 people for months, as far as the air goes. If the mast is the part that is
+  holed, the lids on the ball's side close, and the ball is the refuge for 8 days. Both sides keep water, toilets, and lights that work without the ship's power. The mast's foot, where it meets the
+  spine, has airtight doors of its own.
+- **A light wall makes the mast two tunnels** (J), each with its own opening and track, so smoke in one leaves
+  the other clear. It holds back smoke and not pressure: 25 m2 of flaps in it open at a small push, so both tunnels feed the ball, or lose
+  their air, together. A fence keeps people clear of the cars.
+- **The rail: two cars of 50,** one on each track. The hub is 3.5 km away, 2 minutes at 0.1 g, and with 2 minutes to
+  board at each end a car is back in 8. If one track is out, 300 people take 44 minutes and 500 take 76, and they wait in good air. With
+  no cars at all, it is 26 minutes hand over hand to the spine.
+- **Rails to hold, inside the glass.** The bars stand outside the glass, where nobody can reach them. So a slim rail follows every
+  bar on the inside, about 7 km in all. Seen from the middle it hides behind its bar, and no part of the glass is
+  more than 1 m from one. The same rails run over the steel fifth, round both openings and down both tunnels.
+- **A belt with a short strap for everyone.** It clips to a rail. Someone who lets go in the middle can touch nothing, and the
+  fans might take 3 to 24 minutes to carry them to the glass. The strap also holds people near a lost pane, where
+  the wind pulls hard: like 20 to 40 kg at 2 m from its middle, 4 to 8 kg at 3 m, and next to nothing at 10. 300 belts hang beside the openings, and when they are all out, the ball is
+  full. For an event the crew bring 200 more. Floating free in the middle is for a few people at a time, each on a long line.
+- **The fans run while anyone is inside.** Warm breath does not rise without weight. With still air, an hour's
+  breath stays round your own head as a ball of 3% carbon dioxide about 1 m across, however good the average is. NASA asks for enough
+  moving air to stop that, and finds 0.08 to 0.61 m a second does it. If the fans fail, or must stop so as not to spread smoke, everyone leaves.
+- **What it cannot survive** is a craft flying through it. Ten panes lost at once leave less than a minute. So it empties and its storm
+  shutters close at the first alarm, before anything is near.
+
+All of this adds about 2,500 t: the mast's air, its light wall and a stronger steel fifth, 43 mm thick, because the mast's air would push on it from
+its outside. The lids and cars come on top. None of it is in the game yet; the generator draws the steel fifth closed. How fast people move, 0.5 m a second hand over
+hand, is a judgement (J), since no measured figure for visitors was found.
 
 **What it looks like.** The mirror stands still while the floor turns under it. So from the middle of the bow
 ring it opens and closes once every 95 s, always 12 degrees wide, from 17 degrees the other way down to 2,
