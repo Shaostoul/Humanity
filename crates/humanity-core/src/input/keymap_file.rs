@@ -106,7 +106,7 @@ fn read_all(text: &str) -> (Vec<Line>, Vec<Problem>) {
     }
     // An action written twice, and a key given to two actions.
     let mut seen_action: HashMap<GameAction, usize> = HashMap::new();
-    let mut seen_key: HashMap<String, (GameAction, usize)> = HashMap::new();
+    let mut seen_key: HashMap<String, Vec<(GameAction, usize)>> = HashMap::new();
     for l in &mut lines {
         if let Some(first) = seen_action.insert(l.action, l.line) {
             problems.push(Problem {
@@ -119,17 +119,16 @@ fn read_all(text: &str) -> (Vec<Line>, Vec<Problem>) {
             if own.contains(k) {
                 continue; // the same key twice in one list does nothing twice
             }
-            match seen_key.get(k) {
-                Some((other, other_line)) if *other != l.action => problems.push(Problem {
+            let holders = seen_key.entry(k.clone()).or_default();
+            match holders.iter().find(|(other, _)| *other != l.action && !other.may_share(l.action)) {
+                Some((other, other_line)) => problems.push(Problem {
                     line: l.line,
                     words: tf(
                         "controls.problem.doubled",
                         &[("key", &file_chord(k)), ("other", &other.id()), ("other_line", other_line)],
                     ),
                 }),
-                _ => {
-                    seen_key.insert(k.clone(), (l.action, l.line));
-                }
+                None => holders.push((l.action, l.line)),
             }
             own.push(k.clone());
         }

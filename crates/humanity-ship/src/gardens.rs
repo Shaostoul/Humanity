@@ -668,7 +668,7 @@ mod tests {
     /// another, in the place's metres.
     const PLACE_WALKS: &[(&str, &[((f32, f32), (f32, f32))])] = &[
         // Across the town centre's square: in from Main Street to the council chamber's doors and to
-        // the town hall's, from the next street to both, and along each side of the planters.
+        // the town hall's, from the next street to both, and over the floor map round the ring and across it.
         (
             "town-centre",
             &[

@@ -46,6 +46,7 @@ pub mod pipe_marking;
 pub mod door_panels;
 pub mod door_points;
 pub mod fibonacci;
+pub mod floor_map;
 pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.

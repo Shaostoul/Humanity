@@ -20,7 +20,8 @@
 #
 # One key does one thing: a key written for two actions is refused, and so is a key name or an
 # action name the game does not know. Then the game keeps the keys it had and says on screen which
-# line is wrong and why. The [group] lines group the actions the way Settings > Controls shows them.
+# line is wrong and why. The one exception is [floor_map]: those keys work only at the map in the
+# town square's floor, so they may be keys that do something else everywhere else. The [group] lines group the actions the way Settings > Controls shows them.
 #
 # KEY NAMES
 #   Letters and digits as themselves: "W", "1".
@@ -57,6 +58,9 @@ inventory = ["I"]
 held_light = ["L"]
 reveal_peek = ["Tab"]
 open_chat = ["Enter"]
+
+[floor_map]
+choose_home = ["F"]
 
 [camera]
 toggle_view = ["V"]

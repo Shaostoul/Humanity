@@ -235,6 +235,16 @@ impl RingMap {
         }
     }
 
+    /// The plot in row `row` and column `col` of it.
+    pub fn key(&self, row: u64, col: u64) -> PlotKey {
+        PlotKey::at(self.ring, row, col, self.cols)
+    }
+
+    /// The row and column `key` has here; None for a plot this ring has not.
+    pub fn cell(&self, key: PlotKey) -> Option<(u64, u64)> {
+        Some((key.row, key.column(self.cols)?)).filter(|(row, _)| key.ring == self.ring && *row < self.rows)
+    }
+
     /// The same ring with somebody living on each of `plots`; one that is no home of it changes nothing.
     pub fn lived_in<'a>(&self, plots: impl IntoIterator<Item = &'a str>) -> RingMap {
         let mut kinds = self.kinds.clone().into_bytes();

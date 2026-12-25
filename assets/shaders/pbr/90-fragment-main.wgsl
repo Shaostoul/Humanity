@@ -1404,6 +1404,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         }
         g_shiny = true;
     }
+    if (material_type >= 30.5 && material_type < 31.5) {
+        // Type 31: THE FLOOR MAP of the town square (2026-12-23, 87-floor-map.wgsl, renderer/floor_map.rs): dark stone,
+        // and the light of every plot's lines in it. Its params.x and params.w are the map's own, not a metal's or a lamp's.
+        let map = floor_map(in.uv, uv_dx, uv_dy);
+        albedo = map.stone;
+        metallic = 0.0;
+        emissive_strength = 0.0;
+        proc_emissive = proc_emissive + map.light;
+    }
     if (material_type >= 23.5 && material_type < 24.5) {
         // Type 24: IN-WORLD SCREEN (rung 1, docs/design/in-world-screens.md).
         // The albedo texture is a ScreenSurface's render target (an egui page

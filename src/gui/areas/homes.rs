@@ -63,6 +63,13 @@ pub struct HomesArea {
     /// The plot the person asked to move their home to, by its id, until the engine takes it
     /// (engine/home_address.rs).
     pub move_house: Option<String>,
+    /// The ship's rings as this world last said which homes on them are free, the person's own plot there, and until when
+    /// they may not move again: what the town square's floor map shows (engine/home_address.rs keeps them).
+    pub rings: Vec<humanity_ship::home_cells::RingMap>,
+    pub rings_mine: Option<humanity_ship::home_cells::PlotKey>,
+    pub move_wait_until: Option<std::time::Instant>,
+    /// What somebody at that map reads (engine/floor_map.rs).
+    pub floor_map: crate::gui::floor_map::FloorMapHud,
     /// When a server was asked to move it, until it answers.
     pub move_house_asked: Option<std::time::Instant>,
     /// The world the map of Your home (`home_map`) is of, and the plot it shows as theirs.
@@ -180,6 +187,10 @@ impl Default for HomesArea {
             homestead_loops: Vec::new(),
             move_into: None,
             move_house: None,
+            rings: Vec::new(),
+            rings_mine: None,
+            move_wait_until: None,
+            floor_map: Default::default(),
             move_house_asked: None,
             home_map_of: None,
             home_map_asked: None,

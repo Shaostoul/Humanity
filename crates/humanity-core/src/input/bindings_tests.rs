@@ -244,3 +244,25 @@ fn pretty_names() {
     assert_eq!(pretty_key_name("Numpad0"), "Numpad 0");
     assert_eq!(pretty_key_name(""), "(none)");
 }
+
+/// A KEY OF A PLACE: F swings everywhere and chooses a home on the town square's map. One press never does both, a
+/// release reaches both, and two actions of the same kind still never share a key.
+#[test]
+fn an_action_of_a_place_may_share_its_key_and_has_it_there() {
+    use GameAction::{AttackSwing, ChooseHome, Interact};
+    let mut kb = Keybinds::default();
+    assert_eq!((kb.pair(AttackSwing).0, kb.pair(ChooseHome).0), ("KeyF", "KeyF"), "as shipped");
+    let at = |kb: &Keybinds, down: bool, on_it: bool| kb.actions_at("KeyF", Mods::NONE, down, |a| a == ChooseHome && on_it);
+    assert_eq!(at(&kb, true, true), [ChooseHome]);
+    assert_eq!(at(&kb, true, false), [AttackSwing]);
+    assert_eq!(at(&kb, false, false), [AttackSwing, ChooseHome], "whoever walked off lets go of it too");
+    // Its key may be any key that acts everywhere, and theirs may be its; nobody loses one.
+    assert_eq!(kb.try_bind(ChooseHome, false, "KeyE"), BindOutcome::Bound);
+    assert_eq!(kb.try_bind(Interact, false, "KeyF"), BindOutcome::Conflict(AttackSwing));
+    kb.force_bind(Interact, false, "KeyF");
+    assert_eq!((kb.keys(AttackSwing).len(), kb.pair(ChooseHome).0), (0, "KeyE"));
+    // The files say so as well: this one reads, and gives its action the shared key.
+    let changes = super::super::keymap_file::parse_person("interact = [\"G\"]\ncreature_editor = []\nchoose_home = [\"G\"]\n").expect("may share");
+    let kb = Keybinds::with_changes(Keymap::shipped(), &changes);
+    assert_eq!((kb.pair(Interact).0, kb.pair(ChooseHome).0), ("KeyG", "KeyG"));
+}

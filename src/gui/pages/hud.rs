@@ -692,6 +692,10 @@ pub fn draw(
                     theme.accent(),
                 );
             }
+            // The town square's floor map: the plot looked at, and the ring while the key is held (gui/floor_map.rs).
+            if !state.homes.floor_map.words.is_empty() && !e_taken {
+                crate::gui::floor_map::draw(painter, theme, center, &state.homes.floor_map, ctx.input(|i| i.time), state.prefs.settings.reduce_motion);
+            }
             // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());

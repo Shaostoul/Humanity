@@ -107,6 +107,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // Packs left where the player fell, and their HUD markers (engine/death_pack.rs).
     if !showroom {
         crate::engine::death_pack::push_render_objects(state, &mut f.all_objects, &mut f.celestial_objects);
+        // The town square's floor map (engine/floor_map.rs).
+        crate::engine::floor_map::push(state, &mut f.all_objects);
         // The effects row's stands, in Developer mode.
         crate::engine::effects_row::push_render_objects(state, &mut f.all_objects);
     }

@@ -1,0 +1,49 @@
+// THE FLOOR MAP: the whole ship laid flat on the town square's floor, where a person picks the plot their home
+// stands on (docs/design/ship-homes-and-logistics.md section 10.4; crates/humanity-ship/src/floor_map.rs
+// reads this). Change a number and save: the running game shows it at once.
+//
+// Metres are the square's own: x along the ship's axis, z round the floor, from the square's corner.
+(
+    // The zones it lies in, one map in each, and its near corner there.
+    zones: ["town-square"],
+    corner: (12.5, 2.9),
+    // How long a ring is on the floor, once round it. The whole map keeps that scale both ways, so every home
+    // has its true shape: 48.6 m is 1 to 296, and a home 11.5 by 18.6 cm.
+    round_m: 48.6,
+    // The frame round the map, with the streets' and the tram lines' numbers in it, and the gap between two rings.
+    frame_m: 0.34,
+    between_rings_m: 0.36,
+    // Where Main Street crosses it, as a part of its length. At a quarter both town centres, half a turn apart,
+    // lie whole on it; at 0 the first is cut in two by the map's end.
+    main_street_at: 0.25,
+    // How far its face stands over the paving.
+    rise_m: 0.012,
+    // The stone: 0 is a mirror, 1 is chalk. Honed, not polished, or the lamps' reflections hide the homes.
+    roughness: 0.45,
+    colours: (
+        ground: "#1A1C22",
+        gold: "#E8B45A",
+        free: "#BFE3FF",
+        taken: "#FFB347",
+        yours: "#FF4FD8",
+        pointed: "#FFFFFF",
+        park: "#49D17A",
+        shared: "#FF7A5C",
+        stairs: "#6FB7FF",
+        shaft: "#8F9CAB",
+        town: "#FFD98A",
+    ),
+    // How brightly the homes, the streets and the mist under them shine, 1 as it was drawn.
+    glow: 1.0,
+    mist: 1.0,
+    // How many times stronger the mist is close by, where you stand on the map; 1 is the same as from afar.
+    mist_near: 2.5,
+    // How far away a plot can be pointed at, in metres, and how long the key is held down to move there.
+    reach_m: 9.0,
+    hold_s: 3.0,
+    // The people on it, each a small sun (data/player_suns.ron says what they look like). A sun floats between
+    // these heights over the map, over the smallest part of the ship round that person with at least this many
+    // homes in it, never over a home, and all of them move together this often. `apart_m` is how far from each
+    // other they keep on the map, middle to middle, where there is room: one is 5 cm across.
+    suns: (homes_least: 50, low_m: 0.10, high_m: 0.30, every_s: 60, apart_m: 0.06),
+)

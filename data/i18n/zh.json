@@ -8231,6 +8231,8 @@
       "build_editor_hint": "打开或关闭编辑器，用来建造家里的房间和墙。",
       "chat_box": "打开或关闭聊天框",
       "chat_box_hint": "在当前页面的右下角打开聊天框，或者关闭它。在“聊天”页面上，会回到你之前的页面。",
+      "choose_home": "在地图上选择家",
+      "choose_home_hint": "在镇中心地面的地图上，对着一个空闲的地块按住这个键，就把你的家搬到那里。它只在那张地图上有效，所以可以和别处用途不同的按键相同。",
       "cloud_dev_panel": "云层开发面板",
       "cloud_dev_panel_hint": "打开测试云和天空用的开关面板。",
       "creature_editor": "生物编辑器（开发）",
@@ -8356,6 +8358,7 @@
       "construction": "建造编辑器",
       "developer": "开发者工具",
       "everywhere": "所有画面通用",
+      "floor_map": "在镇中心的地图上",
       "hotbar": "快捷栏",
       "interaction": "互动",
       "movement": "移动",
@@ -13428,6 +13431,11 @@
     "server_details": "服务器详情",
     "server_details_hint": "打开这个服务器的其余详情：地址、版本、频道，以及它是否遵守《人类公约》。",
     "address": "地址",
+    "star": "你的星星",
+    "star_hint": "在镇中心地面的地图上，每位玩家都是一颗小太阳。这一颗是你的。谁也不会知道它属于谁。",
+    "star_kind": "{{kind}}，{{k}} K",
+    "star_on_map": "在镇中心的地图上显示我的星星",
+    "star_on_map_hint": "你的太阳飘在飞船上你那一带的某条街道上方，从不在你家上方，也没有名字。关掉后，你完全不会出现在地图上。",
     "version": "版本",
     "channels": "频道",
     "accord": "《公约》",
@@ -13446,6 +13454,8 @@
     "editing_from_picker": "正在编辑你的外貌。按“完成”回到角色选择。",
     "editing_in_world": "正在编辑你的外貌。关闭后回到世界。",
     "wardrobe": "衣柜",
+    "another_star": "换一颗星星",
+    "another_star_hint": "随机给你另一颗太阳：颜色、大小、斑点和转动的快慢都会不同。",
     "appearance": "外貌",
     "orbit_line": "拖动中间可以环绕查看，滚动滚轮可以缩放。",
     "done": "完成",
@@ -21908,6 +21918,38 @@
     "tier_new": "新来者",
     "tier_verified": "已验证",
     "title": "洪水攻击防护"
+  },
+  "floor_map": {
+    "asking": "正在询问服务器……",
+    "hold_to_live": "{{address}}，空闲\n按住 {{key}}，住到这里",
+    "hold_to_move": "{{address}}，空闲\n按住 {{key}}，把你的家搬到这里",
+    "keep_holding": {
+      "one": "继续按住 {{key}}：还有 {{n}} 秒",
+      "other": "继续按住 {{key}}：还有 {{n}} 秒"
+    },
+    "look": "看向地图上的一个地块，可以看到它的地址。\n对着空闲的地块按住 {{key}}，就住到那里。",
+    "look_once": "看向地图上的一个地块，可以看到它的地址。\n对着空闲的地块按一下 {{key}}，就住到那里。",
+    "park": "公园",
+    "press_to_live": "{{address}}，空闲\n按一下 {{key}}，住到这里",
+    "press_to_move": "{{address}}，空闲\n按一下 {{key}}，把你的家搬到这里",
+    "press_to_stop": {
+      "one": "{{n}} 秒后归你。再按一下 {{key}} 可以停止。",
+      "other": "{{n}} 秒后归你。再按一下 {{key}} 可以停止。"
+    },
+    "ramp": "通往下层的坡道",
+    "ring": "环舱 {{n}}",
+    "shaft": "升降梯井",
+    "shared": "大家共用的地方",
+    "shut": "{{address}}\n这里还不能住人",
+    "stairs": "通往下层的楼梯",
+    "taken": "{{address}}\n已经有人住在这里",
+    "town_centre": "镇中心",
+    "wait": {
+      "one": "{{n}} 秒后可以再次搬家",
+      "other": "{{n}} 秒后可以再次搬家"
+    },
+    "you_are_here": "你在这里",
+    "yours": "{{address}}\n你的家"
   },
   "footer": {
     "content_policy": "内容政策",
@@ -34834,6 +34876,8 @@
         "build_editor_hint": "667053",
         "chat_box": "c71151",
         "chat_box_hint": "cc78e9",
+        "choose_home": "e6cedc",
+        "choose_home_hint": "122532",
         "cloud_dev_panel": "911d96",
         "cloud_dev_panel_hint": "8fe668",
         "creature_editor": "e059ed",
@@ -34959,6 +35003,7 @@
         "construction": "b81f13",
         "developer": "68d926",
         "everywhere": "1a8596",
+        "floor_map": "e24527",
         "hotbar": "1df763",
         "interaction": "fa9cc3",
         "movement": "7f8f9a",
@@ -40031,6 +40076,11 @@
       "server_details": "52fbae",
       "server_details_hint": "86290d",
       "address": "056083",
+      "star": "f8435d",
+      "star_hint": "329166",
+      "star_kind": "b64d2b",
+      "star_on_map": "1d6c81",
+      "star_on_map_hint": "101142",
       "version": "cdd56a",
       "channels": "40945c",
       "accord": "6de7a7",
@@ -40049,6 +40099,8 @@
       "editing_from_picker": "713220",
       "editing_in_world": "3cecff",
       "wardrobe": "e1f4c4",
+      "another_star": "7784e0",
+      "another_star_hint": "1b552f",
       "appearance": "018bae",
       "orbit_line": "c6e7de",
       "done": "d3171c",
@@ -48511,6 +48563,38 @@
       "tier_new": "242d3a",
       "tier_verified": "97212d",
       "title": "d4560e"
+    },
+    "floor_map": {
+      "asking": "39f6e0",
+      "hold_to_live": "da96ce",
+      "hold_to_move": "ab8fdd",
+      "keep_holding": {
+        "one": "325db9",
+        "other": "49bf2c"
+      },
+      "look": "ed8a20",
+      "look_once": "7e714e",
+      "park": "24ccd8",
+      "press_to_live": "efffb8",
+      "press_to_move": "8a7cb3",
+      "press_to_stop": {
+        "one": "db0f6e",
+        "other": "2a528d"
+      },
+      "ramp": "a80f0e",
+      "ring": "0b2fe9",
+      "shaft": "f784ac",
+      "shared": "99cebc",
+      "shut": "ed77b5",
+      "stairs": "21df1c",
+      "taken": "55217b",
+      "town_centre": "0d563a",
+      "wait": {
+        "one": "440bf9",
+        "other": "1de694"
+      },
+      "you_are_here": "6c09ea",
+      "yours": "5390cf"
     },
     "footer": {
       "content_policy": "c60c1b",

@@ -367,6 +367,8 @@ pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
 /// The lights a person can carry (engine/held_light.rs, 2026-12-23).
 pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
+/// The floor map in the town square (humanity-ship `floor_map::FloorMapFile`, 2026-12-23).
+pub const SHIP_FLOOR_MAP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/floor_map.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -808,6 +810,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
         "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
         "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
+        "ship/floor_map.ron" => Some(SHIP_FLOOR_MAP_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),

@@ -110,6 +110,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if !page_active {
         open_eyes(state);
         crate::engine::screens::update(state);
+        // The town square's floor map, when it or a word on it changed (engine/floor_map.rs).
+        crate::engine::floor_map::ready(state);
         // The effects row's signs, one picture painted when a word on it changes.
         crate::engine::effects_row::paint_signs(state);
         crate::engine::ipc::advance_screen_request(state);

@@ -234,6 +234,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(an_effect) || saved(crate::engine::effects::FILE) || named {
         crate::engine::effects::reload(state);
     }
+    // The town square's floor map: its colours, size, hold and mist (engine/floor_map.rs).
+    if changes.iter().any(|c| crate::engine::floor_map::is_its_file(&c.replace('\\', "/"))) {
+        crate::engine::floor_map::reload(state);
+    }
     if saved(crate::engine::effects_row::FILE) {
         crate::engine::effects_row::reload(state);
     }

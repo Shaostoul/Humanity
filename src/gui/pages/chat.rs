@@ -701,27 +701,7 @@ pub(crate) fn hold_to_confirm_button(
     }
     let ring_r = 10.0;
     let ring_c = egui::pos2(rect.left() + 6.0 + ring_r, rect.center().y);
-    // Faint full-circle track.
-    ui.painter()
-        .circle_stroke(ring_c, ring_r, Stroke::new(3.0_f32, theme.border()));
-    // Progress arc from 12 o'clock, clockwise, in a fast-cycling RGB colour.
-    if progress > 0.0 {
-        let now = ui.input(|i| i.time);
-        let col = crate::gui::widgets::row::rgb_from_time(now * 15.0); // ~0.8s full cycle
-        let n = 48usize;
-        let filled = ((n as f32 * progress).ceil() as usize).clamp(1, n);
-        let mut pts = Vec::with_capacity(filled + 1);
-        for k in 0..=filled {
-            let a = -std::f32::consts::FRAC_PI_2
-                + std::f32::consts::TAU * (k as f32 / n as f32);
-            pts.push(egui::pos2(
-                ring_c.x + ring_r * a.cos(),
-                ring_c.y + ring_r * a.sin(),
-            ));
-        }
-        ui.painter()
-            .add(egui::Shape::line(pts, Stroke::new(3.0_f32, col)));
-    }
+    crate::gui::widgets::fill_ring(ui.painter(), theme, ring_c, ring_r, 3.0, progress, Some(ui.input(|i| i.time)));
     // Label to the right of the ring.
     let label = if holding { held } else { idle };
     let txt = if holding { theme.danger() } else { theme.text_primary() };

@@ -258,6 +258,7 @@ pub mod death_pack;
 /// docs/design/visual-effects.md section 3a).
 pub mod effects;
 pub mod effects_row;
+pub mod floor_map;
 pub mod looks;
 pub mod portals;
 /// The medbay (2026-11-21, the operator's call on botulism): whether the player stands in one,

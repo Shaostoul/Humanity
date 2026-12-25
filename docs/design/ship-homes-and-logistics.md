@@ -1513,9 +1513,12 @@ would rather not walk to the square.
   dots together. On a quiet server a watcher could still guess, and the page's way of moving shows nothing at all.
 
 **The light and the cost** (the Visual effects session's measurements, 2026-12-23, RTX 4070 at 2560 x 1387):
-- The fractal is drawn once into a picture with smaller copies of itself, so it does not shimmer from far away: 0.05 ms
-  a frame, 22 MB of the card's memory at 2048 dots across. With all reuse off it is drawn every frame.
-- The homes are one small picture, a dot a plot: two dots change when somebody moves.
+- The mist is a picture that repeats, 512 dots a side, read twice at two sizes that slide over each other:
+  1.4 MB of the card's memory with its smaller copies. Those swirls are metres wide, so round your feet a third read of
+  swirls as wide as a few homes joins them, and the mist there is `mist_near` times as strong (2026-12-24), always under
+  the lines of the homes and never over them.
+- The homes are one small picture, a dot a plot: two dots change when somebody moves. The lines of a house, its beds and its trees
+  are worked out for each dot of the screen, sharp at your feet and calm from afar.
 - The dust, the filling ring and the small burst of light at your new plot: under 0.01 ms each. The map has one lamp or none, at
   about 0.1 ms.
 - Budget: 0.3 ms a frame standing on the map. On the network: one list of taken plots when you come near (18,144 bits,

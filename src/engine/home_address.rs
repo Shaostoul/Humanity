@@ -8,9 +8,10 @@
 //! two moves (`game_move_home`, relay/handlers/home_plots.rs `move_house`); its answer moves the home
 //! ([`on_server`]). In a person's own world nobody else lives aboard, so the home moves at once.
 //!
-//! THE MAP on the page Your home (gui/pages/home_map.rs) is fed from here ([`feed_map`], [`hear`]): in a person's
-//! own world from the ship itself, on a server from its answers, asked for while the page is open and again once
-//! a minute. A home picked on it goes the one way in.
+//! THE MAPS of the ship's homes, on the page Your home (gui/pages/home_map.rs) and in the town square's floor
+//! (engine/floor_map.rs), are fed from here ([`feed_map`], [`hear`]): in a person's own world from the ship itself, on a
+//! server from its answers, asked for while the page is open or somebody is near the square, and again once a
+//! minute. A home picked on either goes the one way in.
 //!
 //! The person stays where they stand, except in the house that goes from around them, when they are stood
 //! on the street by its old door, and on the ground it comes to, when they are stood at its new one.
@@ -87,7 +88,8 @@ fn tell(gui: &mut GuiState, words: String, yes: bool) {
     }
 }
 
-/// The map of `ring` on the page Your home, with `mine` as the person's own plot and what else the ship said of homes.
+/// The map of `ring` on the page Your home and in the town square's floor, with `mine` as the person's own plot and what
+/// else the ship said of homes.
 fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &HomeAnswer) {
     let at = |n: u64| usize::try_from(n).unwrap_or(0);
     let more = |n: i64| usize::try_from(n).unwrap_or(0);
@@ -105,7 +107,14 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
         squares: ring.squares.iter().map(|(row, col)| (at(*row), at(*col))).collect(),
         kinds: ring.kinds.clone(),
     };
-    let own = mine.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
+    let key = mine.and_then(PlotKey::of);
+    let homes = &mut gui.homes;
+    // The other rings are the ship's own word: nobody can live there yet, on any server.
+    let ship = gui.build.ship_structure.as_ref().map_or(&[][..], |s| &s.rings[..]);
+    homes.rings = ship.iter().map(|r| if r.ring == ring.ring { ring.clone() } else { r.clone() }).collect();
+    homes.rings_mine = key;
+    homes.move_wait_until = said_of.wait_s.map(|s| Instant::now() + Duration::from_secs(u64::from(s)));
+    let own = key.filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));
     let Some(plan) = map_plan::Plan::new(said) else { return };
     let room = said_of.room.map(|r| map_plan::Room {
         bunks: r.bunks as usize,
@@ -126,7 +135,7 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
     gui.homes.home_map_of = Some((gui.player.save_slot.clone(), mine.map(str::to_string)));
 }
 
-/// Keep the map on Your home true while the page is open, and pass on what was picked on it. Once a frame.
+/// Keep the maps true while somebody can see one, and pass on what was picked on it. Once a frame.
 fn feed_map(gui: &mut GuiState) {
     match gui.homes.home_map.take_ask() {
         // Asked on the map, so there is one, and it says how many columns go round.
@@ -145,9 +154,10 @@ fn feed_map(gui: &mut GuiState) {
     if gui.homes.home_map_of.as_ref().is_some_and(|(of, _)| *of != slot) {
         // Another world: those were not its homes.
         gui.homes.home_map = Default::default();
+        (gui.homes.rings, gui.homes.rings_mine, gui.homes.move_wait_until) = (Vec::new(), None, None);
         (gui.homes.home_map_of, gui.homes.home_map_asked) = (None, None);
     }
-    if gui.shell.active_page != GuiPage::YourHome {
+    if gui.shell.active_page != GuiPage::YourHome && !gui.homes.floor_map.near {
         return;
     }
     if slot == SaveSlot::Offline {
@@ -156,7 +166,7 @@ fn feed_map(gui: &mut GuiState) {
         if gui.homes.home_map_of.as_ref().is_some_and(|(_, of)| *of == mine) {
             return;
         }
-        let Some(ring) = ship.rings.iter().find(|r| r.ring == RING).cloned() else { return };
+        let Some(ring) = ship.rings.iter().find(|r| r.ring == RING).map(|r| r.lived_in(mine.as_deref())) else { return };
         // Your own world has a home for you: no barracks to sleep in, no list, and no wait.
         show_map(gui, &ring, mine.as_deref(), &HomeAnswer::default());
     } else if gui.homes.home_map_asked.is_none_or(|at| at.elapsed() >= MAP_ASKED_EVERY) {

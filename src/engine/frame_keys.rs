@@ -69,7 +69,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
 
         // What this key does, once per event: every action it drives with the modifiers held
         // (a release: every action with this key, so a held action lets go). `does` reads it.
-        let acts = state.gui_state.prefs.keybinds.actions_for(&key_name, mods, pressed);
+        // An action of a place has its key there and nowhere else: on the town square's map F chooses a home.
+        let at_the_map = crate::engine::floor_map::has_the_key(state);
+        let acts = state.gui_state.prefs.keybinds.actions_at(&key_name, mods, pressed, |a| a == GA::ChooseHome && at_the_map);
         let does = |a: GA| acts.contains(&a);
         let back = pressed && does(GA::MenuBack);
 
@@ -720,6 +722,11 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     state.gui_state.acting.pending_cast = Some((id, target));
                 }
             }
+        }
+
+        // Held at a plot on the town square's floor map: a home is chosen (engine/floor_map.rs).
+        if does(GA::ChooseHome) && !event.repeat {
+            crate::engine::floor_map::key(state, pressed);
         }
 
         // F swings the held tool (or bare hands) at the faced

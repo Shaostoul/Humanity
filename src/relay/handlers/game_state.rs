@@ -422,6 +422,8 @@ pub struct GameWorld {
     pub bunks: u32,
     /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
     pub lived_in: super::home_plots::LivedIn,
+    /// Who is which sun over the town square's floor map (map_suns.rs). Never saved.
+    pub map_suns: super::map_suns::MapSuns,
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
     /// them, not to every socket. Never saved.
     pub interest: super::game_interest::Interest,
@@ -694,6 +696,7 @@ impl GameWorld {
                 |b| b.bunks_standing(),
             ),
             lived_in: Default::default(),
+            map_suns: Default::default(),
             interest: Default::default(),
             moves_out: Default::default(),
             pieces: Default::default(),

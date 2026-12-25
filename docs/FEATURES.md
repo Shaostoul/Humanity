@@ -6178,6 +6178,22 @@ read-only. Dev mode has a Plots and Districts panel in Construction
 (`src/relay/handlers/game_state.rs` `assign_home`, `src/relay/storage/plots.rs`), and since
 increment 6 a plot of the kind the player's start asks for (next entry).
 
+### The floor map: pick your home on the town square's floor (2026-12-23)
+A map of the whole ship lies in the town square's floor, 19.1 by 49.3 m, both rings side by side at 1 to 296: every
+plot with its house, its garden and its trees in lines of light over dark stone, the streets gold, a slow violet mist
+under them. Stand on it and look at a plot: it lights up with its street and number and with whether it is free. Hold
+F for three seconds and your home moves there with everything in it, once a minute at most (the server keeps the
+minute); whoever has no home yet gets that one. The ring that fills runs through all the colours, and the words count
+the seconds. Settings has "Press once instead of holding". F is the map's key only on the map (`[floor_map]` in
+`data/keybinds.toml`); everywhere else it swings.
+Every player is a small sun on the map, with no name and never over their home: it floats over a street in the
+smallest part of the ship round them that holds 50 homes or more, dealt anew once a minute for everybody at once.
+Whoever wants no star on the map turns it off on the Characters page, where they can also be dealt another star.
+- Data: `data/ship/floor_map.ron` (place, size, colours, seconds), `data/ship/floor_map_mist.png` (drawn by `scripts/gen-floor-map-mist.js`), `data/player_suns.ron`
+- Native: `crates/humanity-ship/src/floor_map.rs` (`FloorMap`, `FloorMapFile`, `suns`), `src/engine/floor_map.rs` (`Hold`, `FloorMapView`), `src/engine/map_suns.rs`, `src/renderer/floor_map.rs`, `src/gui/floor_map.rs` (the words and the ring), `assets/shaders/pbr/87-floor-map.wgsl`
+- Server: `src/relay/handlers/map_suns.rs` (`game_star`, `game_map_suns_request`); the move itself is `game_move_home`, the same as in "Where you live"
+- Tests: `src/engine/floor_map_tests.rs` and beside the code. Design: `docs/design/ship-homes-and-logistics.md` 10.4
+
 ### Where you live: starts, the Cabin, one save per world (ship homes increment 6, 2026-10-12)
 **Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the homestead is the only start: the Cabin, its block and the apartment start went with the seed ship. The rest of this entry (one save per world, the relay handing out plots, the Characters page) stands.
 The kinds of home a player can start in are data, read by the relay and the game alike: Cabin

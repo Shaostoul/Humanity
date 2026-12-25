@@ -607,6 +607,25 @@ pub fn hold_to_confirm_at(
     fired
 }
 
+/// THE RING THAT FILLS while something is held: a faint whole circle, and over it an arc from 12 o'clock, clockwise,
+/// `share` of the way round. Its colour runs through the rainbow in 0.8 s, faster than anything else on screen, so
+/// that people see something is happening; with no `time_s` (Reduce motion) it keeps the accent colour. The hold
+/// button of the chat (pages/chat.rs) and the town square's map (gui/floor_map.rs) draw it.
+pub fn fill_ring(painter: &egui::Painter, theme: &Theme, center: egui::Pos2, r: f32, wide: f32, share: f32, time_s: Option<f64>) {
+    painter.circle_stroke(center, r, egui::Stroke::new(wide, theme.border()));
+    if share <= 0.0 {
+        return;
+    }
+    let color = time_s.map_or(theme.accent(), |s| row::rgb_from_time(s * 15.0));
+    let n = 48usize;
+    let filled = ((n as f32 * share).ceil() as usize).clamp(1, n);
+    let at = |k: usize| {
+        let a = std::f32::consts::TAU * (k as f32 / n as f32) - std::f32::consts::FRAC_PI_2;
+        center + r * egui::vec2(a.cos(), a.sin())
+    };
+    painter.add(egui::Shape::line((0..=filled).map(at).collect(), egui::Stroke::new(wide, color)));
+}
+
 /// Emit a per-setting DESCRIPTION — the muted help line that sits under one
 /// control on the Settings page — grouped to the control above it (v0.1116,
 /// operator 2026-08-12).

@@ -8054,6 +8054,8 @@ window.HOS_I18N_EN = {
       "build_editor_hint": "Opens or closes the editor for building your home's rooms and walls.",
       "chat_box": "Open or close the chat box",
       "chat_box_hint": "Opens the chat in a box at the bottom right of the page you are on, or closes it. On the Chat page, goes back to the page you were on.",
+      "choose_home": "Choose a home on the map",
+      "choose_home_hint": "Held down at a free plot on the map in the town square's floor, moves your home there. It works only on that map, so it may be a key that does something else everywhere else.",
       "cloud_dev_panel": "Cloud dev panel",
       "cloud_dev_panel_hint": "Opens the panel of switches for testing clouds and the sky.",
       "creature_editor": "Creature editor (dev)",
@@ -8179,6 +8181,7 @@ window.HOS_I18N_EN = {
       "construction": "Construction editor",
       "developer": "Developer tools",
       "everywhere": "On every screen",
+      "floor_map": "On the town square's map",
       "hotbar": "Hotbar",
       "interaction": "Interaction",
       "movement": "Movement",
@@ -13290,6 +13293,11 @@ window.HOS_I18N_EN = {
     "server_details": "Server details",
     "server_details_hint": "Opens the rest of this server's details: its address, version, channels, and whether it follows the Humanity Accord.",
     "address": "Address",
+    "star": "Your star",
+    "star_hint": "On the map in the town square's floor every player is a small sun. This is yours. Nobody is told whose it is.",
+    "star_kind": "{{kind}}, {{k}} K",
+    "star_on_map": "Show my star on the town square's map",
+    "star_on_map_hint": "Your sun floats over a street somewhere in your part of the ship, never over your home, and has no name. Off, you are not on the map at all.",
     "version": "Version",
     "channels": "Channels",
     "accord": "Accord",
@@ -13308,6 +13316,8 @@ window.HOS_I18N_EN = {
     "editing_from_picker": "Editing your look. Done returns to the picker.",
     "editing_in_world": "Editing your look. Close to return to the world.",
     "wardrobe": "Wardrobe",
+    "another_star": "Another star",
+    "another_star_hint": "Deals you another sun at random: its colour, its size, its spots and how fast it turns.",
     "appearance": "Appearance",
     "orbit_line": "Drag the center to orbit. Wheel to zoom.",
     "done": "Done",
@@ -21857,6 +21867,38 @@ window.HOS_I18N_EN = {
     "tier_new": "New",
     "tier_verified": "Verified",
     "title": "Flood defense"
+  },
+  "floor_map": {
+    "asking": "Asking the server...",
+    "hold_to_live": "{{address}}, free\nHold {{key}} to live here",
+    "hold_to_move": "{{address}}, free\nHold {{key}} to move your home here",
+    "keep_holding": {
+      "one": "Keep holding {{key}}: {{n}} second",
+      "other": "Keep holding {{key}}: {{n}} seconds"
+    },
+    "look": "Look at a plot on the map to see its address.\nHold {{key}} at a free one to live there.",
+    "look_once": "Look at a plot on the map to see its address.\nPress {{key}} at a free one to live there.",
+    "park": "A park",
+    "press_to_live": "{{address}}, free\nPress {{key}} to live here",
+    "press_to_move": "{{address}}, free\nPress {{key}} to move your home here",
+    "press_to_stop": {
+      "one": "Yours in {{n}} second. Press {{key}} again to stop.",
+      "other": "Yours in {{n}} seconds. Press {{key}} again to stop."
+    },
+    "ramp": "A ramp down to the work level",
+    "ring": "Ring {{n}}",
+    "shaft": "A lift shaft",
+    "shared": "A place for everybody",
+    "shut": "{{address}}\nNobody can live here yet",
+    "stairs": "Stairs down to the work level",
+    "taken": "{{address}}\nSomebody lives here",
+    "town_centre": "Town centre",
+    "wait": {
+      "one": "You can move again in {{n}} second",
+      "other": "You can move again in {{n}} seconds"
+    },
+    "you_are_here": "You are here",
+    "yours": "{{address}}\nYour home"
   },
   "footer": {
     "content_policy": "Content policy",

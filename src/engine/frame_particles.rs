@@ -239,6 +239,8 @@ pub(crate) fn run(state: &mut EngineState) {
             let falls = ground.filter(|_| *want).map(|g| Here { at: g.eye + g.up * 13.0, space: Space::Ground, up: g.up, way: Some(g.turn * precip_dir), rate: precip_rate });
             ambient(&mut state.particle_system, ty, falls);
         }
+        // Who stands on the town square's map, and what they hold down (engine/floor_map.rs).
+        crate::engine::floor_map::tick(state, dt);
         // The effects row along the first street, in Developer mode (engine/effects_row.rs).
         crate::engine::effects_row::frame(state, dt);
         // Every effect file being played, and what in the game starts one (engine/effects.rs).
