@@ -201,7 +201,7 @@ fn every_sidebar_row_is_a_line_of_body_text_tall() {
 }
 
 /// BUG-NEW: the name of the room that is open is read in every ready-made theme, the light ones too, and its row
-/// is told from the others by more than the bar at its edge.
+/// is told from the others by more than the bar at its edge. Seen red 2026-12-25 with the dark row it had.
 #[test]
 fn the_open_room_can_be_read_in_every_theme() {
     let made = crate::gui::theme::share::all();
