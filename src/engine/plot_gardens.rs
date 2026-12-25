@@ -75,7 +75,7 @@ use std::sync::Arc;
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
-use humanity_ship::home_structure::{Zone, SLAB_DRAW_LIFT_M};
+use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ship_looks::ShipLooks;
@@ -744,10 +744,14 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
     let mut out: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for site in sites(ship, &view, plot_plans).chain(home) {
         let rooms = site.rooms();
+        // A place's floor stands open for a station's stair and lifts, and so does what lies on it.
+        let zones: Zones = ship.into();
+        let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
-            let (x0, z0, x1, z1) = g.rect();
-            let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
-            lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
+            for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
+                let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
+                lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
+            }
         }
     }
     out
@@ -2201,6 +2205,17 @@ mod tests {
         });
         let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain(rooms).collect();
         let on_a_site = |x: f32, z: f32| boxes.iter().any(|b| x >= b.0 - 1e-3 && x <= b.0 + b.2 + 1e-3 && z >= b.1 - 1e-3 && z <= b.1 + b.3 + 1e-3);
+        // The square is paved, but for the station's stair and lifts, where its floor stands open.
+        let zones: Zones = (&ship).into();
+        let zi = zones.index_of("town-centre").expect("the town centre");
+        let o = ship.zones[zi].origin;
+        let square = ship.zones[zi].body.zones.iter().find(|z| z.id == "town-square").expect("the square");
+        let (x0, z0) = (o.0 + square.origin.0, o.2 + square.origin.2);
+        let inside = |q: &&(f32, f32, f32, f32, f32)| q.0 >= x0 - 1e-3 && q.2 <= x0 + square.size.0 + 1e-3 && q.1 >= z0 - 1e-3 && q.3 <= z0 + square.size.2 + 1e-3 && (q.4 - o.1 - SLAB_DRAW_LIFT_M).abs() < 1e-3;
+        let paved: f32 = all.iter().filter(inside).map(|q| (q.2 - q.0) * (q.3 - q.1)).sum();
+        let holes = humanity_ship::lifts::floor_openings(zones, zi);
+        let open: f32 = holes.iter().map(|h| (h.2 - h.0) * (h.3 - h.1)).sum();
+        assert!(open > 4.0 && (paved + open - square.size.0 * square.size.2).abs() < 0.1, "{paved} m2 are paved and {open} open of {}", square.size.0 * square.size.2);
         for q in &all {
             assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and every shared place's green: {q:?}");
         }
