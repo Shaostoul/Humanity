@@ -88,13 +88,30 @@ pub fn frame_basis(d: Vec3) -> (Vec3, Vec3) {
     (right, d.cross(right))
 }
 
+/// Where a part's colour comes from (the bake shader's `centre.w`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartColour {
+    /// The picture this material draws: a stage model.
+    Picture(usize),
+    /// Packed in the UV channel (`plant_mesh`, type 20).
+    Packed,
+    /// The picture of a twig that this material draws, darker the deeper in the crown (type 21): the cards of one of the
+    /// planet's own trees (`tree_garden`).
+    Twig(usize),
+}
+
 /// One part of a plant to picture: its vertices in the plant's own metres (its foot at the origin,
-/// y up), and where its colour comes from: `Some(material)` samples that material's albedo texture
-/// (a stage model), `None` decodes the colour packed in the UV channel (`plant_mesh`, type 20).
+/// y up), and where its colour comes from.
 pub struct PicturePart<'a> {
     pub vertices: &'a [Vertex],
     pub indices: &'a [u32],
-    pub material: Option<usize>,
+    pub colour: PartColour,
+}
+
+impl<'a> PicturePart<'a> {
+    pub fn of(mesh: &'a humanity_terrain::plant_mesh::PlantMeshBuilder, colour: PartColour) -> Self {
+        Self { vertices: &mesh.vertices, indices: &mesh.indices, colour }
+    }
 }
 
 /// Where a picture stands on its plant: the centre of the views, in the plant's own metres, and the
@@ -613,7 +630,7 @@ fn down_by_cover(src: &[u8], cover: &[f32], w: usize) -> (Vec<u8>, Vec<f32>) {
 impl PlantImpostors {
     /// Start picture `key`'s bake from `parts`: the 64 views drawn into two scratch targets and copied
     /// out to be read back; `finish` writes it into its layer once they land. `colour_of` is a
-    /// material's colour as a texture (`PicturePart::material`). Returns the picture's frame, or None
+    /// material's colour as a texture (`PartColour`); a part whose material is gone is read as packed. Returns the picture's frame, or None
     /// when the key is not wanted or the parts hold nothing (then marked baked and empty, so it is not
     /// asked for again under this version).
     pub fn bake(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, key: &str, parts: &[PicturePart<'_>], colour_of: &dyn Fn(usize) -> Option<wgpu::TextureView>) -> Option<PictureFrame> {
@@ -640,66 +657,55 @@ impl PlantImpostors {
         let colour = target("plant_impostor_bake_colour", COLOUR_FORMAT, read);
         let normal_depth = target("plant_impostor_bake_normal_depth", NORMAL_DEPTH_FORMAT, read);
         let depth = target("plant_impostor_bake_depth", wgpu::TextureFormat::Depth32Float, wgpu::TextureUsages::RENDER_ATTACHMENT);
-        // Every view's uniform in one buffer, read at its offset.
-        let mut staging = vec![0u8; (FRAME_STRIDE * u64::from(FRAMES * FRAMES)) as usize];
-        for j in 0..FRAMES {
-            for i in 0..FRAMES {
-                let d = frame_dir(i, j);
-                let u = BakeFrameUniform {
-                    mvp: view_matrix(&frame, d).to_cols_array_2d(),
-                    dir: [d.x, d.y, d.z, frame.radius],
-                    centre: [frame.centre.x, frame.centre.y, frame.centre.z, 0.0],
-                };
-                let at = ((j * FRAMES + i) as u64 * FRAME_STRIDE) as usize;
-                staging[at..at + std::mem::size_of::<BakeFrameUniform>()].copy_from_slice(bytemuck::bytes_of(&u));
+        // Every view's uniform in one buffer, read at its offset; and how a part's colour is read rides the centre's w, so
+        // each way of reading one (`PartColour`) has a buffer of its own.
+        let frame_groups = [0.0f32, 1.0, 2.0].map(|way| {
+            let mut staging = vec![0u8; (FRAME_STRIDE * u64::from(FRAMES * FRAMES)) as usize];
+            for j in 0..FRAMES {
+                for i in 0..FRAMES {
+                    let d = frame_dir(i, j);
+                    let u = BakeFrameUniform {
+                        mvp: view_matrix(&frame, d).to_cols_array_2d(),
+                        dir: [d.x, d.y, d.z, frame.radius],
+                        centre: [frame.centre.x, frame.centre.y, frame.centre.z, way],
+                    };
+                    let at = ((j * FRAMES + i) as u64 * FRAME_STRIDE) as usize;
+                    staging[at..at + std::mem::size_of::<BakeFrameUniform>()].copy_from_slice(bytemuck::bytes_of(&u));
+                }
             }
-        }
-        let frames_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("plant_impostor_bake_frames"),
-            contents: &staging,
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let frame_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("plant_impostor_bake_frame_bg"),
-            layout: &kit.frame_bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &frames_buf, offset: 0, size: wgpu::BufferSize::new(96) }),
-            }],
-        });
-        // Each part's geometry and colour source; the packed parts' mode rides the centre's w, so
-        // the mode is a second uniform set: the packed parts are drawn with their own copy.
-        let mut packed_staging = staging.clone();
-        for k in 0..(FRAMES * FRAMES) as usize {
-            let w_at = k * FRAME_STRIDE as usize + 16 * 4 + 16 + 12;
-            packed_staging[w_at..w_at + 4].copy_from_slice(&1.0f32.to_ne_bytes());
-        }
-        let packed_buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("plant_impostor_bake_frames_packed"),
-            contents: &packed_staging,
-            usage: wgpu::BufferUsages::UNIFORM,
-        });
-        let packed_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("plant_impostor_bake_frame_bg_packed"),
-            layout: &kit.frame_bgl,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &packed_buf, offset: 0, size: wgpu::BufferSize::new(96) }),
-            }],
+            let buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("plant_impostor_bake_frames"),
+                contents: &staging,
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
+            device.create_bind_group(&wgpu::BindGroupDescriptor {
+                label: Some("plant_impostor_bake_frame_bg"),
+                layout: &kit.frame_bgl,
+                entries: &[wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::Buffer(wgpu::BufferBinding { buffer: &buffer, offset: 0, size: wgpu::BufferSize::new(96) }),
+                }],
+            })
         });
         struct Drawn {
             vb: wgpu::Buffer,
             ib: wgpu::Buffer,
             n: u32,
             group: wgpu::BindGroup,
-            packed: bool,
+            /// Which of `frame_groups` it is drawn with.
+            way: usize,
         }
         let mut drawn: Vec<Drawn> = Vec::new();
         for p in parts {
             if p.vertices.is_empty() || p.indices.is_empty() {
                 continue;
             }
-            let view = p.material.and_then(colour_of);
+            let (material, way) = match p.colour {
+                PartColour::Picture(m) => (Some(m), 0),
+                PartColour::Packed => (None, 1),
+                PartColour::Twig(m) => (Some(m), 2),
+            };
+            let view = material.and_then(colour_of);
             let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("plant_impostor_bake_part_bg"),
                 layout: &kit.part_bgl,
@@ -713,7 +719,7 @@ impl PlantImpostors {
                 ib: device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("plant_impostor_bake_ib"), contents: bytemuck::cast_slice(p.indices), usage: wgpu::BufferUsages::INDEX }),
                 n: p.indices.len() as u32,
                 group,
-                packed: view.is_none(),
+                way: if view.is_some() { way } else { 1 },
             });
         }
         let colour_view = colour.create_view(&Default::default());
@@ -749,7 +755,7 @@ impl PlantImpostors {
                     pass.set_viewport((i * FRAME_PX) as f32, (j * FRAME_PX) as f32, FRAME_PX as f32, FRAME_PX as f32, 0.0, 1.0);
                     let offset = ((j * FRAMES + i) as u64 * FRAME_STRIDE) as u32;
                     for d in &drawn {
-                        pass.set_bind_group(0, if d.packed { &packed_group } else { &frame_group }, &[offset]);
+                        pass.set_bind_group(0, &frame_groups[d.way], &[offset]);
                         pass.set_bind_group(1, &d.group, &[]);
                         pass.set_vertex_buffer(0, d.vb.slice(..));
                         pass.set_index_buffer(d.ib.slice(..), wgpu::IndexFormat::Uint32);
@@ -985,6 +991,9 @@ mod tests {
             assert!(bake.contains(line), "the bake decodes the packed colour: {line:?}");
             assert!(pbr.contains(&line.replace("in.uv", "in.pack")), "the megashader decodes it the same way: {line:?}");
         }
+        // A twig's picture is as dark in the crown as the twig itself.
+        let s = "fn crown_depth_shade(";
+        assert_eq!(block(&bake, s, "\n}\n"), block(&pbr, s, "\n}\n"), "the bake's crown_depth_shade is the megashader's");
     }
 
     /// The shaders parse and validate (naga, as wgpu will), so a typo is a test failure and not a
@@ -1090,7 +1099,7 @@ mod tests {
     fn a_frame_holds_its_plant_and_a_picture_costs_what_the_design_says() {
         let v = |x: f32, y: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [0.0, 0.0] };
         let verts = [v(-0.5, 0.0, -0.2), v(0.7, 2.6, 0.3), v(0.1, 1.2, -0.6)];
-        let part = PicturePart { vertices: &verts, indices: &[0, 1, 2], material: None };
+        let part = PicturePart { vertices: &verts, indices: &[0, 1, 2], colour: PartColour::Packed };
         let f = PictureFrame::of(&[part]).expect("a frame");
         for p in &verts {
             assert!((Vec3::from(p.position) - f.centre).length() <= f.radius + 1.0e-5);
@@ -1205,7 +1214,7 @@ mod tests {
         let started = std::time::Instant::now();
         for want in ["empty", "plant"] {
             assert_eq!(imp.next_to_bake().as_deref(), Some(want));
-            let parts = [PicturePart { vertices: &vertices, indices: &indices, material: None }];
+            let parts = [PicturePart { vertices: &vertices, indices: &indices, colour: PartColour::Packed }];
             if imp.bake(device, queue, want, &parts[..usize::from(want == "plant")], &|_| None).is_none() {
                 continue;
             }

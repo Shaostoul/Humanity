@@ -130,6 +130,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();
     }
+    // Clear tanks and pipes (2026-12-24): the same for data/homes/clear_vessels.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_ship::clear_vessels::FILE)) {
+        state.clear_vessels.reread();
+    }
     // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
         state.sea_waves = None;
@@ -240,6 +244,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     }
     if saved(crate::engine::effects_row::FILE) {
         crate::engine::effects_row::reload(state);
+    }
+    if saved(crate::engine::home_sign::FILE) {
+        crate::engine::home_sign::reload(state);
     }
     // The keys (2026-12-08): saving data/keybinds.toml or the person's own key file beside
     // config.json reads both again, so a key changed in Notepad works on the next press; a file

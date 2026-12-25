@@ -1190,6 +1190,17 @@ verify-starts *ARGS:
 verify-household *ARGS:
     node scripts/verify-copresence.js --household "$@"
 
+# Proves in the REAL game that a home lets a visitor in exactly as long as its person says so
+# (docs/design/who-may-come-in.md). BOOTS ONE game and a throwaway relay with one scripted neighbour: her gate
+# is shut, she opens her home to everybody and the game walks into her house, she shuts it and the game is on the
+# street a minute later. About 6 minutes. Exit 1 = refused (a game is already running, or the exe is older than
+# the source); exit 2 = a check failed. Evidence, with a picture of the sign at her gate and one of the room, in
+# .probe-rig/copresence/runs/<stamp>-open-house/.
+#   just verify-open-house --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-open-house *ARGS:
+    node scripts/verify-copresence.js --open-house "$@"
+
 # Proves in the REAL game that falls hurt the player the way crates/humanity-systems/src/falls.rs and
 # data/medical/falls.ron say (2026-10-20). BOOTS ONE game in its own portable sandbox
 # (.probe-rig/falls: background, never focused, silent, no server), enters the world by the dev

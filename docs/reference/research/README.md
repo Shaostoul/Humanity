@@ -72,4 +72,5 @@ you add a folder.
 - [`2026-12-23-town-centres/`](2026-12-23-town-centres/README.md): Eight town centres a ring, with the visitors' hangar and the barracks under the two full-size ones (2026-12-23)
 - [`2026-12-23-unpacker/`](2026-12-23-unpacker/README.md): What packs and unpacks the big part of the Windows program (scanned 2026-12-23)
 - [`2026-12-25-dictionaries/`](2026-12-25-dictionaries/README.md): Open data for one dictionary inside the app (read 2026-12-25)
+- [`2026-12-25-joined-home/`](2026-12-25-joined-home/README.md): A joined home for ten, seen from above: three layouts and the garage below, to scale (2026-12-25)
 - [`2026-12-25-language-projects/`](2026-12-25-language-projects/README.md): A small language game: how open projects do it, and what is known to work (read 2026-12-25)

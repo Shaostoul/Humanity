@@ -1363,13 +1363,14 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Hand | plain, flipped round the floor | the house, its lift and the glass move to the plot's other side round the floor; the pod under it moves with the lift (a request to the generator: the pod's place a plot) |
 | Glass | which climate goes in which of the three 8 x 8 m glass houses (cool, temperate, tropical: 6 orders); the warm crops keep the 13 x 13 m house their 126 m2 need | the greenhouses' crops, colours and fittings |
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
-| Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
+| Cladding (`walls`) | timber boards, painted boards, painted render (2026-12-25), lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
 | Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
-| Tint (`tint`) | a palette of 12 earth and garden colours; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Tint (`tint`) | a palette of 18: 12 earth and garden colours and six bright ones (coral, lavender, mint, raspberry, sky blue, sunflower; 2026-12-25), dealt twice as often; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards and render, steel and fences |
+| Flowers (`flowers`) | daisies, geraniums, lobelias, marigolds, petunias, all kinds together, or none (2026-12-25) | what grows in the boxes under the windows and the tubs beside the doors (13.7) |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
+The garden, walls, roof, fence, tint and flowers have 5, 7, 5, 6, 18 and 7 options: 132,300 combinations (derived), so
 there is plenty to deal from. An option can say what it never goes with (`unless`), so a cob house
 never takes a steel roof: the home dealt both trades one with another, and every option keeps
 its share.
@@ -1489,10 +1490,11 @@ Checked against the code 2026-12-22.
 
 ### 13.4 Families
 
-A household joins neighbouring plots (section 9): two people on two plots back to back, or side
-by side round the floor, may take down the fence between them and share the garden; each plot
-keeps its own lift and lines. A family's design is a design of kind `homestead_double` that spans
-two plots. Children come with families; the town centre's school is sized then (section 11.5).
+A household joins neighbouring plots (section 9): each plot keeps its house, its garden, its lift and its lines, and
+what is shared is built between them: one large room where two homes back to back face each other, further homes along a
+glass street, one long garage below. The plan, with three layouts of a home for ten:
+[joined-homes.md](joined-homes.md) (2026-12-25). Children come with families; the town centre's school is sized then
+(section 11.5).
 
 ### 13.5 How the ship draws it
 
@@ -1603,6 +1605,127 @@ Checked against the code 2026-12-22.
      loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
      compare, and the log says how many were drawn.
 7. Families (13.4).
+
+### 13.7 What grows on the ground (2026-12-24)
+
+The lawns were a flat sheet in browns and greens, on the Commons at noon a brown field without a blade. The
+operator: "We're living our entire lives on here so we want it to be fun lively beautiful and morale boosting.
+Hence all the plants and art and animals."
+
+- **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
+  play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
+  town square, the mall and the courtyards. Kitchen beds and market gardens keep `soil_on_steel_deck`.
+- **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
+  distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
+  read again when it is saved.
+- **It is the Earth's grass (2026-12-25).** The operator, of these lawns: "The Earth has grass". Settings > Graphics' four
+  grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
+  times), how fine, and the most there may be. A meadow is as high as the planet's (24 to 52 cm), has as much leaf to a
+  square metre and as many dry blades, and stands in the planet's own clumps, thin places and high stands
+  (`grass_fields.rs`); a mown lawn is the same grass cut to 4 to 9 cm, as thick everywhere.
+- **Blades, not the planet's tufts** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). One of the planet's tufts is
+  ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
+  So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
+  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
+  square metre within 3 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  into the next. The wind bends them. A lawn ends where its ground does.
+- **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
+  32 cm down to 4, each size left out where it would be smaller than a pixel.
+- **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
+  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
+  flower has its petals, to 34 m it is a dot of its colour.
+- **What it costs, measured 2026-12-25** at Ultra's grass on an RTX 4070 at 2560 by 1387: 2.0 ms a frame on the Fore
+  Green's mown lawn of 68 m, and **10.2 ms in the Commons' meadow, over the budget** and to be brought down; most
+  likely because tall blades stand one before another and each is lit before the next is drawn over it, which is not
+  measured on its own yet. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
+  middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
+  mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
+  3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  game. Ground cover or blade detail at 0 leaves it
+  out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
+- **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
+  and camera screens (they show the ground, as no copies are drawn there).
+
+**The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
+the orchestrator's note on the Commons at noon: "thin small trees". Now:
+
+- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+  two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
+  they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
+  `data/plants_visual.ron`: apple, orange, lemon, fig and olive (which had no look at all and was drawn as a herb).
+  Banana and palm keep theirs: neither has such a crown.
+- **The cherry in blossom is the planet's own tree** (`planet_tree` in the same file, a species of
+  `data/vegetation/trees.ron`): the one that stands in the Earth's woods, with its bark and the pictures of its twigs in
+  flower, a young one of 6.5 m so that people walk under it. The orchestrator: "ask first what Earth already does well, then connect
+  it". Past 14 m it is the same branches without the single leaves and the thin wood, and with fewer and larger pictures of
+  twigs, so that a street of them costs no more than a street of fruit trees; its far picture is taken of the same tree. A
+  thirsty one sheds its leaves and flowers. **The birch** is the second, a
+  slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. **The maple** is the
+  third: two on every park's lawn, to sit under. An oak is a line in the same file away, and only for soil deeper than the
+  deck's 1.2 m. **None of their branches is in the way** of a street, a lamp or a window: a test holds every plan to it.
+- **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
+  farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
+  and up to 7% taller or shorter, the same at each distance.
+- **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples. On the
+  Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
+  on a neighbourhood's commons one on each side of its door to Main Street.
+- **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
+  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. One of the planet's keeps to the same, 8,600
+  triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
+  measured frame can tell.
+- **Left**: a real banana.
+
+**The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
+red berries. Now each has a look of its own, and there are two more to plant for their flowers:
+
+- **A bush is the same tree without a trunk** (`bush` in a crown's line, how much of its height is bare): twelve
+  branches from the ground up, the lowest nearly along it, so that it is in leaf to its foot. Raspberry, gooseberry and
+  coffee bear their own fruit; a rose and a lavender flower whenever they are grown.
+- **A garden plan may have `borders`**: a line of small plants from one point to another, its kinds in turn. Every
+  home's walk from the gate to the door has one on each side, roses with lavender between them.
+- **Flower beds along the lawns**, with roses and lavender in them: beside the walks of the Commons' court and round its
+  playing field, open in the middle of each side so that people can walk on; and along the street before every
+  neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
+- **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
+  1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
+
+**Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
+beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, a tub stands on each side
+of every outside door, and the shared places' lamp posts carry a ring of them, 2.5 m up under the lamp:
+
+- **Which flowers is a pick like the roof's** (13.1): one home in fourteen has none, and a person picks their own on the
+  Home page, where the drawing of their house shows them. The colours, sizes and numbers are `flowers` in
+  `data/homes/finishes.ron`. The box is painted with the house's frames.
+- **Where they stand follows from the house's own walls** (`crates/humanity-ship/src/window_flowers.rs`), so a new house has
+  them too: never under a roof, among the hens or over the line into the next plot. The town hall, the mall, the commons' halls
+  and every neighbourhood's commons have them along their fronts, 40 to 70 m each.
+- **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
+- **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
+  8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
+  square's halls, all in view, 0.6 ms. A lamp post's ring is 1,800 to 2,800; there are 48 posts, seven to nine a place.
+
+**Painted walls (2026-12-25).** Six in ten homes are dealt a painted wall, where it was three in seven, half of those in a
+bright paint: render painted in coral, lavender, mint, raspberry, sky blue or sunflower. The shared halls were bare wood all
+round and have an outside of their own now: their outer walls are marked `part: Walls` in `data/ship/shared_places.ron`, as a
+house's are, so the side that looks out wears the place's own finish with painted frames round its doors and windows, and
+the rooms stay wood. The town hall is sunflower yellow, the mall coral, the Commons sky blue, the South Commons brick, and
+the neighbourhoods' commons barn red. Every one is a word in a text file.
+
+**Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
+and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
+is one kind of drawing, one file of them and one way to add your own.
+
+- **Which walls are free** follows from the buildings, as the flowers do: a stretch of outside wall 1.8 m wide or more with no
+  opening in it, no plant bed or bench against it and no sign or screen on it. The largest: the mall's wall along the back
+  street (24 m), its passage (23 m by 4.5 m) and its yard's side (15 m); 5 m beside the town hall's doors on its own street; six
+  pieces of 2 to 3 m looking on the town square; 4.5 m of each mess hall on Main Street. A home has one, its back wall, 3 m each side of
+  the window.
+- **What is on them**: nature, the ship's life, patterns that need no language; kind words only, nobody's likeness, nobody's
+  brand. A town deals them from its seed, never the same on two walls in sight of each other, and after four weeks another
+  takes a wall's place, as the paint on the roads does.
+- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
+- **The budget, before it is built**: one quad a painting, a dot a centimetre, 0.6 MB for one of 5 by 3 m and its smaller
+  copies, 12 MB for the twenty of a town centre; under 0.05 ms.
 
 ## 14. What this changes elsewhere
 
@@ -1733,7 +1856,7 @@ working before many"):
    the same boot; a clean measure waits for a quiet machine.
    **The ground: built 2026-12-20.** The plants stood on the design's own floor, white-grey steel,
    so a garden read as a pavement (the orchestrator, from the rig picture). A plan's `ground` names
-   areas of the design's floor, each in a look of `data/ship/looks.ron` (`soil_on_steel_deck`, grass
+   areas of the design's floor, each in a look of `data/ship/looks.ron` (`soil_on_steel_deck` then, lawns, meadows and flower beds since 13.7; grass
    and soil), allowed only over the design's open gardens (room type `garden`). Every planted plot's
    ground, the player's own included, is drawn at every distance as one mesh a look, a centimetre
    over the floor, its texture in ship metres so the patches do not repeat plot by plot

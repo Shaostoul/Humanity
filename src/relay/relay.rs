@@ -3931,7 +3931,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).
-                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            // Which of my friends' homes may I come into? (home_guests.rs)
+                            Some("game_friends_homes") => { super::handlers::home_guests::friends_homes(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // A knock at somebody's door, and what they say to it (home_knocks.rs).
+                            Some("game_knock") => { super::handlers::home_knocks::knock(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_let_in") => { super::handlers::home_knocks::let_in(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // Who is in my home, and showing one of them out (home_show_out.rs).
+                            Some("game_in_my_home") => { super::handlers::home_show_out::in_my_home(&state_clone, &my_key_for_recv).await; continue; }
+                            // What I built at a home I shared goes home with me (home_shared.rs).
+                            Some("game_things_home") => { super::handlers::home_shared::things_home(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_show_out") => { super::handlers::home_show_out::show_out(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }

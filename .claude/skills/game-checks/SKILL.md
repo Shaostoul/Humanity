@@ -32,6 +32,7 @@ operator.
 | Falling, landing, footing | `just verify-falls` (parked) |
 | Home starts and choosing where you live | `just verify-starts` (parked) |
 | Households, shared building, two players | `just verify-household`, `just verify-shared-build`, `just verify-copresence`, `just verify-second-player` (the first two parked; `verify-copresence` and its `--plots` run again since 2026-12-23) |
+| Who may come into a home: the gate, an open home, the minute to leave | `just verify-open-house` (one game, one scripted neighbour) |
 | How a place looks | `just probe-sweep --only <vantage>` (vantages: `tests/visual/vantages.json`), then the `visual-sweep` workflow to judge |
 | An egui page | `just snapshot <page>` or `just snapshots` (needs a GPU: a skipped page prints a note and the run still exits 0); with a long build line here, `gh workflow run pictures.yml --ref <branch> -f names="<page>"` (layout and words only: a software driver draws it; `docs/ai/builds.md`) |
 | Frame time | `just perf-sweep`, then `just perf-diff <baseline>` |

@@ -326,7 +326,7 @@ fn take_down_gate_mirrors_may_remove() {
     ];
     let mut wrong = Vec::new();
     for (what, ship, k, ranks, want) in &rows {
-        let got = take_down_gate(k, Some(ship), *ranks, &BTreeSet::new());
+        let got = take_down_gate(k, Some(ship), *ranks, &Default::default());
         if got != *want {
             wrong.push(format!("{what}: want {want:?}, got {got:?}"));
         }
@@ -1068,10 +1068,10 @@ fn a_rank_given_mid_session_reaches_the_gate() {
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": true, "take_down_any": false })));
     let now = gate_now(&g);
     assert_eq!(now, Gate::Shared("zone:commons".into()), "the check's rank never reached the gate: left: {now:?}");
-    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household.usable), Ok(()), "and F there too");
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household), Ok(()), "and F there too");
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": false, "take_down_any": false })));
     assert_eq!(gate_now(&g), rank_words, "taken away: refused again");
-    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household.usable), Err(Why::ShipRank));
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household), Err(Why::ShipRank));
 }
 
 /// A LIST STILL ARRIVING AT THE CHECK'S SEQ IS LEFT TO ITS PARTS. A list the player asked for goes
@@ -1222,7 +1222,7 @@ fn what_waits_for_another_server_holds_nothing_up_here() {
 use crate::engine::household::{self as household_glue, PlotPermit};
 use crate::engine::household_world::{open_for, set_open};
 use crate::net::household::{HeldPermit, Household, Judged, PermitKey, Verdict};
-use humanity_core::build_permission::Permit;
+use humanity_core::build_permission::{Permit, PermitMay};
 
 const DAY: u64 = 86_400;
 
@@ -1231,7 +1231,7 @@ fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// A permit `from` gave this game for `plot`, named `serial`, running out at `expiry` (Unix
+/// A permit to build that `from` gave this game for `plot`, named `serial`, running out at `expiry` (Unix
 /// seconds). The game never checks a held permit's signature itself (it was checked when it
 /// arrived, engine/household.rs `ingest`, and the relay checks it again), so these carry a
 /// stand-in one.
@@ -1241,6 +1241,7 @@ fn held(from: &str, plot: &str, serial: &str, expiry: u64) -> HeldPermit {
         aud: "relay.example".into(),
         plot: plot.into(),
         grantee: "did:hum:ThisGame".into(),
+        may: PermitMay::Build,
         serial: serial.into(),
         expiry,
         sig: "c2ln".into(),
@@ -1377,6 +1378,10 @@ fn each_held_permit_is_checked_after_a_welcome_and_the_answer_opens_its_plot() {
     let open = g.open_at(Some(commons()), now);
     assert_eq!(g.gui.homes.household.usable, BTreeSet::from(["r0-32-0".to_string()]), "the relay's answer opens r0-32-0");
     assert_eq!(open.plots, BTreeSet::from(["r0-32-0".to_string()]));
+    household_glue::heard_shown_out(&mut g.gui, &serde_json::json!({ "plot": "r0-32-0", "out": true }));
+    assert!(g.open_at(Some(commons()), now).plots.is_empty(), "shown out, a permit opens nothing");
+    household_glue::heard_shown_out(&mut g.gui, &serde_json::json!({ "plot": "r0-32-0", "out": false }));
+    assert_eq!(g.open_at(Some(commons()), now).plots, open.plots, "until they may come again");
     assert_eq!(g.verdict("ada", "r0-32-0"), Some(Verdict::Works));
     assert_eq!(g.verdict("cy", "r0-38-0"), Some(Verdict::Refused(Why::PermitNotFromHolder)));
     let ship = g.gui.build.ship_structure.as_mut().unwrap();
@@ -1470,10 +1475,15 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         let at = in_plot(homes[n - 1], 10.0, 17.0);
         (at.x, at.z)
     };
-    let permits: Vec<HeldPermit> =
+    let mut permits: Vec<HeldPermit> =
         (2..=7usize).map(|n| held("ada", homes[n - 1], &serial(n as u8), if n == 5 { now - 60 } else { now + 30 * DAY })).collect();
+    // And one to come in, which opens the home and builds nothing.
+    let mut enter = held("ada", "r0-46-0", &serial(8), now + 30 * DAY);
+    enter.permit.may = PermitMay::ComeIn;
+    permits.push(enter);
     let mut hh = Household { my_plot: Some("r0-32-0".into()), ..Default::default() };
     let verdicts = [
+        ("r0-46-0", Verdict::Works),
         ("r0-30-0", Verdict::Works),
         ("r0-38-0", Verdict::Checking),
         ("r0-28-0", Verdict::Later),
@@ -1485,7 +1495,8 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         let h = permits.iter().find(|h| h.permit.plot == plot).unwrap();
         hh.verdicts.insert(PermitKey::of(h), Judged { verdict: v, at: 0.0 });
     }
-    hh.usable = hh.usable_plots(&permits, |p| p != "r0-32-0", now);
+    let mine = |may: PermitMay| hh.usable_plots(&permits, may, |p| p != "r0-32-0", now);
+    (hh.usable, hh.building) = (mine(PermitMay::ComeIn), mine(PermitMay::Build));
     let why = |w: Why| Gate::Refused(shared::why_words(Action::Build, Reason::NotAllowed, Some(w)));
     let checking = Gate::Refused(household_glue::checking_words().into());
     let rows: Vec<(&str, bool, &ShipStructure, &str, (f32, f32), Gate)> = vec![
@@ -1498,6 +1509,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         ("r0-40-0, ran out", true, &p1, "wood_wall", at_plot(5), why(Why::PermitExpired)),
         ("r0-24-0, not from the holder", true, &p1, "wood_wall", at_plot(6), why(Why::PermitNotFromHolder)),
         ("r0-44-0, taken back", true, &p1, "wood_wall", at_plot(7), why(Why::PermitWithdrawn)),
+        ("r0-46-0, only to come in", true, &p1, "wood_wall", { let at = in_plot("r0-46-0", 10.0, 17.0); (at.x, at.z) }, why(Why::PermitOnlyToComeIn)),
         ("r0-22-0, no permit", true, &p1, "wood_wall", at_plot(8), why(Why::NotYourPlot)),
         ("a guest, a wall on r0-30-0", true, &guest, "wood_wall", at_plot(2), Gate::Shared("plot:r0-30-0".into())),
         ("offline, a wall on r0-30-0", false, &p1, "wood_wall", at_plot(2), Gate::Refused(build_place::off_plot_reason(false).into())),
@@ -1544,17 +1556,19 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
 #[test]
 fn take_down_gate_lets_a_permit_holder_take_down_only_their_own() {
     let p1 = ship("r0-32-0");
-    let usable = BTreeSet::from(["r0-30-0".to_string()]);
+    let [open, building] = [vec!["r0-30-0", "r0-46-0"], vec!["r0-30-0"]].map(|p| p.into_iter().map(String::from).collect::<BTreeSet<String>>());
+    let household = Household { usable: open, building, ..Default::default() };
     let kept = |frame: &str, mine: bool| SharedPiece { piece_id: 7, frame: frame.into(), mine };
     let rows: Vec<(&str, SharedPiece, Result<(), Why>)> = vec![
         ("my piece on r0-30-0", kept("plot:r0-30-0", true), Ok(())),
         ("Ada's piece on r0-30-0", kept("plot:r0-30-0", false), Err(Why::NotYourPiece)),
+        ("my piece on r0-46-0, where I am only let in now", kept("plot:r0-46-0", true), Err(Why::PermitOnlyToComeIn)),
         ("my piece on r0-38-0, no permit", kept("plot:r0-38-0", true), Err(Why::NotYourPlot)),
         ("a piece on my own plot", kept("plot:r0-32-0", false), Ok(())),
     ];
     let mut wrong = Vec::new();
     for (what, k, want) in &rows {
-        let got = take_down_gate(k, Some(&p1), Ranks::default(), &usable);
+        let got = take_down_gate(k, Some(&p1), Ranks::default(), &household);
         if got != *want {
             wrong.push(format!("{what}: want {want:?}, got {got:?}"));
         }
@@ -1789,4 +1803,185 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     g.frame(1.0);
     assert!(g.checks().is_empty(), "a permit taken back is never asked about again");
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+// ── Homes open to friends or to everybody (docs/design/who-may-come-in.md, rung 2) ─────────────────
+
+/// A HOME OPEN TO EVERYBODY OPENS WHEN I AM NEAR IT, AND ONLY THE NEAREST. The welcome names two that stand 148 m
+/// apart: the one I stand in is open, then the other. One that shuts while I am inside
+/// stays walkable until I step off it, and I can build in none.
+#[test]
+fn a_home_open_to_everybody_opens_when_i_am_near_it() {
+    let mut g = Game::at("r0-30-0");
+    g.holding(Vec::new());
+    g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "open_homes": ["r0-28-0", "r0-32-0"] }));
+    let only = |id: &str| BTreeSet::from([id.to_string()]);
+    let there = in_plot("r0-28-0", 10.0, 17.0) + Vec3::Y * 1.7;
+    assert_eq!(g.open_at(Some(in_p1()), 1).plots, only("r0-32-0"));
+    assert_eq!(g.open_at(Some(there), 2).plots, only("r0-28-0"));
+    assert_eq!(g.open_at(Some(in_p1()), 2).plots, only("r0-28-0"), "looked for once a second");
+    assert!(g.gui.homes.household.usable.is_empty() && g.gui.homes.household.building.is_empty(), "no permit, and nothing to build on");
+    assert!(g.open_at(None, 3).plots.is_empty(), "off the ship");
+
+    g.open_at(Some(in_p1()), 4);
+    household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": [], "shut": ["r0-28-0", "r0-32-0"] }));
+    assert_eq!(g.open_at(Some(in_p1()), 5).plots, only("r0-32-0"), "nobody is walled in");
+    assert!(g.open_at(Some(commons()), 6).plots.is_empty(), "shut once I have left");
+    assert!(g.open_at(Some(in_p1()), 7).plots.is_empty(), "and it stays shut");
+    household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
+    assert_eq!(g.open_at(Some(in_p1()), 8).plots, only("r0-32-0"));
+    household_glue::heard_shown_out(&mut g.gui, &serde_json::json!({ "plot": "r0-32-0", "out": true }));
+    assert!(g.open_at(Some(commons()), 9).plots.is_empty() && g.open_at(Some(in_p1()), 10).plots.is_empty(), "open to everybody but me");
+    // And somebody who let me in after a knock, for as long as they said.
+    g.gui.homes.household.let_in_until.insert("r0-28-0".into(), 60);
+    assert_eq!(g.open_at(Some(there), 11).plots, only("r0-28-0"));
+    assert_eq!(g.open_at(Some(there), 61).plots, only("r0-28-0"), "the hour is over, and I can walk out");
+    assert!(g.open_at(Some(commons()), 62).plots.is_empty() && g.gui.homes.household.let_in_until.is_empty());
+    g.frame(0.016);
+    g.out(0.016);
+    assert!(g.gui.homes.household.open_homes.is_empty(), "another server has other homes");
+    household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
+    assert!(g.gui.homes.household.open_homes.is_empty(), "told as I left: no home opens outside the shared world");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+/// MY FRIENDS' HOMES ARE ASKED ABOUT WITH THE PASSES THEY GAVE ME: a few at a time after the welcome, then not again for
+/// a while; never one of somebody who is no friend. The answer goes by the pass's number, and opens that friend's home.
+#[test]
+fn my_friends_homes_are_asked_about_with_the_passes_they_gave_me() {
+    let mut g = Game::at("r0-30-0");
+    g.holding(Vec::new());
+    let many = humanity_ship::starts::PASSES_AT_ONCE + 1;
+    let pass = |n: usize| serde_json::json!({ "v": 3, "aud": "relay.example", "serial": serial(n as u8), "may": "message", "sig": "c2ln" }).to_string();
+    let store = g.gui.chat.dm_store.as_mut().unwrap();
+    for n in 0..many + 1 {
+        let friend = format!("f{n:02}");
+        // The last one does not follow me back.
+        store.set_follower(&friend, n < many);
+        store.set_following(&friend, true);
+        store.store_cert_from(&friend, &pass(n));
+    }
+    g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" } }));
+    let asked = |g: &mut Game| {
+        let asks = g.sent().into_iter().filter(|m| m["type"] == "game_friends_homes");
+        asks.map(|m| m["passes"].as_array().unwrap().iter().map(|p| p["key"].as_str().unwrap().to_string()).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    g.frame(0.016);
+    let first = asked(&mut g);
+    assert_eq!((first.len(), first[0].len()), (1, many - 1), "as many as one question takes: {first:?}");
+    g.frame(1.0);
+    assert!(asked(&mut g).is_empty(), "the server takes such a question every two seconds");
+    g.frame(2.1);
+    assert_eq!(asked(&mut g), [[format!("f{:02}", many - 1)]], "then the rest, and nobody who is no friend");
+    g.frame(4.0);
+    g.frame(30.0);
+    assert!(asked(&mut g).is_empty(), "not again for a while");
+    g.frame(60.0);
+    assert_eq!(asked(&mut g).len(), 1, "a friend may have opened their home since");
+
+    household_glue::heard_friends_homes(&mut g.gui, &serde_json::json!({ "asked": [serial(0), serial(1)], "homes": [{ "serial": serial(1), "plot": "r0-32-0" }] }));
+    household_glue::heard_friends_homes(&mut g.gui, &serde_json::json!({ "asked": [serial(99)], "homes": [{ "serial": serial(99), "plot": "r0-28-0" }] }));
+    assert_eq!(g.gui.homes.household.friends_homes, std::collections::BTreeMap::from([("f01".to_string(), "r0-32-0".to_string())]), "and no pass I did not show");
+    assert!(g.open_at(Some(in_p1()), 1).plots.contains("r0-32-0"));
+    household_glue::heard_friends_homes(&mut g.gui, &serde_json::json!({ "asked": [serial(1)], "homes": [] }));
+    assert!(g.gui.homes.household.friends_homes.is_empty(), "shut again");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+/// A HOME I SHARE (joined-homes.md, section 5). The server stood me in Ada's home, whose permit it had just read: her home
+/// is open to me and is one I share from the first frame, before any check was answered. When she takes the permit back,
+/// what I built there is asked for once, by itself, though she still lets me walk in; and I wake at my own home again.
+/// While she lets me build there by another permit, nothing is asked for.
+#[test]
+fn a_home_i_share_is_mine_to_wake_in_until_it_is_not() {
+    let now = unix_now();
+    let mut live = held("ada", "r0-32-0", &serial(1), now + 30 * DAY);
+    live.permit.may = PermitMay::Live;
+    let mut g = Game::at("r0-30-0");
+    g.holding(vec![live.clone()]);
+    g.gui.homes.wake.usual = Some("r0-32-0".into());
+    let welcome = serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "lives_in": "r0-32-0" });
+    g.welcome(welcome.clone());
+    assert!(g.open_at(Some(commons()), now).plots.contains("r0-32-0"), "open at once");
+    assert_eq!(g.gui.homes.household.living, BTreeSet::from(["r0-32-0".to_string()]));
+
+    // She takes it back, and lets me walk in from now on.
+    let mut enter = held("ada", "r0-32-0", &serial(2), now + 30 * DAY);
+    (enter.permit.may, enter.at) = (PermitMay::ComeIn, 2);
+    g.gui.chat.dm_store.as_mut().unwrap().keep_permit(enter);
+    assert_eq!(household_glue::held_rows(&g.gui).iter().map(|r| r.may).collect::<Vec<_>>(), [PermitMay::ComeIn], "the card shows what stands");
+    let withdrawn = Judged { verdict: Verdict::Refused(Why::PermitWithdrawn), at: 0.0 };
+    let asked = |g: &mut Game| {
+        let mut asked = Vec::new();
+        for _ in 0..3 {
+            g.gui.homes.household.verdicts.insert(PermitKey::of(&live), withdrawn);
+            g.frame(61.0);
+            asked.extend(g.sent().into_iter().filter(|m| m["type"] == "game_things_home"));
+        }
+        asked
+    };
+    let wishes = asked(&mut g);
+    assert_eq!(wishes.len(), 1, "asked for once: {wishes:?}");
+    assert_eq!(wishes[0]["permit"]["serial"], serial(1), "with the permit by which I lived there");
+    assert_eq!(g.gui.homes.wake.choose, Some(None), "I wake at my own home");
+
+    // Another session, in which a third permit lets me build at hers.
+    let mut build = held("ada", "r0-34-0", &serial(3), now + 30 * DAY);
+    build.at = 3;
+    g.gui.chat.dm_store.as_mut().unwrap().keep_permit(build);
+    g.welcome(welcome);
+    assert!(asked(&mut g).is_empty(), "what I built there may stay");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+/// WHAT I BUILT THERE COMES HOME: what it was made of goes into my own home's storage, once, the server is told which pieces
+/// I have, and I am told. A piece this game cannot price is left with the server. That I had built nothing is said only
+/// to somebody who pressed the button.
+#[test]
+fn what_i_built_at_a_shared_home_comes_home() {
+    let mut g = Game::at("r0-30-0");
+    let piece = |id: u64, blueprint: &str| serde_json::json!({ "piece_id": id, "blueprint_id": blueprint });
+    let came = |pieces: Vec<serde_json::Value>| serde_json::json!({ "type": "game_things_home", "plot": "r0-32-0", "pieces": pieces });
+    let planks = |g: &Game| storage_counts(&g.world, &g.gui.build.placed_items).get("wood_plank_0").copied().unwrap_or(0);
+    assert!(g.hear_json(came(vec![piece(7, "wood_foundation"), piece(8, "wood_wall"), piece(9, "of_another_game")])));
+    assert_eq!(planks(&g), 8 + 6, "a foundation and a wall");
+    let told = g.sent();
+    assert_eq!((told.len(), &told[0]["got"]), (1, &serde_json::json!([7, 8])), "{told:?}");
+    assert!(g.gui.shell.pending_notices.iter().any(|n| n.starts_with("What you built at 1 Street 17 came home with you.")), "{:?}", g.gui.shell.pending_notices);
+
+    g.gui.homes.household.line.clear();
+    g.hear_json(came(Vec::new()));
+    assert!(g.gui.homes.household.line.is_empty() && g.sent().is_empty(), "nobody asked");
+    g.gui.homes.household.line = "Bringing home what you built at 1 Street 17...".into();
+    g.hear_json(came(Vec::new()));
+    assert_eq!(g.gui.homes.household.line, "You have built nothing at 1 Street 17.");
+}
+
+/// THE HOME BEHIND THAT SHARES A ROOM WITH MINE stands open to me, with no permit and nobody asked, wherever I am; and it is lit as my own
+/// is while I am on either of our plots, and not from the street. No other home opens with it.
+#[test]
+fn the_home_i_share_a_room_with_is_open_to_me() {
+    let mut g = Game::at("r0-32-0");
+    let now = unix_now();
+    let mine = g.gui.build.ship_structure.take().unwrap();
+    let plot = mine.home_plot().unwrap().clone();
+    let at = |x: f32, z: f32| Some(plot.home_to_ship(Vec3::new(x, 1.7, z)));
+    let (street, garden, over_the_line) = (at(-3.0, 30.0), at(10.0, 20.0), at(38.0, 25.0));
+    g.gui.build.ship_structure = Some(mine.clone());
+    for spot in [street, garden, over_the_line, None] {
+        let open = g.open_at(spot, now);
+        assert!(open.plots.is_empty() && open.lit.is_none(), "two homes are two homes until a room joins them");
+    }
+
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let rooms = humanity_ship::joined::Joined::load(&data).expect("data/homes/joined.ron");
+    let mut design = mine.home_design().unwrap();
+    humanity_ship::joined::build(&mut design, &mut Default::default(), rooms.room_for(2).unwrap()).unwrap();
+    g.gui.build.ship_structure = Some(mine.ship_file().assemble(design, "r0-32-0").unwrap());
+    let theirs = "r0-33-0".to_string();
+    for (spot, lit) in [(street, None), (garden, Some(&theirs)), (over_the_line, Some(&theirs)), (None, None)] {
+        let open = g.open_at(spot, now);
+        assert_eq!(open.plots, BTreeSet::from([theirs.clone()]), "at {spot:?}");
+        assert_eq!(open.lit.as_ref(), lit, "at {spot:?}");
+    }
 }

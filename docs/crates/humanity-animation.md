@@ -30,7 +30,8 @@ holds the interactions (`interact`: anchors as rows of `data/characters/interact
 motion warping of the hips onto THIS seat from the enter clip's contact frame, the lying and climbing
 target poses, two-bone arm IK with a grip library blended per finger, look-at, and the first-person
 head folded away). Since 2026-12-23 it lays gestures over the rest (`gesture`, design section 18: a punch, a
-swing, being hit; rows of `data/characters/gestures.ron`). It is a crate of its own because it is pure (no GPU, no egui, no file format reader: the engine
+swing, being hit; rows of `data/characters/gestures.ron`). Since 2026-12-24 it puts a body into a pose somebody
+wrote down, for photographs (`poses`, rows of `data/characters/poses.ron`; docs/design/camera-blur.md section 4). It is a crate of its own because it is pure (no GPU, no egui, no file format reader: the engine
 reads glTF into `humanity_core::skin_data` and draws the palettes), so every test runs headless, and
 because animation never reaches the server: the relay build never compiles it (the operator,
 2026-11-08: "a new crate, humanity-animation: yes").

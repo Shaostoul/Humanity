@@ -1148,6 +1148,7 @@ pub async fn run_relay() {
     // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
     if game_enabled {
         crate::relay::handlers::game_moves::start(state.clone());
+        crate::relay::handlers::home_watch::start(state.clone()); // who may still be in whose home
     }
 
     // The attacks on the ship, for everybody in the shared world (2026-12-23): in a task and behind a

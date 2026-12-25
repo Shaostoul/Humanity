@@ -275,9 +275,9 @@ fn the_repo_home_files_read_and_fit() {
     for entry in std::fs::read_dir(data.join(HOME_DESIGNS_DIR)).expect("data/homes") {
         let path = entry.expect("an entry").path();
         let Some(kind) = path.file_stem().and_then(|s| s.to_str()) else { continue };
-        // The files there that are no home design: the starts, the houses' finishes, how greenhouses are built and
-        // what a stone wall is laid of.
-        if path.extension().and_then(|e| e.to_str()) != Some("ron") || ["starts", "finishes", "greenhouses", "stones"].contains(&kind) {
+        // The files there that are no home design: the starts, the houses' finishes, how greenhouses are built, what a
+        // stone wall is laid of, which tanks and pipes are clear, and the rooms two homes share.
+        if path.extension().and_then(|e| e.to_str()) != Some("ron") || ["starts", "finishes", "greenhouses", "stones", "clear_vessels", "joined"].contains(&kind) {
             continue;
         }
         designs += 1;

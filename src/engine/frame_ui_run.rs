@@ -252,6 +252,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             crate::gui::pages::chat::draw_call_bar(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // Somebody at my door, on whichever page I am (gui/home_door.rs).
+        crate::gui::home_door::draw_card(ctx, &state.theme, &mut state.gui_state);
+
         // Privacy-tier first-connect chooser (2026-08-23): asked ONCE per
         // identity, over any page (privacy.rs `first_connect_prompt`, which
         // the click test draws the same way).

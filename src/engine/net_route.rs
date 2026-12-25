@@ -42,6 +42,10 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::world_line::on_game_message(state, &v) {
         return;
     }
+    // A knock at my door, and the one I knocked at opening (engine/home_door.rs).
+    if crate::engine::home_door::on_game_message(state, &v) {
+        return;
+    }
     // How an attack on the ship there stands (2026-12-23, engine/attack_events.rs).
     if crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world) {
         return;
@@ -117,6 +121,9 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
         Some("resync") => missed(&mut state.view_again_at, state.game_welcomed, Instant::now()),
         // The relay put us back where it holds us: a move faster than anyone can go (increment 4).
         Some("game_position_correction") => crate::engine::move_check::apply_correction(state, &v),
+        // Which homes everybody may come into, and which of my friends' let me in (docs/design/who-may-come-in.md, rung 2).
+        Some(humanity_ship::starts::OPEN_HOMES) => crate::engine::household::heard_open_homes(&mut state.gui_state, &v),
+        Some(humanity_ship::starts::FRIENDS_HOMES) => crate::engine::household::heard_friends_homes(&mut state.gui_state, &v),
         // A player we see changed their look (the look, 2026-11-09), read through the one reader.
         Some("game_player_look") => {
             if let Some(id) = v.get("player_id").and_then(|x| x.as_u64()) {

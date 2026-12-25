@@ -16,10 +16,10 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 44,254 lines in 84 files, 7,761 of them in 27 test files.
+- **Size:** 44,285 lines in 84 files, 7,761 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 121, protocol 80.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 705, engine 82, base 12.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 705, engine 85, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 424 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -42,12 +42,12 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::header` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
+| `net::sync::RemotePlayer` | 13 | engine 12, gui 1 |
 | `net::warnings::guard_line` | 13 | gui 12, engine 1 |
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |
-| `net::sync::RemotePlayer` | 12 | engine 11, gui 1 |
 
-And 251 more items, 514 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
+And 251 more items, 516 references (`node scripts/crate-cards.js --interface humanity-net` lists them all).
 <!-- end generated -->
 
 ## Rules
