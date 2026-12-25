@@ -98,6 +98,10 @@ pub struct LeafLook {
     /// How much narrower every other piece is, a toothed or lobed edge, 0 to 1.
     #[serde(default)]
     pub notch: f32,
+    /// How often the wind has split the blade from its edge to its rib, 0 whole to 1 in ribbons, each hanging its own way: a
+    /// banana's. The rib then shows, as thick as the stalk.
+    #[serde(default)]
+    pub torn: f32,
     /// How long each leaf is beside the others, from the first to the last. Left out: all alike.
     #[serde(default)]
     pub sizes: Vec<f32>,
@@ -242,6 +246,10 @@ pub enum FruitAt {
     Hanging { from: f32, to: f32, reach: f32, drop: f32, bunch: u32 },
     /// At the top of the stems.
     Top,
+    /// One bunch on a stalk that comes out of the top of the stem, bows over and hangs down this far: so many hands of `count`
+    /// fruits each, turned up from it, the last the smallest, and a bud at its end. The stalk's colour and the bud's. A banana's,
+    /// each fruit of one colour (the first of `unripe` and `ripe`).
+    Bunch { hands: u32, drop: f32, colour: Colour, bud: Colour },
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -331,6 +339,9 @@ struct Blade<'a> {
     cup: f32,
     ruffle: f32,
     notch: f32,
+    torn: f32,
+    /// A rib to be seen, half as thick as this, metres, and its colour.
+    rib: Option<(f32, Colour)>,
     colour: (Colour, Colour),
 }
 
@@ -457,7 +468,9 @@ impl Plant<'_> {
             let colour = self.shade();
             let colour = self.tint(look.colour, colour);
             self.b.set_organ(Organ::Plain);
-            let (sides, every) = if self.fine { (if look.radius < 0.003 { 3 } else { 5 }, 1) } else { (3, PIECES) };
+            // One as thick as an arm is round.
+            let round = if look.radius < 0.003 { 3 } else if look.radius < 0.03 { 5 } else { 10 };
+            let (sides, every) = if self.fine { (round, 1) } else { (round.div_ceil(2).max(3), PIECES) };
             let (p, r): (Vec<Vec3>, Vec<f32>) = points.iter().copied().zip(radii).step_by(every).unzip();
             self.rod(&p, &r, sides, colour);
             self.stems.push(Stalk { points, towards });
@@ -570,7 +583,10 @@ impl Plant<'_> {
             nod = stalk.nod.to_radians();
         }
         let steps = if self.fine { look.steps } else { look.steps.div_ceil(2) }.max(1) as usize;
-        let mut blade = Blade { length: blade_length, width: look.width * length * broad, outline: &look.outline, steps, bend: look.bend.to_radians(), cup: look.cup.to_radians(), ruffle: look.ruffle, notch: look.notch, colour };
+        let mut blade = Blade { length: blade_length, width: look.width * length * broad, outline: &look.outline, steps, bend: look.bend.to_radians(), cup: look.cup.to_radians(), ruffle: look.ruffle, notch: look.notch, torn: 0.0, rib: None, colour };
+        if self.fine && look.torn > 0.0 {
+            (blade.torn, blade.rib) = (look.torn, Some((radius * 0.6, stalk_colour)));
+        }
         let Some(set) = &look.leaflets else {
             self.blade(foot, towards, rise - nod, &blade);
             return;
@@ -654,6 +670,18 @@ impl Plant<'_> {
             let (l, r) = (facing(left, -1.0, after[0] - before[0]), facing(right, 1.0, after[2] - before[2]));
             rows[i].1 = [l, (l + r).normalize_or(up), r];
         }
+        if let Some((thick, colour)) = k.rib {
+            // Under the blade, as a rib is: its upper side is the blade's middle.
+            let ribs: Vec<Vec3> = rows.iter().map(|(p, up)| p[1] - up[1] * (thick * 0.6)).collect();
+            let radii: Vec<f32> = (0..=k.steps).map(|i| thick * (1.0 - 0.85 * i as f32 / k.steps as f32)).collect();
+            self.b.set_organ(Organ::Plain);
+            self.rod(&ribs, &radii, 4, colour);
+            self.b.set_organ(Organ::Leaf);
+        }
+        if k.torn > 0.0 {
+            self.ribbons(&rows, k);
+            return;
+        }
         let one_colour = k.colour.0 == k.colour.1;
         for front in [true, false] {
             let turn = if front { 1.0 } else { -1.0 };
@@ -669,6 +697,48 @@ impl Plant<'_> {
                 self.piece(near, far, front);
                 if one_colour {
                     shared = Some(far);
+                }
+            }
+        }
+    }
+
+    /// A torn blade (`LeafLook::torn`) between its `rows`: from one tear to the next its pieces hang together, each ribbon
+    /// swung down about the rib its own way, with a gap at the edge where it is torn.
+    fn ribbons(&mut self, rows: &[([Vec3; 3], [Vec3; 3])], k: &Blade) {
+        /// How far a ribbon may swing down, radians, and how wide a tear is at the edge, as a share of one piece.
+        const SWING: f32 = 1.0;
+        const GAP: f32 = 0.35;
+        for (edge, side) in [(0, -1.0f32), (2, 1.0)] {
+            let mut swing = self.rng.range(0.0, 0.25);
+            let mut near_gap = 0.0;
+            for i in 0..k.steps {
+                let torn = i + 1 < k.steps && self.rng.range(0.0, 1.0) < k.torn;
+                let far_gap = if torn { GAP * self.rng.range(0.3, 1.0) } else { 0.0 };
+                let (a, b) = (&rows[i], &rows[i + 1]);
+                let (s, c) = sin_cos(swing);
+                let swung = |row: &([Vec3; 3], [Vec3; 3])| {
+                    let out = row.0[edge] - row.0[1];
+                    row.0[1] + out * c - row.1[1] * (out.length() * s)
+                };
+                let (ea, eb) = (swung(a), swung(b));
+                let corners = [a.0[1], ea.lerp(eb, near_gap), eb.lerp(ea, far_gap), b.0[1]].map(|p| self.rest(p));
+                let square = (corners[2] - corners[0]).cross(corners[3] - corners[1]) * side;
+                let up = square.normalize_or(a.1[1]);
+                let colour = mix(k.colour.0, k.colour.1, (i as f32 + 0.5) / k.steps as f32);
+                for turn in [1.0, -1.0f32] {
+                    let q = corners.map(|p| self.b.corner(p.to_array(), (up * turn).to_array(), colour));
+                    for f in [[0, 1, 2], [0, 2, 3]] {
+                        // The left half goes round the other way.
+                        if side * turn > 0.0 {
+                            self.b.face(q[f[0]], q[f[1]], q[f[2]]);
+                        } else {
+                            self.b.face(q[f[0]], q[f[2]], q[f[1]]);
+                        }
+                    }
+                }
+                near_gap = far_gap;
+                if torn {
+                    swing = self.rng.range(0.0, SWING) * k.torn.sqrt();
                 }
             }
         }
@@ -747,8 +817,57 @@ impl Plant<'_> {
         }
     }
 
+    /// A bunch in hands on one hanging stalk (`FruitAt::Bunch`).
+    fn grow_bunch(&mut self, look: &FruitLook, ripe: f32, hands: u32, drop: f32, colour: Colour, bud: Colour) {
+        let Some((top, towards)) = self.stems.first().map(|s| (s.tip(), s.towards)) else { return };
+        let size = 0.45 + 0.55 * ripe;
+        let out = level(towards);
+        let reach = drop * 0.6 * size;
+        let bow = top + out * reach - Vec3::Y * (reach * 0.35);
+        let end = bow + out * (reach * 0.12) - Vec3::Y * (drop * size);
+        let thick = look.across * 0.5;
+        let (stalk, purple) = (self.tint(colour, 1.0), self.tint(bud, 1.0));
+        self.b.set_organ(Organ::Plain);
+        self.rod(&[top - Vec3::Y * 0.05, top + out * (reach * 0.5) + Vec3::Y * (reach * 0.2), bow, end], &[thick * 1.1, thick, thick * 0.9, thick * 0.5], 5, stalk);
+        // Farther off, a third of the fruits, each broader, straight from its foot to its tip.
+        let (count, broad, pieces) = if self.fine { (look.count, 1.0, look.outline.len() - 1) } else { (look.count.div_ceil(3), 1.7, 2) };
+        for h in 0..hands {
+            let order = (h as f32 + 0.5) / hands as f32;
+            let at = bow.lerp(end, order * 0.8);
+            let towards = towards + h as f32 * GOLDEN;
+            let own = size * (1.0 - 0.35 * order);
+            // The first hands ripen first.
+            let ripe = (ripe - order * look.uneven).clamp(0.0, 1.0);
+            for i in 0..count {
+                // A fan of two thirds of the way round, every other fruit in the row above.
+                let fan = (i as f32 + 0.5) / count as f32 - 0.5;
+                let row = (i % 2) as f32;
+                let round = towards + fan * 0.66 * TAU;
+                let step = look.length * own * self.rng.range(0.9, 1.1) / pieces as f32;
+                let mut points = vec![at + level(round) * (thick * 0.8) + Vec3::Y * (row * thick * 1.2)];
+                for k in 0..pieces {
+                    // It grows out from the stalk and turns up towards the light.
+                    let rise = 0.1 + 0.3 * row + 1.2 * (k as f32 + 0.5) / pieces as f32;
+                    points.push(points[k] + way(round, rise) * step);
+                }
+                let radii: Vec<f32> = (0..=pieces).map(|k| along(&look.outline, k as f32 / pieces as f32) * thick * own * broad).collect();
+                let shade = self.shade();
+                let colour = self.tint(mix(look.unripe.0, look.ripe.0, ripe), shade);
+                self.b.set_organ(Organ::Fruit);
+                self.rod(&points, &radii, if self.fine { look.sides } else { 3 }, colour);
+            }
+        }
+        self.b.set_organ(Organ::Plain);
+        let bud = drop * 0.36;
+        self.turned(end + Vec3::Y * 0.01, -Vec3::Y + out * 0.15, bud, &[thick * 0.6, bud * 0.26, bud * 0.22, 0.001], if self.fine { 7 } else { 4 }, 0.0, (purple, purple), None, true);
+    }
+
     fn grow_fruit(&mut self, look: &FruitLook) {
         let ripe = ((self.t - look.from) / (1.0 - look.from).max(0.05)).clamp(0.0, 1.0);
+        if let FruitAt::Bunch { hands, drop, colour, bud } = &look.on {
+            self.grow_bunch(look, ripe, *hands, *drop, *colour, *bud);
+            return;
+        }
         let sides = if self.fine { look.sides } else { look.sides.div_ceil(2).max(4) };
         for i in 0..look.count {
             let size = (0.45 + 0.55 * ripe) * self.rng.range(0.85, 1.15);
@@ -840,7 +959,7 @@ impl Plant<'_> {
                     let outline = [1.0, 0.8, 0.45, 0.05];
                     for leaf in 0..count {
                         let colour = self.tint(colour, 1.0);
-                        let blade = Blade { length: long * size, width: long * wide, outline: &outline, steps: if self.fine { 3 } else { 1 }, bend: 0.44, cup: 0.4, ruffle: 0.0, notch: 0.0, colour: (colour, colour) };
+                        let blade = Blade { length: long * size, width: long * wide, outline: &outline, steps: if self.fine { 3 } else { 1 }, bend: 0.44, cup: 0.4, ruffle: 0.0, notch: 0.0, torn: 0.0, rib: None, colour: (colour, colour) };
                         let rise = (35.0 + 50.0 * leaf as f32 / count as f32).to_radians();
                         self.blade(end - axis * (length * 0.04), leaf as f32 * GOLDEN, rise, &blade);
                     }

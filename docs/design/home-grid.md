@@ -1838,7 +1838,11 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
   measured frame can tell.
-- **Left**: a real banana.
+- **A banana is a banana (2026-12-25).** It was five sticks with small leaves, and nine gardens are planted with it, the Commons' and the
+  parks' among them. Now it is a false stem under twelve great leaves, split along their veins by the wind, with a bunch of green
+  fruit on its bent stalk and a purple bud below (`torn` and `Bunch` in `crates/humanity-terrain/src/crop_mesh.rs`, its numbers
+  in `crops` of `data/plants_visual.ron`, the dwarf's size from the sources there). The wild garden's palms and dandelions are
+  built from their parts too; its four prickly pears still have a model whose joints are round where theirs are flat.
 
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
 red berries. Now each has a look of its own, and there are two more to plant for their flowers:
@@ -2083,7 +2087,7 @@ working before many"):
    twin.
    Still to do: the verges planted, the beds' tall crops past 72 m
    ([plant-impostors.md](plant-impostors.md) rung 2), the gardens past 600 m (rung 3b), and the
-   trees as procedural trees, a real banana form among them.
+   trees as procedural trees (done near you 2026-12-25, a real banana form among them: 13.7).
 
 ## 16. Open questions for the operator
 

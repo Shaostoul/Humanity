@@ -60,7 +60,8 @@ fn every_crop_is_drawn_at_every_age() {
 }
 
 /// A CROP IS AS LARGE AS THE PLANT AND STAYS IN ITS BED. This is what was wrong: a lettuce a metre across, and a carrot whose root
-/// came out of the bed's side. Full grown, each is between a hand and a little over a person high and no wider than its vines reach;
+/// came out of the bed's side. Full grown, each is between a hand and a little over a person high (a banana and a palm stay under a
+/// room's five metres by far) and no wider than its vines reach;
 /// nothing goes further than 5 cm into the soil; and what lies on the ground lies on the soil it has, also where its foot is near the
 /// edge.
 /// Seen red 2026-12-25 with vines let over the edge: "cucumber, seed 0: 0.097647265 m off its soil".
@@ -72,14 +73,15 @@ fn a_crop_is_as_large_as_the_plant_and_stays_in_its_bed() {
             let soil = ([-0.2, -0.2], [0.8, 0.8]);
             let b = built(&look, Growing { soil, ..HEALTHY }, seed);
             let (lo, hi) = b.vertices.iter().fold((Vec3::MAX, Vec3::MIN), |(lo, hi), v| (lo.min(v.position.into()), hi.max(v.position.into())));
-            assert!((0.08..=2.3).contains(&hi.y), "{id} is {} m tall", hi.y);
+            let a_tree = ["banana", "palm"].contains(&id.as_str());
+            assert!((0.08..=if a_tree { 3.4 } else { 2.3 }).contains(&hi.y), "{id} is {} m tall", hi.y);
             // Past the edge of its bed a leaf hangs down.
             let on = |v: &[f32; 3]| (soil.0[0]..soil.1[0]).contains(&v[0]) && (soil.0[1]..soil.1[1]).contains(&v[2]);
             for v in b.vertices.iter().map(|v| v.position).filter(on) {
                 assert!(v[1] > -0.05, "{id} goes {} m into the soil", -v[1]);
             }
             let wide = (hi.x - lo.x).max(hi.z - lo.z);
-            assert!(wide < if look.runner.is_some() { 2.0 } else { 1.9 }, "{id} is {wide} m wide");
+            assert!(wide < if a_tree { 3.4 } else if look.runner.is_some() { 2.0 } else { 1.9 }, "{id} is {wide} m wide");
             if look.runner.is_some() {
                 // Its fruit, and its vines where they lie on the ground.
                 for (i, v) in b.vertices.iter().enumerate() {
@@ -138,6 +140,33 @@ fn a_crop_grows_bears_and_wilts() {
     };
     assert!(red(0.65, 0.0, 2) < 1.5 && red(1.0, 0.0, 2) > 3.0, "green, then red: {} and {}", red(0.65, 0.0, 2), red(1.0, 0.0, 2));
     assert!(red(1.0, 1.0, 1) > 2.0 * red(1.0, 0.0, 1), "a dead tomato's leaves are brown");
+}
+
+/// A BANANA'S BUNCH HANGS FROM THE TOP OF ITS STEM, whole or plain: its fruit is a stem's length up and never at the end of a leaf, it
+/// hangs beside the stem and not in it, and each fruit's tip is higher than its foot.
+#[test]
+fn a_banana_s_bunch_hangs_beside_its_stem() {
+    let banana = shipped().into_iter().find(|(id, _)| id == "banana").expect("a banana").1;
+    let stem = banana.stem.clone().expect("a false stem");
+    for seed in 0..12 {
+        for fine in [true, false] {
+            let b = built(&banana, Growing { fine, ..HEALTHY }, seed);
+            let fruit: Vec<Vec3> = (0..b.vertices.len() as u32).filter(|i| organ(&b, *i) == 2).map(|i| b.vertices[i as usize].position.into()).collect();
+            assert!(fruit.len() > 100, "seed {seed}: {} corners of fruit", fruit.len());
+            for p in &fruit {
+                let out = Vec3::new(p.x, 0.0, p.z).length();
+                assert!((0.5..stem.height * 1.2).contains(&p.y), "seed {seed}, whole {fine}: a fruit is {} m up", p.y);
+                assert!((stem.radius * 0.5..0.8).contains(&out), "seed {seed}, whole {fine}: a fruit is {out} m from the middle of the stem");
+            }
+            // A fruit is one rod: its first ring is its foot, its last its tip.
+            let sides = if fine { banana.fruit[0].sides as usize } else { 3 };
+            let rings = if fine { banana.fruit[0].outline.len() } else { 3 };
+            for one in fruit.chunks(sides * rings) {
+                let mean = |ring: &[Vec3]| ring.iter().map(|p| p.y).sum::<f32>() / sides as f32;
+                assert!(mean(&one[..sides]) < mean(&one[one.len() - sides..]), "seed {seed}, whole {fine}: a fruit hangs its tip");
+            }
+        }
+    }
 }
 
 /// NO TWO ARE ALIKE, AND ONE STAYS THE SAME: the same seed gives the same plant to the last bit; another gives another.

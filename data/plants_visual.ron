@@ -247,58 +247,6 @@
             fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
             crown: Some((leaf: (0.17, 0.8), leaves: 1100, blossom: 0, fruit: 16)),
         ),
-        // Banana: a Dwarf Cavendish grown in the ground, the garden square's
-        // banana (docs/design/minimum-home.md, section 11). The RHS: "An
-        // evergreen perennial to 3m tall, with oblong leaves to 1.2m long",
-        // a maximum spread of "1.5-2.5 metres", "very large, paddle-shaped leaves whose
-        // stalk-bases form a false stem". So 3.0 m tall (NParks: "about 1-3 m
-        // tall") and 2.0 m across, the middle of the RHS's spread. The false
-        // stem (pseudostem): a 'Williams', a taller Cavendish, measured 61.0
-        // cm round at 30 cm above the ground when it bunched (Langdon 2008,
-        // Table 2), a radius of 0.097 m; the dwarf takes 0.09 (judgement).
-        // The colours are judgement.
-        // Form: "tree", for the silhouette, a bare false stem under a crown
-        // of leaves. "herb" sets its leaves all the way up the stem from the
-        // ground (a corn stalk) and "bromeliad" fans them out of the ground.
-        // What the likeness gets wrong: the crown is the tree form's five
-        // branches standing in for the leaf stalks and midribs, each carrying
-        // small blades (spread x 0.2, 0.4 m long, a third of a real 1.2 m
-        // leaf), so it reads as wind-torn leaves rather than whole paddles;
-        // the false stem is drawn to 0.45 of the height, where a real one
-        // carries the crown at its top; and the form tops out at about 0.8 x
-        // height_m, about 2.3 m. The bunch is NOT drawn (fruit_kind "none"):
-        // the tree form hangs fruit from its branch tips, which would put a
-        // bunch at the end of a leaf, where a real one hangs on its stalk from
-        // the top of the false stem. A true banana needs a form of its own in
-        // crates/humanity-terrain/src/plant_mesh.rs.
-        // Sources, read 2026-12-20:
-        //   RHS, Musa acuminata 'Dwarf Cavendish' (AAA Group),
-        //     https://www.rhs.org.uk/plants/56394/musa-acuminata-dwarf-cavendish-aaa-group-f/details
-        //   NParks Flora & Fauna Web, Musa 'Dwarf Cavendish',
-        //     https://www.nparks.gov.sg/florafaunaweb/flora/8/0/8036
-        //   Langdon, Whiley, Mayer, Pegg and Smith, "The influence of planting
-        //     density on the production of 'Goldfinger' (Musa spp., AAAB) in
-        //     the subtropics", Scientia Horticulturae 115 (2008),
-        //     https://era.dpi.qld.gov.au/id/eprint/932/1/1-s2.0-S0304423807003366-main.pdf
-        "banana": (
-            form: "tree", height_m: 3.0, spread_m: 2.0, stem_radius: 0.09,
-            stem_color: (0.36, 0.44, 0.22),
-            leaf_count: 6, leaf_color: (0.2, 0.48, 0.18), leaf_droop_deg: 25.0,
-            petal_count: 0, flower_color: (0.45, 0.15, 0.25), flower_center_color: (0.9, 0.85, 0.6),
-            flower_at: 0.65, fruit_at: 0.8,
-            fruit_kind: "none", fruit_size: 0.2, fruit_count: 0,
-            fruit_color_unripe: (0.35, 0.55, 0.2), fruit_color_ripe: (0.92, 0.82, 0.25),
-        ),
-        // Dandelion: toothed rosette, yellow disc flower, then a seed puff.
-        "dandelion": (
-            form: "rosette", height_m: 0.25, spread_m: 0.22, stem_radius: 0.003,
-            stem_color: (0.35, 0.5, 0.28),
-            leaf_count: 9, leaf_color: (0.22, 0.48, 0.2), leaf_droop_deg: 20.0,
-            petal_count: 10, flower_color: (0.98, 0.85, 0.1), flower_center_color: (0.9, 0.7, 0.1),
-            flower_at: 0.5, fruit_at: 0.85,
-            fruit_kind: "sphere", fruit_size: 0.03, fruit_count: 2,
-            fruit_color_unripe: (0.92, 0.92, 0.9), fruit_color_ripe: (0.96, 0.96, 0.95),
-        ),
         // Wheat: tall thin golden-plumed grass (amaranth's build, gold).
         "wheat": (
             form: "herb", height_m: 0.95, spread_m: 0.22, stem_radius: 0.004,
@@ -336,14 +284,15 @@
     //            count, length (stalk included), width as a share of the length, and outline: how wide the blade is
     //            at even steps from its foot to its tip. steps: of how many pieces it is built. rise: how steeply
     //            the first and the last leave the plant. bend: how far it bows down. cup: how far its halves fold
-    //            up. ruffle: a wavy edge. notch: a toothed one. sizes: the first leaf to the last beside each
-    //            other. stalk: its bare part. leaflets: small blades in pairs along the stalk instead of one blade;
+    //            up. ruffle: a wavy edge. notch: a toothed one. torn: how often the wind has split it to its rib.
+    //            sizes: the first leaf to the last beside each other. stalk: its bare part. leaflets: small blades in pairs along the stalk instead of one blade;
     //            width and length are then still shares of the whole leaf. colour: at its foot and at its tip
     //            (the same twice costs half as much). heart: what the innermost leaves turn towards.
     //   flowers  on: Crown(reach, height), Stem(from, to, reach), Runner(height), Top(how far they nod). from, to:
     //            the growth they open at and are over by. petals, rows, size, petal_width, open, colour, eye.
     //   fruit    on: Ground(how high its foot is), Stalk(height, radius, colour), Crown(rise), Around(reach, height,
-    //            colour), Runner(lying), Stem(from, to, rise), Hanging(from, to, reach, drop, bunch), Top. from: the
+    //            colour), Runner(lying), Stem(from, to, rise), Hanging(from, to, reach, drop, bunch), Top,
+    //            Bunch(hands, drop, colour, bud), a banana's, with count fruits in each hand. from: the
     //            growth it shows at. outline: how thick it is at even steps along it. ribs, uneven (ripening),
     //            stripe, stub (its bit of stem), plume (leaves on top). unripe and ripe: its colour at both ends.
     //   tassel   thin branches on top of the first stem.
@@ -386,6 +335,42 @@
             fruit: [(
                 on: Hanging(from: 0.35, to: 0.85, reach: 0.02, drop: 0.012, bunch: 1), count: 9, from: 0.68, length: 0.12, across: 0.012, outline: [0.4, 1.0, 0.9, 1.0, 0.9, 0.1], sides: 5,
                 unripe: ((0.1, 0.24, 0.05), (0.1, 0.24, 0.05)), ripe: ((0.13, 0.27, 0.05), (0.13, 0.27, 0.05)),
+            )],
+        ),
+        // Banana: a Dwarf Cavendish grown in the ground, the garden square's
+        // banana (docs/design/minimum-home.md, section 11). The RHS: "An
+        // evergreen perennial to 3m tall, with oblong leaves to 1.2m long",
+        // a maximum spread of "1.5-2.5 metres", "very large, paddle-shaped leaves whose
+        // stalk-bases form a false stem"; NParks: "about 1-3 m tall".
+        // Drawn about 2.3 m tall and 2.4 m across, blades of 1.2 m. The false
+        // stem (pseudostem): a 'Williams', a taller Cavendish, measured 61.0
+        // cm round at 30 cm above the ground when it bunched (Langdon 2008,
+        // Table 2), a radius of 0.097 m; the dwarf takes 0.09 (judgement).
+        // The colours are judgement.
+        // Built from its parts since 2026-12-25: a false stem of 1.55 m, twelve leaves with a blade of 1.2 m that the
+        // wind has split along their veins, and one bunch of seven hands on its bent stalk, a purple bud at its end.
+        // A garden's stand at 0.8 to 0.9 of their growth, so their fruit is green and only begins to turn.
+        // Sources, read 2026-12-20:
+        //   RHS, Musa acuminata 'Dwarf Cavendish' (AAA Group),
+        //     https://www.rhs.org.uk/plants/56394/musa-acuminata-dwarf-cavendish-aaa-group-f/details
+        //   NParks Flora & Fauna Web, Musa 'Dwarf Cavendish',
+        //     https://www.nparks.gov.sg/florafaunaweb/flora/8/0/8036
+        //   Langdon, Whiley, Mayer, Pegg and Smith, "The influence of planting
+        //     density on the production of 'Goldfinger' (Musa spp., AAAB) in
+        //     the subtropics", Scientia Horticulturae 115 (2008),
+        //     https://era.dpi.qld.gov.au/id/eprint/932/1/1-s2.0-S0304423807003366-main.pdf
+        "banana": (
+            stem: Some((count: 1, height: 1.55, radius: 0.09, lean: 3.0, colour: (0.2, 0.21, 0.08))),
+            leaves: [(
+                on: Stem(from: 0.9, to: 1.0), count: 12, length: 1.42, width: 0.3, outline: [0.3, 0.85, 1.0, 1.0, 0.97, 0.88, 0.65, 0.1], steps: 14,
+                rise: (18.0, 84.0), bend: 78.0, cup: -9.0, torn: 0.42, sizes: [0.9, 1.0, 1.0, 1.0, 0.75],
+                stalk: Some((share: 0.16, radius: 0.017, bend: 4.0, colour: (0.2, 0.31, 0.09))),
+                colour: ((0.07, 0.19, 0.036), (0.08, 0.2, 0.038)), heart: Some((0.13, 0.28, 0.05)),
+            )],
+            fruit: [(
+                on: Bunch(hands: 7, drop: 0.5, colour: (0.17, 0.25, 0.08), bud: (0.12, 0.022, 0.04)), count: 14, from: 0.7,
+                length: 0.17, across: 0.036, outline: [0.4, 0.95, 1.0, 0.9, 0.45, 0.2], sides: 5, uneven: 0.9,
+                unripe: ((0.19, 0.36, 0.055), (0.19, 0.36, 0.055)), ripe: ((0.82, 0.62, 0.05), (0.82, 0.62, 0.05)),
             )],
         ),
         // Beet: glossy leaves on red stalks, the shoulder of the root showing over the soil as it swells.
@@ -555,6 +540,18 @@
                 unripe: ((0.08, 0.18, 0.035), (0.12, 0.24, 0.05)), ripe: ((0.04, 0.11, 0.02), (0.07, 0.16, 0.03)),
             )],
         ),
+        // Dandelion: a flat rosette of leaves toothed like a saw, yellow flowers on hollow stalks.
+        "dandelion": (
+            leaves: [(
+                on: Crown(0.006), count: 14, length: 0.17, width: 0.2, outline: [0.25, 0.45, 0.6, 0.75, 0.9, 1.0, 0.85, 0.1], steps: 7,
+                rise: (8.0, 58.0), bend: 30.0, cup: 8.0, notch: 0.55,
+                colour: ((0.12, 0.2, 0.06), (0.06, 0.16, 0.034)),
+            )],
+            flowers: [(
+                on: Crown(reach: 0.05, height: 0.15), count: 4, from: 0.5, to: 2.0, petals: 14, rows: 2, size: 0.04, petal_width: 0.2, open: 0.25,
+                colour: (0.9, 0.55, 0.01), eye: (0.16, 0.14), eye_colour: (0.85, 0.42, 0.01),
+            )],
+        ),
         // Dill: one stem with thread-like leaves, a flat yellow umbel on top.
         "dill": (
             stem: Some((count: 1, height: 0.8, radius: 0.0038, lean: 2.0, colour: (0.13, 0.22, 0.1))),
@@ -713,6 +710,17 @@
             fruit: [(
                 on: Ground(-0.035), count: 1, from: 0.35, length: 0.07, across: 0.075, outline: [0.3, 0.85, 1.0, 0.8, 0.32, 0.16], sides: 9,
                 unripe: ((0.5, 0.42, 0.24), (0.24, 0.32, 0.13)), ripe: ((0.5, 0.22, 0.055), (0.5, 0.27, 0.09)),
+            )],
+        ),
+        // Palm: a young one under a crown of feather fronds; the trunk with the feet of the old ones.
+        "palm": (
+            stem: Some((count: 1, height: 1.5, radius: 0.12, lean: 6.0, colour: (0.17, 0.12, 0.07))),
+            leaves: [(
+                on: Stem(from: 0.94, to: 1.0), count: 15, length: 1.75, width: 0.028, outline: [0.6, 1.0, 0.8, 0.45, 0.03], steps: 1,
+                rise: (2.0, 82.0), bend: 84.0, cup: 6.0, sizes: [0.9, 1.0, 1.0, 1.0, 0.75],
+                stalk: Some((share: 0.18, radius: 0.012, bend: 3.0, colour: (0.2, 0.26, 0.08))),
+                leaflets: Some((pairs: 24, length: 0.27, sizes: [0.55, 1.0, 1.0, 0.9, 0.5], splay: 58.0, end: 0.6)),
+                colour: ((0.06, 0.16, 0.034), (0.07, 0.18, 0.036)),
             )],
         ),
         // Parsley: a dense tuft of curled leaves on long stalks.
@@ -1258,7 +1266,6 @@
         // a fruit cluster at the top by stage 4 (3.2 m, a young palm).
         "coconut": "palmtree",
         "date_palm": "palmtree",
-        "palm": "palmtree",
         // Flower: one bloom on one upright stem. A tulip's habit (the colour
         // is not a tulip's), and the fictional flowers.
         "tulip": "flower",

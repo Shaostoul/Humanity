@@ -753,12 +753,14 @@ mod tests {
             // A fruit is a corner or two more or less than another.
             assert!(corners <= budget + budget / 50, "{id}: a plot of {holds} is {corners} corners");
             assert!(holds == 1 || far.procedural.vertices.len() * 2 < corners, "{id}: {} corners far off, {corners} near", far.procedural.vertices.len());
-            // The plot, half a metre along a bed turned a quarter: x 2.5 to 3.5, z 4 to 5. Leaves hang over its edges.
+            // The plot, half a metre along a bed turned a quarter: x 2.5 to 3.5, z 4 to 5. Leaves hang over its edges, a banana's
+            // and a palm's far over.
+            let over = if ["banana", "palm"].contains(&id.as_str()) { 1.6 } else { 0.9 };
             for v in &near.procedural.vertices {
                 let [x, y, z] = v.position;
                 let on = (2.5..3.5).contains(&x) && (4.0..5.0).contains(&z);
                 assert!(!on || y > 0.35, "{id} goes into the bed at {x} {y} {z}");
-                assert!((1.6..=4.4).contains(&x) && (3.1..=5.9).contains(&z), "{id} is off its plot: {x} {z}");
+                assert!((2.5 - over..=3.5 + over).contains(&x) && (4.0 - over..=5.0 + over).contains(&z), "{id} is off its plot: {x} {z}");
             }
             let cups = GroupJob { crops: (0..50).map(|s| crop(id, s, 1.0, 1)).collect(), ..tower(0) };
             let got = build(&cups);
