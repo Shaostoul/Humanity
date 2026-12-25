@@ -26,13 +26,13 @@ shared ship's rules are the same on both sides.
   - `feature = "native"`: `crates/humanity-ship/src/finds.rs`
   - `any(test, feature = "test-support")`: `crates/humanity-ship/src/test_homes.rs`
   - `all(test, feature = "native")`: `crates/humanity-ship/src/web_plan_tests.rs`
-- **Size:** 69,240 lines in 120 files, 9,898 of them in 32 test files.
+- **Size:** 69,460 lines in 120 files, 9,988 of them in 32 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 199 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 18, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 141.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 563, gui 239, systems 73, relay 65.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 563, gui 242, systems 73, relay 65.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 719 tests, and this runs exactly them, checked against every test's name:
+- **Its lib tests:** 722 tests, and this runs exactly them, checked against every test's name:
 
 ```
 just test-lib --crate humanity-ship
@@ -55,10 +55,10 @@ just test-lib --crate humanity-ship
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `wall_collision::WallSegment` | 11 | engine 11 |
 | `home_structure` | 10 | gui 6, engine 4 |
+| `machines::MachineInstance` | 10 | engine 7, gui 3 |
 | `ship_structure::Plot` | 10 | engine 6, gui 4 |
-| `station::to_hull` | 10 | engine 10 |
 
-And 332 more items, 695 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 333 more items, 698 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

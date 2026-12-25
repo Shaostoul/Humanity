@@ -63,7 +63,7 @@ pub enum CellKind {
     Shared(usize),
     /// Grass of the section `sections[i]`.
     Grass(usize),
-    /// A town centre's: of its place on the row pair `centres.row_pairs[i]`.
+    /// A town centre's: of its place `centres.places[i]`.
     Centre(usize),
 }
 
@@ -339,7 +339,7 @@ impl RingGrid {
     fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], centres: &[u64], row: u64, col: u64) -> CellKind {
         let kind = self.under_the_grass(rules, stops, row, col);
         let offset = (row / 2) as i64 - self.mid_pair() as i64;
-        let place = rules.centres.row_pairs.iter().position(|&p| p == offset).filter(|_| centres.contains(&col));
+        let place = centres.iter().position(|&c| c == col).and_then(|k| rules.centres.places.iter().position(|p| p.pair == offset && p.stands_in(k)));
         match (kind, self.section_of(rules, row)) {
             (Some(k), Some(s)) if rules.sections[s].keeps.contains(&rules.shared_cells[k].id) => CellKind::Shared(k),
             (_, Some(s)) => CellKind::Grass(s),

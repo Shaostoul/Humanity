@@ -316,8 +316,8 @@ pub struct SharedCell {
 }
 
 /// A ring's town centres (home-grid.md section 11; eight, the operator, 2026-12-23): as many as stand evenly round it, each in the first
-/// column past a cross path and all of the same places on the same row pairs. Their cells hold no home (`CellKind::Centre`). Read from
-/// data/ship/shared_places.ron, whose places crates/humanity-ship/src/ring_plots.rs stands.
+/// column past a cross path, and a place on the same row pair in each that has it. Their cells hold no home (`CellKind::Centre`). Read
+/// from data/ship/shared_places.ron, whose places crates/humanity-ship/src/ring_plots.rs stands.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TownCentres {
@@ -325,25 +325,45 @@ pub struct TownCentres {
     pub from_radius_m: f64,
     /// How many: a ring whose cross paths this does not divide takes the largest number under it that does.
     pub round_a_ring: u64,
-    /// The row pair of each of a centre's places, in the file's order, counted from the pair nearest halfway along the ring.
+    /// The cells of each of a centre's places, in the file's order.
     #[serde(skip)]
-    pub row_pairs: Vec<i64>,
+    pub places: Vec<CentrePlace>,
+}
+
+/// Where one place of a town centre stands, and in which centres.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct CentrePlace {
+    /// Its row pair, counted from the pair nearest halfway along the ring.
+    pub pair: i64,
+    /// The centres that have it, by number: 1 is Main Street's, then on round the ring (`RingGrid::centre_columns`). None: every one.
+    #[serde(default)]
+    pub centres: Vec<u64>,
+}
+
+impl CentrePlace {
+    /// Whether the `k`th centre round the ring has it, from 0, Main Street's.
+    pub fn stands_in(&self, k: usize) -> bool {
+        self.centres.is_empty() || self.centres.contains(&(k as u64 + 1))
+    }
 }
 
 impl TownCentres {
-    /// The cells the file's places take, whatever else it says of each.
+    /// The cells the file's places take, whatever else it says of each. Err for a place that names a centre no ring has, or leaves out
+    /// Main Street's: a file that names a place by its id means that one.
     pub fn from_ron(text: &str) -> Result<TownCentres, String> {
-        #[derive(Deserialize)]
-        struct Place {
-            pair: i64,
-        }
         #[derive(Deserialize)]
         struct File {
             centres: TownCentres,
-            places: Vec<Place>,
+            places: Vec<CentrePlace>,
         }
         let file: File = ron::from_str(text).map_err(|e| e.to_string())?;
-        Ok(TownCentres { row_pairs: file.places.iter().map(|p| p.pair).collect(), ..file.centres })
+        let most = file.centres.round_a_ring;
+        for (n, p) in file.places.iter().enumerate() {
+            if !p.stands_in(0) || p.centres.iter().any(|c| !(1..=most).contains(c)) {
+                return Err(format!("place {} names the centres {:?}: 1, Main Street's, has every place, and there are {most}", n + 1, p.centres));
+            }
+        }
+        Ok(TownCentres { places: file.places, ..file.centres })
     }
 }
 

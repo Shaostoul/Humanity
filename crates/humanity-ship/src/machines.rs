@@ -508,6 +508,13 @@ impl PlacedMachine {
         self.rotation + self.model_yaw
     }
 
+    /// Where its floating label hangs, which is also what E looks for: a little over its top, or in reach of
+    /// somebody who stands at the foot of one that goes on up over them (the 14 m mast of the town square's
+    /// camera, 2026-12-24).
+    pub fn label_at(&self) -> glam::Vec3 {
+        glam::Vec3::new(self.pos.0, (self.top_y + 0.4).min(self.pos.1 + LABEL_AT_MOST_M), self.pos.2)
+    }
+
     /// Where this machine's camera looks from, when it has one. `None` for
     /// a machine whose def has no `camera`.
     pub fn camera_pose(&self) -> Option<CameraPose> {
@@ -952,6 +959,10 @@ pub struct MachineConnection {
     /// copper that carries the load. `#[serde(default)]` so every existing connection parses unchanged.
     #[serde(default)]
     pub spec: Option<String>,
+    /// It runs under the floor from one's foot to the other's, not over the room under the ceiling: what
+    /// joins two things standing in the open, where there is no ceiling (2026-12-24, the ship's cameras).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub under_floor: bool,
 }
 
 /// One self-sufficiency loop (energy / water / food / nutrients): whether it closes and
@@ -1613,6 +1624,10 @@ pub struct GizmoColours {
     pub outline: [f32; 4],
 }
 
+/// The highest a machine's label hangs over its foot, metres (`PlacedMachine::label_at`): 3 m over a standing
+/// eye, of the 5 m that E reaches (`moves::INTERACT_REACH_M`).
+pub const LABEL_AT_MOST_M: f32 = 4.7;
+
 /// A placed machine resolved to its world draw position + appearance, ready for the renderer. The
 /// construction editor rebuilds these live on an edit so a move/add/remove shows instantly. (v0.525)
 #[derive(Debug, Clone)]
@@ -1621,7 +1636,7 @@ pub struct PlacedMachine {
     pub room: String,
     /// World draw position. A sphere is already lifted so it rests on the floor.
     pub pos: (f32, f32, f32),
-    /// Y of the machine's top, for the floating label anchor.
+    /// Y of the machine's top (its floating label: `label_at`).
     pub top_y: f32,
     /// Room floor + ceiling heights, for the connection-pipe anchor + run sizing.
     pub floor_y: f32,
@@ -2415,6 +2430,7 @@ impl MachineHome {
             to: to.to_string(),
             kind: kind.to_string(),
             spec: None,
+            under_floor: false,
         });
         true
     }
@@ -3406,7 +3422,8 @@ impl MachineHome {
 
     /// All placed machines: the explicit `instances` plus every `arrays` grid expanded
     /// row-major into individual instances, then the ship's own again in every further town centre that stands
-    /// (`ShipPart::centres`), their ids ending as their zones' do. This is what the renderer should iterate.
+    /// (`ShipPart::centres`), their ids ending as their zones' do, and a screen there showing its own centre's camera. This is what
+    /// the renderer should iterate.
     pub fn all_instances(&self) -> Vec<MachineInstance> {
         let mut out = self.instances.clone();
         for arr in &self.arrays {
@@ -3436,15 +3453,20 @@ impl MachineHome {
         // Every screen wall's cells, one ordinary screen per page (a page named twice refused;
         // `screen_wall_problems` says which).
         out.extend(screen_walls::expand(&self.screen_walls, &self.instances, &self.catalog).0);
-        let rows = out.len();
+        let mut again = Vec::new();
         for (place, zone) in &self.ship_part.centres {
             let centre = crate::ring_plots::centre_of(zone).1;
-            for i in 0..rows {
-                if out[i].zone == *place {
-                    out.push(MachineInstance { id: format!("{}{centre}", out[i].id), zone: zone.clone(), ..out[i].clone() });
-                }
+            let stands_here = |id: &str| {
+                let camera = out.iter().find(|i| i.id == id);
+                camera.is_some_and(|c| self.ship_part.centres.iter().any(|(p, z)| *p == c.zone && crate::ring_plots::centre_of(z).1 == centre))
+            };
+            for row in out.iter().filter(|i| i.zone == *place) {
+                let camera = row.screen_source.as_deref().and_then(|s| s.strip_prefix("camera:")).filter(|id| stands_here(id));
+                let screen_source = camera.map(|id| format!("camera:{id}{centre}")).or_else(|| row.screen_source.clone());
+                again.push(MachineInstance { id: format!("{}{centre}", row.id), zone: zone.clone(), screen_source, ..row.clone() });
             }
         }
+        out.extend(again);
         out
     }
 
@@ -3921,6 +3943,7 @@ mod tests {
             to: to.to_string(),
             kind: "water".to_string(),
             spec: None,
+            under_floor: false,
         };
         let mut home = MachineHome {
             ship_machines: None,
@@ -3983,6 +4006,7 @@ mod tests {
                 to: "k1".to_string(),
                 kind: "power".to_string(),
                 spec: None,
+                under_floor: false,
             }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -5050,8 +5074,8 @@ mod tests {
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None },
-                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false },
+                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false },
             ],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -5083,8 +5107,8 @@ mod tests {
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None },
-                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false },
+                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false },
             ],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -5109,7 +5133,7 @@ mod tests {
             catalog,
             instances: vec![MachineInstance { id: "a".into(), machine: "box".into(), room: "garage".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "a".into(), to: "ghost".into(), kind: "power".into(), spec: None }],
+            connections: vec![MachineConnection { from: "a".into(), to: "ghost".into(), kind: "power".into(), spec: None, under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -5304,7 +5328,8 @@ mod tests {
         let ship_only = MachineHome::load_file(&machines.join("ship.ron")).expect("parses");
         // The 11 Commons rows of increment 1a (its garden and market stalls), and since increment
         // 6 the mess halls' and the recreation room's furniture beside them, in the Commons and
-        // the South Commons. The connections are the 2 between the ship's own rows: the family
+        // the South Commons. The connections are those between the ship's own rows: the 2 to the
+        // nutrition towers, and since 2026-12-24 the 4 cables of the ship's cameras. The family
         // home's 3 power wires to the Commons were ship.ron's until increment 6 lane 1A and are
         // home.ron's now (`split_for_save`: a household's wire is the household's).
         let ship_ids: Vec<String> = ship_only.all_instances().into_iter().map(|i| i.id).collect();
@@ -5312,7 +5337,7 @@ mod tests {
             assert!(ship_ids.iter().any(|i| i == id), "{id} is in ship.ron");
         }
         assert!(ship_only.arrays.iter().any(|a| a.zone == "commons" && a.id_prefix == "ctower"), "the Commons' nutrition towers");
-        assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
+        assert_eq!(ship_only.connections.len(), 6, "the 6 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
         // The shared places are the file's own, and what lies under one (the station).
@@ -5953,6 +5978,7 @@ mod tests {
                 to: "l1".into(),
                 kind: "power".into(),
                 spec: spec.map(|s| s.to_string()),
+                under_floor: false,
             }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -6081,7 +6107,7 @@ mod tests {
             catalog,
             instances: vec![inst("u", "uplink"), inst("s", "server")],
             arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "u".into(), to: "s".into(), kind: "data".into(), spec: Some("eth_cat6".into()) }],
+            connections: vec![MachineConnection { from: "u".into(), to: "s".into(), kind: "data".into(), spec: Some("eth_cat6".into()), under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -6134,7 +6160,7 @@ mod tests {
             instances: vec![inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // load wired to a battery that itself reaches NO generator -> the load can't run.
-            connections: vec![MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None }],
+            connections: vec![MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -6147,7 +6173,7 @@ mod tests {
         // Now wire a panel onto the same bus -> the load traces to generation -> Pass.
         home.catalog.insert("panel".to_string(), def_with_power(Some(MachinePower::Solar { peak_watts: 800.0, average_watts: None })));
         home.instances.push(inst("r0-32-0", "panel"));
-        home.connections.push(MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None });
+        home.connections.push(MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false });
         let circuit = home.power_circuit_check(&home.all_instances()).expect("a circuit check");
         assert_eq!(circuit.status, CheckStatus::Pass, "panel->battery->load now traces: {}", circuit.detail);
     }

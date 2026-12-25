@@ -241,6 +241,10 @@ pub struct SharedPlaces {
 pub struct SharedPlace {
     /// Its row pair, counted from the pair nearest halfway along the ring (0), aft positive.
     pub pair: i64,
+    /// Which town centres have it, by number: 1 is Main Street's, then on round the ring, so 5 of eight stands opposite. Empty: every
+    /// one. Main Street's always does (`TownCentres::from_ron`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub centres: Vec<u64>,
     /// The column it stands in, its centre's: 0 as the file has it, beside Main Street (`round_the_ring`).
     #[serde(skip)]
     pub column: u64,
@@ -264,6 +268,7 @@ impl SharedPlaces {
         let path = data_dir.join(SHARED_PLACES_FILE);
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut shared: SharedPlaces = ron::from_str(&text).map_err(|e| format!("{SHARED_PLACES_FILE}: {e}"))?;
+        shared.centres = ship_gen::TownCentres::from_ron(&text).map_err(|e| format!("{SHARED_PLACES_FILE}: {e}"))?;
         if shared.places.iter().any(|p| p.tram_stop.is_some()) {
             let stop = TramStop::load(data_dir)?;
             for place in &mut shared.places {
@@ -287,14 +292,15 @@ impl SharedPlaces {
         self.places.iter().find(|p| p.zone.id == id)
     }
 
-    /// These places in every town centre of the ring whose column is open: Main Street's as the file has them, then of each
-    /// other centre's a copy in its own column, its ids ending in its avenue (`centre_of`).
+    /// These places in every town centre of the ring whose column is open: Main Street's as the file has them, then in each
+    /// other centre a copy of those it has, in its own column, their ids ending in its avenue (`centre_of`).
     fn round_the_ring(&self, grid: &RingGrid, rules: &GenRules, open: &[u64]) -> SharedPlaces {
         let mut out = self.clone();
-        for column in grid.centre_columns(rules).into_iter().filter(|c| *c != 0 && open.contains(c)) {
+        for (k, column) in grid.centre_columns(rules).into_iter().enumerate().filter(|(_, c)| *c != 0 && open.contains(c)) {
             let avenue = avenue_at(column / u64::from(rules.grid.block_cells), grid.blocks);
             let its = |id: &str| format!("{id}-avenue-{avenue}");
-            out.places.extend(self.places.iter().map(|p| {
+            let here = || self.places.iter().zip(&self.centres.places).filter(|(_, at)| at.stands_in(k)).map(|(p, _)| p);
+            out.places.extend(here().map(|p| {
                 let mut p = SharedPlace { column, tram_stop: p.tram_stop.as_deref().map(its), ..p.clone() };
                 for zone in std::iter::once(&mut p.zone).chain(&mut p.below) {
                     zone.id = its(&zone.id);
@@ -302,7 +308,10 @@ impl SharedPlaces {
                 }
                 p
             }));
-            out.trams.extend(self.trams.iter().map(|l| TramLine { id: its(&l.id), calls_at: l.calls_at.iter().map(|s| its(s)).collect(), ..l.clone() }));
+            // Its trams call at the stops it has, and a line with one stop goes nowhere.
+            let has = |s: &&String| here().any(|p| p.tram_stop.as_ref() == Some(*s));
+            let lines = self.trams.iter().map(|l| TramLine { id: its(&l.id), calls_at: l.calls_at.iter().filter(has).map(|s| its(s)).collect(), ..l.clone() });
+            out.trams.extend(lines.filter(|l| l.calls_at.len() > 1));
         }
         out
     }
@@ -1189,7 +1198,7 @@ mod tests {
         assert_eq!(columns, (0..8).map(|k| k * 32).collect::<Vec<u64>>());
         let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let kept: Vec<(u64, u64)> = g.cell_kinds(&data.rules).into_iter().filter(|(_, k)| matches!(k, CellKind::Centre(_))).map(|(cell, _)| cell).collect();
-        assert_eq!(kept.len(), 8 * 2 * shared.places.len());
+        assert_eq!(kept.len(), (0..8).map(|k| 2 * shared.centres.places.iter().filter(|p| p.stands_in(k)).count()).sum::<usize>());
         assert_eq!(kept.len() as u64, g.centre);
 
         let open = Homes { columns: vec![0, -1, 32, -32], ..homes() };
@@ -1222,6 +1231,34 @@ mod tests {
             assert!(!kept.contains(&cell), "{} stands where a town centre does", p.id);
         }
         ship.assemble(design, "r0-32-0").expect("a home goes on with three centres standing");
+    }
+
+    /// A PLACE SAYS WHICH CENTRES HAVE IT (Homesteads, 2026-12-24: the centre opposite Main Street's gets what the other six do not). In
+    /// a centre without it its cells are the ring's again, no machine of it stands there, and no tram calls at its stop.
+    #[test]
+    fn a_place_stands_in_the_centres_it_names() {
+        let (plan, mut data, _) = world_plan(&data_dir()).expect("the world ship");
+        let g = plan.rings[0].grid.clone();
+        let mut shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let n = shared.places.iter().position(|p| p.tram_stop.as_deref() == Some("hub")).expect("the stop at the hub's end");
+        shared.places[n].centres = vec![1, 5];
+        shared.centres.places[n].centres = vec![1, 5];
+        data.rules.centres = shared.centres.clone();
+        let row = ((g.mid_pair() as i64 + shared.places[n].pair) * 2) as u64;
+        let kept: Vec<bool> = g.centre_columns(&data.rules).iter().map(|&c| matches!(g.cell_kind(&data.rules, row, c), CellKind::Centre(_))).collect();
+        assert_eq!(kept, [true, false, false, false, true, false, false, false]);
+
+        let stand = shared.round_the_ring(&g, &data.rules, &[0, 32, 128]);
+        let id = shared.places[n].zone.id.as_str();
+        let of: Vec<&str> = stand.places.iter().filter(|p| centre_of(&p.zone.id).0 == id).map(|p| p.zone.id.as_str()).collect();
+        assert_eq!(of, [id.to_string(), format!("{id}-avenue-63")]);
+        assert_eq!(stand.trams.iter().map(|l| l.calls_at.len()).collect::<Vec<_>>(), [3, 2, 3], "the centre without the stop has two");
+
+        let file = |centres: &str| format!("(centres: (from_radius_m: 0.0, round_a_ring: 8), places: [(pair: 0, centres: {centres})])");
+        assert!(ship_gen::TownCentres::from_ron(&file("[1, 5]")).is_ok());
+        for wrong in ["[5]", "[0, 1]", "[1, 9]"] {
+            assert!(ship_gen::TownCentres::from_ron(&file(wrong)).is_err(), "{wrong}");
+        }
     }
 
     /// A FURTHER TOWN CENTRE HAS THE MACHINES OF MAIN STREET'S: the ship file's rows once, stood again in each centre that stands, at the
@@ -1265,6 +1302,16 @@ mod tests {
         let (file, pipes) = (one.all_connections(), all.all_connections());
         assert!(!file.is_empty() && pipes.len() == 3 * file.len(), "{} pipes of the file's {}", pipes.len(), file.len());
         assert!(pipes.iter().all(|c| centre_of(&c.from).1 == centre_of(&c.to).1 && at.contains_key(c.from.as_str()) && at.contains_key(c.to.as_str())));
+        // And its screens show its own cameras, each with a cable of its own.
+        let shows = |i: &&MachineInstance| i.screen_source.as_deref().is_some_and(|s| s.starts_with("camera:"));
+        for screen in now.iter().filter(shows) {
+            let camera = screen.screen_source.as_deref().and_then(|s| s.strip_prefix("camera:")).unwrap();
+            assert_eq!(centre_of(camera).1, centre_of(&screen.id).1, "{} shows {camera}", screen.id);
+            assert!(at.contains_key(camera), "{} shows {camera}, which stands nowhere", screen.id);
+            assert!(pipes.iter().any(|c| c.from == camera || c.to == camera), "{camera} has no cable");
+        }
+        assert_eq!(now.iter().filter(shows).count(), 3 * rows.iter().filter(shows).count());
+        assert!(rows.iter().filter(shows).count() > 0, "the ship's screens that show a camera are read");
         // The list for the website's map, on a ship whose further columns are shut: Main Street's machines and nobody else's.
         let shut = world_ship(&data_dir()).expect("the ship with 2 columns open");
         let (things, prints) = crate::finds::things_of(&all, &shut);
