@@ -27,7 +27,7 @@ happens to the code.
 | [humanity-terrain](humanity-terrain.md) | 32,070 | core | Planets as shapes and numbers. | 0 |
 | [humanity-systems](humanity-systems.md) | 110,541 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,135 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |
-| [humanity-animation](humanity-animation.md) | 11,589 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |
+| [humanity-animation](humanity-animation.md) | 11,591 | core | Character animation, as plain Rust (docs/design/character-animation.md; rungs 0 and 1 built 2026-11-08, the real bodies and clips 2026-11-09). | 0 |
 | [humanity-ai-protocol](humanity-ai-protocol.md) | 453 | nothing | The messages HumanityOS and its AI engine speak to each other. | 0 |
 | [humanity-dm](humanity-dm.md) | 868 | nothing | Direct messages with forward secrecy: DM sessions v3 (docs/design/dm-forward-secrecy.md). | 0 |
 | [humanity-first](humanity-first.md) | 2,392 | core | The small program that starts first. | 0 |
