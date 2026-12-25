@@ -27,16 +27,24 @@
 // - The kitchen beds: grow beds 2 x 1 m (data/machines/catalog.ron `grow_bed`), reachable from
 //   both sides, with 0.6 to 0.8 m paths between them: wide enough to kneel in and push a barrow.
 //   Each column of beds holds one crop, as a gardener rotates a crop round the beds year by year.
+// - The grass is mown between the beds, along the walk and up to the house, and left to grow tall and flower along
+//   the edges: under the first trees, along the street round the raspberries, and at the fence behind.
 // - The rest is open ground for now: the next plans (home-grid.md 13.1: meadow and pond, lawn and
 //   beds, market garden, wild) fill it differently.
 (
     name: "Kitchen garden and orchard",
     default_for: ["homestead"],
     zone: "room-garden",
-    // What the garden is laid in: a row of data/ship/looks.ron ("soil_on_steel_deck" is grass and soil in
-    // patches). To try another look, name another row. To lay parts of it in different looks, take this
-    // line out and list areas under `ground` instead, as lawn_and_beds.ron does.
-    floor: Some("soil_on_steel_deck"),
+    // What the garden is laid in: a row of data/ship/looks.ron, here one that real blades and flowers grow on
+    // (data/ship/lawns.ron). To try another look, name another row. A part laid in another look is an area under
+    // `ground`, from one corner to the opposite one; the floor goes round it.
+    floor: Some("mown_lawn"),
+    ground: [
+        // The far side, under the first trees; the street side; the fence behind.
+        (look: "meadow", from: (0.0, 0.0), to: (34.0, 4.6)),
+        (look: "meadow", from: (0.0, 4.6), to: (2.4, 28.4)),
+        (look: "meadow", from: (32.4, 4.6), to: (34.0, 28.4)),
+    ],
     beds: [
         // The main block: eight columns, five rows, a crop a column.
         (machine: "grow_bed", crops: ["potato", "bean", "tomato", "lettuce", "carrot", "corn", "pumpkin", "beet"],

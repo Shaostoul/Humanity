@@ -1147,7 +1147,7 @@ mod tests {
         assert_eq!(problems.iter().filter(|p| p.contains("lies in no open garden")).count(), 4, "{problems:#?}");
         // A room in three parts, laid whole: the barn house's grass goes on behind its glass.
         let barn = HomeDesign::built_in_ref("homestead_barn").expect("the shipped barn house");
-        let grass = GardenPlan::load(&data(), "open_grass").expect("data/homes/gardens/open_grass.ron");
+        let grass = GardenPlan { ground: Vec::new(), ..GardenPlan::load(&data(), "open_grass").expect("data/homes/gardens/open_grass.ron") };
         let laid: Vec<(f32, f32, f32, f32)> = grass.ground_on(&barn.body.zones).iter().map(|(g, _)| g.rect()).collect();
         let parts: Vec<(f32, f32, f32, f32)> =
             barn.body.zones.iter().filter(|z| z.id.starts_with("room-grass")).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2)).collect();
