@@ -373,6 +373,8 @@
   background: rgb(from var(--accent) calc(r / 5 + 15) calc(g / 5 + 15) calc(b / 5 + 15));
   box-shadow: inset var(--row-accent-width) 0 0 var(--accent);
 }
+/* On a light page the wash lies on the row's own light ground (channel_row.rs open_fill; BUG-NEW). */
+:root[data-theme="light"] .sidebar-unified-left #tab-servers .channel-item.active { background: color-mix(in srgb, var(--accent) 25%, var(--server-row-bg)); }
 .sidebar-unified-left .dm-item { background: var(--dm-row-bg); }
 .sidebar-unified-left .dm-item:hover,
 .sidebar-unified-left .dm-item.active { background: var(--dm-row-hover); }
@@ -386,7 +388,7 @@
 .sidebar-unified-left #tab-groups .channel-item.active { background: rgb(from var(--group-bg) calc(r + 40) calc(g + 40) calc(b + 40)); color: var(--accent); }
 /* While the Notices show, the open row is drawn at rest, its section's own rest colour and no bar
    (the Notices' row is the lit one; layout.css, chat-notify.js). */
-body.notices-open .sidebar-unified-left #tab-servers .channel-item.active { background: var(--server-row-bg); box-shadow: none; color: var(--text-secondary); }
+:root body.notices-open .sidebar-unified-left #tab-servers .channel-item.active { background: var(--server-row-bg); box-shadow: none; color: var(--text-secondary); }
 body.notices-open .sidebar-unified-left .dm-item.active { background: var(--dm-row-bg); box-shadow: none; color: var(--text-secondary); }
 body.notices-open .sidebar-unified-left #tab-groups .channel-item.active { background: var(--group-bg); color: var(--text-secondary); }
 body.notices-open .sidebar-unified-left .unified-scratch-row.active { background: var(--bg-card); box-shadow: none; color: var(--text-secondary); }

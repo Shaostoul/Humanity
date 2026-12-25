@@ -199,3 +199,19 @@ fn every_sidebar_row_is_a_line_of_body_text_tall() {
         assert!(off.is_empty(), "rows not a line of the body text tall at {percent}% (a room row is {room}): {off:?}");
     }
 }
+
+/// BUG-NEW: the name of the room that is open is read in every ready-made theme, the light ones too, and its row
+/// is told from the others by more than the bar at its edge.
+#[test]
+fn the_open_room_can_be_read_in_every_theme() {
+    let made = crate::gui::theme::share::all();
+    assert!(made.iter().any(|m| m.worn.look.is_light()) && made.len() >= 6);
+    for one in made.iter() {
+        let look = &one.worn.look;
+        let (open, rest) = (open_fill(look), look.server_row_bg());
+        let read = Theme::contrast(look.text_primary(), open);
+        assert!(read >= 4.5, "{}: the open room's name is {read:.2} to 1", one.id);
+        let apart: u32 = open.to_array().iter().zip(rest.to_array()).map(|(a, b)| u32::from(a.abs_diff(b))).sum();
+        assert!(apart >= 30, "{}: the open room is {open:?}, another {rest:?}", one.id);
+    }
+}

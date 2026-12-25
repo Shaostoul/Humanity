@@ -82,6 +82,17 @@ pub(super) fn text_row_height(ui: &egui::Ui, theme: &Theme) -> f32 {
     theme.row_height.max(line).max(mark_size(theme))
 }
 
+/// The open room's ground: a wash of the accent, as the DM and scratchpad rows mark theirs. On a light page it is
+/// laid on the room row's own light ground: until 2026-12-25 it was near black there too, under dark words
+/// (BUG-NEW). web/chat/sidebar.css draws the same two.
+pub(super) fn open_fill(theme: &Theme) -> Color32 {
+    let accent = theme.accent();
+    if theme.is_light() {
+        return theme.server_row_bg().lerp_to_gamma(accent, 0.25);
+    }
+    Color32::from_rgb(accent.r() / 5 + 15, accent.g() / 5 + 15, accent.b() / 5 + 15) // theme-exempt: a wash of the accent token
+}
+
 /// Draw one room row at the cursor, the full width of the list.
 pub(super) fn draw_room_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, spec: &RoomRowSpec) -> RoomRowOut {
     let mark = mark_size(theme);
@@ -106,12 +117,7 @@ pub(super) fn draw_room_row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, 
         let p = ui.painter().clone();
         let accent = theme.accent();
         let fill = if spec.open {
-            // The open room: a dim wash of the accent, as the DM and scratchpad rows mark theirs.
-            Color32::from_rgb( // theme-exempt: a wash of the accent token
-                accent.r() / 5 + 15,
-                accent.g() / 5 + 15,
-                accent.b() / 5 + 15,
-            )
+            open_fill(theme)
         } else if row.hovered() {
             theme.server_row_hover()
         } else {

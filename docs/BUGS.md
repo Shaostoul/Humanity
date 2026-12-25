@@ -12442,3 +12442,12 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
   pixels each at 200%. Only the file picker counted the pixels itself.
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
+## BUG-NEW: in a light theme the open room's name was dark on a dark row (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in a picture of the chat in the light theme, drawn for the names in color: "# global" could not be read.
+- **Cause**: the open room's row is a fifth of the accent, near black, whatever the theme, and in a light one its name is dark ink.
+  The app (`src/gui/pages/chat/channel_row.rs`) and the website (`web/chat/sidebar.css`) had the same sum.
+- **Fix**: on a light page the accent is laid at a quarter over the row's own light ground, in both.
+- **Held by**: `gui::pages::chat::channel_row_tests::the_open_room_can_be_read_in_every_theme` and
+  `scripts/tests/person-colors-web.test.js` (the website's row, worked out in every ready-made theme).

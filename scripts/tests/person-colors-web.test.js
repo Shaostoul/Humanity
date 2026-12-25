@@ -13,11 +13,12 @@
 //     another server goes by the name on it.
 //  4. The pages that draw names load the script after what it asks for.
 //  5. The sent mark is in the green of what went well, not in grey.
+//  6. The room that is open is read in every ready-made theme (BUG-NEW: in the light ones it was dark on dark).
 //
 // Seen red 2026-12-25 against copies of web/ (HOS_WEB_DIR), each with one thing broken: the hue taken from the
 // key's own letters and not from its id (1), names left as light as their pictures (1 and 2), a name coloured by
 // its letters (3), a line from another server by its server alone (3), the visitors' page without the script (4),
-// the sent mark in grey (5).
+// the sent mark in grey (5), the sheet without the light page's row (6: "light: the open room is 1.10 to 1").
 
 const test = require("node:test");
 const assert = require("node:assert");
@@ -50,14 +51,18 @@ test("1. a key has its hue, and names and pictures their colours, as in the app"
   }
 });
 
+const GEN = require(path.join(ROOT, "scripts", "gen-theme-css.js"));
+const dark = GEN.themeValues(GEN.parseTheme(fs.readFileSync(GEN.RON_PATH, "utf8")));
+const themes = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "looks", "themes.json"), "utf8")).themes;
+const light = Object.assign({}, dark, themes.find((t) => t.id === "light").values);
+const isLight = (theme) => H.isLight(theme.values.bg_primary || "#000000");
+/** Everything a ready-made theme says, its page's own values under what it changes. */
+const lookOf = (theme) => Object.assign({}, isLight(theme) ? light : dark, theme.values);
+
 test("2. every name is read in every ready-made theme, and theme.css has the numbers worked out for it", () => {
-  const GEN = require(path.join(ROOT, "scripts", "gen-theme-css.js"));
-  const dark = GEN.themeValues(GEN.parseTheme(fs.readFileSync(GEN.RON_PATH, "utf8")));
-  const themes = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "looks", "themes.json"), "utf8")).themes;
-  const light = Object.assign({}, dark, themes.find((t) => t.id === "light").values);
   assert.ok(themes.length >= 6);
   for (const theme of themes) {
-    const look = Object.assign({}, H.isLight(theme.values.bg_primary || "#000000") ? light : dark, theme.values);
+    const look = lookOf(theme);
     const css = H.css(look, () => undefined);
     for (const [grounds, name] of [[H.people.GROUNDS, "--person-name-light"], [H.people.DM_GROUNDS, "--person-name-light-dm"]]) {
       assert.ok(css[name], theme.id + ": " + name + " is worked out");
@@ -158,4 +163,18 @@ test("4. every page that draws names loads the colours after what they are worke
 test("5. the sent mark is green, as what went well is", () => {
   const rule = /\.message > \.sent-mark \{([^}]*)\}/.exec(read("chat/messages.css"));
   assert.match(rule[1], /color: var\(--success\)/);
+});
+
+test("6. the room that is open is read in every ready-made theme", () => {
+  const css = read("chat/sidebar.css"), row = ".sidebar-unified-left #tab-servers .channel-item.active {";
+  const wash = /calc\(r \/ (\d+) \+ (\d+)\)/.exec(css.slice(css.indexOf("\n" + row)));
+  const laid = new RegExp("\n" + (':root[data-theme="light"] ' + row).replace(/[.[\]{]/g, "\\$&") + " background: color-mix\\(in srgb, var\\(--accent\\) (\\d+)%, var\\(--server-row-bg\\)\\)").exec(css);
+  assert.ok(wash, "the dark page's row");
+  for (const theme of themes) {
+    const look = lookOf(theme), accent = rgb(look.accent), rest = rgb(look.server_row_bg);
+    const open = isLight(theme) && laid ? accent.map((a, k) => (a * laid[1] + rest[k] * (100 - laid[1])) / 100) : accent.map((a) => a / wash[1] + +wash[2]);
+    const seen = H.contrast(rgb(look.text_primary), open);
+    assert.ok(seen >= 4.5, `${theme.id}: the open room is ${seen.toFixed(2)} to 1`);
+    assert.ok(open.reduce((sum, v, k) => sum + Math.abs(v - rest[k]), 0) >= 30, theme.id + ": and told from the others");
+  }
 });
