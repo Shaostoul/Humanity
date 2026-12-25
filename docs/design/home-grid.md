@@ -949,15 +949,21 @@ square's side one looks down on the [floor map](ship-homes-and-logistics.md#104-
 | Part | Size | What grows or lies there |
 |---|---|---|
 | The beds | about 1,360 m2, 36 cm of soil behind low boards | herbs and grasses to the knee with drifts of allium, cornflower, marigold, oxeye daisy, poppy and violet all over (`roof_garden` in `data/ship/lawns.ron`) |
-| Bushes | 122, in lines of one or two kinds along the paths | lavender, rosemary, sage, coffee, raspberry, rose |
-| Small trees | 17, farther in, over a post, a beam or a wall | lemon, fig, olive |
+| Bushes | 145, in lines of one or two kinds along the paths, and two rings round the middle | lavender, rosemary, sage, coffee, raspberry, rose |
+| Small trees | 18, farther in, over a post, a beam or a wall | lemon, fig, olive |
+| The round place | 8.8 m across, where the paths cross in the middle of the west roof | beds on a curve all round it, a round bed of 2.4 m with a lemon tree in it, four benches that look at it |
 | The paths | 1.8 m wide, for a gardener's cart: up the west roof, across at both ends and the middle, back along the square's side | the streets' slabs; no plant stands more than ten metres from one |
-| The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high; four more benches in the middle of the roof |
+| The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high |
 | The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.85 m down and clear of the windows, in stretches with gaps between |
 
 **What is picked and what is not.** Every tree and bush keeps its leaves in a place without winter, and whoever passes may pick from it.
 Tea, jasmine and pomegranate were on the first list and are left out until they have a shape of their own; so are the strips of round pebbles
 round lamps and along the edge, and the stepping slabs into the beds.
+
+**The people up there** (2026-12-25). By day there are two to five: two of the crew tending the roses and the raspberries, hands in the
+leaves, somebody on a bench in the round place, somebody on one over the square, somebody walking all round. They come out of the medbay, up the
+stair and go down it again. The square's walking map does not reach the roof, so their rounds are written out in `data/crowd/town_day.ron`
+([crowd-simulation.md](crowd-simulation.md#one-towns-day-2026-12-24), "Rounds written out").
 
 **What carries it.** Wet soil weighs about 13.5 kg/m2 for each centimetre (Iowa's rule of 7 lb/ft2 an inch), so the beds weigh 0.49 t/m2
 and all their soil about 660 t (derived). The ship's deck has that to spare: it is sized for 2.6 t/m2 of soil and buildings

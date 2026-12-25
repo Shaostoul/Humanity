@@ -10,16 +10,22 @@
 //!
 //! Its cost is the stage `cpu.town_life`, inside `cpu.animation` (the Performance page's "Characters").
 
+use crate::engine::animation::ActIn;
+use crate::engine::interact::{engaged_root, machine_anchor_near, Engaged, ObjectRef, Placed};
 use crate::engine::state::{EngineState, HomeFrame};
 use crate::gui::screen_surface::ScreenSource;
 use glam::{Vec2, Vec3};
+use humanity_animation::interact::phase_len;
+use humanity_animation::{AnchorDef, CharacterLibrary, ClipSet, Phase};
 use humanity_ship::crowd_nav::Footprint;
 use humanity_ship::town_life::aside::{Aside, Planned};
 use humanity_ship::town_life::ground::{sites, Ground, Parts, Site};
 use humanity_ship::town_life::people::number;
 use humanity_ship::town_life::plan::{block_of, people_at, Block, Rhythm, Town};
+use humanity_ship::town_life::written::{people_on, At, Leg};
 use humanity_ship::town_life::{seed_of, told, TownDay};
 use humanity_systems::time::{home_longitude_deg, GameTime};
+use std::collections::HashMap;
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -44,11 +50,28 @@ pub(crate) struct Townsperson {
     pub feet: Vec3,
     pub facing: f32,
     pub pace: f32,
-    /// Which of `TownDay::errands` brings them, and whether it is their work.
-    pub errand: usize,
+    /// What brings them, and whether it is their work.
+    pub brings: Brings,
     pub at_work: bool,
     /// Near enough to a way in for a door to open for them.
     by_a_door: bool,
+}
+
+/// What brings somebody: one of `TownDay::errands`, or a round written out (`TownDay::elsewhere`) and the stop of it they are at.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum Brings {
+    Errand(usize),
+    Round(usize, Option<At>),
+}
+
+impl Brings {
+    /// Its name in the timetable.
+    fn id<'a>(&self, day: &'a TownDay) -> Option<&'a str> {
+        match self {
+            Brings::Errand(n) => day.errands.get(*n).map(|e| e.id.as_str()),
+            Brings::Round(n, _) => day.elsewhere.rounds.get(*n).map(|r| r.id.as_str()),
+        }
+    }
 }
 
 /// What the people are worked out from. The same again gives the same people.
@@ -128,6 +151,15 @@ impl Clock {
     }
 }
 
+/// The seat each stop of the rounds written out is on, by the round and the leg of it; None where the ship has none there.
+/// reuse: site: found once for each while the ship stands as it did at this count of changes, and the square is the one with
+/// this corner; with the switch off they are looked for every frame.
+#[derive(Default)]
+struct Seats {
+    of: ((u64, u64, u64), Vec3),
+    found: HashMap<(usize, usize), Option<Placed>>,
+}
+
 /// The town's people as the app holds them.
 #[derive(Default)]
 pub(crate) struct TownLife {
@@ -141,6 +173,7 @@ pub(crate) struct TownLife {
     shown: Option<Answer>,
     /// Who is a step off their line for a player.
     aside: Aside,
+    seats: Seats,
     /// Everybody in sight this frame.
     pub here: Vec<Townsperson>,
 }
@@ -164,7 +197,7 @@ impl TownLife {
         near.map(|p| crate::gui::CrewLabel {
             pos: home.to_render(crate::engine::net_route::over_the_head(p.feet)),
             name: files.folk.name(seed, p.id),
-            activity: day.errands.get(p.errand).map(|e| words_for(&e.id)).unwrap_or_default(),
+            activity: p.brings.id(&day).map(words_for).unwrap_or_default(),
             working: p.at_work,
         })
         .collect()
@@ -279,11 +312,116 @@ fn everybody(shown: &Answer, day: &TownDay, t: f64, eyes: &[Vec3]) -> Vec<Townsp
         feet: site.corner + p.feet,
         facing: p.face.x.atan2(p.face.y),
         pace: p.pace,
-        errand: p.errand,
+        brings: Brings::Errand(p.errand),
         at_work: day.errands.get(p.errand).is_some_and(|e| e.rounds),
         by_a_door: !inside(p.feet),
     });
     people.filter(|p| eyes.iter().any(|e| e.distance(p.feet) <= day.seen_within_m)).collect()
+}
+
+/// Everybody on a round written out, near enough to one of `eyes`: where the square's walking map does not reach.
+fn on_rounds(site: &Site, day: &TownDay, rhythm: Rhythm, t: f64, eyes: &[Vec3]) -> Vec<Townsperson> {
+    let seed = seed_of(&site.id, day.seed);
+    let people = people_on(day, rhythm, t).into_iter().map(|(p, at)| Townsperson {
+        id: p.id,
+        number: number(seed, p.id),
+        feet: site.corner + p.feet,
+        facing: p.face.x.atan2(p.face.y),
+        pace: p.pace,
+        brings: Brings::Round(p.errand, at),
+        at_work: day.elsewhere.rounds.get(p.errand).is_some_and(|r| r.crew),
+        // The doors are on the ground: nobody up there opens the one below them.
+        by_a_door: p.feet.y.abs() < 1.0,
+    });
+    people.filter(|p| eyes.iter().any(|e| e.distance(p.feet) <= day.seen_within_m)).collect()
+}
+
+/// The stop a round written out is at.
+fn leg_at(day: &TownDay, at: At) -> Option<&Leg> {
+    day.elsewhere.rounds.get(at.round)?.way.get(at.leg)
+}
+
+impl Seats {
+    /// Look for the seat of everybody of `here` who is at one: the ship's own, where it stands.
+    fn find(state: &mut EngineState, day: &TownDay, of: ((u64, u64, u64), Vec3), here: &[Townsperson]) {
+        if !humanity_core::reuse::enabled() || state.town_life.seats.of != of {
+            state.town_life.seats = Seats { of, found: HashMap::new() };
+        }
+        let Some(lib) = state.animation.library() else { return };
+        for p in here {
+            let Brings::Round(_, Some(at)) = p.brings else { continue };
+            let Some(Leg::Sit { seat, .. }) = leg_at(day, at) else { continue };
+            if !state.town_life.seats.found.contains_key(&(at.round, at.leg)) {
+                let seat = lib.anchors.index(seat).and_then(|a| machine_anchor_near(state, &lib, a, p.feet, SEAT_M));
+                state.town_life.seats.found.insert((at.round, at.leg), seat);
+            }
+        }
+    }
+}
+
+impl TownLife {
+    /// What the body of somebody at a stop of a round does, and where their feet are and which way they face while they do it.
+    /// Somebody whose seat is not there stands.
+    pub fn act_in(&self, lib: &CharacterLibrary, person: &Townsperson, body: usize) -> Option<(ActIn, Vec3, f32)> {
+        let Brings::Round(_, Some(at)) = person.brings else { return None };
+        let files = told();
+        // They turn round first, and stand a moment before they go on.
+        let (since, left) = (at.since - TURNED_S, at.left - TURNED_S);
+        if since < 0.0 || left < 0.0 {
+            return None;
+        }
+        let clips = &lib.bodies.get(body)?.clips;
+        match leg_at(files.day.as_ref()?, at)? {
+            Leg::Sit { .. } => {
+                let placed = (*self.seats.found.get(&(at.round, at.leg))?)?;
+                let def = lib.anchors.anchors.get(placed.anchor)?;
+                let (phase, t) = in_its_time(def, clips, since, left);
+                let from = (placed.approach(def), placed.root(def).1);
+                let e = Engaged { placed, phase, t, from, leave: false, approach_s: 0.0, seat: Default::default() };
+                let (feet, facing) = engaged_root(lib, &e, body);
+                Some((ActIn { anchor: placed.anchor, phase: Some(phase), t: Some(t), placed: Some(placed) }, feet, facing))
+            }
+            Leg::Tend { .. } => {
+                let anchor = lib.anchors.index(BUSH)?;
+                // Hands in the leaves a while, then a look at it, over and over.
+                let (since, left) = in_a_turn(since, left)?;
+                let (phase, t) = in_its_time(&lib.anchors.anchors[anchor], clips, since, left);
+                let placed = Placed { anchor, origin: person.feet, yaw: person.facing, object: ObjectRef::Shown };
+                Some((ActIn { anchor, phase: Some(phase), t: Some(t), placed: Some(placed) }, person.feet, person.facing))
+            }
+            Leg::Stand { .. } | Leg::To(..) => None,
+        }
+    }
+}
+
+/// How far from where they stand a seat may be to be the one they mean, metres.
+const SEAT_M: f32 = 0.3;
+/// The row of data/characters/interactions.ron for hands in a bush.
+const BUSH: &str = "bush_front";
+/// How long somebody takes to turn to a seat or a bush, seconds.
+const TURNED_S: f32 = 0.6;
+/// The hands go into the leaves so long, and hang for the rest of each turn, seconds.
+const HANDS_IN_S: f32 = 6.5;
+const HANDS_EVERY_S: f32 = 9.0;
+
+/// Which of an act's three phases somebody is in who began it `since` seconds ago and has ended it in `left`.
+fn in_its_time(def: &AnchorDef, clips: &ClipSet, since: f32, left: f32) -> (Phase, f32) {
+    let [enter, exit] = [Phase::Enter, Phase::Exit].map(|p| phase_len(def, p, clips));
+    if since < enter {
+        (Phase::Enter, since)
+    } else if left < exit {
+        (Phase::Exit, exit - left)
+    } else {
+        (Phase::Hold, since - enter)
+    }
+}
+
+/// The turn of the hands somebody is in, `since` seconds into a stop with `left` to go: since its beginning and to its end.
+/// None between two turns, and when the stop would end before the turn does.
+fn in_a_turn(since: f32, left: f32) -> Option<(f32, f32)> {
+    let of_it = since.rem_euclid(HANDS_EVERY_S);
+    let to_go = HANDS_IN_S - of_it;
+    (since >= 0.0 && to_go > 0.0 && to_go <= left).then_some((of_it, to_go))
 }
 
 /// The feet of everybody the day's plan does not know: the players and the ship's own crew.
@@ -341,6 +479,8 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
         let others = the_others(state);
         make_way(&mut here, &mut state.town_life.aside, &ground, what.site.corner, &others, day.make_way_m, dt);
     }
+    here.extend(on_rounds(&what.site, &day, rhythm, t, &eyes));
+    let corner = what.site.corner;
     let shown = state.town_life.shown.as_ref();
     let wanted = !reuse || shown.is_none_or(|s| s.what != what);
     if wanted && !state.town_life.worker.as_ref().is_some_and(|w| w.at_it.is_some()) {
@@ -353,6 +493,7 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
             }
         }
     }
+    Seats::find(state, &day, (stamp, corner), &here);
     state.town_life.here = here;
 }
 

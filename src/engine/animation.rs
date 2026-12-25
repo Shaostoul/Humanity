@@ -1784,7 +1784,9 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         let ahead = Vec3::new(p.facing.sin(), 0.0, p.facing.cos());
         let look = (to_me.length() < CREW_LOOK_M && to_me.normalize_or_zero().dot(ahead) > 0.2).then_some(my_head);
         let wearer = if p.at_work { "crew" } else { "other" };
-        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+        let doing = lib.as_deref().and_then(|l| state.town_life.act_in(l, p, l.body_for(None, wearer, stagger(key))));
+        let (act, feet, facing) = doing.map_or((None, p.feet, p.facing), |(a, feet, facing)| (Some(a), feet, facing));
+        out.push(Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {

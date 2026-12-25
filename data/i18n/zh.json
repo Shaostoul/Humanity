@@ -27791,8 +27791,10 @@
       "friends": "正在见朋友",
       "garden": "正在给植物浇水",
       "lamps": "正在检查路灯",
+      "prune": "正在打理花坛",
       "rest": "正在休息",
       "shop": "正在购物",
+      "stroll": "正在散步",
       "sweep": "正在打扫广场",
       "way": "正在路上"
     }
@@ -55618,8 +55620,10 @@
         "friends": "01e474",
         "garden": "62d27a",
         "lamps": "37fa6f",
+        "prune": "e5678c",
         "rest": "fe95e1",
         "shop": "3afc2c",
+        "stroll": "5d7d02",
         "sweep": "055c5e",
         "way": "92f01c"
       }

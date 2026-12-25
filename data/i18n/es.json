@@ -10125,8 +10125,10 @@
       "friends": "Con sus amistades",
       "garden": "Regando las plantas",
       "lamps": "Revisando las lámparas",
+      "prune": "Cuidando los parterres",
       "rest": "Descansando",
       "shop": "De compras",
+      "stroll": "Dando un paseo",
       "sweep": "Barriendo la plaza",
       "way": "De camino a otro lugar"
     }
@@ -20250,8 +20252,10 @@
         "friends": "01e474",
         "garden": "62d27a",
         "lamps": "37fa6f",
+        "prune": "e5678c",
         "rest": "fe95e1",
         "shop": "3afc2c",
+        "stroll": "5d7d02",
         "sweep": "055c5e",
         "way": "92f01c"
       }

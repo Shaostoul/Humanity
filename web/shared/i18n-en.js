@@ -27800,8 +27800,10 @@ window.HOS_I18N_EN = {
       "friends": "Meeting friends",
       "garden": "Watering the plants",
       "lamps": "Checking the lamps",
+      "prune": "Tending the beds",
       "rest": "Taking a break",
       "shop": "Out shopping",
+      "stroll": "Out for a walk",
       "sweep": "Sweeping the square",
       "way": "On the way somewhere"
     }
