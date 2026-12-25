@@ -2544,7 +2544,7 @@ fn snapshot_reports_hold_waiting() {
     render_page_png("admin_erase_confirm", 960, 640, |ctx, theme, state| {
         if state.identity.admin_erase.confirm.is_none() {
             state.profile.profile_public_key = "me".to_string();
-            state.servers.server_settings_tab = 1;
+            state.servers.server_settings_page.topic = "members".into();
             let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
             state.chat.chat_users = vec![
                 user("Sam", "me", "admin"),
@@ -2563,7 +2563,7 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Channels (2026-12-19): the snapshots' sample channels (#global,
+// Server Settings > Channels (2026-12-19): the snapshots' sample channels (#global,
 // #announcements and #garden, `demo_state`), #announcements posted in by Moderators and admins,
 // the longest choice, which once pushed that row's later columns right of every other row's.
 // Nothing has changed, so the titles' one Save is greyed. Built in memory; nothing is sent.
@@ -2575,7 +2575,7 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Alert channels (2026-10-22, docs/design/in-app-ops.md): two
+// Server Settings > Warnings (2026-10-22, docs/design/in-app-ops.md): two
 // channels as the server answers them (addresses by host and last characters only), one off,
 // the add row set to Telegram so its chat box shows, and a test's answer. Built in memory.
 #[test]
@@ -2593,7 +2593,7 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Federation on the action registry (2026-10-22): a linked peer, a
+// Server Settings > Linked servers on the action registry (2026-10-22): a linked peer, a
 // paused one, one added by key below trust 2, the channels that travel, and this server's key.
 #[test]
     #[ignore = "GPU snapshot; run via `just snapshots`"]
@@ -2620,7 +2620,7 @@ fn snapshot_reports_hold_waiting() {
     });
 }
 
-// Server Settings > ADMIN > Every admin action (2026-10-22): the registry built into this build,
+// Server Settings > Every action (2026-10-22): the registry built into this build,
 // searched for "channel" so its groups open, one destructive form open with its confirm word,
 // and the admin log under it.
 #[test]
@@ -7515,7 +7515,7 @@ fn snapshot_settings_gameplay_joined() {
     });
 }
 
-/// Server Settings > ADMIN > Gameplay rules (2026-11-21): a Forgiving server, the admin picking
+/// Server Settings > Rules of the game (2026-11-21): a Forgiving server, the admin picking
 /// Custom (started from Realistic's levels, body heat moved to Forgiving), every ruled setting's
 /// levels drawn, Apply lit because the pick differs from the server's.
 #[test]

@@ -36,6 +36,7 @@
 //! the Disconnect flag instead, which went with the connection Connect parked and stayed on the
 //! live one, so after its next drop (a relay restart) that server was never dialled again.
 
+use super::pages::server_settings::settings_draft;
 use super::{pages, GuiState, ServerConnection};
 use humanity_core::i18n;
 
@@ -354,7 +355,7 @@ impl GuiState {
         self.servers.server_settings_requested = false;
         self.identity.erase_memory_days = None;
         self.servers.server_settings_draft = None;
-        self.servers.server_settings_changed_underneath = false;
+        self.servers.server_settings_changed.clear();
         self.chat.chat_typing_users.clear();
         self.chat.history_rx = None;
         self.chat.chat_reply_to = None;
@@ -933,13 +934,7 @@ impl GuiState {
                     settings.max_chars_mod, settings.max_chars_admin
                 );
                 let before = self.servers.server_settings.take();
-                self.servers.server_settings_changed_underneath = changed_under_edits(
-                    self.servers.server_settings_draft.as_ref(),
-                    before.as_ref(),
-                    &settings,
-                    self.servers.server_settings_changed_underneath,
-                );
-                self.servers.server_settings_draft = draft_after_settings_arrive(self.servers.server_settings_draft.take(), before.as_ref(), &settings);
+                self.servers.server_settings_draft = settings_draft::arrived(self.servers.server_settings_draft.take(), before.as_ref(), &settings, &mut self.servers.server_settings_changed);
                 self.servers.server_settings = Some(settings);
             }
             Err(e) => log::warn!("Failed to parse server_settings_state: {e}"),
@@ -987,84 +982,6 @@ impl GuiState {
     /// Whether `ask_server_settings_once` sends the request this frame.
     pub(crate) fn server_settings_wanted(&self) -> bool {
         should_ask_server_settings(self.chat.ws_identified, self.servers.server_settings_requested)
-    }
-
-    /// The Server Settings page's Save and Revert drop the working copy, and with it the note
-    /// that the server's settings changed under its edits: the next copy is made from them.
-    pub fn discard_server_settings_draft(&mut self) {
-        self.servers.server_settings_draft = None;
-        self.servers.server_settings_changed_underneath = false;
-    }
-}
-
-/// Whether the Server Settings page says the server's settings changed under the admin's
-/// unsaved edits, once a `server_settings_state` has arrived (`on_server_settings_state`).
-/// True when the copy holds edits (it differs from `before`, the settings it was made from,
-/// so `draft_after_settings_arrive` keeps it) and the settings that arrived are not those
-/// (another admin saved, or they changed while this app was offline); still true while those
-/// edits are kept, once said (`already`). Save sends the whole copy, so without the note it
-/// would quietly put the old values back over the other change. False for a copy with no
-/// edits, which follows the new settings, and for none. Not said for a change only to the
-/// shared world's clock speed (`world_time_scale`, set from its own Apply in Shared world
-/// clock and never sent by this page's Save, so nothing of it could be put back) with the
-/// save stamp that change carries (`same_for_the_page`). Pure.
-pub(crate) fn changed_under_edits(
-    draft: Option<&crate::relay::storage::ServerSettings>,
-    before: Option<&crate::relay::storage::ServerSettings>,
-    now: &crate::relay::storage::ServerSettings,
-    already: bool,
-) -> bool {
-    match (draft, before) {
-        (Some(d), Some(b)) if d != b => already || !same_for_the_page(b, now),
-        _ => false,
-    }
-}
-
-/// Whether two sets of server settings hold the same values for everything the Server
-/// Settings page's Save sends: all of them except the world clock's speed and the fleet's
-/// supply, which have their own controls and Apply (pages/world_clock_admin.rs,
-/// pages/fleet_ledger.rs), and the save stamp (`updated_at`,
-/// `updated_by`), which every save changes, the clock's Apply included. Pure.
-fn same_for_the_page(a: &crate::relay::storage::ServerSettings, b: &crate::relay::storage::ServerSettings) -> bool {
-    let mut a = a.clone();
-    a.world_time_scale = b.world_time_scale;
-    // The fleet's supply has its own control and Apply too (pages/fleet_ledger.rs).
-    a.fleet_supply_mode = b.fleet_supply_mode.clone();
-    a.updated_at = b.updated_at;
-    a.updated_by = b.updated_by.clone();
-    a == *b
-}
-
-/// The Server Settings page's working copy this frame (`server_settings_draft`): the copy it
-/// holds, or a fresh one made from the server's settings. None while those have not arrived,
-/// so the page shows no form and nothing can be saved (review of BUG-135 option 2, second
-/// round, finding 3: the copy was made from DEFAULTS the first frame the admin section drew,
-/// before the answer to `ask_server_settings_once` came, and Save, or the #local checkbox,
-/// which sends the whole copy, wrote every default back; the relay's expiry pass then applied
-/// a lowered DM-mailbox or retention window at once). Pure.
-pub(crate) fn page_draft(
-    draft: Option<&crate::relay::storage::ServerSettings>,
-    cached: Option<&crate::relay::storage::ServerSettings>,
-) -> Option<crate::relay::storage::ServerSettings> {
-    let cached = cached?;
-    Some(draft.cloned().unwrap_or_else(|| cached.clone()))
-}
-
-/// The page's working copy when a `server_settings_state` arrives (`on_server_settings_state`):
-/// replaced by the new settings while it holds no unsaved edits (it still equals `before`, the
-/// settings it was made from), so a Save's own echo or another admin's change shows at once
-/// instead of the old values reading as unsaved changes; kept when it holds edits; replaced
-/// when there were no settings under it. None stays None: the page makes it when it draws.
-/// Pure.
-pub(crate) fn draft_after_settings_arrive(
-    draft: Option<crate::relay::storage::ServerSettings>,
-    before: Option<&crate::relay::storage::ServerSettings>,
-    now: &crate::relay::storage::ServerSettings,
-) -> Option<crate::relay::storage::ServerSettings> {
-    match draft {
-        None => None,
-        Some(d) if before.map_or(true, |b| *b == d) => Some(now.clone()),
-        Some(d) => Some(d),
     }
 }
 
@@ -1602,11 +1519,10 @@ mod erased_account_tests {
     }
 }
 
-/// Review of BUG-135 option 2, second round, finding 3: the Server Settings page's working copy
-/// is made only from the server's real settings, and follows them when they arrive.
+/// When the server's settings are asked for, and what a dropped socket clears. (The page's working copy of
+/// them: pages/server_settings/settings_draft_tests.rs.)
 #[cfg(all(test, feature = "native"))]
-mod settings_draft_tests {
-    use super::{draft_after_settings_arrive, page_draft};
+mod settings_request_tests {
     use crate::gui::GuiState;
     use crate::relay::storage::ServerSettings;
 
@@ -1615,52 +1531,6 @@ mod settings_draft_tests {
         s.dm_mailbox_ttl_days = 365;
         s.message_keep_minutes = 90;
         s
-    }
-
-    /// Before the server's answer there is no working copy, so the page shows no form and
-    /// nothing can be saved: Save (or the #local checkbox, which sends the whole copy) wrote
-    /// every default back, and the relay's expiry pass then applied a lowered mailbox or
-    /// retention window at once. Once the settings arrive the copy is made from them.
-    ///
-    /// Seen red 2026-10-04 with the page's old seeding (from the settings, or from defaults
-    /// before they came): "assertion `left == right` failed: the page made its working copy from
-    /// defaults before the server's settings arrived / left: Some(ServerSettings { ...,
-    /// dm_mailbox_ttl_days: 30, message_retention_days: 0, ... }) / right: None".
-    #[test]
-    fn the_page_never_edits_defaults_as_if_they_were_the_servers_settings() {
-        assert_eq!(page_draft(None, None), None, "the page made its working copy from defaults before the server's settings arrived");
-        assert_eq!(page_draft(Some(&ServerSettings::default()), None), None, "a working copy with no settings under it was shown");
-        assert_eq!(page_draft(None, Some(&real())), Some(real()), "the working copy was not made from the server's settings");
-        let mut edited = real();
-        edited.server_name = "Mine".into();
-        assert_eq!(page_draft(Some(&edited), Some(&real())), Some(edited), "unsaved edits were dropped");
-    }
-
-    /// When the settings arrive: a working copy with no unsaved edits (it equals the settings
-    /// it was made from) follows them, one with edits is kept, one with nothing real under it
-    /// is replaced, and none stays none (the page makes it when it draws).
-    ///
-    /// Seen red 2026-10-04 with nothing touching the copy when settings arrive (as on
-    /// 8695b08d4): "assertion `left == right` failed: a working copy with no unsaved edits kept
-    /// the old settings / left: Some(ServerSettings { ..., dm_mailbox_ttl_days: 30, ... }) /
-    /// right: Some(ServerSettings { ..., dm_mailbox_ttl_days: 365, ... })".
-    #[test]
-    fn the_working_copy_follows_the_servers_settings_unless_it_holds_edits() {
-        let older = ServerSettings::default();
-        assert_eq!(draft_after_settings_arrive(Some(older.clone()), Some(&older), &real()), Some(real()), "a working copy with no unsaved edits kept the old settings");
-        let mut edited = older.clone();
-        edited.server_name = "Mine".into();
-        assert_eq!(draft_after_settings_arrive(Some(edited.clone()), Some(&older), &real()), Some(edited), "unsaved edits were overwritten");
-        assert_eq!(draft_after_settings_arrive(Some(older.clone()), None, &real()), Some(real()), "a working copy with nothing real under it was kept");
-        assert_eq!(draft_after_settings_arrive(None, Some(&older), &real()), None);
-
-        // Through the state, as the frame does it: a copy made before a Save, the relay's
-        // broadcast of the saved settings, and the page then shows them, not the old ones.
-        let mut state = GuiState::default();
-        state.servers.server_settings = Some(older.clone());
-        state.servers.server_settings_draft = Some(older.clone());
-        state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": real() }));
-        assert_eq!(state.servers.server_settings_draft, Some(real()), "after the settings arrived the page still showed the old ones as unsaved changes");
     }
 
     /// Final review of 085441749, findings 1 and 2: the settings were asked for only while
@@ -1721,63 +1591,6 @@ mod settings_draft_tests {
         state.servers.server_settings_requested = true;
         state.disconnect_active();
         assert!(!state.servers.server_settings_requested, "Disconnect left the request marked as made, so the page could wait for the whole session");
-    }
-
-    /// Final review of 085441749, finding 2, second half: when the server's settings arrive and
-    /// the page's copy holds unsaved edits, the copy is kept (the edits are the admin's), and the
-    /// page says the settings changed under it, because Save sends the whole copy and would put
-    /// the old values back over the other change. Not said when the settings that arrive are the
-    /// ones the copy was made from (a reconnect's answer), and gone with the copy.
-    ///
-    /// Seen red 2026-10-04 with nothing saying so: "the page did not say the server's settings
-    /// changed under unsaved edits".
-    #[test]
-    fn the_page_says_when_the_servers_settings_change_under_unsaved_edits() {
-        use super::changed_under_edits as said;
-        let older = ServerSettings::default();
-        let mut edited = older.clone();
-        edited.server_name = "Mine".into();
-        assert!(said(Some(&edited), Some(&older), &real(), false), "the page did not say the server's settings changed under unsaved edits");
-        assert!(!said(Some(&edited), Some(&older), &older, false), "said for settings that did not change (a reconnect's answer)");
-        assert!(said(Some(&edited), Some(&older), &older, true), "the note went away while the edits it is about are still there");
-        assert!(!said(Some(&older), Some(&older), &real(), false), "said for a copy with no edits, which follows the settings");
-        assert!(!said(None, Some(&older), &real(), true), "said with no copy");
-        assert!(!said(Some(&edited), None, &real(), false), "said with no settings under the copy");
-
-        // Through the state: the edits kept, the note shown, and dropped with the copy.
-        let mut state = GuiState::default();
-        state.servers.server_settings = Some(older.clone());
-        state.servers.server_settings_draft = Some(edited.clone());
-        state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": real() }));
-        assert_eq!(state.servers.server_settings_draft, Some(edited), "unsaved edits were overwritten");
-        assert!(state.servers.server_settings_changed_underneath, "the page did not say the server's settings changed under unsaved edits");
-        state.discard_server_settings_draft();
-        assert!(!state.servers.server_settings_changed_underneath, "the note outlived the copy it was about");
-    }
-
-    /// The shared world's clock has its own Apply (Shared world clock), which sends only the
-    /// speed; the relay saves it with a new stamp and sends the settings to everyone. An admin
-    /// with unsaved edits on the Server Settings page is not told the settings changed under
-    /// them: the page's Save never sends the speed, so nothing of that change could be put
-    /// back. Any other change under the edits still is (merge of the world clock and BUG-137,
-    /// 2026-10-04: the two met here).
-    ///
-    /// Seen red 2026-10-04 with `changed_under_edits` comparing the whole settings: "the
-    /// page said a clock change was a change under its edits".
-    #[test]
-    fn a_clock_change_is_not_a_change_under_the_pages_edits() {
-        use super::changed_under_edits as said;
-        let older = real();
-        let mut edited = older.clone();
-        edited.server_name = "Mine".into();
-        let mut clock = older.clone();
-        clock.world_time_scale = 24.0;
-        clock.updated_at = older.updated_at + 1;
-        clock.updated_by = "another_admin".into();
-        assert!(!said(Some(&edited), Some(&older), &clock, false), "the page said a clock change was a change under its edits");
-        let mut other = clock.clone();
-        other.message_keep_minutes = 7;
-        assert!(said(Some(&edited), Some(&older), &other, false), "a real change under the edits came with a clock change and went unsaid");
     }
 }
 

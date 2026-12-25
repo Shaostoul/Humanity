@@ -15,47 +15,22 @@
 //! here is defense-in-depth so the page renders an honest message to non-admins.
 
 use egui::{RichText, Layout, Align};
+use crate::gui::areas::servers::StatusLine;
 use crate::gui::GuiState;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use humanity_core::i18n::{t, tf};
 
-/// Draw the game-world bans admin controls as a SUBSECTION of Server Settings >
-/// ADMIN (v0.479: folded in from a dedicated page so the nav has one fewer
-/// button -- operator's fold-don't-proliferate preference). It stays a clearly
-/// DISTINCT subsection with the free-speech disclaimer, so game bans remain
-/// obviously separate from chat moderation. The caller (the ADMIN tinted_section)
-/// is already admin-gated, like the sibling "Banned users" (chat) panel.
-pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, t("game_admin.title"));
+/// Server settings, Banned from the game: who may not come into the shared world. A topic of its own with the
+/// free-speech note over it, so these bans are never taken for chat's (Muted and banned).
+pub(crate) fn draw_bans(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     draw_disclaimer(ui, theme);
     ui.add_space(theme.spacing_sm);
     draw_ban_form(ui, theme, state);
     ui.add_space(theme.spacing_md);
     draw_ban_list(ui, theme, state);
-    ui.add_space(theme.spacing_md);
-    draw_plot_release(ui, theme, state);
-    ui.add_space(theme.spacing_md);
-    // How fast the shared world's clock runs (2026-10-04, real time by default).
-    super::world_clock_admin::draw(ui, theme, state);
-    ui.add_space(theme.spacing_md);
-    // Whether the fleet's stores can run out, and the fleet's totals (2026-10-04).
-    super::fleet_ledger::draw_admin(ui, theme, state);
-    ui.add_space(theme.spacing_md);
-    // The gameplay rules everyone in the shared world plays by (2026-11-21, Forgiving by default).
-    super::gameplay_rules_admin::draw(ui, theme, state);
-    if !state.servers.game_admin_status.is_empty() {
-        ui.add_space(theme.spacing_sm);
-        ui.label(
-            RichText::new(state.servers.game_admin_status.clone())
-                .size(theme.font_size_small)
-                .color(theme.accent()),
-        );
-    }
 }
 
-/// The free-speech guarantee, stated plainly + prominently. This is the whole
-/// reason the page exists as a separate surface.
 fn draw_disclaimer(ui: &mut egui::Ui, theme: &Theme) {
     widgets::card(ui, theme, |ui| {
         ui.label(
@@ -107,7 +82,7 @@ fn draw_ban_form(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let target = state.servers.game_admin_target_key.trim().to_string();
             let reason = state.servers.game_admin_ban_reason.trim().to_string();
             send_game_ban(state, &target, &reason);
-            state.servers.game_admin_status = tf("game_admin.ban_sent", &[("key", &target)]);
+            state.servers.server_settings_status = StatusLine::done(tf("game_admin.ban_sent", &[("key", &target)]));
             state.servers.game_admin_target_key.clear();
             state.servers.game_admin_ban_reason.clear();
         }
@@ -130,7 +105,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .show(ui, theme)
         {
             send_game_banned_list_request(state);
-            state.servers.game_admin_status = t("game_admin.list_asked").into();
+            state.servers.server_settings_status = StatusLine::done(t("game_admin.list_asked"));
         }
         ui.add_space(theme.spacing_sm);
         ui.colored_label(
@@ -205,7 +180,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     if let Some(key) = unban_key {
         send_game_unban(state, &key);
-        state.servers.game_admin_status = t("game_admin.unban_sent").into();
+        state.servers.server_settings_status = StatusLine::done(t("game_admin.unban_sent"));
     }
 }
 
@@ -218,7 +193,7 @@ fn draw_ban_list(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// while the holder is in the world (their home stands on the plot) and says whether anyone
 /// held it; its reply lands in the status line below. Nothing releases an idle plot by itself:
 /// when one should go back is the operator's call (the design's open questions).
-fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+pub(crate) fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::section_header(ui, theme, t("game_admin.homes_title"));
     widgets::body_hint(
         ui, theme,
@@ -244,10 +219,10 @@ fn draw_plot_release(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             // cleared (the third review: with the link down this said "Asked the server" and
             // threw the key away, while the web window said "Not connected").
             if send_release_plot(state, &target) {
-                state.servers.game_admin_status = t("game_admin.release_asked").into();
+                state.servers.server_settings_status = StatusLine::done(t("game_admin.release_asked"));
                 state.servers.game_admin_plot_key.clear();
             } else {
-                state.servers.game_admin_status = t("world_clock.not_connected").into();
+                state.servers.server_settings_status = StatusLine::problem(t("world_clock.not_connected"));
             }
         }
     });
@@ -359,7 +334,7 @@ mod tests {
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(pos)]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
-        assert_eq!(state.servers.game_admin_status, t("world_clock.not_connected"), "with no connection the form says: {}", state.servers.game_admin_status);
+        assert_eq!(state.servers.server_settings_status, StatusLine::problem(t("world_clock.not_connected")), "with no connection the page says so");
         assert_eq!(state.servers.game_admin_plot_key, "r0-32-0", "and keeps what was typed");
     }
 }

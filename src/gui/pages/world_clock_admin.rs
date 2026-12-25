@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Shared world clock (2026-10-04).
+//! Server Settings > Rules of the game > Shared world clock (2026-10-04).
 //!
 //! The operator: "Sure, let's do 72x but, make sure there's admin tools for me
 //! to adjust it from inside the app." That evening the default became real
@@ -19,6 +19,7 @@ use std::io::BufRead;
 
 use egui::RichText;
 
+use crate::gui::areas::servers::StatusLine;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint;
 use crate::gui::{widgets, GuiState};
@@ -28,8 +29,7 @@ use humanity_systems::time;
 /// The crop the explanation names: a fast, familiar one.
 const EXAMPLE_CROP: &str = "lettuce";
 
-/// Draw the Shared world clock subsection (called from `game_admin::draw_section`,
-/// inside the admin-gated ADMIN section of Server Settings).
+/// Server settings, Rules of the game: the shared world's clock.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::section_header(ui, theme, t("world_clock.title"));
     widgets::body_hint(ui, theme, t("world_clock.intro"));
@@ -90,10 +90,10 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if widgets::Button::primary(t("world_clock.apply")).hint("world_clock.apply_hint").show(ui, theme)
         {
             // Only a message that went out is reported as asked (the plot form's rule).
-            state.servers.game_admin_status = if send_world_clock(state, chosen) {
-                tf("world_clock.asked", &[("speed", &speed_text(chosen))])
+            state.servers.server_settings_status = if send_world_clock(state, chosen) {
+                StatusLine::done(tf("world_clock.asked", &[("speed", &speed_text(chosen))]))
             } else {
-                t("world_clock.not_connected").to_string()
+                StatusLine::problem(t("world_clock.not_connected"))
             };
         }
     });
@@ -377,7 +377,7 @@ mod tests {
         let out = frame(&ctx, &theme, &mut state, Vec::new());
         assert!(find_text_in_shapes(&out.shapes, "If applied: at 24x a day passes in 60 minutes").is_some(), "the section says what 24x means");
         click(&ctx, &theme, &mut state, t("world_clock.apply"));
-        assert_eq!(state.servers.game_admin_status, t("world_clock.not_connected"), "with no connection the section says: {}", state.servers.game_admin_status);
+        assert_eq!(state.servers.server_settings_status, StatusLine::problem(t("world_clock.not_connected")), "with no connection the page says so");
         assert_eq!(state.servers.game_admin_clock_draft, Some(24.0), "and keeps the choice");
     }
 }

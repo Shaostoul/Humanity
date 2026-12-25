@@ -35,6 +35,7 @@
 use egui::RichText;
 use humanity_core::i18n::{t, tf, tn};
 
+use crate::gui::areas::servers::StatusLine;
 use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
 use humanity_systems::inventory::FleetHeld;
@@ -770,9 +771,8 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// Server Settings > ADMIN > Fleet supply: the server setting `fleet_supply_mode`, and the
-/// whole fleet's totals (called from `game_admin::draw_section`, inside the admin-gated
-/// section; the relay checks the role again).
+/// Server settings, Rules of the game: the server setting `fleet_supply_mode`, and the whole fleet's totals
+/// (for admins; the relay checks the role again).
 pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::section_header(ui, theme, t("fleet.supply_title"));
     widgets::body_hint(
@@ -802,10 +802,10 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let differs = current.as_deref() != Some(chosen.as_str());
     ui.add_enabled_ui(differs, |ui| {
         if widgets::Button::primary(t("fleet.supply_apply")).tooltip(t("fleet.supply_apply_hint")).show(ui, theme) {
-            state.servers.game_admin_status = if send(state, &serde_json::json!({ "type": "server_settings_update", "fleet_supply_mode": chosen })) {
-                t(if chosen == "stocked" { "fleet.supply_asked_stocked" } else { "fleet.supply_asked_unlimited" }).into()
+            state.servers.server_settings_status = if send(state, &serde_json::json!({ "type": "server_settings_update", "fleet_supply_mode": chosen })) {
+                StatusLine::done(t(if chosen == "stocked" { "fleet.supply_asked_stocked" } else { "fleet.supply_asked_unlimited" }))
             } else {
-                t("world_clock.not_connected").into()
+                StatusLine::problem(t("world_clock.not_connected"))
             };
         }
     });
@@ -815,7 +815,7 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary(t("fleet.totals_show")).tooltip(t("fleet.totals_show_hint")).show(ui, theme) {
             if !send(state, &serde_json::json!({ "type": "game_fleet_totals_request" })) {
-                state.servers.game_admin_status = t("world_clock.not_connected").into();
+                state.servers.server_settings_status = StatusLine::problem(t("world_clock.not_connected"));
             }
         }
         if let Some(all) = &state.homes.fleet.totals {

@@ -4,6 +4,7 @@
 //! sync. Also `reload_planet_defs` (world load and planet hot reload) and the chat history pump.
 use std::time::{Duration, Instant};
 use crate::engine::state::EngineState;
+use crate::gui::areas::servers::StatusLine;
 use crate::renderer::mesh::Mesh;
 use humanity_terrain::planet::PlanetDef;
 
@@ -199,18 +200,14 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             }
             let msg = v.get("message").and_then(|x| x.as_str())
                 .unwrap_or_else(|| humanity_core::i18n::t("shared_world.banned"));
-            state.gui_state.servers.game_admin_status = if reason.is_empty() {
-                msg.to_string()
-            } else {
-                format!("{msg} ({reason})")
-            };
+            state.gui_state.servers.server_settings_status = StatusLine::problem(if reason.is_empty() { msg.to_string() } else { format!("{msg} ({reason})") });
             log::warn!("Game-join denied: {msg} (reason: {reason})");
         }
         // A refusal, or (game_admin_notice) a done-and-said, from a game-admin action such as
-        // releasing a player's plot: both are shown under the admin controls.
-        Some("game_admin_error") | Some("game_admin_notice") => {
+        // releasing a player's plot: both are shown under the Server settings topic.
+        Some(kind @ ("game_admin_error" | "game_admin_notice")) => {
             if let Some(m) = v.get("message").and_then(|x| x.as_str()) {
-                state.gui_state.servers.game_admin_status = m.to_string();
+                state.gui_state.servers.server_settings_status = if kind == "game_admin_error" { StatusLine::problem(m) } else { StatusLine::done(m) };
             }
         }
         _ => {}

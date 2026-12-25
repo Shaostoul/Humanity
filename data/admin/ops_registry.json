@@ -23,7 +23,7 @@
       "what": "Instantly disconnects every device a user is signed in on; they can come right back (it is not a ban).",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > MODERATOR > Kick button (src/gui/pages/server_settings.rs:398-439); sends /kick (src/relay/relay.rs:4286 -> src/relay/handlers/broadcast.rs:264).",
+      "how": "Server Settings > Members > Kick button (src/gui/pages/server_settings.rs:398-439); sends /kick (src/relay/relay.rs:4286 -> src/relay/handlers/broadcast.rs:264).",
       "also_available": [
         "chat-command: /kick <name>"
       ]
@@ -33,7 +33,7 @@
       "what": "Blocks someone from the server entirely and disconnects them; a Banned-users list shows every ban with a one-click Unban.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > User management Ban button + Banned-users panel with per-row Unban (src/gui/pages/server_settings.rs:981-1064, 1195-1314); relay side src/relay/handlers/broadcast.rs:285-312.",
+      "how": "Server Settings > Members > User management Ban button + Banned-users panel with per-row Unban (src/gui/pages/server_settings.rs:981-1064, 1195-1314); relay side src/relay/handlers/broadcast.rs:285-312.",
       "also_available": [
         "chat-command: /ban <name> and /unban <name>"
       ]
@@ -43,14 +43,14 @@
       "what": "Stops someone playing in the shared game world while leaving their chat and messages untouched; includes a list with dates and reasons and per-row Unban.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Game world bans: enter public key + optional reason, Game-ban player; list auto-loads (src/gui/pages/game_admin.rs:28-233, embedded at server_settings.rs:1184; game_ban/game_unban WS messages)."
+      "how": "Server Settings > Banned from the game: enter public key + optional reason, Game-ban player; list auto-loads (src/gui/pages/game_admin.rs:28-233, embedded at server_settings.rs:1184; game_ban/game_unban WS messages)."
     },
     {
       "name": "Release a player's plot on the ship",
       "what": "Gives back the plot (home site) a player holds on the mothership, so the next player who joins without one gets it; named by the player's public key or by the plot's id (p1), which works even after their account was erased; refused while that player is in the world. Erasing an account gives its plot back by itself. Nothing else releases a plot on its own yet.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Homes on the ship: enter the plot's id or the player's public key, Release plot (src/gui/pages/game_admin.rs draw_plot_release; game_release_plot WS message, src/relay/handlers/home_plots.rs handle_game_release_plot).",
+      "how": "Server Settings > Homes: enter the plot's id or the player's public key, Release plot (src/gui/pages/game_admin.rs draw_plot_release; game_release_plot WS message, src/relay/handlers/home_plots.rs handle_game_release_plot).",
       "also_available": [
         "web-page: the chat's Game Admin window (command palette), Homes on the ship"
       ]
@@ -60,7 +60,7 @@
       "what": "Sets the speed of the shared world's one clock, for everyone in it: the sun, crops, water tanks, batteries, weather and each player's hunger and thirst. Real time (1x) on a new server: a day takes a real day and a 45-day lettuce its real 45 days (at the Simplified 72x a day passes in 20 real minutes and the lettuce grows in about 15 hours). The section says in words what the picked speed means, from the data. Takes effect at once for every connected game, without a restart, and the world keeps its date.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Shared world clock: pick Realistic (1x), A day an hour (24x), Simplified (72x), Garden testing (720x) or a custom speed (1 to 1000), then Apply to the shared world (src/gui/pages/world_clock_admin.rs; server_settings_update with world_time_scale, src/relay/handlers/server_settings_update.rs set_world_clock; saved as server_settings.world_time_scale).",
+      "how": "Server Settings > Rules of the game > Shared world clock: pick Realistic (1x), A day an hour (24x), Simplified (72x), Garden testing (720x) or a custom speed (1 to 1000), then Apply to the shared world (src/gui/pages/world_clock_admin.rs; server_settings_update with world_time_scale, src/relay/handlers/server_settings_update.rs set_world_clock; saved as server_settings.world_time_scale).",
       "also_available": [
         "web-page: the chat's Game Admin window (command palette), Shared world clock"
       ]
@@ -70,7 +70,7 @@
       "what": "Unlimited (the default during early development): the fleet's stores never run out and never refuse a meal, crew included, and each player's fleet ledger shows what they used from the fleet and gave it. Stocked (the realistic mode): the stores hold only what the ship's farms put in, and an empty store means a missed meal. Takes effect at once for the running world, is kept across a restart, and never changes anyone's ledger.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Fleet supply: pick Unlimited or Stocked, then Apply to the fleet (src/gui/pages/fleet_ledger.rs draw_admin; server_settings_update with fleet_supply_mode, src/relay/handlers/fleet_ledger.rs set_fleet_supply; saved as server_settings.fleet_supply_mode).",
+      "how": "Server Settings > Rules of the game > Fleet supply: pick Unlimited or Stocked, then Apply to the fleet (src/gui/pages/fleet_ledger.rs draw_admin; server_settings_update with fleet_supply_mode, src/relay/handlers/fleet_ledger.rs set_fleet_supply; saved as server_settings.fleet_supply_mode).",
       "also_available": [
         "web-page: the chat's Game Admin window (command palette), Fleet supply"
       ]
@@ -80,7 +80,7 @@
       "what": "Regular costs and income, a dated history of payments, and what is held, in as many books as the owner wants, each with its own title and note. Everyone sees them as the Money part of the Donate page, which has its own address, /money. A book about a coin is kept apart: its fees, purchases, sales and paid promotions never count in what the server costs or receives. Only the owner can publish, and only after seeing the page as others will. A published line stays: a correction is marked beside it.",
       "where": "native-app",
       "audience": "owner",
-      "how": "Server Settings > ADMIN > The server's books: Add a book, write its lines, See it as others will, Publish (src/gui/pages/server_settings/books.rs, src/gui/server_books.rs). Kept sealed on the owner's device until then, and published as one object signed with the owner's key (POST /api/v2/objects, server_books_v1); the server takes it from its owner only and serves it at GET /api/server-books (src/relay/storage/server_books.rs). Design: docs/design/money-page.md.",
+      "how": "Server Settings > Books: Add a book, write its lines, See it as others will, Publish (src/gui/pages/server_settings/books.rs, src/gui/server_books.rs). Kept sealed on the owner's device until then, and published as one object signed with the owner's key (POST /api/v2/objects, server_books_v1); the server takes it from its owner only and serves it at GET /api/server-books (src/relay/storage/server_books.rs). Design: docs/design/money-page.md.",
       "also_available": [
         "web-page: Server settings (/server-settings), The server's books"
       ]
@@ -90,7 +90,7 @@
       "what": "Who is responsible for this server (a person's or a group's name), one address for privacy questions and legal notices, the country its computer is in, and the regulators people may complain to. Shown at the top of the server's privacy page with what it keeps, in its own numbers, and on the rules page as where legal notices go. Until it is filled in, both pages say 'This server's operator has not said who they are yet.' Only the owner can change it.",
       "where": "native-app",
       "audience": "owner",
-      "how": "Server Settings > Overview > Who runs this server: fill in the four parts (tap a country to pick its regulator), Save (src/gui/pages/server_settings/operator.rs; the registry action operator.set, src/relay/admin/operator.rs; saved as server_settings.operator; served at GET /api/server-operator, src/relay/server_operator.rs). Why and what to do next: docs/admin/SELF-HOSTING.md, 'Say who runs your server', docs/admin/breach-plan.md, docs/admin/court-orders-and-removals.md.",
+      "how": "Server Settings > Who runs this server: fill in the four parts (tap a country to pick its regulator), Save (src/gui/pages/server_settings/operator.rs; the registry action operator.set, src/relay/admin/operator.rs; saved as server_settings.operator; served at GET /api/server-operator, src/relay/server_operator.rs). Why and what to do next: docs/admin/SELF-HOSTING.md, 'Say who runs your server', docs/admin/breach-plan.md, docs/admin/court-orders-and-removals.md.",
       "also_available": [
         "web-page: the admin page's Every admin action, operator.set"
       ]
@@ -100,7 +100,7 @@
       "what": "The realism levels everyone in this server's shared world plays by, the same for all of them: body heat, illness and injury, farm animals, carrying weight, death, the mining drone, the walking pace, hostile wildlife, the vitals drain, the garden's and the ship's levels, skill learning, cooking and preserving. Forgiving on a new server (every setting at the level a new player gets), Realistic (every setting at its full, real-world level), or Custom (a level for each). Each person's own Settings > Gameplay still plays when they play alone, and shows the server's rules greyed while they are in its world. Takes effect at once for every game in the world, without a restart.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Gameplay rules: pick Forgiving, Realistic or Custom (and Custom's levels), then Apply to the shared world (src/gui/pages/gameplay_rules_admin.rs; server_settings_update with gameplay_rules, src/relay/handlers/gameplay_rules.rs announce; saved as server_settings.gameplay_preset and gameplay_levels; the presets are data/gameplay/presets.json).",
+      "how": "Server Settings > Rules of the game: pick Forgiving, Realistic or Custom (and Custom's levels), then Apply to the shared world (src/gui/pages/gameplay_rules_admin.rs; server_settings_update with gameplay_rules, src/relay/handlers/gameplay_rules.rs announce; saved as server_settings.gameplay_preset and gameplay_levels; the presets are data/gameplay/presets.json).",
       "also_available": [
         "web-page: the chat's Game Admin window (command palette), Gameplay rules"
       ]
@@ -110,7 +110,7 @@
       "what": "Everything every player has used from the fleet and given it, summed, naming no one. Held back until at least three players other than the admin asking have a ledger, because with fewer the totals minus the admin's own lines would be someone's own ledger. A player sees their own ledger in the game (Inventory > The fleet) or on the web (the chat's command palette, Your fleet ledger); no admin can see one player's.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Fleet supply: Show the fleet's totals (src/gui/pages/fleet_ledger.rs draw_admin; game_fleet_totals_request, src/relay/handlers/fleet_ledger.rs totals_json).",
+      "how": "Server Settings > Rules of the game > Fleet supply: Show the fleet's totals (src/gui/pages/fleet_ledger.rs draw_admin; game_fleet_totals_request, src/relay/handlers/fleet_ledger.rs totals_json).",
       "also_available": [
         "web-page: the chat's Game Admin window (command palette), Fleet supply"
       ]
@@ -120,7 +120,7 @@
       "what": "Gives a user moderator powers, or takes them away.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > User management: Promote to mod / Remove mod buttons (src/gui/pages/server_settings.rs:981-1064); relay side src/relay/handlers/broadcast.rs:321-330.",
+      "how": "Server Settings > Members > User management: Promote to mod / Remove mod buttons (src/gui/pages/server_settings.rs:981-1064); relay side src/relay/handlers/broadcast.rs:321-330.",
       "also_available": [
         "chat-command: /mod <name> and /unmod <name>"
       ]
@@ -130,7 +130,7 @@
       "what": "Marks a user as verified or as a donor (a visible badge), or removes those badges.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > User management: Verify / Mark as donor / Remove verified buttons (src/gui/pages/server_settings.rs:981-1064); relay handlers at src/relay/relay.rs:4070-4133.",
+      "how": "Server Settings > Members > User management: Verify / Mark as donor / Remove verified buttons (src/gui/pages/server_settings.rs:981-1064); relay handlers at src/relay/relay.rs:4070-4133.",
       "also_available": [
         "chat-command: /verify <name>, /donor <name>, /unverify <name>"
       ]
@@ -140,7 +140,7 @@
       "what": "Unlinks every device from a name so it can be claimed fresh; the account-recovery and squatted-name tool. It takes the name from every device at once, so the button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > User management > Release name, then confirm (src/gui/pages/server_settings.rs:1065-1088); sends /name-release (src/relay/relay.rs:4023).",
+      "how": "Server Settings > Members > User management > Release name, then confirm (src/gui/pages/server_settings.rs:1065-1088); sends /name-release (src/relay/relay.rs:4023).",
       "also_available": [
         "chat-command: /name-release <name>"
       ]
@@ -150,7 +150,7 @@
       "what": "Frees up names that have not been used for 90+ days so new people can claim them.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Server maintenance > Clean up names (src/gui/pages/server_settings.rs:1156-1165); sends /gc (src/relay/relay.rs:4258).",
+      "how": "Server Settings > Clean up > Clean up names (src/gui/pages/server_settings.rs:1156-1165); sends /gc (src/relay/relay.rs:4258).",
       "also_available": [
         "chat-command: /gc"
       ]
@@ -160,7 +160,7 @@
       "what": "Shows the reports people have made: what about, when, and the messages or files reported with them. Decide each one there: dismiss it, warn, delete the post, mute, kick or ban. Moderators see whoever reported only as \"a member\"; admins see the name.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > MODERATOR > Reports: the Open and Decided lists, and Refresh (src/gui/pages/server_settings/reports.rs draw_report).",
+      "how": "Server Settings > Reports: the Open and Decided lists, and Refresh (src/gui/pages/server_settings/reports.rs draw_report).",
       "also_available": [
         "chat-command: /reports, the latest 20 in a private reply"
       ]
@@ -170,7 +170,7 @@
       "what": "Deletes the reports already decided, for good. Open reports stay until someone decides them, and a report whose post is kept as a sealed copy stays too. The button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > MODERATOR > Reports > Clear decided reports, then confirm (src/gui/pages/server_settings.rs); sends /reports-clear, which only admins may use (src/relay/handlers/reports.rs handle_slash).",
+      "how": "Server Settings > Reports > Clear decided reports, then confirm (src/gui/pages/server_settings.rs); sends /reports-clear, which only admins may use (src/relay/handlers/reports.rs handle_slash).",
       "also_available": [
         "chat-command: /reports-clear"
       ]
@@ -180,7 +180,7 @@
       "what": "Blocks or unblocks anyone new from joining the server; existing members are unaffected. Note: by default a restart re-opens registration unless REGISTRATION_DEFAULT_OPEN=false is set (see the config row).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Registration > Toggle lockdown (src/gui/pages/server_settings.rs:929-937); sends /lockdown (src/relay/relay.rs:4049).",
+      "how": "Server Settings > Joining > Toggle lockdown (src/gui/pages/server_settings.rs:929-937); sends /lockdown (src/relay/relay.rs:4049).",
       "also_available": [
         "chat-command: /lockdown"
       ]
@@ -190,7 +190,7 @@
       "what": "Creates a single-use code (valid 24 hours) that lets one new person join even while lockdown is on.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > ADMIN > Registration > Generate invite code (src/gui/pages/server_settings.rs:938-946); sends /invite (src/relay/relay.rs:3980).",
+      "how": "Server Settings > Joining > Generate invite code (src/gui/pages/server_settings.rs:938-946); sends /invite (src/relay/relay.rs:3980).",
       "also_available": [
         "chat-command: /invite"
       ]
@@ -200,7 +200,7 @@
       "what": "Adds a new chat channel, optionally read-only, with an optional description.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Channels grid > '+ New channel' row > Create (channel_create WS message) (src/gui/pages/server_settings.rs:1466-1691).",
+      "how": "Server Settings > Channels grid > '+ New channel' row > Create (channel_create WS message) (src/gui/pages/server_settings.rs:1466-1691).",
       "also_available": [
         "chat-command: /channel-create <name> [--readonly] [description] (src/relay/relay.rs:3806)"
       ]
@@ -210,7 +210,7 @@
       "what": "A spreadsheet of every channel where you can rename it, change its description, and flip whether it is read-only, a voice channel, or shared with other servers.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Channels grid: edit cells, click the row's Save (channel_update WS message) (src/gui/pages/server_settings.rs:1466-1691).",
+      "how": "Server Settings > Channels grid: edit cells, click the row's Save (channel_update WS message) (src/gui/pages/server_settings.rs:1466-1691).",
       "also_available": [
         "chat-command: /channel-edit <old> name <new> (rename only, src/relay/relay.rs:3838)",
         "chat-command: /channel-readonly <name> (src/relay/relay.rs:3921)",
@@ -222,7 +222,7 @@
       "what": "Removes a channel for everyone at once: the app's Delete asks no question first. Its past messages stay in the server's database. The global channel cannot be deleted. Moderators can do this too, not only admins.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > ADMIN > Channels: Delete in the channel's row (src/gui/pages/server_settings.rs draw_channels_admin); sends /channel-delete.",
+      "how": "Server Settings > Channels: Delete in the channel's row (src/gui/pages/server_settings.rs draw_channels_admin); sends /channel-delete.",
       "also_available": [
         "chat-command: /channel-delete <name>"
       ]
@@ -232,7 +232,7 @@
       "what": "Moves a channel up or down in the sidebar list.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Channels grid > per-row Up/Down buttons (src/gui/pages/server_settings.rs:1556-1581); each sends /channel-reorder (src/relay/relay.rs:3950).",
+      "how": "Server Settings > Channels grid > per-row Up/Down buttons (src/gui/pages/server_settings.rs:1556-1581); each sends /channel-reorder (src/relay/relay.rs:3950).",
       "also_available": [
         "chat-command: /channel-reorder <name> <position>"
       ]
@@ -249,7 +249,7 @@
       "what": "Pins the newest message in the current channel so everyone can find it later; /pins lists them and /unpin removes one by number.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > MODERATOR > Channel moderation > Pin last message (src/gui/pages/server_settings.rs:459-468); sends /pin (src/relay/relay.rs:4464). Unpin is chat-only: /unpin <number> (relay.rs:4516); /pins (any user) lists them (relay.rs:4551).",
+      "how": "Server Settings > Channels > Pinned message > Pin last message (src/gui/pages/server_settings.rs:459-468); sends /pin (src/relay/relay.rs:4464). Unpin is chat-only: /unpin <number> (relay.rs:4516); /pins (any user) lists them (relay.rs:4551).",
       "also_available": [
         "chat-command: /pin, /pins, /unpin <number>"
       ]
@@ -259,7 +259,7 @@
       "what": "Permanently deletes all messages in the open channel, or in every channel on the server. Both ask twice.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Server maintenance: Wipe active channel / Wipe ALL channels, each with a confirm step (src/gui/pages/server_settings.rs:1116-1155); send /wipe and /wipe-all (src/relay/relay.rs:4164-4199).",
+      "how": "Server Settings > Clean up: Wipe active channel / Wipe ALL channels, each with a confirm step (src/gui/pages/server_settings.rs:1116-1155); send /wipe and /wipe-all (src/relay/relay.rs:4164-4199).",
       "also_available": [
         "chat-command: /wipe (current channel), /wipe-all"
       ]
@@ -268,7 +268,7 @@
       "name": "List federated servers",
       "what": "Shows the other servers this one federates with: trust, paused or not, whether a link is open now and for how long, when each was last heard from, which channels travel to peers, and this server's own federation key to hand to another admin.",
       "where": "native-app",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.list.",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.list.",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-list (any user, src/relay/relay.rs)"
@@ -279,7 +279,7 @@
       "what": "Registers another server to share messages with; the relay fetches its name and details automatically.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.add (by address) or federation.add_key (by its 3,904-character key, for a server behind a home router).",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.add (by address) or federation.add_key (by its 3,904-character key, for a server behind a home router).",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-add <url> [name], /server-add-key <key> [name]"
@@ -290,7 +290,7 @@
       "what": "Stops federating with a server and forgets it: its address, its key and the trust you gave it are deleted, so adding it again starts from no trust. To stop for a while and keep all that, use Pause instead. The app asks first.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.remove, after \"Really remove?\".",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.remove, after \"Really remove?\".",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-remove <server_id or url>"
@@ -301,7 +301,7 @@
       "what": "Rates how much you trust another server, from 0 (unverified) to 3 (verified + Accord).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.trust, the per-row trust list.",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.trust, the per-row trust list.",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-trust <server_id> <0-3>"
@@ -312,7 +312,7 @@
       "what": "Opens live connections now to every registered server you trust at level 2 or more, have not paused, and have a web address for. The others are left out.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused and has an address).",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.connect (\"Connect to trusted peers\": every peer at trust 2 or more that is not paused and has an address).",
       "also_available": [
         "web-page: the admin page, Federation",
         "chat-command: /server-connect"
@@ -323,7 +323,7 @@
       "what": "Stops federating with a peer for now and keeps it, its trust and its key: an open link closes within 15 seconds and none opens until it is resumed. Resume federates again at the trust it had.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.pause, federation.resume (storage/federation_pause.rs: a paused peer is left out of the registry read every federation path makes).",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.pause, federation.resume (storage/federation_pause.rs: a paused peer is left out of the registry read every federation path makes).",
       "also_available": [
         "web-page: the admin page, Federation"
       ]
@@ -333,10 +333,10 @@
       "what": "Chooses which channels travel to peer servers (today united-humanity.us and public.guide federate #global and #announcements). The guaranteed local-only room never federates while that setting is on.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Federation (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.channel, the \"Channels that travel to peers\" boxes.",
+      "how": "Server Settings > Linked servers (src/gui/pages/server_settings/federation.rs; on the website, the admin page's Federation panel, web/pages/server-settings-console.js), through the signed action registry POST /api/admin/actions/run (src/relay/admin/federation.rs): federation.channel, the \"Channels that travel to peers\" boxes.",
       "also_available": [
         "web-page: the admin page, Federation",
-        "native-app: Server Settings > ADMIN > Channels grid, Federated column",
+        "native-app: Server Settings > Channels grid, Federated column",
         "chat-command: /server-federate <channel> (toggles)"
       ]
     },
@@ -362,28 +362,28 @@
       "what": "Emergency master toggles that instantly turn off video streaming, voice, image sharing, or file sharing for everyone, regardless of role.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Roles table, top 'Server master' row: four checkboxes + Save (server_settings_update) (src/gui/pages/server_settings.rs:1937-1998)."
+      "how": "Server Settings > Roles, top 'Server master' row: four checkboxes + Save (server_settings_update) (src/gui/pages/server_settings.rs:1937-1998)."
     },
     {
       "name": "Edit roles and create custom roles",
       "what": "Per-role permissions (stream/upload/voice/image/file, and edit ship: building in the ship's shared spaces, the Commons and First Street, in the shared world; the built-in Admin role starts with it, the server's owner always has it, and everyone builds on their own plot without it) plus label, color, message-length and upload limits; create new roles like 'family' and delete custom ones.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Roles grid: edit + per-row Save (role_upsert WS), Delete on custom roles (role_delete); the 'Edit ship' column is the can_edit_ship rank (src/relay/storage/roles.rs has_ship_rank); 'Add a custom role' row with preset Prefill (src/gui/pages/server_settings.rs draw_roles_admin)."
+      "how": "Server Settings > Roles: edit + per-row Save (role_upsert WS), Delete on custom roles (role_delete); the 'Edit ship' column is the can_edit_ship rank (src/relay/storage/roles.rs has_ship_rank); 'Add a custom role' row with preset Prefill (src/gui/pages/server_settings.rs draw_roles_admin)."
     },
     {
       "name": "Services: switch release seeding on or off, start or stop its program",
       "what": "Whether this server also shares its release downloads as torrents, and Start and Stop for the program that does it (transmission), to free memory without a terminal. A server that does not have the program says so. Voice is switched in the Roles table's Server master row, not here.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Services: the Switch box and 'Save feature toggles' (server_settings_update); Start and Stop (service_control, for the programs named in src/relay/services.rs, through scripts/sudoers.d/humanity-relay-services); 'Refresh status' (src/gui/pages/server_settings.rs draw_services_admin)."
+      "how": "Server Settings > Health > Services: the Switch box and 'Save feature toggles' (server_settings_update); Start and Stop (service_control, for the programs named in src/relay/services.rs, through scripts/sudoers.d/humanity-relay-services); 'Refresh status' (src/gui/pages/server_settings.rs draw_services_admin)."
     },
     {
       "name": "View server health, stats, and activity",
       "what": "See whether the server is up, which build it runs, uptime, user and message counts, database and upload sizes, disk space, watchdog state, and backup age; the web dashboard adds a 24-hour activity chart, top channels, and recent joins (view-only, refreshes every 30s).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > System health (public /health + /api/stats) (src/gui/pages/server_settings.rs draw_system_health_admin); richer signed snapshot in Servers you run > Health via Dilithium3-signed POST to /api/admin/stats (src/gui/pages/relay_control.rs draw_health_tab).",
+      "how": "Server Settings > Health (public /health + /api/stats) (src/gui/pages/server_settings.rs draw_system_health_admin); richer signed snapshot in Servers you run > Health via Dilithium3-signed POST to /api/admin/stats (src/gui/pages/relay_control.rs draw_health_tab).",
       "also_available": [
         "web-page: /pages/server-settings.html read-only dashboard (web/pages/server-settings-app.js:74-263); wrapped-only identities are told to 'Sign in via Chat first'",
         "vps-shell: just status / just vps-health / just relay-status (Justfile:173-216, 247-248, 260-261)"
@@ -634,7 +634,7 @@
       "what": "Where this server's warnings go (the relay watchdog and the disk guard): ntfy, Discord or Slack, a Telegram chat, or any webhook. List, add, change, turn on or off, remove, and send a test that says what the other end answered. An address or token is shown back only by its host and last characters.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Alert channels (src/gui/pages/server_settings/alerts.rs; on the website, the admin page's Alert channels panel), through the signed action registry: alerts.list, alerts.add, alerts.update, alerts.set_enabled, alerts.remove, alerts.test (src/relay/admin/alerts.rs). They edit the same data/alert-channels.secrets.json scripts/humanity-alert.js reads (HUMANITY_ALERT_CONFIG moves it for both).",
+      "how": "Server Settings > Warnings (src/gui/pages/server_settings/alerts.rs; on the website, the admin page's Alert channels panel), through the signed action registry: alerts.list, alerts.add, alerts.update, alerts.set_enabled, alerts.remove, alerts.test (src/relay/admin/alerts.rs). They edit the same data/alert-channels.secrets.json scripts/humanity-alert.js reads (HUMANITY_ALERT_CONFIG moves it for both).",
       "also_available": [
         "web-page: the admin page, Alert channels",
         "config-file: data/alert-channels.secrets.json on the server, by hand"
@@ -645,7 +645,7 @@
       "what": "See whether the server is defending itself from a flood of sign-ins and why, and set every limit: the share of connections kept for known members, the per-address limits, the account age that counts as known, when the defense starts, the puzzle's size, and each role's sign-ins and messages a minute. The attack switch holds the defense on or off, or lets it act by itself.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Flood defense (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
+      "how": "Server Settings > Safety > Flood defense (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
       "also_available": [
         "web-page: the admin page, Flood defense"
       ]
@@ -711,7 +711,7 @@
       "what": "Every change to the database reaches another place within seconds, sealed with the server's backup key. The panel shows where the copies go, the newest copy there and how far behind, which moments can be restored, the size at the destination, the history kept, the backup key's fingerprint, and the last alert.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action status. Engine: src/relay/backup_stream/ (WAL shipping), docs/admin/continuous-backup.md.",
+      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action status. Engine: src/relay/backup_stream/ (WAL shipping), docs/admin/continuous-backup.md.",
       "also_available": [
         "web-page: /server-settings, Backups panel"
       ]
@@ -730,7 +730,7 @@
       "name": "View backups and back up now",
       "what": "See every database backup in the server's backups folder with its size and age, and take a fresh consistent snapshot with one click while the server keeps running; with continuous backup on, the same press also sends a fresh full copy to its destination.",
       "where": "native-app",
-      "how": "Server Settings > ADMIN > Backups: auto-loads the list; Back up now takes a VACUUM INTO snapshot into backups/ (works on any host, no scripts) and, when continuous backup is on, asks it for a fresh full copy (src/relay/storage/backups.rs backup_now; panel in src/gui/pages/server_settings.rs). Web: the admin page's Backups panel, action back_up_now of POST /api/admin/backups.",
+      "how": "Server Settings > Backups: auto-loads the list; Back up now takes a VACUUM INTO snapshot into backups/ (works on any host, no scripts) and, when continuous backup is on, asks it for a fresh full copy (src/relay/storage/backups.rs backup_now; panel in src/gui/pages/server_settings.rs). Web: the admin page's Backups panel, action back_up_now of POST /api/admin/backups.",
       "audience": "any-admin",
       "also_available": [
         "web-page: /server-settings, Backups panel, Back up now"
@@ -741,7 +741,7 @@
       "what": "Prove the backup restores: the server brings the destination up to date, restores from it into a scratch file, runs SQLite's full integrity check, compares every table with the live database at the same moment (which it only reads), deletes the scratch file, and says whether it passed.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action restore_drill (src/relay/backup_stream/mod.rs drill); the result appears in the panel.",
+      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action restore_drill (src/relay/backup_stream/mod.rs drill); the result appears in the panel.",
       "also_available": [
         "web-page: /server-settings, Backups panel, Restore drill",
         "vps-shell: HumanityOS --backup-drill --data <folder with backup.key> (restores the newest state into a temporary file; exit 0 passed, 7 too old)"
@@ -752,7 +752,7 @@
       "what": "Pick the destination (a folder on another disk or a mounted share, an S3-compatible bucket, or another HumanityOS server you trust), how much history to keep, how often a full copy is taken, and how far behind before an alert. A destination is tested (a sealed copy written, read back, deleted) before it is saved; one holding another server's backups is refused. Secrets left empty keep the saved ones and are never shown.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions test_destination and set_destination; saved to data/backup-destination.secrets.json (src/relay/backup_stream/mod.rs apply_settings).",
+      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions test_destination and set_destination; saved to data/backup-destination.secrets.json (src/relay/backup_stream/mod.rs apply_settings).",
       "also_available": [
         "web-page: /server-settings, Backups panel, Change where the copies go"
       ]
@@ -762,7 +762,7 @@
       "what": "Let another HumanityOS server stream its continuous backup to this one: list it by its backup sending key with a size limit. Its copies are sealed with its own key, so this server stores ciphertext it cannot read; copies past the limit, or once this server's disk is 90% full, are refused. Stopping keeps or deletes the copies already here.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions host_allow and host_remove; the list is data/backup-host.json, the copies data/backup-host/<fingerprint>/ (src/relay/backup_stream/host.rs). The other server copies its key from its own panel (This server's backup sending key).",
+      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions host_allow and host_remove; the list is data/backup-host.json, the copies data/backup-host/<fingerprint>/ (src/relay/backup_stream/host.rs). The other server copies its key from its own panel (This server's backup sending key).",
       "also_available": [
         "web-page: /server-settings, Backups panel, Keep other servers' backups here"
       ]
@@ -779,7 +779,7 @@
       "what": "Every action a server's admins and moderators can take, drawn from the server's own registry with the role each needs, how dangerous it is and a form for its inputs; one that runs through the registry runs from here, one that is still a chat command is sent (desktop) or copied (website). The admin log shows every change made through it: when, which admin, what, and whether it worked. An AI reads the same list at GET /api/admin/actions and runs actions at POST /api/admin/actions/run, signed with its own key.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > ADMIN > Every admin action and Admin log (src/gui/pages/server_settings/all_actions.rs); the registry is data/admin/actions.json, built into the relay (src/relay/admin/mod.rs).",
+      "how": "Server Settings > Every action (src/gui/pages/server_settings/all_actions.rs); the registry is data/admin/actions.json, built into the relay (src/relay/admin/mod.rs).",
       "also_available": [
         "web-page: the admin page, Every admin action and Admin log"
       ]

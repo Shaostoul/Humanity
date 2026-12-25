@@ -415,6 +415,7 @@ impl<'a> Button<'a> {
             None => super::hint::show_card(response, &tip),
         };
         super::focus_ring(ui, theme, &response);
+        super::finder::note(ui, self.label, response.rect);
 
         response.clicked() && !self.disabled
     }

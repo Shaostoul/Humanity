@@ -1,0 +1,131 @@
+//! What Server settings is made of (2026-12-25): headings, under each its topics, in each its parts. It is
+//! data, data/gui/server_settings.json, so a part moves to another topic by moving its line in Notepad; the
+//! code holds what a part draws ([`super::PARTS`]), by its id.
+//!
+//! WHO SEES WHAT. A part says who it is for; a topic none of whose parts are yours is not in your list, nor
+//! is a heading without a topic. The server asks again whatever is pressed: this only keeps a person from
+//! seeing what would be refused.
+//!
+//! The plan, and which of the old page's parts went where: docs/design/server-settings-page.md, 7.1.
+
+use humanity_core::i18n::t_dyn;
+use serde::Deserialize;
+
+/// The file, under the data folder.
+const FILE: &str = "gui/server_settings.json";
+/// The one this app was built with, for a data folder whose own does not read.
+const BUILT_IN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/server_settings.json"));
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct File {
+    pub headings: Vec<Heading>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Heading {
+    pub id: String,
+    pub topics: Vec<Topic>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Topic {
+    pub id: String,
+    /// A file in data/gui/icons.
+    pub icon: String,
+    /// It holds a table: its column may be wider than one of words.
+    #[serde(default)]
+    pub wide: bool,
+    pub parts: Vec<Part>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Part {
+    pub id: String,
+    pub who: Who,
+    /// The keys of the words it shows, for "Find a setting".
+    #[serde(default)]
+    pub settings: Vec<String>,
+}
+
+/// Who a part is for: they, and everybody with more to say than they.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Who {
+    Everybody,
+    Moderator,
+    Admin,
+    Owner,
+}
+
+impl Who {
+    /// Whether somebody of this `role` on the server sees it.
+    pub fn sees(self, role: &str) -> bool {
+        use crate::net::roles::{is_admin_role, is_owner_role, is_staff_role};
+        match self {
+            Who::Everybody => true,
+            Who::Moderator => is_staff_role(role),
+            Who::Admin => is_admin_role(role),
+            Who::Owner => is_owner_role(role),
+        }
+    }
+}
+
+impl Heading {
+    pub fn name(&self) -> &'static str {
+        t_dyn(&format!("server_settings.topics.headings.{}", self.id))
+    }
+}
+
+impl Topic {
+    fn word(&self, what: &str) -> &'static str {
+        t_dyn(&format!("server_settings.topics.{}.{what}", self.id))
+    }
+
+    pub fn name(&self) -> &'static str {
+        self.word("name")
+    }
+
+    /// One sentence: what it is for.
+    pub fn about(&self) -> &'static str {
+        self.word("about")
+    }
+
+    /// The other words people look for it by, with commas between.
+    pub fn called(&self) -> &'static str {
+        self.word("called")
+    }
+
+    /// Its parts for somebody of this `role`, in order.
+    pub fn parts_for<'a>(&'a self, role: &'a str) -> impl Iterator<Item = &'a Part> + 'a {
+        self.parts.iter().filter(move |p| p.who.sees(role))
+    }
+}
+
+impl File {
+    /// What somebody of this `role` sees: the headings with a topic for them, and those topics.
+    pub fn seen_by<'a>(&'a self, role: &str) -> Vec<(&'a Heading, Vec<&'a Topic>)> {
+        self.headings
+            .iter()
+            .map(|h| (h, h.topics.iter().filter(|t| t.parts_for(role).next().is_some()).collect::<Vec<_>>()))
+            .filter(|(_, topics)| !topics.is_empty())
+            .collect()
+    }
+}
+
+/// The file as it stands in the data folder now, or, with a line in the log, the one built in.
+pub fn read() -> File {
+    let path = humanity_core::storage::data_dir().join(FILE);
+    let read = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string()));
+    read.unwrap_or_else(|e| {
+        log::warn!("[server settings] the topics were not read from {}: {e}", path.display());
+        built_in()
+    })
+}
+
+fn built_in() -> File {
+    serde_json::from_str(BUILT_IN).expect("data/gui/server_settings.json, held by a test")
+}
+
+#[cfg(test)]
+#[path = "topics_tests.rs"]
+mod tests;

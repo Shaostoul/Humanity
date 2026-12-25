@@ -397,7 +397,7 @@ it shows your rules, greyed, marked "this server's rules", and leaving gives the
   its air. The other choice is **Combat**, where a fight can wound and kill. It stands at the top of the same panel and
   stays as you set it whichever preset you pick. People read it on your server's card before they join. Nobody can take
   another player's things in either (`docs/design/game-modes.md`, section 7).
-- To change it, open **Server Settings > ADMIN > Gameplay rules** in the desktop app (or the web
+- To change it, open **Server Settings > Rules of the game** in the desktop app (or the web
   chat's Game Admin window), pick **Forgiving**, **Realistic** (every setting at its full,
   real-world level) or **Custom** (choose a level for each setting), and press **Apply to the
   shared world**. Only an admin or the owner can change it. It reaches every player in the world
@@ -417,7 +417,7 @@ In your server's shared world, each ring of the ship has air of its own, worked 
 people, animals and machines, and it is the same for everyone. It never fails by itself. An admin or the
 owner can make one thing fail on purpose, as a drill:
 
-1. Open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the website).
+1. Open **Server Settings > Every action** (in the desktop app, or on the website).
 2. Choose **Start an air drill**. Under **What**, pick what stops: `lamps_out` (the lamps that light the
    plants), `condensers_down` (the machines that dry the air), `scrubbers_down` (the ones that take out
    carbon dioxide), `crop_failure` (the garden beds' crop) or `flock_lost` (the hens). Then type which
@@ -449,7 +449,7 @@ all on the Donate page of your server, and it has an address of its own that is 
 `https://your-server/money`. Nothing is shown until you publish something, and only you, the server's
 owner, can. An admin cannot.
 
-1. Open **Server Settings > ADMIN > The server's books**, in the desktop app or on your server's website
+1. Open **Server Settings > Books**, in the desktop app or on your server's website
    (`/server-settings`).
 2. Press **Add a book**. The first one is called "Running this server". Give a separate thing its own book, so
    its money is never added to the server's.
@@ -1296,7 +1296,7 @@ seconds, and tells the person which of the two it was.
 
 Since 2026-12-18 (BUG-535) a kick, ban or mute and their undoing, whether typed here, pressed on a
 profile's buttons or decided on a report, and the typed `/verify`, `/unverify` and `/donor`, each
-write a row in **Server Settings > ADMIN > Every admin action > Admin log**: what was done, never to
+write a row in **Server Settings > Every action**: what was done, never to
 whom. Before that, only what Server Settings itself ran was logged.
 
 ---

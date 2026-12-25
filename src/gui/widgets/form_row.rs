@@ -63,7 +63,8 @@ fn form_row_inner(
     // (2026-11-27, docs/design/phone-tester-path.md: Profile's boxes were squeezed to 32 points).
     let least = if humanity_core::platform::device::phone() { NARROW_CONTROL_PHONE } else { NARROW_CONTROL };
     if ui.available_width() < label_width + least {
-        ui.label(RichText::new(label).size(theme.font_size_body).color(theme.text_primary()));
+        let words = ui.label(RichText::new(label).size(theme.font_size_body).color(theme.text_primary()));
+        super::finder::note(ui, label, words.rect);
         if let Some(h) = help {
             ui.label(RichText::new(h).size(theme.font_size_small).color(theme.text_secondary()));
         }
@@ -71,7 +72,7 @@ fn form_row_inner(
         ui.add_space(theme.spacing_sm);
         return;
     }
-    ui.horizontal(|ui| {
+    let row = ui.horizontal(|ui| {
         ui.allocate_ui_with_layout(
             egui::vec2(label_width, 0.0),
             egui::Layout::top_down(egui::Align::Min),
@@ -102,5 +103,6 @@ fn form_row_inner(
         ui.add_space(theme.spacing_md);
         content(ui);
     });
+    super::finder::note(ui, label, row.response.rect);
     ui.add_space(theme.spacing_sm);
 }

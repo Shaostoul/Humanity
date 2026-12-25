@@ -14,7 +14,7 @@
 //! moment inside the kept history; the restore drill does exactly that into a scratch file and
 //! compares it with the live database, never touching the live file.
 //!
-//! In the app: Server Settings > ADMIN > Backups (native) and the Server settings page's Backups panel
+//! In the app: Server Settings > Backups (native) and the Server settings page's Backups panel
 //! (web), both through `POST /api/admin/backups` (`api.rs`); every action is listed in
 //! `data/admin/ops_registry.json`. Runbook: `docs/admin/continuous-backup.md`.
 

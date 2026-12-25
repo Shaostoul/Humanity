@@ -142,13 +142,13 @@ pub mod relay_control;
 // (rendered as a section of relay_control). GUI-first rule, CLAUDE.md.
 pub mod host_node;
 pub mod game_admin;
-// Server Settings > ADMIN > Shared world clock (2026-10-04), drawn by game_admin.
+// Server Settings > Rules of the game > Shared world clock (2026-10-04), drawn by game_admin.
 pub mod world_clock_admin;
-// Server Settings > ADMIN > Gameplay rules (2026-11-21), drawn by game_admin.
+// Server Settings > Rules of the game (2026-11-21), drawn by game_admin.
 pub mod gameplay_rules_admin;
 // The Donate page's Money part (2026-12-22); its editor is server_settings/books.rs.
 pub mod money;
-// The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > ADMIN > Fleet supply.
+// The fleet ledger (2026-10-04): Avatar > The fleet, and Server Settings > Rules of the game > Fleet supply.
 pub mod fleet_ledger;
 /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server, who looks
 /// after it, its member directory, Look someone up and who builds HumanityOS. Took in the Identity page.

@@ -160,7 +160,7 @@ the start-up recovery fixes.
    <backup.key>`, at most a few hours old.
 
 ### Backups are behind (alert "continuous backup ... behind" or "refused")
-**Diagnosis**: Server Settings > ADMIN > Backups says why in one sentence; the relay log has
+**Diagnosis**: Server Settings > Backups says why in one sentence; the relay log has
 `continuous backup:` lines.
 - **Destination unreachable** (the other server down, the bucket's provider down, the folder's
   disk unmounted): nothing to do on this server; changes wait in `data/backup-stream/pending/`
@@ -243,7 +243,7 @@ The anti-spam gates are firing (checked against the code 2026-12-16; the design 
 - `journalctl -u humanity-relay -n 100 | grep -E "rate limit|cap hit"` to see what's triggering.
 - **Sign-ins from one address** (a household, a school, a hackathon): the per-address numbers (30
   sign-in attempts a minute, 8 sockets opening at once by default) and each role's allowance are
-  set in the app, Server Settings > ADMIN > Flood defense (the website's Server settings page has the
+  set in the app, Server Settings > Safety > Flood defense (the website's Server settings page has the
   same panel), or through the `flood.limits` and `flood.allowance` actions. No redeploy needed; past
   the allowance a person gets a puzzle, not a locked door.
 - **New accounts from one address**: at most 5 an hour (`NEW_ID_MAX_PER_IP` in

@@ -36,7 +36,7 @@ fn files_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events:
     run(ctx, egui::vec2(1280.0, 1000.0), events, |ctx| draw(ctx, theme, state))
 }
 
-/// The Server Settings page, in a screen tall enough to hold its whole ADMIN section.
+/// The Server Settings page, in a screen tall enough to hold a whole topic.
 fn settings_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     run(ctx, egui::vec2(1400.0, 9000.0), events, |ctx| crate::gui::pages::server_settings::draw(ctx, theme, state))
 }
@@ -261,6 +261,7 @@ fn server_settings_points_to_the_admin_tab() {
     let (ctx, theme) = ctx_and_theme();
     let mut state = state_on(SERVER, demo_answer(), true);
     state.shell.active_page = GuiPage::ServerSettings;
+    state.servers.server_settings_page.topic = "files".into();
     let out = settle(settings_frame, &ctx, &theme, &mut state);
     assert!(shows(&out, admin::pointer_line()), "Server Settings says where the Files page settings are");
     assert!(!shows(&out, "Each person's share (MB)"), "and no longer holds them");

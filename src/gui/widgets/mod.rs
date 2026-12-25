@@ -29,6 +29,9 @@ pub mod drawing;
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).
 pub mod named_rows;
+// What a page's "Find a setting" is made of: how well a name is meant, a result's row, the ring round what was
+// gone to (2026-12-25): Settings and Server settings.
+pub mod finder;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
@@ -84,7 +87,8 @@ pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
 pub mod shelf;
-// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page.
+// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page,
+// Server settings.
 pub mod contents_list;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
@@ -409,12 +413,13 @@ pub fn tinted_section(
 /// inside the Admin section of Server Settings). Pulls font + color from
 /// theme tokens so restyling propagates everywhere.
 pub fn subsection_label(ui: &mut Ui, theme: &Theme, text: &str) {
-    ui.label(
+    let words = ui.label(
         RichText::new(text)
             .size(theme.font_size_body)
             .color(theme.text_primary())
             .strong(),
     );
+    finder::note(ui, text, words.rect);
     ui.add_space(theme.spacing_xs);
 }
 
@@ -2228,12 +2233,13 @@ pub fn sidebar_dark_frame(theme: &Theme) -> egui::Frame {
 /// Section header with consistent styling across all pages.
 pub fn section_header(ui: &mut Ui, theme: &Theme, text: &str) {
     ui.add_space(theme.section_gap);
-    ui.label(
+    let words = ui.label(
         RichText::new(text)
             .size(theme.heading_size)
             .color(theme.text_primary())
             .strong(),
     );
+    finder::note(ui, text, words.rect);
     ui.add_space(theme.row_gap);
 }
 

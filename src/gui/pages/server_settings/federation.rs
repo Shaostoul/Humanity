@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Federation (rebuilt 2026-10-22 on the server's action registry,
+//! Server Settings > Linked servers (rebuilt 2026-10-22 on the server's action registry,
 //! `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the peer
 //! servers this one links with, which channels travel between them, how much each is trusted,
 //! whether a link is open now and when each was last heard from; add, trust, pause, resume,
@@ -12,7 +12,7 @@ use egui::RichText;
 use serde_json::{json, Value};
 
 use super::admin_api::{run_action, server_base, span_words, time_ago};
-use super::send_server_settings_update;
+use super::settings_draft;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::Hint as _;
@@ -92,32 +92,31 @@ pub(crate) fn link_words(p: &Value) -> Option<String> {
     Some(tf("server_settings.federation.link_line", &[("parts", &parts.join(t("common.long_list_separator")))]))
 }
 
+/// Ask for the linked servers once per connection: this part shows them, and Channels says with whom its
+/// shared rooms are shared.
+pub(crate) fn ask_once(state: &mut GuiState) {
+    let c = &state.servers.admin_console;
+    if c.federation.is_none() && c.federation_status.1.is_empty() && server_base(state).is_some() {
+        state.servers.admin_console.federation_status = (true, t("common.loading").into());
+        run_action(state, "federation.list", json!({}), None);
+    }
+}
+
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("server_settings.federation.title"));
     widgets::glossary_words(ui, theme, t_marked("server_settings.federation.intro"), theme.font_size_small, theme.text_muted());
     ui.add_space(theme.spacing_xs);
 
+    ask_once(state);
     let connected = server_base(state).is_some();
-    if connected && state.servers.admin_console.federation.is_none() && state.servers.admin_console.federation_status.1.is_empty() {
-        state.servers.admin_console.federation_status = (true, t("common.loading").into());
-        run_action(state, "federation.list", json!({}), None);
-    }
 
     // The guaranteed local-only room (v0.1132): beside federation, because it is its counterweight.
-    // Only on a working copy made from the server's real settings: the box sends the whole copy.
-    if let Some(draft) = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()).as_mut() {
-        let mut on = draft.local_channel_enabled;
-        if ui
-            .checkbox(&mut on, t("server_settings.federation.local_room"))
-            .hint("server_settings.federation.local_room_hint")
-            .changed()
-        {
-            draft.local_channel_enabled = on;
-            if let Some(d) = state.servers.server_settings_draft.as_mut() {
-                d.local_channel_enabled = on;
-            }
-            let d = draft.clone();
-            send_server_settings_update(state, &d);
+    // The box saves as it is ticked; with no connection it goes back.
+    if let Some(mut draft) = settings_draft::page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()) {
+        let ticked = ui.checkbox(&mut draft.local_channel_enabled, t("server_settings.federation.local_room")).hint("server_settings.federation.local_room_hint").changed();
+        state.servers.server_settings_draft = Some(draft);
+        if ticked && !settings_draft::save(state, settings_draft::LOCAL_ROOM) {
+            settings_draft::put_back(state, settings_draft::LOCAL_ROOM);
         }
     }
 

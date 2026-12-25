@@ -300,7 +300,7 @@ pub async fn channel(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) ->
             .await
         }
         Ok(false) if on && state.db.is_channel_local_only(&id).unwrap_or(false) => Err(Refusal::bad(format!(
-            "#{id} is this server's guaranteed local-only room, so it never federates while that guarantee is on (Server Settings > ADMIN > Federation)."
+            "#{id} is this server's guaranteed local-only room, so it never federates while that guarantee is on (Server Settings > Linked servers)."
         ))),
         Ok(false) => Err(Refusal::not_found(format!("There is no channel #{id}."))),
         Err(e) => Err(Refusal::failed(format!("Database error: {e}"))),

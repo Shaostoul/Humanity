@@ -1,7 +1,7 @@
 # Continuous backup
 
 > Built 2026-10-22 (PRIORITIES Tier 2 item 12). Code: `src/relay/backup_stream/`. In the app:
-> Server Settings > ADMIN > Backups (desktop) and the Backups panel on the Server settings page (web), both
+> Server Settings > Backups (desktop) and the Backups panel on the Server settings page (web), both
 > through `POST /api/admin/backups`. Every action is in `data/admin/ops_registry.json`.
 >
 > **Checked against the code 2026-12-16:** `src/relay/backup_stream/` (the 10-second read of the

@@ -3003,9 +3003,9 @@
         "other": "已暂停接收 {{n}} 次"
       },
       "intro": "与这个服务器连接的其他服务器。对等方的[[信任等级|trust_tier]]达到 2 或以上才会起作用：低于 2 时，双方都不会建立连接。“暂停”会暂时停止与对等方[[联邦互通|federation]]，但保留它和它的信任等级；“移除”会忘掉它。只有下面勾选的频道会传到对等方。",
-      "key_hint": "在这里粘贴另一个服务器的联邦密钥。它的管理员可以在“服务器设置”的“联邦”里找到，名称是“这个服务器的联邦密钥”。",
+      "key_hint": "在这里粘贴另一个服务器的联邦密钥。它的管理员可以在“服务器设置”的“相连的服务器”里找到，名称是“这个服务器的联邦密钥”。",
       "key_length": "服务器密钥应为 {{n}} 个十六进制字符",
-      "key_placeholder": "它的“服务器设置”>“联邦”里的密钥",
+      "key_placeholder": "它的“服务器设置”>“相连的服务器”里的密钥",
       "link_line": "连接：{{parts}}。",
       "linked": "已连接",
       "linked_for": "已连接 {{span}}",
@@ -3058,7 +3058,6 @@
       "url_hint": "要添加的服务器的网址，以 https:// 或 http:// 开头。"
     },
     "page": {
-      "admin_intro": "仅限管理员的控制项：谁可以加入、有哪些频道、哪些用户获得更高的角色或被封禁。",
       "age_days": "{{n}} 天前",
       "age_hours": "{{n}} 小时前",
       "age_minutes": "{{n}} 分钟前",
@@ -3083,13 +3082,13 @@
       "banned_title": "被封禁的用户",
       "banned_unknown_name": "（未知，封禁时还没有记录名字）",
       "built_in": "（内置）",
-      "changed_underneath": "你编辑期间，这个服务器的设置有了变化。保存会发送你的整份设置，从而撤销那次变化；“恢复为服务器上的设置”会显示新的设置。",
+      "changed_underneath": "你编辑期间，有人在服务器上更改了这项内容。保存会用你的内容取代对方的；“恢复为服务器上的设置”会显示对方的内容。",
       "channel_delete_hint": "永久删除这个频道，不会再问你。频道里过去的消息仍留在数据库里，但频道会从所有人的列表中消失。",
       "channel_down": "下移",
       "channel_down_hint": "把这个频道在频道列表中下移一位。",
       "channel_federated_box_hint": "开：这个频道的消息会分享给与这个服务器联邦互通的服务器。关：消息只留在这个服务器上。按这一行的“保存”才会生效。",
       "channel_local": "本地",
-      "channel_local_hint": "这个频道保证仅限本地：只要这项保证（在“联邦”部分）开启，它就永远不会与其他服务器互通。",
+      "channel_local_hint": "这个频道保证仅限本地：只要这项保证（在“相连的服务器”里）开启，它就永远不会与其他服务器互通。",
       "channel_max_chars_box_hint": "这个频道里一条消息最多可以有多少个字符，最多 10,000。填 0 则使用每个人角色的限制。按“保存”生效。",
       "channel_max_chars_role": "按角色",
       "channel_mod_intro": "作用于当前打开的频道。",
@@ -3192,11 +3191,11 @@
       "member_col_joined": "加入时间",
       "member_col_name": "名字",
       "member_col_role": "角色",
-      "members_intro": "这个服务器列出的所有人及其角色。“禁言”“踢出”“封禁”和“设为协管员”在“概览”标签里，也可以在聊天中从名字的菜单里找到。管理员或所有者还可以在这里清除某位成员在这个服务器上的数据。",
+      "members_intro": "这个服务器列出的所有人及其角色。要禁言、踢出、封禁或提升某人，请在上面输入对方的名字，或在聊天中使用对方名字的菜单。管理员或所有者还可以在这里清除某位成员在这个服务器上的数据。",
       "members_no_match": "没有哪位成员的名字或密钥含有这些字符。",
       "members_none": "还没有可显示的人。登录之后，名单会从服务器传来。",
       "members_title": "成员",
-      "mod_intro": "协管员可以对成员采取措施，并查看被举报的消息。在下面输入用户名，然后点击一项操作。如果想改用聊天里的[[斜杠命令|slash_command]]，就把这一栏留空。",
+      "mod_intro": "在下面输入一个名字，然后按下要做的操作。你也可以在聊天中使用[[斜杠命令|slash_command]]。",
       "mute": "禁言",
       "mute_hint": "不让此人发送消息，但对方仍然可以阅读。“解除禁言”可以撤销。",
       "muted_count": "禁言了 {{n}} 人",
@@ -3233,16 +3232,14 @@
       "open_profile_hint": "打开你的个人资料，在那里编辑名字、简介和人称代词。其中的“网络个人资料”部分会签名，并复制到与这个服务器联邦互通的服务器。",
       "org_ttl_box_hint": "通过通行证送来的组织更新在这里保留的天数，从 1 到 365，无论是否已被取走。",
       "peers_list": "这里的联邦频道与这些服务器互通：{{peers}}。",
-      "peers_none": "目前这个服务器没有任何受信任的联邦对等方，所以打开“联邦互通”也没有可以互通的服务器。请先在下面的“联邦”部分配对一个对等方。",
-      "peers_unloaded": "下面的“联邦”部分列出了与这些频道互通的对等方。",
+      "peers_none": "目前这个服务器没有连接任何其他服务器，所以“联邦互通”不起作用：请先在“相连的服务器”里连接一个。",
+      "peers_unloaded": "“相连的服务器”列出了与哪些服务器共享这些频道。",
       "pin_last": "置顶最后一条消息",
       "pin_last_hint": "把你打开的频道里最新的一条消息置顶。置顶的消息可以随时从频道顶部找到。",
       "pinned_text": "置顶说明",
       "pinned_text_hint": "每个人在这个频道里最先看到的内容，显示在消息上方：这个频道是做什么的、怎么用。每个人都可以把它收起来。没有阅读权限的人也能看到这段文字。留空则不置顶任何内容。",
-      "policy_intro": "真正作用于整个服务器的设置：服务器的名称和简介、上传文件的磁盘总上限、消息和私信保留多久、已清除的账号，以及允许的文件扩展名。分享、语音和直播的总开关在下面“角色”表最上方的“服务器总开关”一行，与每个角色共用同样的列，这样只有一张表，而不是另外再有一组开关。每个角色的上限（字符数、上传 MB、保留的上传数）也在那张表里按角色设置。保存后，更改会发送给所有已连接的应用。",
       "policy_last_updated": "上次更改：{{when}}，更改者：{{who}}",
       "policy_never_modified": "从未修改，使用默认设置。",
-      "policy_title": "服务器策略",
       "policy_waiting": "正在等待这个服务器的设置。收到之前，这里的内容都不能更改。",
       "prefill_admin": "管理员",
       "prefill_item_hint": "用这组预设值填好三个数字。",
@@ -3318,12 +3315,8 @@
       "save_changes": "保存更改",
       "save_changes_hint": "把这些设置发送到服务器。每个已连接的应用会立即看到。",
       "save_toggles": "保存功能开关",
-      "save_toggles_hint": "把功能开关保存到服务器上，与“服务器策略”下的“保存更改”相同。每个已连接的应用都会看到。",
+      "save_toggles_hint": "把上面的开关保存到服务器上。每个已连接的应用都会看到。",
       "scope": "服务器：{{name}}",
-      "section_admin": "管理员",
-      "section_mod": "协管员",
-      "section_user": "用户",
-      "security_title": "安全策略",
       "server_description_box_hint": "简短的介绍，人们在服务器列表中查看这个服务器时会看到。按下面的“保存更改”保存。",
       "server_description_intro": "简短的介绍，任何人在启动器的服务器列表中查看这个服务器时都会看到。纯文本。与下面的其他策略更改一起保存。",
       "server_description_placeholder": "用一两句话介绍你的服务器。",
@@ -3350,7 +3343,7 @@
       "status_lockdown": "已发送：/lockdown，已请求切换注册锁定。",
       "status_mute_list": "已请求最新的禁言名单。",
       "status_not_connected": "没有连接，无法保存。",
-      "status_policy_sent": "服务器策略更新已发送。",
+      "status_policy_sent": "已发送到服务器。服务器保存后，所有人都会得到新的设置。",
       "status_role_invalid": "角色 ID 不能为空，只能由字母和数字组成（a-z 0-9 _ -），并且必须填写显示名称。",
       "status_sent": "已发送：{{command}}",
       "status_sent_result": "已发送：{{command}}，结果会显示在聊天里。",
@@ -3373,15 +3366,10 @@
       "svc_stop_hint": "立即停止服务器上的这个辅助程序，以释放内存。如果它设为开机启动，服务器重启时会再次启动。",
       "svc_stopped": "已停止",
       "svc_yes": "是",
-      "tab_members": "成员",
-      "tab_members_hint": "显示这个服务器列出的所有人及其角色。",
-      "tab_overview": "概览",
-      "tab_overview_hint": "显示这个服务器的设置，分为所有人、协管员和管理员几个部分。",
       "target_box_hint": "输入成员的名字，这里和“用户管理”下面的按钮都会作用于对方。",
       "target_placeholder": "用户名",
       "target_user": "目标用户",
-      "title": "服务器设置",
-      "toast_policy_sent": "服务器设置已发送到中继",
+      "toast_policy_sent": "已发送到服务器。",
       "toast_toggles_sent": "功能开关已发送到中继",
       "toggle_lockdown": "切换注册锁定",
       "toggle_lockdown_hint": "打开或关闭对新注册的锁定。已经加入的成员不受影响。结果会显示在聊天里。",
@@ -3394,9 +3382,8 @@
       "uptime_days": "{{d}} 天 {{h}} 小时 {{m}} 分钟",
       "uptime_hours": "{{h}} 小时 {{m}} 分钟",
       "uptime_minutes": "{{m}} 分钟 {{s}} 秒",
-      "user_intro": "无论什么角色都能看到的内容：你的连接信息、个人资料快捷入口、可以复制的邀请链接，以及断开连接按钮。",
       "user_mgmt_empty": "（空）",
-      "user_mgmt_intro": "作用于上面“协管员”部分输入的用户名（目前是：{{name}}）。“验证”会在对方的名字旁显示绿色对勾。“设为协管员”会授予协管员级别的权限。“封禁”是永久的：除非管理员撤销，对方无法重新加入。",
+      "user_mgmt_intro": "作用于上面输入的名字（目前是：{{name}}）。“验证”会在对方的名字旁显示绿色对勾。“设为协管员”让对方可以禁言、踢出和处理举报。“封禁”是永久的：除非管理员撤销，对方无法回来。",
       "user_mgmt_title": "用户管理",
       "verify": "验证",
       "verify_hint": "在此人的名字旁显示已验证徽章，让别人一眼就知道可以信任对方。请只用于你认识的人。",
@@ -3489,6 +3476,155 @@
       "other": "其他",
       "vps_shell": "只能在服务器的命令行里做（需要 SSH）",
       "web_page": "在网站上"
+    },
+    "topics": {
+      "actions": {
+        "about": "可以对服务器做的一切，都在一个列表里，还有已经做过的事。",
+        "called": "日志, 更改历史, 命令, 全部, 地图, 列表",
+        "name": "所有操作"
+      },
+      "backups": {
+        "about": "这个服务器上所有内容的副本，以免丢失。",
+        "called": "备份, 副本, 恢复, 保存全部, 快照, 灾难, 另一处",
+        "name": "备份"
+      },
+      "books": {
+        "about": "这个服务器花多少钱、收入多少，向所有人公开。",
+        "called": "钱, 费用, 账单, 收入, 捐款, 账本, 公布",
+        "name": "账目"
+      },
+      "channels": {
+        "about": "大家交谈的房间：叫什么名字，谁可以看，谁可以写。",
+        "called": "房间, 置顶, 置顶消息, 说明, 标题, 语音, 通话, 删除频道, 顺序",
+        "name": "频道"
+      },
+      "cleanup": {
+        "about": "清空一个频道，或释放没人再用的名字。",
+        "called": "抹除, 删除消息, 清空, 清除, 维护, 闲置的名字",
+        "name": "清理"
+      },
+      "codes": {
+        "about": "邀请别人，用代码加好友，或添加你的另一台设备。",
+        "called": "邀请, 链接, 好友代码, 设备, 新手机, 兑换, 撤销",
+        "name": "邀请与代码"
+      },
+      "files": {
+        "about": "所有人的文件一共可以占多少空间，以及允许哪些类型。",
+        "called": "上传, 磁盘, 存储, 空间, 扩展名, 文件类型, 图片",
+        "name": "文件与大小"
+      },
+      "find": {
+        "all": "所有主题",
+        "all_hint": "清空搜索，重新显示主题列表。",
+        "box_hint": "输入一个词，说明你想更改什么，比如频道、禁言或备份，然后按下该设置即可前往。",
+        "none": "这里没有叫这个名字的内容。换个词试试，比如成员、消息或住宅。"
+      },
+      "game_bans": {
+        "about": "谁不能上船。他们仍然可以在每个频道里说话。",
+        "called": "游戏封禁, 玩家, 屏蔽, 解除封禁, 作弊",
+        "name": "被禁止进入游戏"
+      },
+      "headings": {
+        "people": "成员",
+        "server": "服务器",
+        "ship": "飞船",
+        "talking": "交流",
+        "upkeep": "维护",
+        "you": "你"
+      },
+      "health": {
+        "about": "服务器是否在运行，从何时开始，以及是哪个版本。",
+        "called": "状态, 系统, 运行, 运行时间, 版本, 服务, 启动, 停止, 宕机",
+        "name": "运行状况"
+      },
+      "held": {
+        "about": "已从公开处移除并锁存的帖子，以备有关部门要求提供。",
+        "called": "保留副本, 隐藏并保留, 法律保留, 证据, 警察",
+        "name": "已隐藏并保留"
+      },
+      "homes": {
+        "about": "大家能否在飞船上拥有住宅，以及它会归他们多久。",
+        "called": "房子, 地块, 地址, 开放, 关闭, 离开, 归还, 释放",
+        "name": "住宅"
+      },
+      "joining": {
+        "about": "让所有人加入，或只让有邀请码的人加入。",
+        "called": "注册, 锁定, 关闭, 私人, 仅限邀请, 新成员",
+        "name": "加入"
+      },
+      "keep": {
+        "about": "过了这段时间，服务器会自动删除消息。",
+        "called": "保留时间, 删除旧消息, 过期, 历史, 私信, 信箱, 天数",
+        "name": "消息保留多久"
+      },
+      "line": {
+        "about": "同时可以有多少人在船上，其他人如何等候。",
+        "called": "队列, 多少人, 满员, 容量, 闲置, 人群",
+        "name": "排队"
+      },
+      "linked": {
+        "about": "与这个服务器共享频道的其他服务器。",
+        "called": "联邦, 对等服务器, 其他服务器, 信任, 桥接, 配对",
+        "name": "相连的服务器"
+      },
+      "members": {
+        "about": "这个服务器上的所有人。查找某人，给予角色、禁言或封禁。",
+        "called": "人, 用户, 名单, 设为协管员, 管理员, 验证, 踢出, 禁言, 删除他们的数据",
+        "name": "成员"
+      },
+      "muted": {
+        "about": "谁不能发言，谁不能进来。两者都可以在这里撤销。",
+        "called": "解除禁言, 解除封禁, 原谅, 静音, 屏蔽",
+        "name": "已禁言与已封禁"
+      },
+      "name": {
+        "about": "大家进来之前读到的关于这个服务器的介绍。",
+        "called": "标题, 服务器名称, 说明, 关于, 欢迎",
+        "name": "名称与欢迎语"
+      },
+      "operator": {
+        "about": "谁对这个服务器负责，它保存你的哪些信息，以及往哪里写信。",
+        "called": "运营者, 所有者, 隐私, 联系, 法律, 移交, 继任者, 所有权",
+        "name": "谁在运营这个服务器"
+      },
+      "option_hint": "显示这个主题。",
+      "pick_hint": "打开主题列表。按一个主题即可查看它的设置。",
+      "reports": {
+        "about": "大家举报了什么，以及如何处理的。",
+        "called": "投诉, 滥用, 骚扰, 管理, 决定",
+        "name": "举报"
+      },
+      "roles": {
+        "about": "每一类成员可以做什么，以及他们的文件可以有多大。",
+        "called": "权限, 管理员, 协管员, 限制, 上传大小, 最长消息, 颜色",
+        "name": "角色"
+      },
+      "rules": {
+        "about": "船上所有人遵守的规则：饥饿与伤害、时钟，以及飞船的物资。",
+        "called": "玩法, 难度, 宽松, 真实, 时间速度, 白天, 物资, 食物",
+        "name": "游戏规则"
+      },
+      "safety": {
+        "about": "当一大群陌生人或程序同时涌来时，服务器会自动做什么。",
+        "called": "攻击, 垃圾信息, 机器人, 洪水攻击, DDoS, 登录, 限制, 已删除的账户",
+        "name": "安全"
+      },
+      "traffic": {
+        "about": "这个服务器本月发送了多少数据，能否撑到月底。",
+        "called": "带宽, 数据, 月, 千兆字节, 主机, 额度",
+        "name": "流量"
+      },
+      "unsaved": "这里有内容还没有保存。",
+      "warnings": {
+        "about": "出现问题时，服务器把消息发到哪里给你。",
+        "called": "警报, 提醒, Telegram, Discord, ntfy, webhook, 手机, 通知",
+        "name": "警告"
+      },
+      "you": {
+        "about": "你在这里的角色、你的密钥，以及如何离开。",
+        "called": "密钥, 身份, 个人资料, 通知, 网络, 断开, 离开, 退出",
+        "name": "你在这个服务器"
+      }
     }
   },
   "server_strip": {
@@ -16102,7 +16238,7 @@
       "save_categories": "保存分类",
       "save_categories_hint": "把整个列表发送到服务器。移除某个分类后，其中的项目会移到“综合”。",
       "save_settings": "保存文件页面设置",
-      "save_settings_hint": "发送这个服务器的设置，“服务器设置”页面上未保存的修改也会一起发送。",
+      "save_settings_hint": "把这些设置保存到服务器上。其他内容不会改变。",
       "settings_sent": "文件页面设置已发送到中继",
       "share_mb": "每人的配额（MB）",
       "share_mb_hint": "在这些空间里，每个人最多可以用多少来存放自己的项目，以 MB 计。",
@@ -17630,8 +17766,6 @@
     "config_federation_desc": "添加、信任对等中继，或与它们解除联邦互通。",
     "config_intro": "更改这个中继的运作方式，不需要使用终端。这些按钮会为已连接的中继打开“服务器设置”里的编辑页面。",
     "config_open_hint": "为你已连接的中继打开“服务器设置”页面。",
-    "config_policy": "服务器策略与限制",
-    "config_policy_desc": "注册方式、各角色的限制、图片和文件分享。",
     "config_roles": "角色与权限",
     "config_roles_desc": "谁可以直播、上传、管理秩序；创建自定义角色。",
     "console_intro": "不用离开应用，就能通过 SSH 在服务器上运行命令。它使用你为主机“humanity-vps”保存的 SSH 密钥，所以只能在存有这个密钥的电脑上使用。命令按配置的身份（root）运行，运行任何有破坏性的命令之前，请再检查一遍。",
@@ -17653,7 +17787,7 @@
     "heading_control": "控制",
     "heading_health": "运行状况",
     "health_intro": "这个中继的实时管理数据，来自需要签名的 /api/admin/stats：这些数字以前要通过 SSH 才能看到。只有这个中继的管理员能看到。",
-    "helpers_body": "服务器可以在中继旁边运行一个辅助程序，用来为发布版本做种（transmission）。它在“服务器设置”的“服务”部分启动和停止，那里也会说明这个服务器是否已安装它。",
+    "helpers_body": "服务器可以在中继旁边运行一个辅助程序，用来为发布版本做种（transmission）。它在“服务器设置”的“运行状况”里启动和停止，那里也会说明这个服务器是否已安装它。",
     "helpers_title": "辅助程序",
     "host": "在这台电脑上托管节点",
     "host_intro": "你自己的服务器，只要应用开着，就在这台电脑上运行。同一网络里的朋友可以用地址加入；其他服务器凭密钥与它联邦互通，不需要端口转发。",
@@ -17668,7 +17802,7 @@
     "none_yet": "还没有中继。请从“聊天”连接一个。",
     "not_running": "未运行",
     "open_server_settings": "打开服务器设置",
-    "open_server_settings_hint": "打开“服务器设置”页面，在其中的“服务”部分可以启动和停止辅助程序。",
+    "open_server_settings_hint": "打开“服务器设置”的“运行状况”，在那里可以启动和停止辅助程序。",
     "output": "输出",
     "quick_disk": "磁盘用量",
     "quick_memory": "内存",
@@ -30868,9 +31002,9 @@
           "other": "663f57"
         },
         "intro": "d6d2e9",
-        "key_hint": "df0ed1",
+        "key_hint": "8f5320",
         "key_length": "4ccc4d",
-        "key_placeholder": "a9e782",
+        "key_placeholder": "393834",
         "link_line": "bf7fad",
         "linked": "ce95ff",
         "linked_for": "d450e3",
@@ -30923,7 +31057,6 @@
         "url_hint": "1df780"
       },
       "page": {
-        "admin_intro": "c188f0",
         "age_days": "6e241a",
         "age_hours": "dcc74e",
         "age_minutes": "57382c",
@@ -30948,13 +31081,13 @@
         "banned_title": "c814f1",
         "banned_unknown_name": "44540c",
         "built_in": "ac4d1b",
-        "changed_underneath": "8b9b03",
+        "changed_underneath": "987f16",
         "channel_delete_hint": "4d85ae",
         "channel_down": "995091",
         "channel_down_hint": "c47f5f",
         "channel_federated_box_hint": "3b1fde",
         "channel_local": "436794",
-        "channel_local_hint": "f247bb",
+        "channel_local_hint": "518676",
         "channel_max_chars_box_hint": "724df5",
         "channel_max_chars_role": "7daff7",
         "channel_mod_intro": "1dd70a",
@@ -31057,11 +31190,11 @@
         "member_col_joined": "f2b688",
         "member_col_name": "e07309",
         "member_col_role": "2b7ea9",
-        "members_intro": "072f05",
+        "members_intro": "ae1706",
         "members_no_match": "92f99f",
         "members_none": "e1edc7",
         "members_title": "3c965d",
-        "mod_intro": "3f2be6",
+        "mod_intro": "5d7649",
         "mute": "609f4b",
         "mute_hint": "b83d2a",
         "muted_count": "61013b",
@@ -31098,16 +31231,14 @@
         "open_profile_hint": "185943",
         "org_ttl_box_hint": "b01376",
         "peers_list": "7d5dbd",
-        "peers_none": "0bddd7",
-        "peers_unloaded": "9975a0",
+        "peers_none": "e45f2d",
+        "peers_unloaded": "2a656e",
         "pin_last": "755dd8",
         "pin_last_hint": "574125",
         "pinned_text": "19bcb6",
         "pinned_text_hint": "12f2db",
-        "policy_intro": "bdf6f0",
         "policy_last_updated": "5d3e0b",
         "policy_never_modified": "8b8c7a",
-        "policy_title": "8cd4a1",
         "policy_waiting": "65aeae",
         "prefill_admin": "c83620",
         "prefill_item_hint": "9bc023",
@@ -31183,12 +31314,8 @@
         "save_changes": "4a010e",
         "save_changes_hint": "1079ef",
         "save_toggles": "29960f",
-        "save_toggles_hint": "301aca",
+        "save_toggles_hint": "e70995",
         "scope": "0b358f",
-        "section_admin": "1a5232",
-        "section_mod": "cf0226",
-        "section_user": "cbc26f",
-        "security_title": "2a690b",
         "server_description_box_hint": "850851",
         "server_description_intro": "76da53",
         "server_description_placeholder": "3eac46",
@@ -31215,7 +31342,7 @@
         "status_lockdown": "f7eb9e",
         "status_mute_list": "d38ac9",
         "status_not_connected": "a3d4cc",
-        "status_policy_sent": "da3c12",
+        "status_policy_sent": "63c978",
         "status_role_invalid": "459e7e",
         "status_sent": "3d6c3b",
         "status_sent_result": "fe4787",
@@ -31238,15 +31365,10 @@
         "svc_stop_hint": "a708cd",
         "svc_stopped": "e2f320",
         "svc_yes": "9f35de",
-        "tab_members": "3c965d",
-        "tab_members_hint": "751c70",
-        "tab_overview": "494fd0",
-        "tab_overview_hint": "05125a",
         "target_box_hint": "dc4d6c",
         "target_placeholder": "af15f7",
         "target_user": "f2cecd",
-        "title": "0360bd",
-        "toast_policy_sent": "a31d75",
+        "toast_policy_sent": "e6ecf2",
         "toast_toggles_sent": "425fd2",
         "toggle_lockdown": "263f88",
         "toggle_lockdown_hint": "feb0b9",
@@ -31259,9 +31381,8 @@
         "uptime_days": "ce2780",
         "uptime_hours": "c7edf8",
         "uptime_minutes": "47de91",
-        "user_intro": "7346bd",
         "user_mgmt_empty": "b0de35",
-        "user_mgmt_intro": "8fad40",
+        "user_mgmt_intro": "b0bf81",
         "user_mgmt_title": "4b2db0",
         "verify": "5c0c69",
         "verify_hint": "12607d",
@@ -31354,6 +31475,155 @@
         "other": "38fffb",
         "vps_shell": "36e4c9",
         "web_page": "85bf88"
+      },
+      "topics": {
+        "actions": {
+          "about": "e46e32",
+          "called": "d23685",
+          "name": "39a2a0"
+        },
+        "backups": {
+          "about": "f2b7e3",
+          "called": "c16351",
+          "name": "ddaf4f"
+        },
+        "books": {
+          "about": "29e62e",
+          "called": "3c49e3",
+          "name": "d03668"
+        },
+        "channels": {
+          "about": "5d2d69",
+          "called": "5a56fc",
+          "name": "40945c"
+        },
+        "cleanup": {
+          "about": "fc23f4",
+          "called": "ca4305",
+          "name": "754856"
+        },
+        "codes": {
+          "about": "5a9ace",
+          "called": "6fda04",
+          "name": "6e2a19"
+        },
+        "files": {
+          "about": "bf3c36",
+          "called": "fef66f",
+          "name": "dc136a"
+        },
+        "find": {
+          "all": "f9e11e",
+          "all_hint": "b59e57",
+          "box_hint": "253f17",
+          "none": "eee862"
+        },
+        "game_bans": {
+          "about": "3ddd20",
+          "called": "2e6ba4",
+          "name": "4f7a85"
+        },
+        "headings": {
+          "people": "90068d",
+          "server": "63eef6",
+          "ship": "b5c12d",
+          "talking": "8c7da4",
+          "upkeep": "515fa1",
+          "you": "bdd189"
+        },
+        "health": {
+          "about": "f6c6b7",
+          "called": "13e257",
+          "name": "614537"
+        },
+        "held": {
+          "about": "c4b8ed",
+          "called": "028f55",
+          "name": "328a28"
+        },
+        "homes": {
+          "about": "62b1dc",
+          "called": "d17ef6",
+          "name": "c66593"
+        },
+        "joining": {
+          "about": "7b7783",
+          "called": "5ae9ba",
+          "name": "d36736"
+        },
+        "keep": {
+          "about": "32dfff",
+          "called": "937a0b",
+          "name": "3df498"
+        },
+        "line": {
+          "about": "b2613e",
+          "called": "c28143",
+          "name": "5ca826"
+        },
+        "linked": {
+          "about": "62e65d",
+          "called": "5f3532",
+          "name": "177ed2"
+        },
+        "members": {
+          "about": "c690de",
+          "called": "8e9f17",
+          "name": "3c965d"
+        },
+        "muted": {
+          "about": "0f221c",
+          "called": "b9dce7",
+          "name": "ee93da"
+        },
+        "name": {
+          "about": "a0de6a",
+          "called": "c92d48",
+          "name": "081a94"
+        },
+        "operator": {
+          "about": "8a358d",
+          "called": "813b94",
+          "name": "7bf930"
+        },
+        "option_hint": "82994e",
+        "pick_hint": "e8408c",
+        "reports": {
+          "about": "974bd5",
+          "called": "03c845",
+          "name": "9d4a9e"
+        },
+        "roles": {
+          "about": "8bca11",
+          "called": "626713",
+          "name": "77ce40"
+        },
+        "rules": {
+          "about": "fd9790",
+          "called": "840f7e",
+          "name": "1aad17"
+        },
+        "safety": {
+          "about": "4bbafb",
+          "called": "caec24",
+          "name": "4d1797"
+        },
+        "traffic": {
+          "about": "54b904",
+          "called": "beeb18",
+          "name": "58922d"
+        },
+        "unsaved": "41acea",
+        "warnings": {
+          "about": "6eff84",
+          "called": "1ec7a8",
+          "name": "1a4073"
+        },
+        "you": {
+          "about": "fe7954",
+          "called": "1cf0b7",
+          "name": "031e85"
+        }
       }
     },
     "server_strip": {
@@ -43967,7 +44237,7 @@
         "save_categories": "50bac2",
         "save_categories_hint": "fab139",
         "save_settings": "15a7da",
-        "save_settings_hint": "9559ab",
+        "save_settings_hint": "208332",
         "settings_sent": "8a30c8",
         "share_mb": "b5dc8c",
         "share_mb_hint": "cf13c1",
@@ -45495,8 +45765,6 @@
       "config_federation_desc": "4cde66",
       "config_intro": "49c5ad",
       "config_open_hint": "3021a3",
-      "config_policy": "0eec6b",
-      "config_policy_desc": "1a10be",
       "config_roles": "d00c1b",
       "config_roles_desc": "9a2681",
       "console_intro": "bf77d5",
@@ -45518,7 +45786,7 @@
       "heading_control": "47bfbd",
       "heading_health": "614537",
       "health_intro": "4984c8",
-      "helpers_body": "40ba5c",
+      "helpers_body": "63f355",
       "helpers_title": "e0ebbb",
       "host": "6adc58",
       "host_intro": "2c6dfa",
@@ -45533,7 +45801,7 @@
       "none_yet": "35c80c",
       "not_running": "001a43",
       "open_server_settings": "70ac87",
-      "open_server_settings_hint": "9e1017",
+      "open_server_settings_hint": "c2e8f3",
       "output": "7643ca",
       "quick_disk": "824dae",
       "quick_memory": "f87996",

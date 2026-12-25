@@ -45,6 +45,7 @@ pub fn heading(ui: &mut Ui, theme: &Theme, name: &str) -> Response {
 
 /// A row says itself (the three widgets call it).
 pub(super) fn note(ui: &Ui, name: &str, rect: Rect) {
+    super::finder::note(ui, name, rect);
     ui.data_mut(|d| {
         if let Some(rows) = d.get_temp_mut_or_default::<Heard>(id()) {
             rows.push(NamedRow { name: name.to_string(), rect });

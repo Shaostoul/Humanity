@@ -1,4 +1,4 @@
-//! Headless tests of Server Settings > ADMIN > Media (files/admin.rs; moved with it from
+//! Headless tests of Server Settings > Files and sizes (files/admin.rs; moved with it from
 //! server_settings/media_tests.rs, unchanged but for that path, Media round 5). Each was seen to
 //! fail once before it passed; what it saw red is in its comment.
 
@@ -109,10 +109,10 @@ fn the_section_shows_the_media_settings_in_the_relays_words() {
     assert!(shows(&frame(&ctx, &theme, &mut state, Vec::new()), "Unsaved changes."));
 }
 
-/// THE SAVE CARRIES THE MEDIA SETTINGS: the one `server_settings_update` frame every Save sends
-/// holds the three, with the working copy's values.
+/// THE SAVE CARRIES THE MEDIA SETTINGS: the `server_settings_update` frame of this page's Save holds the
+/// three, with the working copy's values.
 ///
-/// Seen red 2026-10-11 with `media_per_person_mb` left out of `settings_update_frame`: "left:
+/// Seen red 2026-10-11 with `media_per_person_mb` left out of the frame: "left:
 /// Null / right: Number(64)".
 #[test]
 fn the_save_carries_the_media_settings() {
@@ -120,7 +120,7 @@ fn the_save_carries_the_media_settings() {
     d.media_visibility = "members".into();
     d.media_budget_mb = 4096;
     d.media_per_person_mb = 64;
-    let f = crate::gui::pages::server_settings::settings_update_frame(&d);
+    let f = settings_draft::update_frame(&d, settings_draft::MEDIA);
     assert_eq!(f["type"], "server_settings_update");
     assert_eq!(f["media_visibility"], "members");
     assert_eq!(f["media_budget_mb"], 4096);
@@ -211,8 +211,8 @@ fn unsaved_category_edits_survive_a_refresh() {
     assert_eq!(state.tools.files.admin.cats[0].name, "General", "and goes back to the server's list");
 }
 
-/// THE MEDIA SETTINGS SAY WHEN THE SERVER'S CHANGED UNDER AN UNSAVED EDIT, as Server policy does
-/// (Save sends the whole copy and would undo that change).
+/// THE MEDIA SETTINGS SAY WHEN THE SERVER'S CHANGED UNDER AN UNSAVED EDIT, as Server settings' topics do
+/// (Save would undo that change).
 ///
 /// Seen red 2026-10-11 without the note in `draw_settings`: "the Media settings say so" (no shape
 /// held "This server's settings changed while you were editing").
@@ -223,12 +223,12 @@ fn the_media_settings_say_when_the_server_changed_underneath() {
     let mut draft = state.servers.server_settings.clone().unwrap();
     draft.media_per_person_mb = 77;
     state.servers.server_settings_draft = Some(draft);
-    state.servers.server_settings_changed_underneath = true;
-    // The note's words are Server Settings' (server_settings.rs `draw_changed_underneath_note`).
+    state.servers.server_settings_changed.insert("media_per_person_mb".into());
+    // The note's words are Server Settings' (settings_draft.rs `changed_underneath_note`).
     let note = humanity_core::i18n::t("server_settings.page.changed_underneath");
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(shows(&out, note), "the Files page settings say so");
-    state.servers.server_settings_changed_underneath = false;
+    state.servers.server_settings_changed.clear();
     let out = frame(&ctx, &theme, &mut state, Vec::new());
     assert!(!shows(&out, note), "and only then");
 }

@@ -2305,6 +2305,157 @@
     "preset_hint": "Elige estas reglas para el mundo compartido de este servidor. Nada cambia hasta que las aplicas.",
     "title": "Reglas de juego"
   },
+  "server_settings": {
+    "topics": {
+      "actions": {
+        "about": "Todo lo que se puede hacer en un servidor, en una sola lista, y lo que se ha hecho.",
+        "called": "registro, historial de cambios, comandos, todo, mapa, lista",
+        "name": "Todas las acciones"
+      },
+      "backups": {
+        "about": "Copias de todo lo que hay en este servidor, para que no se pierda nada.",
+        "called": "respaldo, copia, restaurar, guardar todo, instantánea, desastre, otro lugar",
+        "name": "Copias de seguridad"
+      },
+      "books": {
+        "about": "Lo que cuesta este servidor y lo que entra, a la vista de todo el mundo.",
+        "called": "dinero, gastos, facturas, ingresos, donaciones, contabilidad, publicar",
+        "name": "Cuentas"
+      },
+      "channels": {
+        "about": "Las salas donde la gente habla: cómo se llaman, quién puede leer y quién puede escribir.",
+        "called": "salas, fijar, mensaje fijado, descripción, título, voz, llamada, borrar un canal, orden",
+        "name": "Canales"
+      },
+      "cleanup": {
+        "about": "Vaciar un canal o liberar nombres que ya nadie usa.",
+        "called": "borrar, eliminar mensajes, vaciar, limpiar, mantenimiento, nombres sin uso",
+        "name": "Limpieza"
+      },
+      "codes": {
+        "about": "Invitar a alguien, hacer una amistad con un código o añadir otro dispositivo tuyo.",
+        "called": "invitar, enlace, código de amistad, dispositivo, teléfono nuevo, canjear, revocar",
+        "name": "Invitaciones y códigos"
+      },
+      "files": {
+        "about": "Cuánto espacio pueden ocupar los archivos de todas las personas juntos y qué tipos se permiten.",
+        "called": "subidas, disco, almacenamiento, espacio, extensiones, tipos de archivo, imágenes",
+        "name": "Archivos y tamaños"
+      },
+      "find": {
+        "all": "Todos los temas",
+        "all_hint": "Vacía la búsqueda y vuelve a mostrar la lista de temas.",
+        "box_hint": "Escribir una palabra sobre lo que quieres cambiar, como canal, silenciar o copia, y pulsar el ajuste para ir a él.",
+        "none": "Aquí no hay nada con ese nombre. Prueba con otra palabra, como personas, mensaje o casa."
+      },
+      "game_bans": {
+        "about": "Quién no puede subir a bordo, aunque puede seguir hablando en todos los canales.",
+        "called": "baneo del juego, jugar, bloquear, quitar el baneo, trampas",
+        "name": "Baneos del juego"
+      },
+      "headings": {
+        "people": "Personas",
+        "server": "El servidor",
+        "ship": "La nave",
+        "talking": "Conversaciones",
+        "upkeep": "Mantenimiento",
+        "you": "Tú"
+      },
+      "health": {
+        "about": "Si el servidor funciona, desde cuándo y qué versión tiene.",
+        "called": "situación, sistema, en marcha, tiempo activo, versión, servicios, iniciar, parar, caído",
+        "name": "Estado"
+      },
+      "held": {
+        "about": "Mensajes retirados de la vista y guardados bajo llave, por si las autoridades los piden.",
+        "called": "copias retenidas, ocultar y guardar, retención legal, pruebas, policía",
+        "name": "Oculto y guardado"
+      },
+      "homes": {
+        "about": "Si la gente puede tener una casa en la nave y cuánto tiempo sigue siendo suya.",
+        "called": "vivienda, parcela, dirección, abrir, cerrar, ausencia, devolver, liberar",
+        "name": "Casas"
+      },
+      "joining": {
+        "about": "Dejar entrar a todo el mundo o solo a quien tenga un código de invitación.",
+        "called": "registro, registrarse, cierre, cerrado, privado, solo con invitación, integrantes nuevos",
+        "name": "Entrada"
+      },
+      "keep": {
+        "about": "Pasado este tiempo, el servidor borra los mensajes por sí solo.",
+        "called": "conservación, borrar mensajes viejos, caducar, historial, mensajes directos, buzón, días",
+        "name": "Cuánto duran los mensajes"
+      },
+      "line": {
+        "about": "Cuántas personas caben a bordo a la vez y cómo esperan las demás.",
+        "called": "fila, cuánta gente, lleno, capacidad, sin actividad, multitud",
+        "name": "Cola de espera"
+      },
+      "linked": {
+        "about": "Otros servidores que comparten canales con este.",
+        "called": "federación, pares, otros servidores, confianza, puente, emparejar",
+        "name": "Servidores enlazados"
+      },
+      "members": {
+        "about": "Todas las personas de este servidor. Buscar a alguien, darle un rol, silenciar o banear.",
+        "called": "gente, usuarios, lista, ascender, moderación, verificar, expulsar, callar, borrar sus datos",
+        "name": "Integrantes"
+      },
+      "muted": {
+        "about": "Quién no puede escribir y quién no puede entrar. Las dos cosas se deshacen aquí.",
+        "called": "quitar el silencio, quitar el baneo, readmitir, perdonar, callar, bloquear",
+        "name": "Silencios y baneos"
+      },
+      "name": {
+        "about": "Lo que la gente lee sobre este servidor antes de entrar.",
+        "called": "título, nombre del servidor, descripción, acerca de, bienvenida",
+        "name": "Nombre y bienvenida"
+      },
+      "operator": {
+        "about": "Quién responde por este servidor, qué guarda sobre ti y adónde escribir.",
+        "called": "responsable, dueño, privacidad, contacto, legal, entregar, sucesor, propiedad",
+        "name": "Quién lleva este servidor"
+      },
+      "option_hint": "Muestra este tema.",
+      "pick_hint": "Abre la lista de temas. Al pulsar uno se ven sus ajustes.",
+      "reports": {
+        "about": "Lo que la gente ha reportado y lo que se decidió.",
+        "called": "queja, denuncia, abuso, acoso, moderación, decidir",
+        "name": "Reportes"
+      },
+      "roles": {
+        "about": "Qué puede hacer cada tipo de integrante y qué tamaño pueden tener sus archivos.",
+        "called": "permisos, derechos, administración, moderación, límites, tamaño de archivo, mensaje más largo, color",
+        "name": "Roles"
+      },
+      "rules": {
+        "about": "Con qué reglas juega toda la gente a bordo: hambre y daños, el reloj y las provisiones de la nave.",
+        "called": "modo de juego, dificultad, indulgente, realista, velocidad del tiempo, día, provisiones, comida",
+        "name": "Reglas del juego"
+      },
+      "safety": {
+        "about": "Qué hace el servidor por sí solo cuando llega de golpe una multitud de desconocidos o de programas.",
+        "called": "ataque, spam, bots, avalancha, DDoS, inicios de sesión, límites, cuentas borradas",
+        "name": "Seguridad"
+      },
+      "traffic": {
+        "about": "Cuánto ha enviado este servidor este mes y si alcanza hasta el final.",
+        "called": "ancho de banda, datos, mes, gigabytes, proveedor, cuota",
+        "name": "Tráfico"
+      },
+      "unsaved": "Aquí hay algo sin guardar.",
+      "warnings": {
+        "about": "Adónde te escribe el servidor cuando algo va mal.",
+        "called": "avisos, alarma, Telegram, Discord, ntfy, webhook, teléfono, notificar",
+        "name": "Alertas"
+      },
+      "you": {
+        "about": "Tu rol aquí, tu clave y cómo salir.",
+        "called": "clave, identidad, perfil, avisos, red, desconectar, salir, cerrar sesión",
+        "name": "Tú en este servidor"
+      }
+    }
+  },
   "server_strip": {
     "checking": "Comprobando este servidor",
     "failed": "No se pudo obtener la lista de servidores vinculados. Inténtalo otra vez en un momento.",
@@ -12487,6 +12638,157 @@
       "personal_note": "59e76e",
       "preset_hint": "d9cf2f",
       "title": "92f34f"
+    },
+    "server_settings": {
+      "topics": {
+        "actions": {
+          "about": "e46e32",
+          "called": "d23685",
+          "name": "39a2a0"
+        },
+        "backups": {
+          "about": "f2b7e3",
+          "called": "c16351",
+          "name": "ddaf4f"
+        },
+        "books": {
+          "about": "29e62e",
+          "called": "3c49e3",
+          "name": "d03668"
+        },
+        "channels": {
+          "about": "5d2d69",
+          "called": "5a56fc",
+          "name": "40945c"
+        },
+        "cleanup": {
+          "about": "fc23f4",
+          "called": "ca4305",
+          "name": "754856"
+        },
+        "codes": {
+          "about": "5a9ace",
+          "called": "6fda04",
+          "name": "6e2a19"
+        },
+        "files": {
+          "about": "bf3c36",
+          "called": "fef66f",
+          "name": "dc136a"
+        },
+        "find": {
+          "all": "f9e11e",
+          "all_hint": "b59e57",
+          "box_hint": "253f17",
+          "none": "eee862"
+        },
+        "game_bans": {
+          "about": "3ddd20",
+          "called": "2e6ba4",
+          "name": "4f7a85"
+        },
+        "headings": {
+          "people": "90068d",
+          "server": "63eef6",
+          "ship": "b5c12d",
+          "talking": "8c7da4",
+          "upkeep": "515fa1",
+          "you": "bdd189"
+        },
+        "health": {
+          "about": "f6c6b7",
+          "called": "13e257",
+          "name": "614537"
+        },
+        "held": {
+          "about": "c4b8ed",
+          "called": "028f55",
+          "name": "328a28"
+        },
+        "homes": {
+          "about": "62b1dc",
+          "called": "d17ef6",
+          "name": "c66593"
+        },
+        "joining": {
+          "about": "7b7783",
+          "called": "5ae9ba",
+          "name": "d36736"
+        },
+        "keep": {
+          "about": "32dfff",
+          "called": "937a0b",
+          "name": "3df498"
+        },
+        "line": {
+          "about": "b2613e",
+          "called": "c28143",
+          "name": "5ca826"
+        },
+        "linked": {
+          "about": "62e65d",
+          "called": "5f3532",
+          "name": "177ed2"
+        },
+        "members": {
+          "about": "c690de",
+          "called": "8e9f17",
+          "name": "3c965d"
+        },
+        "muted": {
+          "about": "0f221c",
+          "called": "b9dce7",
+          "name": "ee93da"
+        },
+        "name": {
+          "about": "a0de6a",
+          "called": "c92d48",
+          "name": "081a94"
+        },
+        "operator": {
+          "about": "8a358d",
+          "called": "813b94",
+          "name": "7bf930"
+        },
+        "option_hint": "82994e",
+        "pick_hint": "e8408c",
+        "reports": {
+          "about": "974bd5",
+          "called": "03c845",
+          "name": "9d4a9e"
+        },
+        "roles": {
+          "about": "8bca11",
+          "called": "626713",
+          "name": "77ce40"
+        },
+        "rules": {
+          "about": "fd9790",
+          "called": "840f7e",
+          "name": "1aad17"
+        },
+        "safety": {
+          "about": "4bbafb",
+          "called": "caec24",
+          "name": "4d1797"
+        },
+        "traffic": {
+          "about": "54b904",
+          "called": "beeb18",
+          "name": "58922d"
+        },
+        "unsaved": "41acea",
+        "warnings": {
+          "about": "6eff84",
+          "called": "1ec7a8",
+          "name": "1a4073"
+        },
+        "you": {
+          "about": "fe7954",
+          "called": "1cf0b7",
+          "name": "031e85"
+        }
+      }
     },
     "server_strip": {
       "checking": "d4e71f",

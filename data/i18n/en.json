@@ -2999,9 +2999,9 @@
         "other": "held back {{n}} times"
       },
       "intro": "The other servers this one links with. A peer does nothing until its [[trust|trust_tier]] is 2 or more: below that, no link is made in either direction. Pause stops [[federating|federation]] with a peer for now and keeps it and its trust; Remove forgets it. Only the channels ticked below travel to peers.",
-      "key_hint": "Paste the other server's federation key here. Its admin finds it in Server settings, under Federation, as This server's federation key.",
+      "key_hint": "Paste the other server's federation key here. Its admin finds it in Server settings, under Linked servers, as This server's federation key.",
       "key_length": "a server key is {{n}} hex characters",
-      "key_placeholder": "the key from its Server settings, Federation",
+      "key_placeholder": "the key from its Server settings, Linked servers",
       "link_line": "Link: {{parts}}.",
       "linked": "linked",
       "linked_for": "linked for {{span}}",
@@ -3054,7 +3054,6 @@
       "url_hint": "The web address of the server to add, starting with https:// or http://."
     },
     "page": {
-      "admin_intro": "Admin-only controls: who can join, what channels exist, and which users get elevated roles or banned.",
       "age_days": "{{n}} d ago",
       "age_hours": "{{n}} h ago",
       "age_minutes": "{{n}} min ago",
@@ -3079,13 +3078,13 @@
       "banned_title": "Banned users",
       "banned_unknown_name": "(unknown, banned before name capture)",
       "built_in": "(built-in)",
-      "changed_underneath": "This server's settings changed while you were editing. Saving sends your whole copy and would undo that change; Revert to server state shows the new settings.",
+      "changed_underneath": "Somebody else changed this on the server while you were editing. Saving puts yours in its place; Revert to server state shows theirs.",
       "channel_delete_hint": "Deletes this channel for good, with no question asked. Its past messages stay in the database, but the channel leaves everyone's list.",
       "channel_down": "Down",
       "channel_down_hint": "Moves this channel one place down in the channel list.",
       "channel_federated_box_hint": "On: this channel's messages are shared with the servers this one federates with. Off: they stay on this server only. Press Save on this row to apply it.",
       "channel_local": "local",
-      "channel_local_hint": "This room is guaranteed local-only: it never bridges to other servers while the guarantee (Federation section) is enabled.",
+      "channel_local_hint": "This room is guaranteed local-only: it never bridges to other servers while the guarantee (under Linked servers) is on.",
       "channel_max_chars_box_hint": "Characters one message may have in this channel, up to 10,000. 0 uses each person's role limit. Press Save to apply it.",
       "channel_max_chars_role": "By role",
       "channel_mod_intro": "Acts on the currently-active channel.",
@@ -3188,11 +3187,11 @@
       "member_col_joined": "Joined",
       "member_col_name": "Name",
       "member_col_role": "Role",
-      "members_intro": "Everyone this server lists, with their role. Mute, Kick, Ban and Promote are in the Overview tab, or in the menu on a name in Chat. An admin or the owner can also erase a member's data from this server here.",
+      "members_intro": "Everyone this server lists, with their role. To mute, kick, ban or promote somebody, type their name above, or use the menu on their name in Chat. An admin or the owner can also erase a member's data from this server here.",
       "members_no_match": "No member's name or key holds that.",
       "members_none": "Nobody to show yet. The list comes from the server once you are signed in.",
       "members_title": "Members",
-      "mod_intro": "Mods can take action on members and review reported messages. Type a username below, then click an action. Leave the field blank to use a [[slash command|slash_command]] in chat instead.",
+      "mod_intro": "Type a name below, then press what to do. You can also use a [[slash command|slash_command]] in Chat.",
       "mute": "Mute",
       "mute_hint": "Stops this person from sending messages. They can still read. Unmute undoes it.",
       "muted_count": "{{n}} muted",
@@ -3229,16 +3228,14 @@
       "open_profile_hint": "Opens your profile, where you edit your display name, bio and pronouns. Its Network Profile part is the one that is signed and copied to the servers this one federates with.",
       "org_ttl_box_hint": "How many days, from 1 to 365, organisation notes that came in through a pass are kept here, fetched or not.",
       "peers_list": "Federated channels here bridge with: {{peers}}.",
-      "peers_none": "Right now this server has NO trusted federation peers, so the Federated toggle bridges to nothing - pair a peer in the Federation section below first.",
-      "peers_unloaded": "The Federation section below lists the peers these channels bridge with.",
+      "peers_none": "Right now this server is linked with NO other server, so Federated changes nothing: link one first, under Linked servers.",
+      "peers_unloaded": "Linked servers lists the servers these channels are shared with.",
       "pin_last": "Pin last message",
       "pin_last_hint": "Pins the newest message in the channel you have open. Pinned messages stay easy to find from the channel's header.",
       "pinned_text": "Pinned text",
       "pinned_text_hint": "What everybody sees first in this room, above its messages: what it is for and how to use it. Each person can fold it. People who may not read the room can still see this text. Empty: nothing is pinned.",
-      "policy_intro": "True server-wide settings: the server's name and description, the total upload disk cap, how long messages and mail are kept, erased accounts, and the allowed file extensions. The master sharing / voice / streaming kill-switches live as the 'Server master' row at the top of the Roles table below, same columns as every role, so it's one table instead of a second detached set of toggles. Per-role limits (chars / upload MB / uploads kept) are per-role in that table too. Changes broadcast to all connected clients on Save.",
       "policy_last_updated": "Last changed {{when}}, by {{who}}",
       "policy_never_modified": "Never modified, defaults active.",
-      "policy_title": "Server policy",
       "policy_waiting": "Waiting for this server's settings. Nothing here can be changed until they arrive.",
       "prefill_admin": "admin",
       "prefill_item_hint": "Fills the three numbers with this preset's.",
@@ -3314,12 +3311,8 @@
       "save_changes": "Save Changes",
       "save_changes_hint": "Sends these settings to the server. Every connected app sees them straight away.",
       "save_toggles": "Save feature toggles",
-      "save_toggles_hint": "Saves the feature switches on the server, the same as Save Changes under Server policy. Every connected app sees them.",
+      "save_toggles_hint": "Saves the switches above on the server. Every connected app sees them.",
       "scope": "Server: {{name}}",
-      "section_admin": "ADMIN",
-      "section_mod": "MODERATOR",
-      "section_user": "USER",
-      "security_title": "Security policy",
       "server_description_box_hint": "A short description people see when they look at this server in the server list. Saved with Save Changes below.",
       "server_description_intro": "A short blurb shown to anyone who views this server in the launcher's server list. Plain text. Saves with the other policy changes below.",
       "server_description_placeholder": "Describe your server in a sentence or two.",
@@ -3346,7 +3339,7 @@
       "status_lockdown": "Sent: /lockdown, registration toggle requested.",
       "status_mute_list": "Requested the latest mute list.",
       "status_not_connected": "Not connected, can't save.",
-      "status_policy_sent": "Server policy update sent.",
+      "status_policy_sent": "Sent to the server. Everybody has the new settings once it has saved them.",
       "status_role_invalid": "Role id must be non-empty alphanumeric (a-z 0-9 _ -) and have a label.",
       "status_sent": "Sent: {{command}}",
       "status_sent_result": "Sent: {{command}} - result appears in Chat.",
@@ -3369,15 +3362,10 @@
       "svc_stop_hint": "Stops this helper program on the server now, to free memory. If it is set to start at boot, it starts again when the server restarts.",
       "svc_stopped": "stopped",
       "svc_yes": "yes",
-      "tab_members": "Members",
-      "tab_members_hint": "Shows everyone this server lists, with their role.",
-      "tab_overview": "Overview",
-      "tab_overview_hint": "Shows this server's settings, in sections for everyone, for moderators and for admins.",
       "target_box_hint": "Type the name of the member the buttons below act on, here and under User management.",
       "target_placeholder": "username",
       "target_user": "Target user",
-      "title": "SERVER SETTINGS",
-      "toast_policy_sent": "Server settings sent to the relay",
+      "toast_policy_sent": "Sent to the server.",
       "toast_toggles_sent": "Feature toggles sent to the relay",
       "toggle_lockdown": "Toggle lockdown",
       "toggle_lockdown_hint": "Turns the lock on new registrations on or off. Members already here are not affected. The result appears in chat.",
@@ -3390,9 +3378,8 @@
       "uptime_days": "{{d}}d {{h}}h {{m}}m",
       "uptime_hours": "{{h}}h {{m}}m",
       "uptime_minutes": "{{m}}m {{s}}s",
-      "user_intro": "What you see no matter your role. Your connection details, profile shortcuts, a copyable invite link, and the disconnect button.",
       "user_mgmt_empty": "(empty)",
-      "user_mgmt_intro": "Acts on the username typed in the Moderator section above (currently: {{name}}). Verify gives a green check next to their name. Promote to mod grants moderator-tier permissions. Ban is permanent, they can't rejoin without admin reversal.",
+      "user_mgmt_intro": "Acts on the name typed above (now: {{name}}). Verify gives a green check next to their name. Promote to mod lets them mute, kick and answer reports. Ban is permanent: they cannot come back unless an admin undoes it.",
       "user_mgmt_title": "User management",
       "verify": "Verify",
       "verify_hint": "Puts a verified badge next to this person's name, so others can trust them at a glance. Use it for people you know.",
@@ -3485,6 +3472,155 @@
       "other": "Other",
       "vps_shell": "VPS shell only (needs SSH)",
       "web_page": "On the website"
+    },
+    "topics": {
+      "actions": {
+        "about": "Everything that can be done to a server, in one list, and what was done.",
+        "called": "log, history of changes, commands, everything, map, list",
+        "name": "Every action"
+      },
+      "backups": {
+        "about": "Copies of everything on this server, so nothing is lost.",
+        "called": "backup, copy, restore, save everything, snapshot, disaster, second place",
+        "name": "Backups"
+      },
+      "books": {
+        "about": "What this server costs and what comes in, for everybody to see.",
+        "called": "money, costs, bills, income, donations, accounts, publish",
+        "name": "Books"
+      },
+      "channels": {
+        "about": "The rooms people talk in: what they are called, who may read and who may write.",
+        "called": "rooms, pin, pinned message, description, heading, voice, call, delete a channel, order",
+        "name": "Channels"
+      },
+      "cleanup": {
+        "about": "Empty a channel, or free names nobody uses any more.",
+        "called": "wipe, delete messages, empty, clear, maintenance, unused names",
+        "name": "Clean up"
+      },
+      "codes": {
+        "about": "Invite somebody, make a friend with a code, or add another device of yours.",
+        "called": "invite, link, friend code, device, new phone, redeem, revoke",
+        "name": "Invites and codes"
+      },
+      "files": {
+        "about": "How much room everybody's files may take together, and which kinds are allowed.",
+        "called": "uploads, disk, storage, space, extensions, file types, pictures",
+        "name": "Files and sizes"
+      },
+      "find": {
+        "all": "All topics",
+        "all_hint": "Empties the search and shows the list of topics again.",
+        "box_hint": "Type a word for what you want to change, like channel, mute or backup, then press the setting to go to it.",
+        "none": "Nothing here by that name. Try another word, like people, message or home."
+      },
+      "game_bans": {
+        "about": "Who may not come aboard. They can still talk in every channel.",
+        "called": "game ban, player, block, unban, cheating",
+        "name": "Banned from the game"
+      },
+      "headings": {
+        "people": "People",
+        "server": "The server",
+        "ship": "The ship",
+        "talking": "Talking",
+        "upkeep": "Upkeep",
+        "you": "You"
+      },
+      "health": {
+        "about": "Whether the server is running, since when, and which version it has.",
+        "called": "status, system, running, uptime, version, services, start, stop, down",
+        "name": "Health"
+      },
+      "held": {
+        "about": "Posts taken out of sight and kept locked away, in case the authorities ask for them.",
+        "called": "held copies, hide and keep, legal hold, evidence, police",
+        "name": "Hidden and kept"
+      },
+      "homes": {
+        "about": "Whether people can have a home on the ship, and how long it stays theirs.",
+        "called": "house, plot, address, open, close, away, give back, release",
+        "name": "Homes"
+      },
+      "joining": {
+        "about": "Let everybody in, or only people with an invite code.",
+        "called": "registration, sign up, lockdown, closed, private, invite only, new members",
+        "name": "Joining"
+      },
+      "keep": {
+        "about": "After this time the server deletes messages by itself.",
+        "called": "retention, delete old messages, expire, history, direct messages, mailbox, days",
+        "name": "How long messages stay"
+      },
+      "line": {
+        "about": "How many people can be aboard at once, and how the others wait.",
+        "called": "queue, how many people, full, capacity, idle, crowd",
+        "name": "Waiting line"
+      },
+      "linked": {
+        "about": "Other servers that share channels with this one.",
+        "called": "federation, peers, other servers, trust, bridge, pair",
+        "name": "Linked servers"
+      },
+      "members": {
+        "about": "Everybody on this server. Find somebody, give them a role, mute them or ban them.",
+        "called": "people, users, roster, promote, moderator, verify, kick, silence, erase their data",
+        "name": "Members"
+      },
+      "muted": {
+        "about": "Who may not write, and who may not come in. You can undo both here.",
+        "called": "unmute, unban, forgive, silence, block",
+        "name": "Muted and banned"
+      },
+      "name": {
+        "about": "What people read about this server before they come in.",
+        "called": "title, server name, description, about, welcome",
+        "name": "Name and welcome"
+      },
+      "operator": {
+        "about": "Who answers for this server, what it keeps about you, and where to write.",
+        "called": "operator, owner, privacy, contact, legal, hand over, successor, ownership",
+        "name": "Who runs this server"
+      },
+      "option_hint": "Shows this topic.",
+      "pick_hint": "Opens the list of topics. Press one to see its settings.",
+      "reports": {
+        "about": "What people have reported, and what was decided.",
+        "called": "complaint, abuse, harassment, moderation, decide",
+        "name": "Reports"
+      },
+      "roles": {
+        "about": "What each kind of member may do, and how big their files may be.",
+        "called": "permissions, rights, admin, moderator, limits, upload size, longest message, color",
+        "name": "Roles"
+      },
+      "rules": {
+        "about": "What everybody aboard plays by: hunger and damage, the clock, and the ship's stores.",
+        "called": "gameplay, difficulty, forgiving, realistic, speed of time, day, supplies, food",
+        "name": "Rules of the game"
+      },
+      "safety": {
+        "about": "What the server does by itself when a crowd of strangers or programs arrives at once.",
+        "called": "attack, spam, bots, flood, DDoS, sign-ins, limits, erased accounts",
+        "name": "Safety"
+      },
+      "traffic": {
+        "about": "How much this server has sent this month, and whether that lasts to the end of it.",
+        "called": "bandwidth, data, month, gigabytes, host, allowance",
+        "name": "Traffic"
+      },
+      "unsaved": "Something here is not saved yet.",
+      "warnings": {
+        "about": "Where the server writes to you when something is wrong.",
+        "called": "alerts, alarm, Telegram, Discord, ntfy, webhook, phone, notify",
+        "name": "Warnings"
+      },
+      "you": {
+        "about": "Your role here, your key, and how to leave.",
+        "called": "key, identity, profile, notifications, network, disconnect, leave, log out",
+        "name": "You on this server"
+      }
     }
   },
   "server_strip": {
@@ -16098,7 +16234,7 @@
       "save_categories": "Save categories",
       "save_categories_hint": "Sends the whole list to the server. Removing a category moves its items to General.",
       "save_settings": "Save Files page settings",
-      "save_settings_hint": "Sends this server's settings, with any unsaved edits on the Server Settings page too.",
+      "save_settings_hint": "Saves these settings on the server. Nothing else changes.",
       "settings_sent": "Files page settings sent to the relay",
       "share_mb": "Each person's share (MB)",
       "share_mb_hint": "How much of that room, in MB, each person may use for their own items.",
@@ -17626,8 +17762,6 @@
     "config_federation_desc": "Add, trust, and defederate peer relays.",
     "config_intro": "Change how this relay behaves - no terminal required. These open the existing Server Settings editors for the connected relay.",
     "config_open_hint": "Opens the Server settings page for the relay you are connected to.",
-    "config_policy": "Server policy & limits",
-    "config_policy_desc": "Registration mode, per-role limits, image/file sharing.",
     "config_roles": "Roles & permissions",
     "config_roles_desc": "Who can stream, upload, moderate; create custom roles.",
     "console_intro": "Run commands on the server over SSH, without leaving the app. Uses your saved SSH key for the 'humanity-vps' host, so this only works on a machine that has it. Commands run as configured (root), so double-check before you run anything destructive.",
@@ -17649,7 +17783,7 @@
     "heading_control": "Control",
     "heading_health": "Health",
     "health_intro": "Live admin snapshot from this relay's signed /api/admin/stats - the numbers you used to SSH for. Only visible to an admin of the relay.",
-    "helpers_body": "The one helper program a server may run beside the relay, release seeding (transmission), is started and stopped under Server settings, Services, which also says whether this server has it installed.",
+    "helpers_body": "The one helper program a server may run beside the relay, release seeding (transmission), is started and stopped in Server settings, under Health, which also says whether this server has it installed.",
     "helpers_title": "Helper programs",
     "host": "Host a node on this PC",
     "host_intro": "Your own server, running on this computer for as long as the app is open. Friends on your network join by address; other servers federate with it by key, no port forward needed.",
@@ -17664,7 +17798,7 @@
     "none_yet": "No relays yet. Connect to one from Chat.",
     "not_running": "not running",
     "open_server_settings": "Open Server settings",
-    "open_server_settings_hint": "Opens the Server settings page, whose Services section starts and stops the helper program.",
+    "open_server_settings_hint": "Opens Server settings at Health, where the helper program is started and stopped.",
     "output": "Output",
     "quick_disk": "Disk usage",
     "quick_memory": "Memory",

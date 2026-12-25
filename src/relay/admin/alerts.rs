@@ -42,7 +42,7 @@ pub const MAX_CHANNELS: usize = 50;
 const SEND_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The note written at the top of the file.
-const README: &str = "Alert channels for this HumanityOS server, edited in the app (Server Settings > ADMIN > Alert channels, or the website's Server settings page). The relay watchdog and disk guard send warnings to every enabled channel through scripts/humanity-alert.js. Holds tokens and addresses: keep it private.";
+const README: &str = "Alert channels for this HumanityOS server, edited in the app (Server Settings > Warnings, or the website's Server settings page). The relay watchdog and disk guard send warnings to every enabled channel through scripts/humanity-alert.js. Holds tokens and addresses: keep it private.";
 
 /// One read-modify-write at a time. Held only around file work, never across an await.
 static FILE_LOCK: Mutex<()> = Mutex::new(());

@@ -1,4 +1,4 @@
-//! Continuous backup in Server Settings > ADMIN > Backups (2026-10-22). The relay side is
+//! Continuous backup in Server Settings > Backups (2026-10-22). The relay side is
 //! `src/relay/backup_stream/`; this panel and the website's Server settings page's Backups panel
 //! (`web/pages/backups-admin.js`) both talk to its one endpoint, `POST /api/admin/backups`, so
 //! the two apps show and do the same things:

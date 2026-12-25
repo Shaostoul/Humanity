@@ -125,7 +125,7 @@ The operator's asks of 2026-10-12 keep his numbers: (1) edit where it is, (2) se
 - **media/api.rs (898):** `Item` :54-93 (`featured: bool` :69); `ListAnswer.next_before` :208-209; purposes :554-596 (`feature_purpose` :581); `Filters` :628-640; `list_request` :649-704; `publish_request` :720.
 - **media/tiles.rs (433):** `draw_filters` :142-181; `draw_tile` :199; opening a picture (the image viewer or the card) :281, :323; the actions :355-403 (Feature / Unfeature :378-381).
 - **media/open.rs (412):** the card shows the description :303-304 for models, files, videos and members-only pictures. A public picture opens in the image viewer, with no description. Download :361.
-- **Server Settings > ADMIN > Media, src/gui/pages/server_settings/media.rs (327):**
+- **Server Settings > Files and sizes, src/gui/pages/server_settings/media.rs (327):**
   - `draw_admin` :36-60, called at server_settings.rs:1078.
   - It uses `super::int_input` :80, `super::draw_changed_underneath_note` :90 and `super::send_server_settings_update` :103, which are private in server_settings.rs (:2948, :2345, :2853).
   - Its tests are media_tests.rs (246); its snapshot is ui_snapshots.rs:1801-1810. `render_page_png` :376 is private.

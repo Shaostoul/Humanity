@@ -224,7 +224,7 @@ pub struct ServerSettings {
     pub media_members_note: String,
     /// The gameplay rules every player in this server's shared world plays by (2026-11-21,
     /// storage/gameplay_rules.rs): a preset (Forgiving, a new server's, or Realistic) or Custom.
-    /// Set from Server Settings > ADMIN > Gameplay rules, live, no restart.
+    /// Set from Server Settings > Rules of the game, live, no restart.
     #[serde(default)]
     pub gameplay_rules: super::GameplayRules,
     /// Last update unix-millis. 0 = never updated since creation.

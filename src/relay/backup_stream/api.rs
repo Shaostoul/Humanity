@@ -1,5 +1,5 @@
 //! `POST /api/admin/backups`: the one endpoint behind the Backups panel on both apps (native
-//! Server Settings > ADMIN > Backups, and the website's Server settings page), so the two cannot drift. One
+//! Server Settings > Backups, and the website's Server settings page), so the two cannot drift. One
 //! action per request, each listed in `data/admin/ops_registry.json`:
 //!
 //! | action | what it does |

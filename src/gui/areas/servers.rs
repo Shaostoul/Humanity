@@ -54,12 +54,8 @@ pub struct ServersArea {
     /// Human-readable error from the last failed reachability check (empty
     /// if the last check succeeded or none has run yet).
     pub server_check_error: String,
-    /// Active tab index on the Server Settings page (v0.188.0).
-    /// 0 = Overview (USER/MOD/ADMIN tiered sections).
-    /// 1 = Channels (spreadsheet editor).
-    /// 2 = Members (list with role + actions).
-    /// 3 = Reports (placeholder for v0.189 mod review surface).
-    pub server_settings_tab: u8,
+    /// The Server Settings page: its topic, its search, its two panes (pages/server_settings/contents.rs).
+    pub server_settings_page: crate::gui::pages::server_settings::contents::Page,
     /// Per-channel-row draft state for the Channels spreadsheet — keyed
     /// by channel id, value is the in-flight edit (name, desc, flags).
     /// A row has one only while it differs from its channel (2026-12-19), and
@@ -104,8 +100,6 @@ pub struct ServersArea {
     pub game_admin_ban_reason: String,
     /// The plot id or public key typed into "Homes on the ship" (ship homes 1b, `game_release_plot`).
     pub game_admin_plot_key: String,
-    /// Last status / error line shown on the Game Admin page.
-    pub game_admin_status: String,
     /// The speed an admin has picked in "Shared world clock" and not yet
     /// applied (pages/world_clock_admin.rs); None follows the server's.
     pub game_admin_clock_draft: Option<f32>,
@@ -114,16 +108,12 @@ pub struct ServersArea {
     pub server_info_cache: std::collections::HashMap<String, ServerInfo>,
     /// In-flight server-info fetch: (server id, result channel). One at a time.
     pub server_info_loader: Option<(String, std::sync::mpsc::Receiver<Result<ServerInfo, String>>)>,
-    /// In-progress draft of server settings being edited in the admin
-    /// UI. None = not editing. Cloned from `server_settings` when admin
-    /// opens the editor. Save button sends a ServerSettingsUpdate WS
-    /// message and clears the draft.
+    /// The server's settings with what is edited here and not saved, in whichever topic; None: nothing
+    /// has been. Each topic saves its own fields (pages/server_settings/settings_draft.rs).
     pub server_settings_draft: Option<crate::relay::storage::ServerSettings>,
-    /// True while `server_settings_draft` holds unsaved edits and the server's settings changed
-    /// under them (another admin saved, or they were changed while this app was offline): the
-    /// Server Settings page says so, because Save sends the whole copy and would put the old
-    /// values back (gui/connections.rs `changed_under_edits`). Cleared with the copy.
-    pub server_settings_changed_underneath: bool,
+    /// The settings edited here whose value on the server changed meanwhile (another admin saved, or this app
+    /// was offline), by their names: their topic says so before a Save writes over it.
+    pub server_settings_changed: std::collections::BTreeSet<String>,
     /// Username target for kick/mute/ban/verify/promote actions.
     pub server_settings_target_user: String,
     /// Draft input for "Redeem friend code" (Server Settings → User). (v0.722)
@@ -180,7 +170,7 @@ impl Default for ServersArea {
             server_connected: false,
             server_check_rx: None,
             server_check_error: String::new(),
-            server_settings_tab: 0,
+            server_settings_page: Default::default(),
             server_settings_channel_drafts: std::collections::HashMap::new(),
             server_settings_channel_lines: Vec::new(),
             server_settings_new_channel: ChannelDraft::default(),
@@ -194,12 +184,11 @@ impl Default for ServersArea {
             game_admin_target_key: String::new(),
             game_admin_ban_reason: String::new(),
             game_admin_plot_key: String::new(),
-            game_admin_status: String::new(),
             game_admin_clock_draft: None,
             server_info_cache: std::collections::HashMap::new(),
             server_info_loader: None,
             server_settings_draft: None,
-            server_settings_changed_underneath: false,
+            server_settings_changed: Default::default(),
             server_settings_target_user: String::new(),
             redeem_code_draft: String::new(),
             revoke_key_draft: String::new(),

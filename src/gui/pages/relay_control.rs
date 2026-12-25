@@ -574,7 +574,7 @@ fn draw_control_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, _sel
         .size(theme.font_size_small).color(theme.text_muted()));
     ui.add_space(theme.spacing_xs);
     if widgets::Button::secondary(t("relay_control.open_server_settings")).hint("relay_control.open_server_settings_hint").show(ui, theme) {
-        state.go(GuiPage::ServerSettings, crate::gui::How::From);
+        state.go_to(super::server_settings::contents::place("health"), crate::gui::How::From);
     }
 }
 
@@ -749,14 +749,15 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::body_hint(ui, theme, t("relay_control.config_intro"));
     ui.add_space(theme.spacing_sm);
 
+    // Each with the topic of Server settings it opens.
     let items = [
-        (t("relay_control.config_roles"), t("relay_control.config_roles_desc")),
-        (t("server_settings.page.channels_title"), t("relay_control.config_channels_desc")),
-        (t("relay_control.config_policy"), t("relay_control.config_policy_desc")),
-        (t("relay_control.config_announcements"), t("relay_control.config_announcements_desc")),
-        (t("server_settings.federation.title"), t("relay_control.config_federation_desc")),
+        (t("relay_control.config_roles"), t("relay_control.config_roles_desc"), "roles"),
+        (t("server_settings.page.channels_title"), t("relay_control.config_channels_desc"), "channels"),
+        (t("server_settings.topics.joining.name"), t("server_settings.topics.joining.about"), "joining"),
+        (t("relay_control.config_announcements"), t("relay_control.config_announcements_desc"), "channels"),
+        (t("server_settings.topics.linked.name"), t("relay_control.config_federation_desc"), "linked"),
     ];
-    for (title, desc) in items {
+    for (title, desc, topic) in items {
         Frame::NONE
             .fill(theme.bg_card())
             .stroke(Stroke::new(1.0_f32, theme.border()))
@@ -770,8 +771,7 @@ fn draw_config_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                     });
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if widgets::Button::secondary(t("server_settings.all_actions.open")).hint("relay_control.config_open_hint").show(ui, theme) {
-                            state.go(GuiPage::ServerSettings, crate::gui::How::From);
-                            state.servers.server_settings_tab = 0;
+                            state.go_to(super::server_settings::contents::place(topic), crate::gui::How::From);
                         }
                     });
                 });

@@ -1,0 +1,452 @@
+//! Server settings, one topic at a time (2026-12-25). The operator, of the page as one long column of forty
+//! parts: "It feels a bit overwhelming at the moment. Maybe it needs a table of contents panel on the left?
+//! Like the apps page?"
+//!
+//! LEFT, "Find a setting" and the topics under their headings (widgets/contents_list.rs, the Apps page's
+//! list), only those you may use. RIGHT, the topic: its name, a sentence of what it is for, its parts
+//! ([`super::PARTS`]) and one Save for its settings (settings_draft.rs). WHAT THE SERVER ANSWERED stands under
+//! the topic, in sight however far it is scrolled.
+//!
+//! A WINDOW TOO NARROW for both has the topics in one menu on top, as Settings has.
+//!
+//! THE KEYBOARD: the arrow keys move through the topics; Enter in the box opens the first thing found.
+//!
+//! "FIND A SETTING" knows the topics by their names and by the other words people use for them, and what each
+//! part shows by the keys the data file names. A press opens the topic, brings the setting into sight and marks
+//! it for a few seconds (widgets/finder.rs), as Settings' own does.
+
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
+use egui::{Rect, RichText, ScrollArea, Ui, Vec2};
+use humanity_core::i18n::{t, t_dyn};
+
+use super::settings_draft;
+use super::topics::{self, File, Heading, Topic};
+use crate::gui::history::{At, Place};
+use crate::gui::theme::Theme;
+use crate::gui::widgets::contents_list::{self, Did, Group};
+use crate::gui::widgets::panes::{self, Arrange};
+use crate::gui::widgets::tint_section::{self, Tint};
+use crate::gui::widgets::touch::TouchField as _;
+use crate::gui::widgets::{self, finder, icons, Hint as _};
+use crate::gui::{GuiPage, GuiState, How};
+
+/// The panes at their narrowest, and the shares they open at.
+const NARROWEST: f32 = 270.0;
+const SHARES: [f32; 2] = [0.24, 0.76];
+/// How far under the top of the topic a setting gone to stands.
+const ROOM_OVER: f32 = 24.0;
+
+/// The page's own state, for as long as the app runs.
+#[derive(Debug, Clone, Default)]
+pub struct Page {
+    /// The topic shown, by its id. Empty, or one this person does not see: the first in their list.
+    pub topic: String,
+    /// What is typed in "Find a setting".
+    pub(crate) typed: String,
+    /// The headings folded away.
+    folded: BTreeSet<String>,
+    /// The two panes' shares, once a drag moved them.
+    shares: Vec<f32>,
+    /// The topics, read when the page opens, so an edit to the file is there the next time.
+    topics: Option<Arc<File>>,
+    /// The pass this page was last drawn in.
+    last_pass: u64,
+    /// The setting gone to.
+    gone_to: Option<GoneTo>,
+}
+
+/// A setting gone to: brought into sight in the first frame, then marked for a while.
+#[derive(Debug, Clone, PartialEq)]
+struct GoneTo {
+    topic: String,
+    part: String,
+    /// The words it shows.
+    name: String,
+    /// When its mark goes (egui's clock); None until it is in sight.
+    until: Option<f64>,
+}
+
+/// Something the typed words mean: a topic, or something in one of its parts.
+#[derive(Debug, Clone, PartialEq)]
+struct Found {
+    topic: String,
+    setting: Option<(String, &'static str)>,
+}
+
+/// A place in the page, for the history and the pages that lead here.
+pub fn place(topic: &str) -> Place {
+    Place { page: GuiPage::ServerSettings, at: At::Section(topic.to_string()) }
+}
+
+/// A heading's colour, by its place in the list, as on the Apps page.
+fn tint_of(at: usize) -> Tint {
+    [Tint::Red, Tint::Green, Tint::Blue, Tint::Cyan, Tint::Magenta, Tint::Yellow][at % 6]
+}
+
+/// The topics, read again whenever the page was closed.
+fn topics_now(ctx: &egui::Context, page: &mut Page) -> Arc<File> {
+    let pass = ctx.cumulative_pass_nr();
+    if pass > page.last_pass + 1 {
+        page.topics = None;
+    }
+    page.last_pass = pass;
+    page.topics.get_or_insert_with(|| Arc::new(topics::read())).clone()
+}
+
+/// The topic shown: the chosen one if this person sees it, else their first.
+fn shown<'a>(page: &Page, seen: &[(&'a Heading, Vec<&'a Topic>)]) -> Option<(usize, &'a Topic)> {
+    let mut first = None;
+    for (h, (_, topics)) in seen.iter().enumerate() {
+        for topic in topics {
+            if topic.id == page.topic {
+                return Some((h, *topic));
+            }
+            first = first.or(Some((h, *topic)));
+        }
+    }
+    first
+}
+
+/// Everything `typed` means here, the best first, a topic before a setting as good.
+fn found(typed: &str, seen: &[(&Heading, Vec<&Topic>)], role: &str) -> Vec<Found> {
+    let mut out: Vec<(u8, Found)> = Vec::new();
+    let topics: Vec<(&Heading, &Topic)> = seen.iter().flat_map(|(h, topics)| topics.iter().map(move |t| (*h, *t))).collect();
+    for (heading, topic) in &topics {
+        out.extend(finder::rank(typed, topic.name(), topic.called(), heading.name()).map(|r| (r, Found { topic: topic.id.clone(), setting: None })));
+    }
+    for (_, topic) in &topics {
+        let mut said = BTreeSet::from([topic.name()]);
+        for part in topic.parts_for(role) {
+            for key in &part.settings {
+                let name = t_dyn(key);
+                if said.insert(name) {
+                    let it = Found { topic: topic.id.clone(), setting: Some((part.id.clone(), name)) };
+                    out.extend(finder::rank(typed, name, "", topic.name()).map(|r| (r, it)));
+                }
+            }
+        }
+    }
+    out.sort_by_key(|(r, _)| *r);
+    out.into_iter().map(|(_, f)| f).collect()
+}
+
+/// Show another topic: a step of the history, as a section pressed in Settings is.
+fn open(state: &mut GuiState, topic: &str) {
+    if state.servers.server_settings_page.topic != topic {
+        state.servers.server_settings_status.clear();
+    }
+    state.go_to(place(topic), How::Beside);
+}
+
+fn open_found(state: &mut GuiState, found: Found) {
+    open(state, &found.topic);
+    state.servers.server_settings_page.gone_to = found.setting.map(|(part, name)| GoneTo { topic: found.topic, part, name: name.to_string(), until: None });
+}
+
+/// The box's id, for the keyboard and the tests.
+pub(crate) fn box_id() -> egui::Id {
+    egui::Id::unique("server_settings_find_box")
+}
+
+/// The whole page: its head, then the list and the topic.
+pub(super) fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    let role = super::current_user_role(state);
+    let file = topics_now(ctx, &mut state.servers.server_settings_page);
+    let seen = file.seen_by(&role);
+    let bring = keys(ctx, state, &seen);
+    let side = theme.card_padding.round().clamp(0.0, 127.0) as i8;
+    ctx.root_ui(|root| {
+        let head = egui::Margin { left: side, right: side, top: side, bottom: 0 };
+        egui::Panel::top("server_settings_head").frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(head)).show(root, |ui| super::draw_header(ui, theme, state));
+        egui::CentralPanel::default().frame(widgets::page_frame(theme)).show(root, |ui| {
+            // Wider words need wider panes.
+            let narrowest = NARROWEST.max(theme.font_size_body * 14.0);
+            if ui.available_width() < 2.0 * narrowest + theme.spacing_md {
+                menu(ui, theme, state, &seen, &role);
+                ui.add_space(theme.spacing_sm);
+                topic_pane(ui, theme, state, &seen, &role);
+                return;
+            }
+            let mut shares = panes::checked(&state.servers.server_settings_page.shares, &SHARES);
+            let moved = panes::show(ui, theme, egui::Id::unique("server_settings_panes"), Arrange::Across, &mut shares, &SHARES, narrowest, |ui, i, _| match i {
+                0 => list_pane(ui, theme, state, &seen, &role, bring),
+                _ => topic_pane(ui, theme, state, &seen, &role),
+            });
+            if moved.changed {
+                state.servers.server_settings_page.shares = shares;
+            }
+        });
+    });
+}
+
+/// "Find a setting", and under it, while something is typed, what it means, `tallest` at most. True while it does:
+/// the topics give way to it.
+fn find(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic>)], role: &str, tallest: f32) -> bool {
+    let typed = &mut state.servers.server_settings_page.typed;
+    let field = ui.add(
+        egui::TextEdit::singleline(typed)
+            .id(box_id())
+            .touch(ui)
+            .hint_text(t("settings.find.box"))
+            .desired_width(ui.available_width()),
+    );
+    crate::gui::visible_area::keep_in_view(ui, &field);
+    let field = field.called(t("settings.find.box")).hint("server_settings.topics.find.box_hint");
+    let entered = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    if typed.trim().is_empty() {
+        return false;
+    }
+    let found = found(typed, seen, role);
+    ui.add_space(theme.spacing_sm);
+    if widgets::Button::secondary(t("server_settings.topics.find.all")).hint("server_settings.topics.find.all_hint").full_width().show(ui, theme) {
+        typed.clear();
+    }
+    ui.add_space(theme.spacing_sm);
+    if found.is_empty() {
+        ui.label(RichText::new(t("server_settings.topics.find.none")).size(theme.font_size_body).color(theme.text_secondary()));
+        return true;
+    }
+    let mut go = if entered { found.first().cloned() } else { None };
+    let area = ScrollArea::vertical().max_height(tallest).auto_shrink([false, true]);
+    let list = widgets::fling::vertical(ui, "server_settings_find_results", state.prefs.settings.reduce_motion, area, |ui| {
+        for f in &found {
+            let Some((heading, topic)) = seen.iter().enumerate().find_map(|(h, (_, topics))| topics.iter().find(|t| t.id == f.topic).map(|t| (h, *t))) else { continue };
+            let (name, under) = f.setting.as_ref().map_or((topic.name(), ""), |(_, name)| (*name, topic.name()));
+            if finder::result(ui, theme, name, under, tint_section::edge(theme, tint_of(heading)), "settings.find.result_hint").clicked() {
+                go = Some(f.clone());
+            }
+        }
+    });
+    widgets::hint::name_scroll_area(ui, list.id, t("settings.find.box"), "settings.find.result_hint");
+    if let Some(f) = go {
+        open_found(state, f);
+    }
+    true
+}
+
+/// The left pane: the box, and the topics under their headings.
+fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic>)], role: &str, bring: bool) {
+    if find(ui, theme, state, seen, role, f32::INFINITY) {
+        return;
+    }
+    ui.add_space(theme.spacing_sm);
+    let page = &state.servers.server_settings_page;
+    let groups: Vec<Group> = seen
+        .iter()
+        .enumerate()
+        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded.contains(&h.id), folds: true, empty: "", tint: Some(tint_of(i)) })
+        .collect();
+    let chosen = shown(page, seen).and_then(|(h, topic)| seen[h].1.iter().position(|t| t.id == topic.id).map(|r| (h, r)));
+    let did = contents_list::show(
+        ui,
+        theme,
+        "server_settings_contents",
+        state.prefs.settings.reduce_motion,
+        &groups,
+        chosen,
+        bring,
+        |g, r| seen[g].1[r].name().to_string(),
+        |g, r| hover_words(state, seen[g].1[r], role),
+        |ui, rect, g, r| row(ui, theme, state, rect, seen[g].1[r], role, tint_of(g)),
+    );
+    for d in did {
+        match d {
+            Did::Fold(g) => {
+                let folded = &mut state.servers.server_settings_page.folded;
+                if !folded.remove(&seen[g].0.id) {
+                    folded.insert(seen[g].0.id.clone());
+                }
+            }
+            Did::Pick(g, r) | Did::Open(g, r) => open(state, &seen[g].1[r].id),
+        }
+    }
+}
+
+/// A row's hover words: what the topic is for, and that something in it is not saved.
+fn hover_words(state: &GuiState, topic: &Topic, role: &str) -> String {
+    if unsaved(state, topic, role) {
+        format!("{}\n{}", topic.about(), t("server_settings.topics.unsaved"))
+    } else {
+        topic.about().to_string()
+    }
+}
+
+/// Whether something typed in this topic is not saved yet.
+fn unsaved(state: &GuiState, topic: &Topic, role: &str) -> bool {
+    topic.parts_for(role).any(|p| match p.id.as_str() {
+        // A channel has a draft only while it differs from what the server has.
+        "channels" => !state.servers.server_settings_channel_drafts.is_empty(),
+        id => settings_draft::unsaved(state, super::fields_of(id)),
+    })
+}
+
+/// One row: its icon, its name; at its end how many channels there are, and a dot while something in it is
+/// not saved (its hover words say so).
+fn row(ui: &mut Ui, theme: &Theme, state: &GuiState, rect: Rect, topic: &Topic, role: &str, tint: Tint) {
+    let side = (theme.font_size_body + theme.spacing_xs).round();
+    let icon = Rect::from_center_size(egui::pos2(rect.left() + side / 2.0, rect.center().y), Vec2::splat(side));
+    if let Some(icon_of) = icons::named(&topic.icon) {
+        icon_of.paint(ui.painter(), icon, tint_section::edge(theme, tint));
+    }
+    let mut end = rect.right();
+    if unsaved(state, topic, role) {
+        let r = theme.spacing_xs;
+        ui.painter().circle_filled(egui::pos2(end - r, rect.center().y), r, theme.warning());
+        end -= 2.0 * r + theme.spacing_sm;
+    }
+    if topic.id == "channels" && !state.chat.chat_channels.is_empty() {
+        let n = contents_list::fitted(ui, &state.chat.chat_channels.len().to_string(), theme.font_size_small, rect.width(), theme.text_muted());
+        end -= n.size().x;
+        ui.painter().galley(egui::pos2(end, rect.center().y - n.size().y / 2.0), n, theme.text_muted());
+        end -= theme.spacing_sm;
+    }
+    let left = icon.right() + theme.spacing_sm;
+    let words = contents_list::fitted(ui, topic.name(), theme.font_size_body, end - left, theme.text_primary());
+    ui.painter().galley(egui::pos2(left, rect.center().y - words.size().y / 2.0), words, theme.text_primary());
+}
+
+/// A narrow window: the topics in one menu, and the box under it.
+fn menu(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic>)], role: &str) {
+    let Some((_, now)) = shown(&state.servers.server_settings_page, seen) else { return };
+    let mut chosen = None;
+    egui::ComboBox::from_id_salt("server_settings_topic_pick")
+        .selected_text(now.name())
+        .width(ui.available_width() - ui.spacing().item_spacing.x)
+        .height(ui.ctx().content_rect().height() * 0.7)
+        .show_ui(ui, |ui| {
+            for (i, (heading, topics)) in seen.iter().enumerate() {
+                ui.label(RichText::new(heading.name()).size(theme.font_size_small).color(tint_section::edge(theme, tint_of(i))));
+                for topic in topics {
+                    if ui.selectable_label(topic.id == now.id, topic.name()).hint("server_settings.topics.option_hint").clicked() {
+                        chosen = Some(topic.id.clone());
+                    }
+                }
+            }
+        })
+        .response
+        .hint("server_settings.topics.pick_hint");
+    if let Some(topic) = chosen {
+        open(state, &topic);
+    }
+    // What the box finds: at most half the window, so a setting gone to still shows.
+    let half = ui.ctx().content_rect().height() * 0.5;
+    find(ui, theme, state, seen, role, half);
+}
+
+/// The right pane: the topic, and under it what the server last answered.
+fn topic_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic>)], role: &str) {
+    let Some((heading, topic)) = shown(&state.servers.server_settings_page, seen) else { return };
+    if !state.servers.server_settings_status.is_empty() {
+        egui::Panel::bottom("server_settings_status").frame(egui::Frame::NONE.inner_margin(theme.spacing_xs)).show_separator_line(false).show(ui, |ui| {
+            super::draw_status_banner(ui, theme, &state.servers.server_settings_status);
+        });
+    }
+    // Each topic keeps its own place when it is left and opened again.
+    let salt = format!("server_settings_topic_{}", topic.id);
+    let still = state.prefs.settings.reduce_motion;
+    let body = |ui: &mut Ui| topic_body(ui, theme, state, topic, tint_of(heading), role);
+    if topic.wide {
+        // Sideways too: a table with more columns than the window has room for.
+        widgets::fling::vertical(ui, &salt, still, ScrollArea::both().auto_shrink([false, false]), body);
+    } else {
+        widgets::single_column::scroll(ui, theme, &salt, still, body);
+    }
+}
+
+/// The topic: its name, what it is for, its parts, and one Save under the last of its settings.
+fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, tint: Tint, role: &str) {
+    // Over whatever is shown, until they are dealt with: a server nobody owns yet, and a change of owner
+    // that waits for this device.
+    super::owner::draw_claim(ui, theme, state);
+    super::owner::draw_check(ui, theme, state);
+    ui.horizontal(|ui| {
+        if let Some(icon) = icons::named(&topic.icon) {
+            let (rect, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_title), egui::Sense::hover());
+            icon.paint(ui.painter(), rect, tint_section::edge(theme, tint));
+        }
+        ui.add(egui::Label::new(RichText::new(topic.name()).size(theme.font_size_title).color(theme.text_primary())).wrap());
+    });
+    widgets::body_hint(ui, theme, topic.about());
+    ui.add_space(theme.spacing_md);
+
+    // Until the server's settings arrive their forms are not drawn, so nobody edits what is not the server's.
+    let mut parts: Vec<_> = topic.parts_for(role).collect();
+    if state.servers.server_settings.is_none() {
+        let all = parts.len();
+        parts.retain(|p| super::form_fields(&p.id).is_empty());
+        if parts.len() < all {
+            widgets::body_hint(ui, theme, t("server_settings.page.policy_waiting"));
+            ui.add_space(theme.spacing_md);
+        }
+    }
+    let fields: Vec<&'static str> = parts.iter().flat_map(|p| super::form_fields(&p.id)).copied().collect();
+    let last_form = parts.iter().rposition(|p| !super::form_fields(&p.id).is_empty());
+    let mut gone_to = state.servers.server_settings_page.gone_to.take().filter(|g| g.topic == topic.id);
+    for (i, part) in parts.iter().enumerate() {
+        if i > 0 {
+            ui.add_space(theme.spacing_md);
+            ui.separator();
+            ui.add_space(theme.spacing_sm);
+        }
+        let looked_for = gone_to.as_ref().filter(|g| g.part == part.id).map(|g| g.name.clone());
+        if let Some(name) = &looked_for {
+            finder::look_for(ui.ctx(), name);
+        }
+        // Its own ids, so two parts with a box of the same name are two boxes.
+        let drawn = ui.push_id(&part.id, |ui| super::draw_part(ui, theme, state, &part.id)).response.rect;
+        if looked_for.is_some() {
+            let at = finder::found_at(ui.ctx()).unwrap_or(drawn);
+            gone_to = gone_to.and_then(|g| mark(ui, theme, g, at, tint_section::edge(theme, tint)));
+        }
+        if last_form == Some(i) {
+            settings_draft::save_bar(ui, theme, state, &fields);
+        }
+    }
+    // Unless a press in the topic went somewhere else meanwhile.
+    let page = &mut state.servers.server_settings_page;
+    page.gone_to = page.gone_to.take().or(gone_to);
+    ui.add_space(theme.spacing_xl);
+}
+
+/// The setting gone to, at `at`: brought into sight in its first frame, then ringed until its time is up.
+fn mark(ui: &mut Ui, theme: &Theme, mut gone: GoneTo, at: Rect, colour: egui::Color32) -> Option<GoneTo> {
+    let now = ui.input(|i| i.time);
+    let until = *gone.until.get_or_insert_with(|| {
+        let mut rect = at;
+        rect.min.y -= ROOM_OVER;
+        ui.scroll_to_rect(rect, Some(egui::Align::Min));
+        now + finder::MARKED_FOR
+    });
+    if now >= until {
+        return None;
+    }
+    finder::ring(ui, theme, at, colour, until - now);
+    Some(gone)
+}
+
+/// The arrow keys, unless something is being typed or chosen. True when the topic moved, so the list brings
+/// it into sight.
+fn keys(ctx: &egui::Context, state: &mut GuiState, seen: &[(&Heading, Vec<&Topic>)]) -> bool {
+    use egui::{Key, Modifiers};
+    let page = &state.servers.server_settings_page;
+    if ctx.memory(|m| m.focused()).is_some() || egui::Popup::is_any_open(ctx) || !page.typed.trim().is_empty() {
+        return false;
+    }
+    let lines: Vec<&str> = seen.iter().filter(|(h, _)| !page.folded.contains(&h.id)).flat_map(|(_, topics)| topics.iter().map(|t| t.id.as_str())).collect();
+    let (down, up) = ctx.input_mut(|i| (i.count_and_consume_key(Modifiers::NONE, Key::ArrowDown), i.count_and_consume_key(Modifiers::NONE, Key::ArrowUp)));
+    if lines.is_empty() || down == up {
+        return false;
+    }
+    let now = shown(page, seen).and_then(|(_, topic)| lines.iter().position(|l| *l == topic.id));
+    let to = now.map_or(0, |i| (i + down).saturating_sub(up).min(lines.len() - 1));
+    if now != Some(to) {
+        open(state, lines[to]);
+    }
+    true
+}
+
+#[cfg(test)]
+#[path = "contents_tests.rs"]
+mod tests;

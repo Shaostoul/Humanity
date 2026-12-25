@@ -129,9 +129,6 @@ pub(crate) fn draw_owner(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState)
         return;
     }
     crate::engine::owner::poll(state);
-    ui.add_space(theme.spacing_md);
-    ui.separator();
-    ui.add_space(theme.spacing_sm);
     widgets::subsection_label(ui, theme, t("owner.title"));
     widgets::body_hint(ui, theme, t("owner.intro"));
     let successor = state.chat.reports.held.list.as_ref().and_then(|l| l.successor.clone());

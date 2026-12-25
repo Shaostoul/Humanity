@@ -562,7 +562,7 @@ What changes:
   refused there and "Sign off: your seat holds" is offered instead; a traveller leaves the ship's view
   delivery at departure and joins the field's place on arrival (the ship's, on the way back).
 - On the ground each player is still alone in this increment, and the field says so.
-- GUI first (CLAUDE.md): Server Settings > ADMIN > Trips (a route on or off, seats per departure, how
+- GUI first (CLAUDE.md): Server Settings > Trips (a route on or off, seats per departure, how
   often, the server's trip mode), listed in data/admin/ops_registry.json.
 - The web shows your own booking read-only, as it shows your fleet ledger.
 

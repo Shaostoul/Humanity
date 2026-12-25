@@ -425,10 +425,8 @@ pub enum GuiPage {
     /// Server / group administration settings page. Opened from the cog
     /// menu on the server or group row in the chat sidebar.
     ServerSettings,
-    // v0.479: GuiPage::GameAdmin removed. Game-world bans folded into a
-    // subsection of Server Settings > ADMIN (game_admin::draw_section), so the
-    // nav has one fewer button. The two ban systems stay structurally separate
-    // (disjoint tables + a distinct subsection with the free-speech disclaimer).
+    // v0.479: GuiPage::GameAdmin removed: who is banned from the shared world is a topic of Server settings
+    // (pages/game_admin.rs `draw_bans`). The two ban systems stay apart (disjoint tables, a topic each).
     /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server,
     /// who looks after it, its member directory, Look someone up (the old Identity page's DID
     /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.

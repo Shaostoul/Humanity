@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Traffic this month (2026-12-23, docs/design/flood-defense.md section 17): what the host
+//! Server Settings > Traffic (2026-12-23, docs/design/flood-defense.md section 17): what the host
 //! allows, what is used and how long it lasts at this rate, and what the server does about it. Runs the registry's
 //! `traffic.*` actions (src/relay/admin/traffic.rs); the website's Server settings page has the same panel
 //! (web/pages/server-settings-console.js). A box left empty keeps the server's number.

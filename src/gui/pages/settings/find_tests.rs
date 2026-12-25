@@ -2,6 +2,7 @@
 // pressed as a person would.
 
 use super::*;
+use egui::Vec2;
 use crate::gui::pages::apps::tests::{at, exact, texts};
 
 const DESKTOP: Vec2 = Vec2::new(1600.0, 900.0);

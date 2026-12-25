@@ -233,7 +233,7 @@ quiet server can still suggest a pair.
    - **Residual risk**: PQC primitives are new (< decade of cryptanalysis vs decades for Ed25519/X25519). We're in the best position the industry currently knows; that's still PQC's first generation.
 
 5. **DDoS attacker** (wants to make the network unavailable).
-   - **Mitigations**: flood defense (`src/relay/flood.rs`: sign-in attempts per connection, per-address allowances, set in Server Settings > ADMIN > Flood defense), the per-address new-identity cap (`NEW_ID_MAX_PER_IP`), Fibonacci backoff, federation rate limit, connection caps.
+   - **Mitigations**: flood defense (`src/relay/flood.rs`: sign-in attempts per connection, per-address allowances, set in Server Settings > Safety > Flood defense), the per-address new-identity cap (`NEW_ID_MAX_PER_IP`), Fibonacci backoff, federation rate limit, connection caps.
    - **Residual risk**: no L7 filter in front of the server.
 
 6. **Insider** (a future moderator turns hostile, an AI agent goes rogue).

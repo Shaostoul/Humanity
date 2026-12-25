@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Flood defense (2026-11-27, docs/design/flood-defense.md, section 7):
+//! Server Settings > Safety > Flood defense (2026-11-27, docs/design/flood-defense.md, section 7):
 //! what the server sees (the attack state, the connections in use, the puzzles asked), the attack
 //! switch, the shared limits and each tier's allowance. Every control runs an action of the
 //! server's registry (`flood.*`, src/relay/admin/flood.rs); the website's Server settings page has the same

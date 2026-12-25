@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15): how
+//! Server Settings > Waiting line (2026-12-23, docs/design/flood-defense.md section 15): how
 //! many people may be in the shared world at once and what that costs, how the rest wait, and how many are in and in
 //! line now. Runs the registry's `line.*` actions (src/relay/admin/world_line.rs); the website's Server settings page
 //! has the same panel (web/pages/server-settings-console.js). A box left empty keeps the server's number.

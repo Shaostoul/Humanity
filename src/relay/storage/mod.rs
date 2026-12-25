@@ -1751,7 +1751,7 @@ impl Storage {
 
         // Guarded ALTER (the fleet's supply, 2026-10-04): "unlimited" (the operator: "the fleet
         // has unlimited of everything" during early development) until an admin picks
-        // "stocked", the stores that can run empty, in Server Settings > ADMIN > Fleet supply.
+        // "stocked", the stores that can run empty, in Server Settings > Rules of the game > Fleet supply.
         if conn.prepare("SELECT fleet_supply_mode FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
                 "ALTER TABLE server_settings ADD COLUMN fleet_supply_mode TEXT NOT NULL DEFAULT 'unlimited';"
@@ -1771,7 +1771,7 @@ impl Storage {
             ("media_budget_mb", "ALTER TABLE server_settings ADD COLUMN media_budget_mb INTEGER NOT NULL DEFAULT 2048;"),
             ("media_per_person_mb", "ALTER TABLE server_settings ADD COLUMN media_per_person_mb INTEGER NOT NULL DEFAULT 512;"),
             // A server's gameplay rules (2026-11-21, storage/gameplay_rules.rs): Forgiving until an
-            // admin picks another in Server Settings > ADMIN > Gameplay rules.
+            // admin picks another in Server Settings > Rules of the game.
             ("gameplay_preset", "ALTER TABLE server_settings ADD COLUMN gameplay_preset TEXT NOT NULL DEFAULT 'forgiving';"),
             ("gameplay_levels", "ALTER TABLE server_settings ADD COLUMN gameplay_levels TEXT NOT NULL DEFAULT '{}';"),
             // Who runs this server (2026-11-30, storage/server_operator.rs): nothing said until its

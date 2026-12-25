@@ -133,7 +133,7 @@ mod tests {
             ..Default::default()
         };
         ctx.run_pass(input, |ctx| {
-            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::draw_members_tab(ui, theme, state, true)));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::draw_members(ui, theme, state)));
             draw_confirm(ctx, theme, state);
         })
     }

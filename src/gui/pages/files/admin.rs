@@ -30,6 +30,7 @@ use egui::RichText;
 use humanity_core::i18n::{t, tf, tn};
 
 use crate::gui::pages::files::{self as page, api, Job};
+use crate::gui::pages::server_settings::settings_draft;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
@@ -89,7 +90,7 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::body_hint(ui, theme, t("files.admin.waiting_settings"));
         return;
     };
-    let mut draft = crate::gui::connections::page_draft(state.servers.server_settings_draft.as_ref(), Some(&cached)).unwrap_or_else(|| cached.clone());
+    let mut draft = settings_draft::page_draft(state.servers.server_settings_draft.as_ref(), Some(&cached)).unwrap_or_else(|| cached.clone());
     // The words the setting is stored as (the relay's), never shown.
     let (public, members) = ("public".to_string(), "members".to_string());
     ui.horizontal(|ui| {
@@ -108,11 +109,9 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::form_row_wide(ui, theme, t("files.admin.share_mb"), |ui| {
         widgets::with_hint(ui, "files.admin.share_mb_hint", |ui| crate::gui::pages::server_settings::int_input(ui, &mut draft.media_per_person_mb, min, max));
     });
-    let dirty = draft != cached;
+    let dirty = settings_draft::edited(&draft, &cached, settings_draft::MEDIA);
     let mut save = false;
-    // As in Server Settings' Server policy: Save sends the whole copy (Server Settings' unsaved
-    // edits too: one working copy), so say when the server's changed under it.
-    crate::gui::pages::server_settings::draw_changed_underneath_note(ui, theme, state, dirty);
+    settings_draft::changed_underneath_note(ui, theme, state, settings_draft::MEDIA);
     ui.horizontal(|ui| {
         ui.add_enabled_ui(dirty, |ui| {
             save = widgets::Button::primary(t("files.admin.save_settings")).hint("files.admin.save_settings_hint").show(ui, theme);
@@ -121,12 +120,9 @@ fn draw_settings(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             ui.label(RichText::new(t("files.admin.unsaved")).size(theme.font_size_small).color(theme.warning()));
         }
     });
-    state.servers.server_settings_draft = Some(draft.clone());
-    if save {
-        crate::gui::pages::server_settings::send_server_settings_update(state, &draft);
-        state.discard_server_settings_draft();
-        let now = ui.ctx().input(|i| i.time);
-        state.toast(t("files.admin.settings_sent"), crate::gui::ToastKind::Success, now);
+    state.servers.server_settings_draft = Some(draft);
+    if save && !settings_draft::save_and_say(ui, state, settings_draft::MEDIA, "files.admin.settings_sent") {
+        state.tools.files.admin.status = t("server_settings.page.status_not_connected").into();
     }
 }
 

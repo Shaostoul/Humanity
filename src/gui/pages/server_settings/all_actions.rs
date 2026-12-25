@@ -1,4 +1,4 @@
-//! Server Settings > ADMIN > Every admin action, and the admin log (2026-10-22;
+//! Server Settings > Every action, and the admin log (2026-10-22;
 //! docs/design/in-app-ops.md, the north star). Drawn entirely from the connected server's own
 //! registry (`GET /api/admin/actions`, data/admin/actions.json): every action an admin or
 //! moderator can take, grouped, with the role it needs, how dangerous it is and a form for its

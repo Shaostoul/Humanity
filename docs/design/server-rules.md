@@ -43,7 +43,7 @@ beside whichever preset is chosen, in `gameplay_levels`, and starts at Peaceful.
 **Not in the ruleset (yet).** The play mode (Normal, Creative, Dev) is a separate axis
 (`docs/design/game-modes.md`, axis 1); in a shared world Dev already loses whole-ship editing
 (`ship_editing_allowed`). The world clock and the fleet's supply are their own server settings
-(Server Settings > ADMIN > Shared world clock, Fleet supply). Whether a preset should also set
+(Server Settings > Rules of the game > Shared world clock, Fleet supply). Whether a preset should also set
 those (Realistic with a Stocked fleet) is an open question for the operator (section 6).
 
 ## 3. Where it lives
@@ -53,7 +53,7 @@ those (Realistic with a Stocked fleet) is an open question for the operator (sec
   apart; DEFAULT `'{}'`). A
   database from before the columns gains them by guarded ALTERs at startup (BUG-046's shape) and
   plays Forgiving. Shape and checks: `src/relay/storage/gameplay_rules.rs`.
-- **Set** by an admin or the owner from Server Settings > ADMIN > Gameplay rules
+- **Set** by an admin or the owner from Server Settings > Rules of the game
   (`src/gui/pages/gameplay_rules_admin.rs`; the web mirror is the Game Admin window,
   `web/chat/chat-game-admin.js`), as one `server_settings_update` carrying `gameplay_rules`. The
   relay refuses anyone else ("Only admins can update server settings."), holds the ruleset to its
@@ -77,7 +77,7 @@ those (Realistic with a Stocked fleet) is an open question for the operator (sec
 
 The first public server plays Forgiving. That is the default: the live database gains
 `gameplay_preset = 'forgiving'` from the ALTER at the first start of a relay with this code, and
-nothing needs setting. It is Peaceful too, until its owner says otherwise. To check: Server Settings > ADMIN > Gameplay
+nothing needs setting. It is Peaceful too, until its owner says otherwise. To check: Server Settings > Rules of the game
 rules says "Now: Peaceful, Forgiving". Never ask the running server's `relay.db` with `sqlite3` (CLAUDE.md).
 
 ## 5. The whole plan, in rungs
