@@ -3659,8 +3659,8 @@
     },
     "sections_title": "设置",
     "show_dev": "开发者模式",
-    "show_dev_hint": "在菜单里显示或隐藏开发页面：测试、错误和诊断。",
-    "show_dev_note": "在菜单里显示开发页面（测试、错误、日志、性能）。应用开发期间默认打开；想让菜单短一些就关掉它。",
+    "show_dev_hint": "在菜单里显示或隐藏开发页面：测试、性能和诊断。“问题反馈”页面始终保留，这样你随时都能报告问题。",
+    "show_dev_note": "在菜单里列出开发页面（测试、日志、性能）。应用开发期间默认打开；想让菜单短一些就关掉它。“问题反馈”页面始终保留，这样你随时都能报告问题。",
     "show_expert": "显示专业细节",
     "show_expert_desc": "供开发者和高级用户参考的技术信息",
     "audio": {
@@ -30552,8 +30552,8 @@
       },
       "sections_title": "058763",
       "show_dev": "d8db50",
-      "show_dev_hint": "8fca87",
-      "show_dev_note": "f0400d",
+      "show_dev_hint": "be773f",
+      "show_dev_note": "8b1055",
       "show_expert": "0a343b",
       "show_expert_desc": "3a934f",
       "audio": {

@@ -2473,8 +2473,8 @@
     },
     "sections_title": "Configuración",
     "show_dev": "Modo de desarrollo",
-    "show_dev_hint": "Muestra u oculta las páginas de Desarrollo en el menú: pruebas, errores y diagnóstico.",
-    "show_dev_note": "Muestra las páginas de Desarrollo en el menú (pruebas, errores, el diario, rendimiento). Activado de forma predeterminada mientras se construye la app; desactívalo para tener un menú más corto.",
+    "show_dev_hint": "Muestra u oculta en los menús las páginas de desarrollo: pruebas, rendimiento y diagnóstico. La página Errores se queda siempre, para que puedas reportar un problema en cualquier momento.",
+    "show_dev_note": "Muestra en los menús las páginas de desarrollo (pruebas, diario, rendimiento). Activado de forma predeterminada mientras se construye la app; desactívalo para tener menús más cortos. La página Errores se queda siempre, para que puedas reportar un problema en cualquier momento.",
     "show_expert": "Mostrar detalles para expertos",
     "show_expert_desc": "Información técnica para quienes desarrollan y para quienes ya tienen experiencia",
     "audio": {
@@ -10709,8 +10709,8 @@
       },
       "sections_title": "058763",
       "show_dev": "d8db50",
-      "show_dev_hint": "8fca87",
-      "show_dev_note": "f0400d",
+      "show_dev_hint": "be773f",
+      "show_dev_note": "8b1055",
       "show_expert": "0a343b",
       "show_expert_desc": "3a934f",
       "audio": {
