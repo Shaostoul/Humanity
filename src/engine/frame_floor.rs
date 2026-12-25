@@ -32,7 +32,7 @@ const BEHIND_M: f32 = 0.05;
 /// plate leans. Nothing when they all lie on one.
 fn by_plate(floor: &Floor, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Vec<Vertex>, Vec<u32>)> {
     // The mesh may have been told of its edges already, which are kept where the direction was (BUG-NEW-19).
-    let behind = |v: &Vertex| f64::from(v.position[2] - crate::renderer::soft_edges::direction(v).z * BEHIND_M);
+    let behind = |v: &Vertex| f64::from(v.position[2] - v.normal[2] * BEHIND_M);
     let on = |t: &[u32]| floor.plate_at(t.iter().map(|&i| behind(&verts[i as usize])).sum::<f64>() / 3.0);
     let mut plates: Vec<i64> = indices.chunks_exact(3).map(on).collect();
     let all = plates.clone();
