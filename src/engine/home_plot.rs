@@ -1637,6 +1637,8 @@ fn carry_with_home(state: &mut EngineState, mv: HomeMove) {
 /// ground floor under a slab stands on the ground floor. Also what a relay's correction does
 /// (engine/move_check.rs).
 pub(crate) fn put_player_at(state: &mut EngineState, at: Vec3) {
+    // Up from a seat or a bed, which would hold them where it stands: a visitor shown out of a home while they sat in it.
+    state.interact.me = None;
     let camera_moves = !state.gui_state.build.showroom_active && !state.construction_cam_active;
     let standing = Standing {
         camera: &mut state.camera.position,
