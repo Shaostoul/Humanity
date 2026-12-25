@@ -24,8 +24,7 @@
 // ones are withdrawn. The desktop app's UNANSWERED_KEPT in src/net/dm_store.rs.
 const PASSES_UNSURE_KEPT = 4;
 // Choice notes (10n) remembered by signature hash, so each is applied once.
-// They come from the person's own clicks, so this is years of them (the
-// desktop app keeps as many block notes, src/net/block_list.rs).
+// They come from the person's own clicks, so this is years of them.
 const SELF_NOTES_REMEMBERED = 4096;
 // The scratch pad's notes kept (10n N8; the desktop app's SCRATCHPAD_KEPT).
 const SCRATCH_KEPT = 500;
@@ -44,6 +43,10 @@ const hosDmStore = {
   // the encrypted meta box and built from sealed control messages.
   following: new Set(),
   followers: new Set(),
+  // peer -> when I last made them a friend (a follow or a contact request), here or on another device
+  // of mine: a block since lifted takes back nothing given since (chat-privacy.js takeBackFrom). A pass
+  // alone sets no date: my devices renew passes by themselves.
+  befriendedAt: {},
   // ── Friendship passes v3 (v2 2026-10-09, blocking-and-safe-mode.md 10b; v3
   // 2026-11-21). Saved under new names each time (passesFromV3 / passesSentV3 /
   // passesUnsureV3): the v1 certsFrom / certsSent and the v2 passesFrom /
@@ -54,7 +57,7 @@ const hosDmStore = {
   // withdrawal still waiting (serials only) keeps its name and still goes out.
   passServer: '',      // did:hum of the server these passes were given on (a changed one voids them)
   certsFrom: {},       // peer -> the pass THEY gave ME (v3 JSON), presented whenever I reach them
-  certsSent: {},       // peer -> [{serial, may}] passes I gave them that still stand
+  certsSent: {},       // peer -> [{serial, may, at}] passes I gave them that still stand (`at`: when each was signed, ms)
   withdrawalsPending: [], // serials I withdrew that the relay has not confirmed yet
   // ── A pass counts as given only once the server took it (10l, 2026-10-10).
   // A pass is in certsSent only after the relay's `dm_put_ok`. Until then it
@@ -65,7 +68,7 @@ const hosDmStore = {
   // until the server answers or it is withdrawn: Unfollow and Block withdraw
   // these too, and a pass the server did take withdraws every other one still
   // waiting for that friend (they hold the taken one, so none is needed).
-  passesUnsure: {},    // peer -> [{serial, may}] passes sent that the relay has not said it took
+  passesUnsure: {},    // peer -> [{serial, may, at}] passes sent that the relay has not said it took
   // ── The choice for each friend (10n, 2026-10-10, blocking-and-safe-mode.md) ──
   // What I chose each friend's pass to let them do (the ticks on "People I
   // choose", 10c-ii), with when it was made (ms). The same on every device of
@@ -106,16 +109,12 @@ const hosDmStore = {
   // reply presents to their relay on Accept; null for a DM my settings refused
   // (no pass came with it). Never holds any text.
   contactRequests: {}, // key -> {key, name, pass, ts}
-  // ── Blocked people (step C, 2026-10-09, blocking-and-safe-mode.md 10d):
-  // identity keys (lowercase hex), never names, each with when it was
-  // blocked. Kept only here, encrypted; my other devices learn of a change
-  // through a sealed note to myself (chat-privacy.js), the server never.
-  blocked: {},         // key -> {ts}
-  // Notes to myself not sent yet (Block or Unblock while not connected),
-  // oldest first, at most one per key: [{action, key, at}], `at` when it was
-  // made, which the note is signed with (so every device dates it the same,
-  // and clears the choice for them as of that time, 10n).
-  blockNotesPending: [],
+  // ── Blocked people (step C, 2026-10-09, blocking-and-safe-mode.md 10d): one
+  // mark for each person ever blocked, the same on every device of mine
+  // (/shared/block.js, which every rule about them is in). Kept here, encrypted;
+  // chat-privacy.js exchanges a sealed copy with the server.
+  blockMarks: {},      // id -> [when blocked, when unblocked, name]
+  blocksLost: false,   // what this browser kept could not be read, so the marks started again
   // ── The scratch pad (10n N8, 2026-10-10): its notes, oldest first, at most
   // SCRATCH_KEPT, each {content, timestamp, replyTo?} (every note is mine, so
   // no key is kept on each: a key is 3,904 characters). Kept here, encrypted,
@@ -239,9 +238,9 @@ const hosDmStore = {
     const next = {
       _key: key, me: meHex, scope, _pinsScope: pinsScope,
       conversations: new Map(), _seen: new Set(), lastRead: {}, highWater: 0,
-      following: new Set(), followers: new Set(), passServer: '', certsFrom: {}, certsSent: {},
+      following: new Set(), followers: new Set(), befriendedAt: {}, passServer: '', certsFrom: {}, certsSent: {},
       withdrawalsPending: [], passesUnsure: {}, passChoice: {}, choiceNotesPending: [], unfollowsPending: [],
-      selfNotesSeen: [], passChangedElsewhere: {}, contactRequests: {}, blocked: {}, blockNotesPending: [],
+      selfNotesSeen: [], passChangedElsewhere: {}, contactRequests: {}, blockMarks: {}, blocksLost: false,
       warningsOn: true, groupReports: {}, outbox: [], notSent: {}, scratch: [], keyCards: { pins: {}, changes: {} },
     };
     const record = (of) => this._idb(this._tx('meta', 'readonly').get(of)).catch(() => null);
@@ -251,6 +250,7 @@ const hosDmStore = {
     if (meta) {
       next.highWater = Number(meta.hw) || 0;
       const m = meta.box ? await this._decrypt(meta.box, key) : null;
+      next.blocksLost = !!meta.box && !m;
       if (m) {
         if (m.lastRead) next.lastRead = m.lastRead;
         if (Array.isArray(m.following)) next.following = new Set(m.following);
@@ -260,10 +260,10 @@ const hosDmStore = {
         if (isMap(m.passesSentV3)) next.certsSent = m.passesSentV3;
         if (isMap(m.passesUnsureV3)) next.passesUnsure = m.passesUnsureV3;
         if (typeof m.warningsOn === 'boolean') next.warningsOn = m.warningsOn;
-        for (const list of ['withdrawalsPending', 'choiceNotesPending', 'unfollowsPending', 'selfNotesSeen', 'blockNotesPending', 'outbox']) {
+        for (const list of ['withdrawalsPending', 'choiceNotesPending', 'unfollowsPending', 'selfNotesSeen', 'outbox']) {
           if (Array.isArray(m[list])) next[list] = m[list];
         }
-        for (const map of ['passChoice', 'passChangedElsewhere', 'contactRequests', 'blocked', 'groupReports', 'notSent']) {
+        for (const map of ['befriendedAt', 'passChoice', 'passChangedElsewhere', 'contactRequests', 'blockMarks', 'groupReports', 'notSent']) {
           if (isMap(m[map])) next[map] = m[map];
         }
       }
@@ -367,6 +367,7 @@ const hosDmStore = {
       lastRead: this.lastRead,
       following: Array.from(this.following),
       followers: Array.from(this.followers),
+      befriendedAt: this.befriendedAt,
       passServer: this.passServer,
       passesFromV3: this.certsFrom,
       passesSentV3: this.certsSent,
@@ -378,8 +379,7 @@ const hosDmStore = {
       selfNotesSeen: this.selfNotesSeen,
       passChangedElsewhere: this.passChangedElsewhere,
       contactRequests: this.contactRequests,
-      blocked: this.blocked,
-      blockNotesPending: this.blockNotesPending,
+      blockMarks: this.blockMarks,
       warningsOn: this.warningsOn,
       groupReports: this.groupReports,
       outbox: this.outbox,
@@ -388,8 +388,16 @@ const hosDmStore = {
   },
 
   // ── Social graph API (follows removal, 2026-08-24) ──
-  setFollowing(peer, on) {
-    if (on) this.following.add(peer); else this.following.delete(peer);
+  /** `at`: the signed time of the follow or contact request (default now). */
+  setFollowing(peer, on, at) {
+    if (on) {
+      this.following.add(peer);
+      // The latest time counts, whatever order they are read in.
+      this.befriendedAt[peer] = Math.max(Number(at) || this.dateFor(peer), this.befriendedAt[peer] || 0);
+    } else {
+      this.following.delete(peer);
+      delete this.befriendedAt[peer];
+    }
     this._persistMeta();
   },
   setFollower(peer, on) {
@@ -426,10 +434,10 @@ const hosDmStore = {
   storeCertFrom(peer, cert) { this.certsFrom[peer] = cert; this._persistMeta(); },
   forgetCertFrom(peer) { delete this.certsFrom[peer]; this._persistMeta(); },
   certSentTo(peer) { return Array.isArray(this.certsSent[peer]) && this.certsSent[peer].length > 0; },
-  /** Record a pass I gave `peer` (minted here or echoed from my other device), once per serial. */
-  recordPassSent(peer, serial, may) {
+  /** Record a pass I gave `peer` (minted here or echoed from my other device), signed at `at`, once per serial. */
+  recordPassSent(peer, serial, may, at) {
     const list = this.certsSent[peer] || (this.certsSent[peer] = []);
-    if (!list.some((p) => p.serial === serial)) list.push({ serial, may });
+    if (!list.some((p) => p.serial === serial)) list.push({ serial, may, at: Number(at) || 0 });
     // A pass to them stands again on record here: this device knows what they hold (10m R3).
     delete this.passChangedElsewhere[peer];
     this._persistMeta();
@@ -438,28 +446,29 @@ const hosDmStore = {
    * Take back every pass I gave `peer`: their serials wait for the relay to
    * confirm. That includes the ones sent whose answer has not come (10l): one
    * of them may be standing on the server. The choice of what they may do is
-   * cleared too (10n N3, clearChoice, as of `at`: the Unfollow's or the
-   * Block's own time when it has one; `force` for a Block), so a friendship
-   * begun again starts from the defaults.
+   * cleared too (10n N3, clearChoice, as of `at`: the Unfollow's own time
+   * when it has one), so a friendship begun again starts from the defaults.
    */
-  withdrawPassesTo(peer, at, force) {
-    const gone = (this.certsSent[peer] || []).concat(this.passesUnsure[peer] || []).map((p) => p.serial);
-    delete this.certsSent[peer];
-    delete this.passesUnsure[peer];
-    this.clearChoice(peer, at, force);
+  withdrawPassesTo(peer, at) {
+    const gone = this.withdrawPassesWhere(peer, () => true);
+    this.clearChoice(peer, at);
     delete this.passChangedElsewhere[peer];
-    for (const s of gone) if (!this.withdrawalsPending.includes(s)) this.withdrawalsPending.push(s);
     this._persistMeta();
     return gone;
+  },
+  /** Withdraw one pass of mine by its serial: one from before a block (chat-privacy.js). */
+  withdrawSerial(serial) {
+    if (!this.withdrawalsPending.includes(serial)) this.withdrawalsPending.push(serial);
+    this._persistMeta();
   },
   /**
    * Replace every pass I gave `peer` with this one (the server took a pass
    * carrying my choice for them: passTaken). The old serials wait for the
    * relay to confirm their withdrawal.
    */
-  replacePassTo(peer, serial, may) {
+  replacePassTo(peer, serial, may, at) {
     const old = (this.certsSent[peer] || []).map((p) => p.serial).filter((s) => s !== serial);
-    this.certsSent[peer] = [{ serial, may }];
+    this.certsSent[peer] = [{ serial, may, at: Number(at) || 0 }];
     delete this.passChangedElsewhere[peer];
     for (const s of old) if (!this.withdrawalsPending.includes(s)) this.withdrawalsPending.push(s);
     this._persistMeta();
@@ -474,9 +483,10 @@ const hosDmStore = {
    * this device's own pass echoing back after a newer one replaced it). An
    * echo never changes the choice and never withdraws another pass. It does
    * clear a mark "changed on my other device" (10m R3): a pass of mine stands
-   * with them again. Returns the serials withdrawn (this one, or none).
+   * with them again. `at`: when it was signed. Returns the serials withdrawn
+   * (this one, or none).
    */
-  adoptEchoedPass(peer, serial, may) {
+  adoptEchoedPass(peer, serial, may, at) {
     if (this.withdrawalsPending.includes(serial)) return [];
     // Already on record here: this device's own pass coming back, or one
     // recorded before. It says nothing new.
@@ -489,7 +499,7 @@ const hosDmStore = {
       this._persistMeta();
       return [serial];
     }
-    this.recordPassSent(peer, serial, may);
+    this.recordPassSent(peer, serial, may, at);
     return [];
   },
   /**
@@ -512,9 +522,9 @@ const hosDmStore = {
    * never answers cannot grow the list without end. Returns the serials
    * withdrawn, for the caller to send.
    */
-  passSending(peer, serial, may) {
+  passSending(peer, serial, may, at) {
     const list = this.passesUnsure[peer] || (this.passesUnsure[peer] = []);
-    if (!list.some((p) => p.serial === serial)) list.push({ serial, may });
+    if (!list.some((p) => p.serial === serial)) list.push({ serial, may, at: Number(at) || 0 });
     const over = list.splice(0, Math.max(0, list.length - PASSES_UNSURE_KEPT)).map((p) => p.serial);
     for (const s of over) if (!this.withdrawalsPending.includes(s)) this.withdrawalsPending.push(s);
     this._persistMeta();
@@ -604,12 +614,13 @@ const hosDmStore = {
    * away what it allows) or voided by a new server identity.
    */
   passTaken(peer, serial, may) {
+    const { at } = (this.passesUnsure[peer] || []).find((p) => p.serial === serial) || {};
     if (!this._dropUnsure(peer, serial)) return false;
     const others = (this.passesUnsure[peer] || []).map((p) => p.serial);
     delete this.passesUnsure[peer];
     for (const s of others) if (!this.withdrawalsPending.includes(s)) this.withdrawalsPending.push(s);
-    if (this._canonMay(may) === this.choiceMay(peer)) this.replacePassTo(peer, serial, may);
-    else this.recordPassSent(peer, serial, may);
+    if (this._canonMay(may) === this.choiceMay(peer)) this.replacePassTo(peer, serial, may, at);
+    else this.recordPassSent(peer, serial, may, at);
     return true;
   },
   /**
@@ -655,8 +666,11 @@ const hosDmStore = {
    */
   choiceTimeNow(peer) {
     const kept = this.passChoice[peer];
-    return Math.max(Date.now(), kept ? (Number(kept.at) || 0) + 1 : 0);
+    return Math.max(this.dateFor(peer), kept ? (Number(kept.at) || 0) + 1 : 0);
   },
+  /** The date of something I give `peer` now: now, or just after the last time I blocked them, when a
+   *  device of mine whose clock runs ahead made that block (blockedSince would void it). */
+  dateFor(peer) { return HosBlockList.afterBlock(this.blockMarks, peer, Date.now()); },
   /**
    * The person chose here (N1): `may` for `peer`, made at `at` (default now).
    * Kept, and queued as a note for my other devices (replacing an older one
@@ -699,32 +713,35 @@ const hosDmStore = {
   },
   /**
    * Unfollow or Block (N3): the choice for `peer` is cleared as of `at` (their
-   * own time, the same on every device: the unfollow's or the block note's
-   * signed time), kept as an empty one so an older note cannot bring it back.
+   * own time, the same on every device: the unfollow's signed time, or when
+   * they were blocked), kept as an empty one so an older note cannot bring it back.
    * Without `at`, a time that wins here now, and nothing when there is no
    * choice to clear. An Unfollow clears it only when it is the newer word, as
    * any choice note would (so a tick made on my other device after it, before
-   * that device heard of it, ends the same on every device); a Block (`force`)
-   * clears it whatever its time, because a choice note about someone I blocked
-   * is ignored (N2), so every device ends cleared. A choice note still waiting
-   * for them goes. Returns true when it cleared one.
+   * that device heard of it, ends the same on every device); a Block clears
+   * what was chosen up to `until`: its own date once it has been lifted, no
+   * end (Infinity) while it stands, because a choice note about someone I
+   * blocked is ignored (N2), so every device ends cleared. A choice note still
+   * waiting for them goes with it. Returns true when it cleared one.
    */
-  clearChoice(peer, at, force) {
+  clearChoice(peer, at, until) {
     if (!peer) return false;
+    if (until !== undefined) this.choiceNotesPending = this.choiceNotesPending.filter((n) => n.peer !== peer || n.at > until);
     const kept = this.passChoice[peer] || null;
     let when = Number(at) || 0;
     if (!when) {
       if (!this.choiceOf(peer)) return false;
       when = this.choiceTimeNow(peer);
     }
-    if (force) {
+    if (until !== undefined) {
+      if (kept && kept.at > until) return false;
       when = Math.max(when, kept ? Number(kept.at) || 0 : 0);
       if (kept && kept.may === '' && (Number(kept.at) || 0) === when) return false;
     } else if (!this._choiceWins('', when, kept)) {
       return false;
     }
     this.passChoice[peer] = { may: '', at: when };
-    this.choiceNotesPending = this.choiceNotesPending.filter((n) => n.peer !== peer);
+    if (until === undefined) this.choiceNotesPending = this.choiceNotesPending.filter((n) => n.peer !== peer);
     this._persistMeta();
     return true;
   },
@@ -895,46 +912,33 @@ const hosDmStore = {
   },
 
   // ── Blocked people (step C) ──
-  _blockKey(key) { return typeof key === 'string' ? key.trim().toLowerCase() : ''; },
-  isBlocked(key) {
-    const k = this._blockKey(key);
-    return !!k && Object.prototype.hasOwnProperty.call(this.blocked, k);
+  isBlocked(key) { return HosBlockList.blockedAt(this.blockMarks, key) !== null; },
+  /** Blocked at any time since `ts`: a note of mine from before then gives them nothing. */
+  blockedSince(key, ts) { return HosBlockList.blockedSince(this.blockMarks, key, ts); },
+  /** The latest date of anything I gave `peer` that this store knows of: the follow, a pass, a choice (0
+   *  for nothing). A block is dated after it, or one made here would leave standing what a device whose
+   *  clock runs ahead gave them (the desktop's DmStore::given_at). */
+  givenAt(peer) {
+    const passes = [...(this.certsSent[peer] || []), ...(this.passesUnsure[peer] || [])].map((p) => p.at || 0);
+    const choice = this.passChoice[peer];
+    return Math.max(0, this.befriendedAt[peer] || 0, choice ? Number(choice.at) || 0 : 0, ...passes);
   },
-  /**
-   * Put `key` on the list (with when) or take it off. Returns true when the
-   * list changed: blocking someone already blocked keeps the first date.
-   */
-  setBlocked(key, on, ts) {
-    const k = this._blockKey(key);
-    if (!k) return false;
-    if (on) {
-      if (this.isBlocked(k)) return false;
-      this.blocked[k] = { ts: Number(ts) || Date.now() };
-    } else {
-      if (!this.isBlocked(k)) return false;
-      delete this.blocked[k];
-    }
-    this._persistMeta();
-    return true;
+  /** Change the marks with `change` (a HosBlockList function that says whether it did), and keep them. */
+  changeBlocks(change) {
+    const changed = change(this.blockMarks);
+    if (changed) this._persistMeta();
+    return changed;
   },
-  /** Everyone blocked, newest first: [{key, ts}]. */
-  blockedList() {
-    return Object.keys(this.blocked)
-      .map((key) => ({ key, ts: Number(this.blocked[key] && this.blocked[key].ts) || 0 }))
-      .sort((a, b) => b.ts - a.ts);
-  },
-  /** Queue a note to myself made at `at` (default now); a newer one for the same key replaces the older. */
-  queueBlockNote(action, key, at) {
-    const k = this._blockKey(key);
-    this.blockNotesPending = this.blockNotesPending.filter((n) => n.key !== k);
-    this.blockNotesPending.push({ action, key: k, at: Number(at) || Date.now() });
-    this._persistMeta();
-  },
-  /** A queued note went out. */
-  blockNoteSent(action, key) {
-    const before = this.blockNotesPending.length;
-    this.blockNotesPending = this.blockNotesPending.filter((n) => !(n.action === action && n.key === key));
-    if (this.blockNotesPending.length !== before) this._persistMeta();
+  /** Everyone blocked, newest first: [{id, name, ts}]. */
+  blockedList() { return HosBlockList.people(this.blockMarks); },
+  /** Everyone I keep something for that Block takes back (chat-privacy.js takeBackFrom): people
+   *  followed, given a pass or a choice, or waiting in Requests. The desktop's DmStore::people. */
+  peopleGiven() {
+    const some = (kept) => Object.keys(kept).filter((k) => kept[k].length);
+    return [...this.following, ...some(this.certsSent), ...some(this.passesUnsure),
+      ...Object.keys(this.passChoice).filter((k) => this.passChoice[k].may),
+      ...this.choiceNotesPending.map((n) => n.peer), ...this.unfollowsPending.map((u) => u.peer),
+      ...Object.keys(this.contactRequests)];
   },
 
   // ── Warnings on messages (step F) ──

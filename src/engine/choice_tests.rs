@@ -19,7 +19,7 @@ fn defaults() -> String {
 
 /// A pass of ours with the defaults, as if minted and taken before the test starts.
 fn default_pass(serial: &str) -> SentPass {
-    SentPass { serial: serial.repeat(16), may: defaults() }
+    SentPass { serial: serial.repeat(16), may: defaults(), at: 0 }
 }
 
 /// Deliver to device `to`, in order, every `dm_put` among `frames` that went to our own mailbox
@@ -175,7 +175,7 @@ fn a_note_is_applied_once_the_newer_winning_and_never_shown() {
     crate::engine::dm::ingest_dm(&mut b, &note(seed.secret(), &me, &ben.1, "invite", base + 3));
     assert_eq!(may(&b, &ben.1), "message", "at an equal time the larger may wins");
 
-    let p = SentPass { serial: "c1".repeat(16), may: "message".into() };
+    let p = SentPass { serial: "c1".repeat(16), may: "message".into(), at: 0 };
     b.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p.clone());
     confirmed(&mut b, &p.serial); // my other device withdrew it: Ben is marked
     assert!(b.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1));
@@ -201,8 +201,7 @@ fn a_note_is_applied_once_the_newer_winning_and_never_shown() {
     let bad = DmInner { text: format!("[[hum:choice:v1]]{} /give", ben.1), ..bad };
     assert!(!crate::engine::dm::ingest_dm(&mut b, &bad), "a malformed note is never shown");
     let store = b.chat.dm_store.as_ref().unwrap();
-    // Cy's choice is the Block's clear (the empty may since 10o O6), which the note did not replace.
-    assert_eq!((store.choice(&cy.1).map(|c| c.may.as_str()), store.choice(&me)), (Some(crate::net::dm_store::CLEARED), None), "one about someone I blocked, or naming me, changes nothing");
+    assert_eq!((store.choice(&cy.1), store.choice(&me)), (None, None), "one about someone I blocked, or naming me, changes nothing");
     assert!(store.conversation(&me).is_empty(), "and no note is ever stored as a message");
     tidy(&b);
 }
@@ -491,7 +490,7 @@ fn sequence_an_unfollow_made_offline() {
     let (mut desk, desk_sent) = app(seed.secret(), &me, "s4-desk", &[ben.clone(), cy.clone()]);
     desk.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, default_pass("c4"));
     let (mut laptop, laptop_sent) = app(seed.secret(), &me, "s4-laptop", &[ben.clone()]);
-    let p0 = SentPass { serial: "70".repeat(16), may: "call,give".into() };
+    let p0 = SentPass { serial: "70".repeat(16), may: "call,give".into(), at: 0 };
     for d in [&mut desk, &mut laptop] {
         let store = d.chat.dm_store.as_mut().unwrap();
         store.record_pass_sent(&ben.1, p0.clone());
@@ -532,7 +531,7 @@ fn sequence_an_unfollow_made_offline() {
     assert_eq!(laptop.chat.dm_store.as_ref().unwrap().intended_may_wire(&ben.1), "give", "a choice made after the Unfollow still wins");
 
     // An Unfollow still waiting when the person blocks them is never sent: nothing ever goes to a
-    // blocked person (10d), and the block's own note tells my other devices.
+    // blocked person (10d), and the block list tells my other devices.
     let link = desk.chat.ws_client.take();
     crate::engine::dm::set_follow(&mut desk, &cy.1, false);
     crate::engine::block::block(&mut desk, &cy.1);

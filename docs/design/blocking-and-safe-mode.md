@@ -215,7 +215,9 @@ judged by what the relay must know at `dm_put` and what it must **store**.
 
 Follow and unfollow are sealed control notes (`[[hum:follow]]`, `[[hum:unfollow]]`). When a follow
 becomes mutual, each app makes a pass and sends it as `[[hum:friend-cert]]`. The store that holds
-follows and passes is **per server** (`DmStore::load`); the block list is not (10d). What a pass
+follows and passes is **per server** (`DmStore::load`); the block list is not (10d). The desktop app
+takes these notes in for every server it is connected to, the ones in the background too; what it owes
+there goes out once that server is the open one (`engine/dm.rs` `apply_control`). What a pass
 says and how it is taken back: section 5 and 10b.
 
 ### 3.3 Every way one person can reach another
@@ -322,7 +324,8 @@ record (4.3).
 Two halves, together:
 
 - **Your app** drops everything whose verified sender is on your block list, on every path, the
-  instant you press Block. The list lives on your devices.
+  instant you press Block. The list lives on your devices, and sealed on your servers, which cannot
+  read it (10d).
 - **The relay** stops honouring the pass you gave them, because Block takes it back. With messages,
   calls and gifts at their safe settings, that closes the door on the server too: nothing is
   stored, delivered or pushed. If you have opened a kind to "Anyone", a blocked person's message is
@@ -407,7 +410,7 @@ A permit to build on your plot works the same way since 2026-10-12: it carries a
 (`hum/permit/v3\n{audience}\n{plot}\n{grantee}\n{serial}\n{expiry}`), is withdrawn by the same
 message and list, and still has an end date, because lending your plot is a temporary thing. The
 Household card has Take back. **Block takes back every permit the blocked person holds**
-(`take_back_from_blocked` in `src/engine/household.rs`): someone you let build on your plot who then
+(`enforce_on_store` in `src/engine/block.rs`): someone you let build on your plot who then
 harasses you loses that the moment you say so.
 
 ---
@@ -886,7 +889,7 @@ withdraws the pass you gave them, so under the safe defaults (10c) the relay ref
 calls and gifts from then on.
 
 **What Block does, at once and without a confirmation dialog** (it is undoable):
-1. Adds their identity key (never a name) to your block list, with the date.
+1. Puts them on your block list, by their identity key, with the date and the name they went by.
 2. Withdraws every pass you gave them (`cert_revoke` for each serial) and every permit (5.6),
    unfollows, clears your ticks for them, drops any request of theirs and anything still waiting to
    be sent to them, and takes them off the protected setup's list of friends. On your other servers
@@ -899,26 +902,89 @@ calls and gifts from then on.
    ever sent to the blocked person (4.7).
 
 **Unblock** removes them from the list. It does not re-follow or re-issue a pass: becoming
-friends again is a fresh follow or contact request.
+friends again is a fresh follow or contact request, and neither can be sent to somebody still blocked.
 
 **Where the list lives:** one encrypted file per identity on the device
-(`src/net/block_list.rs`), the encrypted local store on the web. It holds on every server.
+(`src/net/block_list.rs`), the encrypted local store on the web (`web/shared/block.js` has its rules,
+`web/chat/chat-dm-store.js` keeps it). It holds on every server.
 
-**Your other devices learn it** through two sealed control notes addressed to yourself only (the
-same self-copy path follows use), so the list is the same everywhere without the server knowing it:
-`[[hum:block:v1]]<key>` and `[[hum:unblock:v1]]<key>`, constants beside `CTL_FOLLOW` in
-`src/net/dm_pq.rs` and in `web/shared/block.js`, which must match exactly. A note addressed to
-anyone but yourself is ignored. Made while no server is connected, a note waits and goes on the next
-connection.
+**Every device with the same recovery phrase has the same list, a new one included** (2026-12-24,
+BUG-437; until then a change went to the other devices as a note in one's own mailbox, which is gone
+after 30 days, and a device set up from the phrase started with nobody blocked):
+
+- *One mark for each person ever blocked*: when they were last blocked, when they were last unblocked,
+  and the name they went by. The later of the two dates decides, and the block when both are the same.
+  Two copies are joined person by person, each date the later one of the two. A change is always dated
+  after both dates known, even by a clock that runs behind; two devices that change the same person
+  before either has heard of the other go by their clocks. So copies can be joined in any order, any
+  number of times, and a server that hands out an old one undoes nothing. One mark that is not as it
+  should be is skipped, never the list with it.
+- *Who a mark is about*: the first 8 characters of their identity key and the first 32 of the BLAKE3
+  hash of the whole key. A list of whole keys (3,904 characters each) would not fit in a message. A
+  server's bots are no people and cannot be blocked: their lines are the server's own.
+- *Every server keeps a sealed copy* (`src/relay/handlers/block_lists.rs`, the table `block_lists`),
+  under a key from the recovery phrase ([cryptography.md](../reference/cryptography.md)). It says what
+  it holds as it signs a device in, before any mail is asked for, and to each of the person's sockets
+  whenever that changes: `{"type":"block_list","data":"<base64>" or null,"version":N}`. A device that
+  holds more answers with `{"type":"block_list_put","data":"<base64>","after":N}`, kept only over the
+  version it read; otherwise it hears what is held now, joins it and puts again. A put the server could
+  not write is answered with `failed` (below): told the old copy, each device would put again for ever.
+- *A block that arrives does what one made here does* (steps 2 and 3): what this device gave the person
+  is taken back at once. A block made with no server connected goes out as the next one signs the
+  device in.
+- *Unblocking gives nothing back, on any device*: one that was off for both the Block and the Unblock
+  still takes back what it gave before them, on each server as its store is next opened. A block that
+  stands takes back everything; one since lifted takes back only what is dated up to it, so a friendship
+  begun again on a device that has not heard of the block yet stays when it does. The follow, each pass,
+  a choice, a permit and a request go by their own dates, a follow by when it (or the contact request that
+  made it) was signed. A pass from after the block goes too when the follow it stood on does, since the
+  apps renew passes by themselves, and when it allows more than the choice left for them. A
+  follow, a pass, a choice or a building permit of my own that is read later and was made before the
+  last block is not taken up, and such a pass or permit is withdrawn: the device that gave it may be
+  gone.
+- *What is given after an Unblock counts, on every device*: only the date of the block is compared, so a
+  second Unblock made elsewhere takes nothing away; and what is given to somebody ever blocked is dated
+  after that block, though a device whose clock runs ahead made it. A block is dated after everything the
+  device knows was given to that person, for the same reason.
+- *Nothing that waited goes to somebody blocked*: a direct message written with no connection, before the
+  block, never goes, not even once they are unblocked, and reads "Not sent: you blocked them." One that
+  was already on its way has gone. The same goes for a note about a file (a cancel, say) that waited to
+  go to them; one for somebody else is never held up by it. Writing to them while they are blocked is
+  refused, with a line that says to unblock them first.
+- *A list that cannot be read is said, never taken for an empty one*: when a server could not read its
+  copy or keep a new one (`{"type":"block_list","failed":true}`, and it is given nothing), when a copy does not open (it
+  is written over by what this device knows), when a server signs the device in without a word of it,
+  and when the device's own file is damaged. The people blocked on this device stay blocked, a line says
+  that somebody blocked only elsewhere may still get through, and Settings > Safety repeats it while it
+  lasts and the server is still one of the person's.
+- *What the server's copy names*: the 600 people changed last, padded to a power of two (1 to 64 KB).
+  A device's own list has no limit.
+
+**What this cannot do, plainly:** a server sees that a person keeps a list, when it changes, and its size
+to the next power of two. It also takes back the passes, so one that writes down what it handles can tell
+that whoever lost a pass at the moment the list changed was blocked, not only unfollowed. **Nothing is
+carried over from the notes used before 2026-12-24**: whoever was blocked with an older version has to be
+blocked again. A new device does not learn of the people blocked before the latest 600. What a person gives
+on one device while another device's block of the same person stands, unheard, and is then lifted, is kept
+or taken back by those dates alone; taken back, they have to be befriended once more. Two devices that share no server cannot tell each other. A server that hides
+the list, or hands out an old one, cannot be caught at it by a new device; one that already knows of a
+block keeps it. **A device added with a link code has a key of its own, so it is not reached by this**:
+what it gave stays until the person blocks there too, and both apps say so (`person.other_devices_note`).
 
 **Where Block appears** (native first, web mirrors): beside Report in a message's menu, in the DM
 conversation header, in the member list's menu for a person, on their profile card, and on a contact
 request; the web also takes `/block <name>`, `/unblock <name>` and `/blocklist`. **Settings > Safety >
-Blocked people**: the list by member-list name (or short key), each with Unblock and the date
-blocked.
+Blocked people**: the list by the name each went by when they were blocked (or the start of their key),
+each with Unblock and the date blocked. The name comes from the list, so no server is asked who the
+blocked people are.
 
-**Tests:** `src/engine/block.rs`, `src/engine/crossing_tests/block.rs`,
-`scripts/tests/block-web.test.js` (which holds the two clients' notes to each other).
+**Tests:** `src/net/block_list_tests.rs` (the list), `src/engine/block.rs` (what a block does),
+`src/engine/crossing_tests/block.rs`, `src/engine/crossing_tests/put_answer_parity.rs` (two devices and a
+server in the background), `src/engine/household_tests.rs` (building permits),
+`src/gui/pages/chat/outbox_tests.rs` (what waited), `src/relay/features.rs`
+(`a_block_list_reaches_every_device_of_its_owner_and_nobody_else`), `scripts/tests/block-web.test.js`,
+`scripts/tests/chat-outbox-web.test.js`.
+Both apps open the same example list, `scripts/tests/fixtures/block-list-v2.json`.
 
 ## 10e. Reports the admins can check
 
@@ -1565,8 +1631,9 @@ a person talks to is not in the server's request log.
 
 **Why.** When every device rebuilt the ticks from echoes of passes, a choice made on one was lost or
 reversed on another, because echoes arrive late, out of order, or never. The house pattern for
-something a person keeps on several devices is the block list's (10d): a signed note to their own
-mailbox, applied once. The choice for each friend is such a note, and the passes follow the choice.
+something a person keeps on several devices was the block list's of that time: a signed note to their
+own mailbox, applied once (the block list itself is a sealed copy on every server since 2026-12-24,
+10d, because a note is gone after 30 days). The choice for each friend is such a note, and the passes follow the choice.
 
 **Wire (exact; both clients build the same bytes).** A DM from me to me, with the ordinary signed
 inner (`hum/dm/v2`), whose text is exactly `[[hum:choice:v1]]<friend key>/<may>`: the friend's

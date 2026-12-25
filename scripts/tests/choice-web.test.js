@@ -309,6 +309,7 @@ async function loadDevice(opts = {}) {
   run("shared/events.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
@@ -335,6 +336,9 @@ async function loadDevice(opts = {}) {
   ctx.appendMessage = (el) => { appended.push(el); };
   const key = await globalThis.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   ctx.getDmStoreKey = async () => key;
+  // One recovery phrase for every device of a test, as they are all mine.
+  ctx.identitySeed = async () => new Uint8Array(32);
+  ctx.pqBlockListKey = async () => LIST_KEY;
   ctx.pqAudience = () => AUD;
   ctx.pqSignMessage = async (_secret, bytes) => new Uint8Array(bytes);
   ctx.pqVerifyMessage = async (_pk, bytes, sig) => Buffer.from(bytes).equals(Buffer.from(sig));
@@ -408,6 +412,11 @@ let nextId = 500;
 /** Hand my other device what reached my mailbox, live (`dm_new`), in order, numbered as my mailbox
  *  numbers them for a page that has read it: the very next number after its read position (BUG-466:
  *  a number past the next one means rows were skipped on the way, and the page fetches again). */
+/** The sealed block lists `dev` gave the server, which holds none (block-web.test.js has the rest). */
+const lists = (dev) => dev.sock.sent.filter((m) => m.type === "block_list_put");
+const noList = { type: "block_list", data: null, version: 0 };
+const LIST_KEY = globalThis.crypto.subtle.importKey("raw", new Uint8Array(32).fill(5), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+
 async function live(dev, list) {
   for (const p of list) {
     await dev.handle({ type: "dm_new", id: dev.store.highWater + 1, content: p.content || p });
@@ -479,6 +488,9 @@ async function reconnect(dev, mailbox = []) {
 }
 
 // ── 0. The note ─────────────────────────────────────────────────────────
+/** Passes on record, without their dates (block-web.test.js looks at those). */
+const undated = (passes) => passes.map(({ serial, may }) => ({ serial, may }));
+
 
 test("10n: the note's bytes and its reading, against the spec's test vector", () => {
   assert.equal(fp.CTL_CHOICE, "[[hum:choice:v1]]");
@@ -641,12 +653,13 @@ test("10n N3: an Unfollow made offline waits, both copies, and goes on the next 
 
   // Block clears the choice as well, on both devices, and a note about her after it is ignored.
   for (const d of [a, b]) { befriend(d, BEN); chose(d, BEN, WITH_CALL, 5); }
+  await a.handle(noList);
   a.sock.sent.length = 0;
   await a.fn("blockKey")(BEN);
   await settle();
   assert.equal(a.store.choiceOf(BEN), null, "Block clears it here");
-  await live(b, toMe(a));
-  assert.ok(b.store.isBlocked(BEN), "my other device blocks him from its note");
+  await b.handle({ type: "block_list", data: lists(a)[0].data, version: 1 });
+  assert.ok(b.store.isBlocked(BEN), "my other device blocks him from the list");
   assert.equal(b.store.choiceOf(BEN), null, "and clears my choice for him");
 });
 
@@ -704,7 +717,7 @@ test("10n N4: a choice taking something away withdraws every pass beyond it at o
   assert.ok(!revokes(b).includes(passOf(toBen).serial), "and keeps the old one meanwhile");
   await answer(b, withCall);
   assert.ok(revokes(b).includes(passOf(toBen).serial), "which goes once the new one is taken");
-  assert.deepEqual(b.store.certsSent[BEN], [{ serial: passOf(withCall).serial, may: WITH_CALL }], "and the new one is the record");
+  assert.deepEqual(undated(b.store.certsSent[BEN]), [{ serial: passOf(withCall).serial, may: WITH_CALL }], "and the new one is the record");
 });
 
 // ── N6 ─────────────────────────────────────────────────────────────────
@@ -1205,7 +1218,8 @@ test("10o O3, O4: Block drops a waiting Unfollow and a waiting choice note; noth
   assert.deepEqual(puts(a).filter((m) => m.to === ANN || m.to === BEN), [], "nothing is ever sent to them");
   assert.deepEqual(toMe(a).filter((m) => textOf(m) === CTL_UNFOLLOW), [], "no Unfollow goes to my mailbox");
   assert.deepEqual(notesOf(a), [], "nor any choice note");
-  for (const k of [ANN, BEN]) assert.ok(toMe(a).some((m) => textOf(m) === "[[hum:block:v1]]" + k), "the block notes go, and say it");
+  await a.handle(noList);
+  assert.equal(lists(a).length, 1, "my other devices learn of the blocks from the list");
 });
 
 // O5 (the web's rule, kept): every path that sends withdrawals sends a waiting choice note first.

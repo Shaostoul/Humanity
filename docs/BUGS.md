@@ -8870,13 +8870,43 @@ he noticed the "2+ hour task".
   - *The Profile page signed in as "user"* when Chat had saved no name, and "user" is no placeholder, so the relay registered it to the key: it sends no name now and is signed in under the one already registered.
   - Wording: the profile request's comment and the technical page ("per person": the limit is per key) say what is true. The cross-device gap the critic raised is BUG-437.
 
-## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (OPEN, the words shipped 2026-11-29)
+## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (blocks between devices with one recovery phrase FIXED 2026-12-24; a device added with a link code still OPEN)
 
 - **Found**: the sixth review of BUG-436 (2026-11-29), older than it but widened by the profile check trying every key of a name.
 - **What happens**: each device linked to a name by a link code has a key of its own and gives friendship passes of its own (passes are shared only among devices holding the same key, through that key's own mailbox; storage/friend_passes.rs says why a withdrawal is its key's). Ann blocks or unfollows Bob on her phone: the phone's passes are taken back, but the pass her laptop gave still unlocks her friends-only links, location and personal details on her profile (handlers/profile.rs tries every key of her name), and Bob's messages and calls to the laptop stay in the friends lane until she unfollows or blocks him on the laptop too.
 - **Said now** (2026-11-29): both apps say so where Unfollow and Block are, when the server's device list shows the account has other devices, naming them: under Block on the desktop's profile card (`own_profile.rs other_devices_words`, `blocking.rs`), and as a notice after an Unfollow or a Block on the website (`web/shared/other-devices.js`, `chat-privacy.js sayOtherDevicesKeepPasses`); words by key with a hint (`person.other_devices_note`, `person.other_devices_hint`). Held by `own_profile::tests::the_other_devices_are_named_under_unfollow_and_block` and `scripts/tests/name-held-web.test.js` ("the other devices are named").
-- **The fix, not built**: the person's devices telling each other about blocks, unfollows and withdrawals, verified as the same person, which is what the device cards of `docs/design/dm-forward-secrecy.md` rung 1 make possible (each device's card signed by the person's identity). No cross-key sync is built before them (the coordinator, 2026-11-29).
-- **Waits (2026-12-17, the bug lane)**: on the device cards of `docs/design/dm-forward-secrecy.md` rung 1, which let a person's devices tell each other about blocks and withdrawals as the same person; the coordinator ruled out any cross-key sync before them (2026-11-29). What happens is said in both apps meanwhile.
+- **Looked at again (2026-12-24)**: a person has two kinds of second device. One restored from the
+  recovery phrase has the same key, and a block reached it only as a note in the person's own mailbox,
+  gone after 30 days: a device that was off for longer never heard of it, and a new one started with
+  nobody blocked. One added with a link code has a key of its own, and hears nothing at all. The two
+  bullets that stood here said the device cards of `docs/design/dm-forward-secrecy.md` rung 1 would cure
+  this. They do not: a device card is signed by the identity it belongs to, so it joins the devices of
+  ONE identity, the first kind.
+- **Fixed for the first kind (2026-12-24)**: one sealed block list, held by every server the person uses
+  and joined on every device (`docs/design/blocking-and-safe-mode.md` 10d): `src/net/block_list.rs`,
+  `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
+  months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
+  back what it gave them itself.
+- **Open for the second kind**: what a device added with a link code gave stays until the person blocks
+  there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
+- **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
+  server could not read was taken for an empty one; a friendship begun again after an Unblock was taken
+  back on the person's second server; a building permit outlived Block and Unblock; a pass read later in
+  the mailbox was dropped without being withdrawn; a server that could read the list but not write it was
+  asked again for ever; a device that heard late of a block since lifted took back the friendship begun
+  again after it, because a follow had no date (it has one now, `befriended_at`), and later because a
+  pass had none (it has one now, `SentPass.at`); a direct message that waited for a connection went to
+  somebody blocked meanwhile; a request or a pass still being sealed when Block was pressed went out on the
+  website; a pass marked "changed on my other device" by the block's own withdrawal was never given again;
+  a file's note waiting for somebody blocked held up, on the website, the notes to everybody after them;
+  and the website let somebody blocked be followed.
+- **Held by**: `src/net/block_list_tests.rs`, `src/engine/block.rs`, `src/engine/household_tests.rs`,
+  `what_is_given_after_an_unblock_counts_on_every_device` (src/engine/crossing_tests/put_answer_parity.rs),
+  `a_block_list_reaches_every_device_of_its_owner_and_nobody_else` (src/relay/features.rs),
+  `scripts/tests/block-web.test.js`, and `nothing_that_waited_goes_to_somebody_i_blocked`
+  (src/gui/pages/chat/outbox_tests.rs) with its twin in `scripts/tests/chat-outbox-web.test.js`. The rules were broken on purpose one by one, and each break turned a
+  test red.
+
 ## BUG-438: the website's person card Follow button did nothing (FIXED 2026-11-30, found 2026-11-30)
 
 - **Symptom**: on the website, a person's card (web/chat/chat-profile.js `showViewProfileCard`) offered Follow or Unfollow; pressing it closed the card and nothing happened: no follow notice went, and the person never heard.

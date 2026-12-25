@@ -20,7 +20,7 @@
 //! names, the rest of the words rebuilt from the two keys it knows from the frame, the pattern of
 //! the friendship passes and plot permits. It is good for nothing but reaching the issuer for this file.
 //!
-//! THE NOTES. Sealed DMs like the choice and block notes, never shown as messages:
+//! THE NOTES. Sealed DMs like the choice notes, never shown as messages:
 //! `[[hum:offer:v1]]{...}`, `[[hum:offer-answer:v1]]{"id","accept"}`, `[[hum:offer-cancel:v1]]{"id"}`.
 //! The offer carries the BLAKE3 of the whole file and of its list of piece hashes, never the list
 //! itself (half a megabyte for a 2 GB file, far past what a DM carries): the list travels on the

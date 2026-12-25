@@ -92,6 +92,11 @@ struct StoreBody {
     /// whenever I reach them: every dm_put, gift, call ring and direct offer.
     #[serde(default, rename = "passes_from_v3")]
     certs_from: HashMap<String, String>,
+    /// When I last followed each person I follow, or asked to be in touch, here or on another device of
+    /// mine (ms). A block since lifted takes back what is from before it and nothing given since
+    /// (engine/block.rs `enforce_on_store`). Nothing for a follow from before 2026-12-24.
+    #[serde(default)]
+    befriended_at: HashMap<String, u64>,
     /// peer → the passes I gave THEM that still stand: the serial (what a withdrawal names)
     /// and what each allows. Usually one; two devices minting at once can make two.
     #[serde(default, rename = "passes_sent_v3")]
@@ -202,7 +207,9 @@ struct StoreBody {
 
 /// A direct message waiting for the server (the outbox): the recipient's sealed `dm_put` carrying
 /// `reference` (the relay answers `dm_put_ok` / `dm_put_refused` naming it), and my own sealed
-/// copy for my other devices. `peer` and `ts` find its row.
+/// copy for my other devices. `peer` and `ts` find its row. `at`: when it was kept, dated after the
+/// last block of them (engine/block.rs `date_for`), so a later block is told from one before it even
+/// where that was dated by a clock running ahead; the message itself keeps the real time.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OutboxDm {
     pub reference: String,
@@ -210,6 +217,8 @@ pub struct OutboxDm {
     pub ts: u64,
     pub to_them: String,
     pub to_me: String,
+    #[serde(default)]
+    pub at: u64,
 }
 
 /// The key a message of mine to `peer` at `ts` has in `not_sent`.
@@ -277,11 +286,14 @@ pub struct NoteReply {
     pub timestamp_ms: u64,
 }
 
-/// A friendship pass I gave someone: what a withdrawal names, and what it allows.
+/// A friendship pass I gave someone: what a withdrawal names, what it allows, and when it was signed (ms;
+/// 0 for one from before 2026-12-24).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SentPass {
     pub serial: String,
     pub may: String,
+    #[serde(default)]
+    pub at: u64,
 }
 
 /// A conversation summary for the sidebar.
@@ -401,6 +413,17 @@ impl DmStore {
         &mut self.body.file_offers
     }
 
+    /// Drop the notes that could not go yet (`OfferRecord::unsaid`) about files offered to or by `peer`
+    /// up to `until`. True when there was one.
+    pub fn drop_file_notes(&mut self, peer: &str, until: u64) -> bool {
+        let mut any = false;
+        for r in self.body.file_offers.iter_mut().filter(|r| r.peer == peer && r.at <= until && !r.unsaid.is_empty()) {
+            r.unsaid.clear();
+            any = true;
+        }
+        any
+    }
+
     /// Start reading this server's mailbox from its beginning again: the account was erased there
     /// (BUG-259's review, 2026-11-06). The erase deletes every row of the mailbox, the marker that
     /// holds its last number included, so a sign-up there again the same day numbers its first
@@ -499,12 +522,26 @@ impl DmStore {
 
     // ── Client-side social graph (follows removal, 2026-08-24) ──
 
+    /// Follow `peer` from now, or no longer. A follow with a date of its own, as every one of the
+    /// app's has: [`DmStore::follow`].
     pub fn set_following(&mut self, peer: &str, on: bool) {
         if on {
-            self.body.following.insert(peer.to_string());
+            self.follow(peer, now_ms());
         } else {
             self.body.following.remove(peer);
+            self.body.befriended_at.remove(peer);
         }
+    }
+    /// I follow `peer`, since `at` (the signed time of the follow or contact request): the latest time
+    /// counts, whatever order they are read in.
+    pub fn follow(&mut self, peer: &str, at: u64) {
+        self.body.following.insert(peer.to_string());
+        let kept = self.body.befriended_at.entry(peer.to_string()).or_default();
+        *kept = at.max(*kept);
+    }
+    /// When I last followed `peer`, 0 when nothing says.
+    pub fn befriended_at(&self, peer: &str) -> u64 {
+        self.body.befriended_at.get(peer).copied().unwrap_or(0)
     }
     pub fn is_following(&self, peer: &str) -> bool {
         self.body.following.contains(peer)
@@ -794,18 +831,18 @@ impl DmStore {
     pub fn ticks(&self, peer: &str) -> FriendTicks {
         FriendTicks::from_may(&self.intended_may_wire(peer))
     }
-    /// A choice the person made on THIS device: it always applies, dated now, or one millisecond
+    /// A choice the person made on THIS device: it always applies, dated `now`, or one millisecond
     /// after the stored choice when this device's clock is behind the device that made that one
     /// (so a click here is never lost to a choice dated in the future). Returns its time, which
     /// its note is signed with.
-    pub fn choose(&mut self, peer: &str, may: &str) -> u64 {
-        let at = self.body.choices.get(peer).map_or(0, |c| c.at.saturating_add(1)).max(now_ms());
+    pub fn choose(&mut self, peer: &str, may: &str, now: u64) -> u64 {
+        let at = self.body.choices.get(peer).map_or(0, |c| c.at.saturating_add(1)).max(now);
         self.body.choices.insert(peer.to_string(), Choice { may: may.to_string(), at });
         at
     }
     /// [`DmStore::choose`] from ticks (the Safety page's three boxes).
     pub fn set_ticks(&mut self, peer: &str, ticks: FriendTicks) -> u64 {
-        self.choose(peer, &super::reach::intended_may_wire(ticks))
+        self.choose(peer, &super::reach::intended_may_wire(ticks), now_ms())
     }
     /// A choice that came from elsewhere, dated `at` (a choice note's signed time, 10n N2, or our
     /// own Unfollow echoed from another device): it replaces the stored one only when it is
@@ -832,22 +869,29 @@ impl DmStore {
     /// cleared, dated as [`DmStore::choose`] dates a click here. Returns its time, which the
     /// Unfollow is signed with.
     pub fn clear_choice_now(&mut self, peer: &str) -> u64 {
-        self.choose(peer, CLEARED)
+        self.choose(peer, CLEARED, now_ms())
     }
-    /// Block (10c-ii, 10n N3): the choice for `peer` is cleared whatever its time, dated now, so a
-    /// note older than this read later cannot bring it back (and notes about someone blocked are
-    /// ignored anyway). A choice note for them still waiting to go out is dropped (10o O4, the
-    /// web's rule): sent after the Block, it gave my other devices a choice this one had cleared,
-    /// and the devices then fought over their passes. True when anything changed. (Unfollow clears
-    /// it as of its own signed time instead: engine/dm.rs `set_follow`, `clear_choice_at`.)
-    pub fn clear_ticks(&mut self, peer: &str) -> bool {
+    /// Block (10c-ii, 10n N3): the choice for `peer` made up to `until` is cleared as of the block
+    /// (`at`), as on the web, so a note older than that read later cannot bring it back, and one made
+    /// after the Unblock counts, whenever it is read. `until`: the block's own date once it has been
+    /// lifted, no end while it stands. A choice note for them still waiting to go out is dropped with
+    /// it (10o O4, the web's rule): sent after the Block, it gave my other devices a choice this one
+    /// had cleared, and the devices then fought over their passes. True when anything changed.
+    /// (Unfollow clears it as of its own signed time instead: engine/dm.rs `set_follow`,
+    /// `clear_choice_at`.)
+    pub fn clear_ticks(&mut self, peer: &str, at: u64, until: u64) -> bool {
         let before = self.body.choices_pending.len();
-        self.body.choices_pending.retain(|p| p.peer != peer);
+        self.body.choices_pending.retain(|p| p.peer != peer || p.at > until);
         let dropped = self.body.choices_pending.len() != before;
-        if self.body.choices.get(peer).is_some_and(|c| c.may == CLEARED) {
+        let kept = self.body.choices.get(peer);
+        if kept.is_some_and(|c| c.at > until) {
             return dropped;
         }
-        self.choose(peer, CLEARED);
+        let at = kept.map_or(at, |c| c.at.max(at));
+        if kept.is_some_and(|c| c.may == CLEARED && c.at == at) {
+            return dropped;
+        }
+        self.body.choices.insert(peer.to_string(), Choice { may: CLEARED.to_string(), at });
         true
     }
     /// The first time a choice note (by its signature hash, `DmInner::dedupe_key`) is seen here:
@@ -915,6 +959,35 @@ impl DmStore {
         }
         out.sort();
         out
+    }
+
+    /// The latest date of anything I gave `peer` that this store knows of: the follow, a pass, a choice, a
+    /// building permit (0 for nothing). A block is dated after it (engine/block.rs `block`), or one made
+    /// here would leave standing what a device whose clock runs ahead gave them.
+    pub fn given_at(&self, peer: &str) -> u64 {
+        let passes = self.passes_sent_to(peer).iter().chain(self.passes_unanswered_to(peer)).map(|p| p.at);
+        let permits = self.permits_given().iter().filter(|p| p.to == peer).map(|p| p.at);
+        let choice = self.choice(peer).map(|c| c.at);
+        passes.chain(permits).chain(choice).max().unwrap_or(0).max(self.befriended_at(peer))
+    }
+    /// Everyone this store keeps something for that Block takes back (engine/block.rs
+    /// `enforce_on_store`): people followed, given a pass, a building permit or a choice, waiting in
+    /// Requests, or with a note about a file still waiting to go to them.
+    pub fn people(&self) -> HashSet<String> {
+        let b = &self.body;
+        let chosen = b.choices.iter().filter(|(_, c)| c.may != CLEARED).map(|(key, _)| key);
+        b.following
+            .iter()
+            .chain(b.certs_sent.keys())
+            .chain(b.passes_unanswered.keys())
+            .chain(b.permits_given.iter().filter(|g| g.state.may_stand()).map(|g| &g.to))
+            .chain(chosen)
+            .chain(b.choices_pending.iter().map(|p| &p.peer))
+            .chain(b.unfollows_pending.iter().map(|p| &p.peer))
+            .chain(b.requests.iter().map(|r| &r.key))
+            .chain(b.file_offers.iter().filter(|r| !r.unsaid.is_empty()).map(|r| &r.peer))
+            .cloned()
+            .collect()
     }
     /// The friends owed a pass (10n N4): every mutual follow, and everyone holding a pass from us,
     /// who holds no pass carrying the choice for them. The pass sweep sends each one (unless one
@@ -1270,7 +1343,7 @@ mod tests {
 
         assert!(store.set_pass_server("did:hum:one"));
         assert!(!store.set_pass_server("did:hum:one"), "the same server again changes nothing");
-        let p = |s: &str| SentPass { serial: s.into(), may: "give,invite,message,voice_message".into() };
+        let p = |s: &str| SentPass { serial: s.into(), may: "give,invite,message,voice_message".into(), at: 0 };
         store.record_pass_sent("ann", p("aa"));
         store.record_pass_sent("ann", p("aa"));
         store.record_pass_sent("ann", p("ab"));
@@ -1401,13 +1474,13 @@ mod tests {
         let chosen = FriendTicks { message: false, call: true, give: true };
         let at = store.set_ticks("ben", chosen);
         let default_may = super::super::reach::intended_may_wire(FriendTicks::default());
-        store.record_pass_sent("ann", SentPass { serial: "aa".repeat(16), may: default_may.clone() });
-        store.record_pass_sent("ben", SentPass { serial: "bb".repeat(16), may: default_may });
+        store.record_pass_sent("ann", SentPass { serial: "aa".repeat(16), may: default_may.clone(), at: 0 });
+        store.record_pass_sent("ben", SentPass { serial: "bb".repeat(16), may: default_may, at: 0 });
         assert_eq!(store.owed_passes(), vec!["ben".to_string()], "Ben's pass does not carry his choice yet");
 
         // The list: everyone holding a pass from us (Cy, sent one with a contact request) and
         // every mutual follow (Eve, whose pass has not gone out yet); not someone we only follow.
-        store.record_pass_sent("cy", SentPass { serial: "cc".repeat(16), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent("cy", SentPass { serial: "cc".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         for (peer, follows_us) in [("dee", false), ("eve", true)] {
             store.set_following(peer, true);
             store.set_follower(peer, follows_us);
@@ -1420,8 +1493,9 @@ mod tests {
         assert_eq!(store.ticks("ben"), chosen, "kept across a restart");
         assert_eq!(store.choice("ben").map(|c| c.at), Some(at), "with its time");
         assert_eq!(store.intended_may_wire("ben"), "call,give");
-        assert!(store.clear_ticks("ben"), "clearing gives the defaults");
-        assert!(!store.clear_ticks("ben"), "once");
+        let now = at + 1; // later than the choice, however fast this runs
+        assert!(store.clear_ticks("ben", now, u64::MAX), "clearing gives the defaults");
+        assert!(!store.clear_ticks("ben", now, u64::MAX), "once");
         assert_eq!(store.ticks("ben"), FriendTicks::default(), "back to the defaults");
         assert!(!store.owed_passes().contains(&"ben".to_string()), "and Ben's default pass carries the choice again");
         assert!(!store.apply_choice("ben", "call,give", at), "an older choice cannot come back after clearing");
@@ -1454,7 +1528,7 @@ mod tests {
         }
 
         store.apply_choice("ef", "give", u64::MAX - 5);
-        let at = store.choose("ef", "invite");
+        let at = store.choose("ef", "invite", now_ms());
         assert_eq!((store.intended_may_wire("ef"), at), ("invite".to_string(), u64::MAX - 4), "a choice made here always applies");
 
         assert!(store.first_sight_note("note-1"), "a note is applied the first time");
@@ -1508,10 +1582,13 @@ mod tests {
 
         store.queue_choice("dee", "call,give", t);
         store.queue_choice("eve", "give", t);
-        assert!(store.clear_ticks("dee"), "Block clears the choice");
-        assert_eq!(store.choice("dee").map(|c| c.may.as_str()), Some(CLEARED));
+        assert!(store.clear_ticks("dee", t + 1, u64::MAX), "Block clears the choice");
+        assert_eq!(store.choice("dee").map(|c| (c.may.as_str(), c.at)), Some((CLEARED, t + 1)), "as of the block");
         assert_eq!(store.pending_choices().iter().map(|p| p.peer.as_str()).collect::<Vec<_>>(), ["eve"], "and drops the note waiting for them, only theirs");
-        assert!(!store.clear_ticks("dee"), "once");
+        assert!(!store.clear_ticks("dee", t + 1, u64::MAX), "once");
+        store.apply_choice("dee", "give", t + 9);
+        assert!(store.clear_ticks("dee", t + 1, u64::MAX), "whatever its time");
+        assert_eq!(store.choice("dee").map(|c| (c.may.as_str(), c.at)), Some((CLEARED, t + 9)));
         let _ = std::fs::remove_file(&store.path);
     }
 

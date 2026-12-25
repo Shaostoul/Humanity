@@ -1779,7 +1779,7 @@ shared list (these entries). The Tasks page shows them side by side, one at a ti
 A person's own tasks, kept on each of their devices encrypted with a key from the recovery phrase
 (desktop: `<data>/tasks/<hash>.mine`, AES-256-GCM, written crash-safely; website: one record in
 the chat's own IndexedDB, AES-256-GCM), and carried between their devices as sealed notes to
-themselves in their own mailbox (`[[hum:task:v1]]`, the block list's own way): a server sees
+themselves in their own mailbox (`[[hum:task:v1]]`): a server sees
 padded sealed self-mail by day, never that it is a task. The merge is per task, the later change
 winning in any order. New task, Add to my tasks (one click on a suggested card), move, priority
 and Delete; the board's list never replaces them. A task note from anyone else is dropped, and
@@ -2008,8 +2008,10 @@ the notice in the conversation, with no button, says so and that the message sta
 Not sent (`src/engine/reach.rs` `ask_by_itself`, web `chat-privacy.js` `reachAskIfWanted`; 10c
 "Changed 2026-12-20"). **People I choose** (v0.1472): a Message, Call and Trade tick
 per friend, carried in the friendship pass (v2, never expires, withdrawn on Unfollow or Block).
-**Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told,
-synced to your own devices. **Reports the admins can check** (v0.1469): signed reports with the
+**Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told. Since
+2026-12-24 (BUG-437) every device with the same recovery phrase has the same block list, a new one
+included: each server keeps it sealed and cannot read it (a device added with a link code has a key
+of its own and is not reached). **Reports the admins can check** (v0.1469): signed reports with the
 reported person's own signed DMs as evidence, never a file; Reports page for admins and
 moderators; kept 90 days. **Help outside this server** (v0.1472): for a child or someone in
 danger, the report dialog shows the emergency number and child-report body for a country the
@@ -2112,12 +2114,12 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 - Native: `src/gui/pages/safety.rs`, `src/net/reach.rs`, `src/engine/reach.rs`,
   `src/engine/block.rs`, `src/engine/report.rs`, `src/net/report.rs`,
   `src/gui/pages/chat/report_dialog.rs`, `src/net/outside_help.rs`, `src/net/warnings.rs`,
-  `src/gui/pages/chat/warnings.rs`, `src/net/dm_store.rs` (passes, ticks, block list)
+  `src/gui/pages/chat/warnings.rs`, `src/net/dm_store.rs` (passes, ticks), `src/net/block_list.rs`
 - Web: `web/shared/reach.js`, `web/shared/block.js`, `web/shared/report.js`,
   `web/shared/warnings.js`, `web/shared/friend-pass.js`, `web/chat/chat-privacy.js` (Safety),
   `web/chat/chat-social.js`, `web/chat/chat-reports.js`, `web/chat/chat-warnings.js`
 - Server: `src/relay/handlers/reach.rs`, `src/relay/handlers/friend_passes.rs`,
-  `src/relay/handlers/reports.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
+  `src/relay/handlers/reports.rs`, `src/relay/handlers/block_lists.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
 - Data: `data/safety/` (warnings, report reasons, outside help), `data/gui/safety_presets.json`
   (the protected setup, step G, v0.1473: a PIN lock on this device's safety settings, a review of who can already reach it, public rooms and non-friends' pictures hidden, never synced; native `src/net/protected.rs`, `src/engine/protected.rs`, `src/gui/pages/safety_protected.rs`; web `web/shared/protected.js`, `web/chat/chat-protected.js`)
 

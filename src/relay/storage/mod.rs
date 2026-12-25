@@ -1850,6 +1850,16 @@ impl Storage {
             ) WITHOUT ROWID;"
         )?;
 
+        // Each person's block list as their app sealed it, for all their devices (2026-12-24,
+        // storage/block_lists.rs, BUG-437). A new table in a batch of its own.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS block_lists (
+                public_key TEXT PRIMARY KEY,
+                data       TEXT NOT NULL,
+                version    INTEGER NOT NULL
+            );"
+        )?;
+
         // Reports the admins can check (2026-10-09, storage/reports.rs; blocking-and-safe-mode.md
         // 10e): who reported whom, why, the evidence the reporter chose (with what the relay
         // could prove of it), the reporter's signature over it, and the decision. Culled 90 days
@@ -3438,6 +3448,8 @@ mod keep_time;
 pub use keep_time::Expired;
 /// Federation's numbered outbox, places in linked servers' outboxes, and their bans (2026-10-22).
 pub mod federation_log;
+/// Each person's block list, sealed by their own app (2026-12-24, BUG-437).
+mod block_lists;
 mod board;
 mod channels;
 pub use channels::{ChannelPage, Page, Revoked, RELEASE_HOLD_MS, REVOKE_PREFIX_MIN};

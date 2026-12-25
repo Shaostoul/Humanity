@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, one block list for all your devices (blocking-and-safe-mode.md 10d, BUG-437)
+
+What a person sees: whoever you block on one device is blocked on every device you use with the same recovery phrase, also
+one that was off for months and one you set up later. A message still waiting for a connection when you block somebody never
+goes to them, and says "Not sent: you blocked them." The Blocked people list shows the name each person went by when you
+blocked them. Anyone blocked before this update must be blocked once more. A device added with a link code still has a list
+of its own, and both apps go on saying so under Block. Updated in the commit, English and Chinese: the words on the Safety
+page and its technical page. English: blocking-and-safe-mode.md, dm-forward-secrecy.md, device-mesh.md, accounts-on-a-server.md,
+privacy-notice.md, the privacy policy, retention_and_deletion_semantics.md, cryptography.md, storage.md, FEATURES.md and the
+glossary's "sync". Left: the Chinese of the privacy policy and the glossary, if they are translated, and any guide that says
+blocks go to your other devices by private message.
+
 ### 2026-12-25, every chat room has a text at its top, a keep time of its own, and the ship has rooms (docs/design/chat-channels.md 8 to 10)
 
 What a person sees: a few lines at the top of every room say what it is for and how to use it, and a press folds them; the messages

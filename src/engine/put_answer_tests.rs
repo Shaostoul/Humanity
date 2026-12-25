@@ -100,12 +100,13 @@ pub(crate) fn open(put: &Value, seed: &[u8]) -> crate::net::dm_pq::DmInner {
 /// The pass a `dm_put` carries (a friendship pass or a contact request's): its serial and `may`.
 pub(crate) fn pass_in(put: &Value, seed: &[u8]) -> SentPass {
     let inner = open(put, seed);
+    let at = inner.ts;
     let cert = match inner.cert {
         Some(c) => c,
         None => crate::net::reach::parse_contact_request_text(&inner.text).expect("a pass or a request").1,
     };
     let (pass, _) = parse_friend_cert(&cert).unwrap();
-    SentPass { serial: pass.serial, may: pass.may.wire() }
+    SentPass { serial: pass.serial, may: pass.may.wire(), at }
 }
 
 fn answer(gs: &mut GuiState, put: &Value, ok: bool, reason: &str) {
@@ -135,7 +136,7 @@ fn a_pass_counts_as_given_only_once_the_server_took_it() {
     let ben = identity(231);
     let cy = identity(232);
     let (mut gs, sent) = app(seed.secret(), &me, "answer-ok", &[ben.clone(), cy.clone()]);
-    let old = SentPass { serial: "11".repeat(16), may: crate::net::reach::intended_may_wire(FriendTicks::default()) };
+    let old = SentPass { serial: "11".repeat(16), may: crate::net::reach::intended_may_wire(FriendTicks::default()), at: 0 };
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, old.clone());
 
     crate::engine::reach::set_tick(&mut gs, &ben.1, ReachKind::Call, true);
@@ -194,7 +195,7 @@ fn a_refused_or_unanswered_pass_records_nothing_and_goes_again_with_the_same_may
     let ben = identity(234);
     let dee = identity(235);
     let (mut gs, sent) = app(seed.secret(), &me, "answer-no", &[ben.clone(), dee.clone()]);
-    let old = SentPass { serial: "22".repeat(16), may: crate::net::reach::intended_may_wire(FriendTicks::default()) };
+    let old = SentPass { serial: "22".repeat(16), may: crate::net::reach::intended_may_wire(FriendTicks::default()), at: 0 };
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, old.clone());
     crate::engine::reach::set_tick(&mut gs, &ben.1, ReachKind::Call, true);
     let ticks = gs.chat.dm_store.as_ref().unwrap().ticks(&ben.1);
@@ -284,10 +285,12 @@ fn a_contact_requests_pass_counts_only_once_the_server_took_it() {
     let store = gs.chat.dm_store.as_ref().unwrap();
     assert!(store.passes_sent_to(&ben.1).is_empty(), "nothing recorded until the server took it");
     assert!(!store.is_following(&ben.1), "not following until the server took it");
+    assert_eq!(store.befriended_at(&ben.1), 0, "nor any date of a friendship, which a refusal would leave behind");
     answer(&mut gs, &request[0], true, "");
     let out = frames(&sent);
     assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [pass_in(&request[0], ben.0.secret())], "taken: its pass is recorded");
     assert!(gs.chat.dm_store.as_ref().unwrap().is_following(&ben.1), "taken: asking is following now");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().befriended_at(&ben.1), open(&request[0], ben.0.secret()).ts, "since I asked, as my other devices read it");
     assert!(gs.chat.chat_following_keys.contains(&ben.1), "and the follow shows");
     assert_eq!(puts_to(&out, &me).len(), 1, "and our self-copy goes out");
     assert_eq!(gs.chat.reach.refused.get(&ben.1), Some(&Refusal::RequestSent), "the notice says it was sent");

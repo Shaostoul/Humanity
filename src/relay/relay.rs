@@ -1554,6 +1554,12 @@ pub enum RelayMessage {
     #[serde(rename = "reach_settings")]
     ReachSettings { #[serde(skip)] to: String, settings: crate::relay::handlers::reach::ReachSettings },
 
+    /// The sealed block list held for `to` changed: each of their sockets is told what is held now,
+    /// read as it is sent (handlers/block_lists.rs `frame`), or that the change could not be kept
+    /// (`failed`), so this is never sent itself.
+    #[serde(rename = "block_list")]
+    BlockList { #[serde(skip)] to: String, #[serde(skip)] failed: bool },
+
     /// Server -> a sender refused by "who can reach me": `to` is the person they tried to reach,
     /// `kind` "message"; the same for everyone refused. `sender` routes it, unsent.
     /// `request` is true (and only then sent) when what was refused was a contact request, which
@@ -3372,6 +3378,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 let (total, online) = crate::relay::handlers::member_list::counts(&state).await;
                 let list = RelayMessage::PeerList { peers, server_version: Some(env!("BUILD_VERSION").to_string()), total, online };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await;
+                // Whom they blocked, sealed (handlers/block_lists.rs), before the channel list: an app
+                // fetches its mail on that, so it knows whom to turn away before it reads any.
+                let _ = ws_tx.send(Message::Text(crate::relay::handlers::block_lists::frame(&state, &public_key).into())).await;
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
@@ -3586,6 +3595,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 if to != &my_key_for_broadcast {
                     continue;
                 }
+            }
+            // Their block list changed: this socket reads what is held now, or skips another person's.
+            if let RelayMessage::BlockList { to: ref who, failed } = msg {
+                if who != &my_key_for_broadcast { continue; }
+                use crate::relay::handlers::block_lists;
+                let blocks = if failed { block_lists::failed_frame() } else { block_lists::frame(&state_for_broadcast, who) };
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
+                continue;
             }
             // "Who can reach me": the settings to the person's own sockets, a refusal to its sender.
             if let RelayMessage::ReachSettings { to: ref who, .. } | RelayMessage::ReachRefused { sender: ref who, .. } = msg {
@@ -3849,12 +3866,15 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
             }
-            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs), sent
-            // afresh at once, or a change about a member: the app asks about those again itself.
+            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs) or a
+            // change of their block list, sent afresh at once, or a change about a member: the app asks
+            // about those again itself.
             if matches!(msg, RelayMessage::Resync) {
                 state_for_broadcast.queue_watch.skipped(Instant::now());
                 let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
                 if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
+                let blocks = crate::relay::handlers::block_lists::frame(&state_for_broadcast, &my_key_for_broadcast);
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
             }
         }
     });
@@ -3966,6 +3986,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
+                            Some("block_list_put") => { crate::relay::handlers::block_lists::handle_put(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some(kind @ ("report_v2" | "reports_list" | "report_decide")) => { crate::relay::handlers::reports::handle(&state_clone, &my_key_for_recv, kind, &raw, &text).await; continue; }

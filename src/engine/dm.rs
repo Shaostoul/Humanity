@@ -44,11 +44,11 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
         return false;
     }
     let server = crate::gui::pages::chat::norm_server_url(address);
-    gui_state.chat.dm_store = Some(crate::net::dm_store::DmStore::load(
-        &keys,
-        &gui_state.profile.profile_public_key.clone(),
-        &server,
-    ));
+    let mut store = crate::net::dm_store::DmStore::load(&keys, &gui_state.profile.profile_public_key, &server);
+    if crate::engine::block::catch_up(gui_state, &mut store) {
+        store.save();
+    }
+    gui_state.chat.dm_store = Some(store);
     true
 }
 
@@ -231,8 +231,8 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
         return false;
     }
     // Step C (2026-10-09, blocking-and-safe-mode.md 10d), before anything is stored, listed or
-    // notified: a note to ourselves about the block list is applied, and anything from a key we
-    // blocked (a message, a knock, a follow notice, a pass, a contact request) is dropped.
+    // notified: anything from a key we blocked (a message, a knock, a follow notice, a pass, a
+    // contact request) is dropped.
     if crate::engine::block::screens_dm(gui_state, inner) {
         return false;
     }
@@ -298,6 +298,9 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
     // applied and never shown. After the rule above, so an offer from someone our own message
     // setting refuses goes to Requests like any message from them.
     if crate::engine::file_transfer::screens_dm(gui_state, inner) {
+        return false;
+    }
+    if crate::net::dm_pq::is_unknown_note(inner) {
         return false;
     }
     let peer = {
@@ -420,7 +423,7 @@ fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &Dm
         (CTL_FOLLOW, true, _) => {
             // Our own follow echoed from another device (and any Unfollow of ours still
             // waiting to go out for them is void: they are followed again, 10n N3).
-            store.set_following(peer, true);
+            store.follow(peer, inner.ts);
             store.drop_pending_unfollow(peer);
             AfterControl::Nothing
         }
@@ -471,7 +474,7 @@ fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &Dm
                     // The device that knows has spoken for them (10m R3): this one may look after
                     // their pass on its own again.
                     store.clear_changed_elsewhere(peer);
-                    store.record_pass_sent(peer, SentPass { serial: pass.serial, may: pass.may.wire() });
+                    store.record_pass_sent(peer, SentPass { serial: pass.serial, may: pass.may.wire(), at: inner.ts });
                 }
                 Err(e) => log::warn!("our own friendship pass echoed unreadable ({e:?}); ignored"),
             }
@@ -482,8 +485,8 @@ fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &Dm
         (CTL_FRIEND_CERT, false, Some(cert)) => match humanity_protocol::pq_crypto::verify_friend_cert(peer, me, cert) {
             Ok(_) => {
                 store.store_cert_from(peer, cert);
-                // Only somebody who follows us gives us one, so it is their follow
-                // too: the notice itself may have been turned away (BUG-748).
+                // Only somebody who follows us gives us one, so it is their follow too: the notice
+                // itself may have been turned away (BUG-748).
                 store.set_follower(peer, true);
                 AfterControl::TheirPass
             }
@@ -500,7 +503,7 @@ fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &Dm
 /// exactly like a chat DM so other devices stay in sync). Returns false
 /// when we can't seal yet (no kyber key for the peer).
 pub(crate) fn send_dm_control(gui_state: &mut GuiState, peer: &str, text: &str, cert: Option<String>) -> bool {
-    send_dm_control_at(gui_state, peer, text, cert.as_deref(), now_ms())
+    send_dm_control_at(gui_state, peer, text, cert.as_deref(), crate::engine::block::date_for(gui_state, peer))
 }
 
 /// [`send_dm_control`] signed at `ts` rather than now: an Unfollow that waited for a connection
@@ -517,17 +520,13 @@ pub(crate) fn send_dm_control_at(gui_state: &GuiState, peer: &str, text: &str, c
     true
 }
 
-fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
-}
-
 /// The two `dm_put` frames of one control message to `peer` (theirs, then our self-copy), built
 /// without sending, so what goes on the wire can be tested. Theirs carries the pass THEY gave us
 /// when we hold one (`friend_cert`), so it rides the friend lane past their "who can reach me"
 /// gate: after Accept that is the pass their contact request brought (step B). None when it
 /// cannot be sealed yet (locked, or no key for them from a key card checked here, engine/key_cards.rs).
 pub(crate) fn control_puts(gui_state: &GuiState, peer: &str, text: &str, cert: Option<&str>) -> Option<(serde_json::Value, serde_json::Value)> {
-    control_puts_at(gui_state, peer, text, cert, now_ms())
+    control_puts_at(gui_state, peer, text, cert, crate::engine::block::date_for(gui_state, peer))
 }
 
 /// [`control_puts`] signed at `ts`.
@@ -610,7 +609,7 @@ fn mint_and_send_pass(gui_state: &mut GuiState, peer: &str, held: Held) -> bool 
     }
     let words: Vec<&str> = may.split(',').collect();
     let Some((cert, sent)) = mint_pass(gui_state, peer, &words) else { return false };
-    let Some((theirs, ours)) = control_puts(gui_state, peer, crate::net::dm_pq::CTL_FRIEND_CERT, Some(&cert)) else { return false };
+    let Some((theirs, ours)) = control_puts_at(gui_state, peer, crate::net::dm_pq::CTL_FRIEND_CERT, Some(&cert), sent.at) else { return false };
     send_held(gui_state, peer, theirs, ours, sent, held)
 }
 
@@ -676,7 +675,7 @@ pub(crate) fn mint_pass(gui_state: &GuiState, peer: &str, may: &[&str]) -> Optio
     // The minting step lives with its check in relay::core::pq_crypto, so both feature sets can
     // reach it (the relay's own tests mint passes too).
     match keys.lend_secret(crate::net::keys::Signing::Pass, |s| build_friend_cert(s, &audience, &gui_state.profile.profile_public_key, peer, &serial, may)) {
-        Ok(cert) => Some((cert, SentPass { serial, may: FriendMay::from_words(may.iter().copied()).ok()?.wire() })),
+        Ok(cert) => Some((cert, SentPass { serial, may: FriendMay::from_words(may.iter().copied()).ok()?.wire(), at: crate::engine::block::date_for(gui_state, peer) })),
         Err(e) => {
             log::warn!("friendship pass not minted: {e:?}");
             None
@@ -754,12 +753,7 @@ pub(crate) fn withdraw_passes(gui_state: &mut GuiState, peer: &str) {
 /// Block, a re-issue taken, the sweep), so my other devices hear the new choice before they hear
 /// that an old pass was withdrawn. The withdrawals go even when a note cannot go yet: taking
 /// consent back is never held up.
-///
-/// Ship homes 5b (amendment A1): first, every household permit given to someone blocked is taken
-/// back beside their passes (engine/household.rs `take_back_from_blocked`), connected or not, so
-/// every Block path, which calls this right after it withdraws the passes, takes them back too.
 pub(crate) fn send_pending_withdrawals(gui_state: &mut GuiState) {
-    crate::engine::household::take_back_from_blocked(gui_state);
     if !gui_state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return;
     }
@@ -814,7 +808,7 @@ pub(crate) fn note_server_did(gui_state: &mut GuiState, did: Option<&str>) {
 /// sent as the budget refills (`pace_owed_passes`, every frame).
 ///
 /// 10n N7: it runs only once this connection's mailbox has been read and applied
-/// (`mailbox_read`), so a device that was offline learns my notes (a choice, a block) before it
+/// (`mailbox_read`), so a device that was offline learns my notes (a choice) before it
 /// sends anything; the member list usually arrives first, and the last mailbox page then runs it
 /// (`on_mailbox_read`). Then, in this order: the notes and Unfollows made while not connected
 /// (N1, N3: before any withdrawal or pass of theirs), what a block made elsewhere takes back, the
@@ -938,13 +932,14 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     }
     // The person's own choice for them, made here (10m R3, R7).
     person_chose(gui_state, peer);
-    let mut at = now_ms();
+    let mut at = crate::engine::block::date_for(gui_state, peer);
     if let Some(store) = gui_state.chat.dm_store.as_mut() {
-        store.set_following(peer, on);
         if on {
+            store.follow(peer, at);
             store.drop_pending_unfollow(peer); // followed again: an Unfollow still waiting is void
             crate::engine::reach::take_listed_request(store, peer); // they asked first: this is our Accept
         } else {
+            store.set_following(peer, false);
             // Unfollow clears our choice of what they may do (10c-ii): a friendship begun again
             // later starts from the defaults, like any new one. As of the Unfollow's own signed
             // time (10n, as the web chat does): my other devices clear it as of that same time

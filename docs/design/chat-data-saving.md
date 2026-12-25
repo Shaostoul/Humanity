@@ -124,6 +124,9 @@ the desktop was shown as posted and never went; the website disabled the message
   message once however many copies arrive (it drops a repeat by the message's own signature).
   The waiting ones go once the new connection's mailbox was read, at the background pace the
   friendship passes keep; one the person sends now waits its turn behind them at that same pace.
+- **Nothing that waits goes to somebody blocked since** (2026-12-24, BUG-437), not after an Unblock
+  either: it reads "Not sent: you blocked them." (`outbox.rs drop_blocked`, `chat-outbox.js dropBlocked`;
+  [blocking-and-safe-mode.md](blocking-and-safe-mode.md) 10d).
 - **Nothing goes before the socket has signed in** (2026-11-30 review, finding 2). The relay drops
   every frame but the identify until it answers it, so a message sent in that window was lost
   while the app counted it as on its way ("Sending..." until the connection dropped). Native gates

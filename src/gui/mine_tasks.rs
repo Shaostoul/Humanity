@@ -18,8 +18,8 @@
 //! page says so ([`MineTasks::problem`]), and changes still go to my other devices as notes. The
 //! rule is sealed_file.rs's, shared by every private store.
 //!
-//! HOW THEY TRAVEL. A change goes to my other devices as a sealed note to myself, the block
-//! list's own way (net/block_list.rs): `[[hum:task:v1]]{"tasks":[...]}`, one or more records,
+//! HOW THEY TRAVEL. A change goes to my other devices as a sealed note to myself:
+//! `[[hum:task:v1]]{"tasks":[...]}`, one or more records,
 //! signed by me, sealed to my own key, in my own mailbox on every server this device is connected
 //! to. A server sees padded sealed mail to my own mailbox, never that it is a task.
 //!
