@@ -13,6 +13,7 @@
     "action/Swing tool / attack": "挥动工具 / 攻击",
     "action/Inventory": "物品栏",
     "action/Light on / off": "开灯 / 关灯",
+    "action/Back to where you were, from a copy of a home you look around": "从你参观的家的副本，回到你原来的地方",
     "action/Hotbar abilities": "快捷栏能力",
     "keys/{hotbar_1} to {hotbar_9}": "{hotbar_1} 到 {hotbar_9}",
     "action/Construction editor": "建造编辑器",
