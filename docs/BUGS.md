@@ -12130,6 +12130,18 @@ day the ring's light drowned it.
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
 
+## BUG-NEW-14: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
+pages drawn all along, at 20 to 180 ms a frame where other starts have 13, so the PC was too busy to finish the shaders in time.
+
+**Cause:** the world is built on a thread of its own while the pages are shown. When that thread died, the log said "the world is built when it is
+next needed", but Play had long asked and nothing began it again: the page stayed with its progress card.
+
+**Fix:** a frame that finds the world neither built nor being built, with Play waiting, builds it itself (`build_here`,
+src/engine/world_prep.rs). The rig waits ten minutes instead of three while the game runs, and keeps the logs of a start that failed
+(scripts/probe-sweep.js). Test: `a_world_nobody_builds_is_built_for_whoever_waits`.
+
 ## BUG-NEW-13: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
