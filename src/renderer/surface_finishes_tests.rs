@@ -202,7 +202,7 @@ fn hair_shines_by_every_light() {
 #[test]
 fn light_spreads_furthest_in_skin_where_it_is_red() {
     let f = Finishes::parse(&std::fs::read_to_string(humanity_core::storage::data_dir().join(FILE)).expect("the file is there")).expect("it reads");
-    let skin = f.finishes["skin"].pack([0.44, 0.22, 0.13]);
+    let skin = f.finishes["skin"].pack(&Own { colour: [0.44, 0.22, 0.13], ..Default::default() });
     for (got, want) in skin[1].iter().zip([0.746f32, 0.318, 0.175]) {
         assert!((got * 1000.0 - want).abs() < 0.01, "{got} m, not {want} mm");
     }
