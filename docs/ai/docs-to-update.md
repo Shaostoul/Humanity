@@ -30,11 +30,13 @@ make sure you inform the duet to update docs as you develop them."
 ### 2026-12-25, walking through a copy of a home and posting it (docs/design/home-showcase.md)
 
 The Your home page in the app has a new card, Show your home: "Walk through a copy of my home" and "Walk through the example
-home". It puts you at the door of a copy with every door open; nothing you do there is kept, and H takes you back to where you
+home". It puts you at the door of a copy; nothing you do there is kept, and H takes you back to where you
 stood. From inside the
 copy, "Put it in #showcase" takes a picture and opens the Files page's form with the copy: once sent, it is an item on the
 Files page (a fifth kind, Homes) with a card in #showcase, and anybody in the desktop app presses Walk through on it. The
 website shows the card and says where it can be walked through. A file ending in `.home` is taken only when it is one.
+"Rooms visitors find closed" on that card is one list, saved with the home: the bathroom and any bedroom are closed until their
+owner unticks them. "Homes you posted" opens the Files page on the person's own homes, each with its Remove.
 
 - `docs/FEATURES.md` and `docs/STATUS.md` have no line for it.
 - `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
