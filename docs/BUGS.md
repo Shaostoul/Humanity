@@ -12523,3 +12523,17 @@ last cross path from the homes' side alone, so its other long side stayed shut, 
 
 **Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
 `a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
+
+## BUG-NEW-19: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** in the joined build of 7d35b34154 every home drawn as itself, yours and your neighbours', stood without the wall pieces
+between its doors and windows, without its roof's covering and with triangles out of its walls. Homes farther off, drawn as copies, were
+whole. No test and no log line said a word; it was seen in a picture. It never was on main.
+
+**Cause:** two changes that were each right. Soft edges keep a face's distances where a corner's direction was
+(`renderer/soft_edges.rs` `mark`). BUG-790's mend, made the same morning, asks each corner's direction to find the thing behind a face, so
+that a window frame goes with its house and not with the street (`by_plate`, frame_floor.rs), and it asks after `mark`. It read a distance
+as a direction, so a face went with a plate of the ring's floor that could be anywhere.
+
+**Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
+`frame_floor_a_house_told_of_its_edges_stays_where_it_is`.

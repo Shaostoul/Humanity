@@ -5,11 +5,6 @@ use super::*;
 fn read(v: &Vertex) -> (Vec3, [f32; 4]) {
     let n = v.normal[0];
     assert!(n >= 1.5, "this corner was told nothing: {:?}", v.normal);
-    let p = (n - PACKED) as u32;
-    let o = Vec2::new((p >> 12) as f32, (p & 4095) as f32) / STEPS * 2.0 - 1.0;
-    let z = 1.0 - o.x.abs() - o.y.abs();
-    let t = (-z).max(0.0);
-    let back = |v: f32| v - if v >= 0.0 { t } else { -t };
     let half = |b: u32| {
         let power = (b >> 10 & 31) as i32;
         let size = if power == 0 { (b & 1023) as f32 / 1024.0 * 2f32.powi(-14) } else { (1.0 + (b & 1023) as f32 / 1024.0) * 2f32.powi(power - 15) };
@@ -17,7 +12,7 @@ fn read(v: &Vertex) -> (Vec3, [f32; 4]) {
     };
     let two = |f: f32| [half(f.to_bits() & 0xffff), half(f.to_bits() >> 16)];
     let ([a, b], [c, d]) = (two(v.normal[1]), two(v.normal[2]));
-    (Vec3::new(back(o.x), back(o.y), z).normalize(), [a, b, c, d])
+    (direction(v), [a, b, c, d])
 }
 
 fn quad(v: &mut Vec<Vertex>, ix: &mut Vec<u32>, c: [Vec3; 4]) {
