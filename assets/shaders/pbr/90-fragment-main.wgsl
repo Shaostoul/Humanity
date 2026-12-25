@@ -1071,7 +1071,9 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         // Weathering over a hundred metres and more: soft, never filtered away (always bigger than
         // a pixel), so the far hull is not one flat grey.
         let weather = (ship_noise(uv / 150.0, 20) - 0.5) * variation * 0.25;
-        albedo = base * (1.0 + h * 0.35 + weather);
+        // Slabs that wander much wander in colour too, as a quarry's stone does: some warmer, some cooler.
+        let warm = h2 * variation * 0.16;
+        albedo = base * (1.0 + h * 0.35 + weather) * vec3<f32>(1.0 + warm, 1.0, 1.0 - warm);
         rough = clamp(rough_in + h2 * 0.25, 0.02, 1.0);
         between = albedo;
         between_rough = rough;
@@ -1120,13 +1122,13 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
 // 10, 3.7 at 15, 1.7 at 20, 0.4 at 30; the fit 29, 9.7, 3.8, 1.7, 0.5), held at its value at
 // c 0.8 above that (where the fit would turn up). The steel ship's roof, coated and laminated to
 // four surfaces, then passes 25% at 5 degrees up, 66 at 10, 86 at 15, 93 at 20 and 98 at 30
-// (open-view.js: 25, 67, 86, 93, 98). The count and the coating ride in params2.x's units and
+// (open-view.js: 25, 67, 86, 93, 98). The count, the coating and whether the panes are milky ride in params2.x's units and
 // tens (`humanity_ship::ship_looks::Look::shader_params2`); a count of 0 passes everything, so
 // the look's alpha alone is drawn, the same at every angle.
 fn ship_glass_pass(p2x: f32, cos_i: f32) -> f32 {
     let glass = floor(p2x - floor(p2x / 1000.0) * 1000.0);
     let surfaces = floor(glass / 10.0);
-    let coated = glass - surfaces * 10.0 > 0.5;
+    let coated = (u32(glass - surfaces * 10.0) & 1u) != 0u;
     let c = clamp(cos_i, 0.0, 1.0);
     var r = 0.035 + 0.965 * pow(1.0 - c, 5.0);
     if (coated) {
@@ -1134,6 +1136,10 @@ fn ship_glass_pass(p2x: f32, cos_i: f32) -> f32 {
         r = exp(-(14.98 * cc - 8.95 * cc * cc));
     }
     return pow(max(1.0 - r, 0.0), surfaces);
+}
+// Whether its panes send part of the day's light on in every direction (80-fragment-shared.wgsl `ring_sky`).
+fn ship_glass_milky(p2x: f32) -> bool {
+    return (u32(p2x) % 10u) >= 2u;
 }
 
 // ── THE FAR HOMES (ship generator rung 3b, 2026-12-22) ──
@@ -1495,6 +1501,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let through = ship_glass_pass(material.params2.x, abs(dot(normal, view_dir)));
         let cover = 1.0 - (1.0 - look.cover) * (1.0 - frame.arch);
         out_alpha = mix(1.0 - (1.0 - material.base_color.a) * through, 1.0, cover);
+        if (material.base_color.a < 0.999 && ship_glass_milky(material.params2.x)) {
+            // Between the bars, and whole: the blend takes only the pane's own part of what is said here.
+            proc_emissive = proc_emissive + ring_sky(in.world_position, view_dir) * ((1.0 - cover) / max(out_alpha, 1.0e-3));
+        }
         if (barred) {
             // How much of what this pixel adds is bars: they cover `cover` of it whole, and the glass
             // between them only as much as it stops. Their light is a round bar's (g_bar).

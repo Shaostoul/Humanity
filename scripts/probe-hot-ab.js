@@ -16,7 +16,7 @@
 //
 // plan = { pins: {showcase pins applied to every vantage},
 //          vantages: ["id from tests/visual/vantages.json" | {id, camera, showcase, settle_s, hold_altitude}],
-//          arms: [{name, patches: [{file, find, replace, count?}], showcase?: {pins for this arm only}, settle_s?}],
+//          arms: [{name, patches: [{file (a shader, or data the game reads again), find, replace, count?}], showcase?: {pins for this arm only}, settle_s?}],
 //          shot?: {width, height}, same_park?: true }
 // An arm's `showcase` is merged LAST, so it wins over the plan and vantage
 // pins: it is how an arm flips a runtime switch instead of a shader (such
@@ -108,12 +108,15 @@ function armText(arm) {
 }
 
 async function applyAndReload(texts, label) {
-  let changed = false;
-  for (const f of files) {
-    const cur = fs.readFileSync(path.join(REPO, f), "utf8");
-    if (cur !== texts[f]) changed = true;
+  const changed = [...files].filter((f) => fs.readFileSync(path.join(REPO, f), "utf8") !== texts[f]);
+  if (!changed.length) { log(`${label}: shader unchanged, no reload needed`); return; }
+  // A data file the game reads again when it is saved (data/ship/sunline.ron, data/lighting/) says nothing in the
+  // log that is the same for all of them: the arm's settle_s is the wait.
+  if (!changed.some((f) => f.endsWith(".wgsl"))) {
+    for (const f of changed) fs.writeFileSync(path.join(REPO, f), texts[f]);
+    log(`${label}: ${changed.join(", ")} saved`);
+    return;
   }
-  if (!changed) { log(`${label}: shader unchanged, no reload needed`); return; }
   const before = logText();
   const ok0 = count(before, /\[HotReload\] megashader reassembled/g);
   const bad0 = count(before, /\[HotReload\].*(REJECTED|failed|missing)/g);

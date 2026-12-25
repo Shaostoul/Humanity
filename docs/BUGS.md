@@ -12242,3 +12242,137 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
   `crates/humanity-systems/src/giving.rs`).
 - **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
+
+## BUG-778: the name of whoever stands there was written across a card opened a second time (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the look with two players at giving by hand.
+- **What a person met**: the card with what you can give somebody opened well the first time. After a visit to a page, their name stood in
+  the middle of its list. The card for talking to the crew is drawn the same way.
+- **Cause**: of two layers of one kind, `plan` (`src/gui/layers.rs`) raised both when one of them opened again, in their old order, so
+  the HUD, which draws the names, stayed in front. For the same reason a pressed window did not come in front of another of its kind.
+- **Fix**: of one kind, the one that opens or is pressed goes in front.
+- **Held by**: `it_lies_over_the_names_in_the_world` (`src/gui/pages/person_card_tests.rs`), `the_plan_settles_any_order_in_one_frame_or_two`.
+
+## BUG-779: the list of what you can give somebody seemed to end after nine things (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the same look, with 24 things in the backpack.
+- **What a person met**: nine rows, the last one whole, and no sign that more follow. What was picked up last stands at the end, out of sight.
+- **Cause**: the list was 300 points high in every window, and its scroll bar was a thin line on the edges of the Give buttons.
+- **Fix**: the list takes up to half of the window's height, and the bar has a place of its own beside the buttons (`src/gui/pages/person_card.rs`).
+- **Held by**: `a_long_list_shows_that_it_goes_on` (`src/gui/pages/person_card_tests.rs`).
+
+## BUG-780: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
+and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
+
+**Cause:** the hall has no wall over 6.8 m of its south side. `HomeStructure::detect_rooms` walks from a spot until it meets walls, so
+it took hall and court for one room, over half of it without a roof. Such a room is under the open air to the room light: no probe
+light of its own is asked, and the ring's light is counted by the open air within 4 m of a spot, which deep in a hall is none.
+
+**Fix:** `crates/humanity-ship/src/open_halls.rs` finds a hall by its roof, and `engine::room_gi::hall_boxes` gives the room light a
+closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
+`a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
+`a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
+
+## BUG-781: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
+ribs, a black shape.
+
+**Cause:** two things. The square's garden plan said it "stays paved" and laid nothing, so what was seen was the bare steel of the deck, which sends
+back 0.55 of the light where the streets' concrete sends back 0.37. And one exposure and one curve for the whole picture showed the roof's
+steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
+
+**Fix:** the plan lays the square in the streets' slabs (`floor` in `data/homes/gardens/town_square.ron`; what a plan lays now stands open where
+the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
+`data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
+`by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
+
+## BUG-782: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
+noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
+
+**Cause:** the ring's light was read at the hour of the clock on the screen. That clock is the home's only while the player is aboard;
+outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale. Two views photographed just this and passed: nothing
+but an eye judged them, and the eye that did passed them too.
+
+**Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
+and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
+Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
+
+## BUG-783: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon every street near by, the front walks and the paths of the Commons were one even white with no joint, stain or grain
+on it (231, 231, 235 out of 255, the same to within one step from two meters to forty), beside a stone wall and a lawn that looked right in
+the same light. Far along the ring the same streets had their slabs.
+
+**Cause:** nothing was laid on them. A zone's floor is drawn in its shell's material, and a street has no file that says another, so it was
+the deck's bare steel, which sends back 0.55 of the light where the streets' slabs send back 0.37. Only the picture of the far floor, and what
+goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-781) and was mended on its own.
+
+**Fix:** what people walk on out of doors is laid in one look: every street, the front walks, and what no room of an open shared place
+covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
+zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
+`nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
+
+## BUG-784: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
+floor or a garden looked right.
+
+**Cause:** the eye goes by the middle of the picture in stops. Half a view of dark roof pulls that middle down although it sends an eye next to
+nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 nits where the light in view, shared out over it, was 1,563 and
+1,840, so the ground was shown 1.4 and 1.6 times as bright as that light asks for.
+
+**Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
+`exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
+
+## BUG-785: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
+stood over them. Found by Homesteads.
+
+**Cause:** a ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than the eye's is drawn
+turned with it. The solid floors and roofs the light is tested against (`OccluderSlab`) were only moved, not turned. From the cross street the town
+hall's roof leans 0.8 degrees, two thirds of a metre over its length, so one side of it lay under the level plane that stood for it and was taken
+for the room below. Rooms were wrong the same way at night: at the other end their lamps lay over that plane, so they did not light their own floor.
+
+**Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
+`85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
+
+## BUG-786: from a room by day everything outside the window was one white sheet (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon on the ship a room's window showed the street and the garden outside nearly white all over, with thin pale lines where
+the planks and beds are.
+
+**Cause:** from a dim room the light straight down on what is outside was held back (`sun_shown`), so that a white wall there is shown at 4 and
+no brighter. The light in the shade, which comes of the same light by way of the ground and the far side, was not. For an eye used to a room it was
+drawn several times as bright as the sunlit ground beside it, all of it past white.
+
+**Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
+a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
+
+## BUG-787: at night yellow walls were green and coral ones purple (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** on the ship's town square at midnight the yellow town hall was green, the coral mall purple and the red parasols
+magenta, beside paving and white frames that looked right; in the evening lawns were teal and a lamp had a blue ring. Rooms
+seen from a dark street had pink wood. By day every paint was right.
+
+**Cause:** the step that gets an eye used to a lamp's light (docs/design/lighting.md, 2.9), in three places. The light it goes by was
+taken where the eye is, and between two street lamps next to nothing of either falls there, so the eye was used to the ring's
+quarter of a lux of amber. Along the streets it stayed so after the first mend: their 55,000 lamps stand in no list, the shader works
+them out from the spot itself, and the list was all that was asked, so the square was right and round its corner the same wall was olive. It turned the three cones' answers instead of red, green and blue, which gives a strong paint blue it does
+not have. And what has a lamp of its own was known by its blue, of which a strong paint holds next to none, so the paints were
+whitened for the amber while the paving beside them was left alone.
+
+**Fix:** in the open the lamps are counted over the ground before the eye too (`light_before` in `renderer/exposure.rs`), the
+streets' among them (`renderer/street_light.rs`, the shader's own sum again), the gains go
+on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than anything the eye's light could light keeps its colour
+(`as_used_to` in `present.wgsl`). Tests: `a_street_at_night_is_seen_by_its_lamps`,
+`a_spot_on_a_street_has_the_light_of_the_lamps_beside_it`, `a_paint_is_its_own_colour_beside_the_page`,
+`a_painted_room_across_a_dark_street_keeps_its_paints`.

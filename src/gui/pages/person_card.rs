@@ -15,9 +15,9 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{amount_field, fling, Button};
 use crate::gui::{layers, GuiState};
 
-/// The card's width and the most its list is high, points.
+/// The card's width, points, and the most of the window's height its list takes.
 const WIDTH: f32 = 400.0;
-const LIST_H: f32 = 300.0;
+const LIST_SHARE: f32 = 0.5;
 
 /// What was clicked.
 enum Does {
@@ -60,7 +60,10 @@ fn list(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, card: &mut PersonCar
     let hands = HANDS.into_iter().filter(|hand| !outfit.borrowed.contains_key(*hand)).filter_map(|hand| outfit.equipped.get(hand).map(|id| (hand, id, outfit.worn.get(hand).copied().unwrap_or_default())));
     let pack = state.world.inventory_items.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|s| (i, s)));
     let mut any = false;
-    fling::vertical(ui, "person_card_list", state.prefs.settings.reduce_motion, ScrollArea::vertical().max_height(LIST_H), |ui| {
+    // A bar with a place of its own beside the buttons: laid over their edges it could not be seen, and the list seemed to end (BUG-779).
+    ui.spacing_mut().scroll = egui::style::ScrollStyle::thin();
+    let high = ui.ctx().content_rect().height() * LIST_SHARE;
+    fling::vertical(ui, "person_card_list", state.prefs.settings.reduce_motion, ScrollArea::vertical().max_height(high), |ui| {
         for (hand, id, (wear, quality)) in hands {
             any = true;
             let how = [Some(t("giving.card.in_hand").to_string()), how_it_is(state, id, wear, quality)];
