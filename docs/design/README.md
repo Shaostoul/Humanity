@@ -291,6 +291,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Web ⇄ Native Parity: rebuild plan](web-native-parity.md)
 - [Navigation redesign: the Menu button, the breadcrumb, the bell and the Notifications page](navigation-redesign.md)
 - [Every page's guide, on the page: where it stands, its tab when folded, the words](page-guides.md)
+- [Spec sheets: one sheet for every kind of thing, with a live picture you can change](spec-sheets.md)
 - [Navigation: the double top menu, the layers, the six questions, and Back and Forward](navigation.md)
 - [The top menu, the game buttons, and the Humanity page as the overview](top-menu-and-game-pages.md)
 - [The bottom of the app screen: an unfinished-software warning, a chat footer, an Overview page](app-bottom-strip.md)

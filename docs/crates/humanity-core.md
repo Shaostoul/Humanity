@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 30,886 lines in 90 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 1,997, engine 1,097, systems 650, renderer 158, ship 137, net 120, relay 91, animation 21, base 19, terrain 19, first 7.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 1,997, engine 1,100, systems 650, renderer 158, ship 137, net 120, relay 91, animation 21, base 19, terrain 19, first 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 368 tests, and this runs exactly them, checked against every test's name:
 
@@ -45,9 +45,9 @@ just test-lib --crate humanity-core
 | `i18n::t` | 423 | gui 358, engine 46, net 10, ship 5, base 4 |
 | `i18n` | 355 | gui 311, engine 28, net 15, renderer 1 |
 | `i18n::tf` | 261 | gui 205, engine 33, ship 15, net 7, renderer 1 |
-| `storage::data_dir` | 196 | gui 100, engine 28, systems 28, renderer 16, relay 11, ship 8, net 3, base 1, terrain 1 |
+| `storage::data_dir` | 197 | gui 100, engine 29, systems 28, renderer 16, relay 11, ship 8, net 3, base 1, terrain 1 |
 | `hot_reload::data_store::DataStore` | 191 | systems 111, engine 73, gui 4, net 1, relay 1, ship 1 |
-| `reuse::enabled` | 133 | gui 56, engine 53, renderer 18, systems 4, relay 2 |
+| `reuse::enabled` | 135 | gui 56, engine 55, renderer 18, systems 4, relay 2 |
 | `ecs::components` | 104 | systems 71, engine 30, net 1, relay 1, ship 1 |
 | `text::prefix` | 96 | gui 64, relay 16, net 12, base 2, engine 1, systems 1 |
 | `i18n::t_dyn` | 81 | gui 59, engine 14, ship 5, net 1, relay 1, systems 1 |
