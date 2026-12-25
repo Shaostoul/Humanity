@@ -1035,6 +1035,9 @@ mod native_app {
                 WindowEvent::Focused(focused) => {
                     // Drives the foreground/background FPS cap (v0.1016).
                     state.window_focused = focused;
+                    if !focused {
+                        state.giving.lose_key();
+                    }
                     // NOTE (v0.1072): this arm no longer clears background_no_cursor. Windows delivers Focused(true)
                     // during creation with no user action, which disarmed the background guard before the boot frame
                     // and let apply_window_mode's maximize steal focus anyway. The deliberate click-in path lives in
