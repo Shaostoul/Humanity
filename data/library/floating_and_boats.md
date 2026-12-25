@@ -846,7 +846,7 @@ where each piece lives now.*
   printer, `dock_printer_0` (checked 2026-12-23;
   `data/items.csv`, `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
-  a new character (`data/world/player.ron`); the Crafting section's check
+  a new character (`data/world/player.ron`); the Workshop page's check
   for parts, tools and skill, with tools counted only in the backpack,
   which no play mode lifts (`src/gui/pages/crafting.rs`); the Cheats
   page's "Stock all materials" button (`src/gui/pages/cheats.rs`), which

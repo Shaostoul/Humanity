@@ -2,7 +2,7 @@
 //!
 //! A blueprint's `provides` names the function a built structure serves.
 //! Until now two of them, `rest` (the bed) and `storage` (the chest), were
-//! words on the Crafting page and nothing else: the playable assessment's
+//! words on the Workshop page and nothing else: the playable assessment's
 //! 2.4, "the construction sink terminates in a decorative box". Now:
 //!
 //! - `rest`: press E at it to sleep. The body's sleep need is

@@ -372,7 +372,7 @@ pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
     }
     let Some(p) = player_with_settlements(world) else { return };
     for give in outbox {
-        let promised = crate::gui::pages::market_trades::promised_to_trades(gs, &give.item_id);
+        let promised = crate::gui::pages::trading::promised_to_trades(gs, &give.item_id);
         let to_storage: u32 = gs.acting.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
         let mut q = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p);
         let Ok((inv, ts)) = q.get() else { return };

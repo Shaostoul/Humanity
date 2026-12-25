@@ -6,7 +6,7 @@
   interior walls (STATUS.md, "Construction editor v2 rebuild"), ship zones v0.754, storeys in ship
   homes increment 7 (2026-10-20/21), saving into the character's own save outside the Dev mode
   since 2026-10-04 (`src/engine/own_home.rs`), autosave since v0.791.
-- **A blueprint in hand** (from the Avatar page's Crafting section): a see-through ghost that follows the
+- **A blueprint in hand** (from the Workshop page): a see-through ghost that follows the
   crosshair, E builds the piece where the ghost stands (2026-09-27, `src/engine/build_place.rs`),
   aboard or on a planet; in a shared world the server keeps the shell pieces (ship homes
   increment 5, 2026-10-05).
@@ -50,7 +50,7 @@ ground. Those pieces are entities in the simulation, not part of the home's desi
 
 | | B editor | Blueprint in hand |
 |---|---|---|
-| Opens with | B (`build_editor` in `data/keybinds.toml`) | Build in the Avatar page's Crafting section |
+| Opens with | B (`build_editor` in `data/keybinds.toml`) | Build in the Workshop page |
 | Camera | Free orbit camera over the home | First person, a ghost at the crosshair |
 | Edits | The home design (walls, openings, slabs, pieces, lights, machines, lines) | Spawns `Structure` entities from `data/blueprints/basic.ron` |
 | Costs | Machines cost their item in Normal; walls and pieces are free | Every blueprint costs its materials and build time |
@@ -224,7 +224,7 @@ read what is being built.
 
 ## 3. How a blueprint in hand works
 
-1. Build in the Avatar page's Crafting section puts the blueprint in hand (`GuiState.build.build_placing`).
+1. Build in the Workshop page puts the blueprint in hand (`GuiState.build.build_placing`).
    `build_place.rs:298` `frame` runs each frame: it asks for the ghost's pose and writes the hint.
 2. **Where:** aboard, in the home frame on the deck; on a planet, in the build site the player
    stands in (`planet_build.rs:341` `ghost`, `construction::site::PlanetSite`). Open space, a

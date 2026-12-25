@@ -451,7 +451,7 @@ mod listing_mapping_tests {
     /// wrapper (a serialized TradeData frame behind the prefix) parses into a
     /// GuiTrade. The wrapper reaches the client inside a `system` frame (the
     /// relay turns every targeted Private into one), and
-    /// `gui::pages::market_trades::route_trade_frame` takes it there (2026-10-02; this
+    /// `gui::pages::trading::route_trade_frame` takes it there (2026-10-02; this
     /// used to say lib.rs's private-message arm, which never receives it).
     #[test]
     fn relay_trade_wrapper_round_trips_to_gui() {
@@ -671,7 +671,7 @@ pub struct GuiTradeGood {
 }
 
 /// A buildable structure blueprint for GUI display (v0.746, ladder rung 2):
-/// the Crafting page's Structures section renders these; Build sends the id
+/// the Workshop page's Structures section renders these; Build sends the id
 /// through pending_build -> the "build_request" channel -> ConstructionSystem.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]
@@ -689,7 +689,7 @@ pub struct GuiBlueprint {
 }
 
 /// A blueprint picked up for placement (2026-09-27, `engine::build_place`):
-/// Build on the Crafting page puts it in hand, a see-through ghost follows
+/// Build on the Workshop page puts it in hand, a see-through ghost follows
 /// the crosshair, R turns it, E builds it there, Esc puts it down.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]

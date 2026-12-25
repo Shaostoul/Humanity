@@ -651,7 +651,7 @@ cascade, and finds any part that has lost every path to the ground
 (`crates/humanity-systems/src/construction/solver.rs`). It is tested on its own and is
 not connected to anything you build.
 
-**Building trains you.** Finishing a piece from the Avatar page's Crafting section gives
+**Building trains you.** Finishing a piece from the Workshop page gives
 experience in the Construction skill (`crates/humanity-systems/src/construction/mod.rs`).
 
 **Two settings change this.**
@@ -660,9 +660,9 @@ experience in the Construction skill (`crates/humanity-systems/src/construction/
   Gameplay > Play mode), where crafting uses up its materials, so planks
   take logs. In Creative, or in Dev if you choose it, crafting uses up no
   materials while the Avatar page's Creative mode switch is on, so
-  making planks uses up no logs, though the Avatar page's Crafting section still wants
+  making planks uses up no logs, though the Workshop page still wants
   them on hand. In every mode, building a
-  piece from the Avatar page's Crafting section takes its planks or bricks from your pack
+  piece from the Workshop page takes its planks or bricks from your pack
   or the home's storage, and on a planet from what you carry.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so what you built

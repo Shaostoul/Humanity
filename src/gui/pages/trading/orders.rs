@@ -1,6 +1,6 @@
-//! PLAY'S MARKET: SELL ORDERS (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the
-//! fourth of Play's pages). The desktop's twin of the website's order book (web/pages/market-trades.js,
-//! "Sell orders"), over the relay's `/api/trade/*` (src/relay/api_market.rs): a sell order is a kind of
+//! SELL ORDERS, in Colony's trading card (2026-12-20 on a Market page of Play's; here since 2026-12-24,
+//! docs/design/top-menu-and-game-pages.md section 11). The desktop's twin of the website's order book
+//! (web/pages/trading.js, "Sell orders"), over the relay's `/api/trade/*` (src/relay/api_market.rs): a sell order is a kind of
 //! game item at a price per unit; anyone finds the open ones for an item type, buys some (the server
 //! records the sale), and the seller takes theirs down.
 //!
@@ -16,7 +16,7 @@
 //!
 //! Nothing here runs on the frame: a request is a [`Job`] sent to a worker thread, its [`Answer`] read
 //! back on a later frame. What the page holds (the search, the rows, the form) is page-local state,
-//! kept while the app runs, like the trades' own (market_trades.rs `with_state`).
+//! kept while the app runs, like the trades' own (trading.rs `with_state`).
 
 use std::cell::RefCell;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -370,7 +370,7 @@ fn drain(state: &GuiState) {
     }
 }
 
-/// The sell orders, under the trades on Play's Market: find, buy, post, take down, and what you
+/// The sell orders, beside or under the trades: find, buy, post, take down, and what you
 /// bought and sold.
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     drain(state);
@@ -435,14 +435,14 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     // What you bought and sold.
     let history = with_state(|s| s.history.clone());
     egui::CollapsingHeader::new(RichText::new(t("market.orders.history_title")).color(theme.text_secondary()).size(theme.font_size_small))
-        .id_salt("game_market_order_history")
+        .id_salt("trading_order_history")
         .default_open(false)
         .show(ui, |ui| {
             if history.is_empty() {
                 ui.label(RichText::new(t("market.orders.history_empty")).color(theme.text_muted()).size(theme.font_size_small));
                 return;
             }
-            egui::Grid::new("game_market_sales").striped(true).spacing([theme.spacing_md, theme.row_gap]).show(ui, |ui| {
+            egui::Grid::new("trading_sales").striped(true).spacing([theme.spacing_md, theme.row_gap]).show(ui, |ui| {
                 for k in ["market.orders.col_date", "market.orders.col_item", "market.orders.col_count", "market.orders.col_price", "market.orders.col_total", "market.orders.col_role"] {
                     ui.label(RichText::new(t(k)).strong().size(theme.font_size_small));
                 }
@@ -466,7 +466,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
 /// or, on your own, Cancel order (pressed twice).
 fn order_rows(ui: &mut Ui, theme: &Theme, state: &GuiState, orders: &[Order], me: &str, signed_in: bool) {
     let mut job = None;
-    egui::Grid::new("game_market_orders").striped(true).spacing([theme.spacing_md, theme.row_gap]).show(ui, |ui| {
+    egui::Grid::new("trading_orders").striped(true).spacing([theme.spacing_md, theme.row_gap]).show(ui, |ui| {
         for k in ["market.orders.col_seller", "market.orders.col_item", "market.orders.col_qty", "market.orders.col_price", "market.orders.col_currency", "market.orders.col_total"] {
             ui.label(RichText::new(t(k)).strong().size(theme.font_size_small));
         }
@@ -525,7 +525,7 @@ fn create_form(ui: &mut Ui, theme: &Theme, state: &GuiState) {
     }
     let mut post = false;
     egui::CollapsingHeader::new(RichText::new(t("market.orders.create_title")).color(theme.text_secondary()).size(theme.font_size_small))
-        .id_salt("game_market_post_order")
+        .id_salt("trading_post_order")
         .default_open(false)
         .show(ui, |ui| {
             widgets::form_row(ui, theme, t("market.orders.item_type"), |ui| {
@@ -540,7 +540,7 @@ fn create_form(ui: &mut Ui, theme: &Theme, state: &GuiState) {
             widgets::form_row(ui, theme, t("market.orders.currency"), |ui| {
                 let _ = widgets::with_hint(ui, "market.orders.currency_hint", |ui| {
                     let shown = currencies.iter().find(|c| c.id == currency).map(Currency::words).unwrap_or_else(|| currency.clone());
-                    egui::ComboBox::from_id_salt("game_market_currency").selected_text(shown).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("trading_currency").selected_text(shown).show_ui(ui, |ui| {
                         for c in &currencies {
                             ui.selectable_value(&mut currency, c.id.clone(), c.words());
                         }

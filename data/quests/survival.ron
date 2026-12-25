@@ -137,7 +137,7 @@
         steps: [
             (description: "Learn: Cook meat, fish and eggs safely (How-to)", objective: Learn(page: "how_to:cook_meat_to_a_safe_temperature")),
             (description: "Get a food thermometer (kit or trading post)", objective: Gather(item_id: "food_thermometer_0", quantity: 1)),
-            (description: "Boil 2 eggs until firm: Crafting, Boil Eggs", objective: Cook(item_id: Some("egg_boiled_0"), quantity: 2)),
+            (description: "Boil 2 eggs until firm: Workshop, Boil Eggs", objective: Cook(item_id: Some("egg_boiled_0"), quantity: 2)),
         ],
         rewards: [],
         xp_rewards: [("cooking", 25)],
@@ -176,7 +176,7 @@
         description: "Drying takes the water out of food, so the moulds and bacteria that spoil it cannot grow. Dry apple rings at 60 C (140 F) in an oven or dehydrator until they are soft, pliable and leathery with no moist spot in the middle, about 20% water: 6 to 24 hours. Take them off too soon and they go mouldy like fresh fruit. Dried well, they keep about six months at room temperature.",
         steps: [
             (description: "Read: Drying Food (Library)", objective: Learn(page: "library:drying_food")),
-            (description: "Dry apples until leathery: Crafting, Dry Apples", objective: Preserve(item_id: Some("dried_apples_0"), quantity: 2)),
+            (description: "Dry apples until leathery: Workshop, Dry Apples", objective: Preserve(item_id: Some("dried_apples_0"), quantity: 2)),
         ],
         rewards: [],
         xp_rewards: [("preserving", 20)],
@@ -200,8 +200,8 @@
         description: "Canning heats food sealed in jars so nothing can grow in it. Acid food such as most fruit is safe in a boiling-water canner for the tested time. Low-acid food, every fresh vegetable, meat and fish, is safe ONLY in a pressure canner, vented 10 minutes, at the tested pressure for the tested time: botulinum spores survive boiling water, and the toxin cannot be seen, smelled or tasted. Use only tested recipes, and if in doubt, throw it out.",
         steps: [
             (description: "Read: Why Canning Has Rules (Library)", objective: Learn(page: "library:why_canning_has_rules")),
-            (description: "Can applesauce in boiling water: Crafting, Can Applesauce", objective: Preserve(item_id: Some("applesauce_jar_0"), quantity: 1)),
-            (description: "Can carrots in the pressure canner: Crafting, Can Carrots", objective: Preserve(item_id: Some("canned_carrots_0"), quantity: 1)),
+            (description: "Can applesauce in boiling water: Workshop, Can Applesauce", objective: Preserve(item_id: Some("applesauce_jar_0"), quantity: 1)),
+            (description: "Can carrots in the pressure canner: Workshop, Can Carrots", objective: Preserve(item_id: Some("canned_carrots_0"), quantity: 1)),
             (description: "Learn: Test home-canned jar seals (How-to)", objective: Learn(page: "how_to:test_jar_seals")),
         ],
         rewards: [],
@@ -288,7 +288,7 @@
         steps: [
             (description: "Read: When Food or Water Makes You Sick", objective: Learn(page: "library:when_food_or_water_makes_you_sick")),
             (description: "Learn: Mix oral rehydration solution (How-to)", objective: Learn(page: "how_to:mix_ors_packet")),
-            (description: "Mix oral rehydration salts: Crafting", objective: Craft(recipe_id: "mix_ors", quantity: 1)),
+            (description: "Mix oral rehydration salts: Workshop", objective: Craft(recipe_id: "mix_ors", quantity: 1)),
             (description: "Drink it (in real life, sip it while ill): I, click, Drink", objective: Drink(item_id: Some("ors_solution_0"), quantity: 1)),
         ],
         rewards: [("ors_sachet_0", 2)],

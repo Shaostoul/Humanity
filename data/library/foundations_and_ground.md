@@ -532,7 +532,7 @@ learn. These are past this guide:
 
 The game has foundations, but not ground that matters to them.
 
-- **Two foundations.** From the Avatar page's Crafting section you can build a Wood
+- **Two foundations.** From the Workshop page you can build a Wood
   Foundation, 4 by 4 metres and 0.2 m thick, from 8 Wood Planks, or a
   Stone Foundation, 4 by 4 metres and 0.3 m thick, from 12 Stone Bricks
   (`data/blueprints/basic.ron`). A wall or a piece of furniture placed
@@ -558,8 +558,8 @@ The game has foundations, but not ground that matters to them.
   cost logs and bricks cost stone or clay. In Creative, or in Dev if you
   choose it, crafting uses up no materials while the Avatar page's
   Creative mode switch is on, so cutting planks or bricks costs nothing,
-  though the Avatar page's Crafting section still wants the logs or stone on hand. In
-  every mode, building a foundation from the Avatar page's Crafting section
+  though the Workshop page still wants the logs or stone on hand. In
+  every mode, building a foundation from the Workshop page
   takes its 8 planks or 12 bricks from your pack or the home's storage,
   and on a planet only from what you carry.
 - **Starting from the default home.** Settings > Gameplay > "Start every

@@ -180,6 +180,15 @@ function buildCss(tokens) {
   v('map-belt');
   v('map-belt-outer');
   v('map-reference');
+  lines.push('  /* The map of the ship\'s homes (web/shared/home-map.js) */');
+  v('map-home-free');
+  v('map-home-taken');
+  v('map-home-yours');
+  v('map-home-park');
+  v('map-home-shared');
+  v('map-home-street');
+  v('map-home-cloud');
+  v('map-home-cloud-2');
   v('map-orbit-width');
   v('map-label-size');
   lines.push('  /* Maps increment 3, the level shown inside the ship: a room with no type colour, the line');
@@ -441,6 +450,8 @@ const SAME = [
   // theme-exempt), and its symbols sit on it.
   '--map-space', '--map-orbit-planet', '--map-orbit-moon', '--map-orbit-minor', '--map-label', '--map-label-minor', '--map-label-halo',
   '--map-belt', '--map-belt-outer', '--map-reference', '--map-room-fill', '--map-room-edge',
+  // The map of homes is drawn on space too.
+  '--map-home-free', '--map-home-taken', '--map-home-yours', '--map-home-park', '--map-home-shared', '--map-home-street', '--map-home-cloud', '--map-home-cloud-2',
   '--emoji-outline', // off by its width
   '--pressed-fill', // a see-through black, over a pale button as over a dark one
 ];
