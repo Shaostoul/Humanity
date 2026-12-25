@@ -541,6 +541,7 @@ fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
     click_in(body_after, &ctx, &theme, &mut gs, "Everybody");
     let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), kept.clone()]);
     assert!(gone.is_empty(), "before it is opened: {gone:?}");
+    click_in(body_after, &ctx, &theme, &mut gs, "Cancel");
 
     open(&mut gs, HomeGuests::Friends);
     let gone = missing(&body_frame(&ctx, &theme, &mut gs), &[ticks.clone(), t("household.who_copy_sealed").to_string()]);

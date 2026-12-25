@@ -463,7 +463,8 @@ mod tests {
 
     /// WHAT ITS OWNER GROWS STANDS IN THEIR HOME: every plant of the example home, whose beds and towers are all planted, finds the machine it
     /// grows in where the copy stands on somebody's plot, by an id that no machine of the visitor's own has; a plant whose machine
-    /// did not come along, as one in a closed room does not, is left out; and one sown by its tower's design is in a tower of it.
+    /// did not come along, as the mushrooms under the deck or one in a closed room do not, is left out; and one sown by its tower's
+    /// design is in a tower of it.
     #[test]
     fn a_shown_home_s_plants_stand_in_its_machines() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
@@ -471,12 +472,15 @@ mod tests {
         let mine = MachineHome::load(&data.join("machines/home.ron")).expect("the household's machines");
         let copy = crate::engine::home_look::example(&data).expect("the example home");
         let home = copy.home();
+        let below = |c: &&ShownCrop| home.machines.instances.iter().any(|i| i.id == c.at && i.zone == humanity_ship::ship_structure::HOME_POD_ZONE_ID);
+        let below = copy.crops.iter().filter(below).count();
+        assert!(below > 0, "the example grows mushrooms under the deck");
         let home = ShownHome::on(&ship, "r0-32-0", &home.design, home.machines, &mine).expect("it fits");
         let (media, towers) = (humanity_systems::grow_machines::load_grow_media(&data), crate::gui::load_tower_configs(&data));
 
         let grown = growing(&home, copy.crops.clone(), &media, &towers);
         assert!(copy.crops.len() > 100, "the example grows {} plants", copy.crops.len());
-        assert_eq!(grown.iter().map(|g| g.crops.len()).sum::<usize>(), copy.crops.len(), "each in its machine");
+        assert_eq!(grown.iter().map(|g| g.crops.len()).sum::<usize>(), copy.crops.len() - below, "each in its machine");
         let plot = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the plot");
         for g in &grown {
             assert!(mine.all_instances().iter().all(|i| i.id != g.spot.id), "{} is a machine of the visitor's", g.spot.id);
