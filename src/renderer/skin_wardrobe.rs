@@ -46,7 +46,7 @@ impl Room {
     /// Where `n` more go, or None when they do not fit.
     fn take(of: &mut [u32; 3], n: usize) -> Option<u32> {
         let at = of[1];
-        let end = u32::try_from(n).ok().and_then(|n| at.checked_add(n)).filter(|&end| end <= of[2])?;
+        let end = u32::try_from(n).ok().and_then(|n| at.checked_add(n)).filter(|&end| end <= of[0])?;
         of[1] = end;
         Some(at)
     }

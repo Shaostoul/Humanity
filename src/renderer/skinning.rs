@@ -1141,8 +1141,8 @@ pub fn morph_deltas(model: &SkinnedModelData) -> Vec<[u32; 3]> {
 pub fn packed_deltas(morphs: &[MorphDeltas], targets: usize, vertices: usize) -> Vec<[u32; 3]> {
     let h = |x: f32| super::atmo_luts::f32_to_f16_bits(x) as u32;
     let mut out = Vec::with_capacity(targets * vertices);
-    for i in 0..vertices {
-        for k in 0..targets {
+    for k in 0..targets {
+        for i in 0..vertices {
             let of = |v: Option<&Vec<[f32; 3]>>| v.and_then(|v| v.get(i)).copied().unwrap_or_default();
             let (p, q) = (of(morphs.get(k).map(|m| &m.positions)), of(morphs.get(k).map(|m| &m.normals)));
             out.push([h(p[0]) | h(p[1]) << 16, h(p[2]) | h(q[0]) << 16, h(q[1]) | h(q[2]) << 16]);

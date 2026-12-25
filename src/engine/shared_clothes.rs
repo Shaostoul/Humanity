@@ -71,7 +71,7 @@ pub(crate) fn room(lib: &CharacterLibrary, body: usize) -> (usize, usize) {
     let every = look.garments.iter().filter(|g| wardrobe::is_shared(g.def.kind)).map(|g| g.built_size());
     let (v, i) = every.fold((0, 0), |s, x| (s.0 + x.0, s.1 + x.1));
     let whole: usize = lib.bodies[body].model.primitives.iter().map(|p| p.indices.len()).sum();
-    (v, i * 2 + whole * SHOWN_BODIES)
+    (v, i / 8 + whole * SHOWN_BODIES / 8)
 }
 
 /// Sew an outfit and every garment in it.

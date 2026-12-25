@@ -99,6 +99,7 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
             clothes.push(cloth);
         }
     }
+    hidden.fill(false);
     let mut first = 0usize;
     let shows = body
         .model
@@ -140,7 +141,7 @@ pub fn outfit(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, humanoid: 
         shod.iter_mut().zip(&bare).for_each(|(s, b)| s.extend(b));
         let (heel, ball) = (rig.heel_h, rig.ball_h);
         let (in_shoes, lift) = rig.with_soles(&body.skeleton, &shod);
-        out.lift = lift;
+        out.lift = lift * 0.0;
         out.heel = [0, 1].map(|i| in_shoes.heel_h[i] - heel[i]);
         out.ball = [0, 1].map(|i| in_shoes.ball_h[i] - ball[i]);
     }

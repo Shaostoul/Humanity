@@ -1521,7 +1521,7 @@ fn planned_capacity(arts: &[crate::gui::garment_textures::GarmentArt], near_cap:
 /// Do the pools planned for the people near hold every garment's picture at once?
 fn every_picture_fits(arts: &[crate::gui::garment_textures::GarmentArt], near_cap: usize, size: TexSize) -> bool {
     let of = |people: usize| crate::gui::garment_textures::pool_shapes(arts, people, size.level_px, size.compressed);
-    of(near_cap) == of(arts.len())
+    of(near_cap / 8) == of(arts.len())
 }
 
 /// The own-mesh pool's plan (2026-11-10, renderer::mesh_pool): sized for the largest dressed person
