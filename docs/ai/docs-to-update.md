@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
+
+What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
+into the room. Others near by see them flare. Settings, Basics has a new switch, Soften flashes: the burst, lightning and the
+flashes of magic and blasts come up gently.
+
+- Done in the same change: game-setting-and-intro.md, respawn-and-revival.md, visual-effects.md, lightning.md, settings-page.md,
+  FEATURES.md, the guide to making effects.
+- Out of date: any guide on dying and waking, or on comfort settings (motion sickness, bright flashes), says nothing of it.
+- Its three words are in English only (`settings.soft_flashes`, `settings.soft_flashes_hint`, `effects_row.name.asleep`).
+
 ### 2026-12-25, a server without an owner says so in Server settings, not in the chat (server-owner.md 2.1)
 
 What a person sees: on a server nobody owns yet, signing in no longer brings a line about the claim code in the chat. Server

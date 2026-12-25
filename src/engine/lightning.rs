@@ -344,7 +344,7 @@ fn clouds_begin(state: &EngineState) -> Option<f32> {
 
 /// Once a frame, before the world is drawn.
 pub(crate) fn frame(state: &mut EngineState, dt: f32) {
-    let still = state.gui_state.prefs.settings.reduce_motion;
+    let still = state.gui_state.prefs.settings.soft_light();
     let pin = state.lightning.pin;
     let on = pin != Pin::Off && (state.gui_state.prefs.settings.lightning || pin != Pin::Auto);
     // (No reading is no weather: in flight between places there is no ground to be over.)

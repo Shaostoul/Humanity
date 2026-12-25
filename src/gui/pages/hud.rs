@@ -87,12 +87,15 @@ pub(crate) fn death_screen_lines(
 /// its hint.
 pub fn draw_death_screen(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{fill, t_marked};
+    // Never a gap (docs/design/game-setting-and-intro.md 2.1): the picture dims as at the edge of sleep
+    // (data/effects/asleep.ron) and the shade comes over it in the same time; neither puts it out.
+    let dims = ctx.animate_bool_with_time(egui::Id::unique("death_dims"), state.world.player_death_cause.is_some(), 1.6);
     let Some(cause) = state.world.player_death_cause.clone() else { return };
     let key = humanity_core::input::bindings::pretty_key_name(state.prefs.keybinds.pair(humanity_core::input::bindings::GameAction::Interact).0);
     let lines = death_screen_lines(state.world.death_pack.note.as_ref(), &state.world.death_pack.rules, &key);
     // A popup asking for a decision (gui/layers.rs): its shade dims the world so the moment reads
     // instantly, and Back and Escape leave it alone; only Respawn ends it.
-    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha(190));
+    let shade = layers::shade(ctx, egui::Id::unique("death_card"), layers::Close::Decide, Color32::from_black_alpha((90.0 * dims) as u8));
     // Centered card with the cause + the one action, seated on the shade.
     let card = layers::area(ctx, egui::Id::unique("death_card"), layers::Layer::PopupWindow)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])

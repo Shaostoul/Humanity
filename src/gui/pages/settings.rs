@@ -1452,6 +1452,10 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.reduce_motion_note"));
+        if with_hint(ui, "settings.soft_flashes_hint", |ui| widgets::toggle(ui, theme, t("settings.soft_flashes"), &mut state.prefs.settings.soft_flashes)) {
+            state.prefs.settings_dirty = true;
+        }
+        widgets::setting_hint(ui, theme, hint, t("settings.soft_flashes_hint"));
         if with_hint(ui, "settings.press_once_hint", |ui| widgets::toggle(ui, theme, t("settings.press_once"), &mut state.prefs.settings.press_once)) {
             state.prefs.settings_dirty = true;
         }

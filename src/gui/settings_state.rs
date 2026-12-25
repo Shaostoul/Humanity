@@ -457,6 +457,9 @@ pub struct SettingsState {
     pub fp_body: bool,
     /// Reduce motion (rung 2b): the first-person eye off the drawn head (default false). AppConfig::reduce_motion.
     pub reduce_motion: bool,
+    /// Soften flashes (2026-12-25): the game's bright flashes swell gently instead (default false).
+    /// AppConfig::soft_flashes. Ask [`SettingsState::soft_light`], which Reduce motion answers too.
+    pub soft_flashes: bool,
     /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
     pub camera_shake: f32,
     /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
@@ -534,6 +537,14 @@ pub struct SettingsState {
     pub seed_phrase_show_recover: bool,
     /// The server's gameplay rules while in its shared world, else None (2026-11-21; never saved): `level` reads them (gui/server_rules.rs).
     pub server_rules: Option<crate::relay::storage::GameplayRules>,
+}
+
+impl SettingsState {
+    /// Is every bright flash of the game shown as a gentle light instead: an effect's `still` version, lightning
+    /// that only swells, and one flash a second at most? For Soften flashes, and for Reduce motion, whose calm it is part of.
+    pub fn soft_light(&self) -> bool {
+        self.reduce_motion || self.soft_flashes
+    }
 }
 
 #[cfg(feature = "native")]
@@ -667,7 +678,7 @@ impl Default for SettingsState {
             language: "en".to_string(),
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
-            fp_body: true, reduce_motion: false, camera_shake: 1.0,
+            fp_body: true, reduce_motion: false, soft_flashes: false, camera_shake: 1.0,
             press_once: false,
             hear_knocks: true,
             crouch_toggle: false,

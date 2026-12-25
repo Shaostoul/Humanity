@@ -18,7 +18,7 @@ const REVEAL_M: f32 = 14.0;
 /// This frame's.
 pub(crate) fn finish(state: &EngineState, frames: &Frames) -> Finish {
     let still = state.gui_state.prefs.settings.reduce_motion;
-    let moment = state.effects.player.look(still, |space| crate::engine::effects::eye_in(state, space));
+    let moment = state.effects.player.look(state.gui_state.prefs.settings.soft_light(), |play| state.effects.is_anothers(play), |space| crate::engine::effects::eye_in(state, space));
     let look = all().now(&state.gui_state.prefs.settings.look, moment, still);
     let warm = if look.is_some_and(|l| l[HEAT] > 0.0) { warm(state, frames) } else { Vec::new() };
     let accent = state.theme.accent();

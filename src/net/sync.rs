@@ -1094,7 +1094,7 @@ impl System for NetSyncSystem {
         "NetSync"
     }
 
-    fn tick(&mut self, world: &mut hecs::World, dt: f32, _data: &DataStore) {
+    fn tick(&mut self, world: &mut hecs::World, dt: f32, data: &DataStore) {
         // Advance the local sync clock first, on real time: every update
         // processed below counts as arriving at this moment.
         let step = self.clock_step.take().unwrap_or(dt);
@@ -1134,7 +1134,7 @@ impl System for NetSyncSystem {
                     }
                 }
 
-                NetMessage::PlayerJoined { player_id, name, position, look, key } => {
+                NetMessage::PlayerJoined { player_id, name, position, look, key, woke } => {
                     // Never spawn a remote avatar for ourselves (the relay echoes our join).
                     if self.local_player_id == Some(player_id) {
                         continue;
@@ -1149,10 +1149,13 @@ impl System for NetSyncSystem {
                     // then bounced off this exists-check FOREVER. Found in the
                     // two-instance co-presence proof: the roster stayed on the
                     // placeholder instead of the game_join player_name.
+                    // Whoever sees them wake sees the burst of light, played on their figure (engine/effects.rs).
+                    let bursts = |e: hecs::Entity| if woke { humanity_systems::push_effect_event(data, vec!["wake".to_string()], Some(e.to_bits().get()), 0.0) };
                     let mut exists = false;
-                    for (r, called) in world.query_mut::<(&mut RemotePlayer, &mut Name)>() {
+                    for (e, r, called) in world.query_mut::<(hecs::Entity, &mut RemotePlayer, &mut Name)>() {
                         if r.player_id == player_id {
                             exists = true;
+                            bursts(e);
                             if !name.is_empty() && r.name != name {
                                 r.name = name.clone();
                                 called.0 = name.clone();
@@ -1175,7 +1178,7 @@ impl System for NetSyncSystem {
                     // starting from the join position. A join message has no
                     // sender clock (0), so the buffer starts in local time and
                     // learns their clock from their first position update.
-                    world.spawn((
+                    let figure = world.spawn((
                         Transform {
                             position: pos,
                             rotation: Quat::IDENTITY,
@@ -1201,6 +1204,7 @@ impl System for NetSyncSystem {
                         OtherPerson(player_id.into()),
                         Name(name.clone()),
                     ));
+                    bursts(figure);
                     log::info!("Player {} ({}) joined", name, player_id);
                 }
 
@@ -1584,6 +1588,7 @@ pub(crate) mod tests {
             position: [1.0, 0.0, 2.0],
             look: Some(look.clone()),
             key: Some("pilot-a-key".into()),
+            woke: false,
         }]);
         sys.tick(&mut world, 0.016, &data);
         let named: Vec<(String, u32)> = world
@@ -1607,10 +1612,32 @@ pub(crate) mod tests {
             position: [0.0, 0.0, 0.0],
             look: Some(look.clone()),
             key: None,
+            woke: false,
         }]);
         sys.tick(&mut world, 0.016, &data);
         let b = world.query_mut::<&RemotePlayer>().into_iter().find(|r| r.player_id == 43).map(|r| r.look.clone());
         assert_eq!(b, Some(Some(look)), "a fresh join spawns with its look");
+    }
+
+    /// WHOEVER WAKES NEAR YOU BURSTS INTO LIGHT, ONCE, ON THEIR OWN FIGURE: the join of a respawn says "wake" of the
+    /// figure it stands there, one already drawn by an update that came first included; any other join says nothing.
+    #[test]
+    fn only_a_join_after_a_death_bursts_into_light() {
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        data.insert(humanity_systems::EFFECT_EVENTS_KEY, std::sync::Mutex::new(Vec::<humanity_systems::EffectEvent>::new()));
+        let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
+        let joined = |id: u32, woke: bool| NetMessage::PlayerJoined { player_id: id, name: "Ada".into(), position: [1.0, 1.7, 2.0], look: None, key: None, woke };
+        let mut said = |messages: Vec<NetMessage>| {
+            sys.queue_messages(messages);
+            sys.tick(&mut world, 0.016, &data);
+            let of: Vec<(u32, u64)> = world.query_mut::<(hecs::Entity, &RemotePlayer)>().into_iter().map(|(e, r)| (r.player_id, e.to_bits().get())).collect();
+            humanity_systems::take_effect_events(&data).into_iter().map(|h| (h.what, of.iter().find(|(_, e)| Some(*e) == h.on).map(|(id, _)| *id))).collect::<Vec<_>>()
+        };
+        let wake = |id: u32| vec![(vec!["wake".to_string()], Some(id))];
+        assert_eq!(said(vec![joined(5, false)]), vec![], "somebody who comes aboard");
+        assert_eq!(said(vec![joined(6, true)]), wake(6), "somebody who wakes");
+        assert_eq!(said(vec![joined(5, true)]), wake(5), "a figure that stands there already");
+        assert_eq!(said(vec![]), vec![], "once");
     }
 
     /// HALF WAY ROUND THE RING a friend walks past you over the line where its numbers start again: from either side's numbers
@@ -2515,7 +2542,7 @@ pub(crate) mod tests {
         let npc_update = || NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [80.0, 1.7, 30.0], activity: "Cooking".to_string(), working: true, walks: None };
         sys.queue_messages(vec![
             NetMessage::Welcome { player_id: 1, world_snapshot: Vec::new() },
-            NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, key: None },
+            NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [10.0, 1.7, 10.0], look: None, key: None, woke: false },
             NetMessage::NpcProfile { entity_id: 9, name: "Cook Ana".to_string(), role: "cook".to_string(), position: [80.0, 1.7, 30.0], activity: String::new(), dialog: lines(&["Soup's on."]), greetings: Vec::new() },
             NetMessage::EntityDespawn { entity_id: 5 },
             NetMessage::EntityDespawn { entity_id: 9 },
@@ -2528,7 +2555,7 @@ pub(crate) mod tests {
         assert_eq!(players(&mut world), Vec::new(), "a player out of view was drawn again by an update sent before it went");
         assert_eq!(crew(&mut world), Vec::<u64>::new(), "a crew member out of view was drawn again by an update sent before it went");
         // In view again: drawn, and its updates count again.
-        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [30.0, 1.7, 10.0], look: None, key: None }, update([31.0, 1.7, 10.0])]);
+        sys.queue_messages(vec![NetMessage::PlayerJoined { player_id: 5, name: "Ada".to_string(), position: [30.0, 1.7, 10.0], look: None, key: None, woke: false }, update([31.0, 1.7, 10.0])]);
         sys.tick(&mut world, 0.016, &data);
         assert_eq!(players(&mut world), vec![(5, "Ada".to_string())], "back in view, drawn again under its name");
         sys.queue_messages(vec![NetMessage::NpcProfile { entity_id: 9, name: "Cook Ana".to_string(), role: "cook".to_string(), position: [80.0, 1.7, 30.0], activity: String::new(), dialog: lines(&["Soup's on."]), greetings: Vec::new() }, npc_update()]);
