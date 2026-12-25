@@ -200,7 +200,7 @@ pub fn walk_button(small: bool) -> widgets::Button<'static> {
 /// person reads it over, names it and sends it, or closes it and nothing has left this computer.
 pub fn open_form(state: &mut GuiState, home: PathBuf, picture: Option<PathBuf>) {
     let files: Vec<PathBuf> = std::iter::once(home).chain(picture).collect();
-    crate::gui::pages::files::add::upload_dropped(state, &files, Some(SHOWCASE.into()));
+    crate::gui::pages::files::upload_dropped(state, &files, Some(SHOWCASE.into()));
     if let Some(form) = state.tools.files.form.as_mut() {
         for picture in &mut form.more {
             picture.role = crate::gui::pages::files::api_items::FileRole::Cover;
