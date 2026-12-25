@@ -14,6 +14,7 @@ function sheet(w, h, title, sub) {
     text: (x, y, t, size = 14, o2 = {}) => o.push(`<text x="${n2(x)}" y="${n2(y)}" font-size="${size}" fill="${o2.fill || INK}" text-anchor="${o2.anchor || 'middle'}"${o2.bold ? ' font-weight="600"' : ''}${o2.turn ? ` transform="rotate(${o2.turn} ${n2(x)} ${n2(y)})"` : ''}>${esc(t)}</text>`),
     label: (x, y, t, size, note) => { const wd = Math.max(t.length * size * 0.56, (note || '').length * (size - 3) * 0.52) + 10; s.rect(x - wd / 2, y - size, wd, size * (note ? 2.25 : 1.45), BACK, 'none', 1, 0.86); s.text(x, y, t, size, { bold: true }); if (note) s.text(x, y + size * 0.98, note, size - 3, { fill: SOFT }); },
     path: (d, stroke, sw, fill = 'none') => o.push(`<path d="${d}" stroke="${stroke}" stroke-width="${sw}" fill="${fill}"/>`),
+    raw: (t) => o.push(t),
     save: (name) => { o.push('</svg>'); fs.writeFileSync(path.join(dir, name), o.join('\n')); console.log(name); },
   };
   s.text(28, 38, title, 24, { anchor: 'start', bold: true }); s.text(28, 60, sub, 14, { anchor: 'start', fill: SOFT });

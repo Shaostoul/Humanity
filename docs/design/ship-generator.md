@@ -540,7 +540,7 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
 
 ## 8. Budgets
 
-- **Generating a plan:** under 10 ms for any order on one core (judgement, measured by a test).
+- **Generating a plan:** under 25 ms for any order on one core (judgement, measured by a test).
   Grids are rules, so the 1,000,000 module costs about what the sector car does.
 - **The 2-D lineup:** under 1 ms of CPU a frame for a few hundred shapes, and nothing on the GPU
   beyond the page itself.
@@ -613,7 +613,7 @@ Each rung is a piece of the final system, never a stand-in to throw away.
      - The structure's mass is not reported until rung 4's solver sizes the members.
      - Corrections found by the tests: the steel wall of 3.19.2 (6.9 t/m2 at 355 MPa, not 7.0) and
        the locomotive (section 4.7), both noted in the master plan with the date.
-     - **Cost:** a plan of any size is under 300 parts and generates in under 10 ms (both tested);
+     - **Cost:** a plan of any size is under 300 parts and generates in under 25 ms (both tested; under 10 until the ring of 64 paths, 2026-12-24);
        the view keeps the five plans between frames, tagged with the files' stamp (checked once a
        second, every frame with `HUMANITY_NO_REUSE=1`), and paints only what is on the canvas.
        No GPU work beyond the page's own shapes.

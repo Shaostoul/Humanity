@@ -539,8 +539,8 @@ fn draw_design(ui: &mut egui::Ui, theme: &Theme, design: &HomesteadDesign, tower
     // ── What one home cannot close (the pedagogical payoff) ──
     // The survival loops above close; these five gaps do NOT, by the design of reality: the game's
     // own recipes (manufacture_cpu, smelt_steel, ...) abstract away industrial infrastructure no
-    // single homestead can carry, and for medicine there is no recipe at all (the trading post
-    // sells antibiotics since 2026-10-05). Edged in the warning colour so they read apart from the
+    // single homestead can carry, and for medicine there is no recipe at all (the ship's stores
+    // keep antibiotics). Edged in the warning colour so they read apart from the
     // loops that close. Data: data/self_sufficiency/cannot_close.ron (home-grid.md section
     // 17.7).
     super::home_loops::draw_cannot_close(ui, theme, cannot_close());

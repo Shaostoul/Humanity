@@ -2,7 +2,6 @@
   {
     "offering_key": "flashlight_800l",
     "kind": "good",
-    "reality": "real",
     "title": "LED Flashlight 800L",
     "description": "Aluminium body, 800 lumen, USB-C rechargeable. Includes 18650 cell and lanyard.",
     "item_ref": "flashlight_0",
@@ -22,7 +21,6 @@
   {
     "offering_key": "bike_tuneup_std",
     "kind": "service",
-    "reality": "real",
     "title": "Standard Bicycle Tune-Up",
     "description": "Brakes, gears, truing, lube, and a safety check. Parts extra, quoted before work starts.",
     "item_ref": "bicycle_0",

@@ -22,7 +22,7 @@
 //   households  who lives there, the first the default; each names its machine file under
 //               data/machines/ (the old Settings choice of Family or Solo, now per start).
 //   engagement  how each of food, water, energy and fertilizer is looked after by default
-//               (Direct, Trade, Automation, Cooperative, Background: engagement-modes.md). Shown in
+//               (Direct, Stores, Automation, Cooperative, Background: engagement-modes.md). Shown in
 //               words; nothing else reads it yet.
 //   shared      the zone types (data/blueprints/zone_types.ron) this start relies on aboard.
 //   kit         what a new character carries, (items.csv id, how many).

@@ -257,7 +257,8 @@ impl HomeMap {
     /// The home picked in words: its address, what it is, and the walk to the nearest town square.
     fn chosen_words(&self) -> String {
         let Some(r) = &self.ring else { return String::new() };
-        [address_words(r.plan.address(self.chosen)), standing_words(r.st[self.chosen]).to_string(), walk_words(&r.plan, self.chosen)].join(". ")
+        let number = r.plan.home_number(self.chosen).map(|n| tf("home_map.home_n", &[("n", &n)])).unwrap_or_default();
+        [address_words(r.plan.address(self.chosen)), number, standing_words(r.st[self.chosen]).to_string(), walk_words(&r.plan, self.chosen)].join(". ")
     }
 }
 
@@ -570,6 +571,9 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     let (a, standing, settled) = (ring.plan.address(map.chosen), ring.st[map.chosen], ring.mine.is_some());
     let (row, col) = ring.plan.row_col(map.chosen);
     line(ui, &address_words(a), theme.font_size_title, theme.text_strong());
+    if let Some(n) = ring.plan.home_number(map.chosen) {
+        line(ui, &tf("home_map.home_n", &[("n", &n)]), theme.font_size_body, theme.text_secondary()).hint("home_map.home_n_hint");
+    }
     let colour = match standing {
         Standing::Free => theme.map_home_free(),
         Standing::Taken => theme.map_home_taken(),
@@ -605,22 +609,27 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     }
 }
 
-/// Finding a home without the map: its street and number, the next free one, and a list.
+/// Finding a home without the map: its number on the ship's list, its street and house number, the next free one, and a list.
 fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
     let Some(ring) = &map.ring else { return };
     let (a, streets, numbers) = (ring.plan.address(map.chosen), ring.plan.streets, ring.plan.numbers);
     let full = !ring.st.contains(&Standing::Free);
     line(ui, t("home_map.find"), theme.font_size_heading, theme.text_strong());
-    let mut to = a;
+    let (mut to, was) = (a, ring.plan.home_number(map.chosen).unwrap_or(0));
+    let (mut nth, (first, last)) = (was, ring.plan.home_numbers());
     let wide = Vec2::new(widgets::touch::min(ui).x.max(72.0), button_h(ui, theme));
     row(ui, theme, |ui| {
         for (word, hint, value, most) in [(t("home_map.street"), "home_map.street_hint", &mut to.street, streets), (t("home_map.house"), "home_map.house_hint", &mut to.number, numbers)] {
             let label = line(ui, word, theme.font_size_body, theme.text_secondary());
             ui.add_sized(wide, egui::DragValue::new(value).range(1..=most).speed(0.1)).labelled_by(label.id).hint_dyn(hint);
         }
+        let label = line(ui, t("home_map.home_number"), theme.font_size_body, theme.text_secondary());
+        ui.add_sized(wide, egui::DragValue::new(&mut nth).range(first..=last).speed(0.1)).labelled_by(label.id).hint("home_map.home_n_hint");
     });
     if to != a {
         map.pick(to, still, now);
+    } else if let Some(i) = (nth != was).then(|| ring.plan.home_numbered(nth)).flatten() {
+        map.choose(i, still, now);
     }
     ui.horizontal_wrapped(|ui| {
         if Button::secondary(t("home_map.prev_free")).disabled(full).hint("home_map.prev_free_hint").show(ui, theme) {

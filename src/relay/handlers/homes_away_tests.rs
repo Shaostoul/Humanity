@@ -264,11 +264,57 @@ async fn a_held_home_goes_to_its_person_and_to_nobody_else() {
     }
 }
 
+/// A HOME WHOSE NUMBER IS KEPT ASIDE GOES TO NOBODY, by a join, a choice or on a full ship, and reads as one nobody can live in yet; held for a
+/// person it is theirs. (Seen red with `aside` left out of `held`.)
+#[tokio::test]
+async fn a_number_kept_aside_goes_to_nobody_until_it_is_given() {
+    use humanity_ship::home_cells::{PlotKey, RingMap, FREE, SHUT, TAKEN};
+    let state = Arc::new(RelayState::new(Storage::open_temp("homes_aside")));
+    let clock = humanity_core::test_clock::ManualClock::new();
+    assert!(state.perception_clock.set(clock.clone()).is_ok(), "a new relay has no test clock yet");
+    let (first, second, third, homes) = {
+        let w = state.game_world.read().await;
+        let ids = w.plot_ids_of_kind("homestead");
+        (ids[0].to_string(), ids[1].to_string(), ids[2].to_string(), ids.len())
+    };
+    const FRIEND: &str = "0a0a0a02";
+    let set = |rules: serde_json::Value| Rules::change(&state.db, &serde_json::from_value(rules).unwrap()).unwrap();
+    // 420 is no open home here: it is kept aside all the same, for the day it opens.
+    set(serde_json::json!({ "aside": [1, 3, 420] }));
+    let letter = |m: &RingMap, id: &str| {
+        let key = PlotKey::of(id).unwrap();
+        m.kinds.as_bytes()[(key.row * m.cols + key.column(m.cols).unwrap()) as usize]
+    };
+    let ask = |key: &'static str, what: serde_json::Value| {
+        let (state, clock) = (state.clone(), clock.clone());
+        async move {
+            clock.advance(Duration::from_millis(250));
+            let kind = what["type"].as_str().unwrap().to_string();
+            home_answer(&state, key, &kind, &what).await.expect("an answer")
+        }
+    };
+    let map = || serde_json::json!({ "type": "game_home_request", "ring": 0 });
+    let seen = ask("bb000001", map()).await.map.expect("the ring's map");
+    assert_eq!((letter(&seen, &first), letter(&seen, &second), letter(&seen, &third)), (SHUT, FREE, SHUT));
+    {
+        let mut world = state.game_world.write().await;
+        assert_eq!(to_be_had(&world, &state.db, "bb000001")[0].1 as usize, homes - 2, "two are not to be had");
+        assert_eq!(joins(&state, &mut world, "bb000001").0.as_ref(), Some(&second), "the first to join gets the first number that is not aside");
+    }
+    let picked = ask("bb000001", serde_json::json!({ "type": "game_move_home", "plot": first })).await;
+    assert_eq!((picked.moved, picked.refused), (false, Some(humanity_ship::starts::HomeRefusal::Taken)), "nobody moves onto it");
+    // Given to a friend, it is their first home, and nobody else's.
+    set(serde_json::json!({ "held": [{ "home": "3", "person": plot_owner_id(FRIEND) }] }));
+    let (theirs, others) = (ask(FRIEND, map()).await.map.unwrap(), ask("bb000001", map()).await.map.unwrap());
+    assert_eq!((letter(&theirs, &third), letter(&others, &third), letter(&theirs, &first)), (FREE, TAKEN, SHUT));
+    assert_eq!(joins(&state, &mut *state.game_world.write().await, FRIEND).0.as_ref(), Some(&third));
+}
+
 /// A SERVER'S OWNER SETS THE DAYS in the file or in Server Settings, within what the server works with.
 #[test]
 fn the_days_are_the_owners_to_set() {
     let db = Storage::open_temp("homes_away_rules");
-    assert_eq!(Rules::load(&db), Rules { away_days: 30, held: Vec::new() }, "data/server/homes.ron");
+    assert_eq!(Rules::load(&db), Rules { away_days: 30, held: Vec::new(), aside: Vec::new() }, "data/server/homes.ron");
     let set = |days: i64| Rules::change(&db, &serde_json::from_value(serde_json::json!({ "away_days": days })).unwrap()).unwrap().away_days;
     assert_eq!((set(60), set(99_999), set(0)), (60, 3650, 0));
     assert_eq!(Rules::load(&db).away_days, 0, "kept");

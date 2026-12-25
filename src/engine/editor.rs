@@ -504,7 +504,7 @@ pub(crate) fn active_zone_id(state: &EngineState) -> String {
 /// The item a machine type is placed from: its `<type>_0` row in items.csv ("smelter" ->
 /// "smelter_0", "Smelter"), the same convention the recipes' stations and the Structures
 /// blueprints ("solar_panel" costs one "solar_panel_0") already use. None when items.csv has no
-/// such row: nothing can be made, bought or carried to place one.
+/// such row: nothing can be made, taken from the stores or carried to place one.
 pub(crate) fn machine_item(machine_type: &str, items: Option<&humanity_systems::inventory::ItemRegistry>) -> Option<String> {
     let id = humanity_ship::machines::placement_item_id(machine_type);
     items.is_some_and(|r| r.items.contains_key(&id)).then_some(id)
@@ -2171,7 +2171,7 @@ mod machine_cost_tests {
     }
 
     /// THE B EDITOR PLACES A MACHINE FROM ITS ITEM IN NORMAL MODE (first-hour audit 2026-10-04,
-    /// Missing stakes 1). It placed any machine, a smelter, a trading post, a solar panel, free in
+    /// Missing stakes 1). It placed any machine, a smelter, a stores hatch, a solar panel, free in
     /// every play mode. In Normal a placement now takes one of the machine's item, from the
     /// backpack first, else from the home's storage while it is in reach; with none the line says
     /// what is needed and nothing is placed, and a machine there is no item for cannot be placed
@@ -2184,7 +2184,7 @@ mod machine_cost_tests {
     fn normal_mode_places_a_machine_from_its_item() {
         let items = items();
         assert_eq!(machine_item("smelter", Some(&items)).as_deref(), Some("smelter_0"));
-        assert_eq!(machine_item("trading_post", Some(&items)), None, "items.csv has no trading post");
+        assert_eq!(machine_item("stores_hatch", Some(&items)), None, "items.csv has no stores hatch");
         let mut world = hecs::World::new();
         let player = world.spawn((Inventory::new(16), Controllable));
         let mut placed: Vec<PlacedItem> = Vec::new();
@@ -2210,12 +2210,12 @@ mod machine_cost_tests {
         assert_eq!(placed[0].qty, 1);
 
         // No item exists for it: refused in Normal, and the line says why.
-        let post = pay_for_machine(&mut world, &mut placed, true, Some(&items), false, "trading_post", "Trading post").unwrap_err();
-        assert!(post.contains("Trading post") && post.contains("Creative") && post.contains("Dev"), "{post}");
+        let post = pay_for_machine(&mut world, &mut placed, true, Some(&items), false, "stores_hatch", "Ship's stores").unwrap_err();
+        assert!(post.contains("Ship's stores") && post.contains("Creative") && post.contains("Dev"), "{post}");
 
         // Creative and Dev: free, nothing taken, whatever the machine.
         assert_eq!(pay_for_machine(&mut world, &mut placed, true, Some(&items), true, "smelter", "Smelter"), Ok(None));
-        assert_eq!(pay_for_machine(&mut world, &mut placed, false, Some(&items), true, "trading_post", "Trading post"), Ok(None));
+        assert_eq!(pay_for_machine(&mut world, &mut placed, false, Some(&items), true, "stores_hatch", "Ship's stores"), Ok(None));
         assert_eq!(placed[0].qty, 1, "nothing taken in a free mode");
     }
 }

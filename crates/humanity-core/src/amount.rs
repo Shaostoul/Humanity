@@ -2,11 +2,11 @@
 //!
 //! An item is counted one of two ways, and its id says which (docs/design/ore-to-parts.md,
 //! section 3): an id ending in `_g` is a material counted in grams (`steel_beads_g`), every other
-//! item is counted each. The ending is the whole rule, so a save, a trade message, a page and a mod
+//! item is counted each. The ending is the whole rule, so a save, a message, a page and a mod
 //! all know how to read an amount without looking the item up. Every place that shows an amount
 //! uses the words here; the website's copy of them is `web/shared/amount.js`.
 
-/// One kilogram of a material counted in grams: what its price is for, and what one press takes.
+/// One kilogram of a material counted in grams: what one press takes.
 pub const KILOGRAM: u32 = 1_000;
 
 /// Whether amounts of this item are grams.
@@ -128,7 +128,7 @@ pub fn things(item_id: &str, n: u32) -> u32 {
 }
 
 /// The unit a price is for: a kilogram of a material, one of anything else.
-pub fn price_unit(item_id: &str) -> u32 {
+pub fn whole_unit(item_id: &str) -> u32 {
     if in_grams(item_id) { KILOGRAM } else { 1 }
 }
 

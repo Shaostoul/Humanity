@@ -46,7 +46,7 @@
 //! fruit set), less for a smaller one, none from a crop that set no fruit
 //! (`seed_count`). Until this rung every harvest returned 2 seeds whatever it
 //! gave, so a zucchini nothing pollinated still gave seed. A fungus returns
-//! none at all (`harvest_returns_seed`): its spawn is bought.
+//! none at all (`harvest_returns_seed`): its spawn comes from the ship's stores.
 //!
 //! The window runs on the farming tick's garden days (the time speed
 //! applies, light does not: a plant bears through the night) and not
@@ -370,7 +370,7 @@ pub fn pick_share(season: f64, shares: u32, picks: u32) -> f64 {
 /// mycelium is added" from "a stored culture" (Penn State Extension,
 /// "Mushrooms Production and Harvesting", undated page, read 2026-09-27),
 /// never the mushrooms picked, and the game has no sterilizer or culture to
-/// make it with, so spawn is bought (data/trade_goods.ron). plants.csv marks
+/// make it with, so spawn comes from the ship's stores (data/ship/stores.ron). plants.csv marks
 /// the fungi with `needs_light` false ("false for the fungi"), the flag
 /// humidity.rs reads for them too. An unknown plant keeps the seed rule.
 pub fn harvest_returns_seed(def: Option<&super::PlantDef>) -> bool {

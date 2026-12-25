@@ -335,7 +335,7 @@ mod tests {
         ours.as_object_mut().unwrap().remove("ship_hash");
         fixture.as_object_mut().unwrap().remove("ship_hash");
         let ours_f32 = |v: &serde_json::Value| -> String { serde_json::to_string(&round_floats(v)).unwrap() };
-        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on("r0-32-0"))).unwrap());
+        assert_eq!(ours_f32(&ours), ours_f32(&fixture), "the report differs from the rig's fixture; the report is:\n{}", serde_json::to_string_pretty(&door_points(&on("r0-33-0"))).unwrap());
     }
 
     /// Rewrite the rig's fixture from what the game reports (dev tooling: run with `--ignored`

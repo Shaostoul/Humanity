@@ -103,6 +103,8 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
         margin_m: ring.margin_m,
         line_every: at(ring.line_every),
         squares: ring.squares.iter().map(|(row, col)| (at(*row), at(*col))).collect(),
+        hall_m: ring.hall_m,
+        homes_before: ring.homes_before,
         kinds: ring.kinds.clone(),
     };
     let own = mine.and_then(PlotKey::of).filter(|k| k.ring == ring.ring).and_then(|k| Some((at(k.row), at(k.column(ring.cols)?))));

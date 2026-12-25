@@ -27,7 +27,7 @@ use crate::ai::CreatureGround;
 use crate::attacks::{Attack, BodyIs, Who};
 use crate::combat::damage::{DamageEvent, DamageType, With};
 use crate::combat::{Weapon, SWING_S, TARGET_BODY_M};
-use crate::economy::EquipmentRegistry;
+use crate::equipment::EquipmentRegistry;
 
 /// The data store's names for what a blow is worked out from.
 pub const GEAR_KEY: &str = "equipment_registry";

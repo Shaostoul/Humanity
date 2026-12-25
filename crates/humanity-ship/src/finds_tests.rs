@@ -68,7 +68,7 @@ fn every_find_comes_from_the_ships_data() {
     assert_eq!(find(&l, "home:r0-32-0").name, humanity_core::i18n::t("maps.find.your_home"));
     let p3 = s.ship.plots.iter().find(|p| p.id == "r0-38-0").unwrap();
     let street = s.ship.zones.iter().find(|z| z.id == p3.door.zone).unwrap();
-    assert_eq!(find(&l, "home:r0-38-0").name, humanity_core::i18n::tf("maps.find.home_n", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
+    assert_eq!(find(&l, "home:r0-38-0").name, humanity_core::i18n::tf("maps.find.address", &[("n", &1), ("street", &zone_words(&street.id, &street.label))]));
     let pods: Vec<&str> = l.iter().filter(|f| f.kind == FindKind::Pod).map(|f| f.id.as_str()).collect();
     assert_eq!(pods, ["pod:r0-32-0"], "your pod alone");
     assert!(!s.hangars.is_empty());
@@ -238,7 +238,7 @@ fn your_own_things_are_found_where_they_stand() {
 /// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first, before the
 /// ones among the homes; "street
 /// 17" puts Street 17 first; "hangar" finds only hangars, the nearest to where you stand first;
-/// "store" finds only stores; a query of two words needs both; an empty query finds nothing; and no
+/// "store" finds every store aboard and the hatches of the ship's stores, nothing else; a query of two words needs both; an empty query finds nothing; and no
 /// search gives more than it is asked for.
 ///
 /// Seen red 2026-12-23 when the first commons among the homes came: "left: "plot:commons-r7", right:
@@ -258,7 +258,10 @@ fn the_search_finds_by_name_kind_and_place_best_first() {
     let nearest = l.iter().filter(|f| f.kind == FindKind::Hangar).min_by(|a, b| a.at.distance(here).total_cmp(&b.at.distance(here))).unwrap();
     assert_eq!(h[0].id, nearest.id, "the nearest hangar first");
     let word = FindKind::Store.word().to_lowercase();
-    assert!(search(&l, &word, None, 50).iter().all(|f| f.kind == FindKind::Store), "'{word}' finds stores only");
+    let stores = search(&l, &word, None, 50);
+    assert!(stores.iter().all(|f| f.kind == FindKind::Store || f.name.to_lowercase().contains(&word)), "'{word}' finds stores only");
+    let shown = search(&l, &word, None, MOST_RESULTS);
+    assert!(shown.iter().any(|f| f.kind == FindKind::Store) && shown.iter().any(|f| f.kind == FindKind::Thing), "the hatches and the stores both show");
     assert!(search(&l, "mushroom commons", None, MOST_RESULTS).iter().all(|f| f.name.to_lowercase().contains("mushroom")), "both words are needed");
     assert!(search(&l, "  ", None, MOST_RESULTS).is_empty());
     assert!(search(&l, "e", None, 3).len() <= 3);

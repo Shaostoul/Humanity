@@ -936,6 +936,9 @@ The rig (scripts/verify-copresence.js --plots, scripts/lib/copresence-judge.js `
 - the guest order (`--order guest`) does not run the crew look; its recordings are not judged for the crew;
 - the ship's guest spot (`ShipStructure::guest_spawn`, (82, 1.7, 47.5)) stands inside the Commons' room block (ship x 69..85, z 29..49), where an agent joining with no ship arrives; it predates this increment and is not moved here. *Moved in increment 4: the Commons' `spawn`, (87.5, 1.7, 67.5) on the ship, at least 7 m from every wall.*
 
+**Since 2026-12-24 nothing in the ledger has a price** ([ship-stores.md](ship-stores.md)): things count in kilograms and power in
+kilowatt-hours, each with a balance of its own. The paragraphs below describe it as first built, with values in credits (CR).
+
 **The fleet ledger, as built (2026-10-04, the operator's answer to question 12; reworked the same day after a review of 18 findings).** "We'll keep it to 0 for now. Once we get the player stuff sorted we'll worry about NPCs for the market. For the sake of simplicity during early development we'll say the fleet has unlimited of everything and just track what they player uses and contributes. That way they can be in the red or black so they can gauge what they're actually using/contributing."
 - **Two modes, a server setting** (`fleet_supply_mode`, guarded ALTER, default `unlimited`). Unlimited: `draw_meal` answers `Draw::Unlimited` and never touches the stock, so no meal is ever refused, crew or player (a `take_meal` reply says `supply: "unlimited"` and `meals_left: null`). Stocked: increment 3's stores exactly, kept as the realistic mode per the dual-mode rule. An admin switches it live from Server Settings > ADMIN > Fleet supply (native, `src/gui/pages/fleet_ledger.rs` `draw_admin`) or the chat's Game Admin window (web); a change never touches a ledger. Both controls are listed in the Admin map (`data/admin/ops_registry.json`). NPC homesteads still give 0.
 - **The ledger** (table `fleet_ledger`, src/relay/storage/fleet_ledger.rs; src/relay/handlers/fleet_ledger.rs): per player key, one line per thing used or contributed, with its kind, item, quantity and value in CR at the price of that moment. WHEN, honestly: the real day (unix days), and the shared world's clock rounded down to the start of its game day. At 72x a game day is 20 real minutes, so a line says when it was written to within about 20 minutes; at the default real-time clock (from 2026-10-04) a game day is a real day, so a line dates its event to within a day (more finely than the sealed mailbox's real day, which the first version claimed to match while it kept the clock to the second). Kinds and prices are data (`data/ship/fleet_ledger.ron`). What the code shows the fleet supplying a player in a shared world is exactly two things, both recorded as USED: meals from the stores (`take_meal`), and the reactor's power to their home (systems::ship_power meters it in the game; the game reports what was drawn and returned once a minute while joined, from a baseline set at each welcome, `game_fleet_power`). CONTRIBUTED: items given at a fleet store (`game_fleet_give`), and the surplus power a home returns. Power is one line a day per direction, each report held to one home's electrical service (`home_service_watts`, 48 kW, a large house's 200 A at 240 V) over the time it covers; it was the reactor's whole 35 MW, which let one report claim about 63,000 CR. Gives are capped at 500 lines a player a day (`max_lines_per_day`), since lines are kept until the account is erased. The balance is contributed minus used: black above 0.05 CR, red below -0.05, even between (the panel prints credits to a tenth, so it never says "0 CR more").
@@ -1202,21 +1205,20 @@ What changes:
 - lifts that climb more than one storey (data/blueprints/structure_types.ron:28-46);
 - teleport jumps that set y.
 
-### Increment 8: holdings, lockers, trade escrow
+### Increment 8: holdings and lockers
+
+*(No trade escrow since 2026-12-24: there is no trading in the game, [ship-stores.md](ship-stores.md). A gift moves the
+same way, out of one holding and into the other.)*
 
 What changes:
 - the `holdings` table;
 - `game_deposit` and `game_withdraw`;
-- confirm moves the offer into `trade:<id>`, cancel moves it back, and complete moves it to the other player. This turns BUG-114 and BUG-115 into facts the server holds;
+- giving moves a thing out of one person's holding and into the other's, in one step the server does;
 - the mess hall's `stock:<zone>`;
-- purge completed trades;
-- correct the trading.rs:1-3 comment.
 
 Files:
 - NEW `src/relay/storage/holdings.rs`;
-- `src/relay/storage/trading.rs`;
-- `src/relay/handlers/msg_handlers.rs` (2796-2846);
-- `src/gui/pages/trading.rs`.
+- `src/relay/handlers/msg_handlers.rs`.
 
 ### Increment 9: shipments, version 1
 
@@ -1327,7 +1329,8 @@ Each question has a recommendation.
    6. The 30 is `away_days` in `data/server/homes.ron`, with its field in Server Settings, "Homes of people who stay away", in the app and on the website (the registry's `homes.status` and `homes.set`). 0 keeps every home for good.
    7. Each server judges for itself. It neither asks nor tells other servers when a key was last there.
    8. **A plot that leaves the ship** (a new ship file has a park or a street where a home stood, as the ring of 64 cross paths has where six homes were, 2026-12-24) goes the same way, however lately its holder was here (`left_the_ship`): at their next join they have another home with their pieces on it, and a sentence says that the ship was rebuilt. The home itself and all that is in it were never the server's: they are in the person's own save and come along.
-   9. **The list of homes begins at the first town hall, and a home can be held for one person** (2026-12-24, the operator: "I want to be the first home in the list closest to the town hall."). Homes are given out by how far their middle is from the first town hall's, the nearest first (`ShipPlots::nearest_first`), so number 1 is 2 Street 18, `r0-33-0`. A server's owner holds a home by its number or its address, for a person by their name there, their key or their `did:hum:` id: `held` in `data/server/homes.ron`, or Server Settings, "Homes held for somebody", in the app and on the website (the registry's `homes.hold`). It is the first that person is given; nobody else gets it by joining, choosing or moving; on the map it reads as lived in to everybody else; and it stays theirs however long they are away. Whoever lives there when it is named keeps it until they move, and a person who has another home moves with the button on the map of homes. The file ships with none, and no log line names a person, because who lives where is nobody else's business.
+   9. **The list of homes begins at the first town hall, and a home can be held for one person** (2026-12-24, the operator: "I want to be the first home in the list closest to the town hall."). Homes are given out by how far their middle is from the first town hall's, the nearest first (`ShipPlots::nearest_first`), so number 1 is 2 Street 18, `r0-33-0`. EVERY home of the ship has its number, 1 to 32,010, whether it is free, lived in or not open yet, so opening more of the ship changes none: the first ring's from its first town hall outward, straight across the floor to the whole square metre, then the second ring's (`home_cells::numbered`, `RingMap::numbers`; the website counts the same in web/shared/home-map.js, held by scripts/tests/fixtures/home-map.json). The map of homes shows it ("Home 69") and finds a home by it. A number is worked out from the ship's layout, so it is only as lasting as the layout. Before the opening the layout may still change (the operator, 2026-12-24: "We don't care about rearranging homes"); from opening day a test is to hold the numbers as they are then, and a later change of layout has to bring the old order along as a file. A server's owner holds a home by its number or its address, for a person by their name there, their key or their `did:hum:` id: `held` in `data/server/homes.ron`, or Server Settings, "Homes held for somebody", in the app and on the website (the registry's `homes.hold`). It is the first that person is given; nobody else gets it by joining, choosing or moving; on the map it reads as lived in to everybody else; and it stays theirs however long they are away. Whoever lives there when it is named keeps it until they move, and a person who has another home moves with the button on the map of homes. The file ships with none, and no log line names a person, because who lives where is nobody else's business. A home nobody can live in yet can be promised the same way.
+   10. **Home numbers kept aside, for the operator to give** (2026-12-24: homes given by number, 69 or 420). `aside` in `data/server/homes.ron`, or Server Settings, "Home numbers kept aside" (`homes.aside`), lists numbers that go to nobody by a join, a choice or a move until the owner holds one for somebody or takes it off the list. On the map of homes one reads as not ready yet, which is true and says nothing of what it is for. A number of a home that is not open yet may be on the list for the day it opens. The file ships with none: the list is each server's own.
 
 ---
 

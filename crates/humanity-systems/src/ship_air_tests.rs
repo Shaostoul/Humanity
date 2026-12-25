@@ -801,7 +801,7 @@ fn a_step_is_cheap() {
 fn the_ring_counts_its_animals_by_the_head() {
     let m = model();
     let hens = m.herds.iter().find(|h| h.creature == "chicken").expect("hens");
-    assert_eq!(hens.heads, 50_247.0);
+    assert_eq!(hens.heads, 48_015.0);
     assert!((hens.co2_g_day / 112.0 - 1.0).abs() < 0.02, "a hen breathes out {:.1} g a day", hens.co2_g_day);
     let herds: Vec<(&str, f64)> = m.herds.iter().filter(|h| h.creature != "chicken").map(|h| (h.creature.as_str(), h.heads)).collect();
     assert_eq!(herds, [("sheep", 440.0), ("goat", 60.0), ("cow", 40.0)]);

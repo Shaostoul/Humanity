@@ -324,7 +324,7 @@ pub fn sensible(method: &CookingMethod, class: &FoodClass, dish: &Dish) -> Optio
 
 /// A hand-cooked dish's state, carried on its stack's grade byte (`ItemStack::quality`, which no
 /// food used: only durable goods are graded and no food is durable). 0 is "not cooked by hand"
-/// (bought or made by a machine), which eats as its profile says.
+/// (from the stores or made by a machine), which eats as its profile says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DishState {
     /// Undercooked, Done or Overcooked (a burnt dish is lost, so never carried).

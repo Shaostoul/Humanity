@@ -298,7 +298,7 @@
         id: "square",
         label: "Square",
         color: (0.72, 0.74, 0.68),
-        purpose: "Open paved ground with trees and seats, for meeting, trading and events.",
+        purpose: "Open paved ground with trees and seats, for meeting, markets of things to share, and events.",
         default_size: (34.0, 3.0, 55.0),
     ),
     // The mall (docs/design/home-grid.md section 11, 2026-12-22).
@@ -320,7 +320,7 @@
         id: "shop",
         label: "Shop",
         color: (0.80, 0.66, 0.52),
-        purpose: "One trade under one roof: its wares, and a trading post to buy and sell at.",
+        purpose: "One trade under one roof: its wares, and a hatch of the ship's stores.",
         default_size: (18.0, 3.0, 6.0),
     ),
     (

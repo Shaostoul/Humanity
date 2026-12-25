@@ -1,6 +1,6 @@
 //! Server Settings > ADMIN > Homes of people who stay away (2026-12-24, question 19 of
 //! docs/design/ship-homes-and-logistics.md): how many days a home is kept for somebody who does not sign in, once the
-//! ship is full, and the homes held for somebody. Runs the registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page
+//! ship is full, the homes held for somebody, and the home numbers kept aside. Runs the registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page
 //! has the same panel (web/pages/server-settings-console.js). A box left empty keeps the server's number.
 
 use egui::RichText;
@@ -19,6 +19,9 @@ pub(crate) const NUMBERS: [(&str, &str, &str); 1] = [("away_days", "homes_admin.
 /// The two boxes that hold a home for somebody, the same way (`homes.hold`).
 pub(crate) const HOLD: [(&str, &str, &str); 2] =
     [("home", "homes_admin.home", "homes_admin.home_hint"), ("person", "homes_admin.person", "homes_admin.person_hint")];
+
+/// The input of `homes.aside`, and its draft: the server's list until something is typed.
+pub(crate) const ASIDE: &str = "numbers";
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("homes_admin.title"));
@@ -72,6 +75,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 to_run = Some(("homes.hold", HOLD.iter().map(|(name, _, _)| (name.to_string(), json!(drafts.remove(*name).unwrap_or_default().trim()))).collect()));
             }
         });
+        ui.add_space(theme.spacing_sm);
+        ui.label(RichText::new(t("homes_admin.aside_title")).strong().color(theme.text_primary()));
+        widgets::body_hint(ui, theme, t("homes_admin.aside_intro"));
+        let mut typed = drafts.get(ASIDE).cloned().unwrap_or_else(|| view["aside"].as_str().unwrap_or_default().to_string());
+        if ui.add(egui::TextEdit::multiline(&mut typed).desired_rows(3).desired_width(f32::INFINITY)).hint("homes_admin.aside_hint").changed() {
+            drafts.insert(ASIDE.to_string(), typed.clone());
+        }
+        if Button::secondary(t("homes_admin.aside_keep")).hint("homes_admin.aside_keep_hint").show(ui, theme) {
+            to_run = Some(("homes.aside", json!({ ASIDE: typed.trim() })));
+        }
     }
     if let Some((action, inputs)) = to_run {
         run_action(state, action, inputs, None);
@@ -95,7 +108,8 @@ mod tests {
         let sends: Vec<&str> = NUMBERS.iter().map(|(f, _, _)| *f).collect();
         assert_eq!(takes("homes.set"), sends);
         assert_eq!(takes("homes.hold"), HOLD.map(|(f, _, _)| f));
-        let rules = json!(crate::relay::handlers::homes_away::Rules { away_days: 30, held: Vec::new() });
-        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), ["away_days", "held"]);
+        assert_eq!(takes("homes.aside"), [ASIDE]);
+        let rules = json!(crate::relay::handlers::homes_away::Rules { away_days: 30, held: Vec::new(), aside: Vec::new() });
+        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), ["aside", "away_days", "held"]);
     }
 }

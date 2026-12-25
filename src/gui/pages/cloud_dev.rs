@@ -943,11 +943,9 @@ mod tests {
         if with_hud {
             // The fix removed the HUD's only allocation; the HUD must still
             // PAINT (its Area now has no size, but its painter's clip rect
-            // is the whole screen). The credits readout is the cheapest
-            // proof: "0 CR" under the health bar with a default state.
-            let credits = find_text_in_shapes(&out.shapes, " CR")
-                .expect("the HUD's credits readout must still be painted after the fix");
-            assert!(credits.text.ends_with(" CR"), "unexpected credits text {:?}", credits.text);
+            // is the whole screen). The health bar is the cheapest
+            // proof: "100/100" on it with a default state.
+            find_text_in_shapes(&out.shapes, "100/100").expect("the HUD's health bar must still be painted after the fix");
         }
         let pos = found.rect.center();
 

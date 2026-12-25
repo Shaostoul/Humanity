@@ -347,8 +347,14 @@
       const inputs = { home: who.home.value.trim(), person: who.person.value.trim() };
       if (inputs.home && inputs.person) hold(inputs);
     });
+    const aside = hint(el('textarea', { cls: 'hos-text', rows: '3', 'aria-label': t('homes_admin.aside_title') }), 'homes_admin.aside_hint');
+    aside.value = view.aside || '';
+    const keep = btn('secondary', 'homes_admin.aside_keep', 'homes_admin.aside_keep_hint', function () {
+      run('homes.aside', { numbers: aside.value.trim() }, 'homes-status', function (r) { renderHomes(r.data); });
+    });
     box.replaceChildren(el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]),
-      el('h3', { text: t('homes_admin.held_title') }), small(t('homes_admin.held_intro')), ...held, fields, el('div', { cls: 'srv-row' }, [give]));
+      el('h3', { text: t('homes_admin.held_title') }), small(t('homes_admin.held_intro')), ...held, fields, el('div', { cls: 'srv-row' }, [give]),
+      el('h3', { text: t('homes_admin.aside_title') }), small(t('homes_admin.aside_intro')), aside, el('div', { cls: 'srv-row' }, [keep]));
   }
 
   function loadHomes() {

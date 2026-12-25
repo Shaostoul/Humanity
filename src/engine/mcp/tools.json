@@ -19,7 +19,7 @@
     {
       "name": "game_player_state",
       "title": "Where the player is and how they are",
-      "description": "One reading of the player through the dev IPC's recorder (a zero-second remote_players_request): camera position and look, whether the world is loaded and the player is aboard, the storey (floor stood on, ceiling, the room the HUD names, ladder, lift), health, food and water, what the character carries, credits and which save is live. full=true returns the recorder's whole answer.",
+      "description": "One reading of the player through the dev IPC's recorder (a zero-second remote_players_request): camera position and look, whether the world is loaded and the player is aboard, the storey (floor stood on, ceiling, the room the HUD names, ladder, lift), health, food and water, what the character carries and which save is live. full=true returns the recorder's whole answer.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -47,7 +47,7 @@
     {
       "name": "game_reload_data",
       "title": "Read changed data files again",
-      "description": "Read again, now, every registry data file (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest) that changed since the game read it, and the home's own files (its design data/homes/<kind>.ron, the ship file data/blueprints/ship_structure.ron, the household's machines data/machines/<file>.ron and the ship machines it names), as Settings > Data's Reload button does; the game also does both by itself about 300 ms after a save. The home is rebuilt where the player stands from what differs, offline and when the home was built from the data files (the Dev play mode, or no home of the character's own); otherwise its files wait and the answer says why. Returns the registries' answer and the home's: nothing had changed; what changed and what was swapped in or rebuilt, with the time it took; or which file did not read (or no longer fits its plot) and why, in which case nothing changed. Edit a data file, call this, then check the result in the game: no restart and no rebuild.",
+      "description": "Read again, now, every registry data file (items, recipes, plants, skills, status effects, creatures, containers, quests, the ship's stores and the rest) that changed since the game read it, and the home's own files (its design data/homes/<kind>.ron, the ship file data/blueprints/ship_structure.ron, the household's machines data/machines/<file>.ron and the ship machines it names), as Settings > Data's Reload button does; the game also does both by itself about 300 ms after a save. The home is rebuilt where the player stands from what differs, offline and when the home was built from the data files (the Dev play mode, or no home of the character's own); otherwise its files wait and the answer says why. Returns the registries' answer and the home's: nothing had changed; what changed and what was swapped in or rebuilt, with the time it took; or which file did not read (or no longer fits its plot) and why, in which case nothing changed. Edit a data file, call this, then check the result in the game: no restart and no rebuild.",
       "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
       "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
     },

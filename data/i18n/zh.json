@@ -16122,6 +16122,11 @@
     "wait_shared": "在共享世界里，家和飞船属于服务器，所以保存的家文件会等到你离线游玩时才生效。"
   },
   "homes_admin": {
+    "aside_hint": "编号之间用逗号分隔。写 1-13 表示从 1 到 13 的所有编号。",
+    "aside_intro": "飞船上每个住宅都有编号，1 号离第一个市政厅最近。这份名单上的编号，不会分给加入、挑选住宅或搬家的人，由你亲自送出：在上面为某个人保留即可。在住宅地图上，它们显示为尚未就绪。已经住在那里的人可以继续住。",
+    "aside_keep": "预留这些编号",
+    "aside_keep_hint": "用这份名单替换服务器上的名单。名单留空，就不预留任何编号。",
+    "aside_title": "预留的住宅编号",
     "away_days": "住家保留的天数",
     "away_days_hint": "一个人可以离开多少天，超过之后其住家才可能分给别人。登录这个服务器就算回来过：在游戏里、在应用的聊天里或在网站上都算。0 表示永久保留每个住家。",
     "intro": "只要这个服务器的飞船上还有空的住家，就没有人会失去住家。全部住满之后，如果有人申请住家，就把离开最久的那个人的住家分给申请的人，前提是离开的时间超过了这个天数。离开的人建造的东西会为其保留；等这个人回来，有住家可分时，会再得到一个。",
@@ -22549,7 +22554,6 @@
       "guide_there": "你到了：{{place}}",
       "hangar_n": "{{n}} 号机库",
       "hangar_ring": "{{n}} 号机库，环舱 {{ring}}",
-      "home_n": "{{n}} 号住家，{{street}}",
       "kind_hangar": "机库",
       "kind_home": "住家",
       "kind_in": "{{kind}}，{{place}}",
@@ -26519,6 +26523,11 @@
       "width_full": "全宽",
       "width_hint": "页面的文字和方框最宽有多宽，以像素为单位。0 表示占满窗口。"
     }
+  },
+  "home_map": {
+    "home_n": "{{n}} 号住宅",
+    "home_n_hint": "它在全船住宅名单上的编号。1 号离第一个市政厅最近。",
+    "home_number": "住宅编号"
   },
   "home_outside": {
     "as_built": "建好时的样子",
@@ -42744,6 +42753,11 @@
       "wait_shared": "59baa3"
     },
     "homes_admin": {
+      "aside_hint": "c43318",
+      "aside_intro": "65a209",
+      "aside_keep": "eff513",
+      "aside_keep_hint": "c11df5",
+      "aside_title": "06beef",
       "away_days": "a89531",
       "away_days_hint": "06b28a",
       "intro": "d47fda",
@@ -49171,7 +49185,6 @@
         "guide_there": "fe58e3",
         "hangar_n": "2af550",
         "hangar_ring": "ea1602",
-        "home_n": "0a57dc",
         "kind_hangar": "88af99",
         "kind_home": "f50efc",
         "kind_in": "51438d",
@@ -53141,6 +53154,11 @@
         "width_full": "a5ff23",
         "width_hint": "42faa4"
       }
+    },
+    "home_map": {
+      "home_n": "e83e24",
+      "home_n_hint": "fce372",
+      "home_number": "501aa6"
     },
     "home_outside": {
       "as_built": "c876b5",

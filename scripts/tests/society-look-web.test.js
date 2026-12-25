@@ -71,7 +71,7 @@ async function open(page, width) {
     '/api/civilization': {
       population: { total_members: 12, online_now: 3, new_this_week: 2 }, social: { total_dms: 0 }, activity: { most_active_channel: 'global', peak_online: 9 },
       infrastructure: { channels: 7, voice_channels: 1, projects: 4, total_messages: 40, messages_today: 5 },
-      economy: { active_listings: 6, total_trades: 1, total_reviews: 0 }, resources: { total_tasks: 60, tasks_completed: 30, tasks_in_progress: 2, tasks_open: 28 },
+      economy: { active_listings: 6, total_reviews: 0 }, resources: { total_tasks: 60, tasks_completed: 30, tasks_in_progress: 2, tasks_open: 28 },
     },
     '/api/releases': { releases: [release(3, true), release(2, false), release(1, false)], next: 1 },
   };

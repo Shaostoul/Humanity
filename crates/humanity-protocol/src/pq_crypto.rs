@@ -269,7 +269,7 @@ pub fn derive_kyber_seed(master_seed: &[u8]) -> [u8; KYBER_SEED_LEN] {
 //   and brothers"). A pass ends only when one of the two ends it, through the serial.
 //
 // The grantee presents the pass on every contact path addressed to the issuer (dm_put,
-// trade_request, voice_call, a dc_offer, a profile request). The relay takes the pass's `aud`
+// voice_call, a dc_offer, a profile request). The relay takes the pass's `aud`
 // only when it is one of ITS OWN names and the presenter may use that name (relay/audience.rs
 // `OwnNames::admit_pass`: a loopback name only from a client on the relay's computer, a LAN
 // name only from its network; the pass may arrive over another of the relay's names, a pass
@@ -303,13 +303,13 @@ pub const FRIEND_CERT_VERSION: u64 = 3;
 /// Every kind of contact a pass can allow, sorted: the vocabulary of `may`. A protocol word
 /// list, signed into every pass, so it lives here and in web/shared/friend-pass.js (pinned
 /// together by scripts/tests/friend-pass.test.js) rather than in a data file.
-pub const FRIEND_PASS_KINDS: [&str; 5] = ["call", "invite", "message", "trade", "voice_message"];
+pub const FRIEND_PASS_KINDS: [&str; 5] = ["call", "give", "invite", "message", "voice_message"];
 
 /// What a pass allows when two people become friends (10b): everything but calls, which come
 /// only from people the person chooses. It is also the pass of a friend whose ticks in the
-/// Safety page's "People I choose" were never changed (10c-ii: Message and Trade ticked, Call
+/// Safety page's "People I choose" were never changed (10c-ii: Message and Give ticked, Call
 /// not; the native client's `net::reach::FriendTicks::default`, pinned to this list by its test).
-pub const FRIEND_PASS_DEFAULT_MAY: [&str; 4] = ["invite", "message", "trade", "voice_message"];
+pub const FRIEND_PASS_DEFAULT_MAY: [&str; 4] = ["give", "invite", "message", "voice_message"];
 
 /// A pass serial's length, bytes (it travels as twice as many lowercase hex characters).
 pub const FRIEND_CERT_SERIAL_BYTES: usize = 16;
@@ -1431,15 +1431,15 @@ pub(crate) mod tests {
     /// canonical spelling; a pass is good only for the server address, issuer and grantee it
     /// names, and reads back the address its issuer's app opened.
     /// Seen red 2026-10-09 with the server left out of `friend_cert_preimage`'s words: left
-    /// `"hum/friend/v2\nAABB\nCCDD\n00112233445566778899aabbccddeeff\nmessage,trade"`, right
-    /// `"hum/friend/v2\ndid:hum:srv\nAABB\nCCDD\n00112233445566778899aabbccddeeff\nmessage,trade"`.
+    /// `"hum/friend/v2\nAABB\nCCDD\n00112233445566778899aabbccddeeff\ngive,message"`, right
+    /// `"hum/friend/v2\ndid:hum:srv\nAABB\nCCDD\n00112233445566778899aabbccddeeff\ngive,message"`.
     /// v3 (2026-11-21, the audience): seen red with `FRIEND_CERT_DOMAIN` still "hum/friend/v2":
     /// left `"hum/friend/v2\nrelay.example\n.."`, right `"hum/friend/v3\nrelay.example\n.."`.
     #[test]
     fn friend_cert_roundtrip_and_pinned_preimage() {
         assert_eq!(
-            friend_cert_preimage("relay.example", "AABB", "CCDD", "00112233445566778899aabbccddeeff", "message,trade"),
-            "hum/friend/v3\nrelay.example\nAABB\nCCDD\n00112233445566778899aabbccddeeff\nmessage,trade"
+            friend_cert_preimage("relay.example", "AABB", "CCDD", "00112233445566778899aabbccddeeff", "give,message"),
+            "hum/friend/v3\nrelay.example\nAABB\nCCDD\n00112233445566778899aabbccddeeff\ngive,message"
         );
         let issuer_master = [0x11u8; 32];
         let (issuer, grantee, other) = (key_hex_of(0x11), key_hex_of(0x22), key_hex_of(0x33));
@@ -1447,13 +1447,13 @@ pub(crate) mod tests {
         let serial = new_friend_cert_serial().expect("the OS gives randomness");
         assert!(friend_cert_serial_ok(&serial), "a fresh serial is a serial: {serial}");
         // Out of order, with a repeat: minted in the one canonical spelling.
-        let cert = build_friend_cert(&issuer_master, server, &issuer, &grantee, &serial, &["trade", "message", "trade"])
+        let cert = build_friend_cert(&issuer_master, server, &issuer, &grantee, &serial, &["message", "give", "message"])
             .expect("a pass is minted");
         let pass = verify_friend_cert(&issuer, &grantee, &cert).expect("the pass it minted verifies");
         assert_eq!(pass.aud, server, "the address the issuer's app opened");
         assert_eq!(pass.serial, serial);
-        assert_eq!(pass.may.wire(), "message,trade");
-        assert!(pass.may.allows("message") && pass.may.allows("trade") && !pass.may.allows("call"));
+        assert_eq!(pass.may.wire(), "give,message");
+        assert!(pass.may.allows("message") && pass.may.allows("give") && !pass.may.allows("call"));
         let bad = Err(FriendCertError::BadSignature);
         let mut moved: serde_json::Value = serde_json::from_str(&cert).unwrap();
         moved["aud"] = "b.example".into();
@@ -1464,7 +1464,7 @@ pub(crate) mod tests {
         // The defaults when two people become friends: no calls (10b).
         let defaults = build_friend_cert(&issuer_master, server, &issuer, &grantee, &serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
         let pass = verify_friend_cert(&issuer, &grantee, &defaults).unwrap();
-        assert_eq!(pass.may.wire(), "invite,message,trade,voice_message");
+        assert_eq!(pass.may.wire(), "give,invite,message,voice_message");
         assert!(!pass.may.allows("call"), "calls come only from people the person chooses");
     }
 
@@ -1478,7 +1478,7 @@ pub(crate) mod tests {
     /// cannot be dodged by renaming the pass, nor a pass moved to another server.
     /// Seen red 2026-10-09 with `may` left out of `friend_cert_preimage`'s words (on both the
     /// minting and the checking side): "a widened may", left `Ok(FriendPass { serial: "0011..",
-    /// may: FriendMay(["call", "invite", "message", "trade", "voice_message"]) })`, right
+    /// may: FriendMay(["call", "give", "invite", "message", "voice_message"]) })`, right
     /// `Err(BadSignature)`. v3: seen red with the audience left out of `friend_cert_preimage`'s
     /// words (minting and checking alike): "another server", left `Ok(FriendPass { aud:
     /// "other.example", .. })`, right `Err(BadSignature)`; and with `pass_audience_ok` left out of
@@ -1496,13 +1496,13 @@ pub(crate) mod tests {
             w[k] = val;
             verify_friend_cert(&issuer, &grantee, &w.to_string())
         };
-        assert!(with("may", "invite,message,trade,voice_message".into()).is_ok(), "the untouched pass, rebuilt, still verifies");
-        assert_eq!(with("may", "call,invite,message,trade,voice_message".into()), Err(FriendCertError::BadSignature), "a widened may");
+        assert!(with("may", "give,invite,message,voice_message".into()).is_ok(), "the untouched pass, rebuilt, still verifies");
+        assert_eq!(with("may", "call,give,invite,message,voice_message".into()), Err(FriendCertError::BadSignature), "a widened may");
         assert_eq!(with("may", "message".into()), Err(FriendCertError::BadSignature), "a narrowed may");
         assert_eq!(with("serial", "ffeeddccbbaa99887766554433221100".into()), Err(FriendCertError::BadSignature), "another serial");
         let bad_may = Err(FriendCertError::BadMay);
-        assert_eq!(with("may", "message,invite,trade,voice_message".into()), bad_may, "out of order");
-        assert_eq!(with("may", "invite,invite,message,trade,voice_message".into()), bad_may, "a kind twice");
+        assert_eq!(with("may", "invite,give,message,voice_message".into()), bad_may, "out of order");
+        assert_eq!(with("may", "give,give,invite,message,voice_message".into()), bad_may, "a kind twice");
         assert_eq!(with("may", "".into()), bad_may, "nothing allowed");
         assert_eq!(with("may", "invite,message,shout".into()), bad_may, "a kind nobody knows");
         let bad_serial = Err(FriendCertError::BadSerial);

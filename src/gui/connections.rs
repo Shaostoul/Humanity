@@ -362,8 +362,6 @@ impl GuiState {
         self.chat.chat_link_pending = None; // a link waits for its own server's channel list (chat/channel_link.rs)
         self.chat.chat_search_results.clear();
         // Trades are per server (2026-10-02): a switch re-fetches its own.
-        self.market.trades.clear();
-        self.market.trades_synced = false;
         // So is the fleet ledger (2026-10-04, finding 16): the old server's ledger, stores and
         // totals go; gives held for it stay held, tagged with it, and are never sent here.
         self.homes.fleet.forget_server();

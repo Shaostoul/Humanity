@@ -147,6 +147,8 @@
   function chosenCard() {
     const c = el('section', 'home-map-card home-map-chosen');
     at.address = el('h3', 'home-map-address');
+    at.nthWords = el('p', 'home-map-line');
+    at.nthWords.title = T('home_n_hint');
     at.state = el('p', 'home-map-state');
     at.walk = el('p', 'home-map-line');
     at.live = button('live_here', 'primary', liveHere);
@@ -156,7 +158,7 @@
     // How long any home is kept: the rule alone, never that somebody is away (the app's chosen_card).
     at.held = el('p', 'game-note', T('held'));
     at.nokey = noKeyPart();
-    c.append(at.address, at.state, at.walk, at.live, at.say, at.note, at.held, at.nokey);
+    c.append(at.address, at.nthWords, at.state, at.walk, at.live, at.say, at.note, at.held, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -180,11 +182,12 @@
     let l;
     [l, at.street] = field('street', 'home-map-street'); row.appendChild(l);
     [l, at.number] = field('house', 'home-map-number'); row.appendChild(l);
+    [l, at.nth] = field('home_number', 'home-map-nth'); row.appendChild(l);
+    at.nth.title = T('home_n_hint');
     c.appendChild(row);
-    const go = () => {
-      const i = plan ? M.plotAt(plan, Math.round(+at.street.value), Math.round(+at.number.value)) : -1;
-      if (i >= 0) { choose(i, true); goTo(Math.max(M.STREETS, Math.round(view.z))); }
-    };
+    const show = (i) => { if (i >= 0) { choose(i, true); goTo(Math.max(M.STREETS, Math.round(view.z))); } };
+    const go = () => show(plan ? M.plotAt(plan, Math.round(+at.street.value), Math.round(+at.number.value)) : -1);
+    at.nth.addEventListener('change', () => show(plan ? M.homeNumbered(plan, Math.round(+at.nth.value)) : -1));
     at.street.addEventListener('change', go);
     at.number.addEventListener('change', go);
     const step = el('div', 'home-map-steps');
@@ -237,7 +240,7 @@
     }
     paintWords();
     paint();
-    at.aloud.textContent = [addressWords(i), T(stateKey(i)), i18n.tn('home_map.walk', M.walkMinutes(plan, i))].join('. ');
+    at.aloud.textContent = [addressWords(i), T('home_n', { n: M.homeNumber(plan, i) }), T(stateKey(i)), i18n.tn('home_map.walk', M.walkMinutes(plan, i))].join('. ');
   }
 
   function nextFree(dir) {
@@ -283,6 +286,7 @@
     if (chosen < 0) return;
     const a = M.address(plan, chosen), wait = waitSeconds(), is = st[chosen];
     at.address.textContent = addressWords(chosen);
+    at.nthWords.textContent = T('home_n', { n: M.homeNumber(plan, chosen) });
     at.state.textContent = T(stateKey(chosen));
     at.state.dataset.state = stateKey(chosen).slice(6);
     at.walk.textContent = i18n.tn('home_map.walk', M.walkMinutes(plan, chosen));
@@ -293,7 +297,7 @@
     at.held.hidden = at.note.hidden;
     at.nokey.hidden = !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
-    at.street.value = a.street; at.number.value = a.number;
+    at.street.value = a.street; at.number.value = a.number; at.nth.value = M.homeNumber(plan, chosen);
     const listed = M.freeOnStreet(plan, st, a.street, a.number, LISTED);
     at.listName.textContent = T(listed.length ? 'free_on' : 'none_free_on', { n: a.street });
     at.list.textContent = '';
@@ -481,7 +485,8 @@
   function readMap(m) {
     if (!m || typeof m !== 'object' || typeof m.kinds !== 'string' || !Array.isArray(m.squares) || !m.squares.length) return null;
     const over = ['rows', 'cols', 'block', 'along_m', 'around_m', 'path_m'].every((k) => Number.isFinite(m[k]) && m[k] > 0);
-    return over && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols && m.squares.every((q) => Array.isArray(q) && q[0] >= 0 && q[0] < m.rows && q[1] >= 0 && q[1] < m.cols) ? m : null;
+    const hall = Array.isArray(m.hall_m) && m.hall_m.length === 2 && m.hall_m.every(Number.isFinite) && Number.isInteger(m.homes_before) && m.homes_before >= 0;
+    return over && hall && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols && m.squares.every((q) => Array.isArray(q) && q[0] >= 0 && q[0] < m.rows && q[1] >= 0 && q[1] < m.cols) ? m : null;
   }
 
   /** A whole number of the server's, or 0. */

@@ -2,7 +2,7 @@
 //! native client's half that touches the socket and the app state: the relay's `reach_settings`
 //! (the only source of what Settings > Safety shows) and `reach_refused`, the `reach_set` the
 //! page sends, contact requests sent and received, the Requests list's Accept and Ignore, and
-//! the "People I choose" ticks (Message, Call and Trade per friend, 10c-ii), which re-issue a
+//! the "People I choose" ticks (Message, Call and Give per friend, 10c-ii), which re-issue a
 //! friend's pass (engine/dm.rs `follow_choice`). The rules themselves, without a socket, are
 //! src/net/reach.rs.
 //!
@@ -54,7 +54,7 @@ fn on_reach_settings(gs: &mut GuiState, frame: &serde_json::Value) {
 /// `reach_refused`: the person's gate turned away something we sent. A message: their
 /// conversation (and their profile card) shows the notice, and when the person's own Follow or
 /// message was what they turned away, the contact request goes by itself (`ask_by_itself`,
-/// 2026-12-20). A trade request: the Trade page's status line, and a notice. A call is never
+/// 2026-12-20). A call is never
 /// answered at all (10c), so nothing arrives for one.
 fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
     let Some(to) = frame.get("to").and_then(|v| v.as_str()).filter(|t| !t.is_empty()) else { return };
@@ -92,11 +92,6 @@ fn on_reach_refused(gs: &mut GuiState, frame: &serde_json::Value) {
         // of a contact request (they may well take our texts) and the way that does work: typing.
         Some(ReachKind::VoiceMessage) => {
             gs.chat.reach.refused.insert(to.to_string(), crate::net::reach::Refusal::VoiceRefused);
-        }
-        Some(ReachKind::Trade) => {
-            let line = i18n::tf("chat.safety.trade_known_only", &[("name", &crate::engine::dm::dm_display_name(gs, to))]);
-            gs.shell.pending_notices.push(line.clone());
-            gs.market.trade_status = line;
         }
         _ => {}
     }
@@ -629,7 +624,7 @@ pub(crate) mod tests {
         let (_s, stranger) = identity(96);
         let (_f, friend) = identity(97);
         let mut gs = app(&me, &my_seed, "reach-voice");
-        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "invite,message,trade,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "cd".repeat(16), may: "give,invite,message,voice_message".into() });
         let att = crate::net::dm_pq::DmAttachment {
             url: "/uploads/v.bin".into(),
             k: "k".into(),
@@ -688,7 +683,7 @@ pub(crate) mod tests {
         let (_s, stranger) = identity(92);
         let (_f, friend) = identity(93);
         let mut gs = app(&me, &my_seed, "reach-dms");
-        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "invite,message,trade,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "give,invite,message,voice_message".into() });
 
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "buy my thing")), "a stranger's DM is not ingested");
         let store = gs.chat.dm_store.as_ref().unwrap();
@@ -703,11 +698,11 @@ pub(crate) mod tests {
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "again")));
         assert_eq!(gs.chat.dm_store.as_ref().unwrap().requests().len(), 1, "a repeat makes no second row");
 
-        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "friends", "call": "chosen", "trade": "friends" } }));
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "friends", "call": "chosen", "give": "friends" } }));
         assert_eq!(current(&gs).map(|s| s.message), Some(Audience::Anyone), "the server's word is kept");
         assert!(crate::engine::dm::ingest_dm(&mut gs, &inner(&stranger, &me, "second try")), "under Anyone a stranger's DM is a DM");
 
-        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "voice_message": "friends", "call": "chosen", "trade": "friends" } }));
+        on_frame(&mut gs, &serde_json::json!({ "type": "reach_settings", "settings": { "message": "nobody", "voice_message": "friends", "call": "chosen", "give": "friends" } }));
         let (_o, other) = identity(94);
         assert!(!crate::engine::dm::ingest_dm(&mut gs, &inner(&other, &me, "under nobody")), "under Nobody a stranger's DM is dropped");
         assert!(gs.chat.dm_store.as_ref().unwrap().requests().iter().all(|r| r.key != other), "and nothing is listed");
@@ -744,7 +739,7 @@ pub(crate) mod tests {
         let (_b, ben) = identity(96);
         let mut gs = app(&me, &my_seed, "reach-echo");
         let old = "11".repeat(16);
-        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben, SentPass { serial: old.clone(), may: "invite,message,trade,voice_message".into() });
+        gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben, SentPass { serial: old.clone(), may: "give,invite,message,voice_message".into() });
         assert!(gs.chat.dm_store.as_ref().unwrap().owed_passes().is_empty(), "a default pass with no choice carries it");
         let echo_of = |serial: &str, ticks: FriendTicks| {
             let mut echo = inner(&me, &ben, crate::net::dm_pq::CTL_FRIEND_CERT);
@@ -754,14 +749,14 @@ pub(crate) mod tests {
         };
 
         let within = "22".repeat(16);
-        crate::engine::dm::ingest_dm(&mut gs, &echo_of(&within, FriendTicks { message: true, call: false, trade: false }));
+        crate::engine::dm::ingest_dm(&mut gs, &echo_of(&within, FriendTicks { message: true, call: false, give: false }));
         let store = gs.chat.dm_store.as_ref().unwrap();
         let serials = |s: &DmStore| s.passes_sent_to(&ben).iter().map(|p| p.serial.clone()).collect::<Vec<_>>();
         assert_eq!(serials(store), [old.clone(), within.clone()], "an echo within the choice is recorded, and the pass standing stays");
         assert!(store.pending_withdrawals().is_empty(), "it withdraws no other pass");
 
         let beyond = "33".repeat(16);
-        crate::engine::dm::ingest_dm(&mut gs, &echo_of(&beyond, FriendTicks { message: true, call: true, trade: true }));
+        crate::engine::dm::ingest_dm(&mut gs, &echo_of(&beyond, FriendTicks { message: true, call: true, give: true }));
         let store = gs.chat.dm_store.as_ref().unwrap();
         assert_eq!(store.ticks(&ben), FriendTicks::default(), "an echo never changes the choice");
         assert_eq!(serials(store), [old.clone(), within.clone()], "one allowing more than the choice is never recorded");
@@ -771,7 +766,7 @@ pub(crate) mod tests {
         // messages go now.
         set_tick(&mut gs, &ben, ReachKind::Message, false);
         let store = gs.chat.dm_store.as_ref().unwrap();
-        assert_eq!(store.ticks(&ben), FriendTicks { message: false, call: false, trade: true });
+        assert_eq!(store.ticks(&ben), FriendTicks { message: false, call: false, give: true });
         assert!(store.passes_sent_to(&ben).is_empty(), "taking messages away does not wait for a new pass");
         assert!(store.pending_withdrawals().contains(&old) && store.pending_withdrawals().contains(&within));
         gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
@@ -779,7 +774,7 @@ pub(crate) mod tests {
 
     /// 10c-ii, changing a tick while the new pass cannot go out yet (no DM key for the friend
     /// here, so the sweep delivers it later): unticking Message takes the old pass back at once,
-    /// because it allowed messages; ticking Trade for a friend with nothing ticked keeps their
+    /// because it allowed messages; ticking Give for a friend with nothing ticked keeps their
     /// only pass until the new one goes out, because it took nothing away.
     /// Seen red 2026-10-10 with `reissue_pass` still asking only whether CALLING was taken
     /// away: "unticking Message takes the old pass back at once" failed (the pass stood).
@@ -790,7 +785,7 @@ pub(crate) mod tests {
         let (_b, ben) = identity(98);
         let (_c, cy) = identity(99);
         let mut gs = app(&me, &my_seed, "reach-ticks");
-        let none = FriendTicks { message: false, call: false, trade: false };
+        let none = FriendTicks { message: false, call: false, give: false };
         {
             let store = gs.chat.dm_store.as_mut().unwrap();
             store.record_pass_sent(&ben, SentPass { serial: "33".repeat(16), may: intended_may_wire(FriendTicks::default()) });
@@ -800,14 +795,14 @@ pub(crate) mod tests {
 
         set_tick(&mut gs, &ben, ReachKind::Message, false);
         let store = gs.chat.dm_store.as_ref().unwrap();
-        assert_eq!(store.ticks(&ben), FriendTicks { message: false, call: false, trade: true }, "the choice is kept");
+        assert_eq!(store.ticks(&ben), FriendTicks { message: false, call: false, give: true }, "the choice is kept");
         assert!(store.passes_sent_to(&ben).is_empty(), "unticking Message takes the old pass back at once");
         assert_eq!(store.pending_withdrawals(), ["33".repeat(16)], "and the withdrawal waits for the relay");
-        assert_eq!(store.intended_may_wire(&ben), "trade", "the pass the sweep gives them next allows trades only");
+        assert_eq!(store.intended_may_wire(&ben), "give", "the pass the sweep gives them next allows gifts only");
 
-        set_tick(&mut gs, &cy, ReachKind::Trade, true);
+        set_tick(&mut gs, &cy, ReachKind::Give, true);
         let store = gs.chat.dm_store.as_ref().unwrap();
-        assert_eq!(store.passes_sent_to(&cy).len(), 1, "ticking Trade takes nothing away: their pass stays until the new one goes out");
+        assert_eq!(store.passes_sent_to(&cy).len(), 1, "ticking Give takes nothing away: their pass stays until the new one goes out");
         assert_eq!(store.owed_passes(), vec![cy.clone()], "and the sweep re-issues it");
         assert_eq!(store.pending_withdrawals().len(), 1, "nothing more withdrawn");
         gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
@@ -825,7 +820,7 @@ pub(crate) mod tests {
         let (_b, ben) = identity(88);
         let (_c, cy) = identity(89);
         let mut gs = app(&me, &my_seed, "reach-unfollow");
-        let chosen = FriendTicks { message: false, call: true, trade: true };
+        let chosen = FriendTicks { message: false, call: true, give: true };
         {
             let store = gs.chat.dm_store.as_mut().unwrap();
             for peer in [&ben, &cy] {

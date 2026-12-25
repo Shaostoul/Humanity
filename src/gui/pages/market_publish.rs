@@ -230,14 +230,12 @@ fn provider_payload(ps: &PublishState, provider_root: Option<&str>, now: i64) ->
 fn offering_payload(
     ps: &PublishState,
     provider_root: &str,
-    reality: &str,
     now: i64,
 ) -> ciborium::Value {
     let mut m: CborMap = vec![
         kv("provider_ref", txt(provider_root)),
         kv("offering_key", txt(ps.o_key.trim())),
         kv("kind", txt(if ps.o_is_good { "good" } else { "service" })),
-        kv("reality", txt(reality)),
         kv("title", txt(ps.o_title.trim())),
         kv("category", txt(ps.o_category_id.as_str())),
         kv("status", txt("active")),
@@ -523,7 +521,6 @@ pub fn draw(
         .or_else(|| with_pub(|ps| ps.created_provider_root.clone()));
     let have_identity = state.identity.identity_keys.is_some();
     let busy = with_pub(|ps| ps.rx.is_some());
-    let reality = if state.shell.nav_top_category == "sim" { "sim" } else { "real" };
 
     ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
         if widgets::Button::secondary(t("market.directory.back"))
@@ -769,17 +766,7 @@ pub fn draw(
                             )
                             .hint("market.publish.amount_max_hint");
                         }
-                        // Sim prices in CR only; the validator enforces it, the
-                        // form just spares the round-trip.
-                        if reality == "sim" {
-                            ps.o_currency = "CR".to_string();
-                            ui.label(RichText::new("CR").color(theme.text_secondary())); // i18n-exempt: the sim currency's code, the same in every language
-                        } else {
-                            ui.add(
-                                egui::TextEdit::singleline(&mut ps.o_currency).desired_width(60.0),
-                            )
-                            .hint("market.publish.currency_hint");
-                        }
+                        ui.add(egui::TextEdit::singleline(&mut ps.o_currency).desired_width(60.0)).hint("market.publish.currency_hint");
                         let mut unit_opts: Vec<String> = vec![t("market.publish.no_unit").to_string()];
                         unit_opts.extend(vocab::PRICE_UNITS.iter().map(|u| crate::gui::names::market(u)));
                         egui::ComboBox::from_id_salt("pub_o_unit")
@@ -930,7 +917,7 @@ pub fn draw(
             {
                 let (payload, keys) = with_pub(|ps| {
                     (
-                        offering_payload(ps, &root, reality, now_ms()),
+                        offering_payload(ps, &root, now_ms()),
                         state.identity.identity_keys.clone(),
                     )
                 });
@@ -996,7 +983,7 @@ mod tests {
 
         let root = "a".repeat(64);
         // Free good, default fields.
-        let offering = offering_payload(&ps, &root, "real", now);
+        let offering = offering_payload(&ps, &root, now);
         humanity_protocol::market_payloads::validate_offering_v1(
             &canon(&offering),
             &[root.clone()],
@@ -1016,7 +1003,7 @@ mod tests {
         ps2.s_schedule_idx =
             vocab::SCHEDULE_KINDS.iter().position(|s| *s == "walk_in").unwrap();
         ps2.s_days[5] = true; // saturday
-        let offering2 = offering_payload(&ps2, &root, "real", now);
+        let offering2 = offering_payload(&ps2, &root, now);
         humanity_protocol::market_payloads::validate_offering_v1(
             &canon(&offering2),
             &[root],
@@ -1049,14 +1036,14 @@ mod tests {
         let root = ok.object_id;
         assert_eq!(root.len(), 64, "object_id is 64-hex");
 
-        let offering = offering_payload(&ps, &root, "real", now);
+        let offering = offering_payload(&ps, &root, now);
         let refs = vec![root.clone()];
         sign_and_submit(&base, &crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &offering, "offering_v1", &refs, false)
             .expect("offering accepted");
 
         // Ownership: another identity cannot publish into this shop.
         let thief = crate::net::identity::generate_new_seed();
-        let stolen = offering_payload(&ps, &root, "real", now);
+        let stolen = offering_payload(&ps, &root, now);
         let err = sign_and_submit(&base, &crate::net::keys::IdentityKeys::from_seed(&thief).unwrap(), &stolen, "offering_v1", &refs, false)
             .expect_err("foreign-key offering must be rejected");
         assert!(err.contains("server said no"), "got: {err}");
@@ -1077,7 +1064,7 @@ mod tests {
             vocab::PRICE_MODES.iter().position(|m| *m == "fixed").unwrap();
         ps2.o_amount = "5".to_string();
         ps2.o_currency = "CR".to_string(); // what the sim path forces
-        let offering = offering_payload(&ps2, &root, "sim", now);
+        let offering = offering_payload(&ps2, &root, now);
         humanity_protocol::market_payloads::validate_offering_v1(
             &canon(&offering),
             &[root],

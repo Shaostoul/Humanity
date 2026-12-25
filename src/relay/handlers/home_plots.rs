@@ -476,7 +476,7 @@ fn move_house(state: &RelayState, world: &mut GameWorld, my_key: &str, to: Optio
     let Some(plot) = to.and_then(|id| world.ship_plots.plot(id)).filter(|p| fits(&p.kind)).cloned() else {
         return refuse(now, HomeRefusal::NotAHome);
     };
-    if homes_away::held_for_others(world, &state.db, my_key).contains(&plot.id) {
+    if homes_away::held_for_others(world, &state.db, my_key).has(&plot.id) {
         return refuse(now, HomeRefusal::Taken);
     }
     let (ship, owner) = (world.ship_plots.ship_id.clone(), plot_owner_id(my_key));
@@ -585,12 +585,14 @@ impl LivedIn {
 }
 
 /// `answer` with the map of ring `ring` in it, when one was asked for and the ship has it: the homes lived in as
-/// everyone is told it, and the asker's own. A home held for somebody else reads as lived in; one held for them is free.
+/// everyone is told it, and the asker's own. A home held for somebody else reads as lived in; one held for them is free; one whose number is kept
+/// aside is not open yet.
 fn with_map(world: &GameWorld, db: &Storage, my_key: &str, ring: Option<u64>, mut answer: HomeAnswer) -> HomeAnswer {
     let map = ring.and_then(|r| world.ship_plots.rings.iter().find(|m| m.ring == r)).filter(|_| answer.refused != Some(HomeRefusal::Again));
     answer.map = map.map(|m| {
         let held = homes_away::held_for_others(world, db, my_key);
-        m.lived_in(world.lived_in.plots.iter().chain(&held).map(String::as_str).chain(answer.plot.as_ref().map(|p| p.id.as_str())))
+        let lived_in = world.lived_in.plots.iter().chain(&held.for_somebody).map(String::as_str).chain(answer.plot.as_ref().map(|p| p.id.as_str()));
+        m.lived_in(lived_in).not_open(held.aside.iter().map(String::as_str))
     });
     answer.new_7_days = answer.map.as_ref().and(world.lived_in.grown);
     answer
@@ -610,8 +612,9 @@ fn refresh_lived_in(world: &mut GameWorld, db: &Storage) {
     match db.held_plots(ship) {
         Ok(plots) => {
             let counted = db.count_homes(ship, now_millis() as i64 / DAY_MS, 7).inspect_err(|e| tracing::warn!("Game: could not count the ship's homes: {e}")).ok();
-            let not_free = plots.iter().cloned().chain(homes_away::held(world, db).into_keys()).collect();
-            let public = counted.map(|(now, grown)| homes_for_everybody(world, &not_free, now, grown)).unwrap_or_default();
+            let held = homes_away::HeldBack::of(homes_away::held(world, db));
+            let taken = plots.iter().cloned().chain(held.for_somebody).collect();
+            let public = counted.map(|(now, grown)| homes_for_everybody(world, &taken, &held.aside, now, grown)).unwrap_or_default();
             world.lived_in = LivedIn { until_s, plots, grown: counted.map(|(_, grown)| grown), public };
         }
         Err(e) => tracing::warn!("Game: could not read which homes on the ship are lived in: {e}"),
@@ -624,15 +627,15 @@ const DAY_MS: i64 = 86_400_000;
 /// suns" on the website, so that people can pick a home "even when the server is full"), a ring each: its map, how many homes and
 /// bunks are taken and free and how many people wait, and how much that grew in the last seven days. Letters and totals:
 /// nothing in it is of any person. Made once for everybody whenever the lived-in homes are told anew, and sent from memory. `taken`: the homes
-/// lived in, and the ones held for somebody.
-fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<String>, now: HomeCounts, grown: HomeCounts) -> Vec<(u64, std::sync::Arc<str>)> {
+/// lived in, and the ones held for somebody; `aside`: the ones whose number is kept aside.
+fn homes_for_everybody(world: &GameWorld, taken: &std::collections::HashSet<String>, aside: &std::collections::HashSet<String>, now: HomeCounts, grown: HomeCounts) -> Vec<(u64, std::sync::Arc<str>)> {
     let sp = &world.ship_plots;
     let offered = |kind: &str| world.starts.offered().any(|s| !s.dev && s.plot_kind == kind);
-    let free = sp.plots.iter().filter(|p| offered(&p.kind) && !taken.contains(&p.id)).count();
+    let free = sp.plots.iter().filter(|p| offered(&p.kind) && !taken.contains(&p.id) && !aside.contains(&p.id)).count();
     let bunks = i64::from(world.bunks);
     let answer = |m: &humanity_ship::home_cells::RingMap| {
         serde_json::json!({
-            "map": m.lived_in(taken.iter().map(String::as_str)),
+            "map": m.lived_in(taken.iter().map(String::as_str)).not_open(aside.iter().map(String::as_str)),
             "room": { "bunks": bunks, "bunks_free": (bunks - now.bunks).max(0), "waiting": now.waiting },
             "free": free,
             "taken": now.homes,

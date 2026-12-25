@@ -14,7 +14,7 @@
 //
 // Depends on: crypto.js (getDmStoreKey). Loaded before app.js so the
 // message handlers can use it. All methods are safe to call before
-// init() — they no-op / return empties. The Trade page loads this file
+// init() — they no-op / return empties. The Recovery page loads this file
 // without crypto.js: it reads the store read-only (init's `readOnly`) and
 // supplies window.getDmStoreKey itself, the same key derived from the same
 // seed (/shared/pq-relay-auth.js getPqDmStoreKey).
@@ -238,7 +238,7 @@ const hosDmStore = {
   /**
    * Load (or start empty) the store for this identity on this server.
    *
-   * `opts.readOnly` (the Trade page, 2026-10-10): load only the encrypted meta
+   * `opts.readOnly` (the Recovery page): load only the encrypted meta
    * box (the passes, follows and settings), never the message records, and
    * never write. Chat owns the store; a write from another page would put that
    * page's older copy of the meta box over Chat's newer one, and a page that
@@ -523,7 +523,7 @@ const hosDmStore = {
   },
   /**
    * Would a pass allowing `may` let `peer` through for something my choice for
-   * them does not (a kind the relay checks: message, call, trade)? The rule is
+   * them does not (a kind the relay checks: message, call, give)? The rule is
    * /shared/reach.js reachGrantsBeyond, the desktop app's `grants_beyond`.
    */
   grantsBeyondChoice(peer, may) {
@@ -675,7 +675,7 @@ const hosDmStore = {
   choiceMay(peer) {
     const c = this.choiceOf(peer);
     if (c) return c.may;
-    return this._canonMay(typeof FRIEND_PASS_DEFAULT_MAY !== 'undefined' ? FRIEND_PASS_DEFAULT_MAY : ['invite', 'message', 'trade', 'voice_message']);
+    return this._canonMay(typeof FRIEND_PASS_DEFAULT_MAY !== 'undefined' ? FRIEND_PASS_DEFAULT_MAY : ['give', 'invite', 'message', 'voice_message']);
   },
   /**
    * The time for a change about `peer` made on this device now: never earlier

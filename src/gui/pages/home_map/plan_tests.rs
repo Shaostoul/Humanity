@@ -120,6 +120,19 @@ fn the_app_and_the_website_offer_the_same() {
     }
 }
 
+/// The app's numbers are the website's, home by home, and each finds its home again.
+#[test]
+fn the_app_and_the_website_count_the_homes_the_same() {
+    let f = fixture();
+    let (p, _) = ring(&f);
+    let numbers: Vec<u32> = (0..p.plots()).map(|i| p.home_number(i).unwrap_or(0)).collect();
+    assert_eq!(numbers, list(&f["numbers"]).iter().map(|n| whole(n) as u32).collect::<Vec<_>>());
+    for (i, n) in numbers.iter().enumerate().filter(|(_, n)| **n > 0) {
+        assert_eq!(p.home_numbered(*n), Some(i));
+    }
+    assert_eq!((p.home_numbered(0), p.home_numbered(p.home_numbers().1 + 1)), (None, None));
+}
+
 #[test]
 fn every_plot_of_the_ships_ring_has_an_address_of_its_own() {
     let mut said: Ring = serde_json::from_value(fixture()["ring"].clone()).unwrap();

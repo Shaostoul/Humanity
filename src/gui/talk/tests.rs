@@ -61,8 +61,8 @@ fn has_ai_tag(out: &egui::FullOutput) -> bool {
 /// required"; the card the operator approved on 2026-11-11). Botanist Yara with nothing installed:
 /// Talk about gives talk.ron's lines for the topic and cycles them; Work lists her tasks from talk.ron
 /// with their states, and Take it on asks the game for the quest; Show me the way marks the place for
-/// the HUD with her line; she does not trade, so there is no Trade; CB-7 trades, and Trade opens the
-/// trading post. No AI tag anywhere, and the one-time offer of AI is there and can be dismissed.
+/// the HUD with her line; she hands nothing out, so there is no Stores; CB-7 does, and it opens the
+/// ship's stores. No AI tag anywhere, and the one-time offer of AI is there and can be dismissed.
 /// Seen red 2026-11-12 with the role level left out of `TalkBook::resolve`: "\"Your job\" is drawn"
 /// (she had no Your job topic at all: only `everyone` has lines, and it has none for a job).
 #[test]
@@ -76,7 +76,7 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
     frame(&ctx, &theme, &mut gs, Vec::new());
     let out = frame(&ctx, &theme, &mut gs, Vec::new());
     assert!(find_text_in_shapes(&out.shapes, "Botanist Yara").is_some() && find_text_in_shapes(&out.shapes, "Tending the Commons garden").is_some(), "her name and job");
-    assert!(find_text_in_shapes(&out.shapes, humanity_core::i18n::t("talk.trade")).is_none(), "she does not trade");
+    assert!(find_text_in_shapes(&out.shapes, humanity_core::i18n::t("talk.stores")).is_none(), "she hands nothing out");
     assert!(!has_ai_tag(&out), "no AI tag with no AI");
 
     click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.talk_about"));
@@ -118,8 +118,8 @@ fn the_cards_choices_come_from_data_and_work_with_no_ai() {
 
     let mut gs = GuiState::default();
     open(&mut gs, "CB-7", Availability::NoAi);
-    click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.trade"));
-    assert!(gs.acting.vendor_open && gs.world_people.npc_talk_target.is_none(), "CB-7 trades: the trading post opens and the card closes");
+    click(&ctx, &theme, &mut gs, humanity_core::i18n::t("talk.stores"));
+    assert!(gs.acting.stores_open && gs.world_people.npc_talk_target.is_none(), "CB-7 hands things out: the stores open and the card closes");
 }
 
 /// Every topic in talk.ron has its words on the card, and every crew member has a card.
@@ -231,7 +231,7 @@ fn an_engine_failure_falls_back_to_a_written_line_in_words() {
     chat.ask("Hi");
     assert!(matches!(chat.finish(r#"{"line":"I am a human, honestly.","action":"none"}"#), Said::Fallback { ref why, .. } if why == humanity_core::i18n::t("ai.talk.filter.person")), "a line the filter stops falls back");
     chat.ask("Hi");
-    assert!(matches!(chat.finish(r#"{"line":"Come and trade.","action":"open_trade"}"#), Said::Fallback { ref why, .. } if why == humanity_core::i18n::t("ai.talk.shape.not_granted")), "an action not granted falls back");
+    assert!(matches!(chat.finish(r#"{"line":"Take what you need.","action":"open_stores"}"#), Said::Fallback { ref why, .. } if why == humanity_core::i18n::t("ai.talk.shape.not_granted")), "an action not granted falls back");
 }
 
 /// A MADE-UP PLACE FALLS BACK TO A WRITTEN LINE (2026-11-13; docs/design/embeddable-ai.md, "His answers

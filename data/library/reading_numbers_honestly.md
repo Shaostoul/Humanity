@@ -461,10 +461,11 @@ between launches, and the garden starts over at each launch. Either way
 the game keeps no tally of your harvests, so keep one on paper rather
 than relying on the game to remember it.
 
-What the game does not model: the prices at the trading post are fixed,
-so there is no market noise to read there. And the Trading skill, which
-this topic is meant to train, exists in the skill list, but nothing in
-the game levels it yet.
+What the game does not model: prices. Nothing aboard is bought or sold, so
+there is no market noise to read there; Colony's page shows Earth's real
+prices, by the year, to practise on. And the Trading skill, which this
+topic is meant to train, exists in the skill list, but nothing in the game
+levels it.
 
 ## You own this when
 

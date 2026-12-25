@@ -87,8 +87,6 @@ const NOT_VISUAL = new Set([
   "music_volume",
   "sfx_volume",
   "nav_display_mode",
-  "nav_two_tier",
-  "nav_top_category",
   "default_page",
   "timestamp_format",
   "voice_input_device",

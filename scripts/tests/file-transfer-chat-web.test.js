@@ -140,7 +140,7 @@ const SERVER = "did:hum:4dQe1bVHyiHm1Vh8rWbx2F";
 const AUD = "chat.example";
 const SEED = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 0xff);
 const MB = 1024 * 1024;
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const CHANNELS = [{ id: "global", name: "global", post_level: "members" }];
 const P = require(path.join(WEB, "shared", "protected.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
@@ -793,7 +793,7 @@ async function loadPage(relay, me, opts = {}) {
     listed = users;
     await settle();
   };
-  await page.handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await page.handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(CHANNELS));
   await page.userList(online);
   await settle();
