@@ -1088,6 +1088,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         &state.gui_state.prefs.settings.furniture_detail,
         crate::renderer::bounced_light_detail::adapter_memory(),
     );
+    // A tank you can look into takes the model with the clear wall (clear_vessels.rs).
+    let mut placements = placements.to_vec();
+    crate::engine::clear_vessels::clear_models(state, &type_by_id, &mut placements, divisor > 0);
+    let placements = &placements[..];
     let mut model_mesh_bytes: u64 = 0;
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
@@ -2764,13 +2768,16 @@ pub(crate) fn conduit_runs(
     let anchors: HashMap<&str, Vec3> =
         placements.iter().map(|p| (p.id.as_str(), Vec3::new(p.pos.0, storey_floor[p.id.as_str()] + 0.35, p.pos.2))).collect();
     let types = home.instance_types();
-    let on_body = |id: &str, kind: &str| -> Option<Vec3> {
-        let port = home.catalog.get(types.get(id)?)?.ports.iter().find(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0))?;
+    // A machine with a way in and a way out of the same thing (a purifier, a tank) takes each pipe at its own.
+    let on_body = |id: &str, kind: &str, leaves: bool| -> Option<Vec3> {
+        let other_way = if leaves { humanity_core::utilities::PortDir::In } else { humanity_core::utilities::PortDir::Out };
+        let spots = home.catalog.get(types.get(id)?)?.ports.iter().filter(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0));
+        let port = spots.min_by_key(|p| p.dir == other_way)?;
         let p = placements.iter().find(|p| p.id == id)?;
         Some(Vec3::from(p.pos) + glam::Quat::from_rotation_y(p.rotation.to_radians()) * Vec3::from(port.anchor))
     };
-    let port_pos = |id: &str, kind: &str| -> Option<Vec3> {
-        on_body(id, kind)
+    let port_pos = |id: &str, kind: &str, leaves: bool| -> Option<Vec3> {
+        on_body(id, kind, leaves)
             .or_else(|| port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp))
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
@@ -2778,8 +2785,8 @@ pub(crate) fn conduit_runs(
         .connections
         .iter()
         .filter_map(|c| {
-            let a = port_pos(&c.from, &c.kind).or_else(|| anchors.get(c.from.as_str()).copied())?;
-            let b = port_pos(&c.to, &c.kind).or_else(|| anchors.get(c.to.as_str()).copied())?;
+            let a = port_pos(&c.from, &c.kind, true).or_else(|| anchors.get(c.from.as_str()).copied())?;
+            let b = port_pos(&c.to, &c.kind, false).or_else(|| anchors.get(c.to.as_str()).copied())?;
             let (foot_a, foot_b) = (foot(&c.from, a), foot(&c.to, b));
             Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b, under_floor: c.under_floor })
         })
@@ -3065,6 +3072,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     use std::collections::HashMap;
     state.connection_objects.clear();
     state.connection_flow_paths.clear();
+    state.clear_vessels.pipes.clear();
     // Record the marking mode this build uses FIRST, before any early return, so a home with no
     // pipes is not rebuilt every frame by `pipe_markers::rebuild_if_mode_changed`.
     let marking_mode = crate::engine::pipe_markers::wanted_mode(state);
@@ -3132,7 +3140,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
             let gpu = gpu!(state);
             let m = gpu
                 .renderer
-                .add_mesh(Mesh::cylinder(&gpu.renderer.device, 0.05, 1.0, 8));
+                .add_mesh(Mesh::cylinder(&gpu.renderer.device, 0.05, 1.0, 16));
             state.connection_cyl = Some(m);
             m
         }
@@ -3153,6 +3161,8 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     // over its cut are left out with the machines up there (`parts_under_cut`).
     let cut = state.home_draw.cut.clone();
     const CYL_R: f32 = 0.05; // the unit cylinder's modeled radius
+    // The pipes you can look into (clear_pipes.rs): water's and the bead pipe, as Settings has it.
+    let clear = crate::engine::clear_vessels::clear_kinds(state);
     // Dedup the support fittings ACROSS all connections (v0.626): many pipes share the same service-
     // height run, so without this their ceiling hangers + wall gaskets stack at the SAME spot --
     // invisible overlap that still costs polygons (the operator's "brackets overlap, more polys than
@@ -3196,8 +3206,12 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
             bands.add_run(part, content, kind.radius(), marking_mode);
         }
         let rscale = kind.radius() / CYL_R;
+        let look = clear.iter().find(|p| !run.under_floor && &p.kind == kind_str);
+        if let Some(look) = look {
+            crate::engine::clear_pipes::lay(state, look, run, &parts, cut.is_empty(), kind.radius(), pipe_mat);
+        }
         // The routed pipe: one cylinder per leg (up, across, across, down).
-        for seg in parts.iter().flat_map(|part| part.windows(2)) {
+        for seg in parts.iter().filter(|_| look.is_none()).flat_map(|part| part.windows(2)) {
             let (p, q) = (seg[0], seg[1]);
             let diff = q - p;
             let len = diff.length();

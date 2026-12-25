@@ -186,6 +186,8 @@ pub struct SettingsState {
     pub open_sky: bool,
     /// Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs).
     pub surface_finishes: bool,
+    /// Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs).
+    pub clear_vessels: bool,
     pub local_shadows: String,
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
     /// Glow around bright lights (2026-12-22, renderer/bloom.rs), 0 (off) to 2.
@@ -566,7 +568,7 @@ impl Default for SettingsState {
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
             lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
-            sun_shadows: true, open_sky: true, surface_finishes: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
+            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,

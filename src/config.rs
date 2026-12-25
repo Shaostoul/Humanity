@@ -774,6 +774,10 @@ pub struct AppConfig {
     /// false = each is its colour and gloss alone.
     #[serde(default = "default_true")]
     pub surface_finishes: bool,
+    /// Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs): true = you see the water in them (the default),
+    /// false = they have solid walls.
+    #[serde(default = "default_true")]
+    pub clear_vessels: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
@@ -1943,6 +1947,7 @@ impl AppConfig {
             sun_shadows: state.prefs.settings.sun_shadows,
             open_sky: state.prefs.settings.open_sky,
             surface_finishes: state.prefs.settings.surface_finishes,
+            clear_vessels: state.prefs.settings.clear_vessels,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
@@ -2337,6 +2342,7 @@ impl AppConfig {
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.open_sky = self.open_sky;
         state.prefs.settings.surface_finishes = self.surface_finishes;
+        state.prefs.settings.clear_vessels = self.clear_vessels;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         state.prefs.settings.ship_detail = self.ship_detail.clamp(0.0, SHIP_DETAIL_MAX);
