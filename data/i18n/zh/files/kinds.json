@@ -6,6 +6,8 @@
     "kinds/video/one": "视频",
     "kinds/model/label": "模型",
     "kinds/model/one": "3D 模型",
+    "kinds/home/label": "家",
+    "kinds/home/one": "家",
     "kinds/file/label": "文件",
     "kinds/file/one": "文件"
   },
@@ -16,6 +18,8 @@
     "kinds/video/one": "67c857",
     "kinds/model/label": "cd0faa",
     "kinds/model/one": "6da7f7",
+    "kinds/home/label": "c66593",
+    "kinds/home/one": "f50efc",
     "kinds/file/label": "1d1bd7",
     "kinds/file/one": "183648"
   }

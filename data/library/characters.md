@@ -188,8 +188,11 @@ lives") and the "Built" sections after it:
   a row and give it an id nobody has; to make a picture for the wall, save one as `faces/<id>.jpg` (320 by 400 dots). A new
   place needs its name as `characters.place_<id>` in `i18n/en.json`. Please make people up: never copy a real person's face
   without their word.
-- `clips.ron`: the animations. A row can also change how people stand in one (`feet`: how far apart, how far turned
-  out, how bent the knees) and open its fingers toward another's (`hands`).
+- `clips.ron`: the animations. A row can also open its fingers toward another's (`hands`).
+- `standing.ron`: how people stand when they do nothing: where their feet are, which leg carries them, how they breathe, and
+  the ways to stand (arms folded, a hand on the hip, talking with small gestures, and more). Try it: change `often` of
+  `arms_folded` from 1.5 to 100, save, and nearly everybody folds their arms. A new way is a copied row with an `id` of its
+  own. The notes at its top explain every number.
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on

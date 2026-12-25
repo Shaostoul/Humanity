@@ -265,7 +265,7 @@ fn marker_clips(skel: &Skeleton, h: &crate::HumanoidDef) -> ClipSet {
     let hips = skel.joint_by_role(h, "hips").unwrap();
     let mut set = ClipSet::default();
     for (id, deg, speed) in [
-        ("idle", 0.0, 0.0),
+        ("stand", 0.0, 0.0),
         ("walk", 10.0, 1.0),
         ("jog", 20.0, 5.9),
         ("sprint", 25.0, 8.9),
