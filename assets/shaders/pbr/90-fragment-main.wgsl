@@ -1319,7 +1319,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     var out_alpha = s.out_alpha;
     var emissive_strength = s.emissive_strength;
     // Its own place and its edges, and how they change to the next pixel (taken before any branch).
-    let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy);
+    let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):

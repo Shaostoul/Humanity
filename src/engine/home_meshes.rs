@@ -666,7 +666,7 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
         "cylinder" => Mesh::cylinder_capped(device, sx.max(0.02), sy.max(0.05), 16),
         "sphere" => Mesh::sphere(device, sx.max(0.02), 10, 12),
         "pyramid" => Mesh::pyramid(device, sx.max(0.05), sy.max(0.05)),
-        _ => Mesh::box_xyz(device, sx.max(0.02), sy.max(0.02), sz.max(0.02)),
+        _ => Mesh::soft_box(device, sx.max(0.02), sy.max(0.02), sz.max(0.02)),
     }
 }
 
@@ -687,13 +687,13 @@ pub(crate) fn machine_body_mesh(
 ) -> Mesh {
     if let Some(tower) = tower {
         let (v, ix) = tower.body();
-        return Mesh::from_vertices(device, &v, &ix);
+        return Mesh::soft_edged(device, &v, &ix);
     }
     // The first medium that matches, the one the farm divides it by.
     match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
         Some(m) => {
             let (v, ix) = crate::engine::plant_layout::shelf_rack_geometry(size, m.plots.max(1));
-            Mesh::from_vertices(device, &v, &ix)
+            Mesh::soft_edged(device, &v, &ix)
         }
         None => machine_mesh(device, shape, size),
     }
@@ -3660,7 +3660,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             let gpu = gpu!(state);
-            let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let m = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             state.door_panel_mesh = Some(m);
             m
         }

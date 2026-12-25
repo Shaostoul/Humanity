@@ -144,3 +144,16 @@ fn a_corner_reads_back_as_it_was_told() {
         }
     }
 }
+
+/// Coloured light through a window reads a corner's direction exactly as the world's own step does.
+#[test]
+fn the_glass_shadows_read_a_corner_alike() {
+    const WORLD: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+    const GLASS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/shadow_transmit.wgsl"));
+    let sum = |t: &str| {
+        let t = t.replace("\r\n", "\n");
+        let from = t.find("    let p = u32(n.x - 2.0);\n").expect("where it unpacks a corner");
+        t[from..from + t[from..].find("    return ").unwrap()].to_string()
+    };
+    assert_eq!(sum(WORLD), sum(GLASS));
+}
