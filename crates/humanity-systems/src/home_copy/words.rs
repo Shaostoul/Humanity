@@ -9,6 +9,8 @@ use std::sync::OnceLock;
 
 use humanity_core::embedded_data::{get_embedded, SHIPPED_HOMES};
 
+use crate::farming::PlantRegistry;
+
 /// The files a home's words come from, of those `get_embedded` answers for.
 const EMBEDDED: [&str; 10] = [
     "machines/catalog.ron",
@@ -70,9 +72,10 @@ fn words() -> &'static BTreeSet<String> {
         for text in EMBEDDED.iter().filter_map(|f| get_embedded(f)).chain(BESIDE).chain(SHIPPED_HOMES.iter().map(|(_, text)| *text)) {
             quoted(text, &mut all);
         }
-        // plants.csv: a crop's id and the names of its stages, "seed|sprout|vegetative".
-        for line in get_embedded("plants.csv").unwrap_or_default().lines().filter(|l| !l.starts_with('#')) {
-            all.extend(line.split([',', '|']).map(|w| w.trim().trim_matches('"').to_string()));
+        // What grows, and the names of its stages.
+        for plant in PlantRegistry::from_csv(get_embedded("plants.csv").unwrap_or_default().as_bytes()).unwrap_or_default().plants.into_values() {
+            all.insert(plant.id);
+            all.extend(plant.growth_stages);
         }
         all.extend(humanity_core::ecs::components::DEFAULT_GROWTH_STAGES.iter().chain(&IN_CODE).map(|s| s.to_string()));
         all
@@ -102,7 +105,7 @@ mod tests {
         for w in EMBEDDED {
             assert!(get_embedded(w).is_some(), "{w} is not built in");
         }
-        for w in ["homestead", "power", "water", "tomato", "seed"] {
+        for w in ["homestead", "power", "water", "tomato", "seed", "tuber_fill"] {
             assert!(known(w), "{w} is a word of the game");
         }
         assert!(names("tomato_12") && !names("tomato_1234567") && !names("tomato_1a") && !names("Ada's room") && !names("_3"));

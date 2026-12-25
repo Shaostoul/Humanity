@@ -32,6 +32,8 @@ mod words;
 #[cfg(test)]
 mod tests;
 
+/// What the name of a copy's file ends in.
+pub const ENDING: &str = "home";
 /// The largest copy, bytes. The homestead with its household is about a tenth of it.
 pub const MOST_BYTES: usize = 2 * 1024 * 1024;
 /// The most machines, those a grid or a wall of screens stands for counted one by one.
@@ -113,6 +115,16 @@ impl HomeCopy {
         copy.tidy();
         copy.sound()?;
         Ok(copy)
+    }
+
+    /// The copy in `bytes`, as a server keeps it for others to download: refused too when the file has any word in it that
+    /// `read` leaves out, since whoever opens the file itself would read it there.
+    pub fn read_clean(bytes: &[u8]) -> Result<HomeCopy, Refused> {
+        let copy = Self::read(bytes)?;
+        let (mut given, mut kept) = (BTreeSet::new(), BTreeSet::new());
+        all_words(&serde_json::from_slice(bytes).map_err(|_| Refused::Broken)?, &mut given);
+        all_words(&serde_json::to_value(&copy).map_err(|_| Refused::Broken)?, &mut kept);
+        if given.is_subset(&kept) { Ok(copy) } else { Err(Refused::Broken) }
     }
 
     /// The house and its machines, as a world is built from them.
@@ -354,6 +366,21 @@ fn not_ours(v: &Value, into: &mut BTreeSet<String>) {
         }
         Value::Array(all) => all.iter().for_each(|v| not_ours(v, into)),
         Value::Object(all) => all.values().for_each(|v| not_ours(v, into)),
+        _ => {}
+    }
+}
+
+/// Every word in `v`, the names of its fields among them.
+fn all_words(v: &Value, into: &mut BTreeSet<String>) {
+    match v {
+        Value::String(s) => {
+            into.insert(s.clone());
+        }
+        Value::Array(all) => all.iter().for_each(|v| all_words(v, into)),
+        Value::Object(all) => all.iter().for_each(|(k, v)| {
+            into.insert(k.clone());
+            all_words(v, into);
+        }),
         _ => {}
     }
 }

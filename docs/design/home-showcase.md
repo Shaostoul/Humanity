@@ -56,6 +56,14 @@ The **example home** is the homestead a new person starts with, with every bed a
 4. **Posting it**: a preview, a picture the game takes, closed doors for the rooms the person leaves out, and only then Post.
    A card in the #showcase channel with Walk through. Before that lands, a rig posts and opens a made-up home between two
    players, and damaged copies are tried on it by the thousand.
+   The copy is an item on the Files page, of a fifth kind, "home", and the message that holds its address shows as the
+   Files page's card (`src/gui/pages/files/chat_card.rs`, `web/chat/chat-files-card.js`). What follows from that:
+   - a card is drawn only for an item of the server the reader is on. #showcase is shared with linked servers, and there
+     the message is a plain link, so Walk through shows only where the home was posted;
+   - anybody reads #showcase, visitors without an account too. A home that only members may open says nothing to them, so
+     the choice of who sees it says that;
+   - the message goes when the room's keep time is up, and the item on the Files page stays. Taking a home back (rung 5)
+     removes the item, not only the message.
 5. **Taking it back**: from the same place on the Your home page, and the card then says so.
 
 ## 6. How it is held
