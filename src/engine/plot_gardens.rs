@@ -1787,11 +1787,14 @@ mod tests {
         for o in offered {
             assert!(homesteads.iter().any(|p| dealt(p).as_ref() == Some(&o.pick)), "no homestead of the ship's has the {}", o.pick);
         }
-        for p in ship.plots.iter().filter(|p| p.kind != "homestead") {
+        let mut parks = 0;
+        for p in ship.standing_plots().into_iter().filter(|p| p.kind != "homestead") {
             if let Some((default, _)) = GardenPlan::for_design(&data(), &p.kind) {
                 assert_eq!(garden_of(&p.id), Some(&default), "{} ({}) keeps its default plan", p.id, p.kind);
+                parks += 1;
             }
         }
+        assert!(parks > 0, "a park or a commons stands near the home");
         // Each offered garden's near level stands as mesh 100 + its place in the offer.
         let at_offer = |plan: &str| offered.iter().position(|o| o.pick == plan);
         let slots = |k: &str| offered.iter().position(|o| k == key(&o.pick, false)).map(|i| vec![(100 + i, 1)]);
