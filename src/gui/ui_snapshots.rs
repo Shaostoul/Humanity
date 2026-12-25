@@ -1414,6 +1414,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 fn snapshot_settings_find() {
     for (name, w, h) in [("settings_find", 1600, 900), ("settings_find_phone", 412, 915)] {
         let drawn = std::cell::Cell::new(0);
+        humanity_core::platform::device::set_phone_preview_here(Some(w < 600));
         render_page_png(name, w, h, |ctx, theme, state| {
             drawn.set(drawn.get() + 1);
             if drawn.get() == 1 {
@@ -1427,6 +1428,7 @@ fn snapshot_settings_find() {
             crate::gui::pages::settings::draw(ctx, theme, state);
         });
     }
+    humanity_core::platform::device::set_phone_preview_here(None);
 }
 
 // Hint-display modes (v0.1116): the Audio section rendered under each
