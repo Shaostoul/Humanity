@@ -245,8 +245,9 @@ impl Rides {
     }
 }
 
-/// The words for stop `stop`: `tram_stops.<id>`.
+/// The words for stop `stop`: `tram_stops.<id>`, the same in every town centre, whose trams call at its own stops only.
 fn stop_words(stop: &str) -> String {
+    let stop = humanity_ship::ring_plots::centre_of(stop).0;
     humanity_core::i18n::t_dyn(&format!("tram_stops.{}", stop.replace('-', "_"))).to_string()
 }
 
@@ -316,13 +317,14 @@ impl Drawn {
         let up = |r: &mut Renderer, p: Parts| -> Vec<(Stuff, usize)> {
             p.0.into_iter()
                 .map(|(of, (v, ix))| {
-                    let m = Mesh::from_vertices(&r.device, &v, &ix);
+                    let made = if of == Stuff::Glass { Mesh::from_vertices } else { Mesh::soft_edged };
+                    let m = made(&r.device, &v, &ix);
                     (of, r.add_mesh(m))
                 })
                 .collect()
         };
         let (body, leaf, module) = (up(r, tram_look::car(car)), up(r, tram_look::leaf(car)), up(r, tram_look::module(car, GAP_M)));
-        let unit = Mesh::box_xyz(&r.device, 1.0, 1.0, 1.0);
+        let unit = Mesh::soft_box(&r.device, 1.0, 1.0, 1.0);
         let unit = r.add_mesh(unit);
         let all = [Stuff::Paint, Stuff::Dark, Stuff::Floor, Stuff::Seat, Stuff::Metal, Stuff::Lamp, Stuff::Glass, Stuff::Concrete];
         let paint = all

@@ -23,9 +23,9 @@
   /** What the server's letter says of a home: free, lived in, or not ready for anybody yet. */
   const HOMES = { h: FREE, t: TAKEN, x: SHUT };
   /** The kinds a shared plot can be, by its letter. */
-  const KINDS = { c: 'commons', p: 'park', s: 'stair', r: 'ramp', l: 'shaft', a: 'pasture' };
+  const KINDS = { c: 'commons', p: 'park', s: 'stair', r: 'ramp', l: 'shaft', a: 'pasture', m: 'meadow' };
   /** The colour token each shared kind is drawn in. */
-  const KIND_COLOUR = { c: 'commons', p: 'green', a: 'green', s: 'way', r: 'quiet', l: 'quiet' };
+  const KIND_COLOUR = { c: 'commons', p: 'green', a: 'green', m: 'green', s: 'way', r: 'quiet', l: 'quiet' };
   /** A person's walking pace, metres a second (data/ship/space_program.toml, walk_m_per_s). */
   const WALK_M_S = 1.4;
   /** The map's three stops: the whole ring, the streets round a place, one home. */
@@ -388,7 +388,7 @@
       if (homes < 0.01) continue;
       // Metres from the plot's own street: the aft row's is on its far side.
       const X = (d, deep) => (r % 2 === 1 ? x1 + p.along - d - deep : x1 + d);
-      if (kind === 'p' || kind === 'a') { paintTrees(g, look, p, v, k, r, c, s0, x1, homes); continue; }
+      if (kind === 'p' || kind === 'a' || kind === 'm') { paintTrees(g, look, p, v, k, r, c, s0, x1, homes); continue; }
       if (shared) continue;
       const parts = houseParts(r, c), dim = s === SHUT ? 0.35 : 1, on = homes * dim;
       const rect = (q, a, f) => { const [ax, ay, aw, ah] = box(s0 + q[1], X(q[0], q[2]), q[3], q[2]); g.globalAlpha = a; if (f) g.fillRect(ax, ay, aw, ah); else g.strokeRect(ax, ay, aw, ah); };

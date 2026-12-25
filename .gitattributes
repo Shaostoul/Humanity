@@ -47,6 +47,9 @@ scripts/vps/* text eol=lf
 # both apps' tests decode byte for byte.
 *.opus      binary
 
+# 3D models. The website's spec sheets (web/shared/sheets/) are compared byte for byte with the app's.
+*.glb       binary
+
 # The describe fixtures (tests/fixtures/describe/, written by
 # scripts/make-describe-fixtures.js): pictures and videos built byte by byte,
 # some with no zero byte for git to see them as binary by, and both apps' tests

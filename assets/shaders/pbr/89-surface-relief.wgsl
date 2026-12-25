@@ -5,8 +5,9 @@
 // a stone shades the hollow beside it. The surface's shape does not change, so its outline stays flat.
 //
 // camera.relief[0] = the most steps down (0: no relief), the least, how far off it reaches in metres, the steps
-// of its shade; rows 1 and 2 = how deep each ground material goes, metres.
-// material.relief = how deep a joint is (below 0 the lines stand out), how wide an edge rounds, how unevenly
+// of its shade; row 1 and half of row 2 = how deep each ground material goes, metres; relief[2].z = 1 where hard
+// edges are soft (2: and time shows, 91-lived-in.wgsl), relief[2].w = the most sizes of bumps.
+// material.relief[0] = how deep a joint is (below 0 the lines stand out), how wide an edge rounds, how unevenly
 // the plates lie, how high the grain is: all metres.
 
 // How much of the key light the heights round this place let down to it (frag_tail).
@@ -383,4 +384,164 @@ fn axis_ways(n: vec3<f32>) -> Ways {
         return Ways(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(0.0, 0.0, 1.0));
     }
     return Ways(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 1.0, 0.0));
+}
+
+// ── SOFT EDGES (2026-12-24, renderer/soft_edges.rs) ──
+// Each corner of a flat face brings how far it lies from the face's hard edges, so this pixel has its own
+// distances, and how fast one grows across the face says how sharp that edge is. Within `soft_m` of an edge the
+// surface leans round it, by half the edge's angle at the edge itself, as a real rounded edge does. An edge
+// narrower than a pixel keeps its share of the pixel's light. Below 0 is an inner edge, which stays sharp.
+// `stretched`: one box stretched to its size, a door or a crate. All its edges are right angles, so a distance that
+// does not grow by 2 a metre says how far it was stretched.
+fn edge_lean(told: vec4<f32>, told_dx: vec4<f32>, told_dy: vec4<f32>, n: vec3<f32>, p_dx: vec3<f32>, p_dy: vec3<f32>, soft_m: f32, stretched: bool) -> vec3<f32> {
+    let a = cross(p_dy, n);
+    let b = cross(n, p_dx);
+    let area = dot(p_dx, a);
+    var lean = vec3<f32>(0.0);
+    if (abs(area) < 1.0e-20) {
+        return lean;
+    }
+    let reach = max(soft_m, max(length(p_dx), length(p_dy)));
+    for (var i = 0; i < 4; i = i + 1) {
+        if (told[i] <= 0.0 || told[i] > 400.0) {
+            continue;
+        }
+        let grows = (a * told_dx[i] + b * told_dy[i]) / area;
+        let found = max(length(grows), 1.0e-6);
+        let sharp = select(max(found - 1.0, 0.0), 1.0, stretched);
+        let near = 1.0 - told[i] / (select(max(found, 1.0), found, stretched) * reach);
+        if (near > 0.0) {
+            lean = lean - grows / found * (sharp * near);
+        }
+    }
+    return lean * (soft_m / reach);
+}
+
+// ── DETAIL AT EVERY SIZE (2026-12-24) ──
+// Bumps, smaller bumps on them, and so on, worked out at the pixel: no picture, so nothing repeats. A size fades
+// out before it is as small as a pixel, so nothing shimmers. One height drives the lean, the colour and the gloss.
+
+// Smooth noise in space (Perlin 2001, "Noise hardware": simplex noise), about -1 to 1, and which way it grows.
+// Its corners are whole numbers, as `lattice_hash`'s are (10-lighting-patterns.wgsl, BUG-103).
+fn simplex_slope(p: vec3<f32>) -> vec4<f32> {
+    let cell = floor(p + dot(p, vec3<f32>(1.0 / 3.0)));
+    let x0 = p - cell + dot(cell, vec3<f32>(1.0 / 6.0));
+    // Which of the six tetrahedra: the largest of the three first.
+    var g = step(x0.yzx, x0.xyz);
+    // Three alike: x first, then y, or two of the corners would be wrong.
+    g.z = select(0.0, 1.0, x0.z > x0.x);
+    let l = 1.0 - g;
+    let i1 = min(g, l.zxy);
+    let i2 = max(g, l.zxy);
+    let c = vec3<i32>(cell);
+    let k = vec3<u32>(0x27D4EB2Du, 0x165667B1u, 0x9E3779B1u);
+    let base = dot(bitcast<vec3<u32>>(c) * k, vec3<u32>(1u));
+    let h1 = base + dot(vec3<u32>(i1) * k, vec3<u32>(1u));
+    let h2 = base + dot(vec3<u32>(i2) * k, vec3<u32>(1u));
+    var h = vec4<u32>(base, h1, h2, base + k.x + k.y + k.z);
+    h = (h ^ (h >> vec4<u32>(15u))) * 0x7FEB352Du;
+    h = h ^ (h >> vec4<u32>(16u));
+    var sum = vec4<f32>(0.0);
+    let from0 = array<vec3<f32>, 4>(x0, x0 - i1 + vec3<f32>(1.0 / 6.0), x0 - i2 + vec3<f32>(1.0 / 3.0), x0 - vec3<f32>(0.5));
+    for (var i = 0; i < 4; i = i + 1) {
+        let x = from0[i];
+        let t = max(0.5 - dot(x, x), 0.0);
+        let way = vec3<f32>(vec3<u32>(h[i], h[i] >> 10u, h[i] >> 20u) & vec3<u32>(1023u)) * (2.0 / 1023.0) - 1.0;
+        let t2 = t * t;
+        let along = dot(way, x);
+        sum = sum + vec4<f32>(way * (t2 * t2) - x * (8.0 * t2 * t * along), t2 * t2 * along);
+    }
+    return sum * SIMPLEX_TIMES;
+}
+// What brings it to 1 at its highest (soft_edges_tests.rs holds it).
+const SIMPLEX_TIMES: f32 = 66.0;
+// The next size is this much smaller: not a whole number, so the sizes never line up.
+const FINER: f32 = 2.17;
+
+struct Fine {
+    // How the surface leans, metres up a metre along; how high this place is, -1 to 1.
+    lean: vec3<f32>,
+    high: f32,
+};
+
+// `high` metres is the largest bumps' height, `widest` metres their width, `falls` how high the next size is beside
+// it, `worn` how much smoother the tops are than the hollows. `sizes` is the most of them, `wide` a pixel's width.
+fn detail_at(p: vec3<f32>, high: f32, widest: f32, falls: f32, worn: f32, sizes: i32, wide: f32) -> Fine {
+    var size = widest;
+    var tall = 1.0;
+    var all = 0.0;
+    var sum = 0.0;
+    var lean = vec3<f32>(0.0);
+    var rough = 1.0;
+    for (var o = 0; o < sizes; o = o + 1) {
+        let seen = 1.0 - smoothstep(0.2, 0.6, wide / size);
+        if (seen <= 0.0) {
+            break;
+        }
+        let here = simplex_slope(p / size + vec3<f32>(17.3, 31.7, 47.1) * f32(o));
+        let much = tall * seen * rough;
+        sum = sum + here.w * much;
+        lean = lean + here.xyz * (much / size);
+        all = all + tall;
+        rough = rough * clamp(1.0 - worn * (0.5 + 0.7 * here.w), 0.0, 1.0);
+        size = size / FINER;
+        tall = tall * falls;
+    }
+    return Fine(lean * high, clamp(sum / max(all, 1.0) * 1.6, -1.0, 1.0));
+}
+
+// A pixel's own place on its mesh and its distances to the face's hard edges, each with its change to the next pixel
+// across and down, and the pixel's own size in the world the same way.
+struct Near {
+    edges: vec4<f32>,
+    edges_dx: vec4<f32>,
+    edges_dy: vec4<f32>,
+    own: vec3<f32>,
+    own_dx: vec3<f32>,
+    own_dy: vec3<f32>,
+    p_dx: vec3<f32>,
+    p_dy: vec3<f32>,
+    stretched: bool,
+};
+
+struct NearLook {
+    normal: vec3<f32>,
+    albedo: vec3<f32>,
+    roughness: f32,
+    // How high its bumps stand here, -1 to 1.
+    high: f32,
+};
+
+fn near_on() -> bool {
+    return lived_on() || (material.relief[1].x > 0.0 && camera.relief[2].z > 0.5) || (material.relief[1].y > 0.0 && camera.relief[2].w > 0.5);
+}
+
+// Whether a thing is drawn larger or smaller than its mesh is.
+fn is_stretched(m: mat4x4<f32>) -> bool {
+    let long = vec3<f32>(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz));
+    return any(abs(long - 1.0) > vec3<f32>(0.001));
+}
+
+// `flat_n` is the mesh's own direction here, `normal` the one its pattern has given it.
+fn near_look(at: Near, flat_n: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, roughness: f32) -> NearLook {
+    var out = NearLook(normal, albedo, roughness, 0.0);
+    let how = material.relief[1];
+    if (how.x > 0.0 && camera.relief[2].z > 0.5) {
+        out.normal = normalize(out.normal + edge_lean(at.edges, at.edges_dx, at.edges_dy, flat_n, at.p_dx, at.p_dy, how.x, at.stretched));
+    }
+    if (how.y > 0.0 && camera.relief[2].w > 0.5) {
+        let more = material.relief[2];
+        let f = detail_at(at.own, how.y, how.z, how.w, more.x, i32(camera.relief[2].w), max(length(at.own_dx), length(at.own_dy)));
+        // The slope, turned from the mesh's own ways to the world's: how much it rises to the next pixels.
+        let a = cross(at.p_dy, flat_n);
+        let b = cross(flat_n, at.p_dx);
+        let area = dot(at.p_dx, a);
+        if (abs(area) > 1.0e-20) {
+            out.normal = normalize(out.normal - (a * dot(f.lean, at.own_dx) + b * dot(f.lean, at.own_dy)) / area);
+        }
+        out.high = f.high;
+        out.albedo = out.albedo * clamp(1.0 + more.y * f.high, 0.3, 1.8);
+        out.roughness = clamp(out.roughness - more.z * f.high, 0.05, 1.0);
+    }
+    return out;
 }

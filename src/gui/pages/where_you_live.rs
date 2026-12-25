@@ -130,30 +130,40 @@ fn in_this_language(answer: &HomeAnswer) -> HomeAnswer {
         o.why_not = said(&o.why_not);
     }
     if let Some(why) = a.refused {
-        a.message = t(refused_key(why)).to_string();
+        a.message = refused_words(why, a.wait_s);
     }
     a
 }
 
-/// The app's own words for why a server gave no home.
-fn refused_key(why: HomeRefusal) -> &'static str {
-    match why {
+/// The app's own words for why a server gave no home or moved none; `wait_s`: the answer's.
+pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
+    t(match why {
+        HomeRefusal::TooSoon => return tn("where_you_live.refused_too_soon", i64::from(wait_s.unwrap_or(1)), &[]),
         HomeRefusal::HoldsOne => "where_you_live.refused_holds_one",
         HomeRefusal::Full => "where_you_live.refused_full",
         HomeRefusal::NotOffered => "where_you_live.refused_not_offered",
         HomeRefusal::NoShip => "where_you_live.refused_no_ship",
         HomeRefusal::Again => "where_you_live.refused_again",
-    }
+        HomeRefusal::NotAHome => "where_you_live.refused_not_a_home",
+        HomeRefusal::Taken => "where_you_live.refused_taken",
+        HomeRefusal::HomeFree => "where_you_live.refused_home_free",
+        HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
+        HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
+    })
+    .to_string()
 }
 
 /// What a person who comes back is told of a home that went to somebody else while they were away and the ship was full
 /// (2026-12-24, the server's src/relay/handlers/homes_away.rs): with a home again (`has_home`), all of their things on
-/// it or some kept still; or none yet.
+/// it or some kept still; or none yet. Or of one whose plot the ship has no more (`days` 0).
 pub(crate) fn went_words(went: &HomeWent, has_home: bool) -> String {
-    let key = match (has_home, went.kept) {
-        (true, 0) => "where_you_live.went_new",
-        (true, _) => "where_you_live.went_new_kept",
-        (false, _) => "where_you_live.went_none",
+    let key = match (went.days, has_home, went.kept) {
+        (0, true, 0) => "where_you_live.moved_new",
+        (0, true, _) => "where_you_live.moved_new_kept",
+        (0, false, _) => "where_you_live.moved_none",
+        (_, true, 0) => "where_you_live.went_new",
+        (_, true, _) => "where_you_live.went_new_kept",
+        (_, false, _) => "where_you_live.went_none",
     };
     tf(key, &[("days", &went.days)])
 }
@@ -609,8 +619,8 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
             }
             if let Some(why) = a.refused {
                 ui.add_space(theme.spacing_xs);
-                let line = if a.message.is_empty() { t(refused_key(why)) } else { a.message.as_str() };
-                say(ui, theme, line, theme.warning());
+                let line = if a.message.is_empty() { refused_words(why, a.wait_s) } else { a.message.clone() };
+                say(ui, theme, &line, theme.warning());
             } else if a.chose && a.plot.is_some() {
                 ui.add_space(theme.spacing_xs);
                 say(ui, theme, t("where_you_live.chosen"), theme.success());

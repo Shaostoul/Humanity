@@ -54,7 +54,7 @@
     var cell = /^r(\d+)-(\d+)-(\d+)$/.exec(id);
     if (!cell) return id;
     var row = Number(cell[2]), column = Number(cell[3]);
-    var street = T('ship_zones.street_n', { n: Math.floor(row / 2) + 1 });
+    var street = T('ship_zones.street_n', { n: Math.ceil(row / 2) + 1 });
     return T('maps.find.address', { n: column * 2 + row % 2 + 1, street: street });
   }
 
@@ -268,8 +268,13 @@
     body.textContent = '';
     var status = '';
     if (shown) {
-      // What became of their home while they were away and the ship was full (the desktop's `went_words`).
-      if (shown.went) body.appendChild(el('p', '', T('where_you_live.' + (!shown.plot ? 'went_none' : shown.went.kept ? 'went_new_kept' : 'went_new'), { days: shown.went.days })));
+      // What became of their home while they were away and the ship was full, or when the ship changed (0 days): the
+      // desktop's `went_words`.
+      if (shown.went) {
+        var became = shown.went.days ? (!shown.plot ? 'went_none' : shown.went.kept ? 'went_new_kept' : 'went_new')
+          : (!shown.plot ? 'moved_none' : shown.went.kept ? 'moved_new_kept' : 'moved_new');
+        body.appendChild(el('p', '', T('where_you_live.' + became, { days: shown.went.days })));
+      }
       if (shown.plot) {
         var held = heldName(shown);
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: addressOf(shown.plot.id) })));

@@ -37,6 +37,64 @@ make sure you inform the duet to update docs as you develop them."
 - The guide to the graphics settings, where there is one: a new slider, Glowing plants.
 - Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
   and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
+### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
+
+What a person sees: Main Street and every other path along the ring have a sandy sidewalk and a planted strip on both sides and a gray road of two lanes between
+them, 11.5 m wide in all at the eight town centres and 7.5 m elsewhere; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
+never send you back. What lies across a street is a text file, `data/ship/streets.ron`. Updated in the commits: home-grid.md, crowd-navigation.md,
+ship-generator.md, FEATURES.md and the guide ship-and-home.md. Out of date: nothing known.
+
+### 2026-12-24, the ship is the UHS Kintsugi everywhere (data/stations/home.ron)
+
+What a person sees: the marker, the maps and the website call the ship "UHS Kintsugi", the placeholder until a vote, where they said "UHS
+Mothership". "The mothership" is still the word for the kind of ship. The name is one line, `name` in `data/stations/home.ron`, with the
+website's copy in `data/fleet.json`. Out of date: the outreach notes that name the ship; pictures of the maps with the old name.
+
+### 2026-12-24, what stands on the back of the ship's disc (ship-generator.md section 3)
+
+What a person sees: from behind, the ship ends in a disc 60 m deep with its docks (eight piers, 16 berths, 16 cranes), eight tanks of
+water and eight of liquid air, engines, cooling blades, a repair bay, homes, dishes, rails, hatches and painted numbers, where it was a
+bare circle. Compare ships names each of them. The ship is 6,770 m long from the mast's tip to the blades' (6,275 before). Updated in the
+commit: ship-generator.md, FEATURES.md. The master plan's length is the fleet design's own to update. Nothing known out of date.
+
+### 2026-12-24, a park in every column, and eight town centres round a ring (ship-generator.md 11.3)
+
+What a person sees: the ring is 36 m wider across (2,322 m from its axis to the floor) and has 64 cross paths, so its trams, stops and
+town centres are evenly spaced, eight centres round. The ring keeps the cells of all eight, and each stands, with the same places as Main Street's and named by its
+avenue ("The mall, Avenue 15"), once its column is open; with two columns open that is Main Street's alone. A ring holds 16,005 homes, the ship 32,010:
+three rows a ring are kept free for a race track, a sea and a stream, and are meadow until those are built. Main Street has three parks on its
+far side. Every park and commons in a column that is open can be walked into, from Main Street or an avenue where it stands beside
+one and from its own street where it does not, and Find names it by its address: "Park, 3 Street 13". Updated in the commits: ship-generator.md, home-grid.md,
+the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
+design's own to update. Nothing known out of date.
+
+### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
+
+What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
+head. It opens a window with a model of the whole ship to turn (drag, or the arrow keys) and its numbers beside it: length, homes,
+weight, how long a turn takes, what a plot measures. "More numbers" shows the rest, and pointing at a row says what it means.
+Every number is worked out by the game from the ship's own files. Modders: the rows are `data/sheets/ship.ron`. Out of date: the
+modder guide's list of data files, and any guide that walks through the Colony page (its own guide is done).
+
+### 2026-12-24, every page's guide stands on the page, and softer boxes (page-guides.md, theme-page.md)
+
+What a person sees on a computer, in the app and on the website: each page's guide is shown beside the page. On a page that is
+one column it fills the empty strip at the right; on a wide page it takes a strip down the right side; in a small window, and on
+Chat, Maps, Studio and Watch, it starts folded. Its Fold button folds it to a slim "Guide" tab at the page's right edge, which
+opens it again, and each page remembers the choice. A phone still has it in the Menu's Help. The boxes behind words are now half
+see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
+website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
+are solid until a picture is chosen.
+
+### 2026-12-24, stones, boards and doors look worn, not cut, and the town square has a floor (surface-relief.md, lighting.md 2.8b, room-gi.md)
+
+What a person sees: hard edges of stones, bricks, boards, doors, machines and trams are a little rounded and catch the light, and stone,
+brick, plaster, concrete, soil and rust keep their grain however close one stands. It belongs to the setting "Surface relief", whose words say
+so already; "Simplified" is without. A lit window seen from the street at night shows the room behind it. By day one can see into the dark under a
+roof from a sunlit square. The town square is paved like the streets; the Commons' mess hall is light by day.
+Old things look used, in "Full" only: moss and lichen on stone, soil on the lowest 20 cm of what stands out of doors, streaks under edges,
+paint worn off the edges, dust indoors.
+Out of date: the pictures of the town square and of a dry-stone wall in any guide, once new ones are taken.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
@@ -64,11 +122,10 @@ the desktop app.
   Market page under Play" (the two trading guides are done).
 - `data/i18n/zh/`: the glossary's Listing and Sell order, the Colony help topic, and the how-to about trading.
 
-### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
+### 2026-12-23, a map of the ship's homes on Your home, which shows now (docs/FEATURES.md, "Where you live: a map of the ship's homes")
 
-The code for the map is in the app and on the website's `/your-home`, and it stays out of sight until a server or
-the ship says where the homes are (Homesteads' next landing). Write nothing about it until then. When it shows, a
-person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
+The page Your home, in the app and on the website (`/your-home`), has a map of the ship's homes, in a person's own world
+and on a server that says where they are. A person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
 move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
 for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
 app, only the key Chat makes in the browser; anybody can look at the map without one, with how many homes, bunks and
@@ -431,7 +488,9 @@ slowest connection is. Data files:
 `data/server/world_line.ron`, `traffic.ron` and `homes.ron`. Updated in the commits: flood-defense.md,
 ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEATURES.md, the retention document.
 Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
-say that there is a line, nor that a home can go to somebody else after a month away.
+say that there is a line, nor that a home can go to somebody else after a month away. Nor does a guide say that a server's owner
+can hold a home for one person (Homes held for somebody, in the same part of Server Settings), or that homes are given out from the
+first town hall outward.
 
 ### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
 

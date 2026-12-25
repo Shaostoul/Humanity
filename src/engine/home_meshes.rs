@@ -118,8 +118,8 @@ pub(crate) struct HomeDraw {
     pub(crate) landing_doors: Vec<bool>,
     /// The thick fences on your own home's edges as last drawn.
     pub(crate) own_fences: Vec<humanity_ship::home_fence::FenceRun>,
-    /// Those and the homes' round you, each stretch of ground once: what a wall's stones are laid along near the
-    /// eye (stones.rs). `surroundings::gather_fences` puts them together.
+    /// Those and the homes' round you, each stretch of ground once: what a wall's stones and a hedge's leaves are
+    /// laid along near the eye (stones.rs, hedges.rs). `surroundings::gather_fences` puts them together.
     pub(crate) fences: Vec<humanity_ship::home_fence::FenceRun>,
     /// Counts every upload of the home's shell and every rebuild of its machines (Maps increment
     /// 3): the plan tiles (engine/map_tiles.rs) look for what an edit touched only when it moves.
@@ -228,7 +228,7 @@ pub(crate) struct ShellPart<'a> {
     look: Look,
     params2: [f32; 4],
     /// How raised a ship look is up close (`ship_looks::Look::shader_relief`).
-    relief: [f32; 4],
+    relief: humanity_core::surface_fineness::Rows,
     clear: bool,
     lid: Lid,
 }
@@ -249,7 +249,7 @@ impl ShellPart<'_> {
 pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
     type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
     fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
-        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: [0.0; 4], clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
     }
     fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
         (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
@@ -319,23 +319,31 @@ struct MadePiece {
     parts: Vec<(i64, Mesh)>,
     look: Look,
     params2: [f32; 4],
-    relief: [f32; 4],
+    relief: humanity_core::surface_fineness::Rows,
     clear: bool,
     lid: Lid,
 }
 
 /// `m` on the GPU, laid on `floor` (`shell_parts`).
 pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
-    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
-    let build = |p: &ShellPart| if p.look.0[3] < 0.999 { Mesh::see_through(device, &p.verts, &p.indices) } else { Mesh::from_vertices(device, &p.verts, &p.indices) };
-    let made = |p: ShellPart| MadePiece {
-        mesh: build(&p),
-        parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
-        look: p.look,
-        params2: p.params2,
-        relief: p.relief,
-        clear: p.clear,
-        lid: p.lid,
+    let made = |mut p: ShellPart| {
+        // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
+        let glass = p.look.0[3] < 0.999;
+        // Its hard edges are told before it is cut: a wall that goes on into the next plate has none at the seam.
+        if !glass && crate::renderer::soft_edges::takes(p.look.3) {
+            let (verts, indices) = crate::renderer::soft_edges::mark(&p.verts, &p.indices);
+            (p.verts, p.indices) = (verts.into(), indices.into());
+        }
+        let build = if glass { Mesh::see_through } else { Mesh::from_vertices };
+        MadePiece {
+            mesh: build(device, &p.verts, &p.indices),
+            parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
+            look: p.look,
+            params2: p.params2,
+            relief: p.relief,
+            clear: p.clear,
+            lid: p.lid,
+        }
     };
     MadeShell(shell_parts(m, roof_glass).into_iter().map(made).collect())
 }
@@ -655,7 +663,7 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
         "cylinder" => Mesh::cylinder_capped(device, sx.max(0.02), sy.max(0.05), 16),
         "sphere" => Mesh::sphere(device, sx.max(0.02), 10, 12),
         "pyramid" => Mesh::pyramid(device, sx.max(0.05), sy.max(0.05)),
-        _ => Mesh::box_xyz(device, sx.max(0.02), sy.max(0.02), sz.max(0.02)),
+        _ => Mesh::soft_box(device, sx.max(0.02), sy.max(0.02), sz.max(0.02)),
     }
 }
 
@@ -676,13 +684,13 @@ pub(crate) fn machine_body_mesh(
 ) -> Mesh {
     if let Some(tower) = tower {
         let (v, ix) = tower.body();
-        return Mesh::from_vertices(device, &v, &ix);
+        return Mesh::soft_edged(device, &v, &ix);
     }
     // The first medium that matches, the one the farm divides it by.
     match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
         Some(m) => {
             let (v, ix) = crate::engine::plant_layout::shelf_rack_geometry(size, m.plots.max(1));
-            Mesh::from_vertices(device, &v, &ix)
+            Mesh::soft_edged(device, &v, &ix)
         }
         None => machine_mesh(device, shape, size),
     }
@@ -991,7 +999,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
         for (i, p) in placements.iter().enumerate() {
             state.machine_objects[i].2 = Vec3::new(p.pos.0, p.pos.1, p.pos.2);
             state.machine_objects[i].3 = p.rotation; // keep the yaw in sync on a position-only update
-            state.gui_state.build.machine_labels[i].pos = Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2);
+            state.gui_state.build.machine_labels[i].pos = p.label_at();
             state.gui_state.build.machine_labels[i].foot_y = p.pos.1;
             // Keep the pick volume in sync (v0.553) -- else a move WITHOUT a count change (a room
             // drag, a clamp-on-resize) leaves the click ray-test + the highlight ring at the OLD
@@ -1248,7 +1256,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             .and_then(|ty| state.gui_state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(ty)))
             .and_then(crate::engine::built_uses::machine_use);
         state.gui_state.build.machine_labels.push(crate::gui::MachineLabel {
-            pos: Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2),
+            pos: p.label_at(),
             foot_y: p.pos.1,
             name: p.label.clone(),
             stats,
@@ -1464,6 +1472,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
     crate::engine::stones::prepare(state);
+    crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
     gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
@@ -2564,6 +2573,7 @@ pub(crate) fn push_home_plants(state: &EngineState, out: &mut Vec<RenderObject>)
     let cut = &state.home_draw.cut;
     out.extend(plant_draws(&state.plant_objects, cut.clone()));
     crate::engine::plot_gardens::push_draws(state, out);
+    crate::engine::hedges::push_draws(out);
     for &(mesh, material, pos, yaw, scl, _anchor) in &state.decoration_objects {
         if !cut.hides(pos) {
             out.push(RenderObject {
@@ -2713,7 +2723,8 @@ pub(crate) fn run_level(levels: &[(f32, f32)], foot_a: f32, foot_b: f32) -> (f32
 /// One run to route (`conduit_runs`): its two ends (world metres: a machine's port of the run's
 /// utility, else its low anchor, or a conduit node), what it carries, the ids it joins ("node:<id>"
 /// for a node; the flow markers match them), and the floor each end stands on (a machine's storey
-/// floor, `storey_floor_at`; a node's own height), which picks the run's level (`run_level`).
+/// floor, `storey_floor_at`; a node's own height), which picks the run's level (`run_level`), unless it
+/// goes under them (`under_floor`).
 #[derive(Debug, Clone)]
 pub(crate) struct ConduitRun {
     pub(crate) a: Vec3,
@@ -2723,6 +2734,7 @@ pub(crate) struct ConduitRun {
     pub(crate) to: String,
     pub(crate) foot_a: f32,
     pub(crate) foot_b: f32,
+    pub(crate) under_floor: bool,
 }
 
 /// Every run of the home's machine layout `home`, its machines placed at `placements` with their
@@ -2771,13 +2783,13 @@ pub(crate) fn conduit_runs(
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
     let mut runs: Vec<ConduitRun> = home
-        .connections
+        .all_connections()
         .iter()
         .filter_map(|c| {
             let a = port_pos(&c.from, &c.kind).or_else(|| anchors.get(c.from.as_str()).copied())?;
             let b = port_pos(&c.to, &c.kind).or_else(|| anchors.get(c.to.as_str()).copied())?;
             let (foot_a, foot_b) = (foot(&c.from, a), foot(&c.to, b));
-            Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b })
+            Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b, under_floor: c.under_floor })
         })
         .collect();
     let placement_tuples: Vec<(String, (f32, f32, f32), f32)> =
@@ -2793,7 +2805,7 @@ pub(crate) fn conduit_runs(
             let (a, b) = (Vec3::new(a.0, a.1, a.2), Vec3::new(b.0, b.1, b.2));
             let (from, to) = (end_id(&e.from), end_id(&e.to));
             let (foot_a, foot_b) = (foot(&from, a), foot(&to, b));
-            runs.push(ConduitRun { a, b, kind: e.kind.clone(), from, to, foot_a, foot_b });
+            runs.push(ConduitRun { a, b, kind: e.kind.clone(), from, to, foot_a, foot_b, under_floor: false });
         }
     }
     runs
@@ -2902,9 +2914,14 @@ const END_UNDER_CEILING_M: f32 = 0.05;
 ///   service level: in the double-height greenhouse, open to its 6 m roof, the runs to the air
 ///   handlers g1 and g2 (hung 2.7 m up) ended at the level's 2.70 m, at the bottom of the unit,
 ///   short of its port; they rise to the port now, by a riser from the service height.
+/// A run laid under the floor (`ConduitRun::under_floor`) does none of that: down, across, up.
 pub(crate) fn route_run(site: &RunSite, run: &ConduitRun) -> (humanity_ship::conduits::ConduitRoute, f32, f32) {
-    use humanity_ship::conduits::{add_slab_passthroughs, route_conduit, ConduitKind};
+    use humanity_ship::conduits::{add_slab_passthroughs, route_conduit, route_under_floor, ConduitKind};
     let kind = ConduitKind::for_resource(&run.kind);
+    if run.under_floor {
+        let floor = run.foot_a.min(run.foot_b);
+        return (route_under_floor(run.a, run.b, kind, floor), floor, floor);
+    }
     let (service_y, ceiling) = run_level(&site.levels, run.foot_a, run.foot_b);
     // Each end, kept under the ceiling over it from its floor.
     let keep = |p: Vec3, foot: f32| {
@@ -3181,8 +3198,9 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
                 m
             }
         };
-        // The run's marker bands: generated from what it carries, never typed by anyone.
-        for part in &parts {
+        // The run's marker bands: generated from what it carries, never typed by anyone. A run under the
+        // floor has none: nobody sees it.
+        for part in parts.iter().filter(|_| !run.under_floor) {
             bands.add_run(part, content, kind.radius(), marking_mode);
         }
         let rscale = kind.radius() / CYL_R;
@@ -3596,7 +3614,7 @@ pub(crate) fn render_door_panels(
         Some(m) => m,
         None => {
             let gpu = gpu!(state);
-            let m = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let m = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             state.door_panel_mesh = Some(m);
             m
         }

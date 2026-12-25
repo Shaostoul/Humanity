@@ -336,5 +336,8 @@
         color: (0.58, 0.60, 0.64),
         purpose: "A walkway between places; people pass each other here.",
         default_size: (10.0, 4.0, 100.0),
+        // What every street is laid in, near and far, and the front walks and paths from it: a material of
+        // data/ship/looks.ron. Without this line they are the deck's bare steel, which at noon is a white sheet.
+        floor: Some("paving"),
     ),
 ]

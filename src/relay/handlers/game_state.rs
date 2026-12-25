@@ -418,6 +418,10 @@ pub struct GameWorld {
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
+    /// The bunks that stand on the ship for people no home is free for (data/ship/barracks.ron).
+    pub bunks: u32,
+    /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
+    pub lived_in: super::home_plots::LivedIn,
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
     /// them, not to every socket. Never saved.
     pub interest: super::game_interest::Interest,
@@ -676,6 +680,14 @@ impl GameWorld {
             round_m: None,
             tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            bunks: humanity_ship::barracks::Barracks::load(std::path::Path::new("data")).map_or_else(
+                |e| {
+                    tracing::error!("Game: no bunks to give: {e}");
+                    0
+                },
+                |b| b.bunks_standing(),
+            ),
+            lived_in: Default::default(),
             interest: Default::default(),
             moves_out: Default::default(),
             pieces: Default::default(),
@@ -778,7 +790,9 @@ impl GameWorld {
     /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
+        // The town centre beside Main Street is the one with a crew and with furniture an AI agent is told of.
+        let ours = |r: &&ShipRoom| humanity_ship::room_types::whole_room(&r.id) == r.id && super::ship_world::beside_main_street(r);
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(ours).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a
@@ -1236,7 +1250,6 @@ impl GameWorld {
         let sp = &self.ship_plots;
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
-        let of_kind = self.plot_ids_of_kind(&asked.plot_kind);
         let owner = plot_owner_id(owner_key);
         let mut full = None;
         let held = if all.is_empty() {
@@ -1245,7 +1258,7 @@ impl GameWorld {
             tracing::info!("Game: a player names no ship (or not ours, {}); a guest, no plot claimed", sp.ship_hash);
             None
         } else {
-            match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
+            match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
                 Ok(None) => {
                     full = Some(asked.id.clone());
                     None
@@ -1274,14 +1287,14 @@ impl GameWorld {
             }
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
-        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
+        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db, owner_key) } else { Vec::new() };
         HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, free }
     }
 
-    /// The ids of this ship's plots of `kind`, in the ship file's order: where a start of that
-    /// kind is claimed from.
+    /// The ids of this ship's plots of `kind`, in the order they are given out (`ShipPlots::nearest_first`): where a start of that
+    /// kind is claimed from, but for the ones held for somebody (homes_away.rs `homes_for`).
     pub fn plot_ids_of_kind(&self, kind: &str) -> Vec<&str> {
-        self.ship_plots.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
+        self.ship_plots.nearest_first().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
     }
 
     /// The start a join asks for. A server never makes a draft for developers (`Start::dev`): asked for one, it gives

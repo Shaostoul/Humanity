@@ -591,6 +591,8 @@ pub(crate) struct EngineState {
     /// is pushed out of these in first person so you can no longer walk through walls. Rebuilt
     /// from the home_structure on every structural edit + on world load. Doors collide live.
     pub(crate) wall_colliders: Vec<humanity_ship::wall_collision::WallSegment>,
+    /// Those of them round the player, for the walk's sweeps.
+    pub(crate) walls_near: humanity_ship::wall_collision::NearWalls,
     /// The home's doors shut THIS FRAME, each from its sill to its head (the increment 7 follow-ups,
     /// 2026-10-21): refilled once a frame before the walk (`built_uses::refresh_shut_doors`), and
     /// read by the walk's sweep and by the hand's reach (`built_uses::reach_blockers`: E at a built

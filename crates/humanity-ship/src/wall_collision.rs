@@ -610,10 +610,10 @@ fn stair_faces(segs: &mut Vec<WallSegment>, ps: &PlacedStructure, ty: &Structure
 /// SIDE walls as blocking rails -- and NOTHING across its open ends, so the player walks down the
 /// hallway but not through its sides.
 ///
-/// OPEN plots too (ship homes increment 5b, `ShipStructure::open`): for each neighbour plot this
-/// game may walk into, the hole its corridor makes in the shared zone it runs to is a walking gap
-/// here as well, and its walls as its holder walks them (`NeighbourView::segments_of`) stop this
-/// player. Every other neighbour stays render only. With nothing open this is the pre-5b path.
+/// The plots this player WALKS ONTO too (`neighbours::walked_onto`: every park and commons on the ring, and an OPEN
+/// plot, ship homes increment 5b): the hole each one's way in makes in the shared zone it runs to is a walking gap here as well,
+/// and its walls stop this player, whether it stands as itself or is so far off that it is a copy. Every other neighbour
+/// stays render only.
 pub fn ship_wall_segments(ship: &crate::ship_structure::ShipStructure) -> Vec<WallSegment> {
     ship_segments_impl(ship, false, false)
 }
@@ -664,17 +664,13 @@ pub(crate) fn corridor_side_walls(g: &crate::ship_structure::CorridorGeom, sight
 
 /// `sight`: windows open (glass). `neighbours`: the neighbours' walls and corridors too, and the
 /// holes their corridors make in the shared zones open (`ship_sight_segments`, `everyones_walls`).
-/// Without it, those of the plots this player walks onto (`ShipStructure::plots_walked_onto`: an
-/// OPEN plot, ship homes 5b, and the parks) and no other neighbour's.
+/// Without it, those of the plots this player walks onto (`neighbours::walked_onto`) and no other neighbour's.
 fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, neighbours: bool) -> Vec<WallSegment> {
     let mut segs = Vec::new();
-    let open = &ship.plots_walked_onto();
-    // Which neighbours this path walls: all of them, or only those walked onto. The view is not
-    // even asked for when there are none.
-    let view = (neighbours || !open.is_empty()).then(|| crate::neighbours::neighbour_view(ship));
-    let neighbours = view.as_ref().map(|v| (v, neighbours));
     let (runs, index) = (ship.corridor_runs(), crate::zone_finder::ZoneIndex::of(ship));
     let at = index.on(ship);
+    // Which neighbours this path walls: all that stand, or those walked onto.
+    let near = if neighbours { crate::neighbours::neighbour_view(ship) } else { std::sync::Arc::new(crate::neighbours::walked_onto(&at)) };
     for (zi, zone) in ship.zones.iter().enumerate() {
         // A home put away stops nobody (ship homes increment 2, `ShipStructure::put_home_away`):
         // collision tests x and z only, so its walls would stand in the ship's own footprint.
@@ -684,21 +680,13 @@ fn ship_segments_impl(ship: &crate::ship_structure::ShipStructure, sight: bool, 
         }
         let origin = Vec3::new(zone.origin.0, zone.origin.1, zone.origin.2);
         let mut cuts = ship.shell_cuts_by(&at, zi, &runs);
-        match neighbours {
-            Some((n, true)) => cuts.extend(n.zone_cuts(zi)),
-            Some((n, false)) => cuts.extend(n.zone_cuts_of(zi, open)),
-            None => {}
-        }
+        cuts.extend(near.zone_cuts(zi));
         // Body-local to world, heights included (a zone on a higher deck has its walls up there).
         segs.extend(segments_impl(&zone.body, &cuts, sight).into_iter().map(|s| s.moved(origin)));
     }
     // A broken row is not among them and blocks nothing (mesh skips it too; the editor shows why).
     segs.extend(runs.iter().flat_map(|g| corridor_side_walls(g, sight)));
-    match neighbours {
-        Some((n, true)) => segs.extend(n.segments(sight)),
-        Some((n, false)) => segs.extend(n.segments_of(open, sight)),
-        None => {}
-    }
+    segs.extend(near.segments(sight));
     segs
 }
 
@@ -910,9 +898,70 @@ pub fn resolve(prev: Vec3, pos: Vec3, radius: f32, walls: &[WallSegment], doors:
     Vec3::new(p.0, pos.y, p.1)
 }
 
+/// How far round a body its walls are gathered (`NearWalls`), metres: half of it is well past the longest step a sweep takes
+/// (`PLACEMENT_M`) and the thickest thing it settles a body out of.
+const NEAR_WALLS_M: f32 = 60.0;
+
+/// THE WALLS ROUND A BODY, out of the ship's (2026-12-24): every column of the ring that opens adds its own, and a walk sweeps
+/// them several times a frame (`resolve`). Gathered again once the body has gone half of `NEAR_WALLS_M`, or the walls are others.
+/// reuse: site: the walls round you; with the switch off they are gathered every time.
+#[derive(Default)]
+pub struct NearWalls {
+    /// What they were gathered from, and round where.
+    of: Option<(u64, Vec3)>,
+    walls: Vec<WallSegment>,
+}
+
+impl NearWalls {
+    /// Have those of `all` round `at` at hand. `rev` is another number whenever `all` has changed.
+    pub fn gather(&mut self, all: &[WallSegment], rev: u64, at: Vec3) {
+        let had = self.of.filter(|(_, was)| (was.x - at.x).abs().max((was.z - at.z).abs()) < NEAR_WALLS_M / 2.0).map(|(rev, _)| rev);
+        if humanity_core::reuse::keeps(had, rev, humanity_core::reuse::enabled()) {
+            return;
+        }
+        self.of = Some((rev, at));
+        self.walls.clear();
+        self.walls.extend(all.iter().filter(|w| {
+            let m = NEAR_WALLS_M + w.half_thickness;
+            w.a.0.min(w.b.0) < at.x + m && w.a.0.max(w.b.0) > at.x - m && w.a.1.min(w.b.1) < at.z + m && w.a.1.max(w.b.1) > at.z - m
+        }));
+    }
+
+    pub fn here(&self) -> &[WallSegment] {
+        &self.walls
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE WALLS ROUND YOU HOLD YOU AS ALL OF THEM DO (2026-12-24): a walk of 400 m over the ship, through whatever comes, is held
+    /// at every step where the whole ship's walls hold it, by a small part of them; and when the ship's walls change, so do these.
+    #[test]
+    fn the_walls_near_a_walk_hold_it_as_all_of_them_do() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
+        let all = ship_wall_segments(&ship);
+        let mut near = NearWalls::default();
+        let (mut held, mut most) = (0, 0);
+        for z in [-30.0, 12.0, 30.0] {
+            for k in 0..2000 {
+                let from = Vec3::new(-200.0 + 0.2 * k as f32, 1.7, z);
+                let to = from + Vec3::new(0.2, 0.0, 0.01);
+                near.gather(&all, 7, from);
+                let (whole, part) = (resolve(from, to, PLAYER_RADIUS, &all, &[]), resolve(from, to, PLAYER_RADIUS, near.here(), &[]));
+                assert_eq!(whole, part, "from {from}");
+                held += usize::from(whole != to);
+                most = most.max(near.here().len());
+            }
+        }
+        assert!(held > 20 && most < all.len(), "held {held} times, by {most} of {} walls", all.len());
+        near.gather(&all, 7, Vec3::new(-1000.0, 1.7, 0.0));
+        assert!(near.here().len() * 3 < all.len(), "a kilometre from the home, {} of {} walls", near.here().len(), all.len());
+        near.gather(&all[..1], 8, Vec3::from((all[0].a.0, 1.7, all[0].a.1)));
+        assert_eq!(near.here().len(), 1, "the ship's walls changed");
+    }
 
     fn home() -> HomeStructure {
         // 10 x 10 box, one interior wall across the middle (z=5) with a 2 m door centred at x=4..6.
@@ -1251,7 +1300,7 @@ mod tests {
     /// fence of its hens' grass, and the verge's end beside it), and the eye's segments are the same
     /// open or closed.
     /// Seen red 2026-10-12 with the open plot's zone cut not added to the walking path
-    /// (`zone_cuts_of` skipped in `ship_segments_impl`): "open p1: the walk from the Commons ends
+    /// (skipped in `ship_segments_impl`): "open p1: the walk from the Commons ends
     /// at Vec3(65.33, 1.7, 40.0), not in p1's home at (40, 40)" failed.
     #[test]
     fn an_open_plot_lets_its_permit_holder_walk_in_and_a_closed_one_does_not() {

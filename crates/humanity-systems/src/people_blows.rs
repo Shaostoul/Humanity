@@ -20,6 +20,7 @@ use std::collections::{HashMap, VecDeque};
 
 use glam::Vec3;
 use humanity_core::hot_reload::data_store::DataStore;
+use humanity_core::round_the_ring::{apart, counted_near};
 use serde::{Deserialize, Serialize};
 
 use crate::attack_strikes::{self, No, Ready, SLACK_M};
@@ -115,9 +116,16 @@ struct One {
 pub struct People {
     known: HashMap<Who, One>,
     clock_s: f64,
+    /// How far it is right round the ship's floor, metres (`ShipStructure::round_m`), whose numbers start again half way round.
+    round_m: Option<f32>,
 }
 
 impl People {
+    /// Nobody yet, on a ship `round_m` right round its floor (None: one whose floor does not close on itself).
+    pub fn on(round_m: Option<f32>) -> People {
+        People { round_m, ..People::default() }
+    }
+
     /// `dt` seconds on, with everybody who is there now.
     pub fn step(&mut self, here: impl Iterator<Item = Stands>, rules: &Rules, dt: f32) {
         self.clock_s += f64::from(dt);
@@ -147,8 +155,9 @@ impl People {
         let from = *up(&by)?.were.back().ok_or(No::Nobody)?;
         let whom = up(&asked.whom).ok().filter(|_| asked.whom != by).ok_or(No::Nobody)?;
         let does = attack_strikes::does(asked.with.as_ref(), data).ok_or(No::Nothing)?;
-        // Whoever struck them saw them a moment ago.
-        let at = whom.were.iter().copied().min_by(|a, b| a.distance(from).total_cmp(&b.distance(from))).ok_or(No::Nobody)?;
+        // Whoever struck them saw them a moment ago, and past half way round the ring as near as they are.
+        let near = |p: &Vec3| counted_near(*p, from, self.round_m);
+        let at = whom.were.iter().map(near).min_by(|a, b| a.distance(from).total_cmp(&b.distance(from))).ok_or(No::Nobody)?;
         if at.distance(from) > does.reach + TARGET_BODY_M + SLACK_M {
             return Err(No::TooFar);
         }
@@ -157,7 +166,10 @@ impl People {
         if up(&by)?.ready.too_soon(&does, now) {
             return Err(No::TooSoon);
         }
-        if (from.y - at.y).abs() > STOREY_M || between(from, at) {
+        // A wall past the line where the ring's numbers start again is written down in the numbers over there.
+        let there = counted_near(at, whom.were[0], self.round_m);
+        let over = (there != at).then(|| (from + (there - at), there));
+        if (from.y - at.y).abs() > STOREY_M || between(from, at) || over.is_some_and(|(a, b)| between(a, b)) {
             return Err(No::Walled);
         }
         let hurts = self.hurts(by, asked.whom, harm);
@@ -171,7 +183,7 @@ impl People {
     pub fn near(&self, who: Who, blows: &[Blow], rules: &Rules) -> Vec<Blow> {
         let feet = |w: Who| self.known.get(&w).and_then(|o| o.were.back().copied());
         let Some(at) = feet(who) else { return Vec::new() };
-        let mut seen: Vec<(f32, Blow)> = blows.iter().filter(|b| b.by != who && b.on != who).filter_map(|b| Some((feet(b.on)?.distance(at), *b))).filter(|(d, _)| *d <= rules.seen_m).collect();
+        let mut seen: Vec<(f32, Blow)> = blows.iter().filter(|b| b.by != who && b.on != who).filter_map(|b| Some((apart(feet(b.on)?, at, self.round_m).length(), *b))).filter(|(d, _)| *d <= rules.seen_m).collect();
         seen.sort_by(|a, b| a.0.total_cmp(&b.0));
         blows.iter().filter(|b| b.on == who).copied().chain(seen.into_iter().take(rules.most).map(|(_, b)| b)).collect()
     }

@@ -4795,10 +4795,10 @@ fn snapshot_title_phrase_phone() {
 }
 
 /// The operator's phone in pixels at 2x: upright and turned.
-const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
+pub(crate) const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
 const PHONE_TURNED: (u32, u32) = (1830, 824);
 /// Its status bar and navigation bar, upright.
-const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+pub(crate) const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
 
 /// The Chat page on the phone at `px` with `cover` over it, as the app's frame draws a page
 /// (engine/frame_ui_run.rs: the top menu unless the conversation takes a short screen, the bottom
@@ -9521,6 +9521,29 @@ fn snapshot_column_pages() {
                 corners_frame_on(ctx, theme, state, page, None);
             });
         }
+    }
+}
+
+/// Each page's guide on the page (2026-12-24, docs/design/page-guides.md): in the strip right of Mission's column,
+/// down the right side of Colony, folded to its tab there, and over Mission in a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_page_guides() {
+    use crate::gui::GuiPage;
+    for (name, page, w, h) in [("strip", GuiPage::Mission, 2560, 1410), ("side", GuiPage::Colony, 2560, 1410), ("tab", GuiPage::Colony, 2560, 1410), ("over", GuiPage::Mission, 1280, 705)] {
+        render_page_png(&format!("page_guides_{name}"), w, h, |ctx, theme, state| {
+            let first = state.shell.history.is_empty();
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
+            state.governance.civ_stats_loaded = true;
+            if first {
+                state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+            }
+            corners_frame_on(ctx, theme, state, page, None);
+            if first && matches!(name, "tab" | "over") {
+                use crate::gui::widgets::page_guide::{turn, Place};
+                turn(ctx, state, page, if name == "tab" { Place::Side } else { Place::Tab { at: egui::Pos2::ZERO, fits: false } });
+            }
+        });
     }
 }
 

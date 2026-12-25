@@ -34,6 +34,8 @@ pub fn placed(id: &str) -> String {
         }
         named
     });
+    // One in a further town centre goes by its name beside Main Street.
+    let id = humanity_ship::ring_plots::centre_of(id).0;
     let stem = id.trim_end_matches(|c: char| c.is_ascii_digit());
     let number = &id[stem.len()..];
     let stem = stem.trim_end_matches('_');

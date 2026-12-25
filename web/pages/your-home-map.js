@@ -200,7 +200,7 @@
   }
 
   /** A shared place's name, by its letter: the ship's own words for it. */
-  const kind = (k) => (k === 'a' ? T('kind_pasture') : i18n.t('ship_gen.shared.' + M.KINDS[k]));
+  const kind = (k) => (k === 'a' || k === 'm' ? T('kind_' + M.KINDS[k]) : i18n.t('ship_gen.shared.' + M.KINDS[k]));
 
   function keyCard() {
     const c = el('section', 'home-map-card home-map-key');

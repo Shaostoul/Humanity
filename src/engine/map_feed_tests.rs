@@ -8,7 +8,7 @@ use humanity_ship::station::orbit;
 fn inputs(pos: DVec3, vel: DVec3, rot: DQuat) -> FeedInputs<'static> {
     FeedInputs {
         station_id: "home",
-        station_name: "UHS Mothership",
+        station_name: "UHS Kintsugi",
         parent: "earth",
         station_pos: pos,
         station_vel: vel,

@@ -552,7 +552,8 @@ Built as planned above, with these differences, each for a stated reason:
 - **Renamed** (decision 8, the names-sync rule): `data/stations/home.ron` and its built-in
   fallback are "UHS Mothership" (was "Homestead"); the in-world target marker takes the
   station's own name (was the literal "Home Station"); the F11 card's heading reads the
-  ship's name (was "Home station"); the HUD tests follow. "Homestead" stays the name of a
+  ship's name (was "Home station"); the HUD tests follow. Since 2026-12-24 it is "UHS Kintsugi",
+  written once, in `data/stations/home.ron`. "Homestead" stays the name of a
   start (`data/homes/starts.ron`), which it means. Code names (`station_def`,
   `track_station`, `station_world_pos`) mean the orbiting object and kept their names.
 - **Two dev verbs beyond the plan**: `map_turn` (the camera turns round the ship as a drag

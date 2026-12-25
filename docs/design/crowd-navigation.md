@@ -70,7 +70,7 @@ over polygons, never cells.
   two-pass vector distance transform, Danielsson, 1980) gives avoidance the edge of the walk in one
   read. Connected pieces of floor are labelled, so a destination is only chosen where a walk reaches.
 - **Rung 2**: Recast's watershed regions and contour simplification in place of rectangles (far
-  fewer polygons for the same floor, so A* and the funnel do less), still in our own Rust.
+  fewer polygons for the same floor, so the path search does less), still in our own Rust.
 - **Rung 4**: a tiled mesh (Recast's tile cache): the ship cut into tiles of 16 m, each built on its
   own, so an edit rebuilds the tiles it touches and a deck of any size is streamed in by tile.
 
@@ -156,16 +156,21 @@ lists on the day rung 7 works, and "flies" with rung 8.
 
 ## 4. The path
 
-### 4.1 A* on the mesh, string-pulled
+### 4.1 The shortest walk there is, in one search
 
-A* (Hart, Nilsson and Raphael, "A Formal Basis for the Heuristic Determination of Minimum Cost
-Paths", 1968) over the polygons, each polygon entered at the middle of the portal it is entered by,
-the straight-line distance to the destination as the heuristic. The corridor of polygons found is
-pulled tight through its portals by the funnel algorithm (Lee and Preparata, "Euclidean shortest
-paths in the presence of rectilinear barriers", Networks 14, 1984; the "simple stupid funnel"
-form, Mononen, 2010): the shortest line through the corridor, its corners on the walkable floor's
-corners. Portals are narrowed by half a cell at each end, so a corner keeps a body's radius off the
-furniture it turns round.
+Polyanya (Cui, Harabor and Grastien, "Compromise-free Pathfinding on a Navigation Mesh", IJCAI 2017), since
+2026-12-24. The search looks through each opening between two rectangles from the last corner on the way, as a person
+standing there would. What they see of the next openings is looked through next; what is hidden is reached round
+the edge that hides it, and only a blocked cell's corner is worth turning at. The way it finds is the shortest there is,
+its corners on the walkable floor's corners.
+
+Until then it was A* (Hart, Nilsson and Raphael, 1968) with each rectangle entered at the middle of its opening, then the
+funnel (Lee and Preparata, 1984; Mononen, 2010). That is what most games do, and it had a fault people met with
+"Guide me": the way is asked for again every quarter metre, and a guess of its length made from the middles of openings can
+send a person back past the gate they were walking to. In a small model of it (random rooms, 219 ways) a way was 3.8% longer
+than the shortest on average and 45% at worst; 451 of 18,686 repeat askings gave a longer way than the one being walked, up to
+9.8 m longer, and one walker never arrived. With Polyanya, on 4,781 ways: every one the shortest, no leg through a wall, and
+none of 380,309 repeat askings longer. It opens about twice as many rectangles for a way (41 against 18).
 
 ### 4.2 Following a path
 
@@ -173,7 +178,7 @@ A walker steers for its path's next corner at its own speed and slows into the d
 its last 0.8 m. Avoidance pushes it off the line, so it plans the path again from where it stands
 every 1.5 s (rung 1). Rung 2 keeps the corridor of polygons and only re-pulls it (Detour's
 `dtPathCorridor`: moving along the surface, then optimising the visible corners), which is cheaper
-than a new A* and keeps the walker on its route through a crowd.
+than a new search and keeps the walker on its route through a crowd.
 
 ### 4.3 Long trips: the rooms graph first
 
@@ -322,7 +327,7 @@ The crew's chore walk (`src/relay/handlers/`, "straight line, no pathfinding yet
 
 | Rung | What | State |
 |---|---|---|
-| 1 | Mesh of one storey of a region (rectangles), A* and the funnel, ORCA, the dev crowd walking to destinations on it, doors opening for walkers, the cache by fingerprint obeying the reuse switch | built 2026-11-13 |
+| 1 | Mesh of one storey of a region (rectangles), the shortest path over it, ORCA, the dev crowd walking to destinations on it, doors opening for walkers, the cache by fingerprint obeying the reuse switch | built 2026-11-13 |
 | 2 | Doorway queueing; Recast regions and contours for fewer polygons; the path corridor kept and re-pulled; built pieces and parked vehicles as obstacles | planned |
 | 3 | Storeys joined by stairs, ramps, ladders, elevators (off-mesh links, the acts drawn); area costs; the rooms graph for long trips; personal space by density, side preference, measured speed spread; the power-law anticipation | planned |
 | 4 | Tiled mesh rebuilt per tile on a worker; the relay's crew on it (section 9) | planned |
@@ -353,7 +358,7 @@ A way through open space is planned on a worker too.
 ### 10.1 Rung 1 as built
 
 - `crates/humanity-ship/src/crowd_nav/`: `mesh.rs` (the inputs, the rectangles, portals,
-  components, the nearest-edge field, `NavCache`), `path.rs` (A*, the funnel), `avoid.rs` (ORCA and
+  components, the nearest-edge field, `NavCache`), `path.rs` (Polyanya), `avoid.rs` (ORCA and
   its linear programs), `crowd.rs` (walkers: destinations in their roam, paths, avoidance, the move
   kept on the walkable cells, facing), `floor.rs` (the floors of the ship's layout), `tests.rs`.
 - `src/engine/crowd_walk.rs`: the dev crowd on it. Each frame with walkers it gathers the walls
@@ -392,7 +397,7 @@ the machine, so these are upper bounds; the rig marked the captures contaminated
 | `cpu.crowd_nav`, 60 walkers | 0.14 ms a frame on average (worst 0.40 ms) |
 
 The 100-walker average is over rung 1's 0.3 ms budget (section 8) with the machine shared; a clean
-measure and, if it holds, the per-walker cost (the A* replans every 1.5 s, the linear programs) are
+measure and, if it holds, the per-walker cost (the path is searched again every 1.5 s, the linear programs) are
 rung 2's first work. A crowd's first frame also places every walker and plans every first path at
 once, a one-frame spike (worst seen 68 ms on the shared machine, with the frame's worst at 334 ms);
 rung 2 spreads the first plans over frames.
@@ -403,6 +408,7 @@ Kept in the report of the work that raised them; decided ones move into the sect
 
 ## 12. References
 
+- Cui, M., Harabor, D., Grastien, A. "Compromise-free Pathfinding on a Navigation Mesh" (Polyanya), IJCAI 2017.
 - Mononen, M. Recast Navigation (2009 onward), and "Simple Stupid Funnel Algorithm" (2010).
 - Ricks, B., Egbert, P. "A Whole Surface Approach to Crowd Simulation on Arbitrary Topologies" (people who walk on
   walls and ceilings). This one and the next two were found by a search on 2026-12-23 and not read in full yet.

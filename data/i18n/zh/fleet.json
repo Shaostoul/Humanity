@@ -1,12 +1,12 @@
 {
   "words": {
-    "uhs-mothership/name": "UHS 母舰",
-    "uhs-mothership/status": "设计中",
-    "uhs-mothership/note": "服务器舰队的第一艘飞船。目前正在 HumanityOS 船厂里设计；桌面版的游戏世界，就是这艘在地球轨道上的飞船。"
+    "home/name": "UHS 金缮号",
+    "home/status": "设计中",
+    "home/note": "服务器舰队的第一艘飞船。目前正在 HumanityOS 船厂里设计；桌面版的游戏世界，就是这艘在地球轨道上的飞船。"
   },
   "made_from": {
-    "uhs-mothership/name": "f826ba",
-    "uhs-mothership/status": "47e5fa",
-    "uhs-mothership/note": "bc32cd"
+    "home/name": "27fe0f",
+    "home/status": "47e5fa",
+    "home/note": "bc32cd"
   }
 }

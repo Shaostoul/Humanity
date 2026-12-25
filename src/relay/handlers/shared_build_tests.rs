@@ -105,6 +105,15 @@ fn build(world: &mut GameWorld, db: &Storage, who: &Asker, a: &BuildAsk) -> Resu
     judge_build(world, db, who, a, 1_000, NOW).and_then(|acc| keep(world, db, acc)).map_err(|r| r.refusal)
 }
 
+/// The player with `key`, in `state`'s world, puts up a wall on their plot `plot` (home_plots.rs's test of moving
+/// house).
+pub(in crate::relay::handlers) async fn stand_a_wall(state: &RelayState, plot: &str, key: &str) {
+    let mut world = state.game_world.write().await;
+    let who = Asker::in_world(&world, key, Ranks::default(), names()).expect("in the world");
+    let wall = ask(&world, &plot_frame_id(plot), "wood_wall", [10.0, 0.0, 20.0], 0);
+    build(&mut world, &state.db, &who, &wall).expect("a wall on your own plot");
+}
+
 /// WHO MAY BUILD WHERE (the operator, 2026-10-03 and 2026-10-05; shared_build.rs `may_build`),
 /// row by row. Ann holds r0-32-0, Bo r0-30-0, Cy r0-38-0, Ray (who has the ship-editing rank) r0-28-0; Gil is a
 /// guest. Ann builds on her own plot; Bo and Gil on hers only with a household permit she
@@ -677,7 +686,7 @@ fn a_permit_is_taken_only_for_this_relays_own_names() {
 fn what_was_packed_stands_on_another_plot_as_it_stood() {
     let (mut world, _db) = ship("that_fit", &[]);
     let homes: Vec<String> = world.plot_ids_of_kind("homestead").into_iter().map(str::to_string).collect();
-    let (even, odd): (Vec<&String>, Vec<&String>) = homes.iter().partition(|p| !humanity_ship::half_turn::turns(p));
+    let (even, odd): (Vec<&String>, Vec<&String>) = homes.iter().partition(|p| !humanity_ship::home_cells::PlotKey::of(p).expect("a home's plot").home_turned());
     let [here, there, turned] = [even[0], even[1], odd[0]].map(|p| plot_frame_id(p));
     let size = world.pieces.frames.get(&here).expect("a frame of the ship").size;
     let old = |id: u64, x: f32| stored(id, &here, "wood_foundation", [x, 0.0, 20.0], "did:hum:ann");

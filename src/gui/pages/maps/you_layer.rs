@@ -261,7 +261,7 @@ mod tests {
     fn the_ship_label_says_its_real_height() {
         let me = super::super::camera::tests::feed_at(0.0, DVec3::ZERO);
         let (name, line2) = ship_label(&me, 6_371_000.0);
-        assert_eq!(name, "UHS Mothership");
+        assert_eq!(name, "UHS Kintsugi");
         assert_eq!(line2, "your home, you are aboard · 35,870 km up");
     }
 }

@@ -78,7 +78,7 @@ test('the Gallery and the Admin section sit beside the places, each in a card', 
   assert.equal(byId(doc, 'files-places').parentNode.id, 'files-tabs-wrap', 'in the Gallery the places are in the left card');
   assert.match(FILES, /\.files-columns:has\(> #files-tabs-wrap > \.files-places\) \{ display: grid; grid-template-columns: minmax\(0, 0\.28fr\) minmax\(0, 0\.72fr\)/, 'the left the list pane\'s share of the width');
   const card = rule(FILES, '.files-columns:has(> #files-tabs-wrap > .files-places) > div');
-  assert.match(card, /background:\s*var\(--bg-card\);\s*border:\s*var\(--line\)/, 'each a card');
+  assert.match(card, /background:\s*var\(--card-ground\);\s*border:\s*var\(--line\)/, 'each a card');
   const nav = byId(doc, 'files-places');
   assert.deepEqual(nav.children.map((g) => g.className), ['hos-section-nav danger', 'hos-section-nav success', 'hos-section-nav info'], 'the places are the shared side list in red, green and blue');
 });

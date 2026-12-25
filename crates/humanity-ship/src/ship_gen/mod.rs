@@ -24,11 +24,13 @@
 //!   search, spin, the hull wall, the air, the shield, spin-up, power, the locomotive).
 //! - `parts.rs`: the parts every ring, hub and head is made of.
 //! - `mast.rs`: the mast on the bow end of a spine: its mirror, its pole and its observatory.
+//! - `fittings.rs`: what stands on the disc's back, a list in data.
 //! - `tests.rs`: the master plan's numbers, pinned.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+pub mod fittings;
 pub mod mast;
 pub mod sizing;
 mod parts;
@@ -39,7 +41,7 @@ pub mod shell;
 mod tests;
 
 pub use parts::{LEVEL_M, PATH_DEPTH_M};
-pub use sizing::{CellKind, Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
+pub use sizing::{CellKind, Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid, WaysRound};
 
 /// The orders' folder, under data/.
 pub const ORDERS_DIR: &str = "ship/orders";
@@ -54,12 +56,24 @@ pub const SPACE_PROGRAM_FILE: &str = "ship/space_program.toml";
 
 // ─────────────────────────────── The order ───────────────────────────────
 
-/// How big a ring is: a radius, or the homes it must hold (the smallest radius, in the rules'
-/// steps, whose grid holds them).
+/// How big a ring is: a radius, a radius and how many pairs of rows of homes stand along it, or the homes it must hold (the
+/// smallest radius, in the rules' steps, whose grid holds them). A ring told no row pairs has as many as spin steadily, and none
+/// has more (`sizing::ring_length`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub enum RingSize {
     Radius(f64),
+    RadiusAndRows { radius_m: f64, row_pairs: u64 },
     HomesPerRing(u64),
+}
+
+impl RingSize {
+    /// The most row pairs the order wants on a ring; None for as many as fit.
+    pub fn row_pairs(self) -> Option<u64> {
+        match self {
+            RingSize::RadiusAndRows { row_pairs, .. } => Some(row_pairs),
+            _ => None,
+        }
+    }
 }
 
 /// The roof of a band: vaults side by side, running the way `runs` says, their gutters `spring_m`
@@ -301,6 +315,72 @@ pub struct SharedCell {
     pub design: Option<String>,
 }
 
+/// A ring's town centres (home-grid.md section 11; eight, the operator, 2026-12-23): as many as stand evenly round it, each in the first
+/// column past a cross path, and a place on the same row pair in each that has it. Their cells hold no home (`CellKind::Centre`). Read
+/// from data/ship/shared_places.ron, whose places crates/humanity-ship/src/ring_plots.rs stands.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownCentres {
+    /// The smallest ring that has them, metres in radius.
+    pub from_radius_m: f64,
+    /// How many: a ring whose cross paths this does not divide takes the largest number under it that does.
+    pub round_a_ring: u64,
+    /// How wide the cross path beside each centre is, metres: a town's street, with room for more than the others have. The other paths
+    /// share what is left, and none is under the rules' `path_min_m` for it.
+    #[serde(default)]
+    pub path_m: f64,
+    /// The cells of each of a centre's places, in the file's order.
+    #[serde(skip)]
+    pub places: Vec<CentrePlace>,
+}
+
+/// Where one place of a town centre stands, and in which centres.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
+pub struct CentrePlace {
+    /// Its row pair, counted from the pair nearest halfway along the ring.
+    pub pair: i64,
+    /// The centres that have it, by number: 1 is Main Street's, then on round the ring (`RingGrid::centre_columns`). None: every one.
+    #[serde(default)]
+    pub centres: Vec<u64>,
+}
+
+impl TownCentres {
+    /// How many stand round a ring this wide with `blocks` cross paths, as far from one another: none on a small one.
+    pub fn round(&self, radius_m: f64, blocks: u64) -> u64 {
+        if radius_m < self.from_radius_m {
+            return 0;
+        }
+        (1..=self.round_a_ring).rev().find(|n| blocks % n == 0).unwrap_or(0)
+    }
+}
+
+impl CentrePlace {
+    /// Whether the `k`th centre round the ring has it, from 0, Main Street's.
+    pub fn stands_in(&self, k: usize) -> bool {
+        self.centres.is_empty() || self.centres.contains(&(k as u64 + 1))
+    }
+}
+
+impl TownCentres {
+    /// The cells the file's places take, whatever else it says of each. Err for a place that names a centre no ring has, or leaves out
+    /// Main Street's: a file that names a place by its id means that one.
+    pub fn from_ron(text: &str) -> Result<TownCentres, String> {
+        #[derive(Deserialize)]
+        struct File {
+            centres: TownCentres,
+            places: Vec<CentrePlace>,
+        }
+        let file: File = ron::from_str(text).map_err(|e| e.to_string())?;
+        let most = file.centres.round_a_ring;
+        for (n, p) in file.places.iter().enumerate() {
+            if !p.stands_in(0) || p.centres.iter().any(|c| !(1..=most).contains(c)) {
+                return Err(format!("place {} names the centres {:?}: 1, Main Street's, has every place, and there are {most}", n + 1, p.centres));
+            }
+        }
+        Ok(TownCentres { places: file.places, ..file.centres })
+    }
+}
+
 /// Whole pairs of a ring's rows given to grass for its herds: the ground half of a section of
 /// data/ship/animal_sections.ron (its herds are crates/humanity-systems/src/ship_herds.rs's).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -335,6 +415,29 @@ impl GrassSection {
         }
         Ok(())
     }
+}
+
+/// A row of cells right round a ring that holds no homes, kept for something that runs along it. Until that is there it is
+/// meadow, without herds or a fence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeptRow {
+    pub id: String,
+    /// The smallest ring that has it, metres in radius.
+    pub from_radius_m: f64,
+    pub row: RowAt,
+    /// The shared cells (`SharedCell::id`) that may stand on it. With none the spread passes the row over; another kind dealt to it
+    /// stands in the row behind.
+    pub keeps: Vec<String>,
+}
+
+/// Which row, however many the ring has.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum RowAt {
+    /// Counted from the ring's fore end: 0 is the first.
+    Fore(u64),
+    /// Counted from the fore row of the middle pair, where the town squares stand: 1 is the aft row of the same pair.
+    Middle(i64),
 }
 
 /// The stack under the grass (home-grid.md section 7).
@@ -512,6 +615,8 @@ pub struct AirRules {
 pub struct DiscRules {
     pub gap_m: f64,
     pub past_floor_m: f64,
+    /// How deep the disc is, its two plates and the frame and halls between them.
+    pub deep_m: f64,
     pub water_m: f64,
     /// Each disc's frame, tonnes a square metre of its face, in `frame_material`.
     pub frame_t_m2: f64,
@@ -519,6 +624,8 @@ pub struct DiscRules {
     pub skirt_m: f64,
     pub collar_m: f64,
     pub collar_past_floor_m: f64,
+    /// What stands on its back, the side away from the rings.
+    pub back: Vec<fittings::Fitting>,
 }
 
 impl DiscRules {
@@ -531,13 +638,17 @@ impl DiscRules {
         }
     }
 
-    /// Each disc's frame plate: as thick as `frame_t_m2` of `frame` (0 when the material is not in
-    /// the rules' list).
-    pub fn frame_m(&self, frame: Option<&HullMaterial>) -> f64 {
-        match frame {
-            Some(m) if m.density_kg_m3 > 0.0 => self.frame_t_m2.max(0.0) * 1e3 / m.density_kg_m3,
-            _ => 0.0,
+    /// What the things on a disc `disc_r` in radius weigh, tonnes.
+    pub fn back_t(&self, disc_r: f64) -> f64 {
+        self.back.iter().filter(|f| f.shape(0.0, disc_r).is_some()).map(|f| f.each_t * f.count as f64).sum()
+    }
+
+    /// Err when the disc cannot be made.
+    pub fn check(&self) -> Result<(), String> {
+        if !(self.deep_m > 0.0) {
+            return Err(format!("discs.deep_m: {} m", self.deep_m));
         }
+        self.back.iter().try_for_each(fittings::Fitting::check)
     }
 }
 
@@ -578,10 +689,15 @@ pub struct GenRules {
     pub air: AirRules,
     pub discs: DiscRules,
     pub locomotive: LocomotiveRules,
+    /// The rows without homes.
+    pub kept_rows: Vec<KeptRow>,
     /// The rows that are grass for the herds, from the disc's end: data/ship/animal_sections.ron's, which `GenData::load`
     /// reads.
     #[serde(skip)]
     pub sections: Vec<GrassSection>,
+    /// The ring's town centres, data/ship/shared_places.ron's, which `GenData::load` reads.
+    #[serde(skip)]
+    pub centres: TownCentres,
 }
 
 impl GenRules {
@@ -599,6 +715,12 @@ impl GenRules {
             return Err(format!("spine: a wall of {} m does not fit in a radius of {} m", spine.wall_m, spine.radius_m));
         }
         rules.mast.check()?;
+        rules.discs.check()?;
+        for row in &rules.kept_rows {
+            if let Some(k) = row.keeps.iter().find(|k| !rules.shared_cells.iter().any(|c| c.id == **k)) {
+                return Err(format!("kept row '{}' keeps '{k}', which the ring has no cells of", row.id));
+            }
+        }
         Ok(rules)
     }
 
@@ -800,6 +922,9 @@ pub enum Shape {
     Leaning { x: f64, r_in: f64, r_out: f64, thick_m: f64, film: f64 },
     /// `count` struts `width_m` square lying in such a plate, evenly round from `r_in` to `r_out` out.
     Struts { x: f64, r_in: f64, r_out: f64, count: u64, width_m: f64, thick_m: f64, film: f64 },
+    /// `count` of one thing on the disc's back, whose plate is at `x` (or where they stand off it): their middles
+    /// `out_m` from the axis, evenly round from `turned` of a step past straight down (fittings.rs).
+    Fittings { x: f64, form: fittings::Form, count: u64, out_m: f64, turned: f64, beside_m: f64 },
     /// Part of a ball round `x` on the axis: from `from` to `to` radians round it from dead ahead.
     Ball { x: f64, radius_m: f64, from: f64, to: f64 },
     /// Round bars `width_m` across along the edges of a ball of triangles (`mast::ball_edges`), their
@@ -885,6 +1010,19 @@ pub fn arch_height(w: f64, span_m: f64, rise_m: f64) -> f64 {
     (((rho * rho - w * w).max(0.0)).sqrt() - (rho - rise_m)).max(0.0)
 }
 
+/// A role written in a data file, as a part holds it. Each name is kept once for as long as the program runs: there
+/// are only as many as the files name.
+fn role_named(name: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<std::collections::BTreeSet<&'static str>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(known) = names.get(name) {
+        return known;
+    }
+    let kept: &'static str = Box::leak(name.to_string().into_boxed_str());
+    names.insert(kept);
+    kept
+}
+
 /// One part of a plan: a stable id ("car0.ring1.hull"), its ROLE (what it is: `ship_gen.parts.<role>`
 /// in en.json names it when picked), its zone kind, and its shape.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -920,6 +1058,8 @@ pub enum Refusal {
     HullCannotHoldItself { material: String, own_mpa: f64, working_mpa: f64, widest_m: f64 },
     /// No radius up to the rules' widest holds the order's homes on the grid.
     NoRadiusHoldsHomes { homes: u64, max_radius_m: f64 },
+    /// The order asks for more pairs of rows than a ring of this radius holds and still spins steadily; it is made with `fit`.
+    TooManyRowPairs { asked: u64, fit: u64 },
     /// The craft are to berth in the end caps, but a band has none.
     NoEndCapsToBerthIn,
     /// The mast stands on the spine, and this ship has none: one needs a disc at the stern and rings
@@ -977,7 +1117,7 @@ impl ShipPlan {
 pub fn generate(order_id: &str, order: &Order, rules: &GenRules, bow: &BowProgram) -> ShipPlan {
     let mut refusals = Vec::new();
     let radius = match order.size {
-        RingSize::Radius(r) => r,
+        RingSize::Radius(r) | RingSize::RadiusAndRows { radius_m: r, .. } => r,
         RingSize::HomesPerRing(n) => match sizing::radius_for_homes(rules, n) {
             Some(r) => r,
             None => {
@@ -986,6 +1126,10 @@ pub fn generate(order_id: &str, order: &Order, rules: &GenRules, bow: &BowProgra
             }
         },
     };
+    let fit = sizing::row_pairs_that_fit(rules, radius).max(1);
+    if let Some(asked) = order.size.row_pairs().filter(|n| *n > fit) {
+        refusals.push(Refusal::TooManyRowPairs { asked, fit });
+    }
     let figures = sizing::figures(order, rules, bow, radius, &mut refusals);
     let (rings, parts) = parts::build(order, rules, &figures, radius);
     let mut plan = ShipPlan {
@@ -1045,6 +1189,8 @@ impl GenData {
         };
         let mut rules = GenRules::from_ron(&read(RULES_FILE)?).map_err(|e| format!("data/{RULES_FILE}: {e}"))?;
         rules.sections = GrassSection::from_ron(&read(SECTIONS_FILE)?, &rules.shared_cells).map_err(|e| format!("data/{SECTIONS_FILE}: {e}"))?;
+        let places = crate::ring_plots::SHARED_PLACES_FILE;
+        rules.centres = TownCentres::from_ron(&read(places)?).map_err(|e| format!("data/{places}: {e}"))?;
         let kinds = ZoneKinds::from_ron(&read(ZONE_KINDS_FILE)?).map_err(|e| format!("data/{ZONE_KINDS_FILE}: {e}"))?;
         let bow = BowProgram::from_toml(&read(SPACE_PROGRAM_FILE)?).map_err(|e| format!("data/{SPACE_PROGRAM_FILE}: {e}"))?;
         let orders = load_orders(data_dir)?;

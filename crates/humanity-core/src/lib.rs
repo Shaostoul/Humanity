@@ -115,9 +115,14 @@ pub mod scenic_views;
 pub mod reactions;
 /// Vegetation/creature LOD category registry (data/vegetation/lod_categories.ron).
 pub mod lod_registry;
+/// The rows of a thing's spec sheet, as data: what each says and where its number comes from
+/// (docs/design/spec-sheets.md, 2026-12-24).
+pub mod spec_sheet;
 /// An adaptive patch tree over any surface given in parameters (the ship generator's shell, rung 1,
 /// docs/design/ship-generator.md section 9): small patches near the eye, large far away, in a budget.
 pub mod surface_patches;
+/// How fine a surface is up close: its rounded edges and its bumps of every size, as the data files say it.
+pub mod surface_fineness;
 /// Boot-phase timing -> log summary + debug/boot_timing.json (dev tooling).
 pub mod boot_timing;
 /// The one "turn off all reuse" switch every in-memory reuse obeys (CLAUDE.md's reuse rule, 2026-10-30).

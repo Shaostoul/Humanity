@@ -3110,6 +3110,7 @@ dependencies = [
  "glam",
  "hecs",
  "humanity-core",
+ "image",
  "log",
  "ron",
  "serde",

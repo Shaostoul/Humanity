@@ -73,7 +73,6 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
     let d = &rules.discs;
     let disc_water = d.water_m.max(0.0);
     let wet = disc_water > 0.0;
-    let disc_frame = d.frame_m(rules.material(&d.frame_material));
     let disc_r = radius_m + d.past_floor_m;
     let collar_r = radius_m + d.collar_past_floor_m;
     // The head: the locomotive, everything that does not spin (master plan 3.19.3).
@@ -188,9 +187,17 @@ pub(super) fn build(order: &Order, rules: &GenRules, fig: &Figures, radius_m: f6
         if wet {
             parts.add("stern_disc", "skirt", "hull", Shape::Ring { x0: face - d.skirt_m, x1: face, r_in: collar_r, r_out: collar_r + disc_water });
         }
-        parts.add("stern_disc", "disc_frame", "still", Shape::Ring { x0: face, x1: face + disc_frame, r_in: 0.0, r_out: disc_r });
+        parts.add("stern_disc", "disc_frame", "still", Shape::Ring { x0: face, x1: face + d.deep_m, r_in: 0.0, r_out: disc_r });
+        let mut back = face + d.deep_m;
         if wet {
-            parts.add("stern_disc", "disc_water", "hull", Shape::Ring { x0: face + disc_frame, x1: face + disc_frame + disc_water, r_in: 0.0, r_out: disc_r });
+            parts.add("stern_disc", "disc_water", "hull", Shape::Ring { x0: back, x1: back + disc_water, r_in: 0.0, r_out: disc_r });
+            back += disc_water;
+        }
+        // What stands on its back, a part a row (fittings.rs).
+        for (n, f) in d.back.iter().enumerate() {
+            if let Some(shape) = f.shape(back, disc_r) {
+                parts.add(&format!("stern_disc.back{n}"), super::role_named(&f.role), "still", shape);
+            }
         }
     }
     (rings, out)
@@ -248,7 +255,7 @@ fn ring_parts(p: &mut Parts, id: &str, order: &Order, rules: &GenRules, fig: &Fi
         r_in: r - PATH_DEPTH_M,
         r_out: r,
     });
-    p.add(id, "cross_paths", "ways", Shape::BarsAround { x0, x1, r_in: r - PATH_DEPTH_M, r_out: r, count: grid.blocks, width_m: grid.path_around_m });
+    p.add(id, "cross_paths", "ways", Shape::BarsAround { x0, x1, r_in: r - PATH_DEPTH_M, r_out: r, count: grid.blocks, width_m: grid.mean_path_m() });
     p.add(id, "cores", "ways", Shape::CellCores { ring: index, r_in: r - g.house_height_m, r_out: underside_floor });
     // The tram's lines along the ring, on the underside's floor under every third cross path
     // (home-grid.md 12.6). Freight goes round the ring in the hangar halls: the strips between them
@@ -530,6 +537,7 @@ pub(super) fn shape_extent(shape: &Shape, rings: &[RingPlan]) -> (f64, f64, f64)
         Shape::Cone { x0, x1, r0, r1, .. } => (x0, x1, r0.max(r1)),
         Shape::Leaning { x, r_out, thick_m, .. } | Shape::Struts { x, r_out, thick_m, .. } => (x - r_out - thick_m, x + r_out, r_out),
         Shape::Ball { x, radius_m, from, to } => ball_extent(x, radius_m, from, to),
+        Shape::Fittings { x, form, out_m, beside_m, .. } => super::fittings::extent(x, &form, out_m, beside_m),
         Shape::BallBars { x, radius_m, to, width_m, .. } => ball_extent(x, radius_m + width_m / 2.0, 0.0, to),
         Shape::Posts { x0, pitch_m, count_along, width_m, r_out, .. } => {
             (x0 - width_m / 2.0, x0 + pitch_m * count_along.saturating_sub(1) as f64 + width_m / 2.0, r_out)

@@ -60,7 +60,7 @@ fn home_abc() -> MachineHome {
         overrides: BTreeMap::new(),
         instances: vec![inst("a"), inst("b"), inst("c")],
         arrays: Vec::new(),
-        connections: vec![MachineConnection { from: "a".into(), to: "b".into(), kind: "power".into(), spec: None }],
+        connections: vec![MachineConnection { from: "a".into(), to: "b".into(), kind: "power".into(), spec: None, under_floor: false }],
         loops: Vec::new(),
         conduit_nodes: Vec::new(),
         conduit_edges: Vec::new(),

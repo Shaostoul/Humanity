@@ -215,8 +215,8 @@ mod tests {
         ShipLamps::load(&data_dir()).expect("data/ship/lamps.ron parses")
     }
 
-    /// The shipped order, and an ordinary day everywhere while there is power: about 490 kW a home (cooling.js:
-    /// 8,116 MW a ring of 16,577 homes). Its day is the sunline's.
+    /// The shipped order, and an ordinary day everywhere while there is power: about 490 kW a home (cooling.js, on a ring of
+    /// 63 blocks: 8,116 MW for 16,577 homes). Its day is the sunline's.
     #[test]
     fn the_shipped_lamps_make_an_ordinary_day_everywhere() {
         let l = shipped();

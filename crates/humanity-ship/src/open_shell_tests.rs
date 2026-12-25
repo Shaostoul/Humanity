@@ -221,36 +221,65 @@ fn the_garden_is_walked_onto_from_its_streets() {
 /// THE PARKS ARE EVERYONE'S (2026-12-22): each park and commons on the ring stands as a plot
 /// (`ring_plots::shared_cell_plot`), and is drawn as a neighbour's home is; until then it was shut as
 /// one too, and Main Street's edge stopped a body in front of an open lawn. With no permit held, a
-/// body walks from Main Street onto it anywhere along its 34 m, over floor and through the ship's
-/// air, and is stopped at its low wall on the other sides. A home stays shut.
+/// body walks onto it from the way it is open on, Main Street or its own street on either side of it, anywhere along
+/// that side, over floor and through the ship's
+/// air, and is stopped at its low wall on the other sides. A home stays shut. With twelve columns open there are more of them
+/// than stand as themselves round one spot, and it is so of every one (found by a review, 2026-12-24: only those that stood
+/// were open and had walls).
 #[test]
-fn a_park_is_walked_into_from_main_street() {
+fn a_park_is_walked_into_from_the_way_it_is_open_on() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
+    assert_eq!(parks_are_open(&shipped), std::collections::BTreeMap::from([("aft", 1), ("far", 3), ("fore", 1)]), "three on Main Street, and one on each side of a street");
+    let open = crate::home_cells::Homes { columns: crate::home_cells::outward(12), ..crate::home_cells::Homes::load(&data).expect("homes.ron") };
+    let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
+    let wide = crate::ring_plots::world_ship_of(&data, &open).and_then(|s| s.assemble(home, "r0-32-0")).expect("the ship with twelve columns open");
+    let sides = parks_are_open(&wide);
+    assert!(sides.len() == 3 && sides.values().sum::<usize>() > open.stand.shared, "{sides:?}");
+}
+
+/// Walks onto each park and commons of `s` from every side; how many are open on which.
+fn parks_are_open(s: &ShipStructure) -> std::collections::BTreeMap<&'static str, usize> {
     use crate::ship_space::AirAt;
     use glam::Vec3;
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let s = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
-    let walls = crate::wall_collision::ship_wall_segments(&s);
+    let walls = crate::wall_collision::ship_wall_segments(s);
     let air = s.air_spaces();
     let stopped = |o: Vec3, a: (f32, f32), b: (f32, f32)| {
         let blockers: Vec<[f32; 4]> = walls.iter().filter(|w| w.stops_body(o.y + 1.7)).map(|w| [w.a.0, w.a.1, w.b.0, w.b.1]).collect();
         crate::wall_collision::sight_blocked((o.x + a.0, o.z + a.1), (o.x + b.0, o.z + b.1), &blockers)
     };
     let parks: Vec<_> = s.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some()).collect();
-    assert_eq!(parks.len(), 6, "the parks and commons on the ring");
+    let mut sides = std::collections::BTreeMap::new();
     for p in parks {
-        let o = Vec3::from(p.origin);
-        let front = p.size.2;
-        for x in [0.4, 8.0, 17.0, 33.6] {
-            assert!(!stopped(o, (x, front + 3.0), (x, front - 5.0)), "{}: something unseen stands in front of it at x {x}", p.id);
-            for k in 0..=16 {
-                let at = o + Vec3::new(x, 1.6, front + 3.0 - 0.5 * k as f32);
-                assert!(air.at(at) != AirAt::Outside, "{}: no air at {at:?}", p.id);
+        let (o, (wide, _, deep)) = (Vec3::from(p.origin), p.size);
+        // Its sides, each by how long it is and the spot `out` metres off it, `along` it.
+        type Side<'a> = (&'a str, f32, &'a dyn Fn(f32, f32) -> (f32, f32));
+        let all: [Side; 4] = [
+            ("fore", deep, &|along, out| (-out, along)),
+            ("aft", deep, &|along, out| (wide + out, along)),
+            ("near", wide, &|along, out| (along, -out)),
+            ("far", wide, &|along, out| (along, deep + out)),
+        ];
+        let open = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() { "far" } else if p.half_turn() { "aft" } else { "fore" };
+        *sides.entry(open).or_insert(0) += 1;
+        for (side, long, at) in all {
+            if side != open {
+                assert!(stopped(o, at(long / 2.0, -2.0), at(long / 2.0, 2.0)), "{}: its low wall on the {side} side is walked through", p.id);
+                continue;
+            }
+            for along in [0.4, 8.0, long / 2.0, long - 0.4] {
+                assert!(!stopped(o, at(along, 3.0), at(along, -5.0)), "{}: something unseen stands in front of it {along} m along", p.id);
+                for k in 0..=16 {
+                    let (x, z) = at(along, 3.0 - 0.5 * k as f32);
+                    let at = o + Vec3::new(x, 1.6, z);
+                    assert!(air.at(at) != AirAt::Outside, "{}: no air at {at:?}", p.id);
+                }
             }
         }
-        assert!(stopped(o, (2.0, 20.0), (-2.0, 20.0)) && stopped(o, (17.0, 2.0), (17.0, -2.0)), "{}: its low wall is walked through", p.id);
     }
     let p3 = s.plots.iter().find(|p| p.id == "r0-38-0").expect("r0-38-0");
     assert!(stopped(Vec3::from(p3.origin), (-3.5, 20.0), (3.0, 20.0)), "r0-38-0 is walked onto with no permit");
+    sides
 }
 
 /// Seen red (2026-11-13) with `shell_cuts_for_zone` cutting only corridors' mouths: "zone a has

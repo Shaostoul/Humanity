@@ -21,7 +21,7 @@
 
     // THE GRID (home-grid.md section 8; master plan 1.12, decided 2026-12-19): one home's plot 55 m
     // around the ring and 34 m along it (1,870 m2), in blocks of four around with a cross path
-    // between blocks (226 m a block and its path); rows back to back in pairs along the ring with a
+    // between blocks (228 m a block and its path); rows back to back in pairs along the ring with a
     // round path between pairs (74 m a pair and its path). Every path at least 6 m; the paths round
     // the ring share what is left after whole blocks, so the circle closes exactly. (The master
     // plan's tables of 3.17 to 3.21 were worked for the 21 x 34 m cell this replaced.)
@@ -44,10 +44,10 @@
     // The shared cells and the zone kind each paints (home-grid.md section 8: "A cell has a kind").
     // Shared cells are spread evenly over the grid (every cell's turn comes by the fraction above),
     // and their kinds take turns by weight. Which kinds and how many of each is a judgement.
-    //   design  the home design a cell of the kind is drawn with where it stands beside the drawn
-    //           homes, across Main Street from them (home-grid.md rung 9, 2026-12-20): a plot of
-    //           that kind that nobody claims, its design's door on the wall facing Main Street
-    //           (its z = depth wall). The design is the shipped one, data/homes/shipped/<design>.ron;
+    //   design  the home design a cell of the kind is drawn with (home-grid.md rung 9, 2026-12-20): in a
+    //           column people can live in, a plot of that kind that nobody claims, its design's door on
+    //           its z = depth wall, which faces Main Street or an avenue where one runs past it; anywhere
+    //           else that side is shut and the side on its street is open instead. The design is the shipped one, data/homes/shipped/<design>.ron;
     //           until it is built in, its cells stay the deck's soil (the log says so).
     //   at_tram_stops  this kind's cells stand over the tram's stops first (below, `trams`): each the
     //           last plot before the line's cross path. The few left of its share stay evenly spread.
@@ -58,6 +58,20 @@
         (id: "stair", zone: "ways", weight: 2, at_tram_stops: true),
         (id: "ramp", zone: "ways", weight: 1),
         (id: "shaft", zone: "life_support", weight: 1),
+    ],
+
+    // THE ROWS WITHOUT HOMES (master plan 1.30, 2026-12-24): each a row of cells right round every ring, 34 m along it, that
+    // something which runs round the ring will lie on. Until it does the row is meadow, with no herds and no fence.
+    //   from_radius_m  the smallest ring that has it, as for the pasture belt (animal_sections.ron)
+    //   row     which one, on a ring of any length: Fore(0) is the first from the ring's fore end, Middle(1) the aft row of the
+    //           middle pair, where the town squares stand (Middle(0) is its fore row)
+    //   keeps   the shared cells above that may stand on it. An empty list keeps none, and the rows between take them; a kind that
+    //           is not named stands in the row behind it instead. The town centres stand on it whatever it says.
+    kept_rows: [
+        (id: "race_track", from_radius_m: 2302.0, row: Fore(0), keeps: []),
+        (id: "sea", from_radius_m: 2302.0, row: Fore(1), keeps: []),
+        // It runs along the squares' street, through all eight town centres. No way down for vehicles stands in its bed.
+        (id: "stream", from_radius_m: 2302.0, row: Middle(1), keeps: ["commons", "park", "stair", "shaft"]),
     ],
 
     // THE STACK, outward from the grass (home-grid.md section 7; master plan 3.20.2): the deck (soil,
@@ -82,8 +96,8 @@
 
     // A ring's length over its radius at most (master plan 3.17.1: a free drum spins steadily only up
     // to about 1.3 radii; 1.2 keeps a margin). The ring is as long as the whole row pairs that fit in
-    // that, and a round path: no floor left over at its ends (master plan 1.13 and 1.14; the fleet
-    // research's material-rings.js, the steel ring's 36 row pairs and 2,670 m).
+    // that, or as many as its order says where that is fewer, and a round path: no floor left over at its
+    // ends (master plan 1.13 and 1.14; the fleet research's material-rings.js).
     length_over_radius: 1.2,
     // An order that names homes instead of a radius is given the smallest radius, in these steps,
     // whose grid holds them (colony-any-size.js steps the radius by 5 m).
@@ -277,16 +291,16 @@
     // THE TRAM (home-grid.md section 12.6), on the underside's floor. Rings this wide and wider have
     // lines along their whole length (a walker takes 3.6 minutes along a 300 m sector ring but 111
     // along a 9.3 km one).
-    //   every_cross_paths  a line under every this many cross paths, Main Street's first: 3 is every
-    //                      684 m round the steel ship, 21 lines, at most 342 m on foot to one. A ring
-    //                      whose blocks this does not divide takes the largest number under it that
+    //   every_cross_paths  a line under every this many cross paths, Main Street's first: 4 is every
+    //                      912 m round the steel ship, 16 lines, every second one under a town centre,
+    //                      at most 456 m on foot to one. A ring whose blocks this does not divide takes the largest number under it that
     //                      does, so the lines stay evenly round. 0 for no tram.
     //   stop_every_pairs   each line stops under the middle row pair and the next aft, and every this
     //                      many pairs outward: 4 is every 296 m, 10 stops a line on the steel ship, at
     //                      most 148 m along to one. The public stairs stand over them (`shared_cells`).
     //   width_m            a line's two tracks, before the cars' sway (home-grid.md 12.6); the way
     //                      under a cross path is about 8 m
-    trams: (from_radius_m: 1000.0, every_cross_paths: 3, stop_every_pairs: 4, width_m: 5.9),
+    trams: (from_radius_m: 1000.0, every_cross_paths: 4, stop_every_pairs: 4, width_m: 5.9),
 
     // THE UNDERSIDE'S OTHER WAYS (home-grid.md sections 12.5 to 12.9), on the rings that have trams.
     //   fire_wall_m     a 3-hour fire wall this thick runs round the ring along each edge of every
@@ -301,7 +315,7 @@
     //                   one way and 9% lighter the other; the planning rule is 10% at most.
     //   axis_lane_m     a lane along the ring under each cross path without a tram, one way, each the
     //   axis_footway_m  other way from the last, with a footway this wide beside it; together they
-    //                   must fit under a cross path (about 8 m).
+    //                   must fit under a plain cross path (7.5 m).
     //   axis_lane_kmh   its limit: along the ring your weight never changes, so the road sets it.
     //   edge_lift_m     a lift shaft this wide each way (a 1,600 kg car, 1.4 x 2.4 m, and its walls)
     //                   up the inside of the edge wall at the end where the ring meets the hub, one
@@ -312,14 +326,14 @@
         hall_road_m: 7.3,
         hall_road_kmh: 25.0,
         axis_lane_m: 3.66,
-        axis_footway_m: 4.0,
+        axis_footway_m: 3.8,
         axis_lane_kmh: 40.0,
         edge_lift_m: 3.0,
     ),
 
     // POWER AND HEAT (master plan 1.24 and 3.18.4; the fleet-train research's power.js), for each 496
     // homes: near a star with sunlight piped in, every machine in every home and the ship's own on at
-    // once (686 MW for a ring's 16,577 homes; the homestead draws 33.3 kW), and an ordinary day (91 MW);
+    // once (661 MW for a ring's 16,005 homes; the homestead draws 33.3 kW), and an ordinary day (89 MW);
     // and with the mirrors lost, the gardens under lamps, which sizes the radiators (6.2 m2 a kW).
     // Until 2026-12-23 these were 3.18.1's, of a smaller home: 11.4, 1.0 and 27.57.
     power: (
@@ -361,15 +375,93 @@
     //                        along the axis (3.22.5: 120 m collars; 200 m would cut the dose under a
     //                        collar from 0.5 to under 0.1 mSv a year for 39 Mt more water each)
     //   collar_past_floor_m  the skirts' and the collars' inner radius past the floor (COLLAR_PAST)
+    //   deep_m               how deep the disc is, its two plates and what is between them (the fleet
+    //                        study's ships.js, a judgement)
+    //   back                 what stands on its back, the side away from the rings: a list, a new thing a
+    //                        new row (and a row in drums.ron's materials for its look). The sizes are the
+    //                        fleet study's (docs/reference/research/2026-12-23-mothership-family, "What
+    //                        stands on our disc and spine", which says why each is that size).
+    //     role      its look (drums.ron) and its name (en.json's ship_gen.parts)
+    //     form      Box(out_m, round_m, high_m), Drum(radius_m, high_m), Ball(radius_m), Dome(radius_m),
+    //               Dish(radius_m, deep_m), Hoop(wide_m, high_m) a track round the whole disc,
+    //               Figure(tall_m, stroke_m) a painted number, 1 on the first
+    //     count     how many, evenly round. The first stands out from the axis toward the middle of the
+    //               first town centre: eight of nearly everything, one for each town centre of a ring
+    //     out       Axis(m): its middle this far from the axis; Rim(m): this far out from the rim, under 0 in
+    //     turned    how much of the way to the next one the first stands past there: 0.5 is half way
+    //     beside_m  how far to one side of its own line
+    //     foot_m    how far off the plate its foot is; under 0, down the rim
+    //     each_t    what one weighs besides the frame, tonnes
     discs: (
         gap_m: 30.0,
         past_floor_m: 55.0,
+        deep_m: 60.0,
         water_m: 0.0,
         frame_t_m2: 1.5,
         frame_material: "steel_s690ql",
         skirt_m: 120.0,
         collar_m: 120.0,
         collar_past_floor_m: 45.0,
+        back: [
+            // The main hub over the spine's end: arrivals, and the rail to the rings.
+            (role: "disc_hub", form: Drum(radius_m: 150.0, high_m: 80.0), count: 1, out: Axis(0.0)),
+            (role: "disc_hub_dome", form: Dome(radius_m: 60.0), count: 1, out: Axis(0.0), foot_m: 80.0),
+            // Eight piers with a berth on each side, for a ship 400 m long; two cranes a pier, each on a
+            // rail at one edge, reaching 75 m across a whole ship.
+            (role: "disc_pier", form: Box(out_m: 530.0, round_m: 40.0, high_m: 60.0), count: 8, out: Axis(415.0)),
+            (role: "disc_figure", form: Figure(tall_m: 50.0, stroke_m: 6.0), count: 8, out: Axis(640.0), foot_m: 60.0),
+            (role: "disc_crane", form: Box(out_m: 10.0, round_m: 10.0, high_m: 30.0), count: 8, out: Axis(330.0), beside_m: 15.0, foot_m: 60.0),
+            (role: "disc_crane", form: Box(out_m: 5.0, round_m: 75.0, high_m: 5.0), count: 8, out: Axis(330.0), beside_m: 57.5, foot_m: 85.0),
+            (role: "disc_crane", form: Box(out_m: 10.0, round_m: 10.0, high_m: 30.0), count: 8, out: Axis(560.0), beside_m: -15.0, foot_m: 60.0),
+            (role: "disc_crane", form: Box(out_m: 5.0, round_m: 75.0, high_m: 5.0), count: 8, out: Axis(560.0), beside_m: -57.5, foot_m: 85.0),
+            // Eight tanks of water: a jump stopped halfway puts its charge in them as heat, 30 C warmer.
+            (role: "disc_cradle", form: Drum(radius_m: 40.0, high_m: 24.0), count: 8, out: Axis(1000.0), turned: 0.5),
+            (role: "disc_water_tank", form: Ball(radius_m: 65.0), count: 8, out: Axis(1000.0), turned: 0.5, foot_m: 5.0, each_t: 1112500.0),
+            // Eight tanks of liquid air: together one ring's whole air, to fill a ring again.
+            (role: "disc_cradle", form: Drum(radius_m: 32.0, high_m: 20.0), count: 8, out: Axis(1240.0), turned: 0.5),
+            (role: "disc_air_tank", form: Ball(radius_m: 50.0), count: 8, out: Axis(1240.0), turned: 0.5, foot_m: 5.0, each_t: 400000.0),
+            (role: "disc_pipe", form: Box(out_m: 1060.0, round_m: 5.0, high_m: 5.0), count: 8, out: Axis(680.0), turned: 0.5),
+            // Eight main engines, flat banks of electric engines, which push the ship very gently.
+            (role: "disc_engine", form: Box(out_m: 110.0, round_m: 110.0, high_m: 40.0), count: 8, out: Axis(1480.0), turned: 0.5),
+            (role: "disc_engine_face", form: Box(out_m: 100.0, round_m: 100.0, high_m: 1.0), count: 8, out: Axis(1480.0), turned: 0.5, foot_m: 40.0),
+            // The repair bay, the one hall here that holds air: a whole ship goes in through its roof.
+            (role: "disc_bay", form: Box(out_m: 110.0, round_m: 480.0, high_m: 100.0), count: 1, out: Axis(1480.0)),
+            (role: "disc_bay_door", form: Box(out_m: 90.0, round_m: 450.0, high_m: 2.0), count: 1, out: Axis(1480.0), foot_m: 100.0),
+            // Eight rows of still homes for the disc's crew, looking out over the docks.
+            (role: "disc_homes", form: Box(out_m: 40.0, round_m: 360.0, high_m: 60.0), count: 8, out: Axis(1700.0)),
+            // Eight cooling blades for the disc's own three reactors, which charge the jump, and their stalks.
+            (role: "disc_blade", form: Box(out_m: 260.0, round_m: 4.0, high_m: 375.0), count: 8, out: Rim(-140.0), turned: 0.5, foot_m: 60.0),
+            (role: "disc_cradle", form: Box(out_m: 12.0, round_m: 12.0, high_m: 60.0), count: 8, out: Rim(-40.0), turned: 0.5),
+            (role: "disc_cradle", form: Box(out_m: 12.0, round_m: 12.0, high_m: 60.0), count: 8, out: Rim(-240.0), turned: 0.5),
+            // Eight groups of thrusters at the rim, where a small push turns the ship best, and the red bar
+            // that keeps people out.
+            (role: "disc_thruster", form: Box(out_m: 70.0, round_m: 200.0, high_m: 40.0), count: 8, out: Rim(-130.0)),
+            (role: "disc_nozzle", form: Drum(radius_m: 17.0, high_m: 12.0), count: 8, out: Rim(-130.0), beside_m: 67.0, foot_m: 40.0),
+            (role: "disc_nozzle", form: Drum(radius_m: 17.0, high_m: 12.0), count: 8, out: Rim(-130.0), beside_m: -67.0, foot_m: 40.0),
+            (role: "disc_barrier", form: Box(out_m: 12.0, round_m: 200.0, high_m: 3.0), count: 8, out: Rim(-185.0)),
+            // Three dishes 70 m across on masts of 120, so they see past the rings and one of them can always
+            // see any place round the ship.
+            (role: "disc_dish_mast", form: Box(out_m: 120.0, round_m: 5.0, high_m: 5.0), count: 3, out: Rim(55.0), turned: 0.1),
+            (role: "disc_dish", form: Dish(radius_m: 35.0, deep_m: 9.0), count: 3, out: Rim(120.0), turned: 0.1, foot_m: 6.0),
+            // The figures, 200 m tall: a pilot can read which eighth it is from 70 km away.
+            (role: "disc_figure", form: Figure(tall_m: 200.0, stroke_m: 24.0), count: 8, out: Axis(1980.0)),
+            // Rails: four hoops of track, and 64 out from the docks.
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(680.0)),
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(1220.0)),
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(1760.0)),
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(2300.0)),
+            (role: "disc_rail", form: Box(out_m: 1660.0, round_m: 3.0, high_m: 1.0), count: 64, out: Axis(1530.0), turned: 0.5),
+            // 184 hatches: nobody outside is ever more than 243 m from one, 27 minutes hand over hand, where a
+            // suit's spare oxygen lasts 30 (a test measures it, and that none opens under something).
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 8, out: Axis(350.0), turned: 0.25),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 16, out: Axis(760.0), turned: 0.5),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 40, out: Axis(1150.0)),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 32, out: Axis(1550.0), turned: 0.15),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 48, out: Axis(1940.0), turned: 0.5),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 40, out: Axis(2310.0), turned: 0.7),
+            // The yard's 64 arms, folded round the rim: they build the next ring on the other side.
+            (role: "disc_yard_arm", form: Box(out_m: 20.0, round_m: 70.0, high_m: 40.0), count: 64, out: Rim(10.0), turned: 0.5, foot_m: -50.0),
+        ],
     ),
 
     // THE LOCOMOTIVE (master plan 3.19.3; colony-locomotive.js): the space program's bow rows

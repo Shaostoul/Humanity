@@ -446,7 +446,7 @@ pub struct Stood {
     pub foot: DVec3,
     /// The middle of its floor both ways, in the same frame.
     pub middle: DVec3,
-    /// How the home is turned: as its plate is, and half round in an odd row.
+    /// How the home is turned: as its plate is, and half round where its table says so.
     pub turn: DQuat,
     /// How far its middle is from the eye, metres.
     pub from_eye_m: f64,
@@ -465,8 +465,8 @@ pub struct Cells {
     rows: Vec<f64>,
     /// Each column's middle: how far round, and where its ground is from the axis (x 0).
     cols: Vec<(f64, DVec3)>,
-    /// A cell's (picture, tone), row by row; None for bare ground, a shared place and a park.
-    what: Vec<Option<(usize, u8)>>,
+    /// A cell's (picture, tone, turned half round), row by row; None for bare ground and a shared place.
+    what: Vec<Option<(usize, u8, bool)>>,
     along_m: f64,
     around_m: f64,
 }
@@ -510,10 +510,10 @@ impl Cells {
                 if d2 > reach_m * reach_m {
                     continue;
                 }
-                let Some((picture, tone)) = self.what[r * self.cols.len() + c] else { continue };
+                let Some((picture, tone, turned)) = self.what[r * self.cols.len() + c] else { continue };
                 let past = |at: f64, half: f64| (at.abs() - half).max(0.0);
                 let outside_m = DVec3::new(past(along, self.along_m / 2.0), past(over - PLOT_HEIGHT_M / 2.0, PLOT_HEIGHT_M / 2.0), past(round, self.around_m / 2.0)).length();
-                let (street, turn) = if r % 2 == 0 { (x, plate) } else { (x + self.along_m, plate * HALF_ROUND) };
+                let (street, turn) = if turned { (x + self.along_m, plate * HALF_ROUND) } else { (x, plate) };
                 take(Stood { cell: (r as u64, c as u64), picture, tone, foot: DVec3::new(street, y, z), middle: DVec3::new(x + self.along_m / 2.0, y, z), turn, from_eye_m: d2.sqrt(), outside_m });
             }
         }
@@ -531,7 +531,7 @@ fn tint(tone: u8, much: f32) -> [f32; 3] {
 }
 
 /// How near a home's copy has its model's own colours, and how far off it has all of its cell's `tint`, metres
-/// from the eye. The home that stands there itself as you walk up (`home_cells::Stand`) has no tint, so
+/// from the eye. The home that stands there itself as you walk up (`home_cells::Homes::stand`) has no tint, so
 /// a copy has lost its own by then and the change from one to the other shows no step of colour.
 const TINT_FROM_M: (f64, f64) = (130.0, 300.0);
 
@@ -635,7 +635,7 @@ mod tests {
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
         let mut pictures = Vec::new();
-        let paving = crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron").of("paving").clone();
+        let (streets, looks) = (crate::streets::Streets::load(&dir).expect("streets.ron"), crate::ship_looks::ShipLooks::load(&dir).expect("looks.ron"));
         let floor = {
             let ring = &plan.rings[0];
             let deal = Deal {
@@ -643,10 +643,11 @@ mod tests {
                 ship: &plan.order_id,
                 ring: 0,
                 designs: &cell_designs(&d.rules),
-                drawn: &BTreeSet::new(),
+                places: &[],
                 models: &|k| Recipe::load(&dir, k).map(|r| r.models),
                 far: drums.far_plots,
-                paving: &paving,
+                streets: &streets,
+                looks: &looks,
             };
             PlotFloor::new(&ring.grid, ring.x0, &deal, &mut pictures)
         };
@@ -799,9 +800,11 @@ mod tests {
                 assert!((at - ground.standing(at.x, turn).0).length() < 1e-3, "({x}, {z}) of a home is {} off the ground", (at - ground.standing(at.x, turn).0).length());
                 let round = turn.rem_euclid(std::f64::consts::TAU) * r;
                 let spot = floor.spot(round, at.x).unwrap_or_else(|| panic!("({x}, {z}) of a home stands on a path"));
-                assert_eq!(floor.at(spot.row, spot.col), Some((s.picture, s.tone)));
+                let (picture, tone, turned) = floor.at(spot.row, spot.col).expect("its cell has a picture");
+                assert_eq!((picture, tone), (s.picture, s.tone));
                 odd += spot.row % 2;
-                assert!((spot.along - f64::from(x / site.along_m)).abs() < 1e-3 && (spot.around - f64::from(z / site.around_m)).abs() < 1e-3, "({x}, {z}) stands at {spot:?}");
+                let (along, around) = spot.on_design(turned);
+                assert!((along - f64::from(x / site.along_m)).abs() < 1e-3 && (around - f64::from(z / site.around_m)).abs() < 1e-3, "({x}, {z}) stands at {spot:?}");
             }
         });
         assert!(seen > 17_000 && odd > 100, "{seen} homes on the ring, {odd} spots looked at in odd rows");

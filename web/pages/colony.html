@@ -20,6 +20,8 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/tint-section.css">
+  <link rel="stylesheet" href="/shared/spec-sheet.css?v=1">
   <link rel="stylesheet" href="/shared/trading.css?v=1">
   <!-- THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20,
        docs/design/top-menu-and-game-pages.md section 10, the third of Play's pages): the colonies there
@@ -69,6 +71,8 @@
        chosen one's line. -->
   <div id="colony-switch" class="hos-tabs" role="tablist"></div>
   <p id="colony-about" class="game-note"></p>
+  <!-- A ship's spec sheet, a model of it to turn and its numbers (/shared/spec-sheet.js). -->
+  <p id="colony-sheet" hidden><button type="button" class="hos-button secondary" data-i18n="spec_sheet.open" data-i18n-tip="spec_sheet.open_hint" data-tip-desc="Opens this thing's sheet: a model of it you can turn, and its numbers, worked out from its own plan.">Spec sheet</button></p>
 
   <div id="game-cards" aria-live="polite"></div>
   <!-- TRADING BETWEEN PLAYERS (section 11 of the same document): live, unlike the example around it, so it is
@@ -182,7 +186,7 @@
 </main>
 
 <script src="/shared/amount.js?v=4"></script>
-<script src="/shared/hold-confirm.js?v=2026122301"></script>
+<script src="/shared/hold-confirm.js?v=2026122451"></script>
 <!-- The page's one signed-in socket (/shared/market-session.js): `pq.js` installs window.pqSignMessage
      and pqSignRequest; `pq-relay-auth.js` installs window.getPqIdentity, which reads the seed from the
      localStorage backup Chat writes; `relay-session.js` signs the relay's identify challenge with it. -->
@@ -203,7 +207,9 @@
 <script src="/shared/names.js"></script>
 <script src="/pages/trading.js?v=1"></script>
 <script src="/shared/game-example.js?v=8"></script>
+<script src="/shared/model-view.js?v=2026122420"></script>
+<script src="/shared/spec-sheet.js?v=1"></script>
 <script src="/pages/colony-market.js?v=2"></script>
-<script src="/pages/colony-app.js?v=7"></script>
+<script src="/pages/colony-app.js?v=8"></script>
 </body>
 </html>

@@ -139,7 +139,7 @@
     /* Privacy levels (BUG-237): the desktop's level cards (src/gui/pages/privacy.rs tier_card),
        one radio each; the picked one has the accent border, as on the desktop. */
     .privacy-tier-list { display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 var(--space-xl) var(--space-md); }
-    .privacy-tier-card { display: block; border: var(--line); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--bg-card); }
+    .privacy-tier-card { display: block; border: var(--line); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--card-ground); }
     .privacy-tier-card.selected { border: 2px solid var(--accent); background: var(--bg-secondary); }
     .privacy-tier-card .tier-head { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
     .privacy-tier-card .tier-name { font-size: var(--text-base); color: var(--text); }
@@ -1202,6 +1202,13 @@
           </div>
           <input type="checkbox" class="hos-check" id="pref-reduce-motion" data-on-change="savePref(); applyA11yPrefs();">
         </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="pref-press-once" data-i18n="settings.press_once">Press once instead of holding</label>
+            <span data-i18n="settings.press_once_hint">For anyone who finds holding a key or a button hard: one press starts what you would hold, and another press stops it before it is done.</span>
+          </div>
+          <input type="checkbox" class="hos-check" id="pref-press-once" data-on-change="savePref();">
+        </div>
       </div>
 
       <h2 class="settings-group-title" data-i18n="settings.web.access.vision">Vision</h2>
@@ -1962,7 +1969,7 @@
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
-<script src="/shared/hold-confirm.js?v=2026122301"></script>
+<script src="/shared/hold-confirm.js?v=2026122451"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
 <script src="/shared/kept-files.js?v=2"></script>
 <script src="/shared/notify-rules.js"></script>

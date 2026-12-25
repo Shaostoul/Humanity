@@ -453,6 +453,9 @@ pub struct SettingsState {
     pub reduce_motion: bool,
     /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
     pub camera_shake: f32,
+    /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
+    /// (default false). AppConfig::press_once.
+    pub press_once: bool,
     /// Crouch (2026-11-09): false holds the key (default), true toggles it. AppConfig::crouch_toggle.
     pub crouch_toggle: bool,
     /// Pipe markings (2026-10-04, engine::pipe_markers): false is Simplified (one band of the
@@ -510,6 +513,8 @@ pub struct SettingsState {
     /// works" is open, and the split of its three panes.
     pub how_to_view: crate::how_to::view::View,
     pub how_to_how_open: bool,
+    /// Each page whose guide the person opened or folded (2026-12-24, widgets/page_guide.rs), by page id.
+    pub page_guides: std::collections::BTreeMap<String, bool>,
     pub how_to_layout: Vec<f32>,
     // Data
     pub seed_phrase_visible: bool,
@@ -651,6 +656,7 @@ impl Default for SettingsState {
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
             fp_body: true, reduce_motion: false, camera_shake: 1.0,
+            press_once: false,
             crouch_toggle: false,
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),
@@ -673,6 +679,7 @@ impl Default for SettingsState {
             files_how_open: false,
             how_to_view: Default::default(),
             how_to_how_open: false,
+            page_guides: Default::default(),
             how_to_layout: crate::gui::pages::how_to::SHARES.to_vec(),
             seed_phrase_visible: false,
             seed_phrase_input: String::new(),

@@ -54,7 +54,7 @@
       patterns: ['solid', 'dashed', 'dotted'],
     },
     ground: {
-      standard: { file: '', color: '#ffffff', size: 1, strength: 0.15, tint: '#00000000', boxes: 1 },
+      standard: { file: '', color: '#ffffff', size: 1, strength: 0.15, tint: '#00000000', boxes: 0.5 },
       ranges: { size: [0.5, 6], strength: [0.05, 1], boxes: [0.3, 1] },
     },
   };
@@ -165,7 +165,9 @@
   function applyGround(settings) {
     const look = lookOf('ground', settings), solid = THEME.parts(look.tint)[3];
     // High contrast is a palette of its own, on a plain page.
-    const some = (look.file || solid > 0 || look.boxes < 1) && !highContrast();
+    const some = (look.file || solid > 0) && !highContrast();
+    // Over the website's own sky the boxes are theme.css's (--card-ground), as solid as this says.
+    document.documentElement.style.setProperty('--boxes-solid', Math.round(look.boxes * 100) + '%');
     if (window.HosGround) window.HosGround.put(some ? look : null);
     else if (some && !document.getElementById('hos-ground-script')) {
       const script = document.createElement('script');

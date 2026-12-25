@@ -316,7 +316,7 @@ mod tests {
     }
 
     /// The co-presence rig plans where everyone stands on a copy of this report for the shipped ship
-    /// from r0-32-0 (scripts/tests/fixtures/door-points-r0-32-0.json) before it boots anything, and its tests
+    /// from home number 1, r0-33-0 (scripts/tests/fixtures/door-points-r0-33-0.json) before it boots anything, and its tests
     /// plan every stage on it (scripts/tests/copresence-stage.test.js); it must be what the
     /// game really reports, or they prove stages on a ship that does not exist. Everything but
     /// the hash, which the routes never read. When the ship changes this fails: rewrite the fixture
@@ -327,10 +327,10 @@ mod tests {
     /// report is kept as door-points-seed-ship.json, for the judge's own routing tests.)
     #[test]
     fn the_rigs_fixture_is_what_the_game_reports() {
-        let ours = serde_json::to_value(door_points(&on("r0-32-0"))).unwrap();
+        let ours = serde_json::to_value(door_points(&on("r0-33-0"))).unwrap();
         // Through text, so f32 values compare as the decimals they print as.
         let mut ours: serde_json::Value = serde_json::from_str(&ours.to_string()).unwrap();
-        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-32-0.json");
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-33-0.json");
         let mut fixture: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
         ours.as_object_mut().unwrap().remove("ship_hash");
         fixture.as_object_mut().unwrap().remove("ship_hash");
@@ -345,7 +345,7 @@ mod tests {
     #[test]
     #[ignore]
     fn write_the_rigs_fixture() {
-        let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on("r0-32-0"))).unwrap().to_string()).unwrap());
+        let v = round_floats(&serde_json::from_str(&serde_json::to_value(door_points(&on("r0-33-0"))).unwrap().to_string()).unwrap());
         let line = |x: &serde_json::Value, indent: &str| format!("{indent}{}", serde_json::to_string(x).unwrap());
         let rows = |key: &str| v[key].as_array().unwrap().iter().map(|x| line(x, "    ")).collect::<Vec<_>>().join(",\n");
         // Each storey: its floor, then its walls one a line.
@@ -364,7 +364,7 @@ mod tests {
             rows("places"),
             rows("doors"),
         );
-        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-32-0.json");
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("scripts/tests/fixtures/door-points-r0-33-0.json");
         std::fs::write(&path, text).unwrap();
         println!("wrote {}", path.display());
     }

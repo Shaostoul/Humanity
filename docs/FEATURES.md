@@ -1441,6 +1441,7 @@ Fibonacci backoff per public key to prevent spam.
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14 and 16). The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/handlers/game_moves.rs`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15). The world takes 200 people at once (Server Settings, Line for the shared world; `data/server/world_line.ron`), apart from the chat. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
 - Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes of people who stay away; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
+- Home number 1, and a home held for somebody (2026-12-24, the same document, question 19, 9). Homes are given out from the first town hall outward, so number 1 is the nearest to it. A server's owner can hold any home for one person (Server Settings, Homes held for somebody; `held` in `data/server/homes.ron`; the action `homes.hold`): it goes to them and to nobody else, however long they stay away.
 - New accounts from one address (2026-12-24, docs/design/flood-defense.md section 3). Five in an hour come in freely; each further one answers the sign-in puzzle, a bit harder at each doubling, up to 100 an hour, so a school or a phone company's customers behind one address are not refused at the sixth. Both numbers are in Server Settings, Flood defense; code: `src/relay/handlers/sign_ups.rs`.
 - This month's traffic (2026-12-24, docs/design/flood-defense.md section 17). The owner types the host's allowance and the day its month begins (Server Settings, Traffic this month; `data/server/traffic.ron`); the server counts what its network cards send, says how long that lasts at the present rate, tells staff at half, three quarters and nine tenths, and when it would run out early the shared world takes fewer people at once; the chat and the website keep the rest. `src/relay/traffic.rs`, `src/relay/admin/traffic.rs`
 - After a slow moment (2026-12-24, docs/design/flood-defense.md section 20). When somebody's connection falls so far behind that messages are skipped, the app tells the server whom it draws in the shared world and is sent only what is not so, so nobody stays invisible or stands there after they left (relay `game_view_again`, `handlers/game_interest.rs`; app `engine/net_route.rs`). A server's owner sees how far behind the slowest connection is and how many times in the last hour one missed messages (Server Settings, System health; Servers you run, Health; relay `queue_watch.rs`).
@@ -3408,6 +3409,24 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 13 widgets: badge, detail_row, search_bar, sidebar_nav, category_filter, stat_card, button, data_table, icons, item_list, modal, row, toolbar.
 - Native: `src/gui/widgets/` (button.rs, data_table.rs, icons.rs, item_list.rs, modal.rs, row.rs, search_bar.rs, stat_display.rs, toolbar.rs, mod.rs)
 
+### Every page's guide, on the page (2026-12-24)
+
+A page's guide stands beside it: in the empty strip right of a one-column page, or down the right side of a page
+with things side by side. Where there is no room it starts folded. A folded guide leaves a "Guide" tab at the
+page's right edge, in a strip of its own, which opens it again; each page remembers which. The words are
+`data/help/topics.json`, the sizes `data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`,
+`web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
+
+### Spec sheets (rung 1, 2026-12-24)
+
+A thing's own sheet: a model of it you can turn, by dragging or with the arrow keys, and its numbers beside it, with "More numbers"
+for the rest. The first is the mothership's, from "Spec sheet" on the Colony page, read only. No number is typed: the rows are
+`data/sheets/ship.ron` (Notepad, read again when saved), and each says where its number comes from in what the ship generator
+worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it. Code:
+`src/gui/widgets/spec_sheet.rs`, `crates/humanity-core/src/spec_sheet.rs`, `crates/humanity-systems/src/ship_sheet.rs`,
+`crates/humanity-ship/src/ship_model.rs`; web: `web/shared/spec-sheet.js` with `web/shared/sheets/`, which the app writes.
+Design: `docs/design/spec-sheets.md`.
+
 ### The Theme page (2026-12-23)
 How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
 System corner beside Settings, with a button at the top of Settings. Eleven parts: Buttons and sizes,
@@ -4182,8 +4201,10 @@ zone_view_ship showcase verbs.
 - Design: docs/design/ship-generator.md rung 1, docs/design/ship-geometry.md rung 1
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
-You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
-in radius and 2,670 m long, turning once every 96 seconds for 1 g, 33,154 homes in all. A home's
+You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,322 m
+in radius and 2,670 m long, turning once every 97 seconds for 1 g, 32,010 homes in all (2,286 m and 33,154 until
+2026-12-23, when eight town centres were to stand evenly round each; three rows a ring are kept free since
+2026-12-24, for a race track, a sea and a stream). A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -4198,6 +4219,12 @@ sized for its 225 m end vaults.
   hull and the air's own weight, as the generator does. Since question 39's roof (2 m panes on
   round bars over deep arches, in the generator 2026-12-21) it is 722 mm (5.67 t/m2), carrying
   55.6 kPa: the roof weighs 1.32 t a square metre of floor where 1.14 counts 0.3.
+- **Streets with a road and sidewalks** (2026-12-24): the 64 paths along each ring
+  have a sidewalk and a planted strip on both sides and a road of two lanes between them, 11.5 m wide at the eight town centres
+  (Main Street among them) and 7.5 m elsewhere, and the streets round the ring a shared
+  lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
+  (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
+  assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).
 - **The homestead fills its plot** (2026-12-19): the house and its lift at the plot's back, the
   greenhouses, the hens' run and the grass beside them, and a 34 x 34 m garden from the street,
   its gate where the front walk comes in; the home pod turned under the house. The plot has no roof
@@ -4278,17 +4305,21 @@ sized for its 225 m end vaults.
   hub end a lift up the edge wall to each lift to the axis. They show on Maps' ship lineup; none is
   drawn in the world or can be used yet.
 - **The disc at the stern** (2026-12-19, one disc since 2026-12-20): one still disc past the last
-  ring, 4,682 m across and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
+  ring, 4,755 m across, 60 m deep and 30 m off it, the bow open (master plan 1.18: one disc a train, so one side
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
-  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
-  0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+  (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,515 m long and
+  0.93 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,525 m, 1.15 Gt). Compare ships has a "Tail" row: open or the disc.
+- **What stands on the disc's back** (2026-12-24, sizes from the fleet study): the main hub, eight piers with 16
+  berths and 16 cranes, water and air tanks, engines, cooling blades, thrusters, a repair bay, homes, dishes, rails,
+  184 hatches and numbers a pilot can read from 70 km. A list in `gen_rules.ron` (`discs.back`), so a new thing on
+  the disc is a new row (`crates/humanity-ship/src/ship_gen/fittings.rs`). Not seen in the game yet; no ships at the berths.
 - **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
   whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
   785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
   dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
-  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
+  `gen_rules.ron`'s `spine` and `mast`). With the mast and the disc's cooling blades the ship is 6,770 m long. Compare ships has a
   "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
@@ -5175,6 +5206,13 @@ Two more things a wall screen can show, both chosen from the data file alone. `w
 - Web: none by design (the screens live in the 3D world the native renderer draws).
 - Data: `data/machines/home.ron`, `data/machines/home_solo.ron` (`camera_post`)
 
+### The ship's cameras (2026-12-23)
+Three cameras stand in the ship's public places: `camera_square`, a 14 m mast over the town square's floor map, `camera_fountain` at eye height by the town hall's main door, and `camera_mess_hall` over the Commons' kitchen, each with a small red lamp that says it films. A 100-inch screen on the town hall's wall shows the square from the mast, and any screen can show any of them: its cog's "A camera" lists the ship's by name, then the household's own posts. A test holds every one of them to public places, with nobody in a garden more than 12 of the picture's 360 lines tall. From more than about 250 m away the picture still lacks people and more ("What a camera far away needs" in the design). The square's fountain (its basin, nozzle and measuring rod; `docs/design/home-grid.md` 11.9) stands where that camera sees its water lean to spinward. Not seen in the game yet when written.
+- Native: `src/gui/pages/screen_settings.rs` (`cameras`, `camera_name`), `src/engine/screens/camera.rs`
+- Web: none by design (the screens live in the 3D world the native renderer draws).
+- Data: `data/machines/ship.ron` ("THE SHIP'S CAMERAS"), `data/machines/catalog.ron` (`camera_mast`, `camera_small`, `camera_post`), `data/lighting/light_types.ron` (`camera_lamp`), `data/ship/shared_places.ron`, `data/i18n/en.json` (`ship_cameras.*`)
+- Docs: `docs/design/in-world-screens.md` ("The ship's cameras")
+
 ### A live screen names its own wall, and a test publisher to prove it (2026-09-18)
 `live::live_status(server, stream, last_error)` is one pure decision returning both the words and whether to connect, so a `watch:` screen with no server set says "No server set" and where to set one and opens NO socket (it used to compose a host-less URL and retry "No host name in the URL" forever, which the operator photographed in the screens den), a name nobody is publishing says "Stream offline / No one is streaming as ... Trying again shortly.", and a real socket failure keeps its reason; the case is chosen on `net::live_viewer::EndReason` rather than by matching English. Two defects the new rig caught and fixed: a stopped publisher left every viewer hanging on a dead broadcast channel (teardown now sends a zero-length sentinel frame and `viewer_loop` closes on it), and a memoized status page could not be searched by the dev IPC's `find` (it now runs when `core.find_pending()`). `scripts/live-publish.js` publishes a moving test pattern to a LOCAL relay (it refuses a non-loopback server without `--allow-remote`), authenticating exactly as the native publisher does and claiming its stream name through the ordinary identify challenge; `scripts/verify-live-screen.js` starts its own relay, publishes, and proves the wall live (99.4% of pixels changed in a second against a 0.00% static control), then proves both messages, with the no-socket claim read out of the log rather than taken on trust.
 - Native: `src/engine/screens/live.rs` (`live_status`, `LiveStatus`, `LastError`, `server_has_host`), `src/net/live_viewer.rs` (`EndReason`), `src/relay/live.rs` (`END_OF_STREAM`)
@@ -5362,7 +5400,7 @@ A few parts in a hundred of every pixel's light lands round it, as in a lens and
 Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
 - Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
 - Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
-- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
+- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself, going by the bright things round each spot, so the room keeps its light and dark (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
 - Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
 - Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
@@ -5430,10 +5468,10 @@ Near the sea you see the bottom through the water, bent as water bends it, with 
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
 ### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
-Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
-- Native: `src/renderer/surface_relief.rs`
-- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`
-- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
+Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. The hard edges of stones, boards and machines are rounded by a few millimetres and catch the light, and stone, brick, render, concrete, soil and rust have bumps on bumps down to what the screen can show (2026-12-24). Years leave their marks by rule, none placed by hand: moss and lichen on old stone, soil splashed on the lowest 20 cm, streaks where rain runs down, paint worn off the edges, dust indoors. How deep, how round and how rough each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
+- Native: `src/renderer/surface_relief.rs`, `src/renderer/soft_edges.rs`
+- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`, `91-lived-in.wgsl`
+- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours, `edge_mm`, `detail` and `lived` in `data/ship/looks.ron`
 - Design: docs/design/surface-relief.md
 
 ### Screens Light the Room (2026-12-23)
@@ -6194,9 +6232,26 @@ each server keeps its own save for you on this computer (`saves/servers/`), made
 start you choose there: only your name, look and outfit cross. A server's home is the shipped
 design on your plot; a cabin breathes the ship's air and has none of the homestead's herd, wilds
 or garden; an erased account's server save is set aside, never deleted. Choose it in Settings >
-Gameplay "Where you live" (the household, for the live save), on the Home page (read only), and
+Gameplay "Where you live" (the household, for the live save), on the Home page, and
 in Characters (Play): "A new home" while your own home has no save yet, and the connected
 server's card. The website's chat has a "Where you live" window (command palette).
+**Moving house (2026-12-23, docs/design/ship-homes-and-logistics.md 10.3):** your home goes to another address
+on the ship with everything in it: machines, beds and what grows, built pieces, vehicles. On a server `game_move_home` asks the server, which holds the minute
+between two moves (`data/ship/shared_world.ron` `homes.move_wait_s`) and moves the pieces standing on the
+plot in the same step; each household permit still running is given again for the new address. Someone
+in the house is stood on the street by its old door. Which homes are lived in is told to everyone anew once
+a minute, all changes together, as a map of the ring in one letter a plot (`RingMap`), and never who lives
+there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
+- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
+- Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
+/api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
+grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
+either, a number on the emergency transport list for the next mothership.
+- Relay: `src/relay/handlers/home_plots.rs` (`get_ship_homes`, `wait_aboard`), `src/relay/storage/plots.rs` (`count_homes`, `wait_for`); app: `src/engine/home_address.rs` (`ask_for_a_place`)
+**Press once instead of holding (2026-12-23):** Settings > Basics (the website: Settings > Accessibility)
+turns every press-and-hold control in the app into one press that runs by itself and a second that stops it.
+- Native: `src/gui/widgets/mod.rs` (`held_on`, `set_press_once`); web: `web/shared/hold-confirm.js`; tests `hold_tests.rs`, `scripts/tests/hold-confirm.test.js`
 **Characters relaid out (2026-11-02, docs/design/top-menu-and-game-pages.md section 5):** the
 WHO and WHERE columns are shares of the window, the character stands in the middle of the stage
 between them (a camera lens shift), the characters, homes and servers are small cards side by
@@ -6245,10 +6300,10 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
 
-**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones; far off each is its outline. Since 2026-12-24 a wall's stones are real shapes: round edges, flat breaks, corners off, and dents within dents down to chips of a centimetre, laid as a waller lays them, with wedges, long stones through the wall and a row on edge along the top.
-- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, the stones in `data/homes/stones.ron`, `clipped_hedge`, `field_stone` and `stone_inside` in `data/ship/looks.ron`
-- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`, `each_once`), `crates/humanity-ship/src/stones.rs` (`Stone::mesh`), `crates/humanity-ship/src/stone_wall.rs` (`lay`, `inside`), `src/engine/stones.rs` (`prepare`, `place`), `src/renderer/copies.rs` (`CopyInstance::stretched`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
-- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`, `stones::tests::every_stone_is_whole_at_every_detail`, `stones::tests::a_stone_has_soft_edges_and_a_dented_face`, `stone_wall::tests::a_walls_face_is_filled_with_stones`, `stone_wall::tests::a_walls_joints_are_broken`, `stone_wall::tests::a_wall_is_laid_on_its_line`, `engine::stones::tests::a_wall_near_by_keeps_to_its_budget`
+**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones; far off each is its outline. Since 2026-12-24 a wall's stones are real shapes: round edges, flat breaks, corners off, and dents within dents down to chips of a centimetre, laid as a waller lays them, with wedges, long stones through the wall and a row on edge along the top. Within a few steps a hedge is leaf over leaf with the dark between them.
+- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, the stones in `data/homes/stones.ron`, `clipped_hedge`, `hedge_inside`, `field_stone` and `stone_inside` in `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`, `each_once`), `crates/humanity-ship/src/stones.rs` (`Stone::mesh`), `crates/humanity-ship/src/stone_wall.rs` (`lay`, `inside`), `src/engine/stones.rs` (`prepare`, `place`), `crates/humanity-ship/src/hedge_leaves.rs` (`piece`, `laid_near`), `src/engine/hedges.rs`, `src/renderer/copies.rs` (`CopyInstance::stretched`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
+- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`, `stones::tests::every_stone_is_whole_at_every_detail`, `stones::tests::a_stone_has_soft_edges_and_a_dented_face`, `stone_wall::tests::a_walls_face_is_filled_with_stones`, `stone_wall::tests::a_walls_joints_are_broken`, `stone_wall::tests::a_wall_is_laid_on_its_line`, `engine::stones::tests::a_wall_near_by_keeps_to_its_budget`, `hedge_leaves::tests::a_hedges_leaves_hide_its_side_and_let_the_dark_through`, `hedge_leaves::tests::leaves_are_laid_near_the_eye_and_once_on_a_shared_line`
 
 **The homesteads' greenhouses are greenhouses (2026-12-22, docs/design/home-grid.md 13.1).** The operator, 2026-12-22: "Are those supposed to be the green houses? Should we have real green houses instead of cubes?" The four glass boxes of every homestead now stand on low solid walls, with walls of panes between bars and posts, glazed doors that slide on a rail, and pitched glass roofs with gutters, girders and ridge vents. How one is built is a data file (pane, bar, post and gutter sizes, bays, pitch), and a glass slab in Build Mode has a Roof choice, flat or greenhouse, with the way its ridge runs. Each greenhouse's room holds the air under its own roof.
 - Data: `data/homes/greenhouses.ron`, `greenhouse` on a floor slab in `data/homes/homestead.ron`, material 11 in `data/blueprints/wall_materials.ron`
@@ -6747,8 +6802,8 @@ segments by the walk's own height rule, every placed machine and piece of furnit
 footprint, the floors of the ship's zones, corridors and slabs from its layout): 0.1 m cells whose
 centres keep a body's 0.25 m radius clear, merged into convex rectangles joined by portals, rebuilt
 only when the fingerprint of what it was built from changes (a table moved), and every frame with
-the Dev page's "Turn off all reuse" switch off. Paths are A* over the rectangles, string-pulled by
-the funnel algorithm; people avoid each other by ORCA (optimal reciprocal collision avoidance) and
+the Dev page's "Turn off all reuse" switch off. Paths are the shortest walk there is over the rectangles
+(Polyanya, since 2026-12-24); people avoid each other by ORCA (optimal reciprocal collision avoidance) and
 keep off the walk's edge; a body's centre never enters furniture or a wall. The dev crowd's walkers
 (the `crowd` verb, aboard) use it and open automatic doors as they come; the relay's crew adopt it
 next (design section 9). No doorway queueing yet (rung 2): a walker stuck 4 s gives its destination
@@ -8580,7 +8635,7 @@ old craft_antibiotics cultured them from water, flour and sugar), and the tradin
 them. Intro + footer carry the non-defeatist framing: these gaps ARE why
 civilization exists. Data-driven (infinite-of-X): categories live in the RON, not code.
 Since ship homes increment 6 (2026-10-12) the Home page shows "Where you live" (the live save's
-start and household, read only) under the Household card, and draws the homestead's
+start and household, your address and moving house) beside the Household card, and draws the homestead's
 section (its design, its loops and this panel) only when the loaded household file has loops,
 so a Cabin's Home page has none.
 - Native: `src/gui/pages/homes.rs` (`CannotCloseEntry`, `CannotCloseData`, `load_cannot_close`, the panel in `draw_design`, `home_has_loops`), `src/gui/pages/where_you_live.rs` (`draw_home_line`)

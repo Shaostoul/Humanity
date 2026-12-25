@@ -5,7 +5,10 @@
 //
 // THE FIELDS (every order has them):
 //   name_key       the order's name, a key of data/i18n/en.json.
-//   size           Radius(metres), or HomesPerRing(n): the smallest radius whose grid holds n homes.
+//   size           Radius(metres); RadiusAndRows(radius_m, row_pairs), a ring that long and no
+//                  longer; or HomesPerRing(n): the smallest radius whose grid holds n homes. A ring
+//                  has as many pairs of rows of homes as spin steadily, or row_pairs of them: more than
+//                  spin steadily is refused, with the most this radius can have.
 //   rings_per_car  rings come in pairs that spin opposite ways (master plan 3.17.2), so 2.
 //   cars           pairs in a train (Drum 1 is 3).
 //   shape          Drum: flat end caps held like a wheel, the air reaching the axis; or

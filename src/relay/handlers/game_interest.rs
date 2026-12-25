@@ -467,7 +467,7 @@ mod tests {
         let mut world = GameWorld::new();
         (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (50.0, 60.0);
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        // The last home's door (the parks across Main Street, 2026-12-20, come after the homes).
+        // The last home's door (the parks and commons, 2026-12-20, come after the homes).
         let last = world.ship_plots.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes").id.clone();
         let far_door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some(&last)).unwrap().home_spawn_world().unwrap();
         let p = world.spawn_player("e11e00cc", far_door.to_array());
