@@ -57,7 +57,6 @@ const KEEPS_NOTHING_OF_ITS_OWN: &[(&str, &str)] = &[
     ("src/gui/widgets/identity_restore.rs", "reads identity_file's kept copies in that folder"),
     ("src/media/ffmpeg.rs", "deletes a folder an older version kept there"),
     ("src/net/local_pipe.rs", "says in a comment which folder the pipe's address follows; it keeps nothing"),
-    ("src/updater/way_back.rs", "copies the person's things from that folder before a version is left; the copy goes in the backups folder, which the switch carries"),
 ];
 
 fn repo(rel: &str) -> std::path::PathBuf {
