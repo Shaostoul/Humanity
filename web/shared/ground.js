@@ -91,7 +91,7 @@
   /** What a box filled with `color` is filled with; `held`: to the window, and not to the box. */
   const layers = (color, held) => ['var(--ground-tint)', 'linear-gradient(color-mix(in srgb, ' + color + ' var(--ground-veil), transparent) 0 0)', 'var(--ground-file) var(--ground-at) / var(--ground-size) var(--ground-repeat)']
     .map((l) => l + (held ? ' fixed' : '')).join(', ') + ', ' + color;
-  const PLAIN = { '--ground-tint': 'none', '--ground-file': 'none', '--bg-card': 'var(--bg-card-solid)' };
+  const PLAIN = { '--ground-tint': 'none', '--ground-file': 'none', '--bg-card': 'var(--bg-card-solid)', '--card-ground': 'var(--bg-card-solid)' };
   /** The variables the layers are made of. */
   function variables(look, it) {
     const url = it && 'url("' + it.url(look.color) + '")';

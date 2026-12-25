@@ -350,9 +350,9 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     for days in [0, 91] {
         check(&mut gs, &format!("{days} days"), &bo, days, bad_length());
     }
-    gs.chat.block_list.as_mut().unwrap().block(&bo, now_ms());
+    gs.chat.block_list.as_mut().unwrap().block(&bo, "Bo", now_ms());
     check(&mut gs, "blocked", &bo, 30, "You blocked Bo.");
-    gs.chat.block_list.as_mut().unwrap().unblock(&bo);
+    gs.chat.block_list.as_mut().unwrap().unblock(&crate::net::block_list::id_of(&bo), now_ms());
 
     give(&mut gs, &bo, 30).expect("Bo, 30 days");
     assert_eq!(puts_to(&frames(&sent), &bo).len(), 1);
@@ -453,7 +453,7 @@ fn ingest_dm_hands_a_permit_note_to_the_household_before_anything_is_stored() {
     let (bo_seed, bo) = identity(206);
     let (ada_seed, ada) = identity(207);
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "ingest-dm", &[(ada_seed.secret(), &ada, "Ada")]);
-    let mine = crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: crate::net::reach::intended_may_wire(Default::default()) };
+    let mine = crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: crate::net::reach::intended_may_wire(Default::default()), at: 0 };
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ada, mine);
     assert!(gs.chat.dm_store.as_ref().unwrap().admits_dm_from(&ada, false), "Ada's messages are let in");
     let t = now();
@@ -676,7 +676,7 @@ fn my_other_devices_learn_what_i_took_back() {
 /// never reached him) and Cy's are untouched. Blocked while offline, the same is marked and waits.
 /// A permit to someone blocked that my other device gave before it heard of the block is taken
 /// back as soon as its echo arrives.
-/// Seen red 2026-10-12 with `send_pending_withdrawals` not calling `take_back_from_blocked`: "Bo's
+/// Seen red 2026-10-12 with nothing taking the permits back (then `take_back_from_blocked`): "Bo's
 /// permits are taken back" failed, left `[Some(Taken), Some(Unconfirmed)]`, right
 /// `[Some(TakenBack), Some(TakenBack)]`.
 #[test]
@@ -692,7 +692,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
     store.record_given(given_row(&bo, "r0-38-0", &b2, 2 * DAY, 30, GivenState::Unconfirmed), now());
     store.record_given(given_row(&bo, "r0-30-0", &b3, 3 * DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
     store.record_given(given_row(&cy, "r0-30-0", &c1, DAY, 30, GivenState::Taken), now());
-    let pass = crate::net::dm_store::SentPass { serial: "d1".repeat(16), may: "invite".into() };
+    let pass = crate::net::dm_store::SentPass { serial: "d1".repeat(16), may: "invite".into(), at: 0 };
     store.record_pass_sent(&bo, pass.clone());
 
     crate::engine::block::block(&mut gs, &bo);
@@ -721,6 +721,18 @@ fn block_takes_back_every_permit_given_to_that_person() {
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&late))), "not shown");
     assert_eq!(state_of(&gs, &"e1".repeat(16)), Some(GivenState::TakenBack), "an echo for someone blocked is taken back at once");
     assert_eq!(revoked(&frames(&sent)), ["e1".repeat(16)]);
+
+    // Unblocked: a permit from before the block is still void, and only that one; a new one stands.
+    crate::engine::block::unblock(&mut gs, &bo);
+    confirmed(&mut gs, &"e1".repeat(16));
+    let give = |gs: &mut GuiState, serial: &str, at: u64| {
+        let permit = permit_by(ada_seed.secret(), &ada, SERVER, "r0-30-0", &bo, &serial.repeat(16), t + 30 * DAY, at / 1000);
+        crate::engine::dm::ingest_dm(gs, &DmInner { ts: at, ..dm(&ada, &bo, &crate::net::household::note_text(&permit)) });
+        state_of(gs, &serial.repeat(16))
+    };
+    assert_eq!(give(&mut gs, "e2", now_ms() + 1), Some(GivenState::Taken), "given after the Unblock");
+    assert_eq!(give(&mut gs, "e3", (t - DAY) * 1000), Some(GivenState::TakenBack), "given the day before the block");
+    assert_eq!(state_of(&gs, &"e2".repeat(16)), Some(GivenState::Taken), "which leaves the new one alone");
     tidy(&gs);
     tidy(&off);
 }

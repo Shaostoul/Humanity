@@ -45,6 +45,10 @@ fn the_default_channels_file_is_whole() {
         assert!(ReadLevel::parse(&ch.read_level).is_some() && PostLevel::parse(&ch.post_level).is_some(), "#{}: its levels are words the levels know", ch.id);
         assert!(!ch.federated || ch.read() == ReadLevel::Anyone, "#{}: only a channel anyone reads is federated", ch.id);
         assert!(!(ch.federated && ch.local_only), "#{}: a local-only room is never federated", ch.id);
+        let (key, pinned) = (ch.pinned.as_deref().unwrap_or_default(), ch.pinned_words());
+        assert!(!pinned.is_empty() && pinned != key, "#{}: the text at its top is a word key en.json has: {key}", ch.id);
+        assert!(pinned.chars().count() <= humanity_protocol::chat_access::PINNED_TEXT_CEILING, "#{}: short enough to be kept whole", ch.id);
+        assert!(ch.heading.as_deref().is_none_or(|key| english(key) != key && english(key).chars().count() <= humanity_protocol::chat_access::HEADING_CEILING), "#{}: its heading is a word key en.json has, and fits", ch.id);
     }
     let main = get(MAIN_CHANNEL).expect("#global is a default channel");
     assert_eq!((main.made, main.local_only), (Made::Always, false), "#global is made at every start");
@@ -65,13 +69,20 @@ fn the_default_channels_file_is_whole() {
 fn a_new_server_makes_the_set() {
     let db = Storage::open_temp("default_channels_new");
     let made = make_missing(&db, true);
-    assert_eq!(made, vec!["announcements", "local", "global", "feedback"], "all four, the first time");
+    let set = ["announcements", "local", "global", "feedback", "help", "showcase", "ship", "ring-1", "ring-2", "town-1"];
+    assert_eq!(made, set, "all of them but #ama, the first time");
     let words = |id: &str| get(id).unwrap().words();
     assert_eq!(shape(&db, "announcements"), (ReadLevel::Anyone, PostLevel::Mods, 2, false, true, false, words("announcements")));
     assert_eq!(shape(&db, "local"), (ReadLevel::Members, PostLevel::Members, 3, true, false, true, words("local")));
     assert_eq!(shape(&db, "global"), (ReadLevel::Anyone, PostLevel::Members, 10, true, true, false, words("global")));
     assert_eq!(shape(&db, "feedback"), (ReadLevel::Anyone, PostLevel::Members, 11, false, true, false, words("feedback")));
-    assert_eq!(ids(&db), vec!["announcements", "local", "global", "feedback"], "in the list's order");
+    assert_eq!(shape(&db, "help"), (ReadLevel::Anyone, PostLevel::Members, 13, false, true, false, words("help")));
+    assert_eq!(shape(&db, "ring-2"), (ReadLevel::Anyone, PostLevel::Members, 32, true, false, false, words("ring-2")), "a ship's room is its own server's");
+    assert_eq!(ids(&db), set, "in the list's order");
+    let keeps: Vec<&str> = made.iter().map(String::as_str).filter(|id| db.channel_keep_minutes(id).is_some()).collect();
+    assert_eq!((keeps, db.channel_keep_minutes("announcements")), (vec!["announcements"], Some(0)), "#announcements keeps its posts forever, the others as long as the server says");
+    let under: Vec<&str> = set.into_iter().filter(|id| db.channel_heading(id) == "The ship").collect();
+    assert_eq!(under, ["ship", "ring-1", "ring-2", "town-1"], "the ship's rooms stand together");
     assert!(make_missing(&db, true).is_empty(), "a second start makes nothing");
 }
 
@@ -98,7 +109,7 @@ fn a_live_server_gains_feedback_and_keeps_what_its_admin_set() {
     db.set_channel_position("global", 1).unwrap();
     let before = (shape(&db, "announcements"), shape(&db, "local"), shape(&db, "global"));
 
-    assert_eq!(make_missing(&db, true), vec!["feedback"], "a live server gains #feedback");
+    assert_eq!(make_missing(&db, true), ["feedback", "help", "showcase", "ship", "ring-1", "ring-2", "town-1"], "a live server gains #feedback, and what came after it");
     assert_eq!(shape(&db, "feedback").0, ReadLevel::Anyone);
     assert_eq!((shape(&db, "announcements"), shape(&db, "local"), shape(&db, "global")), before, "and keeps what its admin set");
 
@@ -114,4 +125,78 @@ fn a_live_server_gains_feedback_and_keeps_what_its_admin_set() {
     db.set_channel_local_only("local", false).unwrap();
     assert!(make_missing(&db, true).is_empty(), "no second local room");
     assert!(db.is_channel_local_only("local").unwrap(), "#local is local only again");
+}
+
+/// #AMA IS MADE BY AN ADMIN, NEVER BY ITSELF, since its text says who answers there; made by hand it
+/// comes with the file's settings and text, as any default channel made again by hand does, and keeps
+/// a description its admin wrote. A #local made by hand is an ordinary channel: the guarantee makes the
+/// local room.
+///
+/// Seen red 2026-12-24 with an asked-for room made at the start like the others ("not by itself") and
+/// with a #local made by hand flagged as the local room.
+#[test]
+fn a_default_channel_made_by_hand_comes_with_its_settings() {
+    let db = Storage::open_temp("default_channels_by_hand");
+    make_missing(&db, false);
+    assert!(!db.channel_exists("ama").unwrap(), "not by itself");
+    let by_hand = |id: &str, description: Option<&str>| {
+        db.create_channel(id, id, description, "an admin", PostLevel::Members).unwrap();
+        settle_if_default(&db, id);
+    };
+    by_hand("ama", None);
+    assert_eq!(shape(&db, "ama"), (ReadLevel::Anyone, PostLevel::Members, 12, false, true, false, get("ama").unwrap().words()));
+    assert_eq!(db.channel_pinned_text("ama"), get("ama").unwrap().pinned_words());
+    db.delete_channel("ship").unwrap();
+    by_hand("ship", Some("Our ship"));
+    assert_eq!(shape(&db, "ship"), (ReadLevel::Anyone, PostLevel::Members, 30, true, false, false, "Our ship".to_string()));
+    by_hand("local", None);
+    assert!(!db.is_channel_local_only("local").unwrap());
+    by_hand("garden", None);
+    assert_eq!((db.channel_pinned_text("garden"), db.channel_heading("garden")), (String::new(), String::new()));
+}
+
+/// EVERY DEFAULT CHANNEL HAS ITS TEXT PINNED AT THE TOP (chat-channels.md section 8), on a new server
+/// and on a live one that had the channel before there were such texts; one of ours that a release
+/// changed is changed there too; an admin's own words stay, and so does a text they took away.
+/// The apps know a text that is still ours (`pinned_key`), to show it in the reader's language.
+#[test]
+fn the_pinned_texts_reach_every_server_and_an_admins_words_stay() {
+    let db = Storage::open_temp("default_channels_pinned");
+    db.create_channel("global", "global", Some("Talk here"), "system", PostLevel::Members).unwrap();
+    db.create_channel("garden", "garden", None, "system", PostLevel::Members).unwrap();
+    make_missing(&db, true);
+    let words = |id: &str| get(id).unwrap().pinned_words();
+    for id in all().iter().filter(|c| c.made != Made::Asked).map(|c| c.id.as_str()) {
+        assert_eq!(db.channel_pinned_text(id), words(id), "#{id}");
+        assert_eq!(pinned_key(id, &words(id)), get(id).unwrap().pinned.as_deref(), "#{id}'s text is known as ours");
+    }
+    assert_eq!(db.channel_pinned_text("garden"), "", "an admin's channel has the text its admin gives it");
+    let listed = crate::relay::handlers::broadcast::build_channel_list(&db);
+    assert_eq!(listed.iter().find(|c| c.id == "global").unwrap().pinned_text, words("global"), "the channel list carries it");
+
+    db.set_channel_pinned_text("global", "  Our own words.  ").unwrap();
+    db.set_channel_pinned_text("feedback", "").unwrap();
+    make_missing(&db, true);
+    assert_eq!(db.channel_pinned_text("global"), "Our own words.", "an admin's words stay, trimmed");
+    assert_eq!(pinned_key("global", "Our own words."), None, "and are not ours to translate");
+    assert_eq!(db.channel_pinned_text("feedback"), "", "a text an admin took away stays away");
+
+    // A release with a new text for #local: the server that still has ours gets it.
+    keep_pinned_text(&db, "local", "A better text.");
+    assert_eq!(db.channel_pinned_text("local"), "A better text.");
+    keep_pinned_text(&db, "global", "A better text.");
+    assert_eq!(db.channel_pinned_text("global"), "Our own words.", "and one with its own words does not");
+
+    // #local deleted: made again at the next start, with its text; and #announcements made again by
+    // hand keeps its posts forever, as it came.
+    assert!(db.delete_channel("local").unwrap() && db.delete_channel("announcements").unwrap());
+    assert_eq!(make_missing(&db, true), ["local"]);
+    assert_eq!(db.channel_pinned_text("local"), words("local"));
+    db.create_channel("announcements", "announcements", None, "an admin", PostLevel::Mods).unwrap();
+    assert_eq!((db.channel_keep_minutes("announcements"), db.channel_keep_minutes("global")), (Some(0), None));
+
+    let long = "ä".repeat(humanity_protocol::chat_access::PINNED_TEXT_CEILING + 50);
+    db.set_channel_pinned_text("garden", &long).unwrap();
+    assert_eq!(db.channel_pinned_text("garden").chars().count(), humanity_protocol::chat_access::PINNED_TEXT_CEILING, "cut between letters, never inside one");
+    assert!(!db.set_channel_pinned_text("nowhere", "x").unwrap(), "no such channel");
 }

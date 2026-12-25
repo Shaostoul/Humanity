@@ -110,7 +110,7 @@
 // cabin in its join, as a game names its save's start (the relay gives the kind asked for, and
 // keeps a plot already held whatever is asked). On its input, `home` asks the relay where it
 // lives and what is free (`game_home_request`), `choose-home <start>` chooses a home while it holds
-// none (`game_choose_home`), and `take-meal` takes a crew meal from the nearest food store within
+// none (`game_choose_home`), `move-home <plot>` moves the home it holds (`game_move_home`), and `take-meal` takes a crew meal from the nearest food store within
 // 5 m. Each answer is one line, in the patterns this module exports (HOME_RE, MEAL_TAKEN_RE, ...),
 // which scripts/verify-copresence.js --starts reads.
 //
@@ -203,9 +203,10 @@ const INTERACT_REACH_M = 5;
 const STOREY_M = 3;
 const STOREY_BAND_BELOW_M = 0.5;
 const EYE_HEIGHT_M = 1.7;
-// The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, HOME_ANSWER; a test reads them).
+// The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, MOVE_HOME, HOME_ANSWER; a test reads them).
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
+const MOVE_HOME = "game_move_home";
 const HOME_ANSWER = "game_home";
 
 // ── Options ──────────────────────────────────────────────────────────────────
@@ -305,6 +306,8 @@ And where it lives on the ship, and a meal (ship homes increment 6):
                         or "home: none; free ..."
   choose-home <start>   choose a home of that kind while holding none (cabin, homestead);
                         logged "home chosen: <plot> <kind>" or "home refused: <why>: <words>"
+  move-home <plot>      move the home held to that plot (r0-20-1); logged
+                        "home moved: <plot> <kind>" or "home refused: <why>: <words>"
   take-meal             take a free crew meal from the nearest food store within
                         ${INTERACT_REACH_M} m on its floor that this walker knows of; logged "meal taken: <item>"
                         or "meal refused: <why>"
@@ -995,6 +998,8 @@ function homePlotLine(welcome) {
 const HOME_RE = /\bhome: (\S+?)(?: (\S+))?; free (.*)$/;
 /** "home chosen: c2 cabin". Groups: the plot, its kind. */
 const HOME_CHOSEN_RE = /\bhome chosen: (\S+) (\S+)$/;
+/** "home moved: r0-20-1 homestead". Groups: the plot, its kind. */
+const HOME_MOVED_RE = /\bhome moved: (\S+) (\S+)$/;
 /** "home refused: full: No cabin is free ...". Groups: the refusal (starts.rs HomeRefusal), its words. */
 const HOME_REFUSED_RE = /\bhome refused: ([a-z_]+): (.*)$/;
 /** A welcome's free homes, for a guest: "home free: cabin 16, homestead 0". Group: the list. */
@@ -1014,6 +1019,11 @@ function chooseHomeMessage(start) {
   return { type: CHOOSE_HOME, start };
 }
 
+/** The `game_move_home` the `move-home` command sends. Pure. */
+function moveHomeMessage(plot) {
+  return { type: MOVE_HOME, plot };
+}
+
 /** "cabin 15, homestead 12": each OFFERED start of an answer with how many are free (a start not
  *  offered cannot be chosen, so it is left out). Pure. */
 function freeList(starts) {
@@ -1022,6 +1032,7 @@ function freeList(starts) {
 }
 
 /** The lines a `game_home` answer is logged as: "home chosen: ..." for a choice made, "home
+ *  moved: ..." for a move made, "home
  *  refused: <why>: <words>" for a refusal, and "home: ...; free ..." whenever it says where we live
  *  or what is free (a refusal that says neither, `again` or `no_ship`, is only its own line). [] for
  *  any other message. Pure. */
@@ -1030,6 +1041,7 @@ function homeAnswerLines(g) {
   const lines = [];
   const plot = g.plot && typeof g.plot === "object" && typeof g.plot.id === "string" ? g.plot : null;
   if (g.chose === true && plot) lines.push(`home chosen: ${plot.id} ${plot.kind}`);
+  if (g.moved === true && plot) lines.push(`home moved: ${plot.id} ${plot.kind}`);
   if (typeof g.refused === "string" && g.refused) lines.push(`home refused: ${g.refused}: ${typeof g.message === "string" ? g.message : ""}`);
   const starts = Array.isArray(g.starts) ? g.starts : [];
   if (plot || starts.length) lines.push(`home: ${plot ? `${plot.id} ${plot.kind}` : "none"}; free ${freeList(starts)}`);
@@ -1466,7 +1478,7 @@ function parsePermitJson(text) {
 /** One line of the walker's input, as a command: { kind: "build", blueprint, frame, local:
  *  [x, y, z], turns, permit }, { kind: "unbuild", pieceId, permit }, { kind: "permit", plot,
  *  grantee, days }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days }, { kind:
- *  "home" }, { kind: "choose-home", start }, { kind: "take-meal" }, { kind: "stop" }, or null for
+ *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "take-meal" }, { kind: "stop" }, or null for
  *  an empty line. Throws, saying what it wants, for anything else (see the
  *  HELP text). Pure. */
 function parseCommand(line) {
@@ -1540,11 +1552,17 @@ function parseCommand(line) {
     }
     return { kind: "choose-home", start: words[1] };
   }
+  if (verb === "move-home" && !permit) {
+    if (words.length !== 2 || !/^[a-z0-9-]{1,32}$/.test(words[1])) {
+      throw new Error(`move-home wants "move-home <plot id>" (such as r0-20-1), got "${head.slice(0, 80)}"`);
+    }
+    return { kind: "move-home", plot: words[1] };
+  }
   if (verb === "take-meal" && !permit) {
     if (words.length !== 1) throw new Error(`take-meal takes nothing after it, got "${head}"`);
     return { kind: "take-meal" };
   }
-  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, take-meal or stop)`);
+  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, move-home, take-meal or stop)`);
 }
 
 /** The `game_build` a build command sends (shared.rs `ToRelay::Build`): the pose as given, the
@@ -2350,6 +2368,8 @@ async function main() {
         client.send(homeRequestMessage());
       } else if (cmd.kind === "choose-home") {
         client.send(chooseHomeMessage(cmd.start));
+      } else if (cmd.kind === "move-home") {
+        client.send(moveHomeMessage(cmd.plot));
       } else if (cmd.kind === "take-meal") {
         const here = walker.position();
         const store = nearestStore([...stores.values()], here);
@@ -2495,15 +2515,18 @@ module.exports = {
   onMyStorey,
   HOME_REQUEST,
   CHOOSE_HOME,
+  MOVE_HOME,
   HOME_ANSWER,
   HOME_RE,
   HOME_CHOSEN_RE,
+  HOME_MOVED_RE,
   HOME_REFUSED_RE,
   HOME_FREE_RE,
   MEAL_TAKEN_RE,
   MEAL_REFUSED_RE,
   homeRequestMessage,
   chooseHomeMessage,
+  moveHomeMessage,
   freeList,
   homeAnswerLines,
   homeFreeLine,

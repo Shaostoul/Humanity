@@ -409,7 +409,7 @@
             // pollination; corn is wind-pollinated and still needs a hand. Not
             // placed in the seed design: the home is hand-pollinated until the
             // player chooses bees. The hive holds no colony until the player
-            // introduces a bought one (Garden panel, Introduce colony); it works
+            // introduces one from the stores (Garden panel, Introduce colony); it works
             // 70 garden days, Koppert's "Remove bumblebee hives the latest 10
             // weeks after introduction", and is then spent (2026-09-27, cited
             // in pollination.ron). In a small garden too few flowers can leave
@@ -423,7 +423,7 @@
                 ),
                 (
                     kind: "progress",
-                    value: "needs a bought colony; it works 10 weeks",
+                    value: "needs a colony from the stores; it works 10 weeks",
                     status: "warn",
                 ),
             ],
@@ -459,13 +459,99 @@
                 ),
             ],
             power: None,
-            ports: [],
+            ports: [(utility: Data, dir: Out, label: "picture", anchor: (0.0, 0.1, 0.0))],
             storage: [],
             auto_recipe: None,
             container_type: None,
             model: None,
             camera: Some((0.0, -8.0, 70.0)),
             camera_px: (640, 360),
+        ),
+        // THE SHIP'S CAMERAS (2026-12-23, docs/design/in-world-screens.md "The ship's cameras"): two more
+        // ways to stand one. The tilt and the lens are the type's, the turn is the placed row's. A camera
+        // that needs another tilt is another type here: copy one and change its numbers.
+        //   camera_mast   a mast with its lens 14 m up, looking steeply down (48 degrees): it holds a
+        //                 whole square and nothing past its edges.
+        //   camera_small  a small camera high on a wall, for a room.
+        // Every one is on a cable, none on a radio: the ship's systems are wired, so that nobody reaches one
+        // without standing at it. The cable is glass fibre, which gives nothing off to listen to, and goes under
+        // the floor to a locked box (`cable_box`).
+        "camera_mast": (
+            shape: "box",
+            size: (0.16, 14.05, 0.16),
+            color: (0.30, 0.31, 0.33),
+            label: "Camera mast",
+            category: "Displays",
+            stats: [(kind: "display", value: "camera 14 m up, 71 degree lens, 10 pictures a second", status: "ok")],
+            ports: [(utility: Data, dir: Out, label: "picture", anchor: (0.0, 0.1, 0.0))],
+            camera: Some((0.0, -48.0, 71.0)),
+            camera_px: (640, 360),
+        ),
+        "camera_small": (
+            shape: "box",
+            size: (0.12, 0.14, 0.2),
+            color: (0.2, 0.2, 0.22),
+            label: "Camera",
+            category: "Displays",
+            stats: [(kind: "display", value: "camera, 62 degree lens, 10 pictures a second", status: "ok")],
+            ports: [(utility: Data, dir: Out, label: "picture", anchor: (0.0, 0.02, 0.0))],
+            camera: Some((0.0, -12.0, 62.0)),
+            camera_px: (640, 360),
+        ),
+        // Where a place's cables come up out of the floor, behind a steel door that locks.
+        "cable_box": (
+            shape: "box",
+            size: (0.3, 0.5, 0.2),
+            color: (0.42, 0.44, 0.47),
+            label: "Cable box",
+            category: "Data",
+            stats: [(kind: "display", value: "glass fibre under the floor, no radio", status: "ok")],
+            ports: [(utility: Data, dir: Bidirectional, label: "fibre", anchor: (0.0, 0.25, 0.0))],
+        ),
+        // THE TOWN SQUARE'S FOUNTAIN (2026-12-23, docs/design/home-grid.md "The fountain"). Its basin is the
+        // place's low walls (data/ship/shared_places.ron); the water it throws is an effect, started by this
+        // type's name (data/effects_when.ron). The pump: a jet 5 m high leaves at 9.9 m/s; through a hole
+        // 20 mm across that is 3.1 litres a second, 152 W of lifting, 280 W at a small pump's 55% (worked out
+        // here, not from a maker's sheet). It takes the ship's power, and is among the first things shed.
+        "fountain_nozzle": (
+            shape: "cylinder",
+            size: (0.09, 0.42, 0.09),
+            color: (0.55, 0.56, 0.58),
+            label: "Fountain nozzle",
+            category: "Water",
+            stats: [
+                (kind: "water", value: "a jet 5 m high, 3.1 L/s, the same water round and round", status: "ok"),
+                (kind: "power", value: "-280 W pump (estimate)", status: "ok"),
+            ],
+            power: Some(Consumer(watts: 280.0, priority: 5)),
+        ),
+        // The water standing in its basin, between the skirtings of its walls (1.5 cm each). What moves on it is the
+        // effect's, just over its top.
+        "fountain_pool": (
+            shape: "box",
+            size: (4.07, 0.36, 4.97),
+            color: (0.07, 0.2, 0.26),
+            label: "Fountain",
+            category: "Water",
+            stats: [(kind: "water", value: "about 7.3 m3", status: "ok")],
+        ),
+        // One metre of a surveyor's rod, red or white: stood on one another they show how high the water goes,
+        // and by standing straight, how far it leans.
+        "measuring_rod_red": (
+            shape: "cylinder",
+            size: (0.05, 1.0, 0.05),
+            color: (0.72, 0.09, 0.07),
+            label: "Measuring rod",
+            category: "Tools",
+            stats: [],
+        ),
+        "measuring_rod_white": (
+            shape: "cylinder",
+            size: (0.05, 1.0, 0.05),
+            color: (0.92, 0.92, 0.9),
+            label: "Measuring rod",
+            category: "Tools",
+            stats: [],
         ),
         "chemistry_set": (
             shape: "box",
@@ -2388,6 +2474,26 @@
             container_type: Some("dry_goods_crate"),
             model: Some("assets/models/simready/crate_gray_a08/crate_gray_a08.glb"),
         ),
+        "stores_hatch": (
+            shape: "box",
+            size: (1.6, 1.1, 0.8),
+            color: (0.55, 0.42, 0.25),
+            label: "Ship's stores",
+            category: "Logistics",
+            stats: [
+                (
+                    kind: "stores",
+                    value: "gives out what you need, takes back what you do not",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
         "stove": (
             shape: "box",
             size: (0.8, 0.9, 0.7),
@@ -2565,26 +2671,6 @@
             container_type: None,
             model: Some("assets/models/simready/toilet_a01/toilet_a01.glb"),
         ),
-        "trading_post": (
-            shape: "box",
-            size: (1.6, 1.1, 0.8),
-            color: (0.55, 0.42, 0.25),
-            label: "Trading post",
-            category: "Logistics",
-            stats: [
-                (
-                    kind: "trade",
-                    value: "buys + sells goods",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: None,
-        ),
         "trunk_power": (
             shape: "box",
             size: (0.4, 0.6, 0.12),
@@ -2697,7 +2783,8 @@
                 ),
             ],
             power: None,
-            ports: [],
+            // Its picture comes in by cable, at the middle of its foot.
+            ports: [(utility: Data, dir: In, label: "picture", anchor: (0.0, 0.03, 0.0))],
             storage: [],
             auto_recipe: None,
             container_type: None,
@@ -3239,7 +3326,7 @@
             stats: [
                 (
                     kind: "storage",
-                    value: "frozen food for sale",
+                    value: "frozen food",
                     status: "ok",
                 ),
                 (

@@ -903,10 +903,10 @@ who is hurt and needs you.
   item list includes a Bandage, a Medkit, a Splint, Antiseptic,
   Painkillers and a Defibrillator (`data/items.csv`), and the Workshop
   page has recipes that make some of them (`data/recipes.csv`). In your
-  pack, on the same page, each one has a Use button. A Bandage puts back 5 health, a
+  pack, on the Avatar page, each one has a Use button. A Bandage puts back 5 health, a
   Medkit 30 and an Advanced Medkit 50, up to full; each stops Bleeding and
-  cleans and covers your wounds, and so does Antiseptic. Antibiotics end
-  an Infected Wound. The rest do nothing yet, because nothing in the game
+  cleans and covers your wounds. Antiseptic cleans and covers them too, but
+  does not stop Bleeding. Antibiotics end an Infected Wound. The rest do nothing yet, because nothing in the game
   causes what they treat (pain, poisoning, venom, a stopped heart) or the
   game does not model the treatment (a Splint, for a broken bone, which
   heals by itself). Pressing Use on one, or on a medkit when you are not

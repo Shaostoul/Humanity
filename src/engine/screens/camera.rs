@@ -196,7 +196,7 @@ impl CameraProvider {
         match &self.outcome {
             Some(Ok(())) => None,
             Some(Err(text)) => Some(text.clone()),
-            None => Some(tf("screen_camera.waiting", &[("name", &self.instance)])),
+            None => Some(tf("screen_camera.waiting", &[("name", &crate::gui::pages::screen_settings::camera_name(&self.instance))])),
         }
     }
 

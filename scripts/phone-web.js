@@ -373,7 +373,9 @@ async function openBrowser() {
       toBrowser.write(JSON.stringify(msg) + '\0');
     });
   }
+  let lowering = null;
   async function close() {
+    clearInterval(lowering);
     try { await Promise.race([cdp('Browser.close'), sleep(3000)]); } catch { /* going */ }
     for (let i = 0; i < 50 && !exited; i++) await sleep(100);
     if (!exited) PLAT.killTree(child.pid, { force: true });
@@ -383,10 +385,17 @@ async function openBrowser() {
     }
   }
   // Chromium raises its drawing and network processes above the one that starts them (seen 10 and 8
-  // beside a parent at 6), and with no graphics card in use the drawing one does the most work.
-  try {
+  // beside a parent at 6), and with no graphics card in use the drawing one does the most work. It starts
+  // more of them later, for a page opened and one kept ready (2026-12-25: at normal in 8 starts of 8), so
+  // this looks twice a second for as long as the browser is open.
+  async function lower() {
     const { processInfo } = await cdp('SystemInfo.getProcessInfo');
     for (const p of processInfo) PLAT.lowerPriority(p.id);
+  }
+  try {
+    await lower();
+    lowering = setInterval(() => lower().catch(() => {}), 500);
+    lowering.unref();
   } catch { /* a browser that cannot say keeps its own priorities */ }
   return { cdp, close, events, exe };
 }
@@ -453,9 +462,10 @@ async function THEN(kind) {
     document.getElementById('ob-next').click();
     await wait(() => at() !== before);
   }
-  // The step shown must be the one asked for ("N of 5" on the guide), or the check measured
-  // another step and proved nothing.
-  if (await wait(() => at().includes(`${Number(m[1]) + 1} of `))) return true;
+  // The step shown must be the one asked for ("N of 6" on the guide, "N de 6" in Spanish), or the
+  // check measured another step and proved nothing.
+  const step = new RegExp(`(^|\\D)${Number(m[1]) + 1} \\S+ \\d`);
+  if (await wait(() => step.test(at()))) return true;
   return `showing "${at().slice(0, 30).replace(/\s+/g, ' ')}" (${document.querySelectorAll('#onboarding-overlay').length} guide(s) open)`;
 }
 
@@ -578,7 +588,7 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-module.exports = { MEASURE, KEYBOARD, COVER, VIEWS, TOUCH, serve, openBrowser, run, emulate, parseArgs, pagesOf };
+module.exports = { MEASURE, KEYBOARD, COVER, SETUP, THEN, VIEWS, TOUCH, serve, openBrowser, run, emulate, settled, parseArgs, pagesOf };
 
 if (require.main === module) {
   main().catch((e) => {

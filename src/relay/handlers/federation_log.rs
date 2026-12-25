@@ -168,11 +168,9 @@ pub async fn publish(state: &Arc<RelayState>, kind: &str, author: &str, stamp: u
         seq
     };
     drop(conns);
-    // Prune now and then, keeping no more days than the server keeps its own messages.
+    // Prune now and then.
     if state.fed.appended.fetch_add(1, Ordering::Relaxed) % 500 == 0 {
-        let days = state.db.get_server_settings().map(|s| s.message_retention_days).unwrap_or(0);
-        let days = if days > 0 { days as u64 } else { crate::relay::storage::federation_log::OUTBOX_DAYS_KEPT };
-        let _ = state.db.fed_outbox_prune(days);
+        let _ = state.db.fed_outbox_prune();
     }
     Some(seq)
 }

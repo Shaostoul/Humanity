@@ -191,6 +191,9 @@
         // A hedge's leaves, and field stones with some lichen: each leaf and each stone reads one spot of
         // the patches (crates/humanity-ship/src/home_fence.rs), so it is a shade of its own.
         (material: "clipped_hedge", pattern: Mottle, colour: (62, 88, 38), second: Some((112, 134, 64)), roughness: 0.8, size_m: (1.0, 0.0), variation: 0.5),
+        // What shows between a hedge's leaves a step away: twigs and leaves in the hedge's own shade
+        // (crates/humanity-ship/src/hedge_leaves.rs, 2026-12-24).
+        (material: "hedge_inside", pattern: Mottle, colour: (30, 42, 20), second: Some((44, 52, 26)), roughness: 0.95, size_m: (0.1, 0.0), variation: 0.4),
         (material: "field_stone", pattern: Mottle, colour: (152, 148, 138), second: Some((104, 102, 94)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.5),
         // The dark in the joints of a dry-stone wall (crates/humanity-ship/src/stone_wall.rs, 2026-12-24).
         (material: "stone_inside", pattern: Mottle, colour: (44, 41, 35), second: Some((60, 55, 46)), roughness: 1.0, size_m: (0.1, 0.0), variation: 0.4),

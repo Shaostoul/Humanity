@@ -60,13 +60,19 @@ pub fn page_name(page: GuiPage) -> String {
     if humanity_core::i18n::has(&key) { t_dyn(&key).to_string() } else { id.to_string() }
 }
 
-/// The camera posts placed in the home, by instance id, in the file's order.
-pub fn camera_posts(home: &MachineHome) -> Vec<String> {
-    home.all_instances()
-        .into_iter()
-        .filter(|i| home.catalog.get(&i.machine).is_some_and(|d| d.camera.is_some()))
-        .map(|i| i.id)
-        .collect()
+/// The cameras a screen can show, by instance id, in the files' order: the ship's in its public places
+/// (data/machines/ship.ron, "The ship's cameras" in the design), and the posts placed in the home.
+pub fn cameras(home: &MachineHome) -> (Vec<String>, Vec<String>) {
+    let filming = home.all_instances().into_iter().filter(|i| home.catalog.get(&i.machine).is_some_and(|d| d.camera.is_some()));
+    let (ship, own): (Vec<_>, Vec<_>) = filming.partition(|i| MachineHome::is_ship_zone(&i.zone));
+    let ids = |list: Vec<humanity_ship::machines::MachineInstance>| list.into_iter().map(|i| i.id).collect();
+    (ids(ship), ids(own))
+}
+
+/// A camera's name in the person's language: `ship_cameras.<id>` for one of the ship's, else its id.
+pub fn camera_name(id: &str) -> String {
+    let key = format!("ship_cameras.{id}");
+    if humanity_core::i18n::has(&key) { t_dyn(&key).to_string() } else { id.to_string() }
 }
 
 /// What placed screen `id` is now: its name, its source, its picture size in metres, and whether
@@ -119,7 +125,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         state.world.screen_settings_open = None;
         return;
     };
-    let posts = state.homes.home_machines.as_ref().map(camera_posts).unwrap_or_default();
+    let (ships, own) = state.homes.home_machines.as_ref().map(cameras).unwrap_or_default();
     let tuning = &crate::gui::screen_tuning::tuning().sizes;
     let shown = Show::of_source(&source);
     let mut open = true;
@@ -186,22 +192,28 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     .response
                     .hint("screens.page_hint");
             }
-            let camera_radio = ui.add_enabled(!posts.is_empty(), egui::RadioButton::new(is_camera, t("screens.show_camera"))).hint("screens.show_camera_hint");
+            let camera_radio = ui.add_enabled(!(ships.is_empty() && own.is_empty()), egui::RadioButton::new(is_camera, t("screens.show_camera"))).hint("screens.show_camera_hint");
             if camera_radio.clicked() && !is_camera {
-                if let Some(first) = posts.first() {
+                if let Some(first) = own.first().or(ships.first()) {
                     new_show = Some(Show::Camera(first.clone()));
                 }
             }
-            if posts.is_empty() {
+            if ships.is_empty() && own.is_empty() {
                 ui.label(RichText::new(t("screens.no_camera")).size(theme.font_size_small).color(theme.text_muted()));
             }
             if let Some(Show::Camera(c)) = &shown {
                 egui::ComboBox::from_id_salt("screen_settings_camera")
-                    .selected_text(c.clone())
+                    .selected_text(camera_name(c))
                     .show_ui(ui, |ui| {
-                        for post in &posts {
-                            if ui.selectable_label(post == c, post.clone()).hint("screens.camera_item_hint").clicked() {
-                                new_show = Some(Show::Camera(post.clone()));
+                        for (heading, posts) in [(t("screens.ships_cameras"), &ships), (t("screens.own_cameras"), &own)] {
+                            if posts.is_empty() {
+                                continue;
+                            }
+                            ui.label(RichText::new(heading).size(theme.font_size_small).color(theme.text_muted()));
+                            for post in posts {
+                                if ui.selectable_label(post == c, camera_name(post)).hint("screens.camera_item_hint").clicked() {
+                                    new_show = Some(Show::Camera(post.clone()));
+                                }
                             }
                         }
                     })

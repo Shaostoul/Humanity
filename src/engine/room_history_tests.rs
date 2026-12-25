@@ -31,9 +31,8 @@ fn room_app() -> (GuiState, std::sync::mpsc::Receiver<String>) {
 /// One frame from the relay, through the pump's own arms (engine/frame_ws_poll.rs `on_frame`). What it leaves for after
 /// the frame.
 fn frame(gs: &mut GuiState, val: Value) -> Vec<crate::engine::frame_ws_poll::Deferred> {
-    let mut world = hecs::World::new();
     let mut out = Vec::new();
-    crate::engine::frame_ws_poll::on_frame(gs, &mut world, &|_| true, &val, "", 0.0, &mut out);
+    crate::engine::frame_ws_poll::on_frame(gs, &val, "", 0.0, &mut out);
     out
 }
 

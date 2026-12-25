@@ -369,9 +369,6 @@ fn in_the_middle_of_a_game(state: &mut GuiState) {
     state.homes.fleet.ledger = Some(fleet::tests::demo_ledger());
     state.homes.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     state.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
-    for i in state.world.inventory_items.iter().flatten() {
-        state.homes.fleet.prices.insert(i.item_id.clone(), 3.0);
-    }
     state.player.launcher_homes_loaded = true;
     with_abilities(state);
     state.acting.selected_slot = state.world.inventory_items.iter().position(|i| i.is_some());

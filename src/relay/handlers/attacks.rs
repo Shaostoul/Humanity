@@ -45,7 +45,7 @@ use humanity_systems::attack_strikes::{self, Judge, No, Strike, Striker};
 use humanity_systems::attack_told::{self, Told, Worth, Yours};
 use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Level, Person, Runs, Ways, Who};
 use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
-use humanity_systems::economy::EquipmentRegistry;
+use humanity_systems::equipment::EquipmentRegistry;
 use humanity_systems::harm::{self, Harm};
 use humanity_systems::hit_feel::{self, Hit};
 use humanity_systems::people_blows::{self, People, Rules, Stands};

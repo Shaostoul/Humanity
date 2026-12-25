@@ -39,6 +39,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     // The person's hint mode, for every control's plain-language hint this
     // frame (`widgets/hint.rs`): Full and Hover show them, Off hides them.
     super::widgets::hint::set_mode(ctx, state.prefs.settings.hint_display);
+    super::widgets::set_press_once(ctx, state.prefs.settings.press_once);
     // The pages folded together with this one (13.23), where their tabs are not in the top bar (13.28):
     // a strip under it, above the page and the server strip, the whole width.
     super::pages::menu::parts_strip::draw(ctx, theme, state, page);
@@ -48,6 +49,8 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     if super::pages::server_strip::shown_on(page) {
         super::pages::server_strip::draw(ctx, theme, state);
     }
+    // The page's guide, beside it where there is room (widgets/page_guide.rs).
+    let guide = super::widgets::page_guide::before(ctx, theme, state, page);
     match page {
         // Engine-bound: the title screen and the in-game HUD frame need the
         // camera, the world and the renderer. They stay in lib.rs.
@@ -95,6 +98,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Colony => colony::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
+    super::widgets::page_guide::after(ctx, theme, state, page, guide);
     // A panel edge the keyboard reached shows its hint, as every keyboard stop does.
     super::widgets::hint::panel_edges(ctx);
     true

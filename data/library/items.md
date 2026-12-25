@@ -1,9 +1,10 @@
 # Adding an Item to HumanityOS
 
 **Checked against the code 2026-12-11 (hot reload):** `items.csv`, `recipes.csv`, `equipment.csv`
-and `trade_goods.ron` are read again a moment after you save them, and the Avatar page's item
-card now reads the same item list as the rest of the game; the trading post's list and eating still
-wait for a restart. **Again 2026-12-23:** what the screen says when a file does not read.
+and `ship/stores.ron` are read again a moment after you save them, and the Avatar page's item
+card now reads the same item list as the rest of the game; eating still waits for
+a restart. **Again 2026-12-23:** what the screen says when a file does not read. **Again 2026-12-24:** the
+ship's stores, which have no prices, in place of the trading post.
 
 This guide shows you how to add your own item to the game: a tool, a piece of food, a material,
 anything a person can carry. You do not need any programming experience. If you can open a folder
@@ -62,8 +63,7 @@ further down.
 are weighed. The end of the `id` says which: an id that ends in `_g` is a material counted in **grams**
 (`steel_beads_g`), and every other id ends in `_0` and is counted one by one. For a material, write
 `weight_kg` as `0.001` (one of it is one gram), `stack_size` as `1000000`, and `volume_l` as the litres
-one gram takes: for steel beads that is `0.000212`. The game then shows "3.5 kg" by itself, and the
-shop's price for it is a price per kilogram.
+one gram takes: for steel beads that is `0.000212`. The game then shows "3.5 kg" by itself.
 
 Two rules matter more than any others, because a broken line costs you the whole file (see "If
 something goes wrong"):
@@ -106,22 +106,19 @@ Your item now exists, but nothing gives it to you yet. The next part fixes that.
 
 An item only reaches your pack when something gives it to you. Pick one of these.
 
-### Buy it at the trading post
+### Take it from the ship's stores
 
-The trading post (in your homestead, and aboard the ship) sells everything listed in
-`data/trade_goods.ron` that is also an item.
+The ship's stores (a hatch in your home, and more aboard the ship) give out everything listed in
+`data/ship/stores.ron` that is also an item. Nothing there has a price: there is no money in the game.
 
-1. Open `trade_goods.ron` and add a line inside the big `[ ... ]` list, for example just after the
-   hammer's line:
+1. Open `ship/stores.ron`. It is a list of shelves, each with an `id` and its `items`. Add your item's
+   id to a shelf, for example at the end of the `tool` shelf's list:
    ```
-   (id: "walking_stick_0", name: "Walking Stick", category: "tool", base_value: 4, weight_kg: 0.6, description: "Straight oak staff that steadies your step"),
+   "walking_stick_0",
    ```
-   The `id` must match your `items.csv` id exactly. `base_value` is in credits: the trading post
-   charges 1.25 times it (rounded up) and pays you half of it when you sell. Keep the quotes, the
-   colons and the comma at the end.
-2. Save, then **close the game fully and start it again**. The game reads `trade_goods.ron` again
-   as soon as you save it, but the trading post builds the list it shows only once per run.
-3. Walk up to the trading post, press E for its card, press **Trade**, and buy your walking stick.
+   It must match your `items.csv` id exactly. Keep the quotes and the comma.
+2. Save. The game reads the file again a moment later, and your item is on the shelf.
+3. Walk up to the hatch, press E for its card, open the stores and take your walking stick.
 4. Press I to open the Avatar page. Your stick is in your pack; select it to see its card with
    the category, weight, material and description you wrote.
 
@@ -161,15 +158,13 @@ Each of these is a separate file that names your item by its id.
 ## When your change shows up
 
 **Save, and the running game uses it.** `items.csv`, `recipes.csv`, `equipment.csv` and
-`trade_goods.ron` are among the game's lists, which it reads again about a third of a second after
+`ship/stores.ron` are among the game's lists, which it reads again about a third of a second after
 you save one, with no restart. A message at the corner of the screen says "Data files read again:
 items.csv." Your item's name, weight and card change at once, in your pack too, and a recipe that
 makes it appears in the Workshop page.
 
-Two things still wait for a restart:
+One thing still waits for a restart:
 
-- **The trading post's list.** It is built once per run, so a new line or a new price in
-  `trade_goods.ron` shows there after you close the game and start it again.
 - **Eating and drinking.** Which items `food/item_profiles.ron` makes food or drink, and how much
   one is, are read only when the game starts.
 
@@ -201,8 +196,8 @@ file*, is missing.
 3. **Count the commas on your line.** Ten commas, eleven values. A missing or extra comma (often one
    inside the description) shifts every value after it.
 4. **Check for empty numbers** and for letters where a number belongs (`0,6` instead of `0.6`).
-5. **Check your ids match.** An id in `trade_goods.ron`, `recipes.csv` or `equipment.csv` that is
-   spelled differently from the one in `items.csv` is quietly ignored: the trading post will not
+5. **Check your ids match.** An id in `ship/stores.ron`, `recipes.csv` or `equipment.csv` that is
+   spelled differently from the one in `items.csv` is quietly ignored: the stores will not
    list it, and a recipe that makes it puts a thing in your pack shown only by its bare id, with no
    weight and no details.
 6. **Two lines with the same id:** the game keeps only the last one, and the first is lost without

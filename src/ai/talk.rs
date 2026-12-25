@@ -10,7 +10,7 @@
 //!   `{"action":"...","line":"..."}` and nothing else: the line is words and plain punctuation
 //!   ([`LINE_CHARS`]), at most [`MAX_LINE_CHARS`] long; the action, chosen FIRST (with the line first
 //!   Ministral wrote its action's name as its words, 2026-11-12), is `none` or one
-//!   of the actions THIS character's card grants (offer one of its tasks, open trade if it trades, point
+//!   of the actions THIS character's card grants (offer one of its tasks, open the stores if it hands things out, point
 //!   the way to one of its places). The grammar is written per character, so the model cannot even
 //!   produce an action the game did not grant.
 //! - [`parse_reply`]: the shape checked again on the app's side, an action the game did not grant
@@ -53,19 +53,19 @@ const BUILTIN_FILTER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/
 pub enum Action {
     /// Offer one of the tasks the card lists under Work (a quest id).
     OfferTask(String),
-    /// Offer to trade (only a character who trades).
-    OpenTrade,
+    /// Open the ship's stores (only a character who hands things out).
+    OpenStores,
     /// Show the way to one of the card's places (a destination id).
     PointWay(String),
 }
 
 impl Action {
-    /// How the action is written in a reply and in the grammar: `offer_task:<id>`, `open_trade`,
+    /// How the action is written in a reply and in the grammar: `offer_task:<id>`, `open_stores`,
     /// `point_way:<id>`.
     pub fn wire(&self) -> String {
         match self {
             Action::OfferTask(id) => format!("offer_task:{id}"),
-            Action::OpenTrade => "open_trade".into(),
+            Action::OpenStores => "open_stores".into(),
             Action::PointWay(id) => format!("point_way:{id}"),
         }
     }
@@ -73,8 +73,8 @@ impl Action {
     /// The action a reply names, if it is one of the three kinds (whether it was GRANTED is
     /// [`Grants::allows`]).
     pub fn from_wire(s: &str) -> Option<Action> {
-        if s == "open_trade" {
-            return Some(Action::OpenTrade);
+        if s == "open_stores" {
+            return Some(Action::OpenStores);
         }
         let ok = |id: &str| !id.is_empty() && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
         if let Some(id) = s.strip_prefix("offer_task:").filter(|id| ok(id)) {
@@ -89,18 +89,18 @@ impl Action {
 pub struct Grants {
     /// Tasks it offers now: (quest id, the task's name).
     pub tasks: Vec<(String, String)>,
-    /// Whether it trades.
-    pub trade: bool,
+    /// Whether it hands things out.
+    pub stores: bool,
     /// Places it can show the way to: (destination id, the place's name).
     pub ways: Vec<(String, String)>,
 }
 
 impl Grants {
-    /// Every granted action, in the card's order: tasks, trade, the ways.
+    /// Every granted action, in the card's order: tasks, the stores, the ways.
     pub fn actions(&self) -> Vec<Action> {
         let mut out: Vec<Action> = self.tasks.iter().map(|(id, _)| Action::OfferTask(id.clone())).collect();
-        if self.trade {
-            out.push(Action::OpenTrade);
+        if self.stores {
+            out.push(Action::OpenStores);
         }
         out.extend(self.ways.iter().map(|(id, _)| Action::PointWay(id.clone())));
         out
@@ -109,7 +109,7 @@ impl Grants {
     pub fn allows(&self, a: &Action) -> bool {
         match a {
             Action::OfferTask(id) => self.tasks.iter().any(|(t, _)| t == id),
-            Action::OpenTrade => self.trade,
+            Action::OpenStores => self.stores,
             Action::PointWay(id) => self.ways.iter().any(|(w, _)| w == id),
         }
     }
@@ -120,8 +120,8 @@ impl Grants {
         for (id, name) in &self.tasks {
             lines.push(format!("- offer_task:{id} (offer the task \"{name}\")"));
         }
-        if self.trade {
-            lines.push("- open_trade (offer to trade)".into());
+        if self.stores {
+            lines.push("- open_stores (offer them the ship's stores)".into());
         }
         for (id, name) in &self.ways {
             lines.push(format!("- point_way:{id} (show the way to {name})"));

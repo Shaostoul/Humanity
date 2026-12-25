@@ -262,7 +262,7 @@ fn your_own_things_are_found_where_they_stand() {
 /// THE SEARCH FINDS BY NAME, KIND AND PLACE, BEST FIRST: "commons" puts the Commons first, before the two
 /// numbered ones across Main Street; "street
 /// 17" puts Street 17 first; "hangar" finds only hangars, the nearest to where you stand first;
-/// "store" finds only stores; a query of two words needs both; an empty query finds nothing; and no
+/// "store" finds every store aboard and the hatches of the ship's stores, nothing else; a query of two words needs both; an empty query finds nothing; and no
 /// search gives more than it is asked for.
 ///
 /// Seen red 2026-12-23 when the first commons across Main Street came: "left: "plot:commons-r7", right:
@@ -282,7 +282,10 @@ fn the_search_finds_by_name_kind_and_place_best_first() {
     let nearest = l.iter().filter(|f| f.kind == FindKind::Hangar).min_by(|a, b| a.at.distance(here).total_cmp(&b.at.distance(here))).unwrap();
     assert_eq!(h[0].id, nearest.id, "the nearest hangar first");
     let word = FindKind::Store.word().to_lowercase();
-    assert!(search(&l, &word, None, 50).iter().all(|f| f.kind == FindKind::Store), "'{word}' finds stores only");
+    let stores = search(&l, &word, None, 50);
+    assert!(stores.iter().all(|f| f.kind == FindKind::Store || f.name.to_lowercase().contains(&word)), "'{word}' finds stores only");
+    let shown = search(&l, &word, None, MOST_RESULTS);
+    assert!(shown.iter().any(|f| f.kind == FindKind::Store) && shown.iter().any(|f| f.kind == FindKind::Thing), "the hatches and the stores both show");
     assert!(search(&l, "mushroom commons", None, MOST_RESULTS).iter().all(|f| f.name.to_lowercase().contains("mushroom")), "both words are needed");
     assert!(search(&l, "  ", None, MOST_RESULTS).is_empty());
     assert!(search(&l, "e", None, 3).len() <= 3);

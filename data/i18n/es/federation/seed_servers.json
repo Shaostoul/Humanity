@@ -1,0 +1,10 @@
+{
+  "words": {
+    "servers/0/description": "El servidor del propio proyecto, y el más grande. La mayoría de los integrantes actuales está aquí, así que vincularse con él es el camino más corto para llegar a la gente.",
+    "servers/1/description": "Un segundo servidor de la misma persona que opera el primero. Sirve sobre todo como un segundo par mientras la red es pequeña."
+  },
+  "made_from": {
+    "servers/0/description": "b68519",
+    "servers/1/description": "618c69"
+  }
+}

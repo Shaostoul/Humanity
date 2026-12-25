@@ -244,6 +244,8 @@ pub mod home_probe;
 pub mod movie;
 pub(crate) mod moving_house;
 pub(crate) mod photo_mode;
+/// Moving house: the home goes to another address on the ship (2026-12-23).
+pub(crate) mod home_address;
 pub(crate) mod photo_people;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
@@ -474,6 +476,8 @@ pub mod neighbour_rooms;
 /// Neighbours' gardens drawn in your game (2026-11-14): each design's planted yard baked once at
 /// two levels and drawn at every neighbour plot near the eye.
 pub mod plot_gardens;
+/// The hedges' leaves, laid round the eye.
+pub mod hedges;
 /// The dry-stone walls' stones, drawn one by one round the eye.
 pub mod stones;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of

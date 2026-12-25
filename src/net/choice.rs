@@ -5,8 +5,8 @@
 //!
 //! WHY A NOTE. Three reviews in one day found ways a choice made on one of a person's devices was
 //! lost or reversed on another, all from one root: every device rebuilt the ticks from echoes of
-//! passes, and echoes arrive late, out of order, or never. So the choice travels on its own, the
-//! way the block list does (net/block_list.rs): a DM from me to me, sealed to my own key with the
+//! passes, and echoes arrive late, out of order, or never. So the choice travels on its own:
+//! a DM from me to me, sealed to my own key with the
 //! ordinary signed inner, whose text is exactly `[[hum:choice:v1]]<friend key>/<may>`. The key is
 //! the friend's identity key in lower-case hex; the `may` is the canonical one a pass carries
 //! (sorted, comma-joined, `invite` alone when nothing is ticked). The signed time of the DM is
@@ -65,16 +65,16 @@ mod tests {
     use super::*;
 
     /// THE NOTE'S BYTES AND ITS PARSE, against the vector both clients hold (10n): friend `ab12`,
-    /// may `invite,message,trade,voice_message` gives exactly
-    /// `[[hum:choice:v1]]ab12/invite,message,trade,voice_message`, which reads back the same; a note
+    /// may `give,invite,message,voice_message` gives exactly
+    /// `[[hum:choice:v1]]ab12/give,invite,message,voice_message`, which reads back the same; a note
     /// with no may, no key, a key with a space, or a may word outside the pass's five is not
     /// usable, yet is still never shown as a message.
     /// Seen red 2026-10-10 with `CTL_CHOICE` spelt "[[hum:choice:v2]]" in net/dm_pq.rs: "the vector
     /// both clients hold" failed (left "[[hum:choice:v2]]ab12/...").
     #[test]
     fn the_note_has_the_agreed_bytes_and_reads_back() {
-        let note = ChoiceNote::new("ab12", "invite,message,trade,voice_message");
-        assert_eq!(note.text(), "[[hum:choice:v1]]ab12/invite,message,trade,voice_message", "the vector both clients hold");
+        let note = ChoiceNote::new("ab12", "give,invite,message,voice_message");
+        assert_eq!(note.text(), "[[hum:choice:v1]]ab12/give,invite,message,voice_message", "the vector both clients hold");
         assert_eq!(ChoiceNote::parse(&note.text()), Some(note.clone()), "it reads back");
         assert!(ChoiceNote::is_note(&note.text()));
         let all_off = ChoiceNote::new(&"0f1e".repeat(976), "invite");
@@ -87,7 +87,7 @@ mod tests {
             "[[hum:choice:v1]]ab12/message,fly",
             "[[hum:choice:v1]]ab12",
             "[[hum:choice:v1]]AB12/message",
-            "[[hum:choice:v1]]ab12/trade,message",
+            "[[hum:choice:v1]]ab12/message,give",
         ] {
             assert_eq!(ChoiceNote::parse(bad), None, "not a usable note: {bad}");
             assert!(ChoiceNote::is_note(bad), "but never shown as a message: {bad}");

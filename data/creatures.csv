@@ -161,7 +161,7 @@ nano_swarm,Nano Swarm,robot,nanus_examen,60,50,0,small,2,4.0,walk|fly,energy,agg
 berry_bush,Berry Bush,plant,rubus_fruticosus,30,0,0,small,15,0,walk,photosynthetic,passive,forest|grassland|farmland,fiber_g:80:500:1000|fruit_berries_0:60:1:2,stationary,false,70,Thorny wild bush heavy with seasonal berries,fruit_berries_0:2:600
 wild_flax,Wild Flax,plant,linum_usitatissimum,12,0,0,tiny,2,0,walk,photosynthetic,passive,grassland|farmland|wetland,fiber_flax_0:100:1:2,stationary,false,75,Slender wild fiber plant with pale blue flowers,fiber_flax_0:1:900
 # === RESOURCE NODES (v0.982, the forage faucet) ===
-# Stationary harvestables giving the raw-material tree a non-vendor source:
+# Stationary harvestables giving the raw-material tree a source besides the ship's stores:
 # walk-up [E] collect on a regrow cooldown (abstracted gathering; the real
 # chop/quarry tool verbs are a future arc and will deepen these same nodes).
 fallen_log,Fallen Log,plant,lignum_mortuum,40,0,0,medium,80,0,walk,none,passive,forest|taiga|grassland,wood_log_0:100:1:3|fiber_g:40:500:500,stationary,false,65,Weathered deadfall good for firewood and lumber,wood_log_0:2:480

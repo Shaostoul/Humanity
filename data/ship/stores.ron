@@ -1,0 +1,96 @@
+// WHAT THE SHIP'S STORES GIVE OUT (crates/humanity-systems/src/stores.rs, docs/design/ship-stores.md): at the stores hatch
+// every home has, and from the crew who hand things out. Each shelf is a kind of thing, named as data/items.csv names its
+// categories, and lists the items on it by their id there.
+//
+// Nothing here has a price, for there is no money in the game, and the stores never run out: "Resources from fleet storage are
+// infinite until further notice." (the operator, 2026-12-24). They take anything back, whether it stands here or not.
+//
+// Add a line with an item's id to have the stores keep it; save the file and it is on the shelf.
+(
+    shelves: [
+        (id: "agricultural", items: [
+            "blue_sticky_cards_0", "bt_kurstaki_0", "bumblebee_colony_0", "cucumeris_mites_0", "encarsia_formosa_0",
+            "floating_row_cover_0", "garden_lime_0", "garden_sulfur_0", "iron_phosphate_bait_0",
+            "potassium_bicarbonate_0", "predatory_mites_0", "yellow_sticky_cards_0",
+        ]),
+        (id: "armor", items: [
+            "hazmat_suit_0", "spacesuit_0",
+        ]),
+        (id: "chemical", items: [
+            "sulfur_powder_0",
+        ]),
+        (id: "construction", items: [
+            "window_frame_0",
+        ]),
+        (id: "electronics", items: [
+            "antenna_0", "battery_large_0", "battery_small_0", "camera_0", "circuit_board_0", "computer_terminal_0",
+            "cpu_0", "data_chip_0", "generator_portable_0", "lens_0", "radio_0", "sensor_module_0", "solar_panel_0",
+        ]),
+        (id: "food_processed", items: [
+            "bread_0", "butter_0", "canned_food_0", "cheese_0", "cooking_oil_0", "dried_meat_0", "fish_grilled_0",
+            "flour_0", "ration_basic_0", "stew_meat_0", "water_purified_0",
+        ]),
+        (id: "food_raw", items: [
+            "egg_0", "fruit_apple_0", "fruit_berries_0", "grain_wheat_0", "honey_0", "honeycomb_0", "milk_0",
+            "raw_fish_0", "raw_meat_0", "rice_0", "salt_food_0", "sugar_0", "vegetable_carrot_0", "vegetable_corn_0",
+            "vegetable_potato_0", "vegetable_tomato_0",
+        ]),
+        (id: "furniture", items: [
+            "bed_single_0", "chair_0", "chest_wood_0", "door_wood_0", "flag_0", "lamp_desk_0", "table_work_0",
+        ]),
+        (id: "machine", items: [
+            "anvil_0", "ceramic_printer_0", "chemistry_set_0", "electronics_bench_0", "forge_0", "loom_0",
+            "metal_printer_0", "plastic_printer_0", "recycler_0", "rolling_mill_0", "smelter_0", "stove_0",
+            "water_purifier_0", "workbench_0",
+        ]),
+        (id: "medical", items: [
+            "antibiotics_0", "antidote_0", "antivenom_0", "bandage_0", "blood_bag_0", "blood_pack_0",
+            "med_kit_advanced_0", "medkit_0", "ors_sachet_0", "painkillers_0", "poultice_0", "splint_0",
+            "stim_pack_0", "stimulant_0", "surgical_kit_0", "toothpaste_0", "vitamins_0",
+        ]),
+        (id: "misc", items: [
+            "backpack_large_0", "book_blank_0", "fish_oil_0", "flask_0", "lockpick_0", "lye_0", "map_paper_0",
+            "paint_0", "water_bottle_0", "water_bottle_empty_0", "water_jerrycan_empty_0",
+        ]),
+        (id: "processed", items: [
+            "aluminum_beads_g", "aluminum_wire_g", "bolt_box_0", "brass_beads_g", "bronze_beads_g",
+            "carbon_fiber_sheet_0", "cement_0", "ceramic_plate_0", "ceramic_powder_g", "cloth_g", "concrete_block_0",
+            "copper_beads_g", "copper_wire_g", "diesel_0", "gasoline_0", "glass_beads_g", "glass_pane_0",
+            "gold_beads_g", "gunpowder_0", "iron_beads_g", "leather_g", "linen_cloth_0", "nail_box_0", "pipe_metal_0",
+            "plastic_pellets_g", "platinum_beads_g", "plywood_0", "rubber_pellets_g", "silk_cloth_0",
+            "silver_beads_g", "steel_beads_g", "steel_plate_0", "stone_brick_0", "tin_beads_g", "titanium_beads_g",
+            "wood_plank_0", "zinc_beads_g",
+        ]),
+        (id: "raw_material", items: [
+            "bauxite_0", "clay_raw_0", "coal_0", "copper_ore_0", "crystal_quartz_0", "diamond_raw_0", "emerald_raw_0",
+            "gold_ore_0", "gravel_0", "ice_block_0", "iron_ore_0", "lead_ore_0", "marble_0", "obsidian_0",
+            "oil_crude_0", "platinum_ore_0", "produce_bamboo_0", "raw_rubber_0", "ruby_raw_0", "rutile_0",
+            "saltpeter_0", "sand_0", "sapphire_raw_0", "silver_ore_0", "soil_bag_0", "stone_raw_0", "sulfur_0",
+            "tin_ore_0", "uranium_ore_0", "wood_log_0", "zinc_ore_0",
+        ]),
+        (id: "raw_organic", items: [
+            "beeswax_0", "bone_0", "feather_0", "fiber_cotton_0", "fiber_flax_0", "fiber_hemp_0", "hay_0",
+            "leather_hide_0", "resin_0", "silk_thread_0", "wool_0",
+        ]),
+        (id: "seeds", items: [
+            "seed_apple_0", "seed_banana_0", "seed_barley_0", "seed_basil_0", "seed_bean_0", "seed_button_mushroom_0",
+            "seed_cabbage_0", "seed_carrot_0", "seed_coffee_0", "seed_corn_0", "seed_cotton_0", "seed_flax_0",
+            "seed_garlic_0", "seed_hemp_0", "seed_jute_0", "seed_lettuce_0", "seed_oat_0", "seed_onion_0",
+            "seed_oyster_mushroom_0", "seed_pea_0", "seed_potato_0", "seed_pumpkin_0", "seed_rice_0",
+            "seed_shiitake_0", "seed_spinach_0", "seed_squash_0", "seed_strawberry_0", "seed_sunflower_0",
+            "seed_sweet_potato_0", "seed_tomato_0", "seed_wheat_0",
+        ]),
+        (id: "tool", items: [
+            "axe_0", "canning_jar_0", "chisel_0", "compass_0", "file_metal_0", "fishing_rod_0", "flashlight_0",
+            "food_thermometer_0", "hammer_0", "hoe_0", "lantern_0", "microscope_0", "multimeter_0", "pickaxe_0",
+            "pliers_0", "pressure_canner_0", "rope_0", "saw_hand_0", "screwdriver_phillips_0", "sextant_0",
+            "shovel_0", "soldering_iron_0", "telescope_0", "torch_handheld_0", "water_bath_canner_0",
+            "wrench_adjustable_0",
+        ]),
+        (id: "weapon", items: [
+            "arrow_0", "bolt_crossbow_0", "bow_recurve_0", "bullet_pistol_0", "bullet_rifle_0", "crossbow_0",
+            "knife_combat_0", "mace_0", "pistol_0", "rifle_0", "shield_round_0", "shotgun_0", "spear_0", "staff_0",
+            "sword_0",
+        ]),
+    ],
+)

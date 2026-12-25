@@ -40,7 +40,7 @@
 #     an ordinary stack that the inventory code already counts, weighs, saves and moves.
 #     `mounted_item` goes; a point holds six PALS pouches or thirty rounds because six or thirty
 #     stacks name it.
-#   Armor: EquipmentRegistry::armor_from_worn (crates/humanity-systems/src/economy/mod.rs) sums the
+#   Armor: EquipmentRegistry::armor_from_worn (crates/humanity-systems/src/equipment.rs) sums the
 #     worn items' armor_* per type and caps at 0.85. A mounted attachment's armor_* adds to its
 #     host's values before that sum.
 #   Strikes: a host with an attachment that has damage > 0 gains that strike (a rifle with a

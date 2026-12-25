@@ -1447,6 +1447,9 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.reduce_motion_note"));
+        if with_hint(ui, "settings.press_once_hint", |ui| widgets::toggle(ui, theme, t("settings.press_once"), &mut state.prefs.settings.press_once)) {
+            state.prefs.settings_dirty = true;
+        }
 
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
@@ -2215,7 +2218,8 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     use crate::gui::widgets::Hint;
     let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
+        // The buttons go on under the box where the row is too narrow for all three (Spanish at 200%).
+        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| { ui.horizontal_wrapped(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.prefs.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
@@ -2244,7 +2248,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             if enter || save {
                 state.save_settings();
             }
-        });
+        }); });
         // What the setting resolves to right now, so a wrong path is
         // visible here and not only on a wall screen's error page.
         let status = media_status_line(&state.prefs.settings.ffmpeg_path);

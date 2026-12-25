@@ -3575,7 +3575,7 @@ that lasts 4 s, which the old single retry after 2 s could not survive.
 ## BUG-143: 140 of the vendor's 300 trade goods are not items, so the shop silently never offers them (FIXED v0.1453.0, found 2026-10-04)
 
 **Seen:** the fact check of the Stone, Clay and Earth guide noticed `clay_0` in
-`data/trade_goods.ron` with no such item in `data/items.csv` (which calls it
+`data/trade_goods.ron` (removed) with no such item in `data/items.csv` (which calls it
 `clay_raw_0`). A count over both files: 140 of the 300 trade-good ids are not
 items, among them dirt, bamboo, sulfur, cotton, flax, hemp, lumber, brick, tin
 ingots, cotton cloth, nails and steel pipe.
@@ -3668,7 +3668,7 @@ it does (buy logs, saw planks, build a bow; buy copper ore, smelt, make servo
 motors, build a light mech that sold for 4000 from 1317 of goods).
 
 **Fix:** test `no_recipe_resells_for_more_than_its_inputs_cost`
-(`crates/humanity-systems/src/economy/mod.rs`) works out every item's cheapest cost, buying
+(`crates/humanity-systems/src/economy/mod.rs` (removed)) works out every item's cheapest cost, buying
 it or crafting it from cheaper inputs with byproducts credited, through the
 runtime's own loaders and the vendor's own price functions, and names every
 recipe whose outputs sell for more; it also fails on a cycle of recipes that
@@ -3706,7 +3706,7 @@ price), not in lowering every price below 0.4x its parts.
 
 **Fix:** the trading post pays a better grade its multiple of the standard
 price only up to a ceiling set by what the good's parts cost there
-(`crates/humanity-systems/src/economy/parts.rs`). At a grade whose multiple is m it pays
+(`crates/humanity-systems/src/economy/parts.rs` (removed)). At a grade whose multiple is m it pays
 the smaller of m times the standard price and the parts' price less the
 standard good's shortfall divided by m. Made from parts bought at the post,
 a standard good comes back (parts minus standard) short of what the parts
@@ -3744,7 +3744,7 @@ curve could sit on top of it later. The economy has no realism modes to
 pair it with; Creative and Dev crafting take no inputs, so selling what
 they make stays free money by those modes' design, as before.
 
-**Tests** (in `crates/humanity-systems/src/economy/parts.rs` unless named):
+**Tests** (in `crates/humanity-systems/src/economy/parts.rs` (removed) unless named):
 - `no_grade_sells_back_for_more_than_its_parts_cost`: for all 350 recipes
   whose inputs the post sells or can be made from them (78 of them make a
   graded good it buys) and every grade, ungraded and the six of
@@ -7366,7 +7366,7 @@ he noticed the "2+ hour task".
 
 ## BUG-245: the invite links always name united-humanity.us, whichever server they are for (FIXED 2026-11-04, found 2026-11-03)
 
-**Recorded** in `docs/design/chat-channels.md` section 9 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
+**Recorded** in `docs/design/chat-channels.md` section 12 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
 - **FIXED (2026-11-04): both show and copy the server's own chat address, `https://<the server>/chat`, the way Copy link builds a room's.** `src/gui/pages/chat/channel_link.rs` `invite_address` (the server's origin from `server_origin`, as the app dials it, and whether its host is public by `is_public_host`, the rules shared with the website's `web/shared/chat-links.js`) and `copy_invite_link`, which copies it and says so through the same words as Copy link (`chat.copy_link_done`, or `chat.copy_link_done_private` for a server with no public address: copied all the same, the notice saying it opens only on this computer or its home network). Server Settings draws the address, a line under it for a server with no public address (`chat.invite_private`), and the same button. Words by key (`chat.copy_invite_link` and its hint, `chat.invite_link_label`); the hint keeps the old tooltip's note that an invite-only server also needs a one-time code from an admin.
   - *Gone with it:* Server Settings' group branch, `https://united-humanity.us/chat/group/<id>`. No page of either app opens that address, and its condition (`resolve_group`, the profile card's key matched against the group ids) is never true for a person's key; a group's invite is its ticket, on the group's cog in the chat.
   - *The website* lists only its own server's chat and has no invite link, so there is nothing to mirror.
@@ -8635,7 +8635,7 @@ he noticed the "2+ hour task".
 - **Symptom**: `web/pages/market-app.js` opened its own socket and sent `identify` with the old `humanity_key` (or, with none, a made-up `viewer_...` key) and never answered the relay's identify challenge. The relay binds a socket only after that proof (Inc3b), so it dropped every frame the page sent (`listing_browse`, `listing_create`, `review_create`, ...), closed the socket after 30 seconds, and the page reconnected every 3 seconds for ever: the Classifieds never loaded and nothing a visitor posted arrived. The Trade page had the same flaw until 2026-10-10 and was fixed alone.
 - **Cause**: the Market's socket code predated the identify proof and was never moved to the signed sign-in that the Trade, Tasks, Files and Organisations pages use.
 - **Fix**: the merged Market signs in once, through `/shared/relay-session.js` (`marketConnect`), with the identity Chat keeps in the browser (`getPqIdentity`); listings and trades ride that one socket; with no identity the page opens no socket and says to open Chat first, with Try again.
-- **Held by**: `scripts/tests/trading-web.test.js` (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
+- **Held by**: `scripts/tests/trading-web.test.js` (removed) (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
 
 ## BUG-412: the screens rig's inventory click no longer opens or closes the container (FIXED 2026-11-29, found 2026-11-27)
 
@@ -8715,7 +8715,7 @@ he noticed the "2+ hour task".
 **Found by** the glossary pass (2026-11-28), writing the Sell Order entry from the code.
 - **Cause**: the relay's fill (`storage/trading.rs` `fill_trade_order`) only records the sale: the order's count goes down and a history row is written; no items and no money move (the server holds no one's). The website's Market answered a fill with "Bought." (`market.orders.bought`) and the Buy button's hint said it "Buys".
 - **Fix**: the page says the sale is recorded, that nothing has changed hands, and how to get the items, a trade with the seller (`market.orders.sale_recorded`, the old key removed; `buy_hint` says it records). The desktop has no flow that buys from sell orders.
-- **Held by**, seen red first: `scripts/tests/trading-web.test.js` "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
+- **Held by**, seen red first: `scripts/tests/trading-web.test.js` (removed) "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
 
 ## BUG-422: glossary marks in hover hints never showed, and the glossary check could not see them (FIXED 2026-11-28, found 2026-11-28)
 
@@ -8870,13 +8870,43 @@ he noticed the "2+ hour task".
   - *The Profile page signed in as "user"* when Chat had saved no name, and "user" is no placeholder, so the relay registered it to the key: it sends no name now and is signed in under the one already registered.
   - Wording: the profile request's comment and the technical page ("per person": the limit is per key) say what is true. The cross-device gap the critic raised is BUG-437.
 
-## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (OPEN, the words shipped 2026-11-29)
+## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (blocks between devices with one recovery phrase FIXED 2026-12-24; a device added with a link code still OPEN)
 
 - **Found**: the sixth review of BUG-436 (2026-11-29), older than it but widened by the profile check trying every key of a name.
 - **What happens**: each device linked to a name by a link code has a key of its own and gives friendship passes of its own (passes are shared only among devices holding the same key, through that key's own mailbox; storage/friend_passes.rs says why a withdrawal is its key's). Ann blocks or unfollows Bob on her phone: the phone's passes are taken back, but the pass her laptop gave still unlocks her friends-only links, location and personal details on her profile (handlers/profile.rs tries every key of her name), and Bob's messages and calls to the laptop stay in the friends lane until she unfollows or blocks him on the laptop too.
 - **Said now** (2026-11-29): both apps say so where Unfollow and Block are, when the server's device list shows the account has other devices, naming them: under Block on the desktop's profile card (`own_profile.rs other_devices_words`, `blocking.rs`), and as a notice after an Unfollow or a Block on the website (`web/shared/other-devices.js`, `chat-privacy.js sayOtherDevicesKeepPasses`); words by key with a hint (`person.other_devices_note`, `person.other_devices_hint`). Held by `own_profile::tests::the_other_devices_are_named_under_unfollow_and_block` and `scripts/tests/name-held-web.test.js` ("the other devices are named").
-- **The fix, not built**: the person's devices telling each other about blocks, unfollows and withdrawals, verified as the same person, which is what the device cards of `docs/design/dm-forward-secrecy.md` rung 1 make possible (each device's card signed by the person's identity). No cross-key sync is built before them (the coordinator, 2026-11-29).
-- **Waits (2026-12-17, the bug lane)**: on the device cards of `docs/design/dm-forward-secrecy.md` rung 1, which let a person's devices tell each other about blocks and withdrawals as the same person; the coordinator ruled out any cross-key sync before them (2026-11-29). What happens is said in both apps meanwhile.
+- **Looked at again (2026-12-24)**: a person has two kinds of second device. One restored from the
+  recovery phrase has the same key, and a block reached it only as a note in the person's own mailbox,
+  gone after 30 days: a device that was off for longer never heard of it, and a new one started with
+  nobody blocked. One added with a link code has a key of its own, and hears nothing at all. The two
+  bullets that stood here said the device cards of `docs/design/dm-forward-secrecy.md` rung 1 would cure
+  this. They do not: a device card is signed by the identity it belongs to, so it joins the devices of
+  ONE identity, the first kind.
+- **Fixed for the first kind (2026-12-24)**: one sealed block list, held by every server the person uses
+  and joined on every device (`docs/design/blocking-and-safe-mode.md` 10d): `src/net/block_list.rs`,
+  `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
+  months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
+  back what it gave them itself.
+- **Open for the second kind**: what a device added with a link code gave stays until the person blocks
+  there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
+- **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
+  server could not read was taken for an empty one; a friendship begun again after an Unblock was taken
+  back on the person's second server; a building permit outlived Block and Unblock; a pass read later in
+  the mailbox was dropped without being withdrawn; a server that could read the list but not write it was
+  asked again for ever; a device that heard late of a block since lifted took back the friendship begun
+  again after it, because a follow had no date (it has one now, `befriended_at`), and later because a
+  pass had none (it has one now, `SentPass.at`); a direct message that waited for a connection went to
+  somebody blocked meanwhile; a request or a pass still being sealed when Block was pressed went out on the
+  website; a pass marked "changed on my other device" by the block's own withdrawal was never given again;
+  a file's note waiting for somebody blocked held up, on the website, the notes to everybody after them;
+  and the website let somebody blocked be followed.
+- **Held by**: `src/net/block_list_tests.rs`, `src/engine/block.rs`, `src/engine/household_tests.rs`,
+  `what_is_given_after_an_unblock_counts_on_every_device` (src/engine/crossing_tests/put_answer_parity.rs),
+  `a_block_list_reaches_every_device_of_its_owner_and_nobody_else` (src/relay/features.rs),
+  `scripts/tests/block-web.test.js`, and `nothing_that_waited_goes_to_somebody_i_blocked`
+  (src/gui/pages/chat/outbox_tests.rs) with its twin in `scripts/tests/chat-outbox-web.test.js`. The rules were broken on purpose one by one, and each break turned a
+  test red.
+
 ## BUG-438: the website's person card Follow button did nothing (FIXED 2026-11-30, found 2026-11-30)
 
 - **Symptom**: on the website, a person's card (web/chat/chat-profile.js `showViewProfileCard`) offered Follow or Unfollow; pressing it closed the card and nothing happened: no follow notice went, and the person never heard.
@@ -9519,9 +9549,9 @@ he noticed the "2+ hour task".
 ## BUG-518: four signed routes carried the key and signature in the address, which nginx refuses as too long (FIXED 2026-12-11, found 2026-12-11)
 
 - **Found**: by the fact-checker of `docs/design/relay-request-checks.md` during the 2026-12-11 docs audit, then one read-only probe of the live site: `GET https://united-humanity.us/api/vault/sync` with a full-length key and signature answered **414 URI Too Long**, while the same request with a short key reached the relay (400). Not reported by a person.
-- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/trading.js` about line 709: cancelling a sell order). On the live site those website actions cannot work.
-- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/trading.js` `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
-- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/trading-web.test.js`) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
+- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/trading.js` (removed) about line 709: cancelling a sell order). On the live site those website actions cannot work.
+- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/trading.js` (removed) `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
+- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/trading-web.test.js` (removed)) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
 
 ## BUG-519: a Settings row's long label pushed its control sideways instead of wrapping (FIXED 2026-12-12, found 2026-12-12)
 
@@ -10218,9 +10248,9 @@ he noticed the "2+ hour task".
 
 ## BUG-599: the website's "Your trades" said "Loading your trades..." for good for someone with no trades (FIXED 2026-12-21, found 2026-12-20, GitHub #54)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #54): signed in with a display name, the Market's "Your trades" kept saying "Loading your trades..." after a reload and 15 seconds, with no console or network error.
-- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/trading.js` `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
-- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/trading.rs` `tick`).
-- **Held by**: `scripts/tests/trading-web.test.js`, "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
+- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/trading.js` (removed) `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
+- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/trading.rs` (removed) `tick`).
+- **Held by**: `scripts/tests/trading-web.test.js` (removed), "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
 
 ## BUG-600: the Market Directory counted offerings the list never shows, and its empty list told visitors an admin's command line (FIXED 2026-12-21, found 2026-12-20, GitHub #53)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #53): the directory said "1 offering from 2 providers" beside "No offerings here yet. Publish yours with scripts/import-offerings.mjs (docs/admin/market-importer.md)".
@@ -10613,7 +10643,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
 - **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
-- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron`'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
+- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron` (removed)'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
 - **Test**: `a_masterwork_still_fetches_more_than_a_standard_good` (at least 75 goods pay for skill, the hammer and the processor by name), `no_grade_sells_back_for_more_than_its_parts_cost` (no round of buying, making and selling is free money, the work counted), `the_grade_rule_on_hand_numbers`.
 
 ## BUG-644: on a slow connection the website's How-to page showed the names of its words ("title", "line", "loading") until they came (FIXED 2026-12-22, found 2026-12-22)
@@ -10737,7 +10767,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   - Five sentences in the app sent people to Settings, Security to unlock. The app has no such section there: it is Settings, Account. (The website has one, and its words keep it.)
   - `scripts/humanity-smoke-check.sh` looked for the relay's code where it was before v0.90, so that step could only fail. It could not have been passing since.
   - About 90 lines of comments in `src/gui/mod.rs` described fields that had moved away. The two findings among them (why clouds scatter light many times, and by how much) are beside their fields in `src/gui/areas/world_dev.rs`; the rest is gone.
-- **Held by**: `scripts/tests/trading-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
+- **Held by**: `scripts/tests/trading-web.test.js` (removed) ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
 
 ## BUG-659: the desktop app did not connect again to someone in a voice room after the connection was lost (FIXED 2026-12-22)
 
@@ -11266,7 +11296,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
   sends any more.
 - **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
-  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  already going (`src/relay/live.rs` `stream_refusal`, asked by its `kept_off`). Whoever is
   refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
@@ -11832,6 +11862,158 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
+  other never arrived.
+- **What a person met**: each followed the other, each was told that a contact request had gone, and each found the other's under
+  Requests. Until one of them pressed Accept a message was refused, with "Not sent: this person takes messages only from people they
+  chose."
+- **Cause**: the desktop app takes a request from somebody I follow as their answer (`Arrival::Completes`); the website never asked
+  whether I follow them (`ingestContactRequest` in `web/chat/chat-privacy.js`, since 2026-10-09). The other way round, neither app
+  took Follow or Add on somebody whose request was already listed as the Accept it is, so their pass stayed in the list unused.
+- **Fix**: both, in both apps, and whoever was left like this is settled on their next connection. A request from somebody my pass is
+  held back from, by the protected setup or because my other device withdrew it, is still listed, so nobody ends up half a friend. A
+  pass is its giver's follow too: whoever is settled this way may never have got the follow notice itself, and was told they had not been
+  followed back. A block is never got round.
+- **Held by**: six tests in `scripts/tests/reach-web.test.js` (from "a contact request from somebody I follow makes us friends, with
+  nothing to accept"; each rule taken out and its test seen red),
+  `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
+  sealed and signed by each, in `contact-request-pair-v1.json`.
+
+## BUG-749: on the website a message could go to somebody else, or into a public room, if another conversation was opened just after Send (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while looking for why a message was drawn twice.
+- **What a person met**: nothing told them. They wrote to one person, pressed Send and opened another conversation while the page was
+  still waiting for the first person's key, which can take 8 seconds the first time: the message was sealed to the second person and sent
+  to them. In the shorter wait before it, while the text is checked for the recovery phrase, opening a room posted it there for everybody.
+- **Cause**: `sendComposedContent` (web/chat/chat-ui.js) asked which conversation was on screen again after each wait. So did a group's,
+  an organisation's, a room's and a thread's own send, and a picture uploaded for a room.
+- **Fix**: where it goes is settled as Send is pressed and handed on through every wait. It is drawn only if that conversation is still
+  open, and the box is emptied only of what was sent. A picture for a room is not sent if the room was left, and says so, as a private
+  file already did.
+- **The desktop app** reads the conversation once, as Send is pressed, and never had this.
+- **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
+  red on the website as it was.
+
+## BUG-750: on the website a message written just as the connection came back never went, and read as sent (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the block list's automatic check, with real pages on a throwaway server, in one run of three: the page sent
+  nothing and showed the tick. Nobody has reported it. Brought about on purpose there, with a message written 0 to 230 ms after each
+  reconnect: 5 of 80 lost on the website as it was, 5 of 80 with BUG-749 fixed, every one with the tick; none of 80 with this fix.
+- **What a person met**: the tick, on a message the other person never got.
+- **Cause**: every connection loads the page's store again, and `init` (web/chat/chat-dm-store.js) emptied the state before it had
+  read the stored one. What was put in between was wiped with it: a message left the list of those waiting to go, and one on no list
+  reads as sent. A follow, a block or a read mark made in that moment could go the same way.
+- **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
+  since that is the newest.
+- **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
+## BUG-751: a wall screen went blank for a frame when its page asked to be laid out again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: a page on a screen in the world (the chat in the screens den) flashed empty for one frame whenever a page
+  read back in, a window grew to fit, or a short conversation settled at the bottom.
+- **Cause**: egui draws a frame a second time when the page asks (`request_discard`), and `src/gui/screen_surface.rs`
+  `ScreenCore::run_with` handed its content over once: the second drawing, the one shown, was empty.
+- **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
+- **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
+  `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
+
+## BUG-752: on the website a direct message could be drawn twice (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers.
+- **What a person met**: a message sent just as the connection came back stood twice in their own conversation until it was opened
+  again. It had gone once. One arriving just as they opened the conversation could do the same.
+- **Cause**: a message is kept first and drawn a moment later. When the conversation was drawn again from the store in between, as the
+  mailbox was read or the conversation opened, it was there already and came a second time.
+- **Fix**: `web/chat/chat-dms.js` `addDmMessage` leaves a message that is on the screen already (`dmDrawn`: who, when and what).
+- **Held by**: "a message is drawn once, though its conversation is drawn again while it is kept" in
+  `scripts/tests/send-target-web.test.js`, seen red with two rows, as the real check had it.
+
+## BUG-754: on the website, opening the chat box and closing it at once could mark notices seen that nobody saw (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: a message that came just as they opened and closed the chat box put no number on the bell.
+- **Cause**: the page around the box tells the chat inside that the box is open, or that the bell was pressed, by a message that comes a
+  moment later. The chat marked everything seen on that word, though the box could be closed again by then (BUG-723's fix asked only as
+  a notice arrives).
+- **Fix**: `web/chat/chat-notify.js` `markSeen` does nothing while the Notices are not on the screen; opening the box tells it again.
+- **Held by**: `scripts/tests/notify-list-web.test.js`, test 11, seen red for each of the two words. The bell's browser test
+  (`scripts/tests/top-bar-web.test.js`), which failed now and then on GitHub, failed for this: on a busy machine 14 times of 75 before the
+  fix and 0 of 75 after it.
+
+## BUG-753: a follow or a friendship pass that came over a server you were not looking at was filed as a message and lost (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: reading how a block reaches the servers the desktop app is parked on (BUG-437).
+- **What a person met**: with two servers saved in the desktop app and the other one open, somebody following them, giving
+  them a pass or unfollowing them there changed nothing. The conversation in the sidebar showed `[[hum:follow]]` as if
+  the person had written it, and the read position had moved on, so opening that server never made it good. Their own
+  follows and unfollows made on another device went the same way: a pass that device had withdrawn still counted as given.
+- **Cause**: the parked path (`src/engine/bg_connections.rs` `bg_screen`) asked for every other kind of note, and not for
+  these three.
+- **Fix**: both paths take them in with one function (`src/engine/dm.rs` `apply_control`). What is left to send, a pass
+  owed or a withdrawal, waits in that server's store until the app is on it (`ingest_control_parked`).
+- **The website** has one server open at a time and is not touched by it.
+- **Held by**: `a_parked_server_takes_in_follows_and_passes` (src/engine/crossing_tests/put_answer_parity.rs).
+
+## BUG-755: a profile's bio was cut at a "<" (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: "I <3 cats" was saved as "I ", and nothing said so.
+- **Cause**: the server took tags out of a bio by dropping everything from a "<" to the next ">", also where no tag was and where no
+  ">" came (`src/relay/handlers/profile.rs`).
+- **Fix**: every word is kept. A "<" that could start a tag, one with a letter, "/", "!" or "?" right after it, gets a space after it, so
+  no page can take it for one (`no_tags`).
+- **Held by**: `a_bio_keeps_every_word_and_holds_no_tag` (src/relay/handlers/profile_tests.rs).
+
+## BUG-756: the server kept a record of who streamed and when, from a screen sharing no app uses any more (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading what still asks for the Stream switches after BUG-702. The operator, asked whether the
+  old messages and the stream history should be permanently deleted from the server: "Yes, delete them".
+- **What it was**: the first screen sharing (one stream at a time for a whole server) left eleven messages in the server's code,
+  and two tables: `streams` (whose key, the title, when it started and ended) and `stream_chat` (what was said beside it,
+  under a name). Neither app had sent the messages for a long time, but the server still answered anyone who did, and
+  whoever had streamed that way stayed on record.
+- **And in the log**: today's live streams keep nothing in the database, but the server wrote "live: '<name>' went live" and
+  "ended after" in its log, which nothing deletes. The check that keeps names out of that log knew the
+  word `streamer_name`, not that a stream's id is its streamer's name.
+- **Fix**: the messages, their code and the two tables are gone. A server that still has the tables drops them when it
+  starts, and the rows leave its file too (docs/ai/storage.md, "Removed tables"). A stream's start and end are logged
+  without a name. Go Live, Watch and `/api/live` never read any of it; the one function they shared with it, whether a role
+  may stream (`stream_refusal`), lives in `src/relay/live.rs` now. A muted person still cannot go live (`kept_off`).
+- **Tests**: `a_server_sheds_the_old_screen_sharings_tables` (the database of an older server with a stream and its chat in
+  it), `organisations_leave_no_trace_on_the_relay` (a fresh one never makes them), `the_scanner_finds_what_it_looks_for` and
+  `the_relay_log_names_nobody_at_routine_events` for the log.
+
+## BUG-757: somebody followed while you were offline was never told (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading how a block and a follow wait for a connection (BUG-437).
+- **What a person met**: following somebody with no connection showed them as followed, in both apps, and that was all.
+  The notice was dropped: the other person never saw "follows you", so they could not follow back, the two never became
+  friends, and a phone or a second computer with the same recovery phrase did not follow them either. It came right only
+  by unfollowing and following again while connected.
+- **Cause**: an Unfollow that cannot go out waits for the next connection (section 10n of
+  docs/design/blocking-and-safe-mode.md); a follow was sent or lost.
+- **Fix**: a follow waits the same way, on the website and in the desktop app, and is signed with when it was made. One of
+  the two waits for each person, the last word. It is dropped when they were unfollowed or blocked before it went.
+- **Beside it**: an older follow or Unfollow of yours, made on another device and read in the mailbox at the next
+  connection, undid the newer one still waiting here. The later word stands now.
+- **Tests**: "a follow made offline waits, both copies, and goes on the next connection; an Unfollow after it replaces it"
+  and "a follow or an Unfollow still waiting is not undone by an older one of mine read in the mailbox"
+  (scripts/tests/choice-web.test.js), each seen red with its half taken out; `sequence_a_follow_made_offline`
+  (src/engine/choice_tests.rs).
+
+## BUG-758: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
+  street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
+  stood where it should and faced the other way.
+- **Cause**: `Storage::unpack_pieces` wrote a piece's place back and not its turn. Found while moving house was joined with it.
+- **Fix**: one statement writes both (`src/relay/storage/world_pieces.rs` `stand_at`), and moving house uses the same.
+- **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
+  unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
+  there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
 
 ## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
 

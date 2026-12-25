@@ -24,13 +24,14 @@ pub struct GroundLook {
     pub strength: f32,
     /// A colour laid over it; how solid that is, is the tint's strength.
     pub tint: C,
-    /// How solid the boxes on it are. The words in them are always solid.
+    /// How solid the boxes on it are. The words in them are always solid. Half, since 2026-12-24 (the operator:
+    /// "Can we do something to soften the harsh black boxes under text?"); the website's sky counts as a picture.
     pub boxes: f32,
 }
 
 impl Default for GroundLook {
     fn default() -> Self {
-        GroundLook { file: String::new(), color: (1.0, 1.0, 1.0, 1.0), size: 1.0, strength: 0.15, tint: (0.0, 0.0, 0.0, 0.0), boxes: 1.0 }
+        GroundLook { file: String::new(), color: (1.0, 1.0, 1.0, 1.0), size: 1.0, strength: 0.15, tint: (0.0, 0.0, 0.0, 0.0), boxes: 0.5 }
     }
 }
 

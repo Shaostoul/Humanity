@@ -155,7 +155,7 @@ const PIN = "90817263";
 // click-to-load tests below are about the pictures rule, which a non-friend's file reaches only when
 // it is accepted: under the default (Friends) it first waits for Accept (the tests at the end).
 const ACCEPT_ANYONE = { hos_files_in_messages: JSON.stringify({ accept: "anyone" }) };
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const CHANNELS = [
   { id: "global", name: "global", post_level: "members" },
   { id: "announcements", name: "announcements", post_level: "mods" },
@@ -762,6 +762,7 @@ async function loadChat(me, opts = {}) {
   run("chat/view/messageRow.js");
   run("chat/chat-files-card.js"); // a Media item posted in chat, as a card (2026-10-17)
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/video-poster.js"); // a posted video's poster picture (2026-11-06), before app.js
   run("shared/video-dock.js"); // the dock a playing video scrolled away moves into (2026-11-06, rung 3), before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
@@ -827,7 +828,7 @@ async function loadChat(me, opts = {}) {
   store.setPassServer(SERVER);
   const users = [fx.ann, fx.ben, fx.cy, fx.dan].map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: true }));
   await handle(membersTold(ctx, users));
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(CHANNELS));
   await settle();
   sock.sent.length = 0;
@@ -2335,9 +2336,11 @@ test("review 7: a picture opened once is not downloaded again when its conversat
   const first = await shownPicture(page, cardBody(page.state.appended[0]));
   assert.ok(first && sameBytes(first.bytes, PNG), "shown");
   // The conversation drawn again: the same message, a new row.
+  page.fn("renderDmConversationFromStore")(fx.ben.key);
+  const at = page.state.appended.length;
   page.fn("addDmMessage")("Ben", markerText(meta), T0 + 600, fx.ben.key, fx.ann.key, true);
   await settle();
-  const again = await shownPicture(page, cardBody(page.state.appended[1]));
+  const again = await shownPicture(page, cardBody(page.state.appended[at]));
   assert.ok(again, "shown again");
   assert.equal(again.img.src, first.img.src, "the same opened picture");
   assert.equal(gets(page, meta.url), 1, "downloaded once");

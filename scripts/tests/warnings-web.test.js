@@ -406,6 +406,7 @@ async function loadChat(opts = {}) {
   run("chat/view/messageRow.js");
   run("chat/chat-files-card.js"); // a Media item's address in a message, as a card (2026-10-17)
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
@@ -455,7 +456,7 @@ async function loadChat(opts = {}) {
   const users = [[ME, "Me_1"], [ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k), online: true }));
   await handle(membersTold(ctx, users));
   // "Anyone" may message me, so every DM in these tests is drawn (the reach rules are reach-web's).
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   await settle();
   sock.sent.length = 0;
   state.appended.length = 0;

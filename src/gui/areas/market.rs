@@ -1,15 +1,13 @@
-//! Market, listings, trades and wallet: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B).
+//! Market, listings and wallet: one area of `GuiState`, the base service's (docs/design/base-service.md, prep B).
 //!
 //! Carved VERBATIM out of `GuiState` (src/gui/mod.rs) on 2026-12-15: the fields, their doc comments
 //! and their default values are exactly as they were there; code reaches them as
-//! `state.market.<field>`. The area's fields, as the design's sort names them: Market, listings, trades, wallet.
+//! `state.market.<field>`. The area's fields, as the design's sort names them: Market, listings, wallet.
 
 #[allow(unused_imports)]
 use crate::gui::*;
 
 pub struct MarketArea {
-    /// The player's live credit balance, bridged from the Wallet each frame.
-    pub wallet_credits: i64,
     pub listings: Vec<GuiListing>,
     /// Set once listing_browse has been sent this connection; cleared on
     /// disconnect so a reconnect re-syncs. (v0.752)
@@ -33,12 +31,6 @@ pub struct MarketArea {
     /// Review form drafts (detail view).
     pub review_rating_draft: i32,
     pub review_comment_draft: String,
-    /// P2P trades (v0.756): wrappers that arrive as `system` frames (pages::trading::route_trade_frame).
-    pub trades: Vec<GuiTrade>,
-    /// Set once trade_list_request has been sent this connection (by pages::trading::tick since 2026-10-02).
-    pub trades_synced: bool,
-    /// One-line trade feedback ("Trade completed", errors).
-    pub trade_status: String,
     pub listing_show_new_form: bool,
     pub listing_new_title: String,
     pub listing_new_description: String,
@@ -56,7 +48,6 @@ pub struct MarketArea {
 impl Default for MarketArea {
     fn default() -> Self {
         Self {
-            wallet_credits: 0,
             listings: Vec::new(),
             listings_synced: false,
             listing_status: String::new(),
@@ -70,9 +61,6 @@ impl Default for MarketArea {
             listing_reviews_count: 0,
             review_rating_draft: 5,
             review_comment_draft: String::new(),
-            trades: Vec::new(),
-            trades_synced: false,
-            trade_status: String::new(),
             listing_show_new_form: false,
             listing_new_title: String::new(),
             listing_new_description: String::new(),

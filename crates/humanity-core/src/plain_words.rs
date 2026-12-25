@@ -16,11 +16,15 @@
 
 use std::path::Path;
 
+use unicode_normalization::char::decompose_canonical;
+
 /// The words a search reads. The default knows none: it splits at spaces and nothing more.
 #[derive(Debug, Default, Clone)]
 pub struct PlainWords {
     /// Rows of lines that say a person is in danger: one of them typed, the rest is not looked for.
     dangers: Vec<Danger>,
+    /// Letters that sound alike (`heard`), for those lines only.
+    sounds: Vec<(String, String)>,
     /// Rows of words any one of which answers for the others.
     same: Vec<Vec<String>>,
     /// Small words a question is made of, dropped.
@@ -51,13 +55,13 @@ enum Word {
 }
 
 impl Line {
-    fn read(line: &str, anyone: &[String]) -> Line {
+    fn read(line: &str, anyone: &[String], sounds: &[(String, String)]) -> Line {
         if line.chars().any(unspaced) {
             return Line::Pieces(line.split("...").map(str::to_string).collect());
         }
         let word = |w: &str| match w {
             "..." => Word::Any,
-            _ => Word::OneOf(w.split('/').flat_map(|one| if one == "someone" { anyone.to_vec() } else { vec![one.to_string()] }).collect()),
+            _ => Word::OneOf(w.split('/').flat_map(|one| if one == "someone" { anyone.to_vec() } else { vec![heard(one, sounds)] }).collect()),
         };
         Line::Words(line.replace('\'', "").split(' ').map(word).collect())
     }
@@ -91,11 +95,18 @@ fn words_fit(words: &[Word], said: &[&str]) -> bool {
     }
 }
 
+/// Letters that sound alike, written one way, for words of danger only: people in a hurry write what
+/// they hear ("corason", "balaso"). `sounds` is the language's own list of (as written, as heard),
+/// done in its order.
+fn heard(text: &str, sounds: &[(String, String)]) -> String {
+    sounds.iter().fold(text.to_string(), |t, (written, sound)| t.replace(written.as_str(), sound))
+}
+
 /// The danger rows, ready to be compared; `people` are the words that `someone` stands for.
-fn dangers(rows: Vec<Vec<String>>, people: &str) -> Vec<Danger> {
-    let people = if people.is_empty() { "someone" } else { people };
+fn dangers(rows: Vec<Vec<String>>, people: &str, sounds: &[(String, String)]) -> Vec<Danger> {
+    let people = heard(if people.is_empty() { "someone" } else { people }, sounds);
     let anyone: Vec<String> = people.split('/').flat_map(|p| [p.to_string(), format!("{p}s")]).collect();
-    rows.into_iter().map(|row| Danger { lines: row.iter().map(|line| Line::read(line, &anyone)).collect(), row }).collect()
+    rows.into_iter().map(|row| Danger { lines: row.iter().map(|line| Line::read(line, &anyone, sounds)).collect(), row }).collect()
 }
 
 #[derive(serde::Deserialize)]
@@ -104,6 +115,8 @@ struct File {
     alone: Vec<Vec<String>>,
     #[serde(default)]
     people: String,
+    #[serde(default)]
+    sounds: Vec<(String, String)>,
     #[serde(default)]
     same: Vec<Vec<String>>,
     #[serde(default)]
@@ -125,6 +138,28 @@ pub type Groups = Vec<Vec<String>>;
 /// Chinese and Japanese letters: written without spaces, and one alone can be a word (water, fire).
 fn unspaced(c: char) -> bool {
     matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}')
+}
+
+/// `text` as it is searched: lower case, its letters without their accents, because people leave them
+/// out ("mi papa no esta respirando"). What is typed, the words here and the guides all go through it.
+/// Not `text_find`'s folding, which takes every letter apart: the Library's 10 MB pass here at each
+/// search, most of them without one accent.
+pub fn plain(text: &str) -> String {
+    let mark = |c: char| matches!(c, '\u{300}'..='\u{36f}');
+    let accented = |c: char| matches!(c, '\u{c0}'..='\u{24f}' | '\u{1e00}'..='\u{1eff}');
+    let low = text.to_lowercase();
+    if !low.chars().any(|c| accented(c) || mark(c)) {
+        return low;
+    }
+    let mut out = String::with_capacity(low.len());
+    for c in low.chars() {
+        if accented(c) {
+            decompose_canonical(c, |d| if !mark(d) { out.push(d) });
+        } else if !mark(c) {
+            out.push(c);
+        }
+    }
+    out
 }
 
 /// A name and its plural: tomato and tomatoes, strawberry and strawberries, radish and radishes.
@@ -160,7 +195,7 @@ fn table_names(data_dir: &Path, table: &str) -> Vec<Vec<String>> {
         .map(|(id, name)| {
             let mut names: Vec<String> = Vec::new();
             for n in [id.replace('_', " "), name, theirs.get(&id).cloned().unwrap_or_default()] {
-                let n = n.trim().to_lowercase();
+                let n = plain(n.trim());
                 if !n.is_empty() && !names.contains(&n) {
                     names.push(n);
                 }
@@ -183,15 +218,21 @@ impl PlainWords {
                 return PlainWords::default();
             }
         };
-        let mut same = file.same;
+        PlainWords::read(file, |table| table_names(data_dir, table))
+    }
+
+    /// The words of a file, with what each of its tables' rows is called.
+    fn read(file: File, table_names: impl Fn(&str) -> Vec<Vec<String>>) -> PlainWords {
+        let rows = |list: Vec<Vec<String>>| list.iter().map(|row| row.iter().map(|w| plain(w)).collect()).collect::<Vec<Vec<String>>>();
+        let mut same = rows(file.same);
         for from in &file.names {
-            for names in table_names(data_dir, &from.table) {
+            for names in table_names(&from.table) {
                 let mut row: Vec<String> = names.iter().flat_map(|n| forms(n)).collect();
                 row.push(from.means.clone());
                 same.push(row);
             }
         }
-        PlainWords { dangers: dangers(file.alone, &file.people), same, ignore: file.ignore }
+        PlainWords { dangers: dangers(rows(file.alone), &plain(&file.people), &file.sounds), sounds: file.sounds, same, ignore: file.ignore.iter().map(|w| plain(w)).collect() }
     }
 
     /// What was typed as groups: "throwing up" becomes the vomit row, "basil" the plant's own; the
@@ -202,16 +243,16 @@ impl PlainWords {
             return Vec::new();
         }
         // A phone types ’ where the words here have '.
-        let kept: String = typed.to_lowercase().chars().map(|c| if c == '\u{2019}' { '\'' } else { c }).map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
+        let kept: String = plain(typed).chars().map(|c| if c == '\u{2019}' { '\'' } else { c }).map(|c| if c.is_alphanumeric() || c == '\'' || c == '-' { c } else { ' ' }).collect();
         let mut text = format!(" {} ", kept.split_whitespace().collect::<Vec<_>>().join(" "));
-        let whole = |p: &String| if p.chars().any(unspaced) { p.clone() } else { format!(" {p} ") };
-        let plain = text.replace('\'', "");
-        let said: Vec<&str> = plain.split_whitespace().collect();
+        let whole = |p: &str| if p.chars().any(unspaced) { p.to_string() } else { format!(" {p} ") };
+        let sound = heard(&text.replace('\'', ""), &self.sounds);
+        let said: Vec<&str> = sound.split_whitespace().collect();
         if let Some(danger) = self.dangers.iter().find(|d| d.lines.iter().any(|line| line.fits(&text, &said))) {
             return vec![danger.row.clone()];
         }
         let mut groups: Groups = Vec::new();
-        let mut phrases: Vec<(&String, &Vec<String>)> = self.same.iter().flat_map(|row| row.iter().map(move |p| (p, row))).filter(|(p, _)| p.contains(' ') || p.chars().any(unspaced)).collect();
+        let mut phrases: Vec<(&str, &Vec<String>)> = self.same.iter().flat_map(|row| row.iter().map(move |p| (p.as_str(), row))).filter(|(p, _)| p.contains(' ') || p.chars().any(unspaced)).map(|(p, row)| (p.trim(), row)).collect();
         phrases.sort_by_key(|(p, _)| std::cmp::Reverse(p.chars().count()));
         for (p, row) in phrases {
             let at = whole(p);
@@ -244,21 +285,26 @@ impl PlainWords {
     }
 }
 
-/// Whether `text` (lower case) has `word` where a word begins: "seal" is in "seals", "rice" is not
-/// in "price" nor "peas" in "appeases". A language without spaces is looked for anywhere.
+/// Whether `text` (as `plain` gives it) has `word` where a word begins: "seal" is in "seals", "rice" is not
+/// in "price" nor "peas" in "appeases". A space after `word` makes it the whole word: "menta " (mint, in
+/// Spanish) is not in "mental". A language without spaces is looked for anywhere.
 fn has_word(text: &str, word: &str) -> bool {
+    let (word, whole) = word.strip_suffix(' ').map_or((word, false), |w| (w, true));
     text.match_indices(word).any(|(at, _)| {
         let before = text[..at].chars().next_back();
+        if whole && text[at + word.len()..].starts_with(char::is_alphanumeric) {
+            return false;
+        }
         word.chars().next().is_some_and(unspaced) || before.is_none_or(|c| unspaced(c) || !c.is_alphanumeric())
     })
 }
 
-/// Whether `text` (lower case) holds any word of `group`.
+/// Whether `text` (as `plain` gives it) holds any word of `group`.
 pub fn holds(text: &str, group: &[String]) -> bool {
     group.iter().any(|w| has_word(text, w))
 }
 
-/// Whether `text` (lower case) answers every group. Nothing typed is answered by nothing.
+/// Whether `text` (as `plain` gives it) answers every group. Nothing typed is answered by nothing.
 pub fn found(text: &str, groups: &Groups) -> bool {
     !groups.is_empty() && groups.iter().all(|g| holds(text, g))
 }
@@ -281,8 +327,8 @@ pub fn rank(doc: &Doc, groups: &Groups) -> u32 {
     if groups.is_empty() {
         return 0;
     }
-    let search = doc.search.to_lowercase();
-    let parts = [(doc.title.to_lowercase(), 10), (search.clone(), 8), (doc.headings.to_lowercase(), 5), (doc.tags.to_lowercase(), 3), (doc.text.to_lowercase(), 1)];
+    let search = plain(doc.search);
+    let parts = [(plain(doc.title), 10), (search.clone(), 8), (plain(doc.headings), 5), (plain(doc.tags), 3), (plain(doc.text), 1)];
     let mut score = if search.split(';').any(|line| found(line, groups)) { 8 } else { 0 };
     for group in groups {
         let here: u32 = parts.iter().filter(|(text, _)| holds(text, group)).map(|(_, worth)| worth).sum();
@@ -300,7 +346,7 @@ pub fn best_passage<'a>(passages: impl Iterator<Item = &'a str>, groups: &Groups
     let mut best = None;
     let mut most = 0;
     for (i, text) in passages.enumerate() {
-        let low = text.to_lowercase();
+        let low = plain(text);
         let n = groups.iter().filter(|g| holds(&low, g)).count();
         if n > most {
             (best, most) = (Some(i), n);
@@ -315,7 +361,7 @@ mod tests {
 
     fn words(same: &[&[&str]], ignore: &[&str]) -> PlainWords {
         let own = |list: &[&str]| list.iter().map(|w| w.to_string()).collect::<Vec<_>>();
-        PlainWords { dangers: Vec::new(), same: same.iter().map(|row| own(row)).collect(), ignore: own(ignore) }
+        PlainWords { dangers: Vec::new(), sounds: Vec::new(), same: same.iter().map(|row| own(row)).collect(), ignore: own(ignore) }
     }
 
     /// Every word group must match, any one word of a group does, and a phrase goes first.
@@ -333,7 +379,7 @@ mod tests {
     #[test]
     fn words_of_danger_decide_alone() {
         let danger = vec!["wants to die".to_string(), "don't want to live".into()];
-        let w = PlainWords { dangers: dangers(vec![danger.clone()], ""), ..words(&[&["leaf", "leaves"]], &["my"]) };
+        let w = PlainWords { dangers: dangers(vec![danger.clone()], "", &[]), ..words(&[&["leaf", "leaves"]], &["my"]) };
         for typed in ["My husband wants to die", "I don’t want to live like this", "wants to die, leaf"] {
             assert_eq!(w.groups(typed), vec![danger.clone()], "{typed}");
         }
@@ -345,7 +391,7 @@ mod tests {
     #[test]
     fn a_line_of_danger_fits_many_sentences() {
         let fits = |line: &str, typed: &str| {
-            let w = PlainWords { dangers: dangers(vec![vec![line.to_string()]], "someone/nan/he"), ..PlainWords::default() };
+            let w = PlainWords { dangers: dangers(vec![vec![line.to_string()]], "someone/nan/he", &[]), ..PlainWords::default() };
             w.groups(typed) == vec![vec![line.to_string()]]
         };
         assert!(fits("someone ... collapsed", "my nan has collapsed in the kitchen") && fits("someone ... collapsed", "hes collapsed"));
@@ -354,6 +400,18 @@ mod tests {
         assert!(fits("can't wake", "cant wake her") && fits("can't wake", "can’t wake her"));
         assert!(fits("吃了...药", "他吃了很多药") && !fits("吃了...药", "药吃了"));
         assert!(fits("想不开 ", "他想不开") && !fits("想不开 ", "想不开门"), "a space ends the sentence");
+    }
+
+    /// People in a hurry write what they hear: the language's own list says which letters sound alike.
+    #[test]
+    fn danger_is_heard_in_a_word_spelled_by_ear() {
+        let sounds = [("ce", "se"), ("z", "s"), ("v", "b"), ("h", "")].map(|(a, b)| (a.to_string(), b.to_string())).to_vec();
+        let line = "duele ... corazon/hueso".to_string();
+        let w = PlainWords { dangers: dangers(vec![vec![line.clone()]], "", &sounds), sounds, ..words(&[], &["me", "el"]) };
+        for typed in ["me duele el corazón", "me duele el corason", "duele mucho el ueso"] {
+            assert_eq!(w.groups(typed), vec![vec![line.clone()]], "{typed}");
+        }
+        assert_eq!(w.groups("el corason"), vec![vec!["corason".to_string()]], "every other word is looked for as it was typed");
     }
 
     /// WHAT PEOPLE WRITE WHEN SOMEONE IS IN DANGER: each sentence of the shared list is decided by a
@@ -365,15 +423,20 @@ mod tests {
             danger: std::collections::BTreeMap<String, Vec<String>>,
             everyday: Vec<String>,
         }
-        let cases: Cases = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/danger-search-cases.json"))).unwrap();
-        let w = PlainWords::load(&crate::storage::data_dir());
-        let decided = |q: &String| {
-            let got = w.groups(q);
-            w.dangers.iter().any(|d| got.len() == 1 && got[0] == d.row)
-        };
-        let missed: Vec<&String> = cases.danger.values().flatten().filter(|q| !decided(q)).collect();
-        let caught: Vec<&String> = cases.everyday.iter().filter(|q| decided(q)).collect();
-        assert!(cases.danger.len() > 5 && missed.is_empty() && caught.is_empty(), "missed: {missed:#?}\ncaught: {caught:#?}");
+        let spanish: File = serde_json::from_str(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/i18n/es/front_door/search_words.json"))).unwrap();
+        for (w, cases) in [
+            (PlainWords::load(&crate::storage::data_dir()), include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/danger-search-cases.json"))),
+            (PlainWords::read(spanish, |_| Vec::new()), include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/tests/fixtures/danger-search-cases.es.json"))),
+        ] {
+            let cases: Cases = serde_json::from_str(cases).unwrap();
+            let decided = |q: &String| {
+                let got = w.groups(q);
+                w.dangers.iter().any(|d| got.len() == 1 && got[0] == d.row)
+            };
+            let missed: Vec<&String> = cases.danger.values().flatten().filter(|q| !decided(q)).collect();
+            let caught: Vec<&String> = cases.everyday.iter().filter(|q| decided(q)).collect();
+            assert!(cases.danger.len() > 5 && missed.is_empty() && caught.is_empty(), "missed: {missed:#?}\ncaught: {caught:#?}");
+        }
     }
 
     /// Chinese is written without spaces: a row's phrase is found anywhere in it, the small words are
@@ -385,12 +448,27 @@ mod tests {
         assert!(holds("叶子黄了", &["黄".to_string()]));
     }
 
+    /// People leave the accents out, and a phone may write one as a mark of its own.
+    #[test]
+    fn accents_do_not_count() {
+        assert_eq!(plain("El niño SE CAYÓ, e\u{301}l está pálido"), "el nino se cayo, el esta palido");
+        assert_eq!(plain("がぎ, 한글, й, 叶子"), "がぎ, 한글, й, 叶子", "a mark that makes another letter stays");
+        let w = words(&[&["corazon", "heart"]], &["mi", "esta"]);
+        for typed in ["mi corazón", "mi corazon", "Mi CORAZÓN está"] {
+            assert_eq!(w.groups(typed), vec![vec!["corazon".to_string(), "corazon".into(), "heart".into()]], "{typed}");
+        }
+        assert!(rank(&Doc { title: "El corazón", search: "", headings: "", tags: "", text: "" }, &w.groups("corazon")) > 0);
+    }
+
     /// A word is found where one begins, so a short name is not found inside another word.
     #[test]
     fn a_word_is_found_where_one_begins() {
         let group = |w: &str| vec![w.to_string()];
         assert!(holds("test the seals", &group("seal")) && holds("(tea)", &group("tea")));
         assert!(!holds("a price card", &group("rice")) && !holds("it appears", &group("pea")));
+        assert!(holds("la menta, seca", &group("menta ")) && !holds("mental health", &group("menta ")), "a space: the whole word");
+        let w = words(&[&["menta ", "my plant"]], &["mi"]);
+        assert_eq!(w.groups("mi menta"), vec![vec!["menta ".to_string(), "my plant".into()]], "typed as any other word");
     }
 
     #[test]

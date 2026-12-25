@@ -13,10 +13,10 @@
 // the Map (the website's own Map page), what things cost in a colony that keeps a market (Earth's is
 // the real world's, drawn by colony-market.js), and the spaces for the captain, the crew and the
 // hangars, which say what will be there. The figures come from data/game_example.json
-// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`).
+// (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). /colony#market opens the page
+// at that card (any card's id does the same).
 //
-// Trading between players is live, not an example: its card holds the page's own trading part, which trading.js
-// fills once this browser is signed in. /colony#trading opens the page at it (any card's id does the same).
+// A ship colony's Spec sheet button opens the ship's sheet (/shared/spec-sheet.js), as the desktop's does.
 (function () {
   'use strict';
 
@@ -24,12 +24,10 @@
   var cardsEl = document.getElementById('game-cards');
   var switchEl = document.getElementById('colony-switch');
   var aboutEl = document.getElementById('colony-about');
+  var sheetEl = document.getElementById('colony-sheet');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
-  var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', trading: 'cyan', market: 'yellow' };
-
-  // The trading part of the page (colony.html), moved into its card and kept here while another colony's cards are drawn.
-  var tradingEl = document.getElementById('trading');
+  var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
 
   function note(parent, words) {
     parent.appendChild(G.el('p', 'game-note', words));
@@ -68,10 +66,6 @@
       a.href = '/maps';
       b.appendChild(i18n.hint(a, 'colony.ways_open_web_hint'));
     },
-    trading: function (b) {
-      tradingEl.hidden = false;
-      b.appendChild(tradingEl);
-    },
     market: function (b, data, c) { ColonyMarket.card(b, c.market); },
     captain: function (b) { note(b, i18n.t('colony.captain_empty')); },
     crew: function (b) { note(b, i18n.t('colony.crew_empty')); },
@@ -106,6 +100,8 @@
       switchEl.appendChild(i18n.hint(b, c.about));
     });
     aboutEl.textContent = i18n.t(chosen.about);
+    sheetEl.hidden = chosen.kind !== 'ship';
+    sheetEl.firstElementChild.onclick = function () { HosSpecSheet.open('ship', chosen.name); };
     cardsEl.textContent = '';
     chosen.widgets.forEach(function (id) {
       var d = card(id, lay, data, chosen);
@@ -130,7 +126,5 @@
     })
     .catch(function () {
       G.failed(cardsEl);
-      // Trading needs none of the example's file.
-      tradingEl.hidden = false;
     });
 })();

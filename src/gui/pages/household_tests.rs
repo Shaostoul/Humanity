@@ -186,7 +186,7 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     // Ned: blocked, which took back his permit.
     gave(gs, "k-ned", "r0-30-0", &serial(11), now - DAY, now + 20 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-ned", |_| false);
-    gs.chat.block_list.as_mut().expect("a block list").block("k-ned", now);
+    gs.chat.block_list.as_mut().expect("a block list").block("k-ned", "Ned", now);
 
     // Permits friends gave me, one for each thing the server can say.
     for (key, name) in [("k-ada", "Ada"), ("k-ben", "Ben"), ("k-cal", "Cal")] {

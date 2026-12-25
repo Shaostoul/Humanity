@@ -23,7 +23,7 @@
 //!
 //! THE RULE, held by [`crate::net::ws_client::WsClient::send`]: every `dm_put` addressed to my own
 //! key waits, in order (each leaves no earlier than the one before it). A note that pairs with
-//! nothing and keeps its own "not sent yet" mark until it is sent (a block note, a task note) uses
+//! nothing and keeps its own "not sent yet" mark until it is sent (an always-allow note, a task note) uses
 //! `WsClient::send_now`, which sends at once: holding it would only add a window in which a crash
 //! loses it.
 //!

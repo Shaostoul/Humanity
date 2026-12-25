@@ -16,10 +16,10 @@
 //! there are to open it, the more sessions can work in parallel without
 //! three-way merges over the frame loop.
 //!
-//! WHY THE PAGE STATE AND NOT THE WHOLE APP: a frame changes the GUI state and, for a trade's
-//! wrapper, the game world (passed in); whatever else it needs done (a notice, a game message, an
+//! WHY THE PAGE STATE AND NOT THE WHOLE APP: a frame changes the GUI state;
+//! whatever else it needs done (a notice, a game message, an
 //! erased account) goes out as [`Deferred`] work for the program to do its own way, so a test drives
-//! every arm with a GuiState alone and the base service, which has no world, passes an empty one.
+//! every arm with a GuiState alone, and the base service, which has no world, uses it too.
 
 // Who may open a direct connection, and which voice-room offers count (2026-10-09).
 #[path = "frame_ws_poll_offers.rs"]
@@ -42,15 +42,13 @@ pub(crate) enum Deferred {
 }
 
 /// ONE frame from the active relay, acted on: every `match` arm on its `type`. It touches the GUI
-/// state, the game world (a trade wrapper) and nothing else; what the engine must do besides goes in
+/// state and nothing else; what the engine must do besides goes in
 /// `out`. Split out of `poll_relay_messages` (2026-11-22, the owner branch's eighth review) so a
 /// test can hand it every frame type the decoder knows with a GuiState alone, and read what was
 /// drawn in the app's own voice (gui/pages/chat/app_voice_tests.rs). `now_time` is egui's clock.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn on_frame(
     gs: &mut crate::gui::GuiState,
-    world: &mut hecs::World,
-    known: &dyn Fn(&str) -> bool,
     val: &serde_json::Value,
     socket_name: &str,
     now_time: f64,
@@ -307,6 +305,8 @@ pub(crate) fn on_frame(
             crate::engine::member_rows::signed_in(gs, &val);
         }
         Some("channel_list") => {
+            let server = gs.active_server_key();
+            crate::engine::block::on_signed_in(gs, &server);
             if let Some(channels) = val.get("channels").and_then(|v| v.as_array()) {
                 // Rebuilt from scratch; the marks the client keeps
                 // are carried over below (`carry_channel_marks`).
@@ -325,10 +325,7 @@ pub(crate) fn on_frame(
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string();
-                    let category = ch.get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string();
+                    let heading = ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     // Read the persisted flags from the server so admin
                     // toggles in Server Settings → Channels survive
                     // restarts. Pre-v0.192 servers omit voice_enabled
@@ -351,12 +348,14 @@ pub(crate) fn on_frame(
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     let max_chars = ch.get("max_chars").and_then(|v| v.as_u64())
                         .map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32);
+                    let pinned_text = ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                    let keep_minutes = ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time);
                     gs.chat.chat_channels.push(
                         crate::gui::ChatChannel {
                             id,
                             name,
                             description,
-                            category,
+                            heading,
                             voice_joined: false,
                             voice_enabled,
                             read_level,
@@ -366,6 +365,8 @@ pub(crate) fn on_frame(
                             voice_participants: Vec::new(),
                             unread: false,
                             max_chars,
+                            pinned_text,
+                            keep_minutes,
                         },
                     );
                 }
@@ -478,7 +479,7 @@ pub(crate) fn on_frame(
         }
         Some("system") => {
             if let Some(msg) = val.get("message").and_then(|v| v.as_str()) {
-                // Clipped (2026-10-02): a trade list arrives here
+                // Clipped (2026-10-02): a long wrapper arrives here
                 // on every connect and can run to many KB, all of
                 // which used to land in game.log.
                 log::info!("Relay system message: {}", clip(msg, 160));
@@ -509,14 +510,6 @@ pub(crate) fn on_frame(
                     out.push(Deferred::Game(payload));
                     return;
                 }
-                // P2P trades (2026-10-02): the relay sends every
-                // targeted Private as a system frame, so the trade
-                // wrappers arrive HERE; they only ever reached the
-                // private arm below, which never runs, and so were
-                // printed into chat. The Trade page takes them.
-                if crate::gui::pages::trading::route_trade_frame(gs, world, known, val) {
-                    return;
-                }
                 if msg.starts_with("__sync_data__")
                     || msg == "sync_ack"
                 {
@@ -542,6 +535,11 @@ pub(crate) fn on_frame(
         // Key cards asked for (2026-10-22): each checked here before its key is used.
         Some("key_cards") => crate::engine::key_cards::on_key_cards_frame(gs, &val),
         Some("reach_settings") | Some("reach_refused") => crate::engine::reach::on_frame(gs, &val), // who can reach me (step B)
+        // Whom I blocked, on any of my devices (BUG-437).
+        Some("block_list") => {
+            let server = gs.active_server_key();
+            crate::engine::block::on_held(gs, &server, &val);
+        }
         // How long my lines may be here, and a line of mine the server refused (2026-10-24,
         // gui/pages/chat/line_limit.rs).
         Some("my_limits") => {
@@ -586,7 +584,6 @@ pub(crate) fn on_frame(
                                 id: vc_id,
                                 name: vc_name,
                                 description: String::new(),
-                                category: "Text".to_string(),
                                 voice_joined: false,
                                 voice_enabled: true,
                                 federated: false,
@@ -1140,6 +1137,8 @@ pub(crate) fn on_frame(
                 }
             }
         }
+        // What was past its room's time is gone from the server: off the screen too.
+        Some("messages_expired") => crate::gui::pages::chat::keep_time::take_off(&mut gs.chat.chat_messages, &gs.chat.chat_channels, &gs.chat.chat_pins, &val),
         Some("pins_sync") => {
             // Replace the channel's pin list.
             let channel = val.get("channel").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -1353,10 +1352,6 @@ pub(crate) fn on_frame(
                     out.push(Deferred::Game(payload));
                     return;
                 }
-                // P2P trades: same bridge as the system arm.
-                if crate::gui::pages::trading::route_trade_frame(gs, world, known, val) {
-                    return;
-                }
                 // Filter out profile validation noise (not relevant to chat)
                 let is_profile_noise = msg.contains("Profile URL")
                     || msg.contains("must start with https://")
@@ -1430,8 +1425,8 @@ mod clip_tests {
         let frame = format!("{}\u{e9}{}", "a".repeat(299), "b".repeat(50));
         assert_eq!(super::clip(&frame, 300), format!("{}...", "a".repeat(299)));
         assert_eq!(super::clip("short", 300), "short");
-        let list = format!("__trade_list__:{}", "x".repeat(5000));
-        assert_eq!(super::clip(&list, 160).len(), 163, "a long trade list is clipped for game.log");
+        let list = format!("__sync_data__:{}", "x".repeat(5000));
+        assert_eq!(super::clip(&list, 160).len(), 163, "a long wrapper is clipped for game.log");
     }
 }
 
@@ -1451,10 +1446,9 @@ mod name_held_tests {
         gs.profile.profile_name = "Mia".to_string();
         let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
         gs.chat.ws_client = Some(client);
-        let mut world = hecs::World::new();
         let mut out = Vec::new();
         let frame = serde_json::json!({ "type": "name_held", "message": "An admin of this server released the name 'Mia' from this identity." });
-        super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
+        super::on_frame(&mut gs, &frame, "Mia", 0.0, &mut out);
         assert_eq!((gs.profile.user_name.as_str(), gs.profile.profile_name.as_str()), ("Mia", "Mia"), "the name is kept");
         assert!(gs.chat.ws_client.is_none() && gs.chat.ws_manually_disconnected, "no redial by itself");
         assert!(gs.chat.ws_status.contains("released the name 'Mia'"), "the server's words: {}", gs.chat.ws_status);
@@ -1477,10 +1471,9 @@ mod name_held_tests {
         gs.profile.user_name = "Mia".to_string();
         let (client, _sent) = crate::net::ws_client::WsClient::recording_as("Mia");
         gs.chat.ws_client = Some(client);
-        let mut world = hecs::World::new();
         let mut out = Vec::new();
         let frame = serde_json::json!({ "type": "retry_later", "message": "The server could not check your name just now." });
-        super::on_frame(&mut gs, &mut world, &|_: &str| true, &frame, "Mia", 0.0, &mut out);
+        super::on_frame(&mut gs, &frame, "Mia", 0.0, &mut out);
         assert!(gs.chat.ws_status.contains("could not check your name"), "the server's words: {}", gs.chat.ws_status);
         assert!(gs.profile.user_name == "Mia" && gs.chat.ws_client.is_some() && !gs.chat.ws_manually_disconnected, "no refusal: the name kept, nothing stopped");
         let conn = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/connections.rs")).unwrap();

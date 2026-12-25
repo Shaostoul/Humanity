@@ -21,6 +21,8 @@ pub mod image_cache_view;
 pub mod form_row;
 pub mod alert;
 pub mod dialog;
+// A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
+pub mod drawing;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
@@ -43,6 +45,8 @@ pub mod level_picker;
 // A card floating over a picture, as tall as what is in it (2026-12-22): the Map page's Find box and level
 // picker, and where they stand for the names that keep off them.
 pub mod floating_card;
+/// How long a room's messages are kept: the words, and the picker Server Settings sets it with.
+pub mod keep_time;
 pub mod markdown;
 pub mod msg_format;
 pub mod msg_links;
@@ -110,11 +114,15 @@ pub mod panes;
 pub mod one_pane;
 // A page that is one column of reading or settings: the column in the middle of the page (2026-12-23).
 pub mod single_column;
+/// A thing's spec sheet: a model of it you can turn and its numbers, worked out from its own data
+/// (docs/design/spec-sheets.md, 2026-12-24).
+pub mod spec_sheet;
 // Going to one part of a page: scrolled to and outlined a moment (2026-12-24; Your home and Colony).
 pub mod jump;
 // "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, the
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;
+pub mod page_guide;
 // The readable web view (2026-09-16): draws a `web_reader::Page` with
 // clickable links, history and a URL row. Used by the Websites page; the
 // in-world monitor surface is the next rung up.
@@ -489,8 +497,30 @@ pub fn hold_step(ui: &Ui, id: egui::Id, holding: bool, hold_seconds: f32) -> (f3
     if fired {
         progress = 0.0;
     }
-    ui.ctx().data_mut(|d| d.insert_temp(id, progress));
+    ui.ctx().data_mut(|d| {
+        d.insert_temp(id, progress);
+        if fired {
+            d.remove::<u64>(id.with(PRESS_ONCE));
+        }
+    });
     (progress, fired)
+}
+
+const PRESS_ONCE: &str = "hos_press_once";
+
+fn press_once_of(d: &egui::util::IdTypeMap) -> bool {
+    d.get_temp(egui::Id::unique(PRESS_ONCE)).unwrap_or(false)
+}
+
+/// Settings' "Press once instead of holding", told to the context once a frame (gui/dispatch.rs): one press
+/// starts every hold control in the app and a second stops it, for anyone who finds holding hard.
+pub fn set_press_once(ctx: &egui::Context, on: bool) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(PRESS_ONCE), on));
+}
+
+/// A hold control's tooltip: its own words, and with "Press once instead of holding" how it works now.
+pub fn hold_tooltip(ctx: &egui::Context, words: &str) -> String {
+    if ctx.data(press_once_of) { format!("{words}\n{}", humanity_core::i18n::t("settings.press_once_tip")) } else { words.to_string() }
 }
 
 /// Whether a press that began on this control is still held, for every hold control. egui turns
@@ -499,7 +529,22 @@ pub fn hold_step(ui: &Ui, id: egui::Id, holding: bool, hold_seconds: f32) -> (f3
 /// every 3-second hold reset at about a quarter (operator, 2026-12-01: the recovery phrase's
 /// show button "gets about the quarter of the way done and then stops"). So the hold remembers,
 /// under `id`, that it began here, and lasts while the primary pointer (the finger) stays down.
+/// With "Press once instead of holding" (`set_press_once`) a press, by mouse, finger or the Enter key, starts
+/// it, and it goes on by itself until it is full or pressed again.
 pub fn held_on(ui: &Ui, id: egui::Id, resp: &egui::Response) -> bool {
+    if ui.ctx().data(press_once_of) {
+        // Kept as the pass it last went on in: a control that was away for a pass (its page shut) has stopped.
+        let (key, pass) = (id.with(PRESS_ONCE), ui.ctx().cumulative_pass_nr());
+        let on = ui.ctx().data(|d| d.get_temp::<u64>(key)).is_some_and(|last| last + 1 == pass) != resp.clicked();
+        ui.ctx().data_mut(|d| {
+            if on {
+                d.insert_temp(key, pass);
+            } else {
+                d.remove::<u64>(key);
+            }
+        });
+        return on;
+    }
     let key = id.with("hold_began_here");
     let down = ui.input(|i| i.pointer.primary_down());
     let began_before = ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
@@ -561,6 +606,7 @@ pub fn hold_to_confirm_at(
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
+    let tooltip = hold_tooltip(ui.ctx(), tooltip);
     resp.on_hover_text(tooltip);
     fired
 }
@@ -2263,3 +2309,7 @@ mod slider_snap_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "hold_tests.rs"]
+mod hold_tests;

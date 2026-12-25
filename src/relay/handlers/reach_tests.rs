@@ -6,7 +6,7 @@
 
 use super::*;
 use humanity_protocol::pq_crypto::{build_friend_cert, derive_dilithium_seed, new_friend_cert_serial, DilithiumKeypair, KYBER_CIPHERTEXT_LEN};
-use crate::relay::handlers::msg_handlers::{handle_dm_put, handle_trade_request, handle_voice_call, handle_webrtc_signal};
+use crate::relay::handlers::msg_handlers::{handle_dm_put, handle_voice_call, handle_webrtc_signal};
 use crate::relay::relay::{Peer, VoiceRoom};
 use crate::relay::storage::Storage;
 
@@ -54,7 +54,7 @@ fn pass(st: &Arc<RelayState>, issuer: &Person, grantee: &str, may: &[&str]) -> S
 }
 
 /// What two new friends' passes allow (step A): everything but calls.
-const DEFAULT_MAY: [&str; 4] = ["invite", "message", "trade", "voice_message"];
+const DEFAULT_MAY: [&str; 4] = ["give", "invite", "message", "voice_message"];
 
 /// A v2 envelope of the size every signed DM has: a signed inner payload carries two Dilithium3
 /// keys and a signature (about 12 KB), so the clients pad it to the 16,384-byte bucket
@@ -82,7 +82,7 @@ fn set(st: &Arc<RelayState>, key: &str, kind: Kind, audience: Audience) {
 
 /// Everything the bus carried to `who`, in a form a test can compare: a refusal as
 /// "reach_refused <kind> <to>", a notice as its text, a call message as "voice_call <action>" or
-/// "webrtc_signal <type>", a trade record as "trade_data".
+/// "webrtc_signal <type>".
 fn heard(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>, who: &str) -> Vec<String> {
     let mut all = Vec::new();
     while let Ok(m) = rx.try_recv() {
@@ -100,7 +100,7 @@ fn heard_in(all: &[RelayMessage], who: &str) -> Vec<String> {
                 out.push(format!("reach_refused {kind} {to}{}", if *request { " request" } else { "" }))
             }
             RelayMessage::Private { to, message } if to == who => {
-                out.push(if message.starts_with("__trade_data__:") { "trade_data".to_string() } else { message.clone() })
+                out.push(message.clone())
             }
             RelayMessage::VoiceCall { to, action, .. } if to == who => out.push(format!("voice_call {action}")),
             RelayMessage::WebrtcSignal { to, signal_type, .. } if to == who => out.push(format!("webrtc_signal {signal_type}")),
@@ -111,14 +111,9 @@ fn heard_in(all: &[RelayMessage], who: &str) -> Vec<String> {
     out
 }
 
-/// Trades `sender` asked `target` for.
-fn trades(st: &Arc<RelayState>, sender: &str, target: &str) -> usize {
-    st.db.get_trades_for_user(target).unwrap().iter().filter(|t| t.initiator_key == sender && t.recipient_key == target).count()
-}
-
 /// `sender` tries to reach `target` by `kind`, presenting `cert`: (was it delivered, what the
 /// sender heard back). A message is delivered when it lands in the mailbox, a call when the ring
-/// reaches the target, a trade when the request is stored. The rate limiter is reset first: it
+/// reaches the target, a thing held out when the relay lets it (it tells the sender nothing itself). The rate limiter is reset first: it
 /// has tests of its own.
 fn try_reach(st: &Arc<RelayState>, kind: Kind, sender: &str, target: &str, cert: Option<&str>) -> (bool, Vec<String>) {
     let mut rx = st.broadcast_tx.subscribe();
@@ -137,10 +132,9 @@ fn try_reach(st: &Arc<RelayState>, kind: Kind, sender: &str, target: &str, cert:
             block(handle_voice_call(st, sender, target.to_string(), "ring".to_string(), cert.map(str::to_string)));
             false
         }
-        Kind::Trade => {
-            let before = trades(st, sender, target);
-            block(handle_trade_request(st, sender, &serde_json::json!({ "target_key": target, "message": "hi", "friend_cert": cert })));
-            trades(st, sender, target) > before
+        Kind::Give => {
+            let pass = crate::relay::handlers::friend_passes::friend_pass(st, target, sender, cert);
+            crate::relay::handlers::reach::allowed(st, target, sender, kind, pass.as_ref())
         }
     };
     let mut all = Vec::new();
@@ -194,11 +188,11 @@ fn group(st: &Arc<RelayState>, creator: &Person, members: &[&Person], name: &str
     gid
 }
 
-/// THE MATRIX: each kind the relay enforces (message, call, trade), under each audience, from
+/// THE MATRIX: each kind the relay enforces (message, call, give), under each audience, from
 /// each kind of sender: a stranger, someone sharing a P2P group with the target (no pass), a
 /// friend holding the default pass (no calls), and a friend whose pass allows calls only. What a
-/// refused sender hears: `reach_refused {kind, to}` for a message or a trade, nothing at all for
-/// a call; a sender let in never hears a refusal.
+/// refused sender hears: `reach_refused {kind, to}` for a message, nothing at all for
+/// a call or a gift; a sender let in never hears a refusal.
 ///
 /// Seen red 2026-10-09 with the `Chosen` arm of `allowed` reading `pass.is_some()` (any pass, the
 /// `friends` rule): "Message under Chosen from the friend whose pass allows calls only: delivered
@@ -240,8 +234,8 @@ fn every_kind_under_every_audience_from_every_kind_of_sender() {
                 let refusal = format!("reach_refused {} {}", kind.word(), target.key);
                 if wanted {
                     assert!(!back.iter().any(|m| m.starts_with("reach_refused")), "{kind:?} under {audience:?}, {who} let in but told: {back:?}");
-                } else if kind == Kind::Call {
-                    assert!(back.is_empty(), "a refused call hears nothing at all, {audience:?}, {who}: {back:?}");
+                } else if matches!(kind, Kind::Call | Kind::Give) {
+                    assert!(back.is_empty(), "a refused {kind:?} hears nothing at all, {audience:?}, {who}: {back:?}");
                 } else {
                     assert_eq!(back, vec![refusal], "{kind:?} under {audience:?}, {who}: the refusal everyone gets");
                 }
@@ -250,9 +244,9 @@ fn every_kind_under_every_audience_from_every_kind_of_sender() {
     }
 }
 
-/// A person who saved nothing gets the safe defaults (10c): messages and trade requests from
+/// A person who saved nothing gets the safe defaults (10c): messages and things held out from
 /// friends, calls from people they choose. So a stranger reaches them by none of the three, a
-/// friend with the default pass by message and trade but not by call, and a friend whose pass
+/// friend with the default pass by message and gift but not by call, and a friend whose pass
 /// allows calls by call too. The settings read back with every kind filled in.
 ///
 /// Seen red 2026-10-09 with `Kind::Call`'s default audience set to `Friends`: "the safe defaults,
@@ -267,17 +261,17 @@ fn a_person_with_no_saved_settings_gets_the_safe_defaults() {
     assert!(st.db.reach_settings_of(&target.key).is_empty(), "precondition: nothing saved");
     assert_eq!(
         settings_of(&st, &target.key),
-        ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
+        ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into() },
         "the safe defaults, every kind filled in"
     );
     let default_pass = pass(&st, &target, &friend.key, &DEFAULT_MAY);
-    let close_pass = pass(&st, &target, &close.key, &["call", "invite", "message", "trade", "voice_message"]);
+    let close_pass = pass(&st, &target, &close.key, &["call", "give", "invite", "message", "voice_message"]);
     for kind in Kind::ALL {
         assert!(!try_reach(&st, kind, &stranger.key, &target.key, None).0, "a stranger cannot reach them by {kind:?} by default");
     }
     assert!(try_reach(&st, Kind::Message, &friend.key, &target.key, Some(&default_pass)).0, "a friend can message by default");
     assert!(try_reach(&st, Kind::VoiceMessage, &friend.key, &target.key, Some(&default_pass)).0, "a friend can send a voice message by default");
-    assert!(try_reach(&st, Kind::Trade, &friend.key, &target.key, Some(&default_pass)).0, "a friend can ask to trade by default");
+    assert!(try_reach(&st, Kind::Give, &friend.key, &target.key, Some(&default_pass)).0, "a friend can hold something out by default");
     assert!(!try_reach(&st, Kind::Call, &friend.key, &target.key, Some(&default_pass)).0, "a friend whose pass does not allow calls cannot call by default");
     assert!(try_reach(&st, Kind::Call, &close.key, &target.key, Some(&close_pass)).0, "someone they chose can call");
     // A withdrawn pass is no pass: back to the stranger's answer.
@@ -344,7 +338,7 @@ fn admins_and_moderators_are_bound() {
         for kind in Kind::ALL {
             assert!(!try_reach(&st, kind, &staff.key, &target.key, None).0, "a {role} without a pass cannot {kind:?} someone at the defaults");
         }
-        let everything = pass(&st, &target, &staff.key, &["call", "invite", "message", "trade", "voice_message"]);
+        let everything = pass(&st, &target, &staff.key, &["call", "give", "invite", "message", "voice_message"]);
         for kind in Kind::ALL {
             set(&st, &target.key, kind, Audience::Nobody);
             assert!(!try_reach(&st, kind, &staff.key, &target.key, Some(&everything)).0, "nobody means nobody, {role} included ({kind:?})");
@@ -684,7 +678,7 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
         }
         (answers, notices)
     };
-    let defaults = ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() };
+    let defaults = ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into() };
 
     let (answers, notices) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "call": "friends" } }));
     assert_eq!(answers, vec![ReachSettings { call: "friends".into(), ..defaults.clone() }], "{notices:?}");
@@ -697,7 +691,7 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
     for bad in [
         serde_json::json!({ "message": "anyone", "call": "everyone" }),
         serde_json::json!({ "message": "anyone", "invite": "friends" }),
-        serde_json::json!({ "message": "anyone", "trade": 3 }),
+        serde_json::json!({ "message": "anyone", "give": 3 }),
         serde_json::json!("anyone"),
     ] {
         let (answers, notices) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": bad }));
@@ -708,8 +702,8 @@ fn reach_set_saves_a_subset_refuses_unknown_words_and_always_answers() {
     let (_, notices) = set_and_hear(serde_json::json!({ "type": "reach_set" }));
     assert!(notices.iter().any(|n| n.contains("missing")), "{notices:?}");
 
-    let (answers, _) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "trade": "groups" } }));
-    assert_eq!(answers, vec![ReachSettings { message: "anyone".into(), voice_message: "chosen".into(), call: "nobody".into(), trade: "groups".into() }]);
+    let (answers, _) = set_and_hear(serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "give": "groups" } }));
+    assert_eq!(answers, vec![ReachSettings { message: "anyone".into(), voice_message: "chosen".into(), call: "nobody".into(), give: "groups".into() }]);
     assert_eq!(settings_of(&st, &them.key), defaults, "another person is untouched");
 }
 

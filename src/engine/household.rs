@@ -23,8 +23,7 @@
 //! the row says so at once. My other devices learn from a note to myself (the self-copy pattern):
 //! `[[hum:permit:v1]]{"taken_back":[...]}`, which starts with the permit marker so the website
 //! swallows it like any permit note. Block takes back every permit given to the blocked person in
-//! the same step that withdraws their passes ([`take_back_from_blocked`], run first by engine/dm.rs
-//! `send_pending_withdrawals`, which every Block path calls right after it withdraws the passes).
+//! the same step that withdraws their passes (engine/block.rs `enforce_on_store`).
 //!
 //! RECEIVING ([`ingest`], called by engine/dm.rs `ingest_dm` after block, choice and the controls,
 //! before contact requests, the reach screen and `store.insert`; [`screens_dm_parked`] is the same
@@ -210,7 +209,7 @@ pub enum Arrived {
     /// A friend's permit, checked and kept (`Kept::New`, `Kept::Replaced`), or one already held.
     Held(HeldPermit, Kept),
     /// My own permit to `to`, echoed from my other device, listed as given; `new` when the row is
-    /// new here; `blocked` when I have since blocked them, so it was taken back at once.
+    /// new here; `blocked` when I have blocked them since, so it was taken back at once.
     Given { to: String, plot: String, new: bool, blocked: bool },
     /// A note from my other device saying what it took back: the rows it named.
     TakenBack(usize),
@@ -220,7 +219,8 @@ pub enum Arrived {
 
 /// Apply one permit note (`hh::is_note(&inner.text)`) to `store`, the store of the server it came
 /// by: the rules of plan 3.1 and amendment A1. `me` is my key, `now_s` my clock, `to_blocked`
-/// whether I blocked `inner.to` (for my own echo: the block wins, as for passes). The caller saves.
+/// whether I have blocked `inner.to` since it was sent, unblocked again or not (for my own echo: the
+/// block ended it, as for passes). The caller saves.
 pub fn take_note(store: &mut DmStore, me: &str, inner: &DmInner, now_s: u64, to_blocked: bool) -> Arrived {
     let from_me = inner.from == me;
     if from_me && inner.to == me {
@@ -243,7 +243,7 @@ pub fn take_note(store: &mut DmStore, me: &str, inner: &DmInner, now_s: u64, to_
         let row = GivenPermit { to: inner.to.clone(), plot: p.plot.clone(), serial: p.serial.clone(), expiry: p.expiry, at: inner.ts, state: GivenState::Taken };
         let new = store.record_given(row, now_s);
         if to_blocked {
-            store.take_back_permits(&inner.to, |_| false);
+            store.take_back_permits(&inner.to, |g| g.serial != p.serial);
         }
         return Arrived::Given { to: inner.to.clone(), plot: p.plot, new, blocked: to_blocked };
     }
@@ -273,7 +273,7 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
         return false;
     }
     let me = gs.profile.profile_public_key.clone();
-    let to_blocked = crate::engine::block::is_blocked(gs, &inner.to);
+    let to_blocked = crate::engine::block::blocked_since(gs, &inner.to, inner.ts);
     let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     let arrived = take_note(store, &me, inner, now_s(), to_blocked);
     match &arrived {
@@ -295,8 +295,7 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
             gs.homes.household.next_check_at = 0.0;
         }
         Arrived::Given { to, blocked: true, .. } => {
-            log::info!("Household: my other device gave {}… a permit after I blocked them; taken back", key12(&to));
-            gs.homes.household.on_their_way.retain(|p| p.peer != to);
+            log::info!("Household: my other device gave {}… a permit that a block has ended; taken back", key12(&to));
             crate::engine::dm::send_pending_withdrawals(gs);
         }
         _ => {}
@@ -312,7 +311,7 @@ pub fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &DmInner
     if !hh::is_note(&inner.text) {
         return false;
     }
-    let to_blocked = crate::engine::block::is_blocked(gs, &inner.to);
+    let to_blocked = crate::engine::block::blocked_since(gs, &inner.to, inner.ts);
     if let Arrived::Dropped(why) = take_note(store, &gs.profile.profile_public_key.clone(), inner, now_s(), to_blocked) {
         log_dropped(inner, why);
     }
@@ -364,8 +363,8 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     if !(1..=PERMIT_MAX_DAYS).contains(&days) {
         return Err(bad_length().into());
     }
-    let at = now_ms();
-    let now = at / 1000;
+    // The note is dated after a block since lifted; the permit itself runs from today.
+    let (at, now) = (crate::engine::block::date_for(gs, peer), now_s());
     let Some(keys) = gs.identity.identity_keys.clone() else { return Err(not_made().into()) };
     let Some(serial) = humanity_protocol::pq_crypto::new_friend_cert_serial() else { return Err(not_made().into()) };
     let grantee = plot_owner_id(peer);
@@ -431,6 +430,34 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     let days = length_days(&row);
     let expiry = now_s() + days * DAY;
     give_until(gs, peer, days, expiry)
+}
+
+/// MY HOME MOVED to the plot `plot` (engine/home_address.rs): it is mine now for building and for permits, and
+/// each friend whose permit still stands is given one for the new address, to the same end date (a permit
+/// names its plot, so theirs opens nothing now). Some(sentence) naming those who could not be given one
+/// now: the card gives it again. A person's own world has no permits.
+pub(crate) fn house_moved(gs: &mut GuiState, plot: &str) -> Option<String> {
+    if !gs.homes.household.welcomed {
+        return None;
+    }
+    let old = gs.homes.household.my_plot.replace(plot.to_string())?;
+    let now = now_s();
+    let mut standing: std::collections::BTreeMap<String, u64> = Default::default();
+    for g in gs.chat.dm_store.as_ref()?.permits_given() {
+        if g.plot == old && g.state.may_stand() && g.expiry > now {
+            let until = standing.entry(g.to.clone()).or_default();
+            *until = g.expiry.max(*until);
+        }
+    }
+    let allowed = gs.chat.protected.setup.permit_allowed();
+    let mut left_out = Vec::new();
+    for (peer, expiry) in standing {
+        let days = days_left(expiry, now).clamp(1, PERMIT_MAX_DAYS);
+        if !allowed || give_until(gs, &peer, days, expiry).is_err() {
+            left_out.push(crate::engine::dm::dm_display_name(gs, &peer));
+        }
+    }
+    (!left_out.is_empty()).then(|| i18n::tf("household.give_again_after_move", &[("names", &left_out.join(i18n::t("common.list_separator")))]))
 }
 
 // ── The server's answers ──────────────────────────────────────────────────────────────────────
@@ -551,31 +578,6 @@ pub fn take_back(gs: &mut GuiState, peer: &str) -> Result<usize, String> {
     crate::engine::dm::send_pending_withdrawals(gs);
     gs.homes.household.line = i18n::tf("household.taking_back_line", &[("name", &name)]);
     Ok(rows.len())
-}
-
-/// BLOCK TAKES BACK EVERY PERMIT GIVEN TO THE BLOCKED PERSON (amendment A1), in the same step that
-/// withdraws their passes: engine/dm.rs `send_pending_withdrawals` runs this first, and every
-/// Block path calls it right after the passes are withdrawn (engine/block.rs `take_back` for a
-/// Block here or a block note from my other device, `sweep` for a block made elsewhere, on every
-/// member list). Runs whether connected or not; the serials wait with the passes'. Returns how many
-/// permits it took back.
-pub fn take_back_from_blocked(gs: &mut GuiState) -> usize {
-    let Some(store) = gs.chat.dm_store.as_ref() else { return 0 };
-    let blocked: BTreeSet<String> = store
-        .permits_given()
-        .iter()
-        .filter(|g| g.state.may_stand() && crate::engine::block::is_blocked(gs, &g.to))
-        .map(|g| g.to.clone())
-        .collect();
-    if blocked.is_empty() {
-        return 0;
-    }
-    gs.homes.household.on_their_way.retain(|p| !blocked.contains(&p.peer));
-    let Some(store) = gs.chat.dm_store.as_mut() else { return 0 };
-    let taken: usize = blocked.iter().map(|to| store.take_back_permits(to, |_| false).len()).sum();
-    save_pruned(store);
-    log::info!("Household: Block took back {taken} permit(s)");
-    taken
 }
 
 // ── What the card shows ───────────────────────────────────────────────────────────────────────

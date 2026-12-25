@@ -37,7 +37,6 @@ pub struct InfrastructureStats {
 #[derive(Debug, Serialize)]
 pub struct EconomyStats {
     pub active_listings: u32,
-    pub total_trades: u32,
     pub total_reviews: u32,
 }
 
@@ -233,7 +232,6 @@ impl Storage {
             },
             economy: EconomyStats {
                 active_listings,
-                total_trades: 0,
                 total_reviews,
             },
             resources: ResourceStats {

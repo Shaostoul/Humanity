@@ -54,6 +54,8 @@ pub mod home_exterior;
 pub mod home_frame;
 /// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
 pub mod home_fence;
+/// A hedge's leaves close by, laid along it in pieces.
+pub mod hedge_leaves;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
@@ -135,10 +137,15 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// The whole generated ship as one small model file, for its spec sheet's picture
+/// (docs/design/spec-sheets.md, rung 1).
+pub mod ship_model;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
 /// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
 pub mod pasture_fence;
+/// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
+pub mod barracks;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;

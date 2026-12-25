@@ -204,7 +204,7 @@
       "body": [
         "Life's Market is like a flea market everyone can use: people offer real things and services, and you find what you need.",
         "Pick a category, search or sort the listings, and open one to see it. <strong>Message Seller</strong> starts a conversation; <strong>Create Listing</strong> offers something of your own.",
-        "Trading game items with other players is on Colony, under Play.",
+        "Nothing in the game is bought or sold: things aboard are printed, shared and recycled. The Workshop, under Play, shows what you can make.",
         "HumanityOS never handles payment: it lists and introduces, and the two of you settle directly."
       ]
     },
@@ -492,16 +492,14 @@
       "title": "Colony",
       "body": [
         "The places people live. The buttons at the top name every colony: yours first, marked (your home), then the others, today Earth. Press one to see it. <strong>Where you live</strong> says whether your home is in the colony shown and, in the mothership, gives its address, the one the Map's Find knows it by.",
+        "<strong>Spec sheet</strong> (with the mothership chosen) opens the ship's own sheet: a small model of it, which you turn by dragging or with the arrow keys, and its numbers beside it. Point at a number to read what it means, and press More numbers for the rest. The game works every one of them out from the ship's files; the list of rows is the file data/sheets/ship.ron.",
         "<strong>The planet</strong> (on a planet, such as Earth) says how big it is, how strongly it pulls and how long its day is, read from the same file the game draws the planet from.",
         "<strong>What things really cost</strong> (on Earth) lists real prices in US dollars for food, metals, fuels, building materials and vehicles, and how much of each the world and the United States produce in a year. Press a row to see what each number counts, the day it was read, and a button that opens the source it came from.",
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. The mothership's plant is a row of reactors, one for every 500 homes. Your home's own power (what it makes, uses and stores) is on the Your home page.",
         "<strong>The ship's air</strong> (with the mothership chosen) shows how the air of the ring your home is on stands: its carbon dioxide, oxygen, humidity and methane, what comes next if something has failed, and what takes carbon dioxide out of the air and puts it back. If a hangar hall or a strip between two halls has a hole, it says which one, how much air goes out an hour, and how much spare air is left.",
         "<strong>The yard</strong> shows how far the ship's next ring of homes has come, built out of asteroids, and what sets its pace. Your home can give it iron, steel or nickel from its storage, one tonne or ten at a press. What you give does not come back.",
         "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
-        "<strong>Trading between players</strong> is where players trade game items: what you carry in the game for what someone else carries. Real things are on Life's Market. You both need the desktop app (items move only in the game), the same server, and to be online. A request reaches someone if they gave you their friendship pass (become friends in Chat) or set Trades to Anyone under Safety in Chat.",
-        "<strong>Trade with someone</strong> asks a person by their public key. Once they accept, each of you adds what you give from your backpack, then both press <strong>Confirm</strong>: what you offered leaves your backpack and what they offered arrives.",
-        "<strong>Sell orders</strong> list game items at a price: find them by item type, buy from one, or post your own. The server only records a sale; to get the items, trade with the seller.",
-        "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it; the trades and sell orders there are your own once you sign in."
+        "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
       ]
     }
   },

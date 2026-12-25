@@ -178,7 +178,7 @@ The stored-data classes removed or bounded after the sealed-sender cutover:
     export to EVERY connected client task and filtering it down to one, against
     a 128 KB socket message ceiling.
   - ERASE is `account_delete` with typed-name confirmation: messages, uploads
-    and their files on disk, profile, mailbox, vault, push subscriptions,
+    and their files on disk, profile, mailbox, vault, sealed block list, push subscriptions,
     listings, reviews, tasks, reactions, codes, membership, registered name,
     your progress in the shared world (quest, XP, reputation there), what you
     built in the shared world (every piece you put up, wherever it stands;
@@ -351,14 +351,18 @@ The remaining server-held data classes and length/transport leaks, closed:
 - **DM length no longer leaks.** Sealed DM plaintext is padded up to size
   buckets (256 / 1024 / 4096 / 16384 bytes) before encryption, so ciphertext
   length no longer distinguishes "ok" from a paragraph.
-- **Message retention (server setting).** `message_retention_days` (default 365,
-  one year, since 2026-12-24, BUG-469; 0 = keep forever) auto-expires public
-  channel messages past the window; pinned messages and everything in
-  #announcements are always kept. Bounds how long even public history
-  lingers, on the same maintenance sweep as the DM-mailbox TTL, which also
-  runs at relay start and after every saved settings change: saving a lower
-  number (or a number in place of 0) deletes older messages at once and for
-  good, as the Server Settings hint says.
+- **Message retention (server setting, and each room's own).** `message_keep_minutes`
+  (default one year since 2026-12-24, BUG-469; 0 = keep forever; from one minute
+  up) auto-expires public channel messages past the window, and a room an admin
+  gave a time of its own (`channels.keep_minutes`, 2026-12-24) goes by that
+  instead; #announcements comes set to forever, and pinned messages are always
+  kept. Bounds how long even public history lingers, on the same maintenance
+  sweep as the DM-mailbox TTL, which also runs at relay start and after every
+  saved settings change, and every minute for rooms that keep a day or less:
+  saving a shorter time deletes older messages at once and for good, as Server
+  Settings says before you save. A sealed backup made earlier holds them until
+  the backup is deleted, and a linked server keeps its copies by its own time
+  (`docs/design/chat-channels.md` section 9).
 - **The copy of your profile that linked servers keep shows only what anyone
   may see, and going unlisted withdraws it (2026-10-12, BUG-191).** Your own
   app signs the copy when the server asks, and a server keeps one only when
@@ -463,6 +467,9 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   of home, and how many days the rule said) until you have one again, and what stood on it, whoever
   built it, packed for you with no end to the time. Erasing your account deletes all of it; so does
   the erase of whoever built a piece, for that piece.
+- **A bunk, or your place on the emergency transport list,** when no home is free, is one `game_waiting` row under the
+  same id as a home's claim, deleted when you pick a home, leave the list or erase the account. `game_homes_by_day`
+  keeps only each day's totals.
 - **When your account on that server is erased** (by you or by an admin, finished or not), the app
   sets that server's save aside as soon as it is told: it renames the file beside itself to
   `<name>.erased-<yyyy-mm-dd>.json` (a second one the same day gets `-2`), and never deletes it

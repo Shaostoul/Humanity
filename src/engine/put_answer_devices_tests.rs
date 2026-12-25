@@ -28,7 +28,7 @@ fn kinds(frames: &[Value], me: &str, seed: &[u8]) -> Vec<String> {
 /// A pass I gave `peer` (minted on my other device, say): the pass JSON and its record.
 fn my_pass(seed: &[u8], me: &str, peer: &str, serial: &str, ticks: FriendTicks) -> (String, SentPass) {
     let cert = build_friend_cert(seed, SERVER, me, peer, serial, &intended_may(ticks)).unwrap();
-    (cert, SentPass { serial: serial.to_string(), may: intended_may_wire(ticks) })
+    (cert, SentPass { serial: serial.to_string(), may: intended_may_wire(ticks), at: 0 })
 }
 
 /// That pass, echoed to this device as my other device's self-copy.
@@ -57,7 +57,7 @@ fn every_self_copy_waits_for_the_servers_answer() {
     let (seed, me) = identity(180);
     let (ben, cy) = (identity(181), identity(182));
     let (mut gs, sent) = app(seed.secret(), &me, "n5", &[ben.clone(), cy.clone()]);
-    let (b0, c0) = (SentPass { serial: "31".repeat(16), may: intended_may_wire(FriendTicks::default()) }, SentPass { serial: "32".repeat(16), may: intended_may_wire(FriendTicks::default()) });
+    let (b0, c0) = (SentPass { serial: "31".repeat(16), may: intended_may_wire(FriendTicks::default()), at: 0 }, SentPass { serial: "32".repeat(16), may: intended_may_wire(FriendTicks::default()), at: 0 });
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, b0.clone());
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, c0.clone());
 
@@ -65,7 +65,7 @@ fn every_self_copy_waits_for_the_servers_answer() {
     let out = frames(&sent);
     assert_eq!(kinds(&out, &me, seed.secret()), ["note", "withdraw", "theirs"], "the note, the withdrawal, then the new pass, and no self-copy yet");
     let new = pass_in(&puts_to(&out, &ben.1)[0], ben.0.secret());
-    assert_eq!((new.may.as_str(), revoked(&out)), ("trade", vec![b0.serial.clone()]), "the new pass allows trades only; the old one is withdrawn");
+    assert_eq!((new.may.as_str(), revoked(&out)), ("give", vec![b0.serial.clone()]), "the new pass allows gifts only; the old one is withdrawn");
     assert!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1).is_empty(), "the new pass counts as given only once taken (10l)");
     confirmed(&mut gs, &b0.serial); // the server confirms, so it is not resent below
     answer(&mut gs, &puts_to(&out, &ben.1)[0], true, "");
@@ -75,7 +75,7 @@ fn every_self_copy_waits_for_the_servers_answer() {
     assert_eq!(gs.chat.dm_store.as_ref().unwrap().passes_sent_to(&ben.1), [new], "and it is recorded");
 
     // Refused: nothing recorded, never a self-copy, still owed, sent again with the same choice.
-    crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Trade, false);
+    crate::engine::reach::set_tick(&mut gs, &cy.1, ReachKind::Give, false);
     let out = frames(&sent);
     assert_eq!(kinds(&out, &me, seed.secret()), ["note", "withdraw", "theirs"]);
     let refused = pass_in(&puts_to(&out, &cy.1)[0], cy.0.secret());
@@ -120,7 +120,7 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     gs.identity.peer_kyber_keys.insert(fay.1.clone(), kyber(fay.0.secret()));
     let dflt = FriendTicks::default();
     let passes: Vec<SentPass> = [&ben, &cy, &eve, &fay].iter().enumerate().map(|(i, p)| {
-        let pass = SentPass { serial: format!("{:02x}", 0x40 + i).repeat(16), may: intended_may_wire(dflt) };
+        let pass = SentPass { serial: format!("{:02x}", 0x40 + i).repeat(16), may: intended_may_wire(dflt), at: 0 };
         gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&p.1, pass.clone());
         pass
     }).collect();
@@ -145,10 +145,10 @@ fn a_pass_my_other_device_withdrew_is_not_replaced_with_the_defaults() {
     assert!(puts_to(&frames(&sent), &ben.1).is_empty() && gs.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ben.1), "and after a restart");
 
     // An echo of a pass to Ben from the device that knows: adopted, and the mark is gone.
-    let (cert, b1) = my_pass(seed.secret(), &me, &ben.1, &"51".repeat(16), FriendTicks { message: true, call: false, trade: false });
+    let (cert, b1) = my_pass(seed.secret(), &me, &ben.1, &"51".repeat(16), FriendTicks { message: true, call: false, give: false });
     crate::engine::dm::ingest_dm(&mut gs, &echo(&me, &ben.1, &cert));
     let store = gs.chat.dm_store.as_ref().unwrap();
-    assert_eq!((store.passes_sent_to(&ben.1), store.changed_elsewhere(&ben.1)), ([b1].as_slice(), false), "an echo clears the mark");
+    assert_eq!((store.passes_sent_to(&ben.1), store.changed_elsewhere(&ben.1)), ([SentPass { at: 9, ..b1 }].as_slice(), false), "an echo clears the mark, with the time it was signed");
 
     // Cy: the person's own tick here clears it, and his pass goes at once with what is ticked.
     confirmed(&mut gs, &passes[1].serial);
@@ -186,7 +186,7 @@ fn an_unanswered_pass_withdrawn_elsewhere_marks_the_friend_and_a_tick_frees_the_
     let (seed, me) = identity(176);
     let gil = identity(177);
     let (mut gs, sent) = app(seed.secret(), &me, "r3u", &[gil.clone()]);
-    let g0 = SentPass { serial: "91".repeat(16), may: intended_may_wire(FriendTicks::default()) };
+    let g0 = SentPass { serial: "91".repeat(16), may: intended_may_wire(FriendTicks::default()), at: 0 };
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&gil.1, g0.clone());
     crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Message, false);
     let to_gil = puts_to(&frames(&sent), &gil.1);
@@ -203,7 +203,7 @@ fn an_unanswered_pass_withdrawn_elsewhere_marks_the_friend_and_a_tick_frees_the_
     sweep(&mut gs);
     assert!(puts_to(&frames(&sent), &gil.1).is_empty(), "the sweep leaves him alone");
 
-    crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Trade, false);
+    crate::engine::reach::set_tick(&mut gs, &gil.1, ReachKind::Give, false);
     let to_gil = puts_to(&frames(&sent), &gil.1);
     let want = gs.chat.dm_store.as_ref().unwrap().intended_may_wire(&gil.1);
     assert_eq!(to_gil.len(), 1, "a tick here issues a pass");
@@ -224,8 +224,8 @@ fn an_untick_always_takes_back_what_it_unticked() {
     let (seed, me) = identity(188);
     let (ben, cy) = (identity(189), identity(190));
     let (mut gs, sent) = app(seed.secret(), &me, "r4", &[ben.clone(), cy.clone()]);
-    let p0 = SentPass { serial: "61".repeat(16), may: intended_may_wire(FriendTicks::default()) };
-    let q0 = SentPass { serial: "62".repeat(16), may: intended_may_wire(FriendTicks::default()) };
+    let p0 = SentPass { serial: "61".repeat(16), may: intended_may_wire(FriendTicks::default()), at: 0 };
+    let q0 = SentPass { serial: "62".repeat(16), may: intended_may_wire(FriendTicks::default()), at: 0 };
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ben.1, p0.clone());
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&cy.1, q0.clone());
 

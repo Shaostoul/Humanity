@@ -1177,6 +1177,11 @@ calls the same thing:
 | An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
 | A hole in the hull (section 13): `air.hole` and `air.patch` in the same list | **built 2026-12-22** (13.9 rung 3) |
 
+*Since 2026-12-23 a drill damages nothing* (the operator: "Nothing actually damaged but, it's simulated", master plan 1.25). What the
+owner's list calls an air drill is not one in that sense: the shared air really changes until it is mended. So these
+actions need another name, such as "Make the air fail", when the drills people practise in are built
+([alien-invasions.md](alien-invasions.md) section 5). Such a drill puts no event in this list.
+
 **Every game works out the same answer.** The ring's air is a sum of the clock and the list of events:
 
 - Each quarter hour reads what is working at that moment from the list.
@@ -1249,7 +1254,7 @@ the ship does when something makes a hole. Every sum is in
 
 ### 13.2 How long each space lasts
 
-Time to three pressures, with nobody patching. The same three numbers work for any space:
+Time to three pressures, with nobody patching **and no air coming in from beside it**. The same three numbers work for any space:
 
 | Pressure | Like standing at | What it does to a person |
 |---|---|---|
@@ -1264,6 +1269,10 @@ Time to three pressures, with nobody patching. The same three numbers work for a
 | One 228 m block of a hall, shut | 14 hours | 8.4 minutes | 32 s | 5 s |
 | One 55 x 55 m hangar, shut | 3.4 hours | 2 minutes | 8 s | 1 s |
 | A home's pod, shut, 192 m3 | 60 s | under 1 s | at once | at once |
+
+**Our own halls never do this.** The ring feeds them (13.3), so the two rows for a hall and its block say what would happen if one were cut off,
+as on a derelict. A real 1 m2 hole in a hall leaves its pressure 5 Pa under the ring's, which no gauge a person carries
+would show. What tells you is the air going out: 517 t an hour, taken from the ring's 25,000 t of spare air.
 
 **These numbers live here.** [alien-invasions.md](alien-invasions.md) 3.3 quotes them and agrees; a change is
 made in this table first, from `sealing.js`.
@@ -1355,6 +1364,9 @@ shipyard's bulkhead.
 **The disc is the place where doors matter most.** Its rooms are small and nothing feeds them. Any part
 that a 1 m2 hole would empty to 37.6 kPa inside a minute (under about 7,200 m3) keeps its doors shut,
 because no door wins that race.
+
+**The glass observatory on the mast is the other way round** (2026-12-24, master plan 1.26). It holds up to 500 people and 65,000 m3, so its two
+wide doorways stand open and the mast's air feeds it, as the ring feeds a holed hall. Someone in the mast shuts them once nobody is left in the ball.
 
 ### 13.5 Rules every airtight door keeps
 
@@ -1536,7 +1548,8 @@ is found there is the raid plan's (alien-invasions.md section 13).
   and how long until the oxygen is too thin to work in: 15.7 kPa of it in the lungs, where 12.6 has a person short of
   breath, with the ring down to 81 kPa. Percent would never say so: 21% of what is left is oxygen to the end.
 - **The first cause is a drill,** as with 12.11: the world's owner makes a square hole of 0.1, 0.5, 1 or 4 m in one
-  hall or strip (`air.hole`) and patches it (`air.patch`). An attacker's comes with that plan, through the same call.
+  hall or strip (`air.hole`) and patches it (`air.patch`). A Peaceful server refuses the
+  hole, and closes any that are open when it is set to Peaceful or starts up so ([game-modes.md](game-modes.md); on main 2026-12-23). An attacker's comes with that plan, through the same call.
 - **The card knows at once.** The air is worked out on the quarter hours, and what is holed, patched, failed or
   mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.
 - **Not yet:** a game played alone does not save a hole, or follow a change of its clock's speed, because nothing makes

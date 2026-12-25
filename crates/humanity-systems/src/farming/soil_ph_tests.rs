@@ -418,8 +418,8 @@ fn reactions_are_exact_however_the_time_is_sliced() {
 }
 
 /// The shipped data, as data: every amendment names a real item the player
-/// can get, either bought (the vendor and the Farming Elder sell lime and
-/// sulfur) or made (a recipe leaves wood ash, which nobody sells), every
+/// can get, either from the ship's stores (lime and
+/// sulfur) or made (a recipe leaves wood ash), every
 /// fertilizer with an acidity is a fertilizer the nutrient model applies,
 /// every yield-table crop is a plants.csv crop, and `loss_per_ph_unit` IS the
 /// median loss per pH unit of the cited NRCS table's points outside their
@@ -435,15 +435,13 @@ fn the_shipped_ph_data_names_real_items_and_matches_its_table() {
     let plants = PlantRegistry::from_csv(&std::fs::read(root.join("data/plants.csv")).unwrap()).unwrap();
     let recipes = crate::crafting::RecipeRegistry::from_csv(&std::fs::read(root.join("data/recipes.csv")).unwrap())
         .unwrap();
-    let goods = std::fs::read_to_string(root.join("data/trade_goods.ron")).unwrap();
-    let npcs = std::fs::read_to_string(root.join("data/npcs.ron")).unwrap();
+    let stores = crate::stores::Stores::load(&root.join("data")).unwrap();
     let nutrients = soil::NutrientData::parse(soil::NUTRIENTS_RON).unwrap();
     assert_eq!(ph.amendments.len(), 3, "lime, sulfur and wood ash");
     for a in &ph.amendments {
         assert!(items.items.contains_key(&a.item), "{}: {} is not in items.csv", a.id, a.item);
-        let bought = goods.contains(&format!("id: \"{}\"", a.item)) && npcs.contains(&format!("(\"{}\",", a.item));
         let made = recipes.recipes.values().any(|r| r.outputs.iter().any(|(o, _)| o == &a.item));
-        assert!(bought || made, "{}: nobody sells {} and no recipe makes it", a.id, a.item);
+        assert!(stores.keep(&a.item) || made, "{}: the ship's stores do not keep {} and no recipe makes it", a.id, a.item);
         assert!(a.half_life_days > 0.0 && a.purity > 0.0 && a.purity <= 1.0, "{}", a.id);
         assert!(a.k2o_g_per_g >= 0.0 && a.k2o_g_per_g < 0.2, "{}: {} g of K2O a gram", a.id, a.k2o_g_per_g);
     }

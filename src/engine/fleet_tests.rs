@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::gui::pages::fleet_ledger::FleetGive;
-use humanity_systems::inventory::{FleetHeld, Inventory, TradeSettlements};
+use humanity_systems::inventory::{FleetHeld, Inventory, Gifts};
 
 fn world_with_bread(n: u32) -> (hecs::World, hecs::Entity) {
     let mut world = hecs::World::new();
@@ -17,8 +17,8 @@ fn bread(world: &hecs::World, p: hecs::Entity) -> u32 {
     world.get::<&Inventory>(p).unwrap().count_item("bread_0")
 }
 
-fn ts(world: &hecs::World, p: hecs::Entity) -> TradeSettlements {
-    world.get::<&TradeSettlements>(p).map(|t| (*t).clone()).unwrap_or_default()
+fn ts(world: &hecs::World, p: hecs::Entity) -> Gifts {
+    world.get::<&Gifts>(p).map(|t| (*t).clone()).unwrap_or_default()
 }
 
 fn ask(gs: &mut GuiState, id: &str, qty: u32) {
@@ -45,14 +45,14 @@ fn inventory_frame(world: &mut hecs::World) {
 }
 
 /// A GIVE'S ITEMS ARE IN ONE PLACE AT A TIME (finding 1 of the 2026-10-04 review): asked, the
-/// loaves leave the backpack at once and are HELD with the give (so nothing else, a trade, a
-/// move to storage, a meal, another give, can take them too); the server's yes keeps them given
+/// loaves leave the backpack at once and are HELD with the give (so nothing else, a move
+/// to storage, a meal, another give, can take them too); the server's yes keeps them given
 /// and records the give beside the backpack, and the same yes again takes nothing; a refusal
 /// puts them back in the backpack.
 ///
 /// Seen red 2026-10-04 with `process_outbox` holding the give without taking the loaves out
 /// (the old way: out only on the server's yes, so in flight they were still in the backpack
-/// for a trade or storage to take): "a held give's loaves are out of the backpack / left: 6 /
+/// for storage to take): "a held give's loaves are out of the backpack / left: 6 /
 /// right: 3".
 #[test]
 fn a_gives_items_are_in_one_place_at_a_time() {
@@ -82,27 +82,6 @@ fn a_gives_items_are_in_one_place_at_a_time() {
     assert!(gs.homes.fleet.held.is_empty());
 }
 
-/// A GIVE OF LOAVES PROMISED TO A CONFIRMED TRADE IS REFUSED BEFORE ANYTHING MOVES (finding 1
-/// of the 2026-10-04 review): the player confirmed a trade offering 5 of their 5 loaves, so
-/// when the other player confirms, their game receives 5; a give of the same loaves would have
-/// the fleet credit what the trade hands over.
-///
-/// Seen red 2026-10-04 with the trade promise left out of `process_outbox`'s count: "the
-/// promised loaves stay in the backpack / left: 0 / right: 5".
-#[test]
-fn a_give_of_loaves_promised_to_a_trade_is_refused() {
-    let (mut world, p) = world_with_bread(5);
-    let mut gs = here();
-    gs.profile.profile_public_key = "me".into();
-    let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
-    gs.market.trades = vec![crate::gui::GuiTrade { id: "t-1".into(), initiator_key: "me".into(), recipient_key: "them".into(), status: "active".into(), initiator_items: vec![offer], initiator_confirmed: true, ..Default::default() }];
-    ask(&mut gs, "give-t", 5);
-    process_outbox(&mut gs, &mut world);
-    assert_eq!(bread(&world, p), 5, "the promised loaves stay in the backpack / left: {} / right: 5", bread(&world, p));
-    assert!(ts(&world, p).fleet_held.is_empty());
-    assert!(gs.homes.fleet.status.starts_with("Only 0 Bread are free to give"), "{}", gs.homes.fleet.status);
-}
-
 /// A GIVE FROM ONE HOME NEVER SETTLES INTO ANOTHER (findings 2 and 12 of the 2026-10-04
 /// review). Home A gives 3 loaves and the server records it. Then home B's save is loaded (its
 /// own backpack of 6 and its own settled set, under its own home id), and the server's list of
@@ -124,7 +103,7 @@ fn a_give_from_one_home_never_settles_into_another() {
         inv.add_item("bread_0", 6, 50);
         inv
     };
-    *world.get::<&mut TradeSettlements>(p).unwrap() = TradeSettlements { home_id: "home-b".into(), fleet_recheck: true, ..Default::default() };
+    *world.get::<&mut Gifts>(p).unwrap() = Gifts { home_id: "home-b".into(), fleet_recheck: true, ..Default::default() };
     let list = vec![serde_json::json!({ "give_id": "give-a", "item_id": "bread_0", "quantity": 3.0 })];
     let (taken, _) = settle_listed(&mut world, &home_a, &list);
     assert_eq!(bread(&world, p), 6, "home B keeps its loaves / left: {} / right: 6", bread(&world, p));
@@ -167,7 +146,7 @@ fn an_answered_give_the_save_lost_is_settled_again_once() {
         inv.add_item("bread_0", 6, 50);
         inv
     };
-    *world.get::<&mut TradeSettlements>(p).unwrap() = TradeSettlements { home_id: home.clone(), fleet_recheck: true, ..Default::default() };
+    *world.get::<&mut Gifts>(p).unwrap() = Gifts { home_id: home.clone(), fleet_recheck: true, ..Default::default() };
     gs.homes.fleet.gives_asked_for = Some(home.clone());
     let req = ask_for_gives(&mut gs, &mut world).expect("a save put back asks again even for the same home");
     let list = relay_fleet::gives_json(&rw, &db, "e11e00c1", &req);
@@ -183,13 +162,13 @@ fn an_answered_give_the_save_lost_is_settled_again_once() {
         inv.add_item("bread_0", 1, 50);
         inv
     };
-    world.get::<&mut TradeSettlements>(p).unwrap().settled.clear();
+    world.get::<&mut Gifts>(p).unwrap().settled.clear();
     let (taken, adjustments) = settle_listed(&mut world, &home, &gives);
     assert_eq!((taken, adjustments.len()), (1, 1));
     assert_eq!(adjustments[0]["delivered"], 1, "{adjustments:?}");
     relay_fleet::adjust(&db, "e11e00c1", &serde_json::json!({ "adjustments": adjustments }));
     let l = relay_fleet::ledger_json(&rw, &db, "e11e00c1");
-    assert_eq!(l["contributed_value"].as_f64(), Some(rw.fleet_ledger.goods["bread_0"].base_value), "the fleet counts the 1 loaf: {l}");
+    assert_eq!(l["balances"][0]["contributed"].as_f64(), Some(f64::from(rw.fleet_ledger.items.items["bread_0"].mass_kg)), "the fleet counts the 1 loaf: {l}");
 }
 
 /// A GIVE TURNED AWAY FOR COMING TOO SOON IS SENT AGAIN (findings 4 and 13 of the 2026-10-04
@@ -226,7 +205,7 @@ fn held_gives_go_out_one_at_a_time_and_only_to_their_server() {
     let (mut world, p) = world_with_bread(6);
     let mut gs = here();
     {
-        let mut t = TradeSettlements::default();
+        let mut t = Gifts::default();
         let held = |id: &str, server: &str| FleetHeld { give_id: id.into(), server: server.into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, ..Default::default() };
         t.fleet_held = vec![held("give-x", "wss://there"), held("give-1", "wss://here"), held("give-2", "wss://here")];
         world.insert_one(p, t).unwrap();
@@ -282,13 +261,12 @@ fn power_is_reported_since_the_last_report() {
 /// THE GAME READS WHAT THE RELAY REALLY SENDS (not JSON typed for the test): a relay world
 /// and database in this process, a meal taken and a give made through the relay's own
 /// functions, the relay's welcome snapshot, its give answer and its ledger message handed
-/// to the game's readers. The stores are found, the meal names its good, the give's loaves
+/// to the game's readers. The stores are found, the meal names its item, the give's loaves
 /// leave the backpack once (a Creative-mode give marked so), and the ledger reads as the relay
 /// wrote it.
 ///
 /// Seen red 2026-10-04 with the game reading the ledger's totals under "used" and
-/// "contributed" (the relay writes "used_value" and "contributed_value"): "the game reads
-/// the relay's totals / left: (0.0, 0.0) / right: (10.0, 6.0)".
+/// "contributed", which the relay did not write then: "the game reads the relay's totals".
 #[test]
 fn the_game_reads_what_the_relay_really_sends() {
     use crate::relay::handlers::{fleet_ledger as relay_fleet, game_state::GameWorld};
@@ -302,7 +280,7 @@ fn the_game_reads_what_the_relay_really_sends() {
     let store = stores.iter().find(|s| s.name == "The mess hall's stores").expect("the Commons' store").clone();
     rw.spawn_player("e11e00c0", [store.position[0] + 1.0, 1.7, store.position[2]]);
     let meal = relay_fleet::take_meal_and_record(&mut rw, &db, "e11e00c0", store.entity_id);
-    assert_eq!(meal["meal_item"], "ration_basic_0", "the meal names its good: {meal}");
+    assert_eq!(meal["meal_item"], "ration_basic_0", "the meal names its item: {meal}");
     assert_eq!(meal_sentence(&meal, true), "You ate a meal from the ship's stores.");
 
     // The give, as the game sends it, answered by the relay, settled by the game.
@@ -318,7 +296,7 @@ fn the_game_reads_what_the_relay_really_sends() {
     on_give_result(&mut gs, &mut world, &again);
     assert_eq!(bread(&world, p), 4, "two loaves left the backpack, once: {answer}");
 
-    // A Creative-mode give is sent marked, and the relay records it at 0.
+    // A Creative-mode give is sent marked, and the relay counts it as nothing.
     gs.player.creative_mode = true;
     gs.homes.fleet.outbox.push(FleetGive { give_id: "give-c".into(), store: store.entity_id, item_id: "bread_0".into(), name: "Bread".into(), qty: 1, wear: 0, quality: 0 });
     process_outbox(&mut gs, &mut world);
@@ -329,8 +307,10 @@ fn the_game_reads_what_the_relay_really_sends() {
     assert!(gs.homes.fleet.status.contains("not counted"), "{}", gs.homes.fleet.status);
 
     let l = crate::gui::pages::fleet_ledger::FleetLedger::from_json(&relay_fleet::ledger_json(&rw, &db, "e11e00c0")).expect("the ledger reads");
-    assert_eq!((l.used, l.contributed), (10.0, 6.0), "the game reads the relay's totals / left: {:?} / right: (10.0, 6.0)", (l.used, l.contributed));
-    assert_eq!((l.standing.as_str(), l.supply.as_str()), ("red", "unlimited"));
+    let kg = |id: &str| f64::from(rw.fleet_ledger.items.items[id].mass_kg);
+    let b = &l.balances[0];
+    assert_eq!((b.measure.as_str(), b.used, b.contributed), ("kg", kg("ration_basic_0"), 2.0 * kg("bread_0")), "the game reads the relay's totals");
+    assert_eq!((b.standing.as_str(), l.supply.as_str()), (if b.contributed > b.used { "black" } else { "red" }, "unlimited"));
     assert_eq!(l.recent.len(), 3);
     assert_eq!(l.recent[1].item_name.as_deref(), Some("Bread"));
 }

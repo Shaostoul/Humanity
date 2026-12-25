@@ -37,6 +37,9 @@ function MEASURE() {
   // The corner menus at the sides, as they are drawn: the column's room must be what they leave.
   const sides = [...document.querySelectorAll('.hos-col')].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
   const menus = { l: Math.max(0, ...sides.filter((r) => r.left < innerWidth / 2).map((r) => r.right)), r: Math.min(document.documentElement.clientWidth, ...sides.filter((r) => r.left > innerWidth / 2).map((r) => r.left)) };
+  // A folded guide's tab has a strip of its own, and the page gives as much on the left (shared/page-guide.js).
+  const guide = document.getElementById('page-guide-tab');
+  if (guide && !guide.hidden) { menus.l += guide.offsetWidth; menus.r -= guide.offsetWidth; }
   // The page's title stands in the column, whether or not the column is where it should be.
   const title = document.querySelector('h1'), t = title && title.offsetWidth ? title.getBoundingClientRect() : null;
   // Words drawn outside the column: anything of the page's own that is not fixed over it.

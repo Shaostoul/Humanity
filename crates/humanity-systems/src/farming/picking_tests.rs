@@ -369,8 +369,8 @@ fn seed_return_follows_the_harvest() {
 /// sterilised grain from a culture, never from the mushrooms picked, so 60
 /// ripe oyster blocks give their mushrooms and not one spawn, while 60 ripe
 /// lettuces beside them still give their seed. The rule reads the fungi off
-/// plants.csv (`needs_light` false), and every edible fungus's spawn is sold
-/// by the vendor, so a rack can still be restocked. Seen red by dropping the
+/// plants.csv (`needs_light` false), and every edible fungus's spawn is
+/// kept by the ship's stores, so a rack can still be restocked. Seen red by dropping the
 /// `harvest_returns_seed` check from the harvest in farming/mod.rs (the
 /// oysters returned 120 spawn).
 #[test]
@@ -405,11 +405,11 @@ fn a_mushroom_harvest_returns_no_spawn_and_spawn_is_sold() {
         assert!(picking::harvest_returns_seed(plants.get(id)), "{id} sets seed");
     }
     assert!(picking::harvest_returns_seed(None), "an unknown plant keeps the rule");
-    // The edible fungi (the fictional alien ones have no vendor, like every
-    // alien plant) can be bought instead.
-    let goods = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/trade_goods.ron")).unwrap();
+    // The edible fungi (the ship's stores keep none of the fictional alien ones, like every
+    // alien plant) come from the stores instead.
+    let stores = crate::stores::Stores::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).unwrap();
     for id in &fungi[..3] {
-        assert!(goods.contains(&format!("id: \"seed_{id}_0\"")), "the vendor sells {id} spawn");
+        assert!(stores.keep(&format!("seed_{id}_0")), "the ship's stores keep {id} spawn");
     }
 }
 

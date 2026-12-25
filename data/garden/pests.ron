@@ -1084,7 +1084,7 @@
             note: "Sulfur stops powdery mildew from starting for about a week but does not cure what is already there, so it goes on before the mildew spreads. Never on cucumbers, squash or melons, which it burns, and not in heat near 32 C.",
         ),
         // POTASSIUM BICARBONATE (least toxic). potassium_bicarbonate_0, a 454 g
-        // jar (bought, data/trade_goods.ron). UC IPM 7493: "Several products
+        // jar (from the ship's stores, data/ship/stores.ron). UC IPM 7493: "Several products
         // containing potassium bicarbonate such as MilStop effectively
         // eradicate powdery mildew fungi", and "Do not use bicarbonate on
         // advanced stages of powdery mildew disease as phytotoxicity will be

@@ -16,7 +16,7 @@ fn quick(pin: &str) -> PinVerifier {
 }
 
 /// THE PRESET IS THE REAL FILE (10h): the copy built into the exe is the file in data/, and it
-/// reads as 10h says: Messages from friends, Calls from people I choose, Trades from friends,
+/// reads as 10h says: Messages from friends, Calls from people I choose, Gifts from friends,
 /// warnings on friends' messages, pictures from non-friends never shown, only read-only rooms,
 /// a PIN of 4 to 12 digits, a 60-second wait after 3 wrong ones, seven sentences in order. Its
 /// `reach_set` is the ordinary frame with exactly those three rows. A data folder without the
@@ -30,10 +30,10 @@ fn the_preset_is_read_from_the_real_file() {
     assert_eq!(humanity_core::embedded_data::get_embedded(PRESETS_FILE), Some(humanity_core::embedded_data::SAFETY_PRESETS_JSON), "and the lookup finds it");
     let p = preset();
     assert_eq!(p.id, "protected");
-    assert_eq!(p.reach_settings(), Some(ReachSettings { message: Audience::Friends, voice_message: Audience::Friends, call: Audience::Chosen, trade: Audience::Friends }), "10h's rows");
+    assert_eq!(p.reach_settings(), Some(ReachSettings { message: Audience::Friends, voice_message: Audience::Friends, call: Audience::Chosen, give: Audience::Friends }), "10h's rows");
     assert_eq!(
         p.reach_set_frame(),
-        Some(serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } })),
+        Some(serde_json::json!({ "type": "reach_set", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } })),
         "the ordinary reach_set, nothing added"
     );
     assert!(p.warnings_on_friends);

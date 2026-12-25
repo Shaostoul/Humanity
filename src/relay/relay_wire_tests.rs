@@ -23,11 +23,14 @@ fn channel_update_deserializes_with_flags() {
         "description": "Project updates and news",
         "read_level": "anyone",
         "post_level": "mods",
-        "voice_enabled": false
+        "voice_enabled": false,
+        "pinned_text": "What is new, in plain words.",
+        "keep_minutes": -1,
+        "heading": "The ship"
     }"#;
     let msg: RelayMessage = serde_json::from_str(json).expect("channel_update must parse");
     match msg {
-        RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
+        RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text, keep_minutes, heading } => {
             assert_eq!(channel_id, "announcements");
             assert_eq!(name.as_deref(), Some("announcements"));
             assert_eq!(description.as_deref(), Some("Project updates and news"));
@@ -37,6 +40,9 @@ fn channel_update_deserializes_with_flags() {
             // Omitted fields stay None so the relay leaves them unchanged.
             assert_eq!(federated, None);
             assert_eq!(max_chars, None, "a channel's own longest line is left as it is (GitHub #85)");
+            assert_eq!(pinned_text.as_deref(), Some("What is new, in plain words."), "the text at its top");
+            assert_eq!(keep_minutes, Some(humanity_protocol::keep_time::AS_SERVER), "its messages kept as long as the server keeps them");
+            assert_eq!(heading.as_deref(), Some("The ship"), "what it stands under");
         }
         other => panic!("expected ChannelUpdate, got {other:?}"),
     }
@@ -69,11 +75,11 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
     use crate::relay::handlers::reach::ReachSettings;
     let settings = RelayMessage::ReachSettings {
         to: "me".into(),
-        settings: ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
+        settings: ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into() },
     };
     assert_eq!(
         serde_json::to_value(&settings).unwrap(),
-        serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } }),
+        serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } }),
         "the settings carry exactly type and settings"
     );
     let refused = RelayMessage::ReachRefused { sender: "me".into(), kind: "message".into(), to: "them".into(), request: false };

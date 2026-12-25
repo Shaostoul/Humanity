@@ -487,7 +487,7 @@ The game has a little of this, mostly in what crafting leaves behind.
   `data/garden/weeds.ron`, `data/garden/soil_ph.ron`).
 - **Scrap Metal is hard to find.** The item list has a salvage category
   (Scrap Metal, Lens, Crude Weapon and others). The recycler, below,
-  melts Scrap Metal into Steel Beads, and a Lens is sold by vendors. But
+  melts Scrap Metal into Steel Beads, and the ship's stores give out a Lens. But
   the creatures whose loot includes Scrap Metal
   (the robots, and the goblin, in `data/creatures.csv`) never appear in
   the world by themselves; only the Dev page's spawn tool, in the Dev
@@ -697,8 +697,8 @@ is updated in place. Other pages and documents were read on 4 October
   `data/garden/soil_ph.ron`. The salvage items and the creatures that
   drop them: `data/items.csv`, `data/creatures.csv`; what spawns by
   itself: `data/entities/wild_spawns.ron`; the Lens in `data/npcs.ron`.
-  The vendor's refusal of
-  defective goods: `crates/humanity-systems/src/economy/mod.rs`.
+  The ship's stores,
+  which take anything back, defective or not: `crates/humanity-systems/src/stores.rs`.
 - Play mode and free materials: `PlayMode` and `play_mode_allows` in
   `src/config.rs`, and the creative checks in
   `crates/humanity-systems/src/crafting/mod.rs`. The "Start every session from the

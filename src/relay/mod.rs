@@ -908,7 +908,7 @@ pub async fn run_relay() {
     // retention window, erased accounts past their window or over the cap, Media uploads
     // not published within a day, row and file), so a relay that was down for a while
     // doesn't wait 6 hours for the periodic pass.
-    db.run_expiry_sweeps();
+    let _ = db.run_expiry_sweeps(); // no app is connected yet to be told
 
     // The Media page's content labels (data/files/labels.json), read now rather than at the
     // first publish, so a broken file is in the log from the start (media.rs `labels`).
@@ -1277,6 +1277,9 @@ pub async fn run_relay() {
         });
     }
 
+    // The rooms that keep their messages a day or less, cleaned every minute (handlers/keep_time.rs).
+    tokio::spawn(crate::relay::handlers::keep_time::watch(state.clone()));
+
     // Voice rooms: whoever may no longer be in one is taken out (handlers/voice_access.rs).
     tokio::spawn(crate::relay::handlers::voice_access::watch(state.clone()));
 
@@ -1316,15 +1319,10 @@ pub async fn run_relay() {
                 tokio::time::sleep(wait).await;
                 wait = every;
 
-                // The expiry pass (storage/expiry.rs: the DM mailbox, public
-                // messages past the retention window, erased accounts) BEFORE
-                // the backup runs, so nothing expired rides into the backup.
-                // On a blocking thread: its held-copy sweep takes the held folder's lock, which a
-                // hide holds across its whole seal (the owner branch's seventh review, L1).
-                let sweeper = sweep_state.clone();
-                if let Err(e) = tokio::task::spawn_blocking(move || sweeper.db.run_expiry_sweeps()).await {
-                    tracing::error!("Expiry sweeps stopped ({e})");
-                }
+                // The expiry pass (storage/expiry.rs: the DM mailbox, rooms'
+                // messages past their time, erased accounts) BEFORE the
+                // backup runs, so nothing expired rides into the backup.
+                crate::relay::handlers::keep_time::sweep_all(&sweep_state).await;
 
                 // Ensure backup directory exists.
                 if let Err(e) = std::fs::create_dir_all(&backup_dir) {
@@ -1581,6 +1579,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
         .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
+        .route("/api/ship/homes", get(handlers::home_plots::get_ship_homes))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))
         // What it costs and what comes in, signed by its owner, for the Money part (2026-12-22).
@@ -1607,11 +1606,6 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/listings/{id}/reviews", get(api::get_listing_reviews).post(api::create_listing_review))
         .route("/api/listings/{id}/reviews/{review_id}", delete(api::delete_listing_review))
         .route("/api/sellers/{key}/rating", get(api::get_seller_rating))
-        // Order-book trading
-        .route("/api/trade/orders", get(api::get_trade_orders).post(api::create_trade_order))
-        .route("/api/trade/orders/{id}", delete(api::cancel_trade_order))
-        .route("/api/trade/orders/{id}/fill", post(api::fill_trade_order))
-        .route("/api/trade/history", get(api::get_trade_history))
         // No guild routes: guilds retired into organisations on 2026-11-15, and an organisation
         // lives on its members' devices, never on a server (docs/design/organisations.md).
         // Bug reports

@@ -5,7 +5,7 @@ day: "We should add a genetic vault to ever mothership ring and disc containing 
 creatures of Earth. Heavily shielded from radiation and damage. Top tier materials"
 
 **How to read it.** Each figure is marked **S** (sourced, with its number in the Sources list), **D**
-(derived; the sum is in `vault.js` beside this file, `node vault.js`) or **J** (judgement, mine, with no
+(derived; the sums are in `vault.js` beside this file, `node vault.js`) or **J** (judgement, mine, with no
 authority behind it). Where only a paper's abstract could be read, the Sources list says so.
 
 **The dose basis** is the fleet train's (`../2026-12-18-fleet-train/shield-depth.js`): Globus and Strout's
@@ -240,9 +240,8 @@ best on the inner side of a metal one (S42). The gain from that order is not cou
 
 - In a ring it stands on the underside, mid-width. The floor overhead (4.27 t/m2) and the hull beneath
   (4.65 t/m2) take 0.6 m off its top and bottom. A disc is a dry frame, so there it needs the full wall.
-- **Its weight needs a home of its own.** On the underside it presses 51 t/m2 on a hull sized for 4.27, twelve
-  times too much. Either it gets its own ring frame, or it stands near the axle where it weighs next to
-  nothing (J). One alone also pulls a ring's balance point 26 cm off the axle, so put **two on opposite sides**.
+- **Its weight needs holding.** On the underside it presses 51 t/m2 on a hull sized for a tenth of that. Section 5.4 says what
+  holds it. One alone also pulls a ring's balance point 26 cm off the axle, so put **two on opposite sides**.
 - **Where to stop.** 2 mSv a year is about what everyone on Earth lives with: 2.4 worldwide, of which radon
   is 1.2, the ground 0.5 and what is inside the body 0.3 (S38). The samples' own radioactivity is part of
   that last 0.3, so below about 0.5 mSv more steel buys nothing (J). Getting from 2 to 0.5 would take another
@@ -255,6 +254,21 @@ best on the inner side of a metal one (S42). The gain from that order is not cou
 **How long samples last behind 2 mSv a year (D):** embryos and animal cells 1,000 years near a star, and at
 least 300 between the stars at the worst (2 becomes 3.3 to 6.6 mSv). Freeze-dried sperm 15,000 years. Seeds
 16,500 by radiation, but they age in centuries first.
+
+### 5.4 What holds it up in a ring (2026-12-23)
+
+Colony spaceship asked whether homes may stay over the vault, or whether a patch of hull must be kept empty round it, as this
+research's first version said. **They may stay, and so may the hangars** (D, both checked independently).
+
+- **An empty patch would not work as it was written.** The load the hull is sized for is the floor above: 1.6 t of soil, 1.0 of
+  homes and 1.37 of deck on each square metre. Hangars and the craft in them are not in it, so emptying them lightens nothing.
+  To make room for the block, the homes, soil and deck over about 12,600 m2 would have to go, nearly 7 plots' worth.
+- **It stands on the ring's own frame,** the girders and ribs under the halls' floor that every ring needs to hold its hull against the air
+  ([the ring's frame](../2026-12-23-ring-frame/README.md)). With the roof recommended there, the hull round it is up to 16%
+  thicker and the steel about 38,000 t a vault, because a tonne carried by this hull always takes about a tonne of hull.
+- **If the roof keeps its 222 m vaults,** a column can stand on the block and hold it: each pulls the hull inward with about 55,000 t, against
+  the vault's 50,500 (`cradle.js`).
+- **The ring goes oval by about a metre** in its 4.6 km under the two vaults. It can be built that much the other way.
 
 ## 6. Staying cold with no power
 

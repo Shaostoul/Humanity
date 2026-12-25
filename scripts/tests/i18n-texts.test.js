@@ -289,7 +289,7 @@ test('every kind of recipe in the recipe book has words', () => {
 
 test('one English name in the tables is translated once', () => {
   const key = (file, field, s) => file + '#' + field + '/' + s;
-  const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));
+  const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['creatures.csv', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));
   const lang = { meta: { code: 'zh' }, words: new Map([[key('items.csv', 'name', 'Bread'), '面包']]), made: new Map([[key('items.csv', 'name', 'Bread'), i18n.fingerprint('Bread')]]), keepsMade: true };
   const missing = [...en.keys()].filter((k) => !lang.words.has(k));
   assert.deepStrictEqual(tool.sameEnglish(missing, en, lang), { left: [key('items.csv', 'name', 'Rope')], filled: [key('recipes.csv', 'name', 'Bread')] });

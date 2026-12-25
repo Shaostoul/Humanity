@@ -20,7 +20,8 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/list-views.css">
   <link rel="stylesheet" href="/shared/game-example.css?v=4">
-  <link rel="stylesheet" href="/shared/trading.css?v=1">
+  <link rel="stylesheet" href="/shared/tint-section.css">
+  <link rel="stylesheet" href="/shared/spec-sheet.css?v=1">
   <!-- THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20,
        docs/design/top-menu-and-game-pages.md section 10, the third of Play's pages): the colonies there
        are, Earth and the mothership since 2026-12-21 (docs/design/colonies.md), the switch at the top
@@ -29,8 +30,7 @@
        plant from data/ship_power.ron, Earth's size, gravity and day from data/planets/earth.ron, the way
        to the Map, what things really cost on Earth (pages/colony-market.js, from
        data/market/earth.json), and the spaces for the captain, the crew and the hangars, filled from
-       data/game_example.json (pages/colony-app.js lays them out). Trading between players is live: your own
-       trades and the server's sell orders, once this browser holds your key. -->
+       data/game_example.json (pages/colony-app.js lays them out). -->
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
@@ -69,141 +69,18 @@
        chosen one's line. -->
   <div id="colony-switch" class="hos-tabs" role="tablist"></div>
   <p id="colony-about" class="game-note"></p>
+  <!-- A ship's spec sheet, a model of it to turn and its numbers (/shared/spec-sheet.js). -->
+  <p id="colony-sheet" hidden><button type="button" class="hos-button secondary" data-i18n="spec_sheet.open" data-i18n-tip="spec_sheet.open_hint" data-tip-desc="Opens this thing's sheet: a model of it you can turn, and its numbers, worked out from its own plan.">Spec sheet</button></p>
 
   <div id="game-cards" aria-live="polite"></div>
-  <!-- TRADING BETWEEN PLAYERS (section 11 of the same document): live, unlike the example around it, so it is
-       markup here and trading.js fills it on the page's one signed-in socket (/shared/market-session.js).
-       colony-app.js puts it in the `trading` card. Items move only in the desktop app (src/gui/pages/trading.rs
-       settle_completed): here you ask, answer, watch and cancel, and use the sell orders. -->
-  <div id="trading" hidden>
-   <p class="game-note" data-i18n="trading.lead">Trade game items with other players: what you carry in the game for what they carry. Real things you own are offered and found on Life's Market.</p>
-   <div class="trading-cols">
-    <div>
-     <!-- How a trade works (native: trading/card.rs how_to). -->
-  <details class="trading-how" open>
-   <summary data-i18n="trading.how_title" data-i18n-tip="trading.how_hint" data-tip-desc="Shows or hides what two players need to trade game items, and the steps.">How a trade works</summary>
-   <p data-i18n="trading.how_need">What you both need: the desktop app (items move only in the game), signed in to the same server, and both online. A trade request reaches someone only if they gave you their <span data-term="friendship pass">friendship pass</span> (become friends in Chat first), or if they set Trades to Anyone under Safety in Chat.</p>
-   <p data-i18n="trading.how_start">Start: press Trade with someone and paste their public key (their profile in Chat shows it), with a note saying what you are after. They accept it here, on their own Colony page.</p>
-   <p data-i18n="trading.how_offer">Offer: each of you opens the trade and adds what you give from your backpack, item by item. You can change your offer until you confirm.</p>
-   <p data-i18n="trading.how_confirm">Confirm: once you both confirm, the server marks the trade done and each game hands its side over: what you offered leaves your backpack and what they offered arrives in it.</p>
-   <p data-i18n="trading.web_note">On the website you can ask someone to trade, answer, watch and cancel, and use the sell orders. What you offer is chosen and confirmed in the desktop app, where the game is.</p>
-   <p><a href="/market" data-i18n="trading.life_link" data-i18n-tip="trading.life_link_hint" data-tip-desc="Opens Life's Market, where people offer and find real things and services.">Real things you own: Life's Market</a></p>
-  </details>
-     <!-- Your trades: the ones in progress, Trade with someone, and the finished ones folded into the history
-          (native: trading.rs draw_band). -->
-  <section id="trading-trades" class="mt-band" aria-labelledby="mt-title">
-   <div class="mt-head">
-    <h3 id="mt-title" class="mt-title" data-i18n="market.trades.title">Your trades</h3>
-    <span id="mt-count" class="mt-count" style="display:none;"></span>
-    <span class="mt-flex"></span>
-    <button class="hos-button primary" id="mt-start-btn" data-on-click="openTradeRequestModal()" data-i18n="market.trades.start" data-i18n-tip="market.trades.start_hint" data-tip-desc="Opens a short form to ask one person to trade with you." style="display:none;">Trade with someone</button>
-   </div>
-   <!-- Signing in, why the page cannot, or what the server said about a request (mtSay) -->
-   <p id="mt-status" class="mt-status" role="status" style="display:none;"></p>
-   <div id="mt-list" class="mt-list"><p class="mt-empty" data-i18n="market.trades.signing_in">Signing in to the server...</p></div>
-   <details id="mt-history" class="mt-history">
-    <summary id="mt-history-summary" data-i18n="market.trades.history_title" data-i18n-tip="market.trades.history_hint" data-tip-desc="Shows or hides your finished trades: the ones done, cancelled or declined.">Your trade history</summary>
-    <div id="mt-history-list"></div>
-   </details>
-  </section>
-    </div>
-    <!-- Sell orders (the order book, /api/trade/*): game items at a price for each one, with what the person
-         bought and sold from them folded beneath (native: trading/orders.rs). -->
-  <section id="trading-orders" aria-labelledby="ob-title">
-   <h3 id="ob-title" class="mt-title" data-i18n="market.orders.tab">Sell orders</h3>
-   <div class="ob-panel">
-    <h4 class="mt-col-title" data-i18n="market.orders.search_title">Find sell orders</h4>
-    <div class="ob-row">
-     <div class="ob-field">
-      <label for="ob-search-item" data-i18n="market.orders.item_type">Item type</label>
-      <input type="text" id="ob-search-item" data-i18n-placeholder="market.orders.item_placeholder" placeholder="e.g. wood, iron, food" data-i18n-tip="market.orders.item_hint" data-tip-desc="Type the kind of item to find sell orders for.">
-     </div>
-     <button class="hos-button primary" data-on-click="searchOrderBook()" data-i18n="market.orders.search" data-i18n-tip="market.orders.search_hint" data-tip-desc="Shows the open sell orders for the item type you typed.">Search</button>
-    </div>
-    <div id="ob-market-price" class="ob-note" style="display:none;"></div>
-   </div>
-   <div id="ob-orders-container"><p class="ob-empty" data-i18n="market.orders.search_first">Search for an item type to see open <span data-term="sell order">sell orders</span>.</p></div>
-   <div class="ob-panel" id="ob-create-section" style="display:none;">
-    <h4 class="mt-col-title" data-i18n="market.orders.create_title">Post a sell order</h4>
-    <div class="ob-row">
-     <div class="ob-field">
-      <label for="ob-create-item" data-i18n="market.orders.item_type">Item type</label>
-      <input type="text" id="ob-create-item" data-i18n-placeholder="market.orders.item_placeholder" placeholder="e.g. wood, iron, food" data-i18n-tip="market.orders.item_hint" data-tip-desc="Type the kind of item to find sell orders for.">
-     </div>
-     <div class="ob-field">
-      <label for="ob-create-qty" data-i18n="market.orders.quantity">Quantity</label>
-      <input type="number" id="ob-create-qty" value="1" min="1" data-i18n-tip="market.orders.quantity_hint" data-tip-desc="How many of the item you are selling.">
-     </div>
-     <div class="ob-field">
-      <label for="ob-create-price" data-i18n="market.orders.price_per_unit">Price per unit</label>
-      <input type="number" id="ob-create-price" value="1" min="0.01" step="0.01" data-i18n-tip="market.orders.price_hint" data-tip-desc="What one of the item costs.">
-     </div>
-     <div class="ob-field">
-      <label for="ob-create-currency" data-i18n="market.orders.currency">Currency</label>
-      <select id="ob-create-currency" data-i18n-tip="market.orders.currency_hint" data-tip-desc="Chooses what you are paid in.">
-       <option value="credits" data-i18n="market.orders.credits">Credits</option>
-       <option value="SOL" translate="no">SOL</option>
-      </select>
-     </div>
-     <button class="hos-button primary" data-on-click="createSellOrder()" data-i18n="market.orders.post" data-i18n-tip="market.orders.post_hint" data-tip-desc="Puts your sell order up for others to buy from.">Post order</button>
-    </div>
-   </div>
-   <details class="mt-history">
-    <summary data-i18n="market.orders.history_title" data-i18n-tip="market.orders.history_hint" data-tip-desc="Shows or hides what you bought and sold from sell orders.">Bought and sold from sell orders</summary>
-    <div id="ob-history-container"><p class="mt-empty" data-i18n="market.orders.history_empty">Nothing bought or sold from sell orders yet.</p></div>
-   </details>
-  </section>
-   </div>
-  </div>
-
-  <!-- The trade box (trading.js renderTradeDetail): one trade, what each side offers, and what is left to do. -->
-  <div id="trade-detail-modal" role="dialog" aria-modal="true" data-i18n-aria-label="market.trades.title" aria-label="Your trades" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;" data-on-click="hosOn.ifSelf(event, closeTradeDetail)">
-   <div class="trading-box">
-    <div id="trade-detail-content"></div>
-   </div>
-  </div>
-
-  <!-- Trade with someone (trading.js sendTradeRequest) -->
-  <div id="trade-request-modal" role="dialog" aria-modal="true" aria-labelledby="trade-request-title" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." data-on-click="hosOn.ifSelf(event, closeTradeRequestModal)">
-   <div class="trading-box">
-    <h3 id="trade-request-title" class="mt-title" data-i18n="market.trades.start_title">Start a trade</h3>
-    <label class="trade-request-label" for="trade-target-input" data-i18n="market.trades.their_name_or_key_label">Their name or public key</label>
-    <input type="text" id="trade-target-input" class="mt-field" data-i18n-placeholder="market.trades.their_name_or_key_placeholder" placeholder="Their name, or the key from their profile in Chat" data-i18n-tip="market.trades.their_name_or_key_hint" data-tip-desc="Type the other person's name as this server lists it, or paste their public key.">
-    <label class="trade-request-label" for="trade-message-input" data-i18n="market.trades.message_label">Message (optional)</label>
-    <input type="text" id="trade-message-input" class="mt-field" maxlength="200" data-i18n-placeholder="market.trades.message_placeholder" placeholder="What you are after, in one short line" data-i18n-tip="market.trades.message_hint" data-tip-desc="A short note they see with your request. People who have not befriended you see one short line of it.">
-    <p class="trade-request-note" data-i18n="market.trades.friends_note">Most people accept trade requests only from friends. A request to a friend carries the <span data-term="friendship pass">friendship pass</span> they gave you.</p>
-    <p id="trade-request-msg" class="trade-request-msg" role="alert" style="display:none;"></p>
-    <div class="mt-form-actions">
-     <button class="hos-button secondary" data-on-click="closeTradeRequestModal()" data-i18n="common.cancel" data-i18n-tip="market.trades.cancel_form_hint" data-tip-desc="Closes this form without asking anyone.">Cancel</button>
-     <button class="hos-button primary" id="trade-send-btn" data-on-click="sendTradeRequest()" data-i18n="market.trades.send" data-i18n-tip="market.trades.send_hint" data-tip-desc="Asks them to trade. Nothing changes hands until both of you confirm.">Send request</button>
-    </div>
-   </div>
-  </div>
 </main>
 
 <script src="/shared/amount.js?v=4"></script>
-<script src="/shared/hold-confirm.js?v=2026122301"></script>
-<!-- The page's one signed-in socket (/shared/market-session.js): `pq.js` installs window.pqSignMessage
-     and pqSignRequest; `pq-relay-auth.js` installs window.getPqIdentity, which reads the seed from the
-     localStorage backup Chat writes; `relay-session.js` signs the relay's identify challenge with it. -->
-<script src="/chat/pq.js?v=2026121301"></script>
-<!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=9"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122401"></script>
-<!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
-<script src="/shared/blake3.js?v=3"></script>
-<script src="/shared/puzzle.js?v=2"></script>
-<script src="/shared/relay-session.js?v=2026122401"></script>
-<!-- REACH_REFUSED_TRADE: the chat's sentence when a trade request is refused. -->
-<script src="/shared/reach.js?v=2026122251"></script>
-<!-- Chat's local store, opened read-only for the friendship pass a friend gave you. -->
-<script src="/chat/chat-dm-store.js?v=20261217"></script>
-<script src="/shared/market-session.js?v=2"></script>
-<!-- What a name may be, in any alphabet, and when two are the same. -->
-<script src="/shared/names.js"></script>
-<script src="/pages/trading.js?v=1"></script>
+<script src="/shared/hold-confirm.js?v=2026122451"></script>
 <script src="/shared/game-example.js?v=8"></script>
+<script src="/shared/model-view.js?v=2026122420"></script>
+<script src="/shared/spec-sheet.js?v=1"></script>
 <script src="/pages/colony-market.js?v=2"></script>
-<script src="/pages/colony-app.js?v=7"></script>
+<script src="/pages/colony-app.js?v=2026122411"></script>
 </body>
 </html>

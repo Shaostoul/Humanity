@@ -36,30 +36,24 @@ fn the_line_says_who_reads_and_what_you_may_post() {
     assert_eq!(audience_words(ReadLevel::Anyone, PostLevel::Mods, Rank::Moderator).1, None);
 }
 
-/// THE LINE SAYS HOW LONG THE ROOM KEEPS ITS MESSAGES (BUG-469), in plain words for a year, for
-/// another number and for 0, and never a number of days for #announcements, which is kept whole. It
-/// is drawn above the box once the server has told its settings, and not before.
+/// THE LINE SAYS HOW LONG THE ROOM KEEPS ITS MESSAGES (BUG-469; the words: chat/keep_time_tests.rs).
+/// It is drawn above the box once the server has told its settings, and not before.
 ///
 /// Seen red 2026-12-24 with `kept_here` always None: "the line says one year" (the expect panicked).
 #[test]
 fn the_line_above_the_box_says_how_long_the_room_keeps_its_messages() {
-    assert_eq!(kept_words("global", 365), "Messages here are kept for one year. Pinned ones stay.");
-    assert_eq!(kept_words("global", 30), "Messages here are kept for 30 days. Pinned ones stay.");
-    assert_eq!(kept_words("global", 1), "Messages here are kept for one day. Pinned ones stay.");
-    assert_eq!(kept_words("global", 0), "Messages here stay until someone deletes them.");
-    assert_eq!(kept_words("announcements", 365), "Messages here stay until someone deletes them.");
-
     let ctx = crate::gui::headless::context();
     crate::gui::fonts::install_font_fallbacks(&ctx);
     let theme = crate::gui::theme::load_theme();
     let mut state = chat_on("global", ReadLevel::Anyone, PostLevel::Members, "verified");
     frame(&ctx, &theme, &mut state, Vec::new());
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    assert!(find_text_in_shapes(&out.shapes, t("chat.kept_year")).is_none(), "nothing is said before the server's settings come");
+    let year = widgets::keep_time::room_line(humanity_protocol::keep_time::YEAR);
+    assert!(find_text_in_shapes(&out.shapes, &year).is_none(), "nothing is said before the server's settings come");
     state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
     frame(&ctx, &theme, &mut state, Vec::new());
     let out = frame(&ctx, &theme, &mut state, Vec::new());
-    let kept = find_text_in_shapes(&out.shapes, t("chat.kept_year")).expect("the line says one year");
+    let kept = find_text_in_shapes(&out.shapes, &year).expect("the line says one year");
     let composer = ctx.read_response(egui::Id::unique("chat_composer_input")).expect("the composer is drawn").rect;
     assert!(kept.rect.bottom() <= composer.top(), "above the box you type in: {:?} / {composer:?}", kept.rect);
 }
