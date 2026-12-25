@@ -133,7 +133,25 @@ impl Default for PhotoState {
     }
 }
 
+/// How far apart somebody new and whoever is there already stand, metres: room for a dancer's arms.
+const BESIDE_M: f32 = 1.2;
+
 impl PhotoState {
+    /// Where the camera sees somebody new: in the middle of the picture as far off as it aims, or beside whoever
+    /// stands there already, right, left, and on outwards.
+    fn a_free_place(&self) -> [f32; 3] {
+        let off = self.camera.aim_m;
+        let taken = |right: f32| {
+            self.people.iter().any(|q| {
+                let [r, o, _] = self.camera.sees(q);
+                (r - right).hypot(o - off) < BESIDE_M * 0.8
+            })
+        };
+        // Each of them can stand in the way of two places at the most, so one more than that is enough.
+        let place = |n: usize| n.div_ceil(2) as f32 * if n % 2 == 1 { BESIDE_M } else { -BESIDE_M };
+        [(0..=self.people.len() * 2).map(place).find(|r| !taken(*r)).unwrap_or(0.0), off, 0.0]
+    }
+
     /// Photo mode closed: the panel goes, and everybody who was only there for the picture.
     pub fn close(&mut self) {
         self.open = false;
@@ -165,7 +183,7 @@ fn draw_people(ui: &mut egui::Ui, theme: &Theme, p: &mut PhotoState) {
         let first = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| (d.as_secs() / 60 % 100_000) as u32);
         let who = p.people.iter().map(|q| q.who + 1).max().unwrap_or(first);
         let mut new = PhotoPerson { who, name: String::new(), pose: p.poses[p.people.len() % p.poses.len()].clone(), crew: false, left: 0.0, ahead: 0.0, over_m: 0.0, turned_deg: 0.0 };
-        p.camera.put(&mut new, [0.0, p.camera.aim_m, 0.0]);
+        p.camera.put(&mut new, p.a_free_place());
         p.chosen = p.people.len();
         p.people.push(new);
     }
@@ -313,11 +331,35 @@ mod tests {
         PhotoPerson { who: 1, name: String::new(), pose: String::new(), crew: false, left: 0.0, ahead: 0.0, over_m: 0.0, turned_deg: 0.0 }
     }
 
+    /// Seen red 2026-12-24 with `close` leaving them there.
     #[test]
     fn nobody_added_to_a_picture_stays_when_photo_mode_closes() {
         let mut p = PhotoState { open: true, people: vec![somebody()], ..Default::default() };
         p.close();
         assert!(!p.open && p.people.is_empty());
+    }
+
+    /// NOBODY NEW STANDS IN SOMEBODY WHO IS THERE (2026-12-25, seen in the game: the second person added stood in the
+    /// first). Six in a row, from any camera: the first in the middle of the picture, each other 1.2 m from the last
+    /// on one side or the other, all as far off as the camera aims. And a place left free is taken again.
+    #[test]
+    fn somebody_new_stands_beside_whoever_is_there() {
+        for turned_deg in [0.0, 140.0] {
+            let mut p = PhotoState { camera: Camera { left: 0.4, ahead: -1.0, turned_deg, aim_m: 3.0 }, ..Default::default() };
+            let mut add = |p: &mut PhotoState| {
+                let (mut new, at) = (somebody(), p.a_free_place());
+                p.camera.put(&mut new, at);
+                p.people.push(new);
+                at[0]
+            };
+            let places: Vec<f32> = (0..6).map(|_| add(&mut p)).collect();
+            assert!(places.iter().zip([0.0, 1.2, -1.2, 2.4, -2.4, 3.6]).all(|(a, b)| (a - b).abs() < 1e-3), "{places:?}");
+            for (i, a) in p.people.iter().enumerate() {
+                assert!(p.people[..i].iter().all(|b| (a.left - b.left).hypot(a.ahead - b.ahead) > 1.1), "{a:?} stands in somebody");
+            }
+            p.people.remove(1);
+            assert!((add(&mut p) - 1.2).abs() < 1e-3, "the place somebody left is free again");
+        }
     }
 
     #[test]
@@ -329,6 +371,7 @@ mod tests {
     /// WHAT THE CAMERA SEES IS WHERE THEY STAND. You face north; the camera is 2 m to your left, looking back east
     /// over your way (a quarter turn to the right). Three metres off and one to the right in that picture is one
     /// metre to your right and one behind you. And the sliders leave anybody where they read them, from any camera.
+    /// Seen red 2026-12-24 with one sign of the turn the other way.
     #[test]
     fn a_place_in_the_picture_is_a_place_in_the_world() {
         let east = Camera { left: 2.0, ahead: 0.0, turned_deg: -90.0, aim_m: 3.0 };

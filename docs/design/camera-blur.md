@@ -84,7 +84,8 @@ drawn whole once the camera is out of your head.
 ### People in the picture
 
 The operator, 2026-12-24: "we could add NPCs to pictures to show not empty rooms. We can even pose people in silly
-fashions." **Add a person** puts somebody made up where the middle of the picture meets the floor, facing the camera.
+fashions." **Add a person** puts somebody made up where the middle of the picture meets the floor, facing the camera,
+or 1.2 m beside whoever stands there already (2026-12-25).
 The panel then has their pose, four sliders (to the right, how far off, turned, higher), "Stand them where I look",
 "Somebody else", "In crew clothes" and "Take them away". The sliders read as the camera sees them, because that is
 what somebody framing a picture is looking at; what is kept is a place from where your body stands, so nobody moves
