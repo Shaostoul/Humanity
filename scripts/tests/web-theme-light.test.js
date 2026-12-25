@@ -235,6 +235,11 @@ function runPage(scripts, { stored = {}, systemLight = false } = {}) {
       addEventListener: () => {},
     },
   };
+  // What a variable is on the page: written on <html>, else theme.css's for the ground it is in. (Since 2026-12-25
+  // settings.js asks for everything a name stands on when one ground is chosen: a name's own colour is to be read.)
+  const css = fs.readFileSync(path.join(WEB, 'shared', 'theme.css'), 'utf8'), at = css.indexOf(':root[data-theme="light"]');
+  const said = (v, from) => (new RegExp('\\s' + v + ': ([^;]+);').exec(from) || [])[1];
+  ctx.getComputedStyle = () => ({ getPropertyValue: (v) => root.style.getPropertyValue(v) || (root.getAttribute('data-theme') === 'light' && said(v, css.slice(at))) || said(v, css.slice(0, at)) || '' });
   ctx.window = ctx;
   vm.createContext(ctx);
   for (const s of scripts) vm.runInContext(s, ctx);
@@ -319,10 +324,11 @@ test('a colour is painted on the ground it was chosen for, and cleared when the 
   const inline = (k) => page.root.style.getPropertyValue(k);
   assert.deepStrictEqual([inline('--bg'), inline('--accent'), inline('--accent-dim'), inline('--radius')], ['#080812', '#8c9eff', 'rgba(140, 158, 255, 0.15)', '9px']);
   assert.strictEqual(page.root.getAttribute('data-theme'), null);
+  assert.strictEqual(inline('--person-name-light'), '0.72', "people's names are worked out for the page chosen");
   page.ctx.localStorage.setItem('humanity_settings', JSON.stringify({ ...chosen, theme: 'light' }));
   page.ctx.hosApplySettings();
   assert.strictEqual(page.root.getAttribute('data-theme'), 'light');
-  for (const k of PALETTE) assert.strictEqual(inline(k), '', k + ' cleared');
+  for (const k of [...PALETTE, '--person-name-light']) assert.strictEqual(inline(k), '', k + ' cleared');
   assert.deepStrictEqual([inline('--accent'), inline('--radius')], ['#4488ff', '9px'], 'the light page has the colour chosen for it, and a size is for both');
   page.ctx.localStorage.setItem('a11y_high_contrast', 'true');
   page.ctx.hosApplySettings();

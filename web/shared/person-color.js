@@ -43,10 +43,10 @@
 
   /** How strong the name of somebody offline is beside one who is here (people.rs QUIET). */
   const QUIET = 0.4;
-  const LIGHT = { dm: 'name-light-dm', picture: 'light' };
+  const LIGHT = { dm: 'var(--person-name-light-dm)', picture: 'var(--person-light)' };
   function ink(hue, where) {
     const full = root.HosTheme.people.FULL * (where === 'away' ? QUIET : 1);
-    return `oklch(var(--person-${LIGHT[where] || 'name-light'}) calc(var(--person-strength) * ${+full.toFixed(3)}) ${hue})`;
+    return `oklch(${LIGHT[where] || 'var(--person-name-light)'} calc(var(--person-strength) * ${+full.toFixed(3)}) ${hue})`;
   }
   function style(hue, where) { return hue === null || hue === undefined ? '' : ` style="${where === 'picture' ? 'background' : 'color'}:${ink(hue, where)}"`; }
 

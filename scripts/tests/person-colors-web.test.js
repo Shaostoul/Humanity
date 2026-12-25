@@ -13,6 +13,11 @@
 //     another server goes by the name on it.
 //  4. The pages that draw names load the script after what it asks for.
 //  5. The sent mark is in the green of what went well, not in grey.
+//
+// Seen red 2026-12-25 against copies of web/ (HOS_WEB_DIR), each with one thing broken: the hue taken from the
+// key's own letters and not from its id (1), names left as light as their pictures (1 and 2), a name coloured by
+// its letters (3), a line from another server by its server alone (3), the visitors' page without the script (4),
+// the sent mark in grey (5).
 
 const test = require("node:test");
 const assert = require("node:assert");
