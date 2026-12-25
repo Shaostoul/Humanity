@@ -126,7 +126,7 @@ fn relay(tag: &str) -> Relay {
         // Put on the Files page (its mounted handler's two steps, the signature and the publish), and the two ways its files
         // are served: the public folder, and a members-only item's by the upload token.
         .route(
-            "/api/files/publish",
+            "/api/files",
             post(move |State(s): State<Arc<RelayState>>, axum::Json(b): axum::Json<PublishBody>| {
                 let d = d7.clone();
                 async move {
