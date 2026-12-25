@@ -278,14 +278,14 @@ pub(crate) fn demo_state() -> GuiState {
     // covered by the chat snapshot.
     s.chat.chat_channels[2].unread = true;
     s.chat.chat_messages = vec![
-        ChatMessage { sender_name: "Shaostoul".into(), content: "Welcome to HumanityOS!".into(), timestamp: "12:30".into(), channel: "global".into(), ..Default::default() },
-        ChatMessage { sender_name: "Ada".into(), content: "The garden towers are looking great today.".into(), timestamp: "12:32".into(), channel: "global".into(), ..Default::default() },
-        ChatMessage { sender_name: "Shaostoul".into(), content: "Shipping the Laws page next.".into(), timestamp: "12:35".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:9a41c2abc".into(), sender_name: "Shaostoul".into(), content: "Welcome to HumanityOS!".into(), timestamp: "12:30".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:5f77e0def".into(), sender_name: "Ada".into(), content: "The garden towers are looking great today.".into(), timestamp: "12:32".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:9a41c2abc".into(), sender_name: "Shaostoul".into(), content: "Shipping the Laws page next.".into(), timestamp: "12:35".into(), channel: "global".into(), ..Default::default() },
         // Formatting-parity coverage (v0.1208): a blockquote + __bold__, a
         // bullet list, and a fenced code block, so the snapshot proves the
         // native renderer draws them (muted quote, real bullets, code panel).
-        ChatMessage { sender_name: "Ada".into(), content: "> from the design notes\nWe should try __two towers__ per plot:\n- more light\n- easier harvest".into(), timestamp: "12:36".into(), channel: "global".into(), ..Default::default() },
-        ChatMessage { sender_name: "Shaostoul".into(), content: "Here's the tick loop:\n```rust\nfor sys in systems {\n    sys.tick(dt);\n}\n```\nLooks good to me.".into(), timestamp: "12:37".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:5f77e0def".into(), sender_name: "Ada".into(), content: "> from the design notes\nWe should try __two towers__ per plot:\n- more light\n- easier harvest".into(), timestamp: "12:36".into(), channel: "global".into(), ..Default::default() },
+        ChatMessage { sender_key: "dlth3:9a41c2abc".into(), sender_name: "Shaostoul".into(), content: "Here's the tick loop:\n```rust\nfor sys in systems {\n    sys.tick(dt);\n}\n```\nLooks good to me.".into(), timestamp: "12:37".into(), channel: "global".into(), ..Default::default() },
     ];
     s.chat.chat_users = vec![
         ChatUser { name: "Shaostoul".into(), public_key: "dlth3:9a41c2abc".into(), role: "owner".into(), status: "online".into() },
@@ -5278,6 +5278,43 @@ fn snapshot_roadmap_list() {
     });
 }
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
+
+/// Each person's own colour (chat/person_color.rs, 2026-12-25): a room with an owner, a moderator, a verified person
+/// and somebody new, two under names alike, one of them quoted, a bot, and my own line with its sent mark; the list
+/// beside it with two people offline. In the look the app comes with and in the light one.
+fn names_in_color(name: &str, worn: &str) {
+    let person = |name: &str, role: &str, status: &str| ChatUser { name: name.into(), public_key: format!("key_{name}"), role: role.into(), status: status.into() };
+    let line = |name: &str, time: &str, words: &str| ChatMessage {
+        sender_key: format!("key_{name}"), sender_name: name.into(), content: words.into(), timestamp: time.into(), timestamp_ms: 1_000, channel: "global".into(), ..Default::default()
+    };
+    render_page_png(name, 1280, 900, |ctx, theme, state| {
+        let made = crate::gui::theme::share::all();
+        theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+        theme.apply_to_egui(ctx);
+        state.profile.profile_public_key = "key_Robin".into();
+        state.chat.chat_users = vec![
+            person("Robin", "owner", "online"), person("Okoro", "mod", "online"), person("Maren", "verified", "online"), person("Marren", "", "online"), person("Lin", "", "away"),
+            person("Tomas", "verified", "offline"), person("Iris", "", "offline"),
+        ];
+        let mut mine = line("Robin", "12:31", "Look at the water garden by the square.");
+        mine.send_state = crate::gui::pages::chat::line_limit::LineSend::Posted;
+        let mut answer = line("Marren", "12:36", "I am new here. Where is that?");
+        answer.reply_to = Some(crate::gui::ReplyContext { sender_key: "key_Maren".into(), sender_name: "Maren".into(), preview: "The ferry leaves from the hangar below the green.".into(), ..Default::default() });
+        let mut bot = line("Ship log", "12:37", "The ferry to the disc has docked.");
+        bot.sender_key = "bot_ship_log".into();
+        state.chat.chat_messages = vec![
+            mine, line("Okoro", "12:32", "The new street has its benches."), line("Maren", "12:34", "The ferry leaves from the hangar below the green."),
+            line("Maren", "12:35", "It holds seventy-two."), answer, bot, line("Lin", "12:39", "Good morning, everybody."), line("Tomas", "12:41", "See you at the market."),
+        ];
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+}
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_names_in_color() { names_in_color("names_in_color", "plain"); }
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_names_in_color_light() { names_in_color("names_in_color_light", "light"); }
 
 /// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), from their own
 /// file, on the operator's 2560 x 1440 screen: under the server the app is on, the default rooms, each
