@@ -1,9 +1,11 @@
 //! The settings a page draws, by name (2026-12-24): every row drawn with `settings_row`, `toggle` or
-//! `labeled_slider` says its name and its place here while a page listens. Settings' "Find a setting"
+//! `labeled_slider`, and every [`heading`], says its name and its place here while a page listens. Settings' "Find a setting"
 //! (pages/settings/find.rs) reads them, so it finds whatever the page has with no second list of
 //! settings to keep in step. On a page that does not listen nothing is kept.
 
-use egui::{Context, Id, Rect, Ui};
+use egui::{Context, Id, Rect, Response, RichText, Ui};
+
+use crate::gui::theme::Theme;
 
 /// One row, where it was drawn in this pass (window points).
 #[derive(Debug, Clone, PartialEq)]
@@ -32,6 +34,13 @@ pub fn take(ctx: &Context) -> Vec<NamedRow> {
 /// Stop: the rows drawn after this belong to another page.
 pub fn stop(ctx: &Context) {
     ctx.data_mut(|d| d.insert_temp::<Heard>(id(), None));
+}
+
+/// The name over a setting that is more than one row (a list to choose from, a few buttons), heard like a row's.
+pub fn heading(ui: &mut Ui, theme: &Theme, name: &str) -> Response {
+    let words = ui.label(RichText::new(name).color(theme.text_secondary()).strong());
+    note(ui, name, words.rect);
+    words
 }
 
 /// A row says itself (the three widgets call it).

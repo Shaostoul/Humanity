@@ -3729,7 +3729,9 @@
       "result_hint": "去到那里。设置会被标出来一会儿，让你看到它在哪里。",
       "words": {
         "brightness": "亮度, 暗, 太暗, 亮, 伽马, 曝光",
+        "crowd": "人群, 人, 人数, 广场",
         "developer": "调试, 开发者, 开发工具",
+        "edges": "AA, TAA, MSAA, 锯齿, 边缘, 平滑, 闪烁",
         "effects": "音效, 游戏声音",
         "field_of_view": "FOV, 镜头, 广角",
         "frame_rate": "FPS, 帧率, 帧数, 每秒帧数, 帧率上限",
@@ -3764,8 +3766,10 @@
         "motion": "动画, 动态, 晃动, 晕, 静止",
         "mouse_flip": "上下颠倒, 反转, 反向",
         "mouse_speed": "鼠标速度, 视角速度, 转动速度",
+        "resolution": "分辨率, 模糊, 清晰, 放大, 性能",
         "size": "缩放, 界面缩放, 放大, 缩小, 字体, 字号, 文字大小, 大一点, 小一点, scale, GUI scale, UI scale, zoom, DPI",
-        "vsync": "垂直同步, 画面撕裂"
+        "vsync": "垂直同步, 画面撕裂",
+        "window": "全屏, 窗口化, 无边框, 最大化"
       }
     },
     "font_size": "整体大小",
@@ -31584,7 +31588,9 @@
         "result_hint": "849cd6",
         "words": {
           "brightness": "a8b7a3",
+          "crowd": "8afd24",
           "developer": "9903da",
+          "edges": "29767e",
           "effects": "3ead4b",
           "field_of_view": "f70ad4",
           "frame_rate": "eb693b",
@@ -31619,8 +31625,10 @@
           "motion": "60d6da",
           "mouse_flip": "eda04c",
           "mouse_speed": "408b2c",
+          "resolution": "e764e6",
           "size": "56f83e",
-          "vsync": "be957b"
+          "vsync": "be957b",
+          "window": "f16610"
         }
       },
       "font_size": "bfa2b8",

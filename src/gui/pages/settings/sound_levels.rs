@@ -192,7 +192,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, s: &mut SoundLevelsUi, hint
         kinds.sort();
         for (kind_words, kind) in kinds {
             ui.add_space(theme.spacing_sm);
-            ui.label(RichText::new(kind_words).color(theme.text_secondary()).strong());
+            crate::gui::widgets::named_rows::heading(ui, theme, &kind_words);
             let mut group: Vec<(String, &SoundRow)> = shown.iter().filter(|r| r.kind == kind).map(|r| (sound_name(&r.id), *r)).collect();
             group.sort();
             for (name, row) in group {

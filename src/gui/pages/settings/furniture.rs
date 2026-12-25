@@ -97,7 +97,7 @@ fn licence_line(ui: &mut egui::Ui, theme: &Theme, key: &str) {
 
 fn draw_packs(ui: &mut egui::Ui, theme: &Theme, hint: HintDisplay, packs: &mut ModelPacksUi) {
     packs.shown = true;
-    ui.label(RichText::new(t("model_packs.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("model_packs.title"));
     graphics_hint(ui, theme, hint, "model_packs");
     if let Some(e) = &packs.load_error {
         warn(ui, theme.danger(), theme, tf("model_packs.load_error", &[("detail", e)]));
