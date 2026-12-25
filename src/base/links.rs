@@ -22,9 +22,7 @@
 //! line's gap (gui/connections.rs `next_connection_due`), and at the latest [`CHECK_AT_LEAST_EVERY`]
 //! for the jobs whose waits are their own (an answer awaited for 15 seconds, the key cards' sweep).
 //!
-//! WHAT IT LEAVES OUT. The game's own traffic (`Deferred::Game`: there is no world here); a trade's
-//! wrapper changes nothing, since a trade settles only into a player in a world (trading.rs
-//! `settle_completed`), so the game settles it when it next connects; a call's ring and voice, which
+//! WHAT IT LEAVES OUT. The game's own traffic (`Deferred::Game`: there is no world here); a call's ring and voice, which
 //! move into the base service with the call code in piece 1g.
 
 use crate::engine::frame_ws_poll::Deferred;
@@ -160,8 +158,6 @@ fn poll_active(gs: &mut GuiState, now_time: f64, notices: &mut Vec<Candidate>) -
         gs.active_socket_up();
     }
     let read = !messages.is_empty();
-    // No world in the base service: the router's trade arm finds no player in it and settles nothing.
-    let mut world = hecs::World::new();
     for raw in messages {
         gs.chat.ws_msgs_in = gs.chat.ws_msgs_in.saturating_add(1);
         let Some(val) = serde_json::from_str::<serde_json::Value>(&raw).ok().filter(|v| !crate::engine::block::screens_out(gs, v)) else {
@@ -169,7 +165,7 @@ fn poll_active(gs: &mut GuiState, now_time: f64, notices: &mut Vec<Candidate>) -
         };
         let socket_name = crate::gui::pages::own_profile::socket_name(gs);
         let mut out = Vec::new();
-        crate::engine::frame_ws_poll::on_frame(gs, &mut world, &|_: &str| true, &val, &socket_name, now_time, &mut out);
+        crate::engine::frame_ws_poll::on_frame(gs, &val, &socket_name, now_time, &mut out);
         for work in out {
             match work {
                 Deferred::Notify(c) => notices.push(c),

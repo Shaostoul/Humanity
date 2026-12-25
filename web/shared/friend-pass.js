@@ -29,10 +29,10 @@
   const FRIEND_PASS_DOMAIN = 'hum/friend/v3';
   const FRIEND_PASS_VERSION = 3;
   // Sorted: this order is the canonical one. Must match the Rust list.
-  const FRIEND_PASS_KINDS = ['call', 'invite', 'message', 'trade', 'voice_message'];
+  const FRIEND_PASS_KINDS = ['call', 'give', 'invite', 'message', 'voice_message'];
   // What two new friends give each other: everything but calls (calls come
   // only from people the person chooses).
-  const FRIEND_PASS_DEFAULT_MAY = ['invite', 'message', 'trade', 'voice_message'];
+  const FRIEND_PASS_DEFAULT_MAY = ['give', 'invite', 'message', 'voice_message'];
   const FRIEND_PASS_SERIAL_BYTES = 16;
   const FRIEND_PASS_MAX_LEN = 8192;
 

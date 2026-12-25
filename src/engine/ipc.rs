@@ -5763,7 +5763,7 @@ pub(crate) fn recorder_done(state: &EngineState) -> serde_json::Map<String, serd
 //   home              the home built: its kind, plot, whether it is put away (a guest), its box
 //   backpack          every item the character carries and how many, summed by id
 //   skills            how many skills have any level or experience
-//   credits, quests   the wallet; the active quests (id, step index) and those completed
+//   quests            the active quests (id, step index) and those completed
 //   look              the character's name, appearance and outfit (what crosses into every world)
 //   vitals            food and water, as the HUD shows them
 //   own_home          the character's own home design is kept
@@ -5836,7 +5836,7 @@ pub(crate) fn home_session_core(
         l.kinds
             .iter()
             .filter(|k| k.kind == "meal")
-            .map(|k| serde_json::json!({ "direction": k.direction, "quantity": k.quantity, "value": k.value }))
+            .map(|k| serde_json::json!({ "direction": k.direction, "quantity": k.quantity }))
             .collect::<Vec<_>>()
     });
     let server_save = crate::gui::pages::where_you_live::server_slot(gs).map(|s| save_file_json(&humanity_systems::persistence::slot_path(saves_dir, &s)));
@@ -5852,7 +5852,6 @@ pub(crate) fn home_session_core(
         "home": home,
         "backpack": backpack_json(&me.inventory),
         "skills": me.skills.values().filter(|(level, xp)| *level > 0 || *xp > 0).count(),
-        "credits": me.credits,
         "quests": {
             "active": quests.active_quests.iter().map(|q| serde_json::json!({ "id": q.quest_id, "step": q.current_step })).collect::<Vec<_>>(),
             "completed": quests.completed_quests,
@@ -7227,11 +7226,11 @@ mod home_session_ipc_tests {
     /// THE PROBE REPORTS THE HOME SESSION (plan 5, 2B; what verify-starts judges). A game on
     /// ship.example in that server's save: a Homestead for one, standing on r0-30-0, the shipped
     /// homestead built there; the character fresh from the Homestead start (its kit, its opening, no
-    /// skills, the default credits) after one meal from the counter; the fleet ledger with one meal
+    /// skills) after one meal from the counter; the fleet ledger with one meal
     /// used; the server's answer that r0-30-0 is held; this server's save on disk, your own home's not.
     /// The probe says all of it: both slot words, the pairing, the live save's file, server, start,
     /// household and place, the home's kind, plot and box (r0-30-0's own), the backpack summed by id
-    /// (the start's kit from data/homes/starts.ron), 0 skills, the credits, the active opening, the
+    /// (the start's kit from data/homes/starts.ron), 0 skills, the active opening, the
     /// look, food and water, no own home, the meter, the counter's sentence, the ledger's meal line,
     /// the answer as sent, each save file, and the last home verb. And the recorder writes it into
     /// its done JSON. (A Cabin on c2 until the seed ship's cabins went on 2026-12-18.)
@@ -7284,7 +7283,8 @@ mod home_session_ipc_tests {
                 unit: "meals".into(),
                 direction: "used".into(),
                 quantity: 1.0,
-                value: 5.0,
+                measure: "kg".into(),
+                counts: 0.4,
             }],
             ..Default::default()
         });
@@ -7307,7 +7307,7 @@ mod home_session_ipc_tests {
         assert_eq!(
             keys,
             [
-                "answer", "backpack", "counter", "credits", "fleet_meals", "home", "household", "last_verb", "look", "meals_offline", "own_home",
+                "answer", "backpack", "counter", "fleet_meals", "home", "household", "last_verb", "look", "meals_offline", "own_home",
                 "own_save", "pairing", "path", "quests", "server", "server_save", "ship_place", "skills", "slot", "start", "vitals", "wanted"
             ]
         );
@@ -7325,7 +7325,6 @@ mod home_session_ipc_tests {
         }
         assert_eq!(v["backpack"], serde_json::Value::Object(kit), "the start's kit, summed by id");
         assert_eq!(v["skills"], 0);
-        assert_eq!(v["credits"], humanity_core::ecs::components::Wallet::default().credits);
         let opening = homestead.opening.clone().expect("the homestead start has an opening");
         assert_eq!(v["quests"]["active"], serde_json::json!([{ "id": opening, "step": 0 }]));
         assert_eq!(v["quests"]["completed"], serde_json::json!([]));
@@ -7334,7 +7333,7 @@ mod home_session_ipc_tests {
         assert_eq!((v["vitals"]["satiation"].as_f64(), v["own_home"].as_bool()), (Some(70.0), Some(false)));
         assert_eq!(v["meals_offline"], serde_json::json!({ "taken": 1, "next_at_game_s": 3600.0, "water_l": 1.0 }));
         assert_eq!(v["counter"], "You ate a crew meal from the ship's stores.");
-        assert_eq!(v["fleet_meals"], serde_json::json!([{ "direction": "used", "quantity": 1.0, "value": 5.0 }]));
+        assert_eq!(v["fleet_meals"], serde_json::json!([{ "direction": "used", "quantity": 1.0 }]));
         assert_eq!((v["answer"]["type"].as_str(), v["answer"]["plot"]["id"].as_str()), (Some("game_home"), Some("r0-30-0")));
         assert_eq!(v["own_save"]["exists"], false);
         assert_eq!((v["server_save"]["exists"].as_bool(), v["server_save"]["start"].as_str()), (Some(true), Some("homestead")));

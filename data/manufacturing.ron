@@ -7,23 +7,9 @@
 //   Recipes (data/recipes.csv) -- crafting recipes reference production stages
 //   Tech tree (data/tech_tree.ron) -- assembly configs unlocked by research
 //   Skills (data/skills/skills.csv) -- skill_required references skill IDs
-//   Economy (data/economy.ron) -- price_multiplier affects trade value
 //   Waste management (data/waste_management.ron) -- waste products feed into recycling
 
 (
-    // =========================================================================
-    // WHAT WORK IS WORTH (BUG-643)
-    // =========================================================================
-    // What the trading post counts a second of a recipe's making time as, in
-    // credits, when it works out what a thing costs to make. data/trade_goods.ron
-    // has it that 1 CR is about a minute of a person's work, and a second at the
-    // bench stands for a minute of it, as at the home's machines
-    // (data/gameplay/levels.json, making: 60 times faster). So making things by
-    // hand to sell earns up to this, and a home's machines, which work for
-    // nothing, earn only what their materials are worth. 0 pays for materials alone.
-
-    making_pays_per_second: 1.0,
-
     // =========================================================================
     // PRODUCTION STAGES
     // =========================================================================
@@ -326,15 +312,6 @@
     // skill, the assembly config's error rate, and randomness.
     // score = clamp(skill_factor * (1.0 - error_rate) + random(-0.1, 0.1), 0.0, 1.0)
     // The score falls into one of these thresholds.
-    //
-    // price_multiplier at the trading post (BUG-146, 2026-10-05): a grade
-    // below standard fetches its multiple of the standard price. A grade above
-    // it fetches its multiple too, but never more than the good's parts cost
-    // at the post: at most the parts' price less the standard good's shortfall
-    // divided by the multiple (crates/humanity-systems/src/economy/parts.rs). Paid on the
-    // whole price, a masterwork made from bought parts sold back for more than
-    // the parts cost, an endless money loop. Other players' prices are free.
-    // "Cost" is the materials AND THE WORK (BUG-643): see making_pays_per_second.
 
     quality_levels: [
         (
@@ -343,10 +320,8 @@
             description: "Broken, dangerous, or non-functional. Must be scrapped or recycled.",
             threshold_min: 0.0,
             threshold_max: 0.20,
-            price_multiplier: 0.0,
             durability_multiplier: 0.0,
             appearance_modifier: "cracked_corroded",
-            sellable: false,
             recyclable: true,
         ),
         (
@@ -355,10 +330,8 @@
             description: "Functional but visibly flawed. Wears out quickly, works unreliably.",
             threshold_min: 0.20,
             threshold_max: 0.40,
-            price_multiplier: 0.4,
             durability_multiplier: 0.5,
             appearance_modifier: "scratched_dull",
-            sellable: true,
             recyclable: true,
         ),
         (
@@ -367,10 +340,8 @@
             description: "Meets basic specifications. Reliable everyday quality.",
             threshold_min: 0.40,
             threshold_max: 0.60,
-            price_multiplier: 1.0,
             durability_multiplier: 1.0,
             appearance_modifier: "clean_normal",
-            sellable: true,
             recyclable: true,
         ),
         (
@@ -379,10 +350,8 @@
             description: "Above-average craftsmanship. Noticeable quality improvement over standard.",
             threshold_min: 0.60,
             threshold_max: 0.80,
-            price_multiplier: 1.5,
             durability_multiplier: 1.3,
             appearance_modifier: "polished_clean",
-            sellable: true,
             recyclable: true,
         ),
         (
@@ -391,10 +360,8 @@
             description: "Superior quality. Tight tolerances, premium finish, extended lifespan.",
             threshold_min: 0.80,
             threshold_max: 0.95,
-            price_multiplier: 2.5,
             durability_multiplier: 1.8,
             appearance_modifier: "gleaming_refined",
-            sellable: true,
             recyclable: true,
         ),
         (
@@ -403,10 +370,8 @@
             description: "Pinnacle of craftsmanship. Virtually flawless, with unique aesthetic character.",
             threshold_min: 0.95,
             threshold_max: 1.0,
-            price_multiplier: 5.0,
             durability_multiplier: 2.5,
             appearance_modifier: "pristine_luminous",
-            sellable: true,
             recyclable: true,
         ),
     ],

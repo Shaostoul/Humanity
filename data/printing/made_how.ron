@@ -33,7 +33,7 @@
         (id: "salvage", words: "made_how.found", not_made: true),
         // An empty bottle and a tap (data/containers/fluids.ron).
         (id: "filled", words: "made_how.filled", not_made: true),
-        // What no home makes, and why. The trading post sells them (data/trade_goods.ron).
+        // What no home makes, and why. The ship's stores keep them (data/ship/stores.ron).
         (id: "alive", words: "made_how.alive", not_made: true),
         (id: "donated", words: "made_how.donated", not_made: true),
         (id: "laboratory", words: "made_how.laboratory", not_made: true),

@@ -374,7 +374,7 @@ multiplayer teaching loop.
 | Safety | Fewer burns, cuts and shocks on dangerous procedures (realistic mode) | Protective gear still matters |
 | Unlocks | Recipes, tools and techniques at each stage, listed in the stage (RuneScape's visible ladder, B1); abilities through progression-skills-gear.md's `perk_levels` | The starter tier (today's `skill_level` 0 and 1) is always open |
 | Less hand-holding | Step prompts fade by stage; an Expert sees none (Dreyfus, A4) | Anyone can turn the prompts back on |
-| Trust | Verify learners from Proficient, certify from Master; crew roles that need a stage (the ship's electrician); better pay for skilled work (`data/economy.ron`'s `skill_scaling`) | |
+| Trust | Verify learners from Proficient, certify from Master; crew roles that need a stage (the ship's electrician) | |
 | Recognition | The stage, its date and who verified it, on the profile | |
 
 **How it shows.** A stage-up says, in words, what changed: "Baking: Competent. You can bake a

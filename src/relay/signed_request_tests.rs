@@ -18,16 +18,16 @@
 // signature checked against whatever name the request's Host gave), every family failed at "a
 // request signed for another server is refused even naming it (got 200)": account export, admin
 // stats, the admin action run, the backups panel, the channel read, the Files page, push subscribe,
-// the trade order, and the live frame.
+// and the live frame.
 //
 // RED EVIDENCE (2026-11-21, `cargo test --features relay --no-default-features --lib -- signed_request`).
 // (A) With `signed_request::verify` checking the old `{purpose}\n{timestamp}` (the chat shape): all
 // nine tests here failed at "a chat line's signature over the bare purpose is refused" (got 200 from
 // account export, admin stats, the admin action run, the backups panel, the channel read, the Files
-// page, push subscribe and the trade order; the live frame was accepted, left: Some("lux")).
+// page, and push subscribe; the live frame was accepted, left: Some("lux")).
 // (B) With the `auth_nonce_fresh` check taken out of `signed_request::check`: all nine failed at
 // "the same request again is refused" (got 200 from the admin run, backups, admin stats, the
-// channel read, the Files page, push and the trade order; 429 from account export, its per-minute
+// channel read, the Files page and push; 429 from account export, its per-minute
 // limit, not a replay refusal; the live frame was accepted again). Before this change the account
 // export, bug, system profile, admin stats and federation, market, group read and agents routes
 // kept no replay memory at all.
@@ -333,22 +333,12 @@ fn the_market_and_the_agents_override() {
         let r = relay("sigreq_market").await;
         let p = person(18);
         r.member(&p, "Max", None);
-        // An order of Max's and his review of another seller's listing for the two deletes, each a DELETE with its signed fields
-        // in a JSON body (BUG-518).
-        let order = r.state.db.create_trade_order(&p.key, "stone", "", 1, 1.0, "credits").unwrap();
+        // Max's review of another seller's listing, for the delete: a DELETE with its signed fields in a JSON
+        // body (BUG-518).
         r.state.db.create_listing("chair", "a-seller-key", "Sel", "Chair", "A chair", "home", "used", "5", "cash", "here").unwrap();
         let review = r.state.db.create_review("chair", &p.key, "Max", 5, "sturdy").unwrap();
         for route in [
-            Route { family: "order cancel", method: "DELETE", path: format!("/api/trade/orders/{order}"), purpose: format!("cancel_order\n{order}"), accepted: 200, body: Box::new(signed) },
             Route { family: "review delete", method: "DELETE", path: format!("/api/listings/chair/reviews/{review}"), purpose: format!("review_delete\n{review}"), accepted: 200, body: Box::new(signed) },
-            Route {
-                family: "trade order",
-                method: "POST",
-                path: "/api/trade/orders".into(),
-                purpose: "trade_order\nwood\n\n5\n2.5\ncredits".into(),
-                accepted: 200,
-                body: Box::new(|k, ts, s| json!({ "public_key": k, "timestamp": ts, "signature": s, "item_type": "wood", "quantity": 5, "price_per_unit": 2.5, "currency": "credits" })),
-            },
             // Not an admin: an accepted signature is answered 403 for the role, never 401. (An admin's
             // override writes a coordination file, which a test must not.)
             Route {

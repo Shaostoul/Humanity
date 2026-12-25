@@ -122,22 +122,6 @@ examples = [
     { value = 0.95, note = "silk, rubber" },
 ]
 
-[fields.cost_per_kg]
-type = "float"
-required = true
-description = """
-Base market price per kilogram in credits. The economy system uses this
-as a floor price. Actual market prices fluctuate based on supply and demand.
-Rare materials cost more; common renewables cost less."""
-constraints = "Must be > 0"
-examples = [
-    { value = 1,   note = "clay, sand (abundant)" },
-    { value = 3,   note = "cotton" },
-    { value = 8,   note = "steel" },
-    { value = 50,  note = "silk (luxury)" },
-    { value = 200, note = "titanium (rare)" },
-]
-
 [fields.renewable]
 type = "boolean"
 required = true
@@ -263,7 +247,6 @@ breakdown = """
   thermal_conductivity    = 60          (decent heat conductor)
   hardness                = 3.5         (softer than steel)
   flexibility             = 0.25        (fairly rigid)
-  cost_per_kg             = 12          (moderate cost, requires two ores)
   renewable               = false       (must be mined)
   description             = Copper-tin alloy used since antiquity
 

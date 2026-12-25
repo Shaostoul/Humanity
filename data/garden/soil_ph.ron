@@ -234,7 +234,7 @@
 
     // -- AMENDMENTS: the player's Lime, Sulfur and Wood ash buttons -------------
     //
-    //   item                 bought from the vendor or the Farming Elder
+    //   item                 from the ship's stores or the Farming Elder
     //   caco3_g_per_g_pure   CaCO3 equivalent per gram of the pure material
     //   purity               share of the item's mass that is the material
     //   half_life_days       half of it reacts in this many garden days
@@ -295,7 +295,7 @@
         ),
         // Wood ash (2026-09-27): the ash a charcoal fire leaves (items.csv
         // wood_ash_0, 39 g from each 1.3 kg lump the kiln, forge or smelter
-        // burns as fuel). Not bought: it is made.
+        // burns as fuel). Not from the stores: it is made.
         //
         // caco3_g_per_g_pure 0.5: ISU Ash, "their calcium carbonate equivalent
         // (CCE) varies from 25 to 59%" and "When the CCE of wood ash is not known

@@ -1,11 +1,8 @@
 //! Life's Market: the real listings.
 //!
 //! Left sidebar category filter; center search bar, sort dropdown, listing card grid; detail view on
-//! click, with Message the seller; "Create Listing" form. Trading game items was part of this page
-//! from 2026-11-27 (when the Trade page joined it) until 2026-12-20, and is on Colony
-//! (`trading/card.rs`, docs/design/top-menu-and-game-pages.md section 11): under the two-realities rule
-//! the game's things are Play's and real goods Life's. A line at the top says where they went, with
-//! the way there.
+//! click, with Message the seller; "Create Listing" form. Real things only: in the game nothing is bought or
+//! sold (docs/design/ship-stores.md), and a line at the top says so, with the way to the Workshop.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Vec2};
 use crate::gui::{GuiState, GuiListing};
@@ -253,11 +250,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(root, |ui| {
-            // Where game items are traded: Colony's trading card, one press away.
+            // Nothing in the game is bought: where its things come from, one press away.
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(t("market.game_moved")).size(theme.font_size_small).color(theme.text_secondary()));
-                if widgets::Button::secondary(t("market.game_moved_open")).hint("market.game_moved_hint").show(ui, theme) {
-                    state.go_colony_at("trading", crate::gui::How::From);
+                ui.label(RichText::new(t("market.in_the_game")).size(theme.font_size_small).color(theme.text_secondary()));
+                if widgets::Button::secondary(t("market.in_the_game_open")).hint("market.in_the_game_hint").show(ui, theme) {
+                    state.go(crate::gui::GuiPage::Workshop, crate::gui::How::From);
                 }
             });
             ui.separator();

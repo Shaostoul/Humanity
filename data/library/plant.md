@@ -2,7 +2,8 @@
 
 **Checked against the code 2026-12-11 (hot reload):** `plants.csv` (and `items.csv`, for the seed)
 are now read again a moment after you save them, with no restart. **Earlier on 2026-12-11:**
-`plants.csv` has 35 columns, not 26 (nine added after
+`plants.csv` has 33 columns (35 until its two price columns
+went on 2026-12-24), not 26 (nine added after
 `harvest_item`, which is no longer the last); `schemas/plant.toml` exists; the tomato line is the
 current one; a seed item is needed to sow from the backpack; where the data folder is; `just
 validate-data` is for source checkouts only.
@@ -44,13 +45,13 @@ each line is a row, each comma starts a new column.
    symbol. Lines starting with `#` are comments: notes for humans that the
    game ignores. These comments explain what every column means, with the
    sources behind the numbers. The line right after them, starting with
-   `id,name,description`, is the header: it names the 35 columns in order.
+   `id,name,description`, is the header: it names the 33 columns in order.
 3. **Find an existing plant to copy.** Each plant is one line. Here is the
    real tomato line from the game (it is one single long line in the file,
    even if it wraps on your screen here):
 
    ```
-   tomato,Tomato,Fresh red tomatoes - heavy feeder requiring consistent moisture,fruit,70,1.15,0.15,0.05,0.20,6.0,6.8,18,30,0.50,0.80,18.14,45.36,seed:sprout:vegetative:flower:fruit:ripe,spring:summer,5,15,1,store:trade,basil:carrot:parsley,fennel,vegetable_tomato_0,true,,1.5,0.9,4,0.418,15,25,30
+   tomato,Tomato,Fresh red tomatoes - heavy feeder requiring consistent moisture - do not eat the leaves or stems: they can make you ill,fruit,70,1.15,0.15,0.05,0.20,6.0,6.8,18,30,0.50,0.80,18.14,45.36,seed:sprout:vegetative:flower:fruit:ripe,spring:summer,1,store:seed_swap,basil:carrot:parsley,fennel,vegetable_tomato_0,true,,1.5,0.9,4,0.418,15,25,30
    ```
 
 4. **Copy that line and paste it at the very bottom of the file**, on a new
@@ -194,22 +195,20 @@ not change your plant in the game.
 | 17 | `yield_max` | Largest harvest one plant gives. The harvest falls between the two. |
 | 18 | `growth_stages` | The stages it grows through, separated by colons, like `seed:sprout:vegetative:flower:fruit:ripe`. Every plant can have its own list. If you leave it empty, a built-in default list is used. |
 | 19 | `seasons` | Seasons it grows in, separated by colons, like `spring:summer`. |
-| 20 | `seed_value` | Trade value of its seeds, in credits (the game's money). Not read. |
-| 21 | `harvest_value` | Trade value of the harvested crop, in credits. Not read. |
-| 22 | `skill_required` | Minimum farming skill level needed to grow it (1 is beginner). Not read. |
-| 23 | `seed_source` | Where seeds come from, separated by colons, like `store:trade`. Not read. |
-| 24 | `companion_plants` | Ids of plants that grow well next to it, separated by colons. May be empty. Not read. |
-| 25 | `adverse_plants` | Ids of plants that should not grow next to it, separated by colons. May be empty. Not read. |
-| 26 | `harvest_item` | The id of the item harvesting gives you. Must be a real id from `data/items.csv`. |
-| 27 | `needs_light` | `true` for every green plant. `false` only for mushrooms and other fungi, which grow in the dark. Empty counts as `true`. |
-| 28 | `n_fixed_pct` | For beans, peas and other plants that take nitrogen from the air: the share of their nitrogen they get that way, in percent. Empty means none. |
-| 29 | `removal_n_g_per_kg` | Grams of nitrogen one kilogram of harvest takes out of the soil. Empty means the game works it out from `nutrient_n`. |
-| 30 | `removal_p2o5_g_per_kg` | The same for phosphorus (as P2O5). May be empty. |
-| 31 | `removal_k2o_g_per_kg` | The same for potassium (as K2O). May be empty. |
-| 32 | `area_per_plant_m2` | Floor space one plant takes, in square meters. A bed or field plot holds as many plants as fit. Empty means one plant per bed or cup, whatever its size. |
-| 33 | `dli_min` | The least daily light it still grows on, in moles of light per square meter per day. May be empty. |
-| 34 | `dli_target` | The daily light it needs for a good harvest, same unit. It decides how much grow light a bed needs. Empty means the game plans it like lettuce. |
-| 35 | `dli_saturation` | The daily light above which more light barely helps, same unit. May be empty. |
+| 20 | `skill_required` | Minimum farming skill level needed to grow it (1 is beginner). Not read. |
+| 21 | `seed_source` | Where seeds come from, separated by colons, like `store:seed_swap`. Not read. |
+| 22 | `companion_plants` | Ids of plants that grow well next to it, separated by colons. May be empty. Not read. |
+| 23 | `adverse_plants` | Ids of plants that should not grow next to it, separated by colons. May be empty. Not read. |
+| 24 | `harvest_item` | The id of the item harvesting gives you. Must be a real id from `data/items.csv`. |
+| 25 | `needs_light` | `true` for every green plant. `false` only for mushrooms and other fungi, which grow in the dark. Empty counts as `true`. |
+| 26 | `n_fixed_pct` | For beans, peas and other plants that take nitrogen from the air: the share of their nitrogen they get that way, in percent. Empty means none. |
+| 27 | `removal_n_g_per_kg` | Grams of nitrogen one kilogram of harvest takes out of the soil. Empty means the game works it out from `nutrient_n`. |
+| 28 | `removal_p2o5_g_per_kg` | The same for phosphorus (as P2O5). May be empty. |
+| 29 | `removal_k2o_g_per_kg` | The same for potassium (as K2O). May be empty. |
+| 30 | `area_per_plant_m2` | Floor space one plant takes, in square meters. A bed or field plot holds as many plants as fit. Empty means one plant per bed or cup, whatever its size. |
+| 31 | `dli_min` | The least daily light it still grows on, in moles of light per square meter per day. May be empty. |
+| 32 | `dli_target` | The daily light it needs for a good harvest, same unit. It decides how much grow light a bed needs. Empty means the game plans it like lettuce. |
+| 33 | `dli_saturation` | The daily light above which more light barely helps, same unit. May be empty. |
 
 That is everything. One new line in one text file (and one more for its
 seed), and you have added a plant to HumanityOS. For the design philosophy
