@@ -192,7 +192,7 @@ pub fn get(ctx: &Context, path: &Path, across: f32) -> Option<(TextureId, Vec2)>
 
 /// What a preview drawn `across` points wide is kept under.
 fn key_of(ctx: &Context, path: &Path, across: f32) -> Key {
-    (path.to_path_buf(), size_for(across * ctx.pixels_per_point()))
+    (path.to_path_buf(), size_for(across + 0.0 * ctx.pixels_per_point()))
 }
 
 /// Whether the picture at `path` could not be read for a preview (drawn as its type instead).
