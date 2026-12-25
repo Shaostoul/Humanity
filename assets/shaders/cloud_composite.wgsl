@@ -33,9 +33,10 @@ struct CloudCompositeUniforms {
     center: vec4<f32>,      // xyz = planet centre (render frame), w = planet radius (world units)
     basis_x: vec4<f32>,     // planet local axes in world space; w: rb ratio
     basis_y: vec4<f32>,     // w: rt ratio
-    basis_z: vec4<f32>,     // w: anchor_local.x (map basis anchor)
+    basis_z: vec4<f32>,     // xyz
     // x = m22, y = m32 of the reverse-Z projection (depth linearization,
-    // same convention as the SSAO pass), z/w = anchor_local.y/.z.
+    // same convention as view_distance.wgsl). zw = how far to one side this
+    // frame's picture is drawn, in NDC (renderer/taa.rs `shift_ndc`).
     proj: vec4<f32>,
 }
 
@@ -145,7 +146,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     // sampled texture's v): top of screen is uv.y = 1, so ndc = uv*2-1 on
     // BOTH axes; the depth-texel lookup below flips y instead, because
     // texture rows run downward.
-    let ndc = in.uv * 2.0 - vec2<f32>(1.0);
+    // Less the shift: the ground in `scene_depth` at this pixel is the ground on
+    // THIS ray. Without it, at Earth's rim seen from the ship a third of a pixel
+    // put the ground in front of the whole cloud segment (BUG-703).
+    let ndc = in.uv * 2.0 - vec2<f32>(1.0) - u.proj.zw;
     let tanf = u.cam_pos.w;
     let rd = normalize(
         u.cam_fwd.xyz
@@ -198,7 +202,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     }
 
     // Scene-depth occlusion - THE point of this pass. Reverse-Z
-    // linearization with the real projection elements (SSAO convention);
+    // linearization with the real projection elements (view_distance.wgsl);
     // sky (depth ~ 0) linearizes huge and never occludes.
     let dim = vec2<f32>(textureDimensions(scene_depth));
     let px = vec2<i32>(vec2<f32>(in.uv.x, 1.0 - in.uv.y) * dim);

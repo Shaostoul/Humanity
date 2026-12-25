@@ -36,6 +36,8 @@ pub(crate) struct FrameVars {
     pub ship_solids: std::ops::Range<usize>,
     /// Transparent surfaces (glass windows), drawn in their own alpha-blended pass.
     pub transparent_objects: Vec<RenderObject>,
+    /// Which of them are the generated ship's own, as `ship_solids`: already where the ring is.
+    pub ship_glass: std::ops::Range<usize>,
     /// Drawn over the scene (build gizmos, markers).
     pub overlay_objects: Vec<RenderObject>,
     /// The sky's bodies (planets, moons, the sun), drawn in the celestial pass.
@@ -73,6 +75,7 @@ impl FrameVars {
             prev_cam_pos: Vec3::ZERO,
             all_objects: Vec::new(),
             ship_solids: 0..0,
+            ship_glass: 0..0,
             transparent_objects: Vec::new(),
             overlay_objects: Vec::new(),
             celestial_objects: Vec::new(),

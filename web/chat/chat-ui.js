@@ -254,6 +254,8 @@ function notifyNewMessage(author, content, isDm, where) {
   if (!window.HosChatNotify || !window.HosNotifyRules) return;
   let kind = where.kind || (isDm ? 'dm' : '');
   if (!kind) {
+    // Somebody else's longer name that begins with mine is not me: one this page does not know is asked about.
+    if (window.hosMembers) hosMembers.askNames(content);
     if (HosNotifyRules.isMention(content, myName, goesByHere)) kind = 'mention';
     else if (where.reply_from && where.reply_from === myKey) kind = 'reply';
     else kind = 'room_line';
@@ -590,14 +592,29 @@ function closeHelpModal(e) {
 }
 
 // ── Role badge helper ──
+/** The letter beside the name of whoever has a role, and the key of its hint. */
+const ROLE_LETTERS = new Map([
+  ['admin', ['A', 'chat.modals.admin']],
+  ['mod', ['M', 'chat.modals.help_moderator']],
+  ['verified', ['V', 'chat.level_verified']],
+  ['donor', ['D', 'chat.user_menu.donor']],
+]);
+
+/** That letter as markup, '' for whoever has none. */
 function roleBadge(role) {
-  switch (role) {
-    case 'admin': return '<span class="role-badge role-admin" title="' + esc(i18n.t('chat.modals.admin')) + '">A</span>';
-    case 'mod': return '<span class="role-badge role-mod" title="' + esc(i18n.t('chat.modals.help_moderator')) + '">M</span>';
-    case 'verified': return '<span class="role-badge role-verified" title="' + esc(i18n.t('chat.level_verified')) + '">V</span>';
-    case 'donor': return '<span class="role-badge role-donor" title="' + esc(i18n.t('chat.user_menu.donor')) + '">D</span>';
-    default: return '';
-  }
+  const [letter, hint] = ROLE_LETTERS.get(role) || [];
+  return letter ? `<span class="role-badge role-${esc(role)}" title="${esc(i18n.t(hint))}">${esc(letter)}</span>` : '';
+}
+
+/** The same letter as an element, for a line already drawn; null for whoever has none. */
+function roleBadgeElement(role) {
+  const [letter, hint] = ROLE_LETTERS.get(role) || [];
+  if (!letter) return null;
+  const el = document.createElement('span');
+  el.className = 'role-badge role-' + role;
+  el.title = i18n.t(hint);
+  el.textContent = letter;
+  return el;
 }
 
 /** Returns a LIVE badge if the user is streaming live now (they said so under 12 hours ago, 2026-11-29). */
@@ -1042,26 +1059,33 @@ document.addEventListener('click', (e) => {
   if (!ctxMenu.contains(e.target)) hideContextMenu();
 });
 
-// Event delegation for peer list context menu clicks.
-document.getElementById('peer-list').addEventListener('click', function(e) {
-  const peerEl = e.target.closest('.peer[data-username]');
-  if (peerEl) {
-    showUserContextMenu(e, peerEl.dataset.username, peerEl.dataset.pubkey);
-  }
-});
+/** The menu of the member `person` ({id, name, public_key}): the list has no whole keys, so for somebody this page has
+ *  not come across it opens once the server has said theirs (chat-members.js). */
+function openMemberMenu(e, person) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (person.public_key) { showUserContextMenu(e, person.name, person.public_key); return; }
+  hosMembers.keyOf(person.id).then((key) => { if (key) showUserContextMenu(e, person.name, key); });
+}
+
+/** Follow, or stop following, whoever goes by `name` on this server. */
+async function followByName(name, on) {
+  const key = await hosMembers.keyOfName(name);
+  if (key) setFollowLocal(key, on);
+  else addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
+}
+
+// Event delegation for peer list context menu clicks. The native browser/Tauri right-click menu
+// stays out of the list, so the custom action menu works on right-click too.
+for (const press of ['click', 'contextmenu']) {
+  document.getElementById('peer-list').addEventListener(press, function(e) {
+    const peerEl = e.target.closest('.peer[data-username]');
+    if (peerEl) openMemberMenu(e, { id: peerEl.dataset.id, name: peerEl.dataset.username, public_key: peerEl.dataset.pubkey });
+  });
+}
 
 // Store peer data (with roles) for context menu lookups.
 peerData = peerData || {};
-
-// Prevent the native browser/Tauri right-click menu inside the peer list so
-// the custom action menu works on right-click too (left-click already works).
-document.getElementById('peer-list').addEventListener('contextmenu', function(e) {
-  const peerEl = e.target.closest('.peer[data-username]');
-  if (peerEl) {
-    e.preventDefault();
-    showUserContextMenu(e, peerEl.dataset.username, peerEl.dataset.pubkey);
-  }
-});
 
 // Profile system -> see chat-profile.js; the block list -> chat-privacy.js (step C)
 
@@ -1678,13 +1702,7 @@ function takeWebsiteCommand(val) {
     const name = val.substring(8).trim();
     if (name) {
       input.value = '';
-      // Resolve name to key from peer list
-      const targetKey = resolveNameToKey(name);
-      if (targetKey) {
-        setFollowLocal(targetKey, true);
-      } else {
-        addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
-      }
+      followByName(name, true);
       return true;
     }
   }
@@ -1692,12 +1710,7 @@ function takeWebsiteCommand(val) {
     const name = val.substring(10).trim();
     if (name) {
       input.value = '';
-      const targetKey = resolveNameToKey(name);
-      if (targetKey) {
-        setFollowLocal(targetKey, false);
-      } else {
-        addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
-      }
+      followByName(name, false);
       return true;
     }
   }

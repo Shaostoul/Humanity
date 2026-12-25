@@ -2,39 +2,31 @@
 //! loop in v0.1104 alongside the indirect-light work; it is the same subject
 //! and it was the only untested part of it).
 //!
-//! There is exactly one fill-light slot in the camera uniform, and as of
-//! v0.1104 it carries exactly one thing: MOONLIGHT.
+//! A planet's ground, sea, clouds and rooms are lit by ONE leading light at a time: the Sun, and once
+//! nothing in sight is sunlit any more, the Moon ([`leading_moon`], 2026-12-22). The Moon takes the
+//! Sun's own place, so whatever the Sun does by day (shadows, light through leaves and windows, the
+//! clouds' shade, glitter on the sea, a sky lit blue) the Moon does by night, 500,000 times weaker,
+//! and the eye's exposure (exposure.rs) shows it as an eye would. Until then moonlight was a second,
+//! shadowless light a few percent as strong as the Sun. What must know where the SUN is asks for it
+//! by name (`Renderer::true_sun`, `true_sun()` in 08-sky-light.wgsl).
 //!
-//! What it used to carry as well was a "daylight fill" - a world-fixed
-//! direction (-0.5, 0.3, -0.3) in a cool blue at intensity 0.6, roughly 12.4%
-//! of the sun. That was this engine's entire stand-in for indirect light, and
-//! it was wrong in three ways at once: the direction is fixed in WORLD space,
-//! so on a rotating true-scale planet it sinks below the local horizon over a
-//! day and gives whole classes of surface nothing; it is N.L-gated, so it
-//! lights a hemisphere rather than a sky; and it runs through the full
-//! `evaluate_light`, so it paints a physically meaningless specular lobe on
-//! everything. Real sky irradiance now arrives per fragment from
-//! [`super::sky_ambient`], so the daylight fill is deleted rather than stacked
-//! (stacking would add ~27% of extra ambient to every up-facing surface).
-//!
-//! Moonlight stays because it is a genuine key light: it tracks the real Moon,
-//! its phase is real, and without it the v0.1052 terrain terminator gate
-//! leaves a moonless night at ambient only - measured in the probe rig as very
-//! nearly pure black. Physically the Moon is ~1e-6 of daylight, which no
-//! display can show, so like every game it is lifted to a few percent.
+//! What a surface the leading light misses is lit by is the sky's own light ([`super::sky_ambient`],
+//! 08-sky-light.wgsl), which knows of both.
 
 use glam::{DVec3, Vec3};
 
-/// The fill-light slot for this frame.
+/// The Moon while it is the leading light.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct FillLight {
-    /// World-space direction toward the light.
+pub struct LeadingMoon {
+    /// Toward the Moon.
     pub dir: Vec3,
-    /// Linear RGB.
+    /// Its light where the camera stands, through the air: colour and strength, as the Sun's.
     pub rgb: [f32; 3],
-    /// Strength, in the same units as the sun's 2.5. Zero means "off", which
-    /// is the daytime and deep-space answer.
     pub intensity: f32,
+    /// Its light above the air, colour times strength: what lights the air itself.
+    pub above: [f32; 3],
+    /// The cosine from straight up of where it stands.
+    pub mu: f32,
 }
 
 /// Moonlight tint. Cool, and deliberately not the sun's warm white: at night
@@ -42,54 +34,102 @@ pub struct FillLight {
 /// moonlit scenes read as blue in film and in life.
 pub const MOON_RGB: [f32; 3] = [0.62, 0.68, 0.90];
 
-/// Floor under the moonlight strength once night has fallen, so a moonless or
-/// set-Moon night is navigable rather than a black screen. Starlight and
-/// airglow do light the ground a little, and a game has to be playable.
-pub const NIGHT_FLOOR_I: f32 = 0.12;
+/// A full Moon high in a clear sky, lux (0.05 to 0.3 by its height and distance).
+pub const FULL_MOON_LUX: f32 = 0.25;
 
-/// Additional strength at a risen full Moon.
-pub const MOON_FULL_I: f32 = 0.26;
+/// How bright the Moon is beside a full one, by the cosine of the angle between it and the Sun as
+/// seen from here (1 new, -1 full). Far steeper than the lit share of its disc: a half Moon gives
+/// about a tenth of a full one's light, its low Sun throwing every crater's shadow our way (Allen,
+/// Astrophysical Quantities: 0.026 a + 4e-9 a^4 magnitudes at phase angle a degrees).
+pub fn moon_phase_light(cos_elongation: f32) -> f32 {
+    let a = 180.0 - cos_elongation.clamp(-1.0, 1.0).acos().to_degrees();
+    10f32.powf(-0.4 * (0.026 * a + 4.0e-9 * a.powi(4)))
+}
 
-/// The fill light for a point on a planet.
-///
-/// `up` is the LOCAL RADIAL up in world space - the planet-local anchor with
-/// the planet's current spin already applied. Without the spin, both the
-/// sunset test and the moonrise test are meaningless (measured before v0.1052:
-/// night never triggered at all). Pass a zero vector when there is no ground.
-///
-/// `moon_dir` / `sun_dir` point from here toward the body; pass zero for a
-/// Moon that is not in the scene.
-pub fn moon_fill(up: DVec3, moon_dir: DVec3, sun_dir: DVec3) -> FillLight {
-    let off = FillLight { dir: Vec3::Y, rgb: MOON_RGB, intensity: 0.0 };
-    if up.length_squared() < 0.5 || moon_dir.length_squared() < 0.5 {
-        return off;
+/// How far the Moon is when it gives [`FULL_MOON_LUX`], metres.
+pub const MOON_DISTANCE_M: f64 = 3.844e8;
+
+/// The Sun's centre this many degrees under the ground's edge, nothing in sight is sunlit any more: a
+/// cloud 10 km up loses it at 3.2 (the edge seen from there, and half a degree of disc), and the light
+/// a white surface takes from the sky is down to a few lux.
+pub const SUN_GONE_DEG: [f32; 2] = [4.5, 6.4];
+/// From there the Moon leads, and by here it does so in full: its light grows while the sky's still
+/// drowns it, so nobody sees it begin.
+pub const MOON_FULL_DEG: f32 = 9.0;
+/// A Moon that gives less than this many lux never leads (a new one; one seen from another planet).
+/// The night's own glow gives 0.0006.
+const MOON_LEAST_LUX: f32 = 2.0e-4;
+
+/// Where the camera stands on or over a planet, for the light that reaches it from outside.
+#[derive(Debug, Clone, Copy)]
+pub struct Standing {
+    /// Straight up, in the frame the lights' directions are given in.
+    pub up: DVec3,
+    /// How far from the planet's middle, in its radii (1 on the ground).
+    pub r: f32,
+    /// Its air, and the camera's radius in it (shell units).
+    pub air: Option<(super::atmo_luts::AirParams, f32)>,
+    /// [`camera_sun_release`]: 1 above the air, 0 on the ground.
+    pub release: f32,
+}
+
+impl Standing {
+    /// How many degrees under the ground's edge a light at cosine `mu` from straight up is (negative
+    /// above it). From higher up the edge lies lower.
+    pub fn below_deg(&self, mu: f32) -> f32 {
+        (super::atmo_luts::edge_mu(self.r, 1.0).asin() - mu.clamp(-1.0, 1.0).asin()).to_degrees()
     }
-    // How far past sunset we are, at this spot.
-    let mu_sun = up.dot(sun_dir) as f32;
-    let night = 1.0 - ((mu_sun + 0.05) / 0.15).clamp(0.0, 1.0);
-    // Moon above the local horizon, and how full it is (sun-Moon elongation
-    // as seen from here): +1 at new moon (Moon toward the Sun), -1 at full,
-    // so the illuminated fraction is (1 - e) / 2.
-    let risen = ((up.dot(moon_dir) as f32 + 0.02) / 0.12).clamp(0.0, 1.0);
-    let phase = ((1.0 - moon_dir.dot(sun_dir) as f32) * 0.5).clamp(0.0, 1.0);
-    let moon_i = NIGHT_FLOOR_I + MOON_FULL_I * risen * phase;
-    FillLight {
-        // Always AIM at the Moon: intensity is what switches this light on
-        // now that the daylight fill is gone, and it reaches zero before
-        // sunrise, so there is no daytime direction left to fall back to.
-        dir: Vec3::new(moon_dir.x as f32, moon_dir.y as f32, moon_dir.z as f32),
-        rgb: MOON_RGB,
-        intensity: moon_i * night,
+
+    /// What of a far light at cosine `mu` from straight up reaches the camera: its colour through the
+    /// air, and how much of its disc is up. Above the air both ease to the whole light, for the lit
+    /// ground in sight past the camera's own dusk ([`camera_sun_release`]), until none of that is left.
+    pub fn light_from(&self, mu: f32) -> ([f32; 3], f32) {
+        let tint = self.air.map_or([1.0; 3], |(a, cam_r)| a.sun_colour(cam_r, mu));
+        let (tint, day) = released_camera_sun(tint, super::atmo_luts::sun_share(self.r, mu, 1.0), self.release);
+        (tint, day * (1.0 - smoothstep(SUN_GONE_DEG[0], SUN_GONE_DEG[1], self.below_deg(mu))))
     }
+}
+
+fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
+    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// The Moon as the leading light where the camera stands, or None while the Sun leads.
+///
+/// `moon` goes from here to the Moon in metres and `sun_dir` toward the Sun, in `stand.up`'s frame.
+/// The Moon leads while the Sun is too far down to light anything in sight and the Moon is not: also
+/// just after moonset, when it lights only the air (its strength here is 0 then).
+pub fn leading_moon(stand: &Standing, moon: DVec3, sun_dir: DVec3) -> Option<LeadingMoon> {
+    let dir = moon.normalize_or_zero();
+    if stand.up.length_squared() < 0.5 || dir == DVec3::ZERO {
+        return None;
+    }
+    let night = stand.below_deg(stand.up.dot(sun_dir) as f32);
+    let mu = stand.up.dot(dir) as f32;
+    let near = (MOON_DISTANCE_M / moon.length()).powi(2) as f32;
+    let lux = FULL_MOON_LUX * moon_phase_light(dir.dot(sun_dir) as f32) * near;
+    if night <= SUN_GONE_DEG[1] || stand.below_deg(mu) >= SUN_GONE_DEG[1] || lux < MOON_LEAST_LUX {
+        return None;
+    }
+    let strength = super::light::units(lux, MOON_RGB) * smoothstep(SUN_GONE_DEG[1], MOON_FULL_DEG, night);
+    let (tint, share) = stand.light_from(mu);
+    Some(LeadingMoon {
+        dir: dir.as_vec3(),
+        rgb: std::array::from_fn(|c| MOON_RGB[c] * tint[c]),
+        intensity: strength * share,
+        above: MOON_RGB.map(|c| c * strength),
+        mu,
+    })
 }
 
 // ── THE SUN A BODY IN THE SKY IS LIT BY (2026-10-21) ──────────────────────
 //
 // The celestial pass has ONE sun in its camera uniform, and it is the sun AT
 // THE CAMERA: lib.rs tints its colour by the air's transmittance toward the
-// Sun from where the camera stands (`atmosphere::sun_transmittance`, v0.915
-// and v0.1004) and the pass scales its strength by the camera's day factor
-// (`celestial_sun_day`, BUG-057 #1). Both are right for the ground and
+// Sun from where the camera stands (`atmo_luts::AirParams::sun_colour`, v0.915
+// and v0.1004) and its strength is scaled by how much of the Sun is up there
+// (`Standing::light_from`, `atmo_luts::sun_share`, BUG-057 #1). Both are right for the ground and
 // everything near the camera, which the Sun stops lighting at sunset. They
 // were wrong for another body in the sky: the Sun lights the Moon whatever
 // time it is where the camera stands, so from the ground at night the Moon
@@ -107,15 +147,9 @@ pub fn moon_fill(up: DVec3, moon_dir: DVec3, sun_dir: DVec3) -> FillLight {
 pub const SUN_RGB: [f32; 3] = [1.0, 0.97, 0.92];
 
 /// The Sun's strength in the celestial pass at full day (the pass writes it
-/// times the camera's day factor into `sun_direction.w`).
+/// times how much of the disc is up at the camera, `atmo_luts::sun_share`,
+/// into `sun_direction.w`).
 pub const CELESTIAL_SUN_I: f32 = 2.5;
-
-/// The camera's day factor: 0 once the Sun is a little under the local
-/// horizon, 1 a little above, from the cosine of the Sun's elevation where the
-/// camera stands. The celestial pass scales its sun by it (BUG-057 #1).
-pub fn camera_day_factor(mu_sun: f32) -> f32 {
-    ((mu_sun + 0.02) / 0.27).clamp(0.0, 1.0)
-}
 
 /// A body's `params2` for the celestial pass.
 ///
@@ -124,7 +158,7 @@ pub fn camera_day_factor(mu_sun: f32) -> f32 {
 /// sun, so it gets zeros, which the shader reads as "absent".
 ///
 /// `los`: the per-channel transmittance of the camera's air on the line of
-/// sight to this body (`atmosphere::sun_transmittance` at the body's own
+/// sight to this body (`atmo_luts::AirParams::from_space` at the body's own
 /// elevation), or None when the camera is not inside an atmosphere or the
 /// material is shared by several bodies. Only its COLOUR is applied here:
 /// the atmosphere dome is drawn over the sky bodies and already dims them by
@@ -159,16 +193,12 @@ pub struct BodyDraw {
     pub dir: DVec3,
 }
 
-/// The camera's air, when it stands in one: the shell-unit inputs of
-/// `atmosphere::sun_transmittance` (camera radius, planet radius, scale
-/// height, the planet's `atmosphere_color`) and the camera's local up in the
-/// render frame.
+/// The camera's air, when it stands in one: the planet's air, the camera's
+/// radius in it (shell units) and its local up in the render frame.
 #[derive(Debug, Clone, Copy)]
 pub struct CameraAir {
     pub cam_r: f32,
-    pub rp: f32,
-    pub h: f32,
-    pub color: [f32; 4],
+    pub air: super::atmo_luts::AirParams,
     pub up: DVec3,
 }
 
@@ -194,7 +224,7 @@ pub fn sky_body_params(draws: &[BodyDraw], air: Option<&CameraAir>) -> Vec<(usiz
     mats.into_iter()
         .map(|(material, frame_body, users, dir)| {
             let los = match (air, users) {
-                (Some(a), 1) => Some(super::atmosphere::sun_transmittance(a.cam_r, a.up.dot(dir) as f32, a.rp, a.h, a.color)),
+                (Some(a), 1) => Some(a.air.from_space(a.cam_r, a.up.dot(dir) as f32)),
                 _ => None,
             };
             (material, sky_body_sun(frame_body, los))
@@ -216,6 +246,19 @@ pub fn celestial_sun_for(params2: [f32; 4], material_type: f32, camera_rgb: [f32
     }
 }
 
+/// The sunlight on what is drawn, held to where a white surface in it would be shown at `most` (0: no
+/// limit) at an exposure of `e`: the Moon's face at night, the garden from a dim room. Twin of
+/// `sun_shown` in 80-fragment-shared.wgsl.
+#[cfg(test)]
+pub fn sun_shown(sun_i: f32, e: f32, most: f32) -> f32 {
+    let white = sun_i / std::f32::consts::PI * e;
+    if most <= 0.0 || white <= most {
+        sun_i
+    } else {
+        sun_i * most / white
+    }
+}
+
 // ── SKY BODIES, LEFT BY BUG-211 AND BUG-212 (2026-10-21) ──────────────────
 //
 // Four more places where the camera's own sun or the camera's own sky decided
@@ -228,7 +271,7 @@ pub fn celestial_sun_for(params2: [f32; 4], material_type: f32, camera_rgb: [f32
 /// 1 from twice it up.
 ///
 /// The camera's sun is shut after sunset where the camera stands (its colour
-/// by the air toward the Sun, its strength by `camera_day_factor`), which is
+/// by the air toward the Sun, its strength by `atmo_luts::sun_share`), which is
 /// right for everything beside the camera: nothing shadows a tree from a sun
 /// under the horizon but that gate. From low orbit over the night side it
 /// shut the whole frame body as well, the day side past the terminator and
@@ -312,21 +355,28 @@ pub fn sky_disc_cover(rd: Vec3, disc: [f32; 4], px_angle: f32, applies: bool) ->
     1.0 - t * t * (3.0 - 2.0 * t)
 }
 
+/// How far a sky this bright hides the stars behind it, 0 to 1, by its light in the scene's units: not
+/// at all under 10 nits, wholly from 300. Which stars an eye can still see under a darker sky is
+/// `sky_frame::twilight_fades`'s; this is for the sky that outshines them all. Twin of `star_veil` in
+/// 30-atmosphere.wgsl.
+pub fn star_veil(light: f32) -> f32 {
+    let t = ((light.max(1.0e-9) / STAR_VEIL_LO).log2() / (STAR_VEIL_HI / STAR_VEIL_LO).log2()).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+/// 10 and 300 nits (`light::LUX_PER_UNIT`). Mirror the shader's constants.
+pub const STAR_VEIL_LO: f32 = 0.000_195;
+pub const STAR_VEIL_HI: f32 = 0.005_86;
+
 /// The atmosphere dome's coverage of what lies behind a sky ray: the sky's
-/// (`alpha_sky`, the stars' rule: raised to 0.985 by day and by the sky's own
-/// brightness at twilight; since 2026-10-21 right up to the Sun's disc, which
+/// (`alpha_sky`, the stars' rule: raised by the sky's own light, `star_veil`;
+/// since 2026-10-21 right up to the Sun's disc, which
 /// the shell now draws itself, so the old window round the Sun is gone) and
 /// the coverage over the body seen through it (`alpha_body`, the plain
 /// transmittance coverage `alpha` on its disc). Twin of the end of
 /// `atmosphere_scattering`.
-pub fn dome_cover(alpha: f32, sky_lum: f32, day: f32, disc_cover: f32, hits_surface: bool) -> (f32, f32) {
-    let mut a = alpha;
-    if !hits_surface {
-        a = alpha.max((sky_lum * 4.5).clamp(0.0, 1.0).max(day * 0.985));
-    }
-    let alpha_sky = a;
-    let alpha_body = alpha_sky + (alpha - alpha_sky) * disc_cover;
-    (alpha_sky, alpha_body)
+pub fn dome_cover(alpha: f32, sky_light: f32, disc_cover: f32, hits_surface: bool) -> (f32, f32) {
+    let alpha_sky = if hits_surface { alpha } else { alpha.max(star_veil(sky_light)) };
+    (alpha_sky, alpha_sky + (alpha - alpha_sky) * disc_cover)
 }
 
 /// The weather's share of the aerial layer's optical depth: 0 in clear air,
@@ -360,7 +410,7 @@ pub fn dome_over(behind: [f32; 3], sky_light: [f32; 3], alpha_body: f32) -> [f32
 #[cfg(test)]
 mod sky_body_tests {
     use super::*;
-    use crate::renderer::atmosphere;
+    use crate::renderer::atmo_luts::{sun_share, AirParams};
 
     /// A direction from its elevation and azimuth (degrees; azimuth 0 = +X,
     /// 90 = -Z), in a frame whose local up is +Y.
@@ -388,23 +438,22 @@ mod sky_body_tests {
     fn from_the_ground_at_night_the_moon_is_lit_by_the_sun_and_the_ground_is_not() {
         let earth: humanity_terrain::planet::PlanetDef =
             ron::from_str(humanity_core::embedded_data::PLANET_EARTH_RON).expect("earth.ron parses");
-        let ac = earth.atmosphere_color.expect("Earth has air");
-        let (rp, h) = atmosphere::shell_packing(earth.atmosphere_scale, earth.scale_height_or_default(), earth.radius);
+        let (air, _) = AirParams::of(&earth).expect("Earth has air");
         // Standing on the ground: the frame clamps the camera's radius to the surface.
-        let cam_r = rp;
+        let cam_r = air.rp;
         let up = DVec3::Y;
         let sun = dir(-20.6, 160.0);
         let moon = dir(39.6, 270.0);
 
         // The camera's sun, built the way lib.rs and the celestial pass build it.
         let mu_sun = up.dot(sun) as f32;
-        let tint = atmosphere::sun_transmittance(cam_r, mu_sun, rp, h, ac);
+        let tint = air.sun_colour(cam_r, mu_sun);
         let cam_rgb = [SUN_RGB[0] * tint[0], SUN_RGB[1] * tint[1], SUN_RGB[2] * tint[2]];
-        let cam_i = CELESTIAL_SUN_I * camera_day_factor(mu_sun);
+        let cam_i = CELESTIAL_SUN_I * sun_share(cam_r, mu_sun, air.rp);
         assert_eq!(cam_i, 0.0, "the camera's sun is shut at night (right for the ground)");
 
         // The Moon.
-        let los = atmosphere::sun_transmittance(cam_r, up.dot(moon) as f32, rp, h, ac);
+        let los = air.from_space(cam_r, up.dot(moon) as f32);
         let grey = (los[0] + los[1] + los[2]) / 3.0;
         assert!(grey > 0.3 && grey < 1.0, "Earth's air 40 degrees up passes {grey}");
         let (rgb, i) = celestial_sun_for(sky_body_sun(false, Some(los)), 12.0, cam_rgb, cam_i);
@@ -459,8 +508,8 @@ mod sky_body_tests {
     fn each_drawn_material_takes_the_sun_its_bodies_need() {
         let earth: humanity_terrain::planet::PlanetDef =
             ron::from_str(humanity_core::embedded_data::PLANET_EARTH_RON).expect("earth.ron parses");
-        let (rp, h) = atmosphere::shell_packing(earth.atmosphere_scale, earth.scale_height_or_default(), earth.radius);
-        let air = CameraAir { cam_r: rp, rp, h, color: earth.atmosphere_color.unwrap(), up: DVec3::Y };
+        let (earth_air, _) = AirParams::of(&earth).expect("Earth has air");
+        let air = CameraAir { cam_r: earth_air.rp, air: earth_air, up: DVec3::Y };
         let moon_dir = dir(25.0, 200.0);
         let (earth_m, moon_m, shared_m, mixed_m) = (10, 11, 12, 13);
         let draws = [
@@ -477,7 +526,7 @@ mod sky_body_tests {
         let of = |m: usize| got.iter().find(|e| e.0 == m).unwrap_or_else(|| panic!("material {m} given no sun")).1;
         assert_eq!(of(earth_m), [0.0; 4], "the ground keeps the camera's sun");
         assert_eq!(of(mixed_m), [0.0; 4], "a material the ground shares stays with the ground");
-        let los = atmosphere::sun_transmittance(rp, DVec3::Y.dot(moon_dir) as f32, rp, h, air.color);
+        let los = earth_air.from_space(earth_air.rp, DVec3::Y.dot(moon_dir) as f32);
         assert_eq!(of(moon_m), sky_body_sun(false, Some(los)), "the Moon takes the air on its own line of sight");
         assert_eq!(of(shared_m), sky_body_sun(false, None), "two bodies on one material take the plain Sun");
         // Outside any air every sky body takes the plain Sun.
@@ -513,9 +562,9 @@ mod sky_body_tests {
         assert!(tail.contains("bsun.rgb, bsun.w"), "frag_tail does not light with body_sun()");
         assert!(tail.contains("if (!is_sky_body())") && tail.contains("aerial_apply(color, in.world_position)"), "a sky body still takes the near-scene haze");
         let water = read("20-surface-detail.wgsl");
-        let shade = water.split("fn water_shade(").nth(1).expect("water_shade");
+        let shade = water.split("fn water_parts(").nth(1).expect("water_parts");
         let shade = &shade[..shade.find("\n}").unwrap_or(shade.len())];
-        assert!(shade.contains("body_sun()") && !shade.contains("camera.sun_color") && !shade.contains("camera.sun_direction.w"), "water_shade still reads the camera's sun");
+        assert!(shade.contains("body_sun()") && !shade.contains("camera.sun_color") && !shade.contains("camera.sun_direction.w"), "water_parts still reads the camera's sun");
         let main = read("90-fragment-main.wgsl");
         assert!(!main.contains("let old_glint = camera.sun_color.rgb * camera.sun_direction.w"), "the type-12 ocean glint still reads the camera's sun");
     }
@@ -529,74 +578,101 @@ mod tests {
         DVec3::Y
     }
 
-    /// THE POINT OF v0.1104: in daylight the fill contributes NOTHING. If this
-    /// regresses, the old world-fixed daylight fill is back and it is being
-    /// double-counted against the sky-irradiance term.
-    #[test]
-    fn daylight_has_no_fill_at_all() {
-        // Sun overhead, Moon somewhere.
-        let f = moon_fill(up(), DVec3::new(1.0, 0.3, 0.0).normalize(), DVec3::Y);
-        assert_eq!(f.intensity, 0.0, "a fill light is on at noon");
-        // Sun still comfortably up.
-        let f = moon_fill(up(), DVec3::X, DVec3::new(0.0, 0.4, 1.0).normalize());
-        assert_eq!(f.intensity, 0.0);
+    /// Standing on Earth's ground with `up` = +Y, in its air.
+    fn on_the_ground() -> Standing {
+        let def = ron::from_str(humanity_core::embedded_data::PLANET_EARTH_RON).expect("earth.ron parses");
+        let (air, _) = super::super::atmo_luts::AirParams::of(&def).expect("Earth has air");
+        Standing { up: up(), r: 1.0, air: Some((air, air.rp)), release: 0.0 }
     }
 
-    /// Deep space and windowless interiors: no ground, no Moon, no fill. The
-    /// sun is the only light there is, and the shader's ambient floor is what
-    /// keeps unlit faces off absolute black.
-    #[test]
-    fn no_ground_and_no_moon_means_no_fill() {
-        assert_eq!(moon_fill(DVec3::ZERO, DVec3::X, DVec3::Y).intensity, 0.0);
-        assert_eq!(moon_fill(up(), DVec3::ZERO, DVec3::Y).intensity, 0.0);
+    /// Toward a light `deg` degrees up, in the plane of +Y and +X.
+    fn at(deg: f64) -> DVec3 {
+        DVec3::new(deg.to_radians().cos(), deg.to_radians().sin(), 0.0)
     }
 
-    /// Night is navigable even with no Moon in the sky, and brighter with a
-    /// risen full Moon - and it comes from where the Moon actually is.
-    #[test]
-    fn night_is_lit_by_the_moon_and_floored_when_there_is_none() {
-        let sun_down = DVec3::new(0.0, -1.0, 0.0);
-        // Moon below the horizon: only the starlight floor.
-        let set = moon_fill(up(), DVec3::new(0.0, -0.9, 0.4).normalize(), sun_down);
-        assert!((set.intensity - NIGHT_FLOOR_I).abs() < 1e-6, "got {}", set.intensity);
-        // Risen and full (opposite the sun): floor plus the full-moon term.
-        let full = moon_fill(up(), DVec3::Y, sun_down);
-        assert!(
-            (full.intensity - (NIGHT_FLOOR_I + MOON_FULL_I)).abs() < 1e-6,
-            "got {}",
-            full.intensity
-        );
-        assert!((full.dir - Vec3::Y).length() < 1e-6, "the fill must aim at the Moon");
-        // New moon (toward the sun) is dark even when risen.
-        let new = moon_fill(up(), sun_down, sun_down);
-        assert!((new.intensity - NIGHT_FLOOR_I).abs() < 1e-6, "got {}", new.intensity);
+    /// Toward the opposite side of the sky, `deg` degrees up: a Moon there is full when `deg` is as far
+    /// up as the Sun is down.
+    fn opposite(deg: f64) -> DVec3 {
+        DVec3::new(-deg.to_radians().cos(), deg.to_radians().sin(), 0.0) * MOON_DISTANCE_M
     }
 
-    /// Continuity through the terminator: no step, and never brighter than the
-    /// full-night value (a step here reads on screen as a lighting pop at
-    /// sunset, which is the class of bug v0.1052 was chasing).
+    fn lux(rgb: [f32; 3], strength: f32) -> f32 {
+        strength * super::super::light::luminance(rgb) * super::super::exposure::curve::LUX_PER_UNIT
+    }
+
+    /// By day and through the bright half of dusk the Sun leads, wherever the Moon is.
     #[test]
-    fn the_terminator_ramp_is_monotone_and_continuous() {
-        // Moon at the local zenith throughout, so only the sun moves.
-        let mut prev = 0.0f32;
-        let mut i = 0;
-        while i <= 40 {
-            // Sun elevation sweeping from +0.15 (day) down to -0.05 (night).
-            let mu = 0.15 - 0.005 * i as f64;
-            let sun = DVec3::new((1.0 - mu * mu).sqrt(), mu, 0.0);
-            let f = moon_fill(up(), DVec3::Y, sun);
-            if i == 0 {
-                assert_eq!(f.intensity, 0.0, "the ramp must start dark (still daylight)");
-            }
-            assert!(f.intensity >= prev - 1e-6, "fill dipped at mu {mu}");
-            assert!(f.intensity - prev < 0.05, "fill stepped at mu {mu}");
-            prev = f.intensity;
-            i += 1;
+    fn the_sun_leads_by_day_and_at_dusk() {
+        for sun in [90.0, 30.0, 0.0, -3.0, -6.3] {
+            assert_eq!(leading_moon(&on_the_ground(), opposite(40.0), at(sun)), None, "the Sun {sun} degrees up");
         }
-        // Full night. The Moon is overhead but only 52.5% illuminated at this
-        // elongation, so the closed form, not the full-moon maximum.
-        let want = NIGHT_FLOOR_I + MOON_FULL_I * ((1.0 - -0.05f32) * 0.5);
-        assert!((prev - want).abs() < 1e-6, "night settled at {prev}, want {want}");
+    }
+
+    /// By night the Moon leads when it is up, by its phase, from where it really is, through the air.
+    #[test]
+    fn the_moon_leads_by_night() {
+        let ground = on_the_ground();
+        let full = leading_moon(&ground, opposite(50.0), at(-50.0)).expect("a full Moon 50 degrees up");
+        assert!((full.dir - opposite(50.0).normalize().as_vec3()).length() < 1e-6, "it shines from where it is");
+        // Above the air 0.25 lux; on the ground a little less, and redder.
+        let above = lux(full.above, 1.0);
+        assert!((above - FULL_MOON_LUX).abs() < 1e-3, "{above} lux above the air");
+        let here = lux(full.rgb, full.intensity);
+        assert!((0.6..0.95).contains(&(here / above)), "the air passes {} of it", here / above);
+        assert!(full.rgb[2] / full.rgb[0] < MOON_RGB[2] / MOON_RGB[0], "the air reddens it");
+        // Low over the horizon it is weaker and redder still.
+        let low = leading_moon(&ground, opposite(5.0), at(-20.0)).expect("a Moon 5 degrees up");
+        assert!(lux(low.rgb, low.intensity) < 0.5 * here && low.rgb[2] / low.rgb[0] < full.rgb[2] / full.rgb[0]);
+        // A half Moon gives a tenth of the light, not half.
+        assert!((0.07..0.12).contains(&moon_phase_light(0.0)), "a half Moon gives {} of a full one's light", moon_phase_light(0.0));
+        // A new one leads nothing; nor does ours seen from Mars.
+        assert_eq!(leading_moon(&ground, at(-20.0) * MOON_DISTANCE_M, at(-20.0)), None);
+        assert_eq!(leading_moon(&ground, opposite(50.0) * 200.0, at(-50.0)), None);
+        // No ground to stand on, or no Moon: the Sun leads.
+        assert_eq!(leading_moon(&Standing { up: DVec3::ZERO, ..ground }, opposite(50.0), at(-50.0)), None);
+        assert_eq!(leading_moon(&ground, DVec3::ZERO, at(-50.0)), None);
+    }
+
+    /// The change from one to the other is never seen: neither gives a lux near it, and each comes and goes
+    /// without a step. A set Moon still lights the air, as the Sun does at dusk, until that is nothing too.
+    #[test]
+    fn nobody_sees_the_moon_take_over() {
+        let ground = on_the_ground();
+        let step = |from: f64, to: f64, light: &dyn Fn(f64) -> f32| {
+            let mut last = light(from);
+            for i in 1..=400 {
+                let now = light(from + (to - from) * i as f64 / 400.0);
+                assert!((now - last).abs() < 0.02 * FULL_MOON_LUX, "a step from {last} to {now} lux at {i}");
+                last = now;
+            }
+            last
+        };
+        // The Sun going down under a full Moon: the Sun's own light is gone long before.
+        assert_eq!(ground.light_from(at(-6.0).y as f32).1, 0.0);
+        let night = step(-5.0, -15.0, &|sun| leading_moon(&ground, opposite(-sun), at(sun)).map_or(0.0, |m| lux(m.above, 1.0)));
+        assert!((night - FULL_MOON_LUX).abs() < 1e-3, "night settled at {night} lux");
+        // The Moon going down in the dark: what falls on the ground ends with its disc, what lights the air
+        // goes on until it is as far down as the Sun was.
+        step(3.0, -8.0, &|moon| leading_moon(&ground, opposite(moon), at(-40.0)).map_or(0.0, |m| lux(m.rgb, m.intensity)));
+        let set = leading_moon(&ground, opposite(-3.0), at(-40.0)).expect("a Moon just set still lights the air");
+        assert!(set.intensity == 0.0 && set.above[0] > 0.0);
+        assert_eq!(leading_moon(&ground, opposite(-7.0), at(-40.0)), None);
+    }
+
+    /// From orbit the ground's edge lies far under the horizontal, and lit ground is in sight long after the
+    /// camera's own sunset: the Sun leads until none of it is.
+    #[test]
+    fn from_orbit_the_sun_leads_while_lit_ground_is_in_sight() {
+        // 3,000 km up the edge lies 47 degrees down.
+        let orbit = Standing { r: 1.471, release: 1.0, ..on_the_ground() };
+        assert!((orbit.below_deg(0.0) + 47.2).abs() < 0.3, "the edge lies {} degrees down", -orbit.below_deg(0.0));
+        for sun in [0.0, -30.0, -47.0] {
+            assert_eq!(leading_moon(&orbit, opposite(60.0), at(sun)), None, "the Sun {sun} degrees up");
+            let (tint, day) = orbit.light_from(at(sun).y as f32);
+            assert!(day > 0.999 && tint.iter().all(|c| *c > 0.999), "the lit ground past the dusk goes dark: {tint:?} {day}");
+        }
+        assert!(leading_moon(&orbit, opposite(60.0), at(-60.0)).is_some());
+        assert_eq!(orbit.light_from(at(-60.0).y as f32).1, 0.0, "a ship in the planet's shadow is in the dark");
     }
 }
 
@@ -605,8 +681,7 @@ mod sky_dome_tests {
     //! The sky bodies left by BUG-211 and BUG-212 (2026-10-21): the daytime
     //! Moon, fog, another body's shells, and the frame body from low orbit.
     use super::*;
-    use crate::renderer::atmosphere;
-    use crate::renderer::tone_curve::{tone_curve_inverse, tone_curve_rgb};
+    use crate::renderer::atmo_luts::{sun_share, AirParams, SUN_UNITS};
 
     /// A direction from its elevation and azimuth (degrees; azimuth 0 = +X,
     /// 90 = -Z), in a frame whose local up is +Y.
@@ -626,29 +701,24 @@ mod sky_dome_tests {
     /// The grey transmittance of Earth's air from the ground to space at an
     /// elevation, and the dome's coverage from it.
     fn grey_t(elev_deg: f64) -> f32 {
-        let e = earth();
-        let (rp, h) = atmosphere::shell_packing(e.atmosphere_scale, e.scale_height_or_default(), e.radius);
-        let t = atmosphere::sun_transmittance(rp, elev_deg.to_radians().sin() as f32, rp, h, e.atmosphere_color.unwrap());
+        let (air, _) = AirParams::of(&earth()).expect("Earth has air");
+        let t = air.from_space(air.rp, elev_deg.to_radians().sin() as f32);
         (t[0] + t[1] + t[2]) / 3.0
     }
 
-    /// The Moon's light as the celestial pass draws it before any air: the
-    /// night capture of BUG-212 (Silverdale, 2026-10-21, a 79% lit Moon 42
-    /// degrees up) reads the mean of its lit disc at 0.177 of display white
-    /// (sRGB 108), taken back through the tone curve to the light that shows
-    /// so, then through the dome's grey on that line (at night the coverage
-    /// there is the plain transmittance).
+    /// A gibbous Moon's light before any air, in the scene's units: what the celestial pass draws, the Sun
+    /// on ground that gives back an eighth of it. Its disc's mean is well under a flat plate's at 0.12
+    /// (the low Sun's shadows): 2,000 nits at this phase against a full Moon's 4,800 (Allen).
     fn moon_above_the_air() -> f32 {
-        tone_curve_inverse(0.177) / grey_t(42.0)
+        2_000.0 / crate::renderer::light::LUX_PER_UNIT
     }
 
     /// A DAYTIME MOON SHOWS THROUGH THE BLUE SKY (2026-10-21, BUG-212's list).
     /// Earth's air from the shipped earth.ron, the camera on the ground, the
     /// Sun 30 degrees up and a gibbous Moon 35 degrees up 110 degrees round
     /// the sky from it (the geometry of a late-afternoon waxing Moon). The sky
-    /// beside the Moon is the dome's own (the sky-view table at the dome's
-    /// exposure); the Moon is the
-    /// celestial pass's, before any air (`moon_above_the_air`). What shows is
+    /// beside the Moon is the frame's own table's (`atmo_luts`); the Moon's
+    /// light is before any air (`moon_above_the_air`). What shows is
     /// [`dome_over`] with [`dome_cover`]'s two coverages.
     ///
     /// Published figures (Nickel & Calderwood 2021, JAAVSO 49, measured V
@@ -668,32 +738,17 @@ mod sky_dome_tests {
     /// 0.985 beside it)".
     #[test]
     fn a_daytime_moon_shows_through_the_blue_sky() {
-        let e = earth();
-        let ac = e.atmosphere_color.unwrap();
-        let (rp, h) = atmosphere::shell_packing(e.atmosphere_scale, e.scale_height_or_default(), e.radius);
-        let p = crate::renderer::atmo_luts::TransLutParams { tint: [ac[0], ac[1], ac[2]], density_mul: ac[3], rp, h };
-        let ms = crate::renderer::atmo_luts::multiple_scattering_lut(&p);
+        let (air, _) = AirParams::of(&earth()).expect("Earth has air");
+        let ms = air.multiple_scattering();
         let (sun_el, moon_el, apart_az) = (30.0_f64, 35.0_f64, 110.0_f64);
-        let sun = dir(sun_el, 0.0);
         let moon = dir(moon_el, apart_az);
-        let sky = crate::renderer::atmo_luts::sky_view_radiance(
-            &p,
-            rp,
-            moon_el.to_radians().sin() as f32,
-            apart_az.to_radians().cos() as f32,
-            sun_el.to_radians().sin() as f32,
-            &ms,
-        );
-        let sky_light = sky.map(|c| c * crate::renderer::sky_ambient::SKY_LUT_EXPOSURE);
-        let shown = tone_curve_rgb(sky_light);
+        let sky_light = air
+            .sky(air.rp, moon_el.to_radians().sin() as f32, apart_az.to_radians().cos() as f32, sun_el.to_radians().sin() as f32, &ms)
+            .map(|c| c * SUN_UNITS);
         let alpha = 1.0 - grey_t(moon_el);
-        // The dome's day term at the camera (30-atmosphere.wgsl `day`), on the ground.
-        let mu = DVec3::Y.dot(sun) as f32;
-        let t = ((mu + 0.08) / 0.20).clamp(0.0, 1.0);
-        let day = t * t * (3.0 - 2.0 * t);
         let cover_disc = sky_disc_cover(moon.as_vec3(), [moon.x as f32, moon.y as f32, moon.z as f32, 0.0045], 1.0e-4, true);
         assert!(cover_disc > 0.99, "the Moon's centre is inside its disc: {cover_disc}");
-        let (a_sky, a_body) = dome_cover(alpha, lum(shown), day, cover_disc, false);
+        let (a_sky, a_body) = dome_cover(alpha, lum(sky_light), cover_disc, false);
         let m = moon_above_the_air();
         let on_moon = lum(dome_over([m; 3], sky_light, a_body));
         let beside = lum(dome_over([0.0; 3], sky_light, a_sky));
@@ -703,14 +758,14 @@ mod sky_dome_tests {
             (0.1..1.0).contains(&c_day),
             "a gibbous Moon 35 degrees up, 110 degrees from a Sun 30 degrees up: contrast {c_day:.4} against the sky beside it ({on_moon:.4} against {beside:.4}, coverage {a_body:.3} over it, {a_sky:.3} beside it)"
         );
-        // At night the same Moon stands out far more: the sky is near black.
-        let night = [tone_curve_inverse(0.002); 3];
-        let (n_sky, n_body) = dome_cover(alpha, 0.002, 0.0, cover_disc, false);
-        let night_beside = lum(dome_over([0.0; 3], night, n_sky)).max(1.0e-4);
+        // At night the same Moon stands out far more: the sky beside it is a thousandth of a nit.
+        let night = [0.001 / crate::renderer::light::LUX_PER_UNIT; 3];
+        let (n_sky, n_body) = dome_cover(alpha, lum(night), cover_disc, false);
+        let night_beside = lum(dome_over([0.0; 3], night, n_sky));
         let c_night = (lum(dome_over([m; 3], night, n_body)) - night_beside) / night_beside;
         assert!(c_day < c_night, "the day sky lowers the Moon's contrast: {c_day} by day, {c_night} at night");
-        // The stars stay hidden by day: off the disc the coverage is the day rule's.
-        let (star_sky, star_cover) = dome_cover(alpha, lum(shown), day, 0.0, false);
+        // The stars stay hidden by day: off the disc the sky's own light covers them.
+        let (star_sky, star_cover) = dome_cover(alpha, lum(sky_light), 0.0, false);
         assert!(star_sky >= 0.985 && star_cover == star_sky, "a star beside the Moon is still hidden: {star_cover}");
     }
 
@@ -733,7 +788,7 @@ mod sky_dome_tests {
         assert!(share > 0.85, "fog is mostly the weather's: {share}");
         assert_eq!(fog_share(2.2e-5, 25_500.0, 2.2e-5, 25_500.0), 0.0, "clear air is none of it");
         let alpha = 1.0 - grey_t(42.0);
-        let (a_sky, a_body) = dome_cover(alpha, 0.0, 0.0, 1.0, false);
+        let (a_sky, a_body) = dome_cover(alpha, 0.0, 1.0, false);
         // The fog layer's slant depth on the line to a Moon 42 degrees up, as the
         // dome integrates it: sigma times the 80 m cap over the sine of the elevation.
         let tau = (50.0_f32).ln() / 60.0 * 80.0 / (42.0_f32).to_radians().sin();
@@ -792,13 +847,11 @@ mod sky_dome_tests {
     /// over the limb; only the day factor shut it).
     #[test]
     fn from_low_orbit_over_the_night_side_the_frame_body_is_lit_by_the_sun() {
-        let e = earth();
-        let ac = e.atmosphere_color.unwrap();
-        let (rp, h) = atmosphere::shell_packing(e.atmosphere_scale, e.scale_height_or_default(), e.radius);
+        let (air, _) = AirParams::of(&earth()).expect("Earth has air");
         let mu = (-10.0_f64).to_radians().sin() as f32;
-        // The camera's own sun at 400 km, as lib.rs builds it (cam_r clamped to the shell top).
-        let tint = atmosphere::sun_transmittance(1.0, mu, rp, h, ac);
-        let day = camera_day_factor(mu);
+        // The camera's own sun on the ground there, as the frame builds it.
+        let tint = air.sun_colour(air.rp, mu);
+        let day = sun_share(air.rp, mu, air.rp);
         let ceiling = 100_000.0;
         let (rgb, d) = released_camera_sun(tint, day, camera_sun_release(400_000.0, ceiling));
         assert!(
@@ -815,6 +868,29 @@ mod sky_dome_tests {
             let r = camera_sun_release(80_000.0 + k as f64 * 4_000.0, ceiling);
             assert!(r >= last && r - last < 0.1, "a step in the release at {k}");
             last = r;
+        }
+    }
+
+    /// The Moon at night is bright and still shows its face, however wide the eye is open, and the
+    /// shader has the twin's rule in every place sunlight is read.
+    #[test]
+    fn the_moon_keeps_its_face_at_every_exposure() {
+        // 0.12 is the Moon's own albedo; 7.24 shows as full white.
+        let shown = |e: f32| 0.12 * sun_shown(CELESTIAL_SUN_I, e, 4.0) / std::f32::consts::PI * e;
+        // By day and at dusk nothing is held back: it is lit by the real Sun.
+        assert_eq!(sun_shown(CELESTIAL_SUN_I, 1.0, 4.0), CELESTIAL_SUN_I);
+        assert_eq!(sun_shown(CELESTIAL_SUN_I, 1.0e6, 0.0), CELESTIAL_SUN_I, "0 is no limit");
+        let mut last = 0.0;
+        for k in 0..=22 {
+            let s = shown((k as f32).exp2());
+            assert!(s >= last - 1.0e-4, "a wider open eye sees a darker Moon");
+            assert!(s < 0.5, "the Moon is shown at {s}: a white hole");
+            last = s;
+        }
+        assert!(last > 0.4, "the Moon at night is only {last}");
+        let shared = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr/80-fragment-shared.wgsl")).expect("the shared part");
+        for line in ["sun_shown(material.params2.w)", "sun_shown(camera.light3_spot.w)", "sun_shown(camera.sun_direction.w)", "let white = sun_i / PI * camera.exposure.x;", "return sun_i * camera.exposure.w / white;"] {
+            assert!(shared.contains(line), "80-fragment-shared.wgsl has no {line:?}");
         }
     }
 
@@ -837,10 +913,11 @@ mod sky_dome_tests {
         // Premultiplied: the sky's own light, with nothing taken off for coverage; since 2026-10-21 the
         // Sun's disc (sun_disc.rs) is mixed into it by its coverage.
         assert!(
-            atmo.contains("var out_rgb = radiance_fog * haze_scale;") && atmo.contains("return vec4<f32>(light_out(out_rgb), out_a);"),
+            atmo.contains("var out_rgb = radiance_fog * haze_scale;") && atmo.contains("return vec4<f32>(light_seen(out_rgb), out_a);"),
             "the dome's output is not premultiplied"
         );
-        assert!(atmo.contains("let lsun = layer_sun();"), "the air is lit by the camera's sun");
+        assert!(atmo.contains("let lsun = bare_sun();"), "the air is lit by the camera's sun");
+        assert!(!atmo.contains("camera.sun_direction.xyz"), "the sky's air or the aurora asks the leading light, by night the Moon, where the Sun is");
         let shared = read("assets/shaders/pbr/80-fragment-shared.wgsl");
         assert!(shared.contains("fn layer_sun() -> vec4<f32>") && shared.contains("fn is_frame_layer() -> bool"), "80-fragment-shared.wgsl has no layer_sun");
         let clouds = read("assets/shaders/pbr/40-clouds.wgsl");

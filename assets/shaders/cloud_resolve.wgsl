@@ -32,7 +32,7 @@ struct CloudResolveUniforms {
     // Previous camera: eye offset (prev - cur, render frame) + basis.
     prev_dpos: vec4<f32>, // xyz = prev_pos - cam_pos (RAW camera delta when
                           // the spin split is live), w = clip gamma
-    prev_fwd: vec4<f32>,  // xyz
+    prev_fwd: vec4<f32>,  // xyz; w = this frame's exposure over the last one's
     prev_right: vec4<f32>,// xyz
     prev_up: vec4<f32>,   // xyz
     // ── Spin-aware content reprojection (v0.1251) ──
@@ -52,6 +52,17 @@ struct CloudResolveUniforms {
 @group(0) @binding(2) var march_dist: texture_2d<f32>;
 @group(0) @binding(3) var history: texture_2d<f32>;
 @group(0) @binding(4) var lin_sampler: sampler;
+
+// The buffers hold SHOWN brightness (45-cloud-temporal.wgsl says why), so what was shown at the last
+// frame's exposure goes back to light, takes this frame's and is shown again (2026-12-22,
+// renderer/exposure.rs). An exposure that did not move leaves it bit for bit.
+fn re_shown(s: vec4<f32>) -> vec4<f32> {
+    let ratio = u.prev_fwd.w;
+    if (abs(ratio - 1.0) < 1.0e-3 || s.a <= 1.0e-4) {
+        return s;
+    }
+    return vec4<f32>(tone_curve(tone_curve_inverse(s.rgb / s.a) * ratio) * s.a, s.a);
+}
 
 struct VsOut {
     @builtin(position) pos: vec4<f32>,
@@ -155,7 +166,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
             if (uv_p.x >= 0.0 && uv_p.x <= 1.0
                 && uv_p.y >= 0.0 && uv_p.y <= 1.0)
             {
-                hist = textureSampleLevel(history, lin_sampler, uv_p, 0.0);
+                hist = re_shown(textureSampleLevel(history, lin_sampler, uv_p, 0.0));
                 have_hist = true;
                 let dims = vec2<f32>(textureDimensions(history));
                 shift_tx = length((uv_p - in.uv) * dims);

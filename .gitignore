@@ -194,3 +194,6 @@ tests/snapshots/*.??.png
 
 # Python bytecode (Blender writes it beside scripts/blender/hos_model.py)
 __pycache__/
+
+# Pictures of HumanityOS for sharing (the operator's catalogue, 2026-12-24): his PC only, too big for git.
+/images/

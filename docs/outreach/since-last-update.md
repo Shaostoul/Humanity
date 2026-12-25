@@ -289,11 +289,28 @@ Each line is written the way a player would hear it; the release notes and
 - Whoever types that someone is in danger finds help first, in English and in Chinese. The first aid, mental health and other safety guides can be read in Simplified Chinese.
 - Shaostoul's promise stands on the Mission page.
 
-### Next release
+### v0.1599.0 (24 December 2026)
 
-- The Wallet can check any Solana coin: who can change it, who gets a fee, and what it trades for, read from the blockchain. Facts, no score and no advice.
+- Light belongs to the place it is in: the ring is lit by its own light, lamps near you stop at walls, daylight fills a room through its windows, and your eyes get used to the dark.
+- The sea has no gaps, and you can look into the water near the shore.
+- Stones, bark and bricks stand out, feet leave prints in snow and mud, storms have lightning, and there is a photo mode.
+- The first tram runs under Main Street, and the two Commons are whole places with kitchens, gardens and orchards.
+- The Theme page holds everything about how HumanityOS looks, all 122 icons included, and a look can be shared as a file.
+- Nobody can take your things, in any mode. A world is Peaceful unless its owner chooses Combat, and attacks can reach everybody on a server.
+- No film or live stream flashes more than about once in a second, in the app and on the website.
+- A new version is tried once before it goes in, and after two crashes in a row you can go back to the one before.
+- The Wallet can check any Solana coin: who can change it, read from the blockchain. Facts, no score and no advice.
 - A server's owner can show what the server costs and what comes in, in figures only the owner enters and signs. Every server has it at /money.
+- A HumanityOS started from the icon by the clock, or by Windows, finds all its files again.
 
+### v0.1600.0 (24 December 2026)
+
+- The ring's floor goes all the way round: the streets curve up and on, with homes on both sides, and 112 of them can be lived in.
+- Street lamps after dark, lit windows far away, and a spine and a mast on the ship.
+- A full server keeps a line: your place in it, how long it may take, and two minutes to step in when it is your turn.
+- Each player needs about a seventh of the internet they did in a crowd of 200, and people far away still move smoothly.
+- What is built on a server stays through a restart, and a home belongs to its owner's key.
+- Room messages are kept for one year unless a server's owner chooses otherwise.
 
 ### Outreach
 

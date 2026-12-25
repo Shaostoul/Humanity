@@ -324,49 +324,57 @@ impl Storage {
         })
     }
 
-    /// List all registered users with their first public key.
-    /// Returns Vec<(name, first_key, role, key_count)> sorted alphabetically.
-    pub fn list_all_users_with_keys(&self) -> Result<Vec<(String, String, String, usize)>, rusqlite::Error> {
-        // Read-only: SELECT + in-memory grouping (drives broadcast_full_user_list,
-        // the sidebar). No writes. Read pool.
+    /// Everyone registered here, by name: each name's keys, the first registered first, and the highest
+    /// role among them (handlers/member_list.rs, `/users`).
+    pub fn members_with_keys(&self) -> Result<Vec<(String, Vec<String>, String)>, rusqlite::Error> {
         self.with_read_conn(|conn| {
-            let mut stmt = conn.prepare(&format!(
-                "SELECT rn.name, rn.public_key, COALESCE(ur.role, '') as role
-                 FROM registered_names rn
-                 LEFT JOIN user_roles ur ON rn.public_key = ur.public_key
-                 WHERE {}
-                 ORDER BY rn.name COLLATE NOCASE, rn.registered_at ASC", super::names::CURRENT_ONLY)
-            )?;
-            let rows: Vec<(String, String, String)> = stmt.query_map([], |row| {
-                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
-            })?.filter_map(|r| r.ok()).collect();
-
-            // Group by name, take highest role and first key.
-            let mut users: std::collections::BTreeMap<String, (String, String, usize)> = std::collections::BTreeMap::new();
-            let role_priority = |r: &str| -> u8 {
-                // The owner ranks first (the owner's linked devices are admins), and both spellings of moderator count.
-                match r { "owner" => 5, "admin" => 4, "mod" | "moderator" => 3, "donor" => 2, "verified" => 1, _ => 0 }
-            };
-            for (name, key, role) in &rows {
-                let lower_name = name.to_lowercase();
-                let entry = users.entry(lower_name).or_insert((key.clone(), String::new(), 0));
-                entry.2 += 1; // key count
-                if role_priority(role) > role_priority(&entry.1) {
-                    entry.1 = role.clone();
-                }
-            }
-            // Collect with original-case name from first occurrence.
-            let mut result = Vec::new();
-            let mut seen = std::collections::HashSet::new();
-            for (name, _key, _role) in &rows {
-                let lower = name.to_lowercase();
-                if seen.insert(lower.clone()) {
-                    if let Some((first_key, role, count)) = users.get(&lower) {
-                        result.push((name.clone(), first_key.clone(), role.clone(), *count));
-                    }
-                }
-            }
-            Ok(result)
+            let sql = format!("{NAMED_KEYS} WHERE {} ORDER BY rn.name COLLATE NOCASE, rn.registered_at ASC", super::names::CURRENT_ONLY);
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.filter_map(|r| r.ok());
+            Ok(by_name(rows))
         })
     }
+
+    /// [`Self::members_with_keys`] for whoever goes by `name` (in any capitals), read for them alone.
+    pub fn member_with_keys(&self, name: &str) -> Result<Option<(String, Vec<String>, String)>, rusqlite::Error> {
+        self.with_read_conn(|conn| {
+            let held = super::names::as_held(conn, name)?;
+            let sql = format!("{NAMED_KEYS} WHERE rn.name = ?1 COLLATE NOCASE AND {} ORDER BY rn.registered_at ASC", super::names::CURRENT_ONLY);
+            let mut stmt = conn.prepare(&sql)?;
+            let rows = stmt.query_map(params![held], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.filter_map(|r| r.ok());
+            Ok(by_name(rows).pop())
+        })
+    }
+}
+
+/// Each registered key with its name and its role.
+const NAMED_KEYS: &str = "SELECT rn.name, rn.public_key, COALESCE(ur.role, '') FROM registered_names rn LEFT JOIN user_roles ur ON rn.public_key = ur.public_key";
+
+/// Rows of (name, key, role), a name's rows after one another, as one entry a name: spelled as in its
+/// first row, with every key and the highest role.
+fn by_name(rows: impl Iterator<Item = (String, String, String)>) -> Vec<(String, Vec<String>, String)> {
+    // The owner ranks first (the owner's linked devices are admins), and both spellings of moderator count. A
+    // role the owner made up themselves is one to show; having none, or being muted, is not.
+    let rank = |r: &str| match r {
+        "owner" => 6,
+        "admin" => 5,
+        "mod" | "moderator" => 4,
+        "" | "member" | "user" | "unverified" | "muted" => 0,
+        "verified" => 1,
+        "donor" => 3,
+        _ => 2,
+    };
+    let mut out: Vec<(String, Vec<String>, String)> = Vec::new();
+    for (name, key, role) in rows {
+        match out.last_mut().filter(|(last, ..)| last.to_lowercase() == name.to_lowercase()) {
+            Some((_, keys, highest)) => {
+                keys.push(key);
+                if rank(&role) > rank(highest) {
+                    *highest = role;
+                }
+            }
+            None => out.push((name, vec![key], if rank(&role) > 0 { role } else { String::new() })),
+        }
+    }
+    out
 }

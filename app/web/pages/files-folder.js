@@ -642,7 +642,7 @@ const FilesFolder = (function () {
       $('btn-save').textContent = words('files.web.folder.saved');
       setTimeout(() => { $('btn-save').textContent = words('common.save'); }, 1500);
     } catch (e) {
-      alert(words('files.web.folder.save_failed', { why: e.message }));
+      hosNotice(words('files.web.folder.save_failed', { why: e.message }), 'error');
       $('btn-save').textContent = words('common.save');
     } finally {
       $('btn-save').disabled = false;

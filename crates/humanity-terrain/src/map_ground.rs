@@ -208,6 +208,8 @@ pub struct Body {
     pub kind: WaterRingKind,
     pub feature: u64,
     pub surface_m: f64,
+    /// How much water it is in its pack, square metres (its islands taken off).
+    pub area_m2: f64,
 }
 
 struct ShoreField {
@@ -450,7 +452,7 @@ impl PackState {
     fn shore(&self, set: &MapSet) -> &ShoreField {
         self.shore.get_or_init(|| {
             let plane = self.plane();
-            let mut bodies = vec![Body { kind: WaterRingKind::Sea, feature: 0, surface_m: 0.0 }];
+            let mut bodies = vec![Body { kind: WaterRingKind::Sea, feature: 0, surface_m: 0.0, area_m2: 0.0 }];
             let mut body_of: HashMap<u64, u32> = HashMap::new();
             let mut shore_pts: HashMap<u32, Vec<DVec3>> = HashMap::new();
             let (mut tiles, mut segs) = (HashMap::new(), Vec::new());
@@ -463,7 +465,7 @@ impl PackState {
                     } else {
                         *body_of.entry(r.feature).or_insert_with(|| {
                             let kind = if r.kind == WaterRingKind::River { WaterRingKind::River } else { WaterRingKind::Lake };
-                            bodies.push(Body { kind, feature: r.feature, surface_m: 0.5 });
+                            bodies.push(Body { kind, feature: r.feature, surface_m: 0.5, area_m2: 0.0 });
                             bodies.len() as u32 - 1
                         })
                     };
@@ -484,7 +486,9 @@ impl PackState {
                             }
                         }
                     }
-                    prs.push(PRing { water: r.kind.is_water(), body, pts, area: area.abs() * 0.5 });
+                    let area = area.abs() * 0.5;
+                    bodies[body as usize].area_m2 += if r.kind.is_water() { area } else { -area };
+                    prs.push(PRing { water: r.kind.is_water(), body, pts, area });
                 }
                 tiles.insert(e.path, prs);
             }
@@ -973,10 +977,10 @@ impl MapSet {
         Some((field.class(&tile, d).map(|b| field.bodies[b as usize].kind), ps.name.as_str()))
     }
 
-    /// The surface of the lake or river body `feature` in the pack holding `d`.
-    pub fn body_surface(&self, d: DVec3, feature: u64) -> Option<f64> {
+    /// The lake or river `feature` in the pack holding `d`.
+    pub fn body(&self, d: DVec3, feature: u64) -> Option<Body> {
         let ps = self.pack_of(d.normalize())?;
-        ps.shore(self).bodies.iter().find(|b| b.feature == feature).map(|b| b.surface_m)
+        ps.shore(self).bodies.iter().find(|b| b.feature == feature).cloned()
     }
 
     /// The sea's weight at `d` (1 in an installed pack's sea, else 0): the water shell's coverage.

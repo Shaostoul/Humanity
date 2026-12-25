@@ -48,7 +48,7 @@
 //!   * `draw_celestial_lines_onto` (overlay_draw.rs) runs BETWEEN this pass
 //!     and the scene pass, so an orbit ring is occluded by a body but drawn
 //!     over by interior walls.
-//!   * `render_godrays_onto` and `render_ssao_onto` (scene_draw.rs) run right
+//!   * `render_godrays_onto` (scene_draw.rs) and `read_ground_distance` (view_distance.rs) run right
 //!     after this pass, while the depth buffer still holds terrain.
 //!
 //! `time_s` IS A PINNED CLOCK, not a free-running one: it is the rig's
@@ -81,15 +81,10 @@ impl Renderer {
         // Poked into the light_count.yzw pads after the full uniform write,
         // so the type-12 terrain branch can sample the sky's coverage field.
         cloud_shadow: (f32, f32, bool),
-        // [FFT-ocean flag, then camera planet-frame position mod 64 m
-        // (v0.902)]: the precision anchor for sub-8 m micro detail plus the
-        // v0.1029 water-mode toggle. Poked into light0_cone_inner.xyzw.
+        // [0, then camera planet-frame position mod 64 m (v0.902)]: the
+        // precision anchor for sub-8 m micro detail. Poked into
+        // light0_cone_inner.xyzw.
         ground_anchor: [f32; 4],
-        // FFT cascade-B anchor + water-weld LOD scale (v0.1040/41):
-        // xyz = camera planet-frame position mod 256 m, w = the
-        // selection's px_per_rad/split_px. Poked into
-        // light4_cone_inner.xyzw.
-        ocean_anchor256: [f32; 4],
         view: &wgpu::TextureView,
     ) {
         let _cost = frame_costs::stage("cpu.celestial");
@@ -127,8 +122,7 @@ impl Renderer {
         // like the yzw pads above.
         let lc = self.cur_lights.len() as f32;
         self.queue.write_buffer(&self.camera_buffer, 592, bytemuck::bytes_of(&lc));
-        // FFT-ocean flag + micro-detail anchor in light0_cone_inner.xyzw
-        // (offset 464: .x = water mode, .yzw = the v0.902 anchor).
+        // The micro-detail anchor in light0_cone_inner.yzw (offset 464).
         self.queue
             .write_buffer(&self.camera_buffer, 464, bytemuck::cast_slice(&ground_anchor));
         // Cloud wind-advection angle in light1_cone_inner.x (offset 480,
@@ -137,16 +131,10 @@ impl Renderer {
         // live wind between MODIS refreshes.
         self.queue
             .write_buffer(&self.camera_buffer, 480, bytemuck::bytes_of(&self.cloud_advect));
-        // FFT cascade-B anchor + weld K in light4_cone_inner.xyzw
-        // (offset 528; the light4 pads are unused - aerial data stops at
-        // light3, v0.1040/41).
-        self.queue
-            .write_buffer(&self.camera_buffer, 528, bytemuck::cast_slice(&ocean_anchor256));
         // Detail-distance factor in the view_pos.w pad (offset 64 + 12).
         self.queue
             .write_buffer(&self.camera_buffer, 76, bytemuck::bytes_of(&self.detail_distance));
-        // Sea state 0..1 in the fill_color.w pad (offset 656 + 12; the fill
-        // light's alpha is never read). 0 = glassy calm, 0.5 = ripples,
+        // Sea state 0..1 in the moonlight.w pad (offset 656 + 12). 0 = glassy calm, 0.5 = ripples,
         // 1 = storm chop + breaking crests. Fed by the game weather's wind
         // at the player (lib.rs) or the showcase {"sea":x} dev override.
         self.queue
@@ -190,7 +178,7 @@ impl Renderer {
         // which at 90 deg fov over 1387 rows is ~1.44 mrad - the guess
         // under-read the footprint by ~40% and every mip pick with it.
         let pix_ang = 2.0 * (camera.fov_degrees.to_radians() * 0.5).tan()
-            / (self.config.height.max(1) as f32);
+            / (self.world_size().1 as f32);
         self.queue
             .write_buffer(&self.camera_buffer, 552, bytemuck::bytes_of(&pix_ang));
         // The MARCH texture's own pixel angle (far rung): the temporal
@@ -201,7 +189,7 @@ impl Renderer {
         self.cloud_pix_ang_march.set(
             cloud_temporal::CloudProfileFrame::pix_ang_march(
                 camera.fov_degrees as f64,
-                self.config.height,
+                self.world_size().1,
                 self.cloud_res_div,
             ) as f32,
         );
@@ -330,7 +318,7 @@ impl Renderer {
                         let texel_ang = (2.0 * k).sqrt() / 4096.0;
                         let screen_ang = 2.0
                             * (camera.fov_degrees.to_radians() * 0.5).tan()
-                            / (self.config.height.max(1) as f32);
+                            / (self.world_size().1 as f32);
                         let thresh = 2.0 * texel_ang.max(screen_ang) * d_slab;
                         // EDGE-TRIGGERED (v0.1246): require the level AND a
                         // spike vs last frame. Under the sustained planet-
@@ -446,6 +434,7 @@ impl Renderer {
                 prev_dpos: [delta_pads[0], delta_pads[1], delta_pads[2]],
                 prev_basis: prev,
                 snap: cloud_resolve::drops_history(resolve_teleport, self.cloud_temporal_off, humanity_core::reuse::enabled()),
+                exposure_ratio: 1.0, // set where the history is read, below
                 motion: self.cloud_resolve_motion.take(),
             });
         }
@@ -468,25 +457,15 @@ impl Renderer {
         // the celestial_uniforms() stamp (same trap as the fill light above).
         self.queue
             .write_buffer(&self.camera_buffer, 576, bytemuck::cast_slice(&self.foliage_wind));
-        // Fill DIRECTION, COLOUR and intensity (v0.998 intensity, v0.1052 the
-        // rest). This pass stamps camera.celestial_uniforms() over the whole
-        // buffer first, which carries the DEFAULT fill - so the fill that
-        // lib.rs sets each frame never reached anything the celestial pass
-        // draws, and planet terrain is drawn in this pass. That is the same
-        // shape of bug as the hardcoded sun below: v0.1052 aims the fill at the
-        // real Moon after sunset to give night a key light, and until now that
-        // aim and colour were silently discarded here while a literal 0.6 was
-        // used for the strength. Re-poke all of it.
-        //
-        // fill_direction xyz+w at offset 640, fill_color rgb at 656.
-        let (fdir, fcol, fint) = self.cur_fill;
-        let fill_dw = [fdir[0], fdir[1], fdir[2], fint * self.fill_scale.clamp(0.0, 1.0)];
-        self.queue
-            .write_buffer(&self.camera_buffer, 640, bytemuck::cast_slice(&fill_dw));
-        self.queue
-            .write_buffer(&self.camera_buffer, 656, bytemuck::cast_slice(&fcol));
+        // Where the Sun itself is and the Moon's light above the air (true_sun, moonlight: offsets 640 and
+        // 656). This pass stamps camera.celestial_uniforms() over the whole buffer first, which carries
+        // defaults, so every light the frame set must be written again (v0.1052: the Moon's aim was
+        // silently lost here).
+        let [true_sun, moonlight] = self.true_sun_rows();
+        self.queue.write_buffer(&self.camera_buffer, 640, bytemuck::cast_slice(&true_sun));
+        self.queue.write_buffer(&self.camera_buffer, 656, bytemuck::cast_slice(&moonlight[..3]));
         // Aerial perspective params (v0.916) in the unused per-light cone
-        // pads: [1].y sigma (484), [1].z slant cap (488), [2].yzw sky color
+        // pads: [1].y sigma (484), [1].z slant cap (488), [2].yzw the fog's colour
         // (500), [3].yzw camera radial up (516). The interior passes'
         // full uniform write zeroes these, so rooms never fog.
         self.queue
@@ -499,7 +478,7 @@ impl Renderer {
         self.queue
             .write_buffer(&self.camera_buffer, 492, bytemuck::bytes_of(&self.water_lut_gate));
         self.queue
-            .write_buffer(&self.camera_buffer, 500, bytemuck::cast_slice(&self.aerial_sky));
+            .write_buffer(&self.camera_buffer, 500, bytemuck::cast_slice(&self.fog_colour));
         self.queue
             .write_buffer(&self.camera_buffer, 516, bytemuck::cast_slice(&self.aerial_up));
         // Sky bodies (2026-10-21), in legacy spot pads no shader read before
@@ -507,10 +486,11 @@ impl Renderer {
         // takes as "none"): 336 the body seen through the camera's air (the
         // dome lets it show, 30-atmosphere.wgsl sky_disc_cover), 352.x one
         // pixel's angle for its edge, 356 (.y) the weather's share of the fog
-        // that hides the stars and the Moon, 368 the frame body's sphere and 384 the
+        // that hides the stars and the Moon, 360 (.z) how far the weather's fog has taken the air
+        // over from clear (08-sky-light.wgsl), 368 the frame body's sphere and 384 the
         // Sun before any air (another body's air and clouds take that sun,
         // 80-fragment-shared.wgsl layer_sun).
-        let px_angle = (camera.fov_degrees.max(1.0).to_radians() / self.config.height.max(1) as f32).max(1.0e-6);
+        let px_angle = (camera.fov_degrees.max(1.0).to_radians() / self.world_size().1 as f32).max(1.0e-6);
         let sun_bare = [
             super::key_lights::SUN_RGB[0],
             super::key_lights::SUN_RGB[1],
@@ -518,7 +498,7 @@ impl Renderer {
             super::key_lights::CELESTIAL_SUN_I,
         ];
         self.queue.write_buffer(&self.camera_buffer, 336, bytemuck::cast_slice(&self.sky_disc));
-        self.queue.write_buffer(&self.camera_buffer, 352, bytemuck::cast_slice(&[px_angle, self.aerial_fog_share, 0.0, 0.0]));
+        self.queue.write_buffer(&self.camera_buffer, 352, bytemuck::cast_slice(&[px_angle, self.aerial_fog_share, self.fog_mix, 0.0]));
         self.queue.write_buffer(&self.camera_buffer, 368, bytemuck::cast_slice(&self.frame_body_sphere));
         self.queue.write_buffer(&self.camera_buffer, 384, bytemuck::cast_slice(&sun_bare));
         // The Sun's disc, light6_spot + light7_spot (sun_disc::camera_pads; zero: no disc).
@@ -529,27 +509,17 @@ impl Renderer {
         // Earth->Sun direction. Now the planets' lit hemisphere faces the visible Sun disc
         // instead of a fixed up-and-right fake light. (The Sun body itself is emissive, so its
         // own shading is unaffected.)
+        // By night the light that leads here is the Moon's.
+        let sun_dir = self.moon.filter(|_| sun_dir != Vec3::ZERO).map_or(sun_dir, |m| m.dir);
         if sun_dir != Vec3::ZERO {
-            // Intensity scaled by the camera-local day factor (BUG-057 #1):
-            // this used to be a bare 2.5 day and night, so everything in the
-            // celestial pass without its own terminator gate (trees, props -
-            // all types except terrain's 12) was sunlit at midnight. The
-            // shaders read w as 2.5 * day and normalize with * 0.4 where they
-            // need the plain day factor.
-            // A body in the sky ignores both this and the tinted colour below
-            // and takes its own sun from its material (key_lights::sky_body_params).
-            let sd = [sun_dir.x, sun_dir.y, sun_dir.z, super::key_lights::CELESTIAL_SUN_I * self.celestial_sun_day];
-            // w carries the cloud clock (written above at 636); this full
-            // vec4 write would stomp it back to a constant otherwise.
-            // RGB is the TRANSMITTANCE-TINTED sun (cur_sun.1, fed by
-            // lib.rs's atmosphere::sun_transmittance since v0.915): a
-            // hardcoded [1.0, 0.97, 0.92] sat here from the v0.639 poke
-            // onward, so sunset DIMMED the celestial pass (clouds,
-            // terrain, water) but never reddened it - the same
-            // stale-literal bug shape as the fake sun direction (v0.451)
-            // and the fill light (v0.1052). Golden hour now reaches
-            // everything this pass draws.
-            let scol = self.cur_sun.1;
+            // The leading light as it reaches the camera (`celestial_light`, frame_sky_light.rs): dimmed by
+            // how much of its disc is up and coloured by the air. This used to be a bare 2.5 day and night,
+            // so trees and props were sunlit at midnight (BUG-057 #1), and a fixed colour, so sunset dimmed
+            // this pass but never reddened it.
+            // A body in the sky ignores it and takes its own sun from its material
+            // (key_lights::sky_body_params). w carries the cloud clock (written above at 636).
+            let (_, scol, strength) = self.celestial_light;
+            let sd = [sun_dir.x, sun_dir.y, sun_dir.z, strength];
             let sc = [scol[0], scol[1], scol[2], cloud_t];
             self.queue.write_buffer(&self.camera_buffer, 608, bytemuck::cast_slice(&sd));
             self.queue.write_buffer(&self.camera_buffer, 624, bytemuck::cast_slice(&sc));
@@ -598,7 +568,7 @@ impl Renderer {
             // and overwrite only view_proj, instead of starting from zeroed.
             // Same class of bug as the hardcoded sun and the discarded fill
             // above: a zeroed uniform means the type-16 water vertex branch sees
-            // FFT-mode 0, both cascade anchors 0, weld K 0, the wave clock 0 and
+            // no real waves, a zero anchor, the wave clock 0 and
             // view_pos 0 - so if water ever casts into this map it rasterises a
             // DIFFERENT sea than the colour pass draws, and the shadows land on
             // the wrong water. Everything the water VS reads has to be re-poked
@@ -609,17 +579,11 @@ impl Renderer {
             light_u.view_proj = vp.to_cols_array_2d();
             self.queue
                 .write_buffer(&self.light_camera_buffer, 0, bytemuck::bytes_of(&light_u));
-            // 464 = ground_anchor (FFT flag + the 64 m cascade-A anchor).
+            // 464 = ground_anchor (the 64 m anchor).
             self.queue.write_buffer(
                 &self.light_camera_buffer,
                 464,
                 bytemuck::cast_slice(&ground_anchor),
-            );
-            // 528 = cascade-B anchor + the water weld K.
-            self.queue.write_buffer(
-                &self.light_camera_buffer,
-                528,
-                bytemuck::cast_slice(&ocean_anchor256),
             );
             // 544 = live sea crest, which the VS shoal fade reads.
             self.queue.write_buffer(
@@ -643,7 +607,7 @@ impl Renderer {
                 576,
                 bytemuck::cast_slice(&self.foliage_wind),
             );
-            let mut su = [0.0_f32; 24];
+            let mut su = [0.0_f32; 40];
             su[..16].copy_from_slice(&vp.to_cols_array());
             su[16] = if shadow_on { 1.0 } else { 0.0 };
             su[17] = self.shadow_strength.clamp(0.0, 1.0);
@@ -661,6 +625,8 @@ impl Renderer {
             // classic full light loop.
             su[22] = self.tile_px.0;
             su[23] = self.tile_px.1;
+            su[24..36].copy_from_slice(self.cloud_shade_rows(center).as_flattened());
+            su[36..].copy_from_slice(&self.lightning.row());
             self.queue
                 .write_buffer(&self.shadow_uniform_buffer, 0, bytemuck::cast_slice(&su));
         }
@@ -792,7 +758,7 @@ impl Renderer {
                     // cards discard on the atlas alpha.
                     pass.set_pipeline(
                         self.pipeline
-                            .shadow_for(obj.fade != 0.0 || material.casts_cutout_shadow()),
+                            .shadow_for((obj.fade != 0.0 && obj.fade <= 1.0) || material.casts_cutout_shadow()),
                     );
                     let dynamic_offset = (uniform_align as u32) * (i as u32);
                     pass.set_bind_group(1, &self.object_bind_group, &[dynamic_offset]);
@@ -823,8 +789,8 @@ impl Renderer {
                 // read as a flat pattern rather than relief. Object uniforms for
                 // the transparent list were already uploaded by the chain above,
                 // at slot objects.len() + i, so the dynamic offset is the only
-                // thing that changes. Group 3 for this pass binds the REAL FFT
-                // tile at binding 15, so the vertex displacement matches the
+                // thing that changes. Group 3 for this pass binds the sea's
+                // waves at binding 15, so the vertex displacement matches the
                 // colour pass exactly (and v0.1057 also stopped this pass from
                 // zeroing the anchors it needs to do that).
                 //
@@ -862,7 +828,7 @@ impl Renderer {
                             pass.set_bind_group(2, &material.bind_group, &[]);
                             // Group 3 explicitly (v0.1108): the classic loop
                             // above may have left a cluster card's group bound,
-                            // and water must read binding 15 - the FFT tile -
+                            // and water must read binding 15 - the sea's waves -
                             // from a group it chose, not one it inherited.
                             pass.set_bind_group(
                                 3,
@@ -936,7 +902,7 @@ impl Renderer {
         // runs frame-locked near an atmosphere body (the uniform is stashed
         // by the lib.rs atmosphere hook; None elsewhere = zero cost).
         if let Some(u) = self.sky_view_uniform {
-            self.sky_view.encode(&self.queue, &mut encoder, &u, self.pass_timer("gpu.sky_view"));
+            self.sky_view.encode(&self.queue, &mut encoder, &u, self.moon.map(|m| m.mu), self.pass_timer("gpu.sky_view"));
         }
 
         // ── Temporal cloud octa pass (clouds phase 4) ── re-march + EMA the
@@ -1400,6 +1366,7 @@ impl Renderer {
                                 bake.draw(0..3, 0..1);
                             }
                             drop(bake);
+                            self.encode_cloud_shade(&mut encoder, uniform_align as u32 * slot as u32, &material.bind_group, &lc.group.colour);
                         }
                         let mut pass =
                             encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -1471,6 +1438,7 @@ impl Renderer {
                         if cs.fresh.replace(false) {
                             frame.snap = true;
                         }
+                        frame.exposure_ratio = camera.exposure / cs.exposure.replace(camera.exposure);
                         // Roll-aware basis (v0.1243, audit #19) - same
                         // extraction as the march pads above; the three
                         // consumers must agree or the resolve reprojects
@@ -1504,6 +1472,7 @@ impl Renderer {
         }
 
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Clear);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial"),
@@ -1514,7 +1483,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load, // preserve the star background
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Clear)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1693,7 +1662,10 @@ impl Renderer {
             self.run_emission_pass(&mut encoder, view, f);
         }
 
+        // The sea near the eye is drawn after the scene, over a picture of it (renderer/clear_water.rs).
+        let sea_later = self.keep_for_clear_water(&mut encoder, objects.len(), transparent);
         {
+            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Celestial Transparent Pass"),
                 timestamp_writes: self.pass_timer("gpu.celestial_t"),
@@ -1704,7 +1676,7 @@ impl Renderer {
                         load: wgpu::LoadOp::Load,
                         store: wgpu::StoreOp::Store,
                     },
-                }), self.motion_attachment(taa::MotionLoad::Load)],
+                }), motion, near],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,
                     depth_ops: Some(wgpu::Operations {
@@ -1775,7 +1747,7 @@ impl Renderer {
                     // The emission MARKER is never rasterised: it only tells
                     // the fullscreen emission pass where the aurora's planet
                     // is. See renderer::emission_pass.
-                    if super::emission_pass::is_emission_marker(material) {
+                    if super::emission_pass::is_emission_marker(material) || (sea_later && class == ShaderClass::Water) {
                         continue;
                     }
                     let overlay = water_dw && self.water_caster_mats.contains(&obj.material);
@@ -1938,6 +1910,7 @@ impl Renderer {
                 camera.aspect,
                 m[2][2],
                 m[3][2],
+                self.shift_ndc(),
                 self.pass_timer("gpu.cloud_composite"),
             );
         }

@@ -1,6 +1,6 @@
 # Survival quest chains: water, food, warmth, air, cleanliness, first aid and rest
 
-<!-- planned files: data/water/treatment_methods.ron data/water/ -->
+<!-- planned files: data/water/treatment_methods.ron -->
 
 **Status (2026-12-22):** the plumbing (section 4.3, rung 0) and eleven quests are built, on
 2026-11-20 and 2026-11-21: Water First; Food First with Grow Your Own, Cook It Through, Keep It, Dry It

@@ -153,6 +153,8 @@ Both, because each answers a different question:
   What is counted is what a layer really does to the screen, by its strength, its size and how much of it is there: its
   light and what it hides, at its brightest point, over a dark place or a street in the sun. What all of them together
   may add without asking is under half a flash (`UNASKED`), beside a fire's ripple; a saturated red counts 1.6 times.
+  A lamp counts as the eyes see it at that moment (`seen_with`): a spark's light that is nothing in a lit room is a flash
+  by starlight. That the eyes get used to the dark, or to the day, is none, so a fire burns on through it.
   A lamp that made room for others (Effects at Light) asks before it comes back.
   A flash counts for as long as it goes on, and a second more: a light that still comes up, a ball or a ring that
   grows (its edge passes one point after another, and each point flashes then), the ring where a shield was struck.
@@ -163,6 +165,7 @@ Both, because each answers a different question:
   `no_mix_of_the_shipped_effects_flashes_more_than_three_times_in_any_second` (each effect at twenty paces, all at
   once, every pair, each beside one that stays), is run by name after a change to an effect, the player or the guard. A file must also fit by
   itself: `every_shipped_effect_fits_by_itself` fails when one asks for more flashes than it can get.
+  A storm's lightning asks the same guard for every stroke ([lightning.md](lightning.md)).
   Not counted yet (2026-12-23): single particles of a stream (a flame's, a welder's sparks), the sun between posts as
   you walk and the light changing as you dive. Left as they are: the hour slider and the build editor's lamp switch,
   which only your own hand moves.

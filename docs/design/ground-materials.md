@@ -5,8 +5,9 @@ scans, and a procedural forest floor) in one 2048 x 2048 texture array, chosen p
 satellite imagery and the slope (PBR ground v0.907, 2026-07-20; the material table v0.1101,
 2026-08-02; the classifier's test rewritten on 2026-08-03), fading in as the camera comes within a
 few metres. Not built: a choice of texture size or any graphics setting for these textures, a
-video memory meter for them, snow, mud or wet ground as materials, stochastic tiling, parallax
-relief, and ground materials on any world but Earth.
+video memory meter for them, snow, mud or wet ground as materials, stochastic tiling, and ground
+materials on any world but Earth. Since 2026-12-23 the height in each colour layer is also what the
+near ground is raised by ([surface-relief.md](surface-relief.md)).
 
 **Code:** `src/renderer/ground_textures.rs` (bake, upload, tests), `assets/shaders/pbr/20-surface-detail.wgsl`
 (`ground_material_weights`, `ground_detail`, the `GROUND_*` tables), `assets/shaders/pbr/90-fragment-main.wgsl`
@@ -172,7 +173,7 @@ Because steps 3 and 4 are shader edits, a material is not yet addable by a text 
 - **Five materials.** No snow, ice, mud, wet ground, gravel, asphalt or farmland; snowy imagery shows
   the photograph instead.
 - **Visible tiling** is reduced by the macro sample, not removed.
-- **No relief beyond normals**: the height channel drives the blend only.
+- **The relief does not change the outline** ([surface-relief.md](surface-relief.md)).
 - **Grass texture and grass blades** are separate systems; the deferred note in
   `20-surface-detail.wgsl` about matching them to one clump field is not done.
 - **Stale header**: `materials.ron` says to extend "the four" WGSL tables; there are seven.
@@ -180,8 +181,7 @@ Because steps 3 and 4 are shader edits, a material is not yet addable by a text 
 ## 7. What is next
 
 Written directions, not this writer's plans: stochastic tiling (Heitz and Neyret 2018, named as the
-direction in `20-surface-detail.wgsl`), and parallax relief on the near ground using the derived
-height ([renderer-roadmap.md](renderer-roadmap.md) section 8). Suggestions (this writer's, not
+direction in `20-surface-detail.wgsl`). Suggestions (this writer's, not
 recorded plans): a "Ground textures" graphics setting with sizes as data and each level's video
 memory stated, and the array counted in the memory meter.
 

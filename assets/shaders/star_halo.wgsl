@@ -53,8 +53,8 @@ struct CameraUniforms {
     light_count: vec4<f32>,
     sun_direction: vec4<f32>,
     sun_color: vec4<f32>,
-    fill_direction: vec4<f32>,
-    fill_color: vec4<f32>,
+    true_sun: vec4<f32>,
+    moonlight: vec4<f32>,
 };
 @group(0) @binding(0)
 var<uniform> camera: CameraUniforms;

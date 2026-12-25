@@ -39,6 +39,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 
@@ -154,6 +155,7 @@ async function loadChat() {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -190,7 +192,7 @@ async function memberList(ctx) {
   // Each member list here stands for a later moment: the pace a sweep shares with the outbox
   // (chat-outbox.js) has refilled since the last, as it would have in the seconds between.
   vm.runInContext("if (window.hosOutbox) hosOutbox.pace = { tokens: 6, at: null, slowUntil: 0 }", ctx);
-  await vm.runInContext("handleMessage", ctx)({ type: "full_user_list", users });
+  await vm.runInContext("handleMessage", ctx)(membersTold(ctx, users));
   await settle();
 }
 const sentOf = (sock, type) => sock.sent.filter((m) => m.type === type);
@@ -302,7 +304,7 @@ test("a sweep owing many passes sends three at once, then waits between the rest
     return 0;
   };
   const list = many.map((k, i) => ({ public_key: k, name: `M${i}`, role: "", kyber_public: "kyber-" + k.slice(0, 4) }));
-  await vm.runInContext("handleMessage", ctx)({ type: "full_user_list", users: list });
+  await vm.runInContext("handleMessage", ctx)(membersTold(ctx, list));
   await settle();
   await settle();
   const paced = waits.filter((w) => w.ms >= 1000);

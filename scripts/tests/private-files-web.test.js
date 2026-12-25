@@ -121,6 +121,7 @@ const OGG = require(path.join(WEB, "shared", "ogg-opus.js"));
 const VOICE_CHROME = fs.readFileSync(path.join(__dirname, "fixtures", "voice-note-chrome.webm"));
 const VOICE_OGG = fs.readFileSync(path.join(__dirname, "fixtures", "voice-note-web.opus"));
 const MH = require("./files-web-harness.js");
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 const SPEC = fs.readFileSync(path.join(ROOT, "docs", "design", "blocking-and-safe-mode.md"), "utf8");
 // 10k with its line wrapping undone (a sentence may wrap in the source).
@@ -738,7 +739,6 @@ async function loadChat(me, opts = {}) {
   run("shared/files-in-messages.js");
   run("shared/kept-files.js");
   run("shared/file-risk.js"); // as web/chat/index.html loads it (2026-10-17)
-  run("shared/blake3.js");
   run("shared/file-transfer.js");
   run("shared/profile-changes.js");
   run("shared/profile-links.js"); // the link sets (2026-11-29), before profile-copy.js, as index.html loads it
@@ -767,6 +767,7 @@ async function loadChat(me, opts = {}) {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -825,7 +826,7 @@ async function loadChat(me, opts = {}) {
   assert.ok(await store.init(me.key, "localhost"), "the store loads");
   store.setPassServer(SERVER);
   const users = [fx.ann, fx.ben, fx.cy, fx.dan].map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(CHANNELS));
   await settle();
@@ -2232,7 +2233,7 @@ test("a private conversation takes a file up to my role's private limit once the
   await press(page, over6.going, "cancel");
   assert.equal(page.uploads.length, 0, "and nothing is uploaded");
   // My peer-list entry: a 10 MB private limit, and a room limit of 1 MB that does not apply here.
-  page.fn("updatePeerList")([{ public_key: fx.ann.key, private_limit_mb: 10, upload_limit_mb: 1 }]);
+  page.fn("noteOwnEntry")([{ public_key: fx.ann.key, private_limit_mb: 10, upload_limit_mb: 1 }]);
   await paste(page, picture("big.png", seven));
   assert.equal(page.uploads.length, 1, "a 7 MB picture goes into a DM within my 10 MB private limit");
   assert.ok(/(^|&)encrypted=1(&|$)/.test(page.uploads[0].query), "encrypted, as every private file is");
@@ -3017,10 +3018,10 @@ test("profile: a card shows every link, the friends-only ones marked, and Stream
   assert.equal(page.fn("linkSetText")({ live: 5, links: [{ stream: true, url: "https://a.example" }] }), '{"links":[{"url":"https://a.example","stream":true}],"live":5}', "a set goes in the Rust key order");
 
   // The people list: the server's `live` on a row marks the person live while it is under 12 hours old.
-  page.fn("updateUserList")([
-    { name: "Ben", public_key: fx.ben.key, role: "", online: true, key_count: 1, live: now - 60000 },
-    { name: "Cy", public_key: fx.cy.key, role: "", online: true, key_count: 1, live: now - 13 * 3600 * 1000 },
-  ]);
+  await page.handle(membersTold(page.ctx, [
+    { name: "Ben", public_key: fx.ben.key, role: "", online: true, live: now - 60000 },
+    { name: "Cy", public_key: fx.cy.key, role: "", online: true, live: now - 13 * 3600 * 1000 },
+  ]));
   assert.equal(page.fn("peerData")[fx.ben.key].streaming_live, true, "Ben is live");
   assert.equal(page.fn("peerData")[fx.cy.key].streaming_live, false, "Cy's live time is over 12 hours old");
   assert.ok(page.fn("streamingBadge")(true).includes(">" + badge + "<"), "the LIVE badge in en.json's word");

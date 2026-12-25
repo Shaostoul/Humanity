@@ -155,7 +155,7 @@ pub const MESH_SOLAR_RADII: f64 = 3.0;
 /// spill at the disc's edge for a `mu^alpha` limb, `b` the far-field multipole
 /// term, `c` least squares against the brute-force convolution (within 7% for
 /// theta >= 1.02 r; checked by the tests). WGSL twin: `SUN_GLARE_B/C/P` in
-/// present.wgsl.
+/// sun_glare.wgsl.
 pub const GLARE_FIT_B: [f64; 3] = [0.2320, 0.2537, 0.2903];
 pub const GLARE_FIT_C: [f64; 3] = [0.2582, 0.2992, 0.3762];
 pub const GLARE_FIT_P: [f64; 3] = [0.7827, 0.7434, 0.6791];
@@ -559,8 +559,7 @@ mod tests {
     }
 
     /// The shaders carry the same numbers as this file: the limb exponents
-    /// (the disc, the sky's disc, the visibility taps) and the glare fit (the
-    /// present pass).
+    /// (the disc, the sky's disc, the visibility taps) and the glare fit.
     #[test]
     fn the_shaders_carry_the_same_numbers() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders");
@@ -570,12 +569,12 @@ mod tests {
         assert!(shared.contains(&format!("const SUN_LIMB_ALPHA: vec3<f32> = {alpha};")), "80-fragment-shared.wgsl lost {alpha}");
         assert!(shared.contains(&format!("const SUN_DISC_FLOOR_PX: f32 = {DISC_FLOOR_PX:.1};")));
         assert!(read("sun_vis.wgsl").contains(&format!("const VIS_LIMB_ALPHA: f32 = {:.4};", LIMB_ALPHA[1])));
-        let present = read("present.wgsl");
+        let glare = read("sun_glare.wgsl");
         for (name, v) in [("B", GLARE_FIT_B), ("C", GLARE_FIT_C), ("P", GLARE_FIT_P)] {
             let want = format!("const SUN_GLARE_{name}: vec3<f32> = vec3<f32>({:.4}, {:.4}, {:.4});", v[0], v[1], v[2]);
-            assert!(present.contains(&want), "present.wgsl lost {want}");
+            assert!(glare.contains(&want), "sun_glare.wgsl lost {want}");
         }
-        assert!(present.contains(&format!("const SUN_GLARE_S_MAX: f32 = {GLARE_S_MAX:.2};")));
+        assert!(glare.contains(&format!("const SUN_GLARE_S_MAX: f32 = {GLARE_S_MAX:.2};")));
     }
 
     /// Baumbach's corona, at the values his formula gives (Reginald eq. 5.5).

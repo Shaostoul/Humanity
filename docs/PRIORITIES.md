@@ -48,11 +48,28 @@ there.
 Strict rank. Take the top item that is not marked CLAIMED. Do not promote anything into this list
 without the operator.
 
-### NOW (2026-12-04, operator): the communication app first
+### FIRST (2026-12-24, operator): function and security, then pictures
+
+Operator, 2026-12-24: "I want to focus on what's most important functionally/security first." The aim
+is the day people are invited to the server. This list outranks the one below it.
+
+Done in v0.1600.0: two people playing together, tested (`just verify-copresence` and `--plots`), and the
+crowd (the waiting line, less traffic, a home freed after a month away when the server is full, the stored world).
+
+1. **The recovery program** (it starts before the game): green on GitHub, waits for its try on the operator's PC.
+2. **No money in the game:** credits, prices and the trade window go; the game's market will show designs with their build codes.
+3. **Security and privacy bugs:** BUG-437 (blocking on every device; the device cards come first).
+4. **Homes for everybody:** 56 more homes by hand-made plans, eight town centres a ring, one list of towns with a code for each
+   home and bunk, and a folder for each place (the Places page stands on it).
+5. **Pictures:** the townspeople, light, softer stones, chalk and graffiti, colored lines that show
+   the way, art that glows in the dark.
+
+Waiting: speed ("If we manage 20FPS I'm happy"), the alien invasion, the coin work.
+
+### Next (2026-12-04, operator): the communication app
 
 Operator, 2026-12-04: "Let's focus on the communication app side of things for now. Since this
-will be the most appealing to most people." This list outranks everything below it, the game
-items included, until the operator changes it.
+will be the most appealing to most people."
 
 1. **Close the call work.** Released in v0.1588.0 (BUG-458, BUG-459, call-audio rung 2, Send my
    log). Open: ONE plugged-in test session with the operator, his phone on USB with `adb logcat`

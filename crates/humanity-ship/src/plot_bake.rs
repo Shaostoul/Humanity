@@ -12,7 +12,8 @@
 //! - `colour`: the square root of the linear colour (so dark greens keep their steps), and in alpha
 //!   how much of the sky each spot sees (1 open ground, less beside a wall).
 //! - `surface`: the normal's x and z (0.5 is straight up) and the roughness.
-//! - `light`: the square root of what the design's own lamps make the spot send up (rung 3d): the
+//! - `light`: the square root of what the design's own lamps make the spot send up, as a share of
+//!   `LIT_NITS` (rung 3d): the
 //!   same falloff the shader lights the near homes by, so a far garden has the pool of light under its
 //!   lamp and the glow through its greenhouse roof that the near ones have. A wall between a lamp and
 //!   a spot keeps it dark; plants do not, and what a lamp's light bounces off is left out.
@@ -62,7 +63,8 @@ pub struct Lamp {
     pub from: Vec3,
     pub to: Vec3,
     pub colour: [f32; 3],
-    pub strength: f32,
+    /// How strongly it shines, candela.
+    pub candela: f32,
     /// How far its light goes, metres.
     pub reach_m: f32,
     /// A spotlight's aim and the cosines of its cone, full inside the first and nothing past the
@@ -210,6 +212,9 @@ fn draw(s: &Sheet, ground: Ground, side: u32, texels: &mut [Texel], depth: &mut 
 /// How much of what falls on a dull surface it sends back as its own colour (the shader's
 /// `evaluate_light`: all but the 4% its skin mirrors).
 const DULL: f32 = 0.96;
+/// The brightest a lamp-lit spot is stored as, nits (the `light` picture's 255; `ship_homes` in
+/// 90-fragment-main.wgsl holds the same number): white paper a metre under a hall panel is about 60.
+pub const LIT_NITS: f32 = 64.0;
 /// How far apart a lamp's ray is looked at for a wall in its way, metres.
 const RAY_STEP_M: f32 = 0.2;
 
@@ -263,7 +268,8 @@ impl Walls {
         if far >= l.reach_m || facing <= 0.0 {
             return 0.0;
         }
-        let mut falls = l.strength / (1.0 + far * far) * (1.0 - far / l.reach_m) * facing;
+        let near = 1.0 - crate::det_math::powi(far / l.reach_m, 4);
+        let mut falls = l.candela / (1.0 + far * far) * near * near * facing;
         if let Some((aim, inner, outer)) = l.cone {
             let k = ((aim.dot(-way) - outer) / (inner - outer).max(1e-4)).clamp(0.0, 1.0);
             falls *= k * k * (3.0 - 2.0 * k);
@@ -274,7 +280,7 @@ impl Walls {
         falls
     }
 
-    /// What `lamps` together make a white surface at `p`, facing `normal`, send back.
+    /// What `lamps` together make a white surface at `p`, facing `normal`, send back, nits.
     pub fn light(&self, lamps: &[Lamp], p: Vec3, normal: Vec3) -> [f32; 3] {
         let mut out = [0.0f32; 3];
         for l in lamps {
@@ -373,7 +379,7 @@ fn encode(texels: &[Texel], px: u32) -> Level {
         colour.extend(t.rgb.map(|c| byte(c.max(0.0).sqrt())));
         colour.push(byte(t.sky));
         surface.extend([byte(t.normal.x * 0.5 + 0.5), byte(t.normal.z * 0.5 + 0.5), byte(t.rough), 255]);
-        light.extend(t.lit.map(|c| byte(c.max(0.0).sqrt())));
+        light.extend(t.lit.map(|c| byte((c.max(0.0) / LIT_NITS).sqrt())));
         light.push(255);
     }
     Level { px, colour, surface, light }
@@ -456,7 +462,7 @@ mod tests {
     /// over it; and under glass what the pane lets up.
     #[test]
     fn plot_bake_a_lamp_lights_what_it_can_reach() {
-        let lamp = |x: f32, z: f32| Lamp { from: Vec3::new(x, 2.4, z), to: Vec3::new(x, 2.4, z), colour: [1.0, 0.5, 0.0], strength: 4.0, reach_m: 4.0, cone: None };
+        let lamp = |x: f32, z: f32| Lamp { from: Vec3::new(x, 2.4, z), to: Vec3::new(x, 2.4, z), colour: [1.0, 0.5, 0.0], candela: 4.0 * LIT_NITS, reach_m: 4.0, cone: None };
         // A wall 3 m tall 1 m past the first lamp; a pane over the second; a roof over the third.
         let (wall, pane, roof) = (quad(0.0, 11.0, 34.0, 11.3, 3.0), quad(10.0, 25.0, 24.0, 35.0, 5.0), quad(10.0, 42.0, 24.0, 50.0, 3.0));
         let ground = quad(0.0, 0.0, 34.0, 55.0, 0.0);
@@ -464,14 +470,14 @@ mod tests {
         let sheets = [sheet(&pane, Paint::Glass { rgb: [0.0; 3], cover: 0.75, rough: 0.05 }), sheet(&ground, grey), sheet(&wall, grey), sheet(&roof, grey)];
         let l = &bake(&sheets, &[lamp(17.0, 10.0), lamp(17.0, 30.0), lamp(17.0, 46.0)], GROUND, GRASS, 256)[0];
         let red = |x: f32, z: f32| light_at(l, x, z)[0] as i32;
-        // 4 / (1 + 2.4^2) x (1 - 2.4 / 4) x 0.64 x 0.96 / pi = 0.0463, whose root is 55 of 255.
-        assert!((red(17.0, 10.0) - 55).abs() <= 1, "under the lamp: {}", red(17.0, 10.0));
+        // 4 / (1 + 2.4^2) x (1 - (2.4 / 4)^4)^2 x 0.64 x 0.96 / pi = 0.0877, whose root is 75 of 255.
+        assert!((red(17.0, 10.0) - 75).abs() <= 1, "under the lamp: {}", red(17.0, 10.0));
         let [r, g, b, _] = light_at(l, 17.0, 10.0);
         assert!((g as f32 - r as f32 * 0.5f32.sqrt()).abs() < 1.5 && b == 0, "in the lamp's own colour: {r} {g} {b}");
         assert!(red(17.0, 8.0) < red(17.0, 10.0) && red(17.0, 8.0) > 15, "dimmer 2 m off: {}", red(17.0, 8.0));
         assert_eq!(red(17.0, 5.0), 0, "nothing past its reach");
         assert_eq!(red(17.0, 11.8), 0, "nothing past the wall");
-        assert!((red(17.0, 30.0) - 27).abs() <= 1, "a quarter of the light comes up through the pane: {}", red(17.0, 30.0));
+        assert!((red(17.0, 30.0) - 38).abs() <= 1, "a quarter of the light comes up through the pane: {}", red(17.0, 30.0));
         assert_eq!(red(17.0, 46.0), 0, "a roof over a lamp stays dark");
     }
 

@@ -137,6 +137,8 @@ impl PagesGpu {
                 Ok(o) => {
                     // The card and its own memory, for Settings > Bounced light detail's warning.
                     bounced_light_detail::note_adapter(&adapter.get_info());
+                    #[cfg(feature = "native")]
+                    super::surface::remember_adapter(adapter);
                     let f = &facts[pick.index];
                     let world_drawable = gpu_choice::world_drawable(f, pick.tier);
                     log::info!(
@@ -349,8 +351,7 @@ async fn open(adapter: &wgpu::Adapter, surface: &wgpu::Surface<'static>, tier: g
     Ok(Opened { device, queue, config, supports_frame_capture, patch_indirect })
 }
 
-/// Acquire `surface`'s next texture and clear it with one render pass: a frame a page covers
-/// (the pages' GPU and the world renderer's `acquire_surface_cleared` share it).
+/// Acquire `surface`'s next texture and clear it: a frame a page covers.
 pub fn acquire_cleared(
     surface: &wgpu::Surface<'static>,
     device: &wgpu::Device,
@@ -360,22 +361,28 @@ pub fn acquire_cleared(
 ) -> Result<(wgpu::SurfaceTexture, wgpu::TextureView), super::surface::SurfaceError> {
     let output = super::surface::next_texture(surface)?;
     let view = output.texture.create_view(&wgpu::TextureViewDescriptor::default());
+    clear(device, queue, &view, clear_color, timestamp_writes);
+    Ok((output, view))
+}
+
+/// One render pass that fills `view` with a colour (the pages' GPU and the world renderer's
+/// `acquire_surface_cleared` share it).
+pub fn clear(device: &wgpu::Device, queue: &wgpu::Queue, view: &wgpu::TextureView, colour: wgpu::Color, timestamp_writes: Option<wgpu::RenderPassTimestampWrites<'_>>) {
     let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Clear Encoder") });
     {
         let _render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("Clear Pass"),
             timestamp_writes,
             color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                view: &view, depth_slice: None,
+                view, depth_slice: None,
                 resolve_target: None,
-                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(clear_color), store: wgpu::StoreOp::Store },
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(colour), store: wgpu::StoreOp::Store },
             })],
             depth_stencil_attachment: None,
             ..Default::default()
         });
     }
     queue.submit(std::iter::once(encoder.finish()));
-    Ok((output, view))
 }
 
 /// Start the world's two background bakes (the module docs); `(None, None)` without threads.

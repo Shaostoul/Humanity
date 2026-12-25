@@ -237,17 +237,50 @@ function startEditMode(msgEl, originalBody, fromKey, timestamp) {
   textarea.setSelectionRange(textarea.value.length, textarea.value.length);
 }
 
+/** Draw the words of the line `msgEl` again. Who wrote them goes along, so an edit cannot bring back a
+ *  picture the protected setup does not show (10h). Its Media cards follow it (chat-files-card.js). */
+function drawBody(msgEl, words) {
+  const bodyEl = msgEl.querySelector('.body');
+  const from = msgEl.dataset.from;
+  const media = typeof filesCardsPlan === 'function' ? filesCardsPlan(words, from) : null;
+  bodyEl.innerHTML = formatBody(media ? media.words : words, from);
+  if (typeof fillFileCards === 'function') fillFileCards(bodyEl);
+  if (media) filesCardsPut(msgEl, media.ids, from, msgEl.dataset.timestamp);
+}
+
+/**
+ * The server has said who these `people` are (chat-members.js). Lines of theirs drawn before that get
+ * their role's letter beside the name, and their links, when the role shows links.
+ */
+function writersLearned(people) {
+  const roles = new Map(people.map((p) => [p.public_key, p.role || '']));
+  const links = (role) => !!window.HosChatAccess && HosChatAccess.showsLinks(HosChatAccess.rankForMember(role, 0));
+  for (const el of document.querySelectorAll('#messages .message[data-role]')) {
+    const role = roles.get(el.dataset.from);
+    if (role === undefined || role === el.dataset.role) continue;
+    const before = el.dataset.role;
+    el.dataset.role = role;
+    const author = el.querySelector('.meta .author');
+    if (author) {
+      el.querySelectorAll('.meta .role-badge').forEach((badge) => badge.remove());
+      const badge = roleBadgeElement(role);
+      if (badge) author.after(badge);
+    }
+    const words = threadParentWords.get(el);
+    if (words === undefined || links(before) === links(role) || el.querySelector('.edit-area')) continue;
+    const edited = el.querySelector('.body .edited-marker');
+    drawBody(el, words);
+    if (edited) el.querySelector('.body').appendChild(edited);
+    if (window.hosEmoji) hosEmoji.parse(el.querySelector('.body'));
+  }
+}
+
 function applyEditToDOM(fromKey, timestamp, newContent) {
   const msgEl = document.querySelector(`.message[data-from="${fromKey}"][data-timestamp="${timestamp}"]`);
   if (!msgEl) return;
   const bodyEl = msgEl.querySelector('.body');
   if (!bodyEl) return;
-  // Who wrote it goes along, so an edit cannot bring back a picture the
-  // protected setup does not show (10h). Its Media cards follow it (chat-files-card.js).
-  const media = typeof filesCardsPlan === 'function' ? filesCardsPlan(newContent, fromKey) : null;
-  bodyEl.innerHTML = formatBody(media ? media.words : newContent, fromKey);
-  if (typeof fillFileCards === 'function') fillFileCards(bodyEl);
-  if (media) filesCardsPut(msgEl, media.ids, fromKey, timestamp);
+  drawBody(msgEl, newContent);
   // Add (edited) marker if not present.
   if (!bodyEl.querySelector('.edited-marker')) {
     const marker = document.createElement('span');

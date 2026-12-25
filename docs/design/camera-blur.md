@@ -1,0 +1,101 @@
+# A camera's blur, and photo mode
+
+Code: `src/renderer/camera_blur.rs`, `assets/shaders/camera_blur.wgsl` (the blur); `src/engine/photo_mode.rs`,
+`src/gui/pages/photo.rs`, `Camera::photo` in `src/renderer/camera.rs` (photo mode). Data:
+`data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron` (read each time photo mode opens).
+Checked against the code: 2026-12-23.
+
+Your eye is sharp wherever you look and does not smear a turning view. A camera does neither: what is off the
+distance it is focused at goes soft, and what moves while its shutter is open is drawn out. Both are therefore
+**off until a person turns them on** (the operator, 2026-12-22: "Keep blur off by default"), and no graphics preset
+turns them on. The two lowest presets turn them off.
+
+## 1. The pictures it works from
+
+The blur runs last, on the finished light just before the tone curve ([render-frame.md](render-frame.md), row 17c).
+A lamp out of focus must become a bright disc, which only works while the picture still holds light. It reads
+three things that are there already: the light, the motion each surface wrote (`taa.rs`), and how far off each
+surface is (`view_distance.rs`). With Temporal anti-aliasing off nobody would write motion, so motion blur asks for
+it by itself (`camera.taa.z` is 1 instead of 2).
+
+## 2. What is out of focus
+
+How wide a point of light spreads is ordinary lens optics: the lens' opening (its focal length over the f number),
+the distance it is focused at and the distance of the thing. A picture's height is a full-frame sensor's 24 mm, so
+f/2.8 and 50 mm mean what they mean on a camera. The game's own wide view is a short lens, which blurs little; that
+is right, and it is why Always is gentle in play and strong in a photograph taken at 85 mm.
+
+The focus is on what the crosshair rests on: the middle of 25 distances about the centre, so a fence wire does not
+take it, eased over 0.15 s in steps of 1/distance as a focus motor turns. Then the gather, at half size
+(Jimenez 2014, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH): each pixel looks at
+up to 81 places on a disc round it and takes those whose own blur reaches it. Something sharp is never spread over
+its blurred background, and something blurred in front does spread over what is sharp behind it. A very bright point
+is weighed down a little (Karis 2013), or it would flicker as it crosses pixels.
+
+| Setting: Depth of field | |
+|---|---|
+| Off (default) | everything sharp |
+| Only in photographs | photo mode's lens; play stays sharp |
+| Always | the lens in `camera_blur.ron` while you play |
+
+## 3. What moves
+
+Each pixel is drawn out along its own motion for as long as the shutter is open, 1/50 s at strength 1. It is a time,
+so 30 and 120 frames a second blur the same. The largest motion near each 64-pixel tile says who may need it
+(McGuire, Hennessy, Bukowski and Osman 2012, "A Reconstruction Filter for Plausible Motion Blur", I3D), and pixels
+are looked at along that motion and along their own (Guertin, McGuire and Nowrouzezahrai 2014, HPG). The weights
+are this project's own: each place covers the pixel for the share of the shutter's time it really spends over it, so
+a bar that crosses a quarter of its own width in that time covers a quarter, no matter how many places are read.
+
+| Setting: Motion blur | |
+|---|---|
+| Off (default) | |
+| Moving things | people, doors, fans and leaves; turning your head smears nothing, because the motion of a still world is taken off |
+| Everything | the turning view too. The hint says it can cause motion sickness |
+
+The strength runs from 0 to 2 times the shutter.
+
+## 4. Photo mode
+
+**P in the world**, or the button in Settings > Graphics > Image. A camera of its own opens where your eyes are.
+
+| | |
+|---|---|
+| The movement keys, jump and crouch | fly it, sprint faster, up to 8 m from you |
+| The right mouse button, held | turns it |
+| The wheel | the lens, 14 to 200 mm |
+| A click on the picture | focus on that |
+| The use key, or the button | takes the picture |
+| P again, or Escape | closes |
+
+The panel has the lens, the brightness in stops, the tilt, the blur with its f number and focus, "Leave me out of
+the picture" and "Hold the world still". Pictures go to a HumanityOS folder in your Pictures folder, as PNG, at the
+window's size, without any of the interface on them.
+
+**The body never moves.** `Camera::photo` is a second view, beside the body's own place and angles, that only the
+drawing reads (`view_dir`, `effective_position`, `rolled_up`). Walking, saving, what other players see and what
+the use key would reach all go on reading the body's. The movement keys go to `PhotoKeys` instead of the body.
+
+**Limits on purpose.** The camera passes through things, so the leash is short: it is not a way to look into another
+person's home. In a shared world nothing is held still, because the world is not yours to stop. Your own body is
+drawn whole once the camera is out of your head.
+
+## 5. Checks
+
+`camera_blur_tests.rs` runs the passes on a graphics card: a still picture comes out unchanged to the last bit, a
+moving bar covers what it should at both ends and the ground behind it stays, a turning view is left alone under
+"Moving things", what is in focus keeps its edge in front of a blurred ground, a lamp out of focus becomes a disc of
+the size the lens gives, and the focus settles on what the middle shows. `photo_mode.rs` checks that the view flies
+and the body stays, that the leash and the ground hold it, and that a second picture in one second does not replace
+the first.
+
+**Cost** on the RTX 4070 at 2560 x 1440, in a still view of the kitchen: depth of field 0.33 ms (`gpu.depth_of_field`),
+motion blur 0.3 ms (`gpu.motion_blur`), and nothing while they are off.
+
+## 6. Limits
+
+- See-through things (glass, water, smoke) are blurred by what stands behind them: only one distance is kept for
+  each pixel.
+- What a blurred thing in front hides is not known, so its soft edge is filled with what stands beside it.
+- The opening is round. A real one has blades, and its discs have corners when it is stopped down.
+- The picture is the window's size. A larger one waits for the render scale of rung 2.

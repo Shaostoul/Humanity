@@ -486,7 +486,7 @@ pub async fn claim(state: &Arc<RelayState>, me: &str, attempt: &str, misses: &mu
             let name = state.db.current_name_for_key(me).ok().flatten().unwrap_or_else(|| me.chars().take(8).collect());
             let _ = state.broadcast_tx.send(RelayMessage::System { message: format!("{name} claimed this server's ownership with its claim code.") });
             let _ = state.broadcast_tx.send(RelayMessage::OwnerState { has_owner: true });
-            crate::relay::handlers::broadcast::broadcast_peer_list(state).await;
+            crate::relay::handlers::member_list::tell_of_key(state, me).await;
             (true, "You are now this server's owner, and an admin. The claim code is burned. Held copies will be sealed to your key card. Open Server Settings to manage the server.".into())
         }
         Ok(false) => {
@@ -901,7 +901,7 @@ pub(crate) async fn after_change(state: &Arc<RelayState>, c: &OwnerChange) {
             reply(state, &c.owner, "handover", true, format!("{target_name} checked every held copy on their device and accepted: they are now this server's owner, and every held copy is sealed to their key card. You are an admin."));
             tell(&c.target, format!("You are now this server's owner: {owner_name} handed you the role, and every held copy is sealed to your key card. Only your device can open one. You can name a successor in Server Settings."));
             let _ = state.broadcast_tx.send(RelayMessage::System { message: format!("{owner_name} handed this server's ownership to {target_name}.") });
-            crate::relay::handlers::broadcast::broadcast_peer_list(state).await;
+            for key in [&c.owner, &c.target] { crate::relay::handlers::member_list::tell_of_key(state, key).await; }
         }
         ChangeKind::Successor => {
             reply(state, &c.owner, "successor", true, format!("{target_name} is your successor: every held copy is now sealed to your key card and theirs, each checked on both devices. The server gives a held copy to the owner alone, so they can open one only once they hold the owner role."));

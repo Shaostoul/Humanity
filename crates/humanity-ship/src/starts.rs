@@ -327,9 +327,23 @@ fn is_false(b: &bool) -> bool {
     !*b
 }
 
+fn is_zero(n: &u32) -> bool {
+    *n == 0
+}
+
+/// A home that went to somebody else while its holder stayed away and the ship was full (2026-12-24,
+/// src/relay/handlers/homes_away.rs): what its holder is told when they come back, in the app's own words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HomeWent {
+    /// They had been away longer than this many days.
+    pub days: u32,
+    /// How many of the pieces that stood on their plot are packed for them still.
+    pub kept: u32,
+}
+
 /// The `game_home` answer: the asker's own home here (None: none), the starts with their free
 /// counts, and for a choice, whether it was made, or why not in a sentence.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HomeAnswer {
     pub plot: Option<HeldHome>,
     pub starts: Vec<StartOffer>,
@@ -339,6 +353,13 @@ pub struct HomeAnswer {
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
+    /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub away_days: u32,
+    /// Their home here went to somebody else while they were away longer than that, and they have not been told yet
+    /// or have none again (`plot` says which).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub went: Option<HomeWent>,
 }
 
 impl HomeAnswer {
@@ -572,9 +593,7 @@ mod tests {
         let held = HomeAnswer {
             plot: Some(HeldHome { id: "c2".into(), kind: "cabin".into(), start: "cabin".into() }),
             starts: vec![StartOffer::of(cabin, 14), StartOffer::of(apartment, 0)],
-            chose: false,
-            refused: None,
-            message: String::new(),
+            ..Default::default()
         };
         let wire = held.to_message();
         assert_eq!(
@@ -589,28 +608,31 @@ mod tests {
                 ],
             })
         );
-        for absent in ["chose", "refused", "message"] {
+        for absent in ["chose", "refused", "message", "away_days", "went"] {
             assert!(wire.get(absent).is_none(), "{absent} is left out when it says nothing");
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
 
-        let mine = HeldHome { id: "p3".into(), kind: "homestead".into(), start: "homestead".into() };
+        let mine = HeldHome { id: "r0-38-0".into(), kind: "homestead".into(), start: "homestead".into() };
         let refused = HomeAnswer {
             plot: Some(mine.clone()),
-            starts: Vec::new(),
-            chose: false,
             refused: Some(HomeRefusal::HoldsOne),
             message: refusal_words(HomeRefusal::HoldsOne, cabin, Some(&mine), &[]),
+            ..Default::default()
         };
         let wire = refused.to_message();
         assert_eq!(wire["refused"], "holds_one");
         assert_eq!(
             wire["message"],
-            "You already have a home on this ship: a homestead, p3. Moving to another kind of home comes in a later update."
+            "You already have a home on this ship: a homestead, r0-38-0. Moving to another kind of home comes in a later update."
         );
         assert_eq!(HomeAnswer::from_message(&wire), Some(refused));
-        let chose = HomeAnswer { plot: None, starts: Vec::new(), chose: true, refused: None, message: String::new() };
+        let chose = HomeAnswer { chose: true, ..Default::default() };
         assert_eq!(chose.to_message(), serde_json::json!({"type": "game_home", "plot": null, "starts": [], "chose": true}));
+        // How long a home is kept here, and that theirs went while they were away.
+        let away = HomeAnswer { away_days: 30, went: Some(HomeWent { days: 30, kept: 12 }), ..Default::default() };
+        assert_eq!(away.to_message(), serde_json::json!({"type": "game_home", "plot": null, "starts": [], "away_days": 30, "went": {"days": 30, "kept": 12}}));
+        assert_eq!(HomeAnswer::from_message(&away.to_message()), Some(away));
         assert_eq!(HomeAnswer::from_message(&serde_json::json!({"type": "game_welcome"})), None, "another message is not an answer");
         for (r, wire) in [
             (HomeRefusal::Full, "full"),

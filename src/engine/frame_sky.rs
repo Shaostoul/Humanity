@@ -13,6 +13,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         return;
     }
     humanity_core::frame_costs::span("cpu.span.lists_sky");
+    crate::engine::zone_view::take_stands(state);
     // ── The real solar system around the home ──
     // (map sync increment B; procedural surfaces v0.763.)
     // The player spawns inside their homestead at GEO
@@ -111,6 +112,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // Cleared here with the other per-frame resets; the
         // ocean draw below re-sets it while it is live.
         gpu!(state).renderer.sea_sphere = [0.0, 0.0, 0.0, 0.0];
+        gpu!(state).renderer.clear_water.ball = None;
         // The values every body shares, and the five the bodies change (frame_sky_body.rs).
         let mut sky = SkyBodies {
             sim_t, earth_helio_au, sun_rel_earth_m, moon_rel_earth_m, procedural, px_per_level, max_level,

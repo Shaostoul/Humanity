@@ -39,6 +39,7 @@ const H = require("./files-web-harness.js");
 const ROOT = H.ROOT;
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const A = require(path.join(WEB, "shared", "chat-access.js"));
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "tests", "fixtures", "chat-access-v1.json"), "utf8"));
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 
@@ -195,6 +196,7 @@ function loadChat() {
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   ctx.hosIcon = () => "";
@@ -235,6 +237,29 @@ test("3. the line above the box says who can read the channel and what I may pos
   const index = fs.readFileSync(path.join(WEB, "chat", "index.html"), "utf8");
   assert.ok(index.indexOf('id="chat-audience"') > 0 && index.indexOf('id="chat-audience"') < index.indexOf('id="input-area"'), "just above the box you type in");
   assert.ok(index.indexOf('src="/shared/chat-access.js') < index.indexOf('src="/chat/app.js'), "the rules load before app.js");
+});
+
+// BUG-469 (2026-12-24): the same line then says how long the room keeps its messages, from the
+// server's own number (GET /api/server-operator). Seen red 2026-12-24 against the website before:
+// "A.keptWords is not a function"; and with only the page's part taken out, "asked once" (left []).
+test("3b. the line above the box says how long the room keeps its messages", async () => {
+  const words = (id, days) => { const k = A.keptWords(id, days); return k && t(k.key).replace("{{days}}", k.vars ? k.vars.days : ""); };
+  assert.strictEqual(words("global", 365), "Messages here are kept for one year. Pinned ones stay.");
+  assert.strictEqual(words("global", 30), "Messages here are kept for 30 days. Pinned ones stay.");
+  assert.strictEqual(words("global", 1), "Messages here are kept for one day. Pinned ones stay.");
+  assert.strictEqual(words("global", 0), "Messages here stay until someone deletes them.");
+  assert.strictEqual(words("announcements", 365), "Messages here stay until someone deletes them.", "#announcements is kept whole");
+  assert.strictEqual(words("global", null), null, "nothing is said while the server has not answered");
+
+  const { ctx, audience, set } = loadChat();
+  const asked = [];
+  ctx.fetch = (url) => { asked.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve({ keeps: { room_message_days: 365 } }) }); };
+  set("myKey = 'me'; activeDmPartner = null; activeChannel = 'global'; peerData = { me: { public_key: 'me', role: 'verified' } };");
+  set("channelList = [{ id: 'global', name: 'global', read_level: 'anyone', post_level: 'members' }];");
+  set("renderAudienceLine(); renderAudienceLine();");
+  await new Promise((r) => setImmediate(r));
+  assert.deepStrictEqual(asked, ["/api/server-operator"], "asked once");
+  assert.strictEqual(audience.textContent.trim(), t("chat.access_read_anyone") + " Messages here are kept for one year. Pinned ones stay.");
 });
 
 test("4. a poster below verified has links, pictures and files drawn as plain words", () => {

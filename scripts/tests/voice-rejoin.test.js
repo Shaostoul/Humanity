@@ -20,6 +20,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 
 const WEB = path.join(__dirname, "..", "..", "web");
 
@@ -77,7 +78,7 @@ function loadChat() {
     matchMedia: () => anything(),
     requestAnimationFrame: () => 0,
     Notification: anything(),
-    crypto: anything(),
+    crypto: require("node:crypto").webcrypto,
     TextEncoder,
     TextDecoder,
     URLSearchParams,
@@ -89,6 +90,7 @@ function loadChat() {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   // The globals the voice script patches or reads, as the earlier chat
   // scripts define them in the page (app.js comes before it in index.html).
+  run("shared/safe-markup.js"); // the page's head has it: a sign-in draws who is here (2026-12-24)
   run("shared/i18n-en.js"); // the words, which app.js and the chat's scripts ask for as they load
   run("shared/i18n.js");
   run("shared/events.js");
@@ -97,9 +99,10 @@ function loadChat() {
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
-  for (const name of ["updateUserList", "updateStats", "renderServerList", "addSystemMessage", "hosIcon", "shortKey", "esc"]) {
+  for (const name of ["updateStats", "renderServerList", "addSystemMessage", "hosIcon", "shortKey", "esc"]) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
   run("chat/chat-voice-rooms.js");

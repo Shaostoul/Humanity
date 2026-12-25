@@ -190,29 +190,15 @@ pub use alert::{alert, alert_with_title, AlertKind};
 pub use dialog::{dialog, dialog_anchored, dialog_scrolling};
 pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeResponse};
 
-/// Fullscreen underwater tint (v0.903 diving v1): a translucent blue-green
-/// wash whenever the camera is below the sea surface, so being in the water
-/// LOOKS like being in water. Painted on egui's background layer - over the
-/// 3D scene, under every panel and HUD element.
-pub fn draw_underwater_tint(ctx: &egui::Context, state: &super::GuiState) {
+/// How deep the camera is under the sea. (Until 2026-12-23 a wash of colour over the whole screen stood in for
+/// the water; the water itself takes the light now, `underwater_apply` and `day_under` in the shaders.)
+pub fn draw_depth_readout(ctx: &egui::Context, state: &super::GuiState) {
     if !state.world.underwater {
         return;
     }
-    let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_tint"), crate::gui::layers::Layer::Page);
+    let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_depth"), crate::gui::layers::Layer::Page);
     let r = ctx.content_rect();
-    // v0.907 depth grading: light dies with depth. The wash deepens from
-    // the v0.903 surface tint to near-opaque by ~1 km and the hue slides
-    // toward abyssal navy by ~4 km, so the Marianas run actually goes
-    // DARK instead of staying snorkel-blue at 10,900 m.
     let d = state.world.underwater_depth_m.max(0.0);
-    let k = (d / 1000.0).clamp(0.0, 1.0);
-    let k2 = (d / 4000.0).clamp(0.0, 1.0);
-    let a = (110.0 + 108.0 * k) as u8;
-    let rc = (8.0 * (1.0 - k2) + 1.0 * k2) as u8;
-    let gc = (46.0 * (1.0 - k2) + 7.0 * k2) as u8;
-    let bc = (64.0 * (1.0 - k2) + 20.0 * k2) as u8;
-    // theme-exempt: environmental water tint, not a UI token.
-    painter.rect_filled(r, 0.0, crate::gui::theme::translucent(egui::Color32::from_rgb(rc, gc, bc), a)); // theme-exempt: underwater wash
     // Depth readout: divers get one number they actually want. Top-center,
     // clear of both the vitals HUD (left) and compass strip (right).
     let txt = if d >= 1000.0 {

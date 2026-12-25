@@ -77,7 +77,7 @@ if (!("contaminated" in m)) {
   if (!src) {
     console.log("graphics    UNRECORDED (manifest predates settings provenance - not comparable)");
   } else {
-    console.log(`graphics    ${label}  ssao ${g.ssao_strength}  veg ${g.veg_density}  fog ${g.fog_density}  rd ${g.render_distance}  tree ${g.tree_model_distance}  godray ${g.godray_intensity}`);
+    console.log(`graphics    ${label}  near shade ${g.near_shade}  veg ${g.veg_density}  fog ${g.fog_density}  rd ${g.render_distance}  tree ${g.tree_model_distance}  godray ${g.godray_intensity}`);
   }
 }
 console.log("-".repeat(base ? 78 : 60));

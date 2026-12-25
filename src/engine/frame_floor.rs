@@ -1,0 +1,223 @@
+//! THE DRAW LISTS LAID ON THE RING'S FLOOR (docs/design/ship-generator.md section 11, 2026-12-23). Everything
+//! the home holds goes into its lists in ship metres, the floor laid flat. Here, once all of it is in and before anything
+//! draws it, each thing that stands on another plate than the eye's is turned and moved to where that plate is
+//! (`humanity_ship::home_frame`), so nobody who fills a list has to know that the floor curves.
+//!
+//! A MESH ON SEVERAL PLATES (a street's paving, every home's walls in one material) is drawn plate by plate: `PlateParts`
+//! keeps its parts beside it, made when it was. The whole stays, for the Maps page, which draws the floor flat.
+//!
+//! COST: a multiplication a thing that is not on your own plate, and nothing for the rest.
+
+use std::collections::HashMap;
+
+use humanity_core::vertex::Vertex;
+use humanity_ship::floor::{Floor, Pose};
+use humanity_ship::home_frame::HomeFrame;
+
+use crate::engine::frame_prelude::*;
+
+/// The meshes that lie on more than one plate, in parts, and the slots of parts let go.
+#[derive(Default)]
+pub(crate) struct PlateParts {
+    floor: Option<Floor>,
+    of: HashMap<usize, Vec<(i64, usize)>>,
+    free: Vec<usize>,
+}
+
+/// The triangles of a mesh in ship metres, plate by plate, each by its middle; nothing when they all lie on one.
+fn by_plate(floor: &Floor, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Vec<Vertex>, Vec<u32>)> {
+    let on = |t: &[u32]| floor.plate_at(t.iter().map(|&i| f64::from(verts[i as usize].position[2])).sum::<f64>() / 3.0);
+    let mut plates: Vec<i64> = indices.chunks_exact(3).map(on).collect();
+    let all = plates.clone();
+    plates.sort_unstable();
+    plates.dedup();
+    if plates.len() < 2 {
+        return Vec::new();
+    }
+    let mut out: Vec<_> = plates.iter().map(|&p| (p, Vec::new(), Vec::new())).collect();
+    let mut at = vec![HashMap::new(); plates.len()];
+    for (t, plate) in indices.chunks_exact(3).zip(all) {
+        let n = plates.binary_search(&plate).unwrap_or(0);
+        let (_, v, i) = &mut out[n];
+        i.extend(t.iter().map(|&k| {
+            *at[n].entry(k).or_insert_with(|| {
+                v.push(verts[k as usize]);
+                v.len() as u32 - 1
+            })
+        }));
+    }
+    out
+}
+
+impl PlateParts {
+    /// The floor the meshes from here on lie on.
+    pub(crate) fn lie_on(&mut self, floor: Option<Floor>) {
+        self.floor = floor;
+    }
+
+    /// The slot `mesh` was just filled with `verts` and `indices`, in ship metres.
+    pub(crate) fn filled(&mut self, r: &mut crate::renderer::Renderer, mesh: usize, verts: &[Vertex], indices: &[u32]) {
+        let parts = Self::cut(&r.device, self.floor.as_ref(), verts, indices);
+        self.put(r, mesh, parts);
+    }
+
+    /// A mesh of `verts` and `indices` in its parts, plate by plate, none when it lies on one: made on any thread, for `put`.
+    pub(crate) fn cut(device: &wgpu::Device, floor: Option<&Floor>, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Mesh)> {
+        let parts = floor.map(|f| by_plate(f, verts, indices)).unwrap_or_default();
+        parts.into_iter().map(|(plate, v, i)| (plate, Mesh::from_vertices(device, &v, &i))).collect()
+    }
+
+    /// The slot `mesh` was just filled with the mesh these are the `parts` of (`cut`).
+    pub(crate) fn put(&mut self, r: &mut crate::renderer::Renderer, mesh: usize, parts: Vec<(i64, Mesh)>) {
+        self.let_go(r, mesh);
+        if parts.is_empty() {
+            return;
+        }
+        let slots = parts
+            .into_iter()
+            .map(|(plate, part)| {
+                let slot = match self.free.pop() {
+                    Some(s) => {
+                        r.replace_mesh(s, part);
+                        s
+                    }
+                    None => r.add_mesh(part),
+                };
+                (plate, slot)
+            })
+            .collect();
+        self.of.insert(mesh, slots);
+    }
+
+    /// The slot `mesh` holds something else now, or nothing.
+    pub(crate) fn let_go(&mut self, r: &mut crate::renderer::Renderer, mesh: usize) {
+        for (_, slot) in self.of.remove(&mesh).unwrap_or_default() {
+            r.replace_mesh(slot, Mesh::placeholder(&r.device));
+            self.free.push(slot);
+        }
+    }
+}
+
+/// `HomeFrame::apart`, remembering the last plate asked for: neighbours in a list are neighbours on the floor.
+struct Apart {
+    home: HomeFrame,
+    last: Option<(i64, Option<Pose>)>,
+}
+
+impl Apart {
+    fn plate(&mut self, plate: i64) -> Option<Pose> {
+        if let Some((p, pose)) = self.last.filter(|(p, _)| *p == plate) {
+            debug_assert_eq!(p, plate);
+            return pose;
+        }
+        let pose = self.home.on.filter(|(_, eye)| *eye != plate).map(|(floor, eye)| floor.seen_from(eye, plate));
+        self.last = Some((plate, pose));
+        pose
+    }
+
+    fn at(&mut self, z: f32) -> Option<Pose> {
+        let (floor, _) = self.home.on?;
+        self.plate(floor.plate_at(f64::from(z)))
+    }
+}
+
+fn moved(o: RenderObject, by: Option<Pose>) -> RenderObject {
+    let Some(by) = by else { return o };
+    RenderObject { position: by.point(o.position.as_dvec3()).as_vec3(), rotation: by.turn.as_quat() * o.rotation, ..o }
+}
+
+/// Lay `list` out from the eye's plate, but for `there`, which is already. `middle` is a mesh's own middle. A split mesh's other
+/// parts go to the end, so that what is counted by its place in the list stays there; `in_order`, they follow the first: the
+/// order see-through things are drawn in is the list's.
+fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, in_order: bool, apart: &mut Apart, parts: &PlateParts, middle: &dyn Fn(usize) -> Vec3) {
+    let mut more = Vec::new();
+    for (i, o) in list.iter_mut().enumerate() {
+        if there.contains(&i) {
+            continue;
+        }
+        if let Some(parts) = parts.of.get(&o.mesh) {
+            let whole = o.clone();
+            for (k, &(plate, mesh)) in parts.iter().enumerate() {
+                let part = moved(RenderObject { mesh, ..whole.clone() }, apart.plate(plate));
+                if k == 0 {
+                    *o = part;
+                } else {
+                    more.push((i, part));
+                }
+            }
+            continue;
+        }
+        let z = (o.position + o.rotation * (middle(o.mesh) * o.scale)).z;
+        if let by @ Some(_) = apart.at(z) {
+            *o = moved(o.clone(), by);
+        }
+    }
+    if in_order {
+        more.into_iter().rev().for_each(|(i, part)| list.insert(i + 1, part));
+    } else {
+        list.extend(more.into_iter().map(|(_, part)| part));
+    }
+}
+
+/// Every list of the home's, laid out from the eye's plate.
+pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
+    let home = state.home_frame();
+    if home.on.is_none() || !crate::engine::world_prep::drawn(state) {
+        return;
+    }
+    let meshes = &gpu_ref!(state).renderer.meshes;
+    let middle = |m: usize| meshes.get(m).map_or(Vec3::ZERO, |m| Vec3::new(m.bounds[0], m.bounds[1], m.bounds[2]));
+    let mut apart = Apart { home, last: None };
+    let parts = &state.plate_parts;
+    lay(&mut f.all_objects, &f.ship_solids, false, &mut apart, parts, &middle);
+    lay(&mut f.transparent_objects, &f.ship_glass, true, &mut apart, parts, &middle);
+    lay(&mut f.overlay_objects, &(0..0), true, &mut apart, parts, &middle);
+    for v in f.ring_lines.iter_mut() {
+        if let Some(by) = apart.at(v.position[2]) {
+            v.position = by.point(Vec3::from(v.position).as_dvec3()).as_vec3().to_array();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A STREET OVER A JOINT IS DRAWN IN TWO (section 11): every triangle is in the part of the plate its middle is on,
+    /// once, with its own corners; a mesh on one plate is left whole.
+    #[test]
+    fn frame_floor_a_mesh_is_split_where_the_plates_meet() {
+        let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
+        let at = |x: f32, z: f32| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [0.0; 2] };
+        let square = |z0: f32, z1: f32| [at(0.0, z0), at(1.0, z0), at(1.0, z1), at(0.0, z1)];
+        let verts: Vec<Vertex> = [square(-60.0, -8.0), square(-8.0, 0.0), square(0.0, 55.0), square(3.0, 9.0)].concat();
+        let indices: Vec<u32> = (0..4u32).flat_map(|q| [0, 2, 1, 0, 3, 2].map(|k| q * 4 + k)).collect();
+        let parts = by_plate(&floor, &verts, &indices);
+        assert_eq!(parts.iter().map(|(p, v, i)| (*p, v.len(), i.len())).collect::<Vec<_>>(), [(-1, 4, 6), (0, 4, 6), (1, 8, 12)]);
+        for (plate, v, i) in &parts {
+            let [lo, hi] = floor.plate(*plate).z;
+            assert!(i.iter().all(|k| (lo..=hi).contains(&f64::from(v[*k as usize].position[2]))), "plate {plate}");
+        }
+        assert!(by_plate(&floor, &verts[8..], &indices[..12]).is_empty(), "all on r0-32-0's plate");
+    }
+
+    /// WHAT STANDS ACROSS MAIN STREET IS DRAWN UP THE RING: from r0-32-0's plate a thing over there goes up and leans, one on
+    /// the eye's own plate and the ship's own patches stay, and a split mesh's parts each go to their plate.
+    #[test]
+    fn frame_floor_lays_the_lists_out_from_the_eyes_plate() {
+        let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
+        let home = HomeFrame { on: Some((floor, 1)), ..HomeFrame::at(Vec3::ZERO) };
+        let thing = |z: f32, mesh: usize| RenderObject { position: Vec3::new(4.0, 0.0, z), rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material: 0, fade: 0.0 };
+        let mut list = vec![thing(20.0, 0), thing(-40.0, 0), thing(-40.0, 0), RenderObject { position: Vec3::ZERO, ..thing(0.0, 7) }];
+        let parts = PlateParts { of: HashMap::from([(7, vec![(-1, 8), (1, 9)])]), ..Default::default() };
+        let mut glass = [list[3].clone(), list[0].clone()].to_vec();
+        lay(&mut glass, &(0..0), true, &mut Apart { home, last: None }, &parts, &|_| Vec3::ZERO);
+        assert_eq!(glass.iter().map(|o| o.mesh).collect::<Vec<_>>(), [8, 9, 0], "see-through things stay in their order");
+        lay(&mut list, &(2..3), false, &mut Apart { home, last: None }, &parts, &|_| Vec3::ZERO);
+        assert_eq!((list[0].position, list[2].position), (Vec3::new(4.0, 0.0, 20.0), Vec3::new(4.0, 0.0, -40.0)), "yours, and the ship's own");
+        assert_eq!(list[1].position, home.to_render(Vec3::new(4.0, 0.0, -40.0)));
+        assert!(list[1].position.y > 0.3 && (list[1].rotation * Vec3::Y).z > 0.02, "{:?} leans toward you", list[1].position);
+        assert_eq!((list.len(), list[3].mesh, list[4].mesh), (5, 8, 9));
+        assert_eq!((list[3].rotation, list[4].rotation), (list[1].rotation, Quat::IDENTITY));
+    }
+}

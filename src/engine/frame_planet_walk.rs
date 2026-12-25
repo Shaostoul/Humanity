@@ -254,32 +254,6 @@ pub(crate) fn run(state: &mut EngineState) {
         // (underwater reset: unconditional block by
         // surface_altitude_m, see the teleport-latch note.)
         let in_blend_band = alt < inertial_blend_max_alt;
-        // Night fill dimming (v0.998, operator: "trees were
-        // still being illuminated at night"): the cool fill
-        // light is a camera-frame constant that never set with
-        // the sun, so night forests glowed. Scale it by the
-        // camera-local daylight while near a body; a whisper
-        // (0.10) stays so night is readable, not void-black.
-        // Space keeps 1.0 (the approved orbital look) via the
-        // blend to 1.0 across the inertial handoff band.
-        {
-            let sun_d =
-                (state.sun_world_pos - state.ship_world_pos).normalize_or_zero();
-            let sun_f = Vec3::new(sun_d.x as f32, sun_d.y as f32, sun_d.z as f32);
-            let elev = radial.dot(sun_f);
-            let t = ((elev + 0.05) / 0.20).clamp(0.0, 1.0);
-            let daylight = t * t * (3.0 - 2.0 * t);
-            let near_scale = 0.10 + 0.90 * daylight;
-            // Fade the dimming back out across the blend band so
-            // the inertial/orbit regime sees the full fill.
-            let w_space = ((alt - co_rotate_max_alt)
-                / (inertial_blend_max_alt - co_rotate_max_alt))
-                .clamp(0.0, 1.0) as f32;
-            // The sky pass's fill scale: the view's, set only when there is one (increment 4).
-            if let Some(gpu) = state.gpu.as_mut() {
-                gpu.renderer.fill_scale = near_scale * (1.0 - w_space) + w_space;
-            }
-        }
 
         if in_corotate_band {
             // Was surface mode already engaged last frame? MUST be
@@ -587,23 +561,10 @@ pub(crate) fn run(state: &mut EngineState) {
                         // toward the waterline exactly like the
                         // vertex displacement (drawn == sampled).
                         let depth_m = (d.radius - g).max(0.0) as f32;
-                        // FFT-ocean mode swaps in its twin
-                        // (v0.1029): same shoal damping, same
-                        // clock, same array the GPU tile drew
-                        // this frame.
-                        let wave = if let Some(fft) = state
-                            .ocean_fft
-                            .as_ref()
-                            .filter(|_| state.gui_state.prefs.settings.water_fft)
-                        {
-                            humanity_terrain::ocean_fft::wave_height_shoaled_fft_m(
-                                p, t, depth_m, fft,
-                            )
-                        } else {
-                            humanity_terrain::ocean_waves::wave_height_shoaled_m(
-                                p, t, depth_m,
-                            )
-                        }
+                        // The real waves swap in the same water the graphics
+                        // card moved this frame (engine/sea.rs).
+                        let wave = crate::engine::sea::height_at(state, p, depth_m)
+                            .unwrap_or_else(|| humanity_terrain::ocean_waves::wave_height_shoaled_m(p, t, depth_m))
                             as f64;
                         // Ocean disaster events ride the same
                         // float (ABYSSAL rung 2): the RIDE
@@ -938,11 +899,6 @@ pub(crate) fn run(state: &mut EngineState) {
         // ensure the surface FPS basis is released so the ship /
         // space camera uses world-Y up again.
         state.camera.clear_surface();
-        // No body context: full fill (the orbital/ship look).
-        // (Only into a world renderer that is built: a pages-only start has none, engine/renderer_slot.rs.)
-        if let Some(r) = state.gpu.as_mut().and_then(|g| g.renderer.world_mut()) {
-            r.fill_scale = 1.0;
-        }
     }
 
 }

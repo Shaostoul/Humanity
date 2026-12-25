@@ -33,7 +33,7 @@
 //! WHAT IT NEVER CHANGES: movement, physics, rooms, doors, elevators, falls (the walk is
 //! frame-rate independent: substeps, BUG-207; a landing's speed comes from the height fallen,
 //! physics::landing::landing_speed), chat, networking, saves, the terrain's shape and streaming,
-//! the water's waves (`water_fft` is the float's twin, lib.rs), the trees that stand (the density
+//! the water's waves (`real_waves` is what the float reads too, engine/sea.rs), the trees that stand (the density
 //! is kept: only how many are drawn as full 3D models goes down, and some still are, so the
 //! textured-model path verify-runtime's forest vantage exists for is still exercised), audio (a background
 //! instance is silent already: launch_focus).
@@ -466,22 +466,22 @@ mod tests {
     #[test]
     fn the_overlay_is_never_saved_but_a_change_made_during_the_run_is() {
         let spec = parse("fps=15").unwrap().unwrap();
-        let preset: Map<String, Value> = serde_json::from_str(r#"{"cloud_quality":"low","ssao_strength":0.1,"grass_density":0.0}"#).unwrap();
+        let preset: Map<String, Value> = serde_json::from_str(r#"{"cloud_quality":"low","godray_intensity":0.1,"grass_density":0.0}"#).unwrap();
         let overlay = overlay_for(&spec, Some(&preset));
         let mut cfg: Map<String, Value> =
-            serde_json::from_str(r#"{"cloud_quality":"ultra","ssao_strength":1.0,"vsync":true,"fps_background":30,"fov":90.0}"#).unwrap();
+            serde_json::from_str(r#"{"cloud_quality":"ultra","godray_intensity":1.0,"vsync":true,"fps_background":30,"fov":90.0}"#).unwrap();
         let originals = lay_over_value(&mut cfg, &overlay);
         assert_eq!(cfg["cloud_quality"], "low");
         assert_eq!(cfg["fps_background"], 15);
         assert_eq!(cfg["vsync"], false);
         assert_eq!(cfg["fov"], 90.0, "a key the overlay does not name is left alone");
         // The game writes its settings back: f32 0.1 is not bit-equal to the file's 0.1.
-        cfg.insert("ssao_strength".into(), Value::from(0.1f32 as f64));
+        cfg.insert("godray_intensity".into(), Value::from(0.1f32 as f64));
         // Somebody changed the clouds during the run: theirs, and saved.
         cfg.insert("grass_density".into(), Value::from(0.5));
         strip_value(&mut cfg, &overlay, Some(&originals));
         assert_eq!(cfg["cloud_quality"], "ultra", "the file's own value goes back");
-        assert_eq!(cfg["ssao_strength"], 1.0, "a float at the overlay's value, through f32 rounding, goes back too");
+        assert_eq!(cfg["godray_intensity"], 1.0, "a float at the overlay's value, through f32 rounding, goes back too");
         assert_eq!(cfg["vsync"], true);
         assert_eq!(cfg["fps_background"], 30);
         assert_eq!(cfg["grass_density"], 0.5, "a setting changed during the run is kept");
@@ -548,7 +548,7 @@ mod tests {
             assert!(HELD_PINS.contains(&k), "the rigs release the {k:?} pin between vantages and low impact does not hold it");
         }
         // Nothing that changes what the game DOES (the top of this file).
-        for k in ["water_fft", "tree_density", "planet_chunked", "planet_surface_detail", "terrain_builds_per_frame", "live_weather", "time_speed"] {
+        for k in ["real_waves", "tree_density", "planet_chunked", "planet_surface_detail", "terrain_builds_per_frame", "live_weather", "time_speed"] {
             assert!(!values.contains_key(k) && !simplest.contains_key(k), "a preset must not change {k:?}: it changes what the game does, not only what it draws");
         }
     }

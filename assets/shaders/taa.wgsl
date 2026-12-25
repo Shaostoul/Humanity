@@ -38,6 +38,8 @@ struct TaaParams {
     // render space) times the inverse of this frame's, both unjittered, applied to the pixel at
     // the far plane.
     sky_reproj: mat4x4<f32>,
+    // x = this frame's exposure over the last one's (renderer/exposure.rs), yzw spare.
+    light: vec4<f32>,
 };
 
 // ── The resolve (compute) ──
@@ -78,6 +80,12 @@ fn squeeze(c: vec3<f32>) -> vec3<f32> {
 fn unsqueeze(s_in: vec3<f32>) -> vec3<f32> {
     let s = clamp(s_in, vec3<f32>(0.0), vec3<f32>(0.9995));
     return s * (SQUEEZE_K / (1.0 - max(s.r, max(s.g, s.b))));
+}
+
+// Squeezed light from a frame exposed 1 / ratio of this one's, as this frame would have squeezed it:
+// squeeze(ratio * unsqueeze(s)), worked out so that nothing leaves 0 to 1 on the way.
+fn re_expose(s: vec3<f32>, ratio: f32) -> vec3<f32> {
+    return s * (ratio / (1.0 + (ratio - 1.0) * clamp(max(s.r, max(s.g, s.b)), 0.0, 1.0)));
 }
 
 fn clamp_px(p: vec2<i32>) -> vec2<i32> {
@@ -195,7 +203,7 @@ fn cs_resolve(@builtin(global_invocation_id) gid: vec3<u32>) {
     var out = cur;
     var history_weight = 0.0;
     if (params.ctl.x < 0.5 && valid) {
-        var hist = rgb_to_ycocg(history_catmull_rom(prev_uv));
+        var hist = rgb_to_ycocg(re_expose(history_catmull_rom(prev_uv), params.light.x));
         // Gamma 1.25: the box is the mean plus and minus 1.25 standard deviations, tight enough
         // to drop history that a disocclusion or a lighting change made wrong, loose enough to
         // keep the sub-pixel detail the jitter accumulates.
@@ -279,8 +287,13 @@ fn fs_sharpen(in: FullOut) -> @location(0) vec4<f32> {
     // (the CAS shape), on squeezed values, which stay below 1 for the headroom term.
     let mxc = max(mx, vec3<f32>(1.0e-4));
     let amp = sqrt(clamp(min(mn, max(vec3<f32>(1.0) - mx, vec3<f32>(0.0))) / mxc, vec3<f32>(0.0), vec3<f32>(1.0)));
+    // NOT FAINT SPECKS. A pixel a few hundredths off its neighbours is what is left of a look that was averaged (a
+    // shadow's blur, the shade under a roof), and this would make it 2.6 times as strong: a woven pattern on every
+    // wall in the shade. An edge or a line of print differs by far more, and is sharpened whole.
+    let differs = (mx - mn) / mxc;
+    let faint = smoothstep(0.04, 0.14, max(differs.x, max(differs.y, differs.z)));
     let peak = -1.0 / mix(8.0, 5.0, s);
-    let wgt = amp * peak;
+    let wgt = amp * (peak * faint);
     let res = (c + (n + so + e + w) * wgt) / (vec3<f32>(1.0) + 4.0 * wgt);
     return vec4<f32>(unsqueeze(res), 1.0);
 }

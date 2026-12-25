@@ -4,10 +4,9 @@
 date (the map sync); planets' air as a scattering shell seen from anywhere (v0.807, 2026-07-11),
 with the Hillaire sky tables taking over from inside the air (v0.948, 2026-07-24); the Sun as a body
 of true size with limb darkening and camera glare (v0.1543, 2026-10-22); the Moon lit by the Sun
-and visible by day; three star catalogues and a Milky Way glow baked from real starlight; twilight
-fades for the star layers; auroral ovals; aerial haze and weather fog; light shafts (v0.895). Not
-built: eye adaptation (the frame has one fixed exposure, so the sky stays black through nautical
-twilight, BUG-141, open), axial tilt, Saturn's rings, other planets' moons, and everything in
+and visible by day; three star catalogues and a Milky Way glow baked from real starlight; a real
+twilight, blue overhead and orange toward the Sun, and the star layers' fades with it (BUG-141,
+2026-12-22); auroral ovals; aerial haze and weather fog; light shafts (v0.895). Not built: axial tilt, Saturn's rings, other planets' moons, and everything in
 [sky-spectrum-and-senses.md](sky-spectrum-and-senses.md) (a design of 2026-12-08; nothing built).
 
 **Code:** `src/engine/frame_sky.rs` (the sky stage), `frame_sky_body.rs` (one body),
@@ -68,35 +67,73 @@ lockstep. With the setting off the dome is type 13, a Fresnel tint. The dome and
 drawn only when the body is at least 8 pixels across, and their order flips with the camera: inside
 the air the dome draws before the deck, outside after it (v0.997).
 
-**The sky tables (inside the air).** Following Hillaire 2020, `atmo_luts.rs` builds a transmittance
-table (256 x 64) and a multiple-scattering table (32 x 32) on the CPU for the planet the camera is
-locked to, and `sky_view.rs` renders a 200 x 100 sky-view table on the GPU each frame from them
-(`sky_view_lut.wgsl`, v0.947). From low in the air the shell blends this table in (stage 3c, v0.948)
-with weight `(1 - max(w_alt, w_far))` times the table's gate, at `SKY_LUT_EXPOSURE` = 15, so the
-ground view gets real multiple scattering while the view from orbit stays on the analytic shell.
-`Renderer::update_atmo_luts` (`src/renderer/mod.rs:2415`) rebuilds the two CPU tables only when the
-planet's parameters change; with the reuse switch off it rebuilds them every frame, which read 66 ms
-a frame on 2026-11-13 by its own comment. Checked against the code 2026-12-22: the sky-view table treats the
-air as flat, has no ozone, and stops with the Sun 8.6 degrees down, so twilight comes out too dark and never
-blue overhead (renderer-roadmap.md, O4).
+**The sky tables (inside the air, 2026-12-22).** Following Hillaire 2020, `sky_view.rs` draws three small
+pictures on the graphics card every frame the camera is near a planet with air
+(`assets/shaders/sky_view_lut.wgsl`, a transcription of the tested CPU twin `atmo_luts.rs`):
 
-**What reaches the ground.** `frame_sky_light::run` (`frame_sky_light.rs:10`) tints the Sun by the
-air's transmittance along its path (`atmosphere::sun_transmittance`), so the light reddens at sunset
-and goes out below the horizon, and hands the result to the renderer as the sun light (intensity
-2.5, `CELESTIAL_SUN_I`). Above the air the camera's sun is released to the full colour
-(`released_camera_sun`).
+1. **Second light** (96 x 32): what the air gives other air after the first bounce, for each height and Sun
+   angle, every later bounce summed as a geometric series.
+2. **The sky** (200 x 100): how bright it is in each direction from the camera, in 32 steps along each line.
+   Every step asks where the Sun stands at ITS place and whether the planet is in the way there. With the
+   Sun 8 degrees down the ground is in the planet's shadow and the air 60 km up is not, and that air is
+   what lights a dusk. Until this day the march used the Sun's angle at the camera for the whole line, and
+   the sky went black together 8.6 degrees down.
+3. **The sky's light added up** (7 texels, kept as the sky picture's last row): the light on level ground, and
+   the six numbers that give the light on a surface facing any way, with the ground's own light from
+   below (Ramamoorthi and Hanrahan 2001). A wall that faces a sunset is lit orange, its other side blue.
+
+**Ozone** is what makes a dusk blue overhead: the low Sun's light crosses the ozone layer sideways, and
+ozone takes out the orange (Hulburt 1953). `ozone` in a planet's file is how much, 1 for Earth's.
+
+**Haze** (dust, salt, droplets) is what whitens a sky low down and round the Sun. `haze` in a planet's file
+is its optical depth straight down: 0.065 for Earth, a clear day. With it a high Sun gives 95,000 to 103,000
+lux square on and the sky 11,000 to 16,000 lux on open ground (worked out by `atmo_luts.rs` itself, the Sun 25
+to 80 degrees up), inside what is published for a clear day: 32,000 to 100,000 for direct sunlight and 10,000
+to 25,000 for daylight out of the Sun (Wikipedia's "Lux", read 2026-12-23), about 120,000 and 20,000 at noon in
+its "Daylight". Until 2026-12-23 it was one number in the shaders for every world, 0.01 on Earth, and the
+sky over a noon desert drew navy. The march for views from space has one height for air and haze alike, so it
+takes the share of the haze that stands where the planet's edge is seen (`ATMO_MIE_H_RATIO`).
+
+The tables hold light for a Sun of strength 1 as fourth roots, because a dusk is a billion times dimmer than
+noon. Everything that needs the sky reads them through one file, `assets/shaders/pbr/08-sky-light.wgsl`: the
+drawn sky (`sky_table`), the light in the shade (`sky_on`, `sky_level`), the sea's mirror, the clouds' shaded
+sides, the haze and fog (`haze_light`), and the rooms' probes (`room_probes_update.wgsl`, its own copy).
+None has an exposure of its own, so a sky that dims dims what it lights by the same step. While the Moon
+leads ([lighting.md](lighting.md), 2.2) pictures 2 and 3 are drawn a second time for it, in the rows under
+the first (`MOON_ROW`), and `sky_at`, `sky_on` and `sky_level` add the two: a moonlit sky is the day's own
+sky, blue and 500,000 times dimmer. From low in
+the air the drawn sky is this table; toward orbit it hands over to the march of the shell
+(`(1 - max(w_alt, w_far))`), which has one bounce, a flat term for the rest, and no ozone.
+
+What the model gives against what has been measured (`atmo_luts_tests.rs`; light on level ground, clear
+sky, no Moon):
+
+| The Sun | This sky | Published |
+|---|---|---|
+| 0.8 degrees down (sunset) | 680 lux | 400 lux |
+| 6 down (end of civil twilight) | 8.1 lux | 3.4 lux |
+| 12 down (end of nautical) | 0.008 lux | under 0.03 lux |
+| night, no Moon | 0.0006 lux | 0.002 lux with airglow |
+
+**What reaches the ground.** `frame_sky_light::run` colours the Sun by the air on its way to the camera
+(`AirParams::sun_colour`), and dims it by how much of its disc is above the ground's edge
+(`atmo_luts::sun_share`), so the light reddens at sunset and goes out as the disc sinks. The result goes to
+the renderer as the sun light (`CELESTIAL_SUN_I`, 128,000 lux above the air). Above the air the camera's
+sun is released to the full colour (`released_camera_sun`).
 
 ### 2.3 Haze, fog and light shafts
 
 - **Aerial perspective** (distant land fading into the sky): `frame_sky_light.rs` computes an
   extinction of `strength x 2.2e-5 /m x exp(-altitude / H)` (about 45 km visibility at sea level at
-  strength 1), capped at three scale heights, with a sky colour from the Sun's height; the shader's
+  strength 1), capped at three scale heights; what it fades to is the sky's own light just over the horizon
+  that way (`haze_light`), so a far ridge fades into the sky behind it; the shader's
   `aerial_apply` (`90-fragment-main.wgsl:142`) applies it to everything but sky bodies. Setting:
   "Aerial haze strength" (0 clear, 1 earthlike, 2 misty).
 - **Weather fog**: the current weather condition sets a minimum visibility and a tint (Fog 60 m,
   Sandstorm 90 m, Snow 400 m, Storm 900 m, Rain 1500 m; the table is code, `frame_sky_light.rs:363`),
   turned into extinction by Koschmieder's law (`ln 50 / visibility`) in a ground layer with a 700 m
-  scale height. Fog reaches the sky too (v0.1060) and hides the Moon and stars by its depth
+  scale height. The fog is lit by the Sun and the whole sky and shows its own colour, so it is dark at
+  night. Fog reaches the sky too (v0.1060) and hides the Moon and stars by its depth
   (`key_lights::fog_share`).
 - **Light shafts**: `godrays.rs` (v0.895) marches the depth buffer toward the Sun after the
   celestial pass. Setting: "Light shafts" (0 turns the pass off).
@@ -112,7 +149,10 @@ the disc's total equals the sun light's intensity; a faint Baumbach corona. It i
 type 17 in the celestial transparent list, and where air lies in front the atmosphere shell draws it
 (`sky_disc_cover`, `30-atmosphere.wgsl:1173`). The glare round it is the Airy diffraction of the
 camera's opening: `sun_glare.rs` measures how much of the disc is visible (64 depth taps into a 1 x 1
-target) and `present.wgsl` adds the glare (`sun_glare_at`). Setting: "Sun glare: camera opening (mm)"
+target) and `present.wgsl` adds the glare (`sun_glare_at`, `sun_glare.wgsl`). The eye counts it too
+(lighting.md 2.8), or at night's exposure it would be a white veil over everything. A Sun out of the picture
+throws less in the further round it stands and nothing from behind the lens; aboard the ship the hull is in
+its way. Setting: "Sun glare: camera opening (mm)"
 (default 30 mm). Granulation and prominences are not drawn.
 
 ### 2.5 The Moon
@@ -121,8 +161,10 @@ The Moon is drawn at its true position with its IAU rotation, so it keeps its re
 Earth with libration (BUG-212's follow-up, 2026-10-21). It is lit by the Sun in the same shader as
 every body (`body_sun()`, `80-fragment-shared.wgsl:243`; CPU twin `key_lights::celestial_sun_for`),
 so its phase is real. By day it shows through the blue sky while the stars stay hidden
-(`key_lights::sky_disc`, `key_lights.rs:292`). At night it is the scene's fill light
-(`key_lights::moon_fill`, :62, described in [lighting.md](lighting.md)).
+(`key_lights::sky_disc`, `key_lights.rs:292`). At night it is the scene's leading light, in
+the Sun's place (`key_lights::leading_moon`, described in [lighting.md](lighting.md)), and lights the air as
+the Sun does by day: a full Moon's sky is a dim blue that hides the Milky Way and the fainter stars
+(`sky_frame::moonlit_as_twilight_deg`).
 
 ### 2.6 Stars, the Milky Way and constellations
 
@@ -146,11 +188,16 @@ light of the catalogue baked by `scripts/build-galaxy-glow.js`; "Glow picture:" 
 `data/constellations.json`. With the Sun more than about 6 degrees up inside air the whole star pass
 is skipped (`ipc::sky_daylight`, `src/engine/ipc.rs:2912`, v0.1059).
 
-**Twilight fades** (`sky_frame.rs`): the glow, points and halos fade by the Sun's depth below the
-horizon. Today they use `DRAWN_SKY` (glow fades between 11 and 5 degrees down, points between 8 and
-1, halos between 5 down and 1.5 up), matched to the drawn sky so the stars carry the frame through
-BUG-141's black stretch; the real limits are kept beside them as `NAKED_EYE` for when that bug is
-fixed. Above 60 to 120 km the fades ease to full. The star directions use the equatorial frame fixed
+**Which stars show.** Under a planet's air a star has the light it really sends (`stars::star_light`: 2.54 millionths
+of a lux for magnitude 0, a hundredth of that for every five magnitudes more), all of it in one pixel, seen by eyes used
+to the place. So the sky hides the ones it outshines: down to the sixth magnitude on a moonless night, about the fourth
+under a full Moon, the brightest alone at dusk, few beside a street's lamps. In space, where nothing is near their light,
+every star down to magnitude 6.5 is drawn white, as a choice: eyes used to a sunlit hull would see none.
+
+**Twilight fades** (`sky_frame.rs`): the glow, the constellations' lines and the halos fade by the Sun's depth below the
+horizon at the naked-eye limits (`NAKED_EYE`): the Milky Way between 18 and 12 degrees down, the lines
+between 18 and 7, the halos between 10 down and sunrise. Until 2026-12-22 they were held later, to carry
+the frame through the black stretch of BUG-141. Above 60 to 120 km the fades ease to full. The star directions use the equatorial frame fixed
 by BUG-139 (v0.1452, 2026-10-04): test `polaris_stands_due_north_at_the_latitude_all_night`.
 
 ### 2.7 Aurora
@@ -175,6 +222,9 @@ before the celestial transparent pass, so the air and an overcast deck cover it 
   sources; rebuild the glow with `node scripts/build-galaxy-glow.js` after a catalogue changes.
 - `data/constellations.json`: the lines and their stories. `data/environment/region_kinds.ron`: the
   aurora's ring angles and altitudes.
+- `ozone` in a planet's file: how much ozone, 1 for Earth's 300 Dobson units, 0 for none (the default).
+- `haze` in a planet's file: the haze's optical depth straight down, 0.065 for a clear day on Earth (the
+  default), 0.02 for very clean air, 0.3 for a thick summer haze. The planet tuner has sliders for both.
 - Not yet data: the weather fog table, the scattering constants and the twilight fade bands are
   code (each pinned by a test or a CPU twin).
 
@@ -194,17 +244,16 @@ before the celestial transparent pass, so the air and an overcast deck cover it 
   them into render offsets ([world-frames-and-coordinates.md](world-frames-and-coordinates.md)).
 - **One sky for the game and the Maps page**: both read `humanity_core::cosmos`.
 - **Every shader constant with a CPU twin moves with its twin** (`atmosphere.rs`, `key_lights.rs`,
-  `sun_disc.rs`, `sky_ambient.rs`).
+  `sun_disc.rs`, `atmo_luts.rs`).
 - **The Sun's brightness is the light's**: the disc's surface brightness is derived from
   `CELESTIAL_SUN_I`, never set on its own.
 
 ## 6. Limits and known gaps
 
-- **No eye adaptation or auto exposure.** One fixed tonemap (see [lighting.md](lighting.md)), so a
-  sky ten thousand times dimmer than day draws black: BUG-141 (open since 2026-10-04) has the sky
-  black at 10 degrees below the horizon. Its text names the multiple-scattering table as the
-  missing physics; that table now exists and the sky-view table samples it, so the remaining cause
-  needs re-diagnosis (not done here). The corona is also too faint to see until adaptation exists.
+- **The dusk is twice as bright as measured** 6 degrees down (the table in 2.2): the model has no haze
+  high up and one kind of ground. From orbit the thin limb is still the one-bounce march, without ozone.
+- **A moonlit night has a black sky**: only the Sun lights the air. The stars and airglow are a flat 0.0002
+  nits (`NIGHT_SKY`).
 - **No axial tilt**, no seasons in the Sun's path; the Moon's face turns by the real clock while
   Earth turns by the game clock, so on a faster game day the Moon's phase drifts from the hour.
 - **No rings and no other moons**: Saturn draws without rings (`frame_sky_body.rs`'s header
@@ -216,20 +265,19 @@ before the celestial transparent pass, so the air and an overcast deck cover it 
 
 ## 7. What is next
 
-Written plans, not this writer's: [renderer-roadmap.md](renderer-roadmap.md) section 6 (real light
-units, a physical camera and eye adaptation, then bloom and HDR displays); BUG-141's fix then moves
-the star fades to `NAKED_EYE`. [sky-spectrum-and-senses.md](sky-spectrum-and-senses.md) plans the
+Written plans, not this writer's: [renderer-roadmap.md](renderer-roadmap.md) section 0 (its rows O1 to O12
+are the outdoor list). [sky-spectrum-and-senses.md](sky-spectrum-and-senses.md) plans the
 sky in every band (HiPS tiles from radio to gamma), famous objects, the held-key constellation
 highlight, star portraits and augmented senses, in rungs 0 to 18 (its section 15).
 
 ## 8. Where to look
 
-- Wrong sky colour from the ground: `sky_view.rs`, `sky_view_lut.wgsl`, the blend near
+- Wrong sky colour from the ground: `atmo_luts.rs` and its tests, `sky_view_lut.wgsl`, `08-sky-light.wgsl`, the blend near
   `30-atmosphere.wgsl:910`; from orbit: `atmosphere_scattering` and `atmosphere.rs`.
 - Wrong Sun colour on the ground or a black terminator: `frame_sky_light.rs` and
   `key_lights.rs` (tests `from_low_orbit_over_the_night_side_the_frame_body_is_lit_by_the_sun`,
   `a_daytime_moon_shows_through_the_blue_sky`).
 - Stars in the wrong place: `sky_frame.rs` (tests over Silverdale's dawn sky) and `stars.rs`.
 - The Sun's disc or glare: `sun_disc.rs`, `sun_glare.rs`, `present.wgsl`.
-- History: BUG-139 and BUG-140 (fixed 2026-10), BUG-212 (fixed 2026-10-21), BUG-141 (open), in
+- History: BUG-139 and BUG-140 (fixed 2026-10), BUG-212 (fixed 2026-10-21), BUG-141 (fixed 2026-12-22), in
   `docs/BUGS.md`.

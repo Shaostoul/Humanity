@@ -98,7 +98,7 @@ impl Renderer {
 
     /// Register a material with an explicit material_type and return its handle (index).
     /// material_type: 0 = default panel grid, 1 = brushed metal, 2 = concrete, 3 = wood.
-    /// emissive: 0.0 = no glow, 1.0+ = self-illuminating (sun, lava, neon lights).
+    /// emissive: 0.0 = no glow, 1.0 = as bright as a lit lamp panel (`light::GLOW_UNITS`).
     pub fn add_material_typed(
         &mut self,
         base_color: [f32; 4],
@@ -118,10 +118,11 @@ impl Renderer {
         material_type: f32,
         emissive: f32,
     ) -> usize {
+        let relief = self.surface_relief.of_type(material_type).unwrap_or_default();
         let uniforms = MaterialUniforms {
             base_color,
             params: [metallic, roughness, material_type, emissive],
-            params2: [0.0; 4],
+            params2: [0.0; 4], finish: Default::default(), relief,
         };
         let buffer = self
             .device
@@ -145,7 +146,7 @@ impl Renderer {
             roughness,
             emissive,
             material_type,
-            params2: [0.0; 4],
+            params2: [0.0; 4], finish: Default::default(), relief,
             buffer,
             bind_group,
             albedo_bind_group: None,
@@ -159,7 +160,7 @@ impl Renderer {
     /// bind-group builders make internally: `add_textured_material` keeps
     /// the returned texture on the `Material` so later pixel updates can
     /// write into it in place.
-    fn create_albedo_texture(&self, rgba: &[u8], width: u32, height: u32) -> wgpu::Texture {
+    pub(super) fn create_albedo_texture(&self, rgba: &[u8], width: u32, height: u32) -> wgpu::Texture {
         assert_eq!(
             rgba.len(),
             width as usize * height as usize * 4,
@@ -255,13 +256,14 @@ impl Renderer {
         if same_size {
             let (tex, _, _) = self.materials[idx].albedo_texture.as_ref().expect("checked above");
             self.write_albedo_pixels(tex, rgba, width, height);
+            if let Some(drawn) = self.materials[idx].albedo_bind_group.as_mut() {
+                drawn.mean = super::room_blocks::picture_mean(rgba);
+            }
             return;
         }
-        let texture = self.create_albedo_texture(rgba, width, height);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bg = self.build_albedo_group_from_view(&view, &self.albedo_sampler);
-        self.materials[idx].albedo_bind_group = Some(bg);
-        self.materials[idx].albedo_texture = Some((texture, width, height));
+        let (drawn, texture) = self.albedo_of(rgba, width, height);
+        self.materials[idx].albedo_bind_group = Some(drawn);
+        self.materials[idx].albedo_texture = Some(texture);
         humanity_core::frame_costs::set_vram_keyed(
             "vram.textures",
             idx as u64,
@@ -287,12 +289,10 @@ impl Renderer {
     ) -> usize {
         // Retained form (rung 1): the texture stays on the Material so
         // `update_material_albedo_pixels` can write into it in place later.
-        let texture = self.create_albedo_texture(rgba, width, height);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let albedo_bind_group = self.build_albedo_group_from_view(&view, &self.albedo_sampler);
+        let (drawn, texture) = self.albedo_of(rgba, width, height);
         let idx = self.add_material_full(base_color, metallic, roughness, material_type, emissive);
-        self.materials[idx].albedo_bind_group = Some(albedo_bind_group);
-        self.materials[idx].albedo_texture = Some((texture, width, height));
+        self.materials[idx].albedo_bind_group = Some(drawn);
+        self.materials[idx].albedo_texture = Some(texture);
         // VRAM inventory (resource budgets increment 1). Keyed by material
         // index so a later in-place albedo swap REPLACES this figure instead of
         // adding to it.
@@ -425,11 +425,9 @@ impl Renderer {
         if idx >= self.materials.len() {
             return;
         }
-        let texture = self.create_albedo_texture(rgba, width, height);
-        let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
-        let bg = self.build_albedo_group_from_view(&view, &self.albedo_sampler);
-        self.materials[idx].albedo_bind_group = Some(bg);
-        self.materials[idx].albedo_texture = Some((texture, width, height));
+        let (drawn, texture) = self.albedo_of(rgba, width, height);
+        self.materials[idx].albedo_bind_group = Some(drawn);
+        self.materials[idx].albedo_texture = Some(texture);
         // The old texture is freed with its bind group, so the inventory
         // REPLACES this material's contribution rather than accumulating.
         humanity_core::frame_costs::set_vram_keyed(
@@ -450,14 +448,16 @@ impl Renderer {
         material_type: f32,
         emissive: f32,
     ) {
+        let relief = self.surface_relief.of_type(material_type);
         if let Some(mat) = self.materials.get_mut(idx) {
+            mat.relief = relief.unwrap_or(mat.relief);
             let uniforms = MaterialUniforms {
                 base_color,
                 params: [metallic, roughness, material_type, emissive],
                 // Preserve the stored per-material data vector: this method
                 // rewrites the whole buffer, and zeroing params2 here would
                 // wipe the cloud slab bounds on every frame update.
-                params2: mat.params2,
+                params2: mat.params2, finish: mat.finish, relief: mat.relief,
             };
             // The CPU-side copy tracks the uniform (v0.1108). A slot reused
             // for a different type - the machine rebuild does exactly this -
@@ -468,11 +468,8 @@ impl Renderer {
         }
     }
 
-    /// Set the material's second data vector (`material.params2` in the
-    /// shader) in place: stores the CPU copy (so `update_material_full`
-    /// preserves it) and writes just that 16-byte slice of the uniform
-    /// buffer. Today's only consumer is the type-15 cloud shell:
-    /// [slab base ratio, slab top ratio, planet radius km, 0].
+    /// Set the material's second data vector (`material.params2` in the shader; what it holds is the type's own)
+    /// in place: the CPU copy too, so `update_material_full` keeps it.
     pub fn update_material_params2(&mut self, idx: usize, params2: [f32; 4]) {
         if let Some(mat) = self.materials.get_mut(idx) {
             if mat.params2 == params2 {

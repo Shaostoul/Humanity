@@ -241,7 +241,7 @@ says and how it is taken back: section 5 and 10b.
 | Group invite | A ticket passed by hand or in a DM | 10c | As the message it came in |
 | Your profile | Anyone may ask for your public fields; fields you keep for friends need a pass from you | `handle_profile_request` | Friends-only fields close, since the pass is gone |
 | Member directory | Only people who chose to be listed | `src/relay/storage/members.rs` | Not per person |
-| The list of members in the chat | Every registered name and its identity key, to every connected app; online status is masked for people who hide it | `broadcast_full_user_list` | Not per person (section 9) |
+| The list of members in the chat | Every registered name and its identity key, to every connected app; online status is masked for people who hide it | `src/relay/handlers/member_list.rs` | Not per person (section 9) |
 | Marketplace contact | A direct message | | As a message |
 | Trade request | Your Trades setting: friends. A stranger you let in spends a knock and has an 80-character note | `handle_trade_request` | Hidden, never answered |
 | In the game world | People near you see each other's figure and name. There is no player-to-player chat in the shared world | `src/relay/handlers/game_interest.rs` | Figure, name and the "here" list are not drawn for you. They still stand there |

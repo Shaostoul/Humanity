@@ -6,7 +6,7 @@
 //! WHAT THE RELAY KEEPS. Every shell piece built in the shared world (a foundation, a wall, a
 //! window wall, a roof: the blueprints data/blueprints/basic.ron marks `shared: true`) is one row
 //! of `world_pieces` (storage/world_pieces.rs) and one entry in the [`PieceBook`] on the game
-//! world, filed under its FRAME (crates/humanity-ship/src/build_frames.rs: a plot, `plot:p3`, or one of the ship's
+//! world, filed under its FRAME (crates/humanity-ship/src/build_frames.rs: a plot, `plot:r0-38-0`, or one of the ship's
 //! shared spaces, `zone:commons`) with its pose measured from the frame's corner. The row is
 //! written BEFORE anyone is told, so nobody is ever shown a piece the relay could not bring back
 //! after a restart. Each frame counts its changes (`seq`: up by one for each piece built or taken
@@ -42,8 +42,9 @@
 //! distances, data/ship/shared_world.ron `delivery`: in view once within 250 m of a frame's floor,
 //! out again only past 300 m, the gap keeping someone at the edge from flickering): the whole
 //! list when the frame comes into view or they join (`game_pieces`, in parts of 128), then each
-//! change as it happens (`game_built`, `game_unbuilt`), and `game_frame_out_of_view` when it
-//! leaves their view. Whoever asked for a change is always answered, frame in view or not. A
+//! change as it happens (`game_built`, `game_unbuilt`). Those that leave their view are named together,
+//! in one `game_view` a move. A frame nobody has built in since the ship was made is never spoken of, and no word
+//! means just that (`PieceBook::spoken_of`): with homes standing all round the ring over a hundred frames are in view. Whoever asked for a change is always answered, frame in view or not. A
 //! change to many pieces at once (a plot given back, an erased account) is told as the frame's
 //! new list, one message per player, rather than a message per piece, which could overrun the
 //! relay's 256-message send queue (relay.rs `DEFAULT_BROADCAST_CAPACITY`).
@@ -51,11 +52,11 @@
 //! WHAT A GAME MISSED (the review of increment 5, findings 1, 2 and 5). A socket that falls
 //! behind that queue skips what it missed and stays open (relay.rs `recv_skipping_lag`), so a game
 //! can lose any of these messages without a word. Every 5 s, with the `game_time_sync`, each
-//! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view with
+//! player is sent a check ([`send_checks`], `game_pieces_check`): each frame in their view that was ever built in, with
 //! its `seq`, and their ranks as they stand now. Their game asks again for the list of any frame
 //! it holds at another `seq`, or does not hold, and forgets one the check does not name. A list
-//! asked for (`game_pieces_request`) comes even for a frame out of the asker's view, followed by
-//! `game_frame_out_of_view`, so a game can settle a build or take-down whose answer it lost
+//! asked for (`game_pieces_request`) comes even for a frame out of the asker's view, followed by a
+//! `game_view` that says it is gone, so a game can settle a build or take-down whose answer it lost
 //! wherever the player stands.
 //!
 //! WHAT THE RELAY LOGS (the proof rig reads these lines, scripts/lib/shared-build-judge.js; none
@@ -69,16 +70,18 @@
 //! Its own file because relay.rs and msg_handlers.rs are held to line budgets
 //! (tests/file_size_ratchet.rs): each makes one-line calls into it.
 
-use super::game_interest::send_to;
+use super::game_interest::{send_all, send_to};
 use super::game_state::{plot_owner_id, GameEntity, GameWorld};
 use humanity_core::ecs::components::Transform;
 use humanity_protocol::pq_crypto::{verify_plot_permit, PlotPermitError};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{NewPiece, Storage, StoredPiece};
-use humanity_ship::build_frames::{plot_frame_id, BuildFrame, BuildFrames, FrameKind};
+pub use humanity_ship::build_frames::plot_frame_id;
+use humanity_ship::build_frames::{BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, Action, FromRelay, Ranks, Reason, Refusal, ToRelay};
 use humanity_core::build_permission::{Permit, Why};
+use humanity_systems::construction::placement::quarter_turn;
 use humanity_systems::construction::BlueprintRegistry;
 use glam::{Quat, Vec3};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -167,7 +170,18 @@ impl PieceBook {
         self.by_frame.get(frame).map(|f| f.pieces.values().collect()).unwrap_or_default()
     }
 
-    /// `frame`'s count of changes since the relay started.
+    /// Whether players are told of `frame` at all: somebody has built in it, whether or not anything stands there now.
+    fn spoken_of(&self, frame: &str) -> bool {
+        self.seq_of(frame) > 0
+    }
+
+    /// The frames the player with key `key` has in view.
+    #[cfg(test)]
+    pub fn in_view_of(&self, key: &str) -> BTreeSet<String> {
+        self.views.values().find(|v| v.key == key).map(|v| v.frames.clone()).unwrap_or_default()
+    }
+
+    /// `frame`'s count of changes since the relay started, which counts the pieces it found there as the first.
     pub fn seq_of(&self, frame: &str) -> u64 {
         self.by_frame.get(frame).map_or(0, |f| f.seq)
     }
@@ -204,8 +218,13 @@ impl PieceBook {
     pub fn rejudge(&mut self, player: u64, at: Vec3, in_m: f32, out_m: f32) -> (Vec<String>, Vec<String>) {
         let Some(v) = self.views.get_mut(&player) else { return (Vec::new(), Vec::new()) };
         let (mut came, mut went) = (Vec::new(), Vec::new());
-        for f in &self.frames.frames {
-            let d = f.floor_distance(at);
+        // Those near enough to come into view, and those in view now however far off they are since.
+        let mut look = self.frames.around(at, out_m.max(in_m));
+        look.extend(v.frames.iter().filter_map(|id| self.frames.index_of(id)));
+        look.sort_unstable();
+        look.dedup();
+        for f in look.into_iter().map(|i| &self.frames.frames[i]) {
+            let d = self.frames.floor_distance(f, at);
             let seen = v.frames.contains(&f.id);
             if !seen && d <= in_m {
                 v.frames.insert(f.id.clone());
@@ -268,7 +287,9 @@ pub fn load_pieces(world: &mut GameWorld, db: &Storage) {
             left_out += 1;
             continue;
         }
-        book.by_frame.entry(p.frame.clone()).or_default().pieces.insert(p.piece_id, p);
+        let frame = book.by_frame.entry(p.frame.clone()).or_default();
+        frame.seq = 1;
+        frame.pieces.insert(p.piece_id, p);
         kept += 1;
     }
     tracing::info!("Game: ship {ship} keeps {kept} building piece(s) in its shared world ({left_out} left out)");
@@ -635,18 +656,19 @@ pub fn snapshot_messages(book: &PieceBook, frame: &str, viewer_did: &str, server
         .collect()
 }
 
-/// Send `player` the frames that came into their view (each one's whole list) and tell them of
-/// those that left it.
+/// Send `player` the names of the frames that left their view, in one message, and the whole list of each that came into it:
+/// of those somebody has built in, and not a word of the rest (`PieceBook::spoken_of`).
 fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[String], went: &[String]) {
     let Some(v) = book.views.get(&player) else { return };
     let (_, server_time, _) = now();
-    for frame in came {
+    let gone: Vec<String> = went.iter().filter(|f| book.spoken_of(f)).cloned().collect();
+    if !gone.is_empty() {
+        send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::View { gone }));
+    }
+    for frame in came.iter().filter(|f| book.spoken_of(f)) {
         for m in snapshot_messages(book, frame, &v.did, server_time) {
             send_to(state, HashSet::from([v.key.clone()]), &m);
         }
-    }
-    for frame in went {
-        send_to(state, HashSet::from([v.key.clone()]), &wire(&FromRelay::FrameOutOfView { frame: frame.clone() }));
     }
 }
 
@@ -654,22 +676,19 @@ fn send_view_changes(state: &RelayState, book: &PieceBook, player: u64, came: &[
 /// its pieces at once is told (see the top of this file).
 fn resend_frame(state: &RelayState, book: &PieceBook, frame: &str) {
     let (_, server_time, _) = now();
-    for v in book.viewers(frame) {
-        for m in snapshot_messages(book, frame, &v.did, server_time) {
-            send_to(state, HashSet::from([v.key.clone()]), &m);
-        }
-    }
+    let list = |v: &Viewer| -> Vec<_> { snapshot_messages(book, frame, &v.did, server_time).into_iter().map(|m| (HashSet::from([v.key.clone()]), m)).collect() };
+    send_all(state, book.viewers(frame).flat_map(list).collect());
 }
 
 /// Each player's check (`game_pieces_check`; the review of increment 5, findings 1 and 5), as (to,
-/// message): every frame in their view with its `seq`, and `ranks`, their ranks as read just now
+/// message): every frame in their view that somebody has built in, with its `seq`, and `ranks`, their ranks as read just now
 /// ([`ranks_of`]). A player whose ranks were not read (they joined since) is left for the next one.
 pub fn check_messages(book: &PieceBook, ranks: &HashMap<String, Ranks>) -> Vec<(HashSet<String>, serde_json::Value)> {
     book.views
         .values()
         .filter_map(|v| {
             let ranks = *ranks.get(&v.key)?;
-            let frames = v.frames.iter().map(|f| (f.clone(), book.seq_of(f))).collect();
+            let frames = v.frames.iter().filter(|f| book.spoken_of(f)).map(|f| (f.clone(), book.seq_of(f))).collect();
             Some((HashSet::from([v.key.clone()]), wire(&FromRelay::Check { frames, ranks })))
         })
         .collect()
@@ -696,9 +715,7 @@ pub async fn send_checks(state: &Arc<RelayState>) {
         })
         .collect();
     let world = state.game_world.read().await;
-    for (to, m) in check_messages(&world.pieces, &ranks) {
-        send_to(state, to, &m);
-    }
+    send_all(state, check_messages(&world.pieces, &ranks));
 }
 
 // ── The world's comings and goings ────────────────────────────────────────
@@ -746,21 +763,70 @@ pub fn take_down_frame(state: &RelayState, world: &mut GameWorld, db: &Storage, 
             return 0;
         }
     };
-    if let Some(f) = world.pieces.by_frame.get_mut(frame) {
-        let had = f.pieces.len() as u64;
-        f.pieces.clear();
-        f.seq += had;
-        if had > 0 {
-            resend_frame(state, &world.pieces, frame);
-        }
-    }
+    forget_frame(state, world, frame);
     if rows > 0 {
         tracing::info!("Game: {rows} piece(s) on {} came down with the plot", clean(frame));
     }
     rows
 }
 
-/// [`take_down_frame`] for the plot whose ship-file id is `plot` (`p3`): a plot given back.
+/// The relay's copies of every piece in `frame` go, their rows being gone or packed (homes_away.rs): the frame's count
+/// of changes moves on by one for each piece, and every player with it in view is sent its new, empty list.
+pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
+    let Some(f) = world.pieces.by_frame.get_mut(frame) else { return };
+    let had = f.pieces.len() as u64;
+    f.pieces.clear();
+    f.seq += had;
+    if had > 0 {
+        resend_frame(state, &world.pieces, frame);
+    }
+}
+
+/// Of `pieces`, which stood on plots of the same kind, those that can stand in `frame` now, as they will stand there: the
+/// blueprint is there still, the piece lies inside the plot and not where one stands already, and neither the frame nor the
+/// ship is full. Each stands from the plot's corner as it stood from its old one's, and turned half round about the
+/// middle with the rest of the home when one of the two plots is on an odd row (humanity_ship::half_turn).
+pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<StoredPiece> {
+    let book = &world.pieces;
+    let Some(place) = book.frames.get(frame) else { return Vec::new() };
+    let turned = |f: &BuildFrame| f.plot_id().is_some_and(humanity_ship::half_turn::turns);
+    let moved = |p: &StoredPiece| -> Option<(StoredPiece, Transform)> {
+        let (blueprint, from) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
+        let mut pose = local_pose(p);
+        if turned(from) != turned(place) {
+            let at = pose.position;
+            pose.position = Vec3::new(place.size.x - at.x, at.y, place.size.z - at.z);
+            pose.rotation = quarter_turn(2) * pose.rotation;
+        }
+        let exact = shared::pose_in_frame(blueprint, place, &pose).ok()?;
+        let (position, rotation, scale) = (exact.position.to_array(), exact.rotation.to_array(), exact.scale.to_array());
+        Some((StoredPiece { frame: frame.to_string(), position, rotation, scale, ..p.clone() }, exact))
+    };
+    let mut standing: Vec<Transform> = book.by_frame.get(frame).into_iter().flat_map(|f| f.pieces.values()).map(local_pose).collect();
+    let room = shared::MAX_PIECES_PER_WORLD.saturating_sub(book.count_all()).min(shared::MAX_PIECES_PER_FRAME.saturating_sub(standing.len()));
+    let mut fit = Vec::new();
+    for (piece, pose) in pieces.iter().filter_map(moved) {
+        if fit.len() < room && !standing.iter().any(|s| shared::same_box(s, &pose)) {
+            standing.push(pose);
+            fit.push(piece);
+        }
+    }
+    fit
+}
+
+/// `pieces`, whose rows stand in `frame` again (homes_away.rs), stand in the relay's copy too, and every player with the
+/// frame in view is sent its new list.
+pub fn put_up(state: &RelayState, world: &mut GameWorld, frame: &str, pieces: Vec<StoredPiece>) {
+    if pieces.is_empty() {
+        return;
+    }
+    let f = world.pieces.by_frame.entry(frame.to_string()).or_default();
+    f.seq += pieces.len() as u64;
+    f.pieces.extend(pieces.into_iter().map(|p| (p.piece_id, p)));
+    resend_frame(state, &world.pieces, frame);
+}
+
+/// [`take_down_frame`] for the plot whose ship-file id is `plot` (`r0-38-0`): a plot given back.
 pub fn take_down_plot(state: &RelayState, world: &mut GameWorld, db: &Storage, plot: &str) -> usize {
     take_down_frame(state, world, db, &plot_frame_id(plot))
 }
@@ -977,9 +1043,9 @@ async fn unbuild(state: &Arc<RelayState>, key: &str, raw: &serde_json::Value) {
 /// check that disagrees, a lost part) asks for the frame's whole list again, and one with a build
 /// or take-down whose answer it lost asks for that frame's list to settle it. Once a second per
 /// player, whichever frame (`PIECES_REQUEST_INTERVAL_MS`; the game paces its asks a little slower
-/// and asks again after a `rate_limited`). A frame out of their view is sent all the same, then
-/// `game_frame_out_of_view`, so their game settles what it asked about and keeps nothing of the
-/// frame (the review of increment 5, finding 2: answered with `game_frame_out_of_view` alone, a
+/// and asks again after a `rate_limited`). A frame out of their view is sent all the same, then a
+/// `game_view` that says it is gone, so their game settles what it asked about and keeps nothing of the
+/// frame (the review of increment 5, finding 2: answered with the word that it is out of view alone, a
 /// build in a frame out of view, the player having walked off or respawned at their door, could
 /// never be settled).
 async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Value) {
@@ -1007,7 +1073,7 @@ async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Va
         send_to(state, HashSet::from([key.to_string()]), &m);
     }
     if !v.frames.contains(&frame) {
-        send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::FrameOutOfView { frame }));
+        send_to(state, HashSet::from([key.to_string()]), &wire(&FromRelay::View { gone: vec![frame] }));
     }
 }
 
