@@ -32,13 +32,13 @@ fn every_row_of_the_ships_sheet_answers() {
     }
 }
 
-/// THE NUMBERS FOLLOW THE SHIP. Another number of homes a ring in the order is another ship, and the sheet says that one.
+/// THE NUMBERS FOLLOW THE SHIP. A smaller ring in the order is another ship, and the sheet says that one.
 #[test]
 fn another_order_gives_another_sheet() {
     let mut data = GenData::load(&data_dir()).expect("the generator's data");
     let id = humanity_ship::drums::Drums::load(&data_dir()).expect("drums.ron").world_ship;
     let before = ship_sheet(&data, &id, &ShipPowerData::load(), None).unwrap();
-    data.orders.iter_mut().find(|(o, _)| *o == id).unwrap().1.homes_per_ring *= 2;
+    data.orders.iter_mut().find(|(o, _)| *o == id).unwrap().1.size = humanity_ship::ship_gen::RingSize::Radius(before.plan.figures.radius_m * 0.8);
     let after = ship_sheet(&data, &id, &ShipPowerData::load(), None).unwrap();
     let sheet = rows();
     let said = |ship: &ShipSheet, from: &str| {

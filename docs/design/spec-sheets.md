@@ -106,7 +106,9 @@ not a sum of the game's, so it has no row until the game works it out. The weigh
 ## 8. Rungs, in build order (every one gets built; one working before many)
 
 1. **The mothership, read only** (built 2026-12-24): the widget, `data/sheets/ship.ron`, the live picture, opened from Colony.
-2. **Change the ship:** ring size, pairs, length, metal, roof, weight; numbers, picture and limits follow; save as mine.
+2. **Change the ship:** ring size, pairs, length, metal, roof, weight; numbers, picture and limits follow; save as mine. Compare
+   ships has a form that changes an order today (`order_panel`), and it writes over the shipped file: the form folds into the sheet,
+   and saves a copy.
 3. **Share:** picture, build code, technical drawing, side by side.
 4. **Vehicles and gear,** and the Workshop's third part to browse them.
 5. **You:** the character's sheet on Avatar.

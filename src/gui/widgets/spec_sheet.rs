@@ -206,15 +206,18 @@ pub fn draw_window(ctx: &Context, theme: &Theme, open_sheet: &mut Option<SpecShe
     // On a phone the window's whole body scrolls by itself (widgets/window_fit.rs).
     let scrolls = super::window_fit::small(ctx);
     super::dialog(ctx, theme, WINDOW_ID, &title, &mut open, |ui| {
-        ui.set_width(size.x);
         if scrolls {
             sheet.picture(ui, theme, vec2(ui.available_width(), size.y * PICTURE_TALL));
             sheet.rows(ui, theme);
-        } else if size.x >= SIDE_BY_SIDE {
+            return;
+        }
+        ui.set_width(size.x);
+        if size.x >= SIDE_BY_SIDE {
             ui.horizontal_top(|ui| {
                 sheet.picture(ui, theme, vec2(size.x * PICTURE_WIDE, size.y));
                 ui.add_space(theme.spacing_sm);
-                ScrollArea::vertical().id_salt("spec_sheet_rows").auto_shrink([false, false]).max_height(size.y).show(ui, |ui| sheet.rows(ui, theme));
+                // A column of its own: a scroll area lays its body out the way what holds it does, here side by side.
+                ui.vertical(|ui| ScrollArea::vertical().id_salt("spec_sheet_rows").auto_shrink([false, false]).max_height(size.y).show(ui, |ui| sheet.rows(ui, theme)));
             });
         } else {
             sheet.picture(ui, theme, vec2(size.x, size.y * PICTURE_TALL));
