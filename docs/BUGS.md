@@ -11900,3 +11900,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `web/chat/chat-dms.js` `addDmMessage` leaves a message that is on the screen already (`dmDrawn`: who, when and what).
 - **Held by**: "a message is drawn once, though its conversation is drawn again while it is kept" in
   `scripts/tests/send-target-web.test.js`, seen red with two rows, as the real check had it.
+
+## BUG-754: on the website, opening the chat box and closing it at once could mark notices seen that nobody saw (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: a message that came just as they opened and closed the chat box put no number on the bell.
+- **Cause**: the page around the box tells the chat inside that the box is open, or that the bell was pressed, by a message that comes a
+  moment later. The chat marked everything seen on that word, though the box could be closed again by then (BUG-723's fix asked only as
+  a notice arrives).
+- **Fix**: `web/chat/chat-notify.js` `markSeen` does nothing while the Notices are not on the screen; opening the box tells it again.
+- **Held by**: `scripts/tests/notify-list-web.test.js`, test 11, seen red for each of the two words. The bell's browser test
+  (`scripts/tests/top-bar-web.test.js`), which failed now and then on GitHub, failed for this: on a busy machine 14 times of 75 before the
+  fix and 0 of 75 after it.
