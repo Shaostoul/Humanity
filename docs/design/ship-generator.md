@@ -119,7 +119,7 @@ the ring), the world ship: two bare rings of S690QL steel, 2,322.4 m in radius a
 plots for homes a ring, a turn every 97 s (0.62 rpm). (Until 2026-12-23: 2,286 m and 63 blocks. Eight town centres
 stand evenly round 64.) Since the same day the last row pair is the herds' pasture
 (`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), and since 2026-12-24 eight town centres
-have their cells (`centres` in `data/ship/shared_places.ron`), so 16,750 homes stand on a ring. The tests in `tests.rs` pin these.
+have their cells (`centres` in `data/ship/shared_places.ron`), so 16,749 homes stand on a ring. The tests in `tests.rs` pin these.
 
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
@@ -155,8 +155,8 @@ nothing from aboard. Not yet: ships at the berths, lights at night, the cranes a
 while the rings turn, and what is inside it (the jump core, the reactors). Not seen in the game yet.
 
 The ship is 5,515 m long without its mast and the cooling blades (6,770 from the tip of one to the tips of the
-others) and 0.91 Gt without what fills the disc's tanks, 12 Mt: the hull 455 Mt, the floor and
-soil 305, the roof 101, the disc's frame 26, the spine 14 and the air 5. Question 39's
+others) and 0.93 Gt without what fills the disc's tanks, 12 Mt: the hull 474 Mt, the floor and
+soil 310, the roof 103, the disc's frame 27, the spine 14 and the air 5 (0.91 Gt until the ring had 64 blocks, 2026-12-23). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
 adds (1.14's hull to load 1.0): the hull carries 55.6 kPa, 722 mm of S690QL (5.67 t/m2), where
@@ -165,8 +165,8 @@ panes at 0.79 to 0.84 Gt counting the thicker glass alone (`rib-view.js`); the g
 the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
-past the floor; then the ship is 5,525 m long, the disc, skirt and collar 233 Mt and the whole ship
-1.11 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
+past the floor; then the ship is 5,525 m long, the disc, skirt and collar 240 Mt and the whole ship
+1.15 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
 or the disc.
 
 **The spine, built 2026-12-23** (master plan 3.22.4, 1.19 and 1.26; `gen_rules.ron`'s `spine`): a

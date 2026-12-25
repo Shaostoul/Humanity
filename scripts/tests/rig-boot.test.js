@@ -6,7 +6,7 @@
 // Gap 2: every rig copies the exe into its own folder AFTER the gate checked
 // the original, so a build finishing in between put an unchecked binary in the
 // rig; and a launch could hand itself off to a newer v*_HumanityOS.exe in
-// C:\Humanity (src/main.rs find_newer_exe), so the process that ran was not
+// C:\Humanity (src/program.rs find_newer_exe), so the process that ran was not
 // the file anybody checked.
 //
 // RED FIRST (2026-10-03, this file run against the scripts and src as they
@@ -104,6 +104,8 @@ const NOT_A_RIG = {
     "boots nothing: its one spawnSync runs scripts/code-map.js, and 'HumanityOS' is only the disk guard's folder under LOCALAPPDATA",
   "scripts/build-ab/tools.js":
     "boots nothing: the build A/Bs' helper runs cargo, rustc and the build slot, and 'HumanityOS' is only the slot's folder under LOCALAPPDATA",
+  "scripts/first-program-check.js":
+    "starts the small program with a stand-in for the engine behind it, on GitHub's Windows machine: no game, no world, no window of the game's",
   "scripts/check-updates.js":
     "boots nothing: it asks the toolchain and package tools what is out of date, and 'HumanityOS' is only its cache folder under LOCALAPPDATA",
 };
@@ -193,7 +195,7 @@ test("verify-runtime forwards --allow-other-build to the sweep it starts", () =>
 });
 
 test("find_newer_exe asks handoff_blocked_now before it looks for a newer build", () => {
-  const src = fs.readFileSync(path.join(REPO, "src", "main.rs"), "utf8");
+  const src = fs.readFileSync(path.join(REPO, "src", "program.rs"), "utf8");
   const i = src.indexOf("fn find_newer_exe");
   assert.ok(i >= 0);
   const body = src.slice(i, src.indexOf("\n}\n", i));

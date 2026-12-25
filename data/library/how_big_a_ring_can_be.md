@@ -148,7 +148,7 @@ cheap material where nothing does.**
 
 The fleet starts with the steel ship: two steel rings, each as big as steel can reasonably make it,
 4.6 km across and 2.7 km long, turning opposite ways between two still discs. Together they hold
-33,500 homes. The table's pair has 34,110. Ours is 73 m wider, so that eight town centres stand evenly round
+33,498 homes. The table's pair has 34,110. Ours is 73 m wider, so that eight town centres stand evenly round
 each ring, which adds 542 homes; the centres themselves take the room of 182, and a belt of grass at one end of each ring for its
 sheep, goats and cows that of 970. Each ring turns once every 97 seconds, and its wall is about 60 cm of steel. Steel makes the
 cheapest homes in the lineup, and the rest of it, up to the carbon fibre giants, follows once the

@@ -3372,6 +3372,38 @@ impl MachineHome {
         })
     }
 
+    /// Every pipe and cable: the written ones, and in each further town centre that stands those between two of its machines.
+    pub fn all_connections(&self) -> Vec<MachineConnection> {
+        let mut out = self.connections.clone();
+        if self.ship_part.centres.is_empty() {
+            return out;
+        }
+        let rows = self.all_instances();
+        let zone: std::collections::HashMap<&str, &str> = rows.iter().map(|i| (i.id.as_str(), i.zone.as_str())).collect();
+        for c in &self.connections {
+            for (place, its) in &self.ship_part.centres {
+                let centre = crate::ring_plots::centre_of(its).1;
+                let (from, to) = (format!("{}{centre}", c.from), format!("{}{centre}", c.to));
+                // Once for each centre, by the place it starts in.
+                if zone.get(c.from.as_str()) == Some(&place.as_str()) && zone.contains_key(to.as_str()) {
+                    out.push(MachineConnection { from, to, ..c.clone() });
+                }
+            }
+        }
+        out
+    }
+
+    /// What machine the placed one of this id is (an id `all_instances` gives, a further town centre's too), without placing
+    /// them all; None for a screen wall's cell and for an id that is none.
+    pub fn kind_of(&self, id: &str) -> Option<&str> {
+        let row = crate::ring_plots::centre_of(id).0;
+        if let Some(i) = self.instances.iter().find(|i| i.id == row) {
+            return Some(&i.machine);
+        }
+        let (prefix, n) = row.rsplit_once('_').and_then(|(p, n)| Some((p, n.parse::<u64>().ok()?)))?;
+        self.arrays.iter().find(|a| a.id_prefix == prefix && n < u64::from(a.rows) * u64::from(a.cols)).map(|a| a.machine.as_str())
+    }
+
     /// All placed machines: the explicit `instances` plus every `arrays` grid expanded
     /// row-major into individual instances, then the ship's own again in every further town centre that stands
     /// (`ShipPart::centres`), their ids ending as their zones' do. This is what the renderer should iterate.

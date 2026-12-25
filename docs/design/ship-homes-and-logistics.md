@@ -922,7 +922,7 @@ The rig (scripts/verify-copresence.js --plots, scripts/lib/copresence-judge.js `
 - **The chores have a built-in copy (finding 11)**, used when data/npc/chores.ron is missing or does not parse, so a relay with no data/ no longer stands its crew in the Commons' middle, inside the room block, wandering through its walls ("no chores without the file: 0 of 16"). It is named only after the disk read, which the rigs' compiled-in check requires (the first version failed it: "UNCLASSIFIED data/npc/chores.ron").
 - **The AI onboarding and QA tasks describe the ship (finding 12):** docs/ai/onboarding.md (and its Library copy), data/ai/onboarding.json and data/testing/qa_tasks.json; perception drops the hardcoded "Earth LEO, 400km altitude" and reports the clock's `time_scale`.
 - **The rig's crew checks (findings 13 to 16).** `crew_seen` reads the moment of the picture (one recorder frame and every nameplate straight after crew.png) and says "at least one crew figure visible", since the amber under a name is any crew figure's. New `crew_clear_of_walls`: no drawn crew position, in any recording, within 0.3 m of a wall of the door points (the relay test judges the walks it means; this, where the game draws them). The rig records 4 s of the crew after the step back into the world and after Respawn, judged like the rest, and `crew_back_after_rejoin` needs the whole crew drawn in each. The six guards no case could fail are pinned: a mutation script put each back into a copy of the judge and every one turned the suite red.
-- **On the ring the crew are looked for where they can be seen (2026-12-24).** The second home handed out there, `r0-35-1`, stands 307 m from the nearest place the crew work, past the relay's 250 m view, so with the walker joining first `crew_back_after_rejoin` could never pass. After the step back in and after Respawn the game now walks towards the Commons until three of the crew work in view, records there and walks back (`crewWatch` in scripts/lib/copresence-stage.js); from the first home that is no walk. The check itself is unchanged. The plan is tested; the run in the game is still to be made.
+- **On the ring the crew are looked for where they can be seen (2026-12-24).** The second home handed out there, `r0-35-1`, stands 307 m from the nearest place the crew work, past the relay's 250 m view, so with the walker joining first `crew_back_after_rejoin` could never pass. After the step back in and after Respawn the game now walks towards the Commons until three of the crew work in view, records there and walks back (`crewWatch` in scripts/lib/copresence-stage.js); from the first home that is no walk. The check itself is unchanged. The plan is tested; the run in the game is still to be made. On the ring of 64 blocks, the same day, the second home is `r0-33-0`, across the street from the first, and sees them from its door; a test holds the walk with a shorter view.
 - **The rig after the review (2026-10-04, a release build of the merged tree, `check-fresh-exe` PASS, another session's rig runs on the main checkout waited out):** `--plots` 67/67 walker-first, 67/67 game-first, 21/21 guest (runs 20261004-185154-plots-*); `--plots --entry menu` 67/67, 67/67, 21/21 (20261004-192147-plots-*); the default rig 22/22 (20261004-193042). The two new checks in every pair run: `crew_clear_of_walls` 6,540 to 17,670 drawn crew positions at least 0.3 m from all 202 walls, `crew_back_after_rejoin` all six crew drawn again after the step back in and after Respawn. With the meal clock on the shared 72x, the crew's meal walks to their seats now fall inside the recorded minutes (the look at 72x found Helm Officer Vex at his seat, (94.0, 1.0, 21.5)), and from the look all six crew were named on screen in one run and five in the rest.
 
 **Left for later:**
@@ -1346,8 +1346,8 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 
 ### 10.1 What there is today
 
-- The steel ship's grid has 18,432 plots a ring: 256 round it by 72 rows along it. 16,750 of them are homes; the rest
-  are eight town centres, parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,500 homes.
+- The steel ship's grid has 18,432 plots a ring: 256 round it by 72 rows along it. 16,749 of them are homes; the rest
+  are eight town centres, parks, commons, tram stops, ramps, lifts and the pasture. Two rings make 33,498 homes.
 - 112 can be lived in since 2026-12-23: every home's plot on both sides of Main Street (`data/ship/homes.ron`'s
   `columns`; twelve until that day, listed by hand as `p1` to `p12`, then the 56 of the even rows). The others are drawn as copies nobody can own
   (`plot_copies.rs`).
@@ -1488,7 +1488,7 @@ homes, and its reflections cost 0.5 to 1 ms.
 | 3. The floor map | The whole drum on the first town centre's square, its trees and lamp posts at the edges; the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
 | 4. Every column (the ship generator's F1 to F4; the claim, the save and the address are this section's) | A home at any cell of an even row, and streets to walk all the way round | A home a quarter of the way round: level floor, water and plants; one save lived in at column 0 and then at column 126; two people in different columns see each other in the right place; a whole lap on foot |
 | 5. The odd rows (F5) | Twice as many homes | Every door, lift and stair of a turned home walked; turned twice, its file is the same file |
-| 6. The second ring (F6) | 33,500 homes | As rung 4 |
+| 6. The second ring (F6) | 33,498 homes | As rung 4 |
 
 ---
 

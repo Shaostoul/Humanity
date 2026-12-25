@@ -31,6 +31,7 @@ fn old_cell() -> GenData {
     d.rules.grid.cell_around_m = 34.0;
     d.rules.grid.cell_along_m = 21.0;
     d.rules.sections.clear();
+    d.rules.centres = Default::default();
     (d.rules.power.near_star_all_on_mw, d.rules.power.near_star_average_mw, d.rules.power.food_under_lamps_mw) = (11.4, 1.0, 27.57);
     d
 }
@@ -154,7 +155,7 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     assert_eq!(steel.length_m, 2670.0);
     assert_eq!(steel.pair_pitch_m, 74.0);
     assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (64, 256, 36));
-    assert_eq!((steel.homes, steel.shared, steel.grass, steel.centre), (16_750, 1_082, 504, 96));
+    assert_eq!((steel.homes, steel.shared, steel.grass, steel.centre), (16_749, 1_083, 504, 96));
     assert_eq!(steel.margin_m, 0.0, "the ring is its whole row pairs and a path, no floor left at its ends");
     // 1.2 radii is 2,786.9 m, room for a 37th pair, which the order leaves out. An order for more rows than spin steadily gets
     // those that do.
@@ -212,7 +213,7 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
 
 #[test]
 fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
-    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s (33,500 and 97 s since 2026-12-24, with the pasture belts,
+    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s (33,498 and 97 s since 2026-12-24, with the pasture belts,
     // 64 blocks round and eight town centres), the rings bare (1.11) so
     // no water rides them; 2 x 2,670 m and the 80 m between them (the bearing gaps and the hub),
     // 5,420 m without the discs. The hull: the floor and the roof, 41.9 kPa, and, as glass-roof.js
@@ -227,7 +228,7 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     let p = plan(&d, "steel_ship");
     let f = &p.figures;
     assert!(p.refusals.is_empty(), "the steel ship is refused: {:?}", p.refusals);
-    assert_eq!(f.homes, 33_500);
+    assert_eq!(f.homes, 33_498);
     assert_eq!((60.0 / f.spin_rpm).round(), 97.0);
     let spins = [p.rings[0].spin_rad_s, p.rings[1].spin_rad_s];
     assert!((std::f64::consts::TAU / spins[0] - f.turn_s).abs() < 1e-9 && spins[1] == -spins[0], "the pair turns opposite ways, the first towards the way its columns are counted: {spins:?}");
@@ -461,7 +462,7 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// always open with a place to see stars or the planet."). As the rules ship, 1.16's: dry, the disc
 /// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL were it one plate, the size it had for 10 t/m2 of
 /// water), 60 m deep since 2026-12-24, with no skirt and no collar. 5,515 m long without its mast and the
-/// cooling blades on its back, the frame 26 Mt, the spine 14, the ship 0.91 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
+/// cooling blades on its back, the frame 26 Mt, the spine 14, the ship 0.93 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21, when it was 0.91: the
 /// hull 455 Mt, its band's end walls up to the gutters included, the floor and soil 305, the roof
 /// 101 (question 39's 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof),
 /// the air 5. Until question 39 the roof was a judgement of 0.3 t a square metre of floor, 23 Mt,
@@ -511,7 +512,7 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let m = &dry.figures.mass;
     assert_eq!(m.discs_back_t, 8.0 * (1_112_500.0 + 400_000.0), "eight tanks of water and eight of liquid air");
     let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t + m.spine_t;
-    assert!((all / 1e6 - 906.0).abs() < 4.0, "the ship: {all} t");
+    assert!((all / 1e6 - 933.0).abs() < 4.0, "the ship: {all} t");
 
     // With 3.22.5's 10 m of water.
     let mut rules = d.rules.clone();

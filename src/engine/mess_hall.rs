@@ -48,7 +48,7 @@ pub fn walk_to_counter() -> &'static str {
 /// a meal and water. Nothing else does, however much it looks like furniture.
 pub fn card_offers_meal(machines: Option<&humanity_ship::machines::MachineHome>, selected_id: Option<&str>) -> bool {
     let (Some(m), Some(id)) = (machines, selected_id) else { return false };
-    m.instances.iter().any(|i| i.id == id && i.machine == COUNTER_TYPE)
+    m.kind_of(id) == Some(COUNTER_TYPE)
 }
 
 /// How far `from` (the player's eyes) is from the nearest serving counter's walk-up label ON
@@ -60,7 +60,7 @@ pub fn nearest_counter_m(machines: Option<&humanity_ship::machines::MachineHome>
     let m = machines?;
     labels
         .iter()
-        .filter(|l| m.instances.iter().any(|i| i.id == l.machine_id && i.machine == COUNTER_TYPE))
+        .filter(|l| m.kind_of(&l.machine_id) == Some(COUNTER_TYPE))
         .filter(|l| humanity_ship::moves::on_my_storey(from.y, l.pos.y))
         .map(|l| l.pos.distance(from))
         .min_by(|a, b| a.total_cmp(b))

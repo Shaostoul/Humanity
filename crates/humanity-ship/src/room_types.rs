@@ -272,8 +272,8 @@ pub fn zone_words(id: &str, label: &str) -> String {
     {
         // Another town centre's: its name in the first, and the avenue it stands past.
         let (place, centre) = crate::ring_plots::centre_of(id);
-        if let Some(avenue) = centre.strip_prefix('-') {
-            return humanity_core::i18n::tf("ship_zones.at_avenue", &[("place", &zone_words(place, label)), ("avenue", &zone_words(avenue, ""))]);
+        if !centre.is_empty() {
+            return in_its_centre(id, zone_words(place, label));
         }
         let key = format!("ship_zones.{}", id.replace('-', "_"));
         if humanity_core::i18n::has(&key) {
@@ -291,6 +291,17 @@ pub fn zone_words(id: &str, label: &str) -> String {
     }
     let _ = id;
     label.to_string()
+}
+
+/// `name` of something in the shared zone `zone`, with the avenue it stands past when that is in another town centre than Main
+/// Street's: "Mess Hall, Avenue 15". The server build has no words, and there it is `name`.
+pub fn in_its_centre(zone: &str, name: String) -> String {
+    #[cfg(feature = "native")]
+    if let Some(avenue) = crate::ring_plots::centre_of(zone).1.strip_prefix('-') {
+        return humanity_core::i18n::tf("ship_zones.at_avenue", &[("place", &name), ("avenue", &zone_words(avenue, ""))]);
+    }
+    let _ = zone;
+    name
 }
 
 /// The key of the name of room `room` (an inner zone's id) in the ship's shared zone `zone`:

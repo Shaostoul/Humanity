@@ -245,8 +245,9 @@ impl Rides {
     }
 }
 
-/// The words for stop `stop`: `tram_stops.<id>`.
+/// The words for stop `stop`: `tram_stops.<id>`, the same in every town centre, whose trams call at its own stops only.
 fn stop_words(stop: &str) -> String {
+    let stop = humanity_ship::ring_plots::centre_of(stop).0;
     humanity_core::i18n::t_dyn(&format!("tram_stops.{}", stop.replace('-', "_"))).to_string()
 }
 

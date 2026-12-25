@@ -171,19 +171,23 @@ for (const [order, game, walker] of [["game-first", FIRST, SECOND], ["walker-fir
     assert.ok(inside(crew.cam, CS.crewPlace(report, TREE.crew)), "the crew look stands in the place the crew work in");
     assert.ok(crew.who >= 4, `${crew.who} of the crew work in view of it`);
     assert.equal(J.routeWalls([meet.cam, ...crew.waypoints], walls), null, "the way there crosses no wall");
-    // Where the crew are looked for after the game came back, the relay tells of some of them by name, never of nobody. At
-    // the first home that is its door; the second stands 307 m from where they work, past the relay's view, so the game
-    // walks towards them first.
+    // Where the crew are looked for after the game came back, the relay tells of some of them by name, never of nobody. Both
+    // homes handed out first are near enough to see them from the door. (Until the ring had 64 blocks, 2026-12-24, the second
+    // stood 307 m from where they work.) With a view too short for that the game walks towards them first.
     const sites = CS.crewSites(report, TREE.crew, TREE.shared);
-    const watch = CS.crewWatch(on.route, step, crew.cam, sites, VIEW_M);
-    assert.equal(watch.error, undefined, watch.error);
-    const told = CS.crewInView(sites, watch.at, VIEW_M);
-    assert.ok(told.length >= 3, `where it looks for them the game is told of ${told.length} of the crew: ${told.join(", ")}`);
-    assert.equal(watch.points.length > 0, game === SECOND, "only the second home is too far to see them from");
-    for (const way of [[step, ...watch.points], [watch.at, ...watch.back]]) {
-      assert.ok(J.routeWalls(way, walls) === null && J.bodyFits(way, walls), "the way there and back crosses no wall and a body fits");
+    const reach = (p) => sites.filter((c) => c.sites.length).map((c) => Math.max(...c.sites.map((s) => Math.hypot(s[0] - p[0], s[1] - p[1], s[2] - p[2])))).sort((a, b) => a - b)[2];
+    assert.ok(reach(crew.cam) < reach(step), "three of them work nearer the crew look than the door");
+    for (const [viewM, walks] of [[VIEW_M, false], [(reach(crew.cam) + reach(step)) / 2, true]]) {
+      const watch = CS.crewWatch(on.route, step, crew.cam, sites, viewM);
+      assert.equal(watch.error, undefined, watch.error);
+      const told = CS.crewInView(sites, watch.at, viewM);
+      assert.ok(told.length >= 3, `where it looks for them the game is told of ${told.length} of the crew: ${told.join(", ")}`);
+      assert.equal(watch.points.length > 0, walks, `with a view of ${viewM.toFixed(0)} m, three of them being within ${reach(step).toFixed(0)} m of the door`);
+      for (const way of [[step, ...watch.points], [watch.at, ...watch.back]]) {
+        assert.ok(J.routeWalls(way, walls) === null && J.bodyFits(way, walls), "the way there and back crosses no wall and a body fits");
+      }
+      assert.deepEqual(watch.back[watch.back.length - 1] || step, step, "and it ends where it began");
     }
-    assert.deepEqual(watch.back[watch.back.length - 1] || step, step, "and it ends where it began");
   });
 }
 

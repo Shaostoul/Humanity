@@ -28,11 +28,11 @@ edit re-checks the least.
   - `all(feature = "native", target_os = "android")`: `android.rs`
   - the crate root: `lib.rs`
   - test builds only: `save_load_body_tests.rs`, `save_load_slot_tests.rs`, `save_load_farm_tests.rs`
-- **Size:** 142,828 lines in 308 files, 24,607 of them in 83 test files.
-- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_view.rs` 315 of 315, `lib.rs` 1,238 of 1,245, `engine/frame_shells.rs` 1,287 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/map_feed.rs` 197 of 200, `engine/frame_sky_body.rs` 1,820 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/frame_water.rs` 720 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450.
+- **Size:** 142,829 lines in 308 files, 24,607 of them in 83 test files.
+- **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `engine/map_view.rs` 315 of 315, `lib.rs` 1,241 of 1,245, `engine/frame_shells.rs` 1,287 of 1,300, `engine/frame_near_trees.rs` 691 of 700, `engine/map_feed.rs` 197 of 200, `engine/frame_sky_body.rs` 1,820 of 1,850, `engine/map_rig.rs` 243 of 250, `engine/frame_water.rs` 720 of 750, `engine/map_rig_ship.rs` 109 of 115, `engine/map_cut.rs` 68 of 75, `engine/map_tiles.rs` 374 of 450.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 38, `relay` 2, `wasm` 1.
-- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also ai-protocol. **Uses today** (references in non-test code): core 1,097, systems 866, gui 726, ship 562, renderer 558, terrain 188, animation 148, net 80, music 34, protocol 10, relay 3.
-- **May be used by** (the plan): app. **Used today by:** app 9.
+- **May use** (the plan): core, protocol, ship, terrain, systems, relay, net, renderer, gui, music, animation; through those, also first, ai-protocol. **Uses today** (references in non-test code): core 1,097, systems 866, gui 726, ship 563, renderer 558, terrain 188, animation 148, net 80, music 34, protocol 10, relay 3.
+- **May be used by** (the plan): app, big-part. **Used today by:** app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,093 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -45,13 +45,8 @@ just test-lib --crate humanity-engine engine:: save_load:: wasm_entry:: android:
 | Item | References | From |
 |---|---:|---|
 | `engine::engine_boot::work_beside_the_data` | 3 | app 3 |
-| `engine::boot_ledger::EngineBoot` | 2 | app 2 |
-| `engine::launch_focus::launch_show` | 1 | app 1 |
-| `engine::sim_soak::cli_main` | 1 | app 1 |
-| `run` | 1 | app 1 |
-| `run_here` | 1 | app 1 |
 
-All 6 items shown.
+All 1 items shown.
 <!-- end generated -->
 
 ## Rules

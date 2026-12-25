@@ -7830,7 +7830,7 @@ he noticed the "2+ hour task".
 **Found by** the batch critic over v0.1559.0..47658aab9. Not operator-reported; nobody updates in-app today (the updater offers only signed releases).
 - **Symptom**: a person who started HumanityOS from a terminal, a .bat file or another launcher (it opens behind the other windows, visible) and then updated in-app got the restarted game back invisible: DWM-cloaked, no taskbar button, no Alt+Tab entry, silent, and impossible to click into; only Task Manager could end it, and it wrote a developer line to the boot ledger.
 - **Cause**: the restart script (`updater::create_restart_script`) wrote `set HUMANITY_NO_FOCUS=1` for every background launch. Since 8278f84f7 (hidden rig boots) NO_FOCUS also means "a developer asked for a quiet boot", which `engine::rig_window` hides.
-- **Fix**: `updater::restart_focus_line(behind, quiet)`: a foreground game comes back foreground (TAKE_FOCUS), a quiet developer boot comes back quiet (NO_FOCUS), and a background launch nobody asked to be quiet sets neither, so its cmd.exe parent brings it back behind the other windows and visible, as it started.
+- **Fix**: `updater::restart_focus(behind, quiet)`: a foreground game comes back foreground (TAKE_FOCUS), a quiet developer boot comes back quiet (NO_FOCUS), and a background launch nobody asked to be quiet sets neither, so its cmd.exe parent brings it back behind the other windows and visible, as it started.
 - **Held by**: `updater::tests::an_update_never_hides_a_persons_game` (seen red with the old rule: "a person's background launch comes back hidden: Some(\"set HUMANITY_NO_FOCUS=1\")").
 
 ## BUG-303: the relay's room graph gave Row Street's alleys and green no exits (FIXED 2026-11-14, found 2026-11-14)

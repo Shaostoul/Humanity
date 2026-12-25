@@ -173,8 +173,13 @@ pub fn things_of(home: &MachineHome, ship: &ShipStructure) -> (Vec<Thing>, Vec<F
     let mut things = Vec::new();
     let mut prints = Vec::new();
     for p in &placed {
+        let its = instances.get(&p.id);
+        // A further town centre's, on a ship made with that centre's column shut (the website's map).
+        if its.is_some_and(|(_, zone)| !ring_plots::centre_of(zone).1.is_empty() && ship.zone_index(zone).is_none()) {
+            continue;
+        }
         prints.push(Footprint::of_placed(p));
-        let Some((ty, zone)) = instances.get(&p.id) else { continue };
+        let Some((ty, zone)) = its else { continue };
         let Some(def) = home.catalog.get(ty) else { continue };
         things.push(Thing {
             id: p.id.clone(),

@@ -97,7 +97,7 @@ pub(crate) fn cards(state: &mut EngineState) {
         .map_or((1.0, 1.0), |m| m.breath_kg_day());
     let near = (r.room.0 - Vec3::splat(0.6), r.room.1 + Vec3::splat(0.6));
     for label in state.gui_state.build.machine_labels.iter_mut().filter(|l| in_box(&near, l.pos)) {
-        let Some(kind) = home.instances.iter().find(|i| i.id == label.machine_id).map(|i| i.machine.as_str()) else { continue };
+        let Some(kind) = home.kind_of(&label.machine_id) else { continue };
         let Some((value, good)) = figure(kind, &now, (o2_day, co2_day), refuge::numbers(&state.data_store).door_opens_under_kpa) else { continue };
         if let Some(row) = label.stats.iter_mut().find(|s| s.kind == "air") {
             (row.value, row.status) = (value, if good { "ok" } else { "low" }.to_string());
