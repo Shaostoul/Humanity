@@ -19,7 +19,7 @@ use humanity_systems::persistence::{SaveSlot, WorldSave};
 
 use crate::gui::pages::chat::access::rank_of;
 use crate::gui::pages::files::api::{Item, ItemFile};
-use crate::gui::pages::files::item_view;
+use crate::gui::pages::files::{self, item_view};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Hint as _};
@@ -110,6 +110,8 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut ask = None;
     // A home is walked through from inside the world, once it is there.
     let ready = state.world.world_entered && state.build.ship_structure.is_some();
+    let can_have_posted = files::signed_in_here(state);
+    let mut posted = false;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         if !widgets::section_disclosure(ui, theme, ("homes_sec", "show"), t("home_look.title"), None) { // i18n-exempt: a section id, never shown
@@ -144,6 +146,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if widgets::Button::secondary(t("home_look.example")).hint("home_look.example_hint").disabled(!ready).show(ui, theme) {
                 ask = Some(Ask::Example);
             }
+            if can_have_posted && widgets::Button::secondary(t("home_look.posted")).hint("home_look.posted_hint").show(ui, theme) {
+                posted = true;
+            }
         });
         if !ready {
             widgets::body_hint(ui, theme, t("home_look.play_first"));
@@ -152,6 +157,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
     ui.add_space(theme.spacing_sm);
+    if posted {
+        files::open_mine(state, KIND);
+    }
     if ask.is_some() {
         state.homes.look.ask = ask;
         state.enter_world();
@@ -247,6 +255,9 @@ pub fn open_form(state: &mut GuiState, home: PathBuf, picture: Option<PathBuf>) 
     }
     state.go(crate::gui::GuiPage::Files, crate::gui::How::From);
 }
+
+/// What a copy of a home is on the Files page (data/files/kinds.json).
+const KIND: &str = "home";
 
 /// The chat room for what people made (data/server/default_channels.json).
 pub(crate) const SHOWCASE: &str = "showcase";

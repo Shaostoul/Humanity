@@ -1,6 +1,6 @@
 # The home showcase: a copy of a home that others can walk through
 
-> **Checked against the code 2026-12-25.** Rungs 1, 2 and 4 of section 5 are built: the copy, walking through one, and posting it
+> **Checked against the code 2026-12-25.** Rungs 1 to 5 of section 5 are built: the copy, walking through one, and posting it
 > as a card in #showcase that others walk through.
 >
 > Code: `crates/humanity-systems/src/home_copy.rs` (the copy and what may be in it; `home_copy/shut.rs`,
@@ -72,7 +72,8 @@ The **example home** is the homestead a new person starts with, with every bed a
      the choice of who sees it says that;
    - the message goes when the room's keep time is up, and the item on the Files page stays. Taking a home back (rung 5)
      removes the item, not only the message.
-5. **Taking it back**: from the same place on the Your home page, and the card then says so.
+5. **Taking it back**. Built 2026-12-25: "Homes you posted", in the same place on the Your home page, opens the Files page on
+   the person's own homes, each with its Remove. The card in the chat then says the home isn't there.
 
 ## 6. How it is held
 

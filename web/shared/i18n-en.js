@@ -26620,6 +26620,8 @@ window.HOS_I18N_EN = {
     "post_hint": "Takes a picture from where you stand, then opens the form that puts this copy on the Files page with a card in #showcase. Nothing is sent until you send the form.",
     "post_note": "For the picture on the card, stand where the home looks its best first. The screens in the home go dark for it. The card opens this copy, never your own home.",
     "post_unverified": "On this server you aren't [[verified|verified_member]] yet, so others would see this home's address and no card to walk through. An admin of this server verifies people.",
+    "posted": "Homes you posted",
+    "posted_hint": "Opens the Files page on the homes you put there. Remove takes one back, and its card in #showcase then says it isn't there anymore.",
     "shut": "Rooms visitors find closed:",
     "shut_hint": "Ticked, visitors find this room closed: a copy of your home has its door and nothing behind it. A copy you put in #showcase before stays as it was.",
     "title": "Show your home",

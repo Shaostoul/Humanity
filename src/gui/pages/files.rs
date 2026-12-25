@@ -923,6 +923,22 @@ pub(crate) fn open_item_by_number(state: &mut GuiState, id: i64) {
     state.go(GuiPage::Files, crate::gui::How::From);
 }
 
+/// The Files page on what this person put there of one kind (the Your home page's "Homes you posted"), each with its Remove.
+pub(crate) fn open_mine(state: &mut GuiState, kind: &str) {
+    sync_server(state);
+    let (me, name) = (state.profile.profile_public_key.clone(), state.profile.user_name.clone());
+    let m = &mut state.tools.files;
+    // Named in the person filter also while the list holds nothing of theirs.
+    if !m.people.iter().any(|(key, _)| *key == me) {
+        m.people.push((me.clone(), name));
+    }
+    m.filters = Filters { kind: Some(kind.to_string()), by: Some(me), ..Default::default() };
+    m.search.clear();
+    m.place = Place::Shared;
+    reload_list(state);
+    state.go(GuiPage::Files, crate::gui::How::From);
+}
+
 /// Whether the whole Files page is members only on this server: its answer says, else its
 /// settings, else not known (public).
 pub(crate) fn members_only_server(state: &GuiState) -> bool {
