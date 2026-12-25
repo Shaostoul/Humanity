@@ -15,7 +15,7 @@ static check cannot see.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - no gate (every build): `renderer/`, `assets/`
-- **Size:** 106,489 lines in 172 files, 12,527 of them in 47 test files.
+- **Size:** 106,526 lines in 172 files, 12,527 of them in 47 test files.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `renderer/tree_cards.rs` 450 of 450, `renderer/tree_species.rs` 748 of 750, `renderer/capture.rs` 299 of 300, `renderer/materials.rs` 497 of 500, `renderer/celestial.rs` 1,918 of 1,950, `renderer/tree_allometry.rs` 540 of 560, `renderer/mod.rs` 2,651 of 2,800, `renderer/tree_mesh.rs` 5,974 of 6,400, `renderer/scene_draw.rs` 664 of 750, `renderer/surface.rs` 371 of 500, `renderer/material_bind_groups.rs` 251 of 350, `renderer/view_depth.rs` 155 of 250, `renderer/overlay_draw.rs` 242 of 550, `renderer/shadow_cutout.rs` 102 of 250.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 90, `wasm` 10.
 - **May use** (the plan): core, terrain. **Uses today** (references in non-test code): core 170, terrain 44.

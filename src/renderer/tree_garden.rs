@@ -19,8 +19,9 @@
 //!
 //! ONE OF THE PLANET'S OWN TREES (`PlantVisualDef::planet_tree`): a recipe can name a species of
 //! data/vegetation/trees.ron instead of a crown. It is that tree as it stands on the planet, at the height the recipe gives
-//! it, with its own bark and the pictures of its twigs, near and in a far garden alike, and its far picture is taken of the
-//! same tree (`planet_tree_to_picture`).
+//! it, with its own bark and the pictures of its twigs, and its far picture is taken of the same tree
+//! (`planet_tree_to_picture`). Plain it is the same branches and the same pictures without what nobody sees from there: the
+//! single leaves, which are for an arm's length away, and the thin wood; and of the pictures `PLAIN_CARDS`, each as much larger.
 //!
 //! A CHILD of `tree_mesh`, as `tree_species` is and for the same reason.
 
@@ -42,6 +43,9 @@ const ONE_IN: usize = 4;
 const THIN_M: f32 = 0.01;
 /// A fruit no thicker than this across its half is a dot on a plain tree, two pixels wide or three: an olive, a berry.
 const SMALL_M: f32 = 0.0125;
+/// How many pictures of twigs one of the planet's trees keeps when it is plain: with its wood it is to stay within the triangles
+/// of a plain tree of leaves, so that a row of them costs no more than a row of fruit trees.
+const PLAIN_CARDS: usize = 450;
 /// The thinnest wood of a bush close by.
 const THIN_IN_A_BUSH_M: f32 = 0.005;
 /// A leaf is a triangle seen from both sides (`blade`): so many vertices.
@@ -103,12 +107,20 @@ fn grows(id: &str, def: &PlantVisualDef, stage: u32) -> (f32, u32) {
     (def.height_m * (stage as f32 * 0.25).sqrt(), id.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193)))
 }
 
-/// The plant `id` standing in the ground at one of its four stages. None for a recipe that stands no tree. One of the planet's trees is the
-/// whole tree at every `detail`: most of its leaves are pictures already.
+/// The plant `id` standing in the ground at one of its four stages. None for a recipe that stands no tree.
 pub fn grown_tree(id: &str, def: &PlantVisualDef, stage: u32, wilt: f32, detail: Detail) -> Option<GrownTree> {
     if let Some(species) = planet_species(def) {
-        let tree = on_the_planet(species, id, def, stage, wilt);
-        let twigs = tree.cards.into_iter().map(|c| (c.layer, shed(&c.mesh, wilt))).collect();
+        let mut tree = on_the_planet(species, id, def, stage, wilt);
+        let mut twigs: Vec<_> = tree.cards.into_iter().map(|c| (c.layer, c.mesh)).collect();
+        if detail == Detail::Plain {
+            tree.mesh = PlantMeshBuilder::new();
+            tree.wood = thick_wood(species, id, def, stage, wilt);
+            let all: usize = twigs.iter().map(|(_, m)| m.vertices.len() / CARD_VERTICES).sum();
+            for (_, m) in &mut twigs {
+                *m = fewer_larger(m, CARD_VERTICES, m.vertices.len() / CARD_VERTICES * PLAIN_CARDS / all.max(PLAIN_CARDS));
+            }
+        }
+        let twigs = twigs.into_iter().map(|(layer, m)| (layer, shed(&m, wilt))).collect();
         return Some(GrownTree { packed: tree.mesh, planet: Some(PlanetTree { species, wood: tree.wood, twigs }) });
     }
     let crown = def.crown.as_ref()?;
@@ -118,13 +130,27 @@ pub fn grown_tree(id: &str, def: &PlantVisualDef, stage: u32, wilt: f32, detail:
 /// `species` as the recipe `def` of the plant `id` stands it: at the recipe's height, its colours wilted.
 fn on_the_planet(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wilt: f32) -> TreeBuild {
     let (h, seed) = grows(id, def, stage);
-    let thirsty = TreeDef {
+    build_tree_and_cards(&thirsty(species, wilt), h, seed)
+}
+
+/// `species` in its colours at `wilt`.
+fn thirsty(species: &TreeDef, wilt: f32) -> TreeDef {
+    TreeDef {
         trunk_color: wilted(species.trunk_color, wilt),
         leaf_color: wilted(species.leaf_color, wilt),
         blossom_color: wilted(species.blossom_color, wilt),
         ..species.clone()
-    };
-    build_tree_and_cards(&thirsty, h, seed)
+    }
+}
+
+/// The wood of `on_the_planet` without what is thinner than `THIN_M`, for its bark: the same branches, which grow the same however
+/// few leaves hang on them.
+fn thick_wood(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wilt: f32) -> PlantMeshBuilder {
+    let ((h, seed), species) = (grows(id, def, stage), thirsty(species, wilt));
+    let h = h.max(0.5);
+    let mut parts = TreeParts::new(&species, h);
+    parts.leave_out_m = THIN_M;
+    build_parts(parts, &species, h, seed, 0.05, &mut Vec::new()).wood
 }
 
 /// What is left of the pictures of twigs on a thirsty tree. Their colours are the pictures', which every tree of the species
@@ -193,7 +219,8 @@ fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: 
         wood = build_parts(thick, &tree, h, seed, 0.34, &mut Vec::new()).wood_packed;
     }
     if detail == Detail::Plain {
-        leaves = fewer_larger(&leaves, (crown.leaves as f32 * g * g) as usize / ONE_IN);
+        let keep = (crown.leaves as f32 * g * g) as usize / ONE_IN;
+        leaves = fewer_larger(&leaves, LEAF_VERTICES, keep.min(leaves.vertices.len() / LEAF_VERTICES / ONE_IN));
     }
 
     // As tall as the recipe says: its top twigs and their leaves grow past the trunk's end. And as wide: the crown's own reach,
@@ -231,13 +258,13 @@ fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: 
 
 /// `keep` of the leaves, one in `ONE_IN` at most, from all over the crown, and each as many times as large about its own
 /// middle as it stands for, so that they cover as much.
-fn fewer_larger(leaves: &PlantMeshBuilder, keep: usize) -> PlantMeshBuilder {
-    let all = leaves.vertices.len() / LEAF_VERTICES;
-    let keep = keep.min(all / ONE_IN).max(1);
+fn fewer_larger(leaves: &PlantMeshBuilder, corners: usize, keep: usize) -> PlantMeshBuilder {
+    let all = leaves.vertices.len() / corners;
+    let keep = keep.min(all).max(1);
     let k = (all as f32 / keep as f32).sqrt();
     let mut out = PlantMeshBuilder::new();
-    for leaf in leaves.vertices.chunks_exact(LEAF_VERTICES).enumerate().filter(|(n, _)| (n + 1) * keep / all > n * keep / all).map(|(_, leaf)| leaf) {
-        let mid = leaf.iter().fold([0.0f32; 3], |m, v| add(m, v.position, 1.0 / LEAF_VERTICES as f32));
+    for leaf in leaves.vertices.chunks_exact(corners).enumerate().filter(|(n, _)| (n + 1) * keep / all > n * keep / all).map(|(_, leaf)| leaf) {
+        let mid = leaf.iter().fold([0.0f32; 3], |m, v| add(m, v.position, 1.0 / corners as f32));
         for v in leaf {
             let mut v = *v;
             v.position = add(mid, sub(v.position, mid), k);
@@ -385,8 +412,8 @@ mod tests {
 
     /// ONE OF THE PLANET'S TREES FITS WHERE ITS RECIPE SAYS (2026-12-25): every recipe that names one names a tree the planet has, grown
     /// branch by branch; it stands as tall and as wide as the recipe tells whoever plants it, its crown is clear of a grown
-    /// person's head round its trunk, and it costs no more than a tree on the planet. Every tree is looked at before the test
-    /// speaks.
+    /// person's head round its trunk, and it costs no more than a tree with a crown may, close by and far off
+    /// (`a_garden_tree_has_a_full_crown`), as tall and as wide in both. Every tree is looked at before the test speaks.
     #[test]
     fn a_planets_tree_fits_its_recipe() {
         let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
@@ -396,29 +423,39 @@ mod tests {
         assert!(!named.is_empty(), "the blossoming cherry is the planet's");
         let (mut said, mut wrong) = (String::new(), 0);
         for (id, def, species) in named {
-            let Some(tree) = grown_tree(id, def, 4, 0.0, Detail::Full) else {
-                said += &format!("\nWRONG {id}: the planet has no {species}");
-                wrong += 1;
-                continue;
-            };
-            let planet = tree.planet.as_ref().expect("one of the planet's");
-            let meshes: Vec<&PlantMeshBuilder> = std::iter::once(&tree.packed).chain(planet.meshes()).collect();
-            let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-            for (l, h) in meshes.iter().filter(|m| !m.vertices.is_empty()).map(|m| bounds(m)) {
-                (lo, hi) = ([0, 1, 2].map(|k| lo[k].min(l[k])), [0, 1, 2].map(|k| hi[k].max(h[k])));
+            let mut good = true;
+            let mut sizes = String::new();
+            // The triangles of a tree with a crown at most, close by and far off (`a_garden_tree_has_a_full_crown`).
+            for (what, detail, most) in [("near", Detail::Full, MAX_TRIS), ("far off", Detail::Plain, 3_000)] {
+                let Some(tree) = grown_tree(id, def, 4, 0.0, detail) else {
+                    sizes += &format!(" the planet has no {species};");
+                    good = false;
+                    continue;
+                };
+                let planet = tree.planet.as_ref().expect("one of the planet's");
+                let meshes: Vec<&PlantMeshBuilder> = std::iter::once(&tree.packed).chain(planet.meshes()).collect();
+                let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+                for (l, h) in meshes.iter().filter(|m| !m.vertices.is_empty()).map(|m| bounds(m)) {
+                    (lo, hi) = ([0, 1, 2].map(|k| lo[k].min(l[k])), [0, 1, 2].map(|k| hi[k].max(h[k])));
+                }
+                let wide = (hi[0] - lo[0] + hi[2] - lo[2]) * 0.5;
+                // The lowest leaf within a metre and a half of the trunk.
+                let head = std::iter::once(&tree.packed).chain(planet.twigs.iter().map(|(_, m)| m)).flat_map(|m| &m.vertices).filter(|v| v.position[0].hypot(v.position[2]) < 1.5).map(|v| v.position[1]).fold(f32::MAX, f32::min);
+                let tris = |m: &PlantMeshBuilder| m.indices.len() / 3;
+                let (wood, twigs) = (tris(&planet.wood), planet.twigs.iter().map(|(_, m)| tris(m)).sum::<usize>());
+                let all = tris(&tree.packed) + wood + twigs;
+                good &= (hi[1] / def.height_m - 1.0).abs() < 0.15 && (wide / def.spread_m - 1.0).abs() < 0.15 && head > 1.9 && all <= most && twigs > 0;
+                sizes += &format!(" {what} {:.2} m tall (of {}), {wide:.2} m wide (of {}), its lowest leaf near the trunk {head:.2} m up, {all} triangles of {most}, {wood} of them wood and {twigs} pictures of twigs;", hi[1], def.height_m, def.spread_m);
             }
-            let wide = (hi[0] - lo[0] + hi[2] - lo[2]) * 0.5;
-            // The lowest leaf within a metre and a half of the trunk.
-            let head = std::iter::once(&tree.packed).chain(planet.twigs.iter().map(|(_, m)| m)).flat_map(|m| &m.vertices).filter(|v| v.position[0].hypot(v.position[2]) < 1.5).map(|v| v.position[1]).fold(f32::MAX, f32::min);
-            let tris: usize = meshes.iter().map(|m| m.indices.len() / 3).sum();
-            let good = (hi[1] / def.height_m - 1.0).abs() < 0.15 && (wide / def.spread_m - 1.0).abs() < 0.15 && head > 1.9 && tris <= MAX_TRIS && !planet.twigs.is_empty();
             wrong += !good as usize;
-            said += &format!("\n{} {id}, the planet's {species}: {:.2} m tall (of {}), {wide:.2} m wide (of {}), its lowest leaf near the trunk {head:.2} m up, {tris} triangles", if good { "good " } else { "WRONG" }, hi[1], def.height_m, def.spread_m);
+            said += &format!("\n{} {id}, the planet's {species}:{sizes}", if good { "good " } else { "WRONG" });
+            let Some(tree) = grown_tree(id, def, 4, 0.0, Detail::Full) else { continue };
             // A thirsty one has shed most of its twigs' leaves and none of its wood.
             let dry = grown_tree(id, def, 4, 1.0, Detail::Full).expect("the same tree");
             let count = |t: &GrownTree| t.planet.iter().flat_map(|p| &p.twigs).map(|(_, m)| m.vertices.len()).sum::<usize>();
             assert!(count(&dry) * 4 < count(&tree) && count(&dry) > 0, "{id}: {} of {} corners of twigs left", count(&dry), count(&tree));
-            assert_eq!(dry.planet.as_ref().map(|p| p.wood.vertices.len()), Some(planet.wood.vertices.len()), "{id}");
+            let wood = |t: &GrownTree| t.planet.as_ref().map(|p| p.wood.vertices.len());
+            assert_eq!(wood(&dry), wood(&tree), "{id}");
         }
         assert_eq!(wrong, 0, "{said}");
     }

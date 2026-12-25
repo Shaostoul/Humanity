@@ -1653,11 +1653,13 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   Banana and palm keep theirs: neither has such a crown.
 - **The cherry in blossom is the planet's own tree** (`planet_tree` in the same file, a species of
   `data/vegetation/trees.ron`): the one that stands in the Earth's woods, with its bark and the pictures of its twigs in
-  flower, pruned to 5.2 m so that people walk under it. The orchestrator: "ask first what Earth already does well, then connect
-  it". It is the whole tree wherever it is a mesh, near and far, and its far picture is taken of the same tree, so nothing
-  changes shape as you walk up to it. A thirsty one sheds its leaves and flowers. **The birch** is the second, a
-  slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. Maple and
-  oak are a line in the same file away, an oak only where the soil is deeper than the deck's 1.2 m.
+  flower, a young one of 6.5 m so that people walk under it. The orchestrator: "ask first what Earth already does well, then connect
+  it". Past 14 m it is the same branches without the single leaves and the thin wood, and with fewer and larger pictures of
+  twigs, so that a street of them costs no more than a street of fruit trees; its far picture is taken of the same tree. A
+  thirsty one sheds its leaves and flowers. **The birch** is the second, a
+  slim young one of 8 m: every other tree along the walk across the Fore Green, where the Hub Green has cherries. **The maple** is the
+  third: two on every park's lawn, to sit under. An oak is a line in the same file away, and only for soil deeper than the
+  deck's 1.2 m. **None of their branches is in the way** of a street, a lamp or a window: a test holds every plan to it.
 - **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
   farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
   and up to 7% taller or shorter, the same at each distance.
@@ -1665,8 +1667,9 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   Commons one stands on each side of the walk to the mess hall and in the middle of each long side of the playing field, and
   on a neighbourhood's commons one on each side of its door to Main Street.
 - **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
-  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. A cherry is 8,600 triangles at most, near and
-  far: the Commons' and the square's eight at once 0.16 ms, and the seven of each green by a tram stop 0.14 ms.
+  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree. One of the planet's keeps to the same, 8,600
+  triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a
+  measured frame can tell.
 - **Left**: a real banana.
 
 **The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
