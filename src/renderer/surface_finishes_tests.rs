@@ -115,6 +115,88 @@ fn cloth_under_light_from_everywhere_is_its_lobe_added_up() {
     }
 }
 
+/// A strand's three lobes in white light for each way it leans, as `strand_lobes` has them: the light and the eye lean
+/// `si` and `so` along it (sines), `phi` apart round it (its cosine). `t` is its tint.
+fn strand_lobes(si: f64, so: f64, phi: f64, t: f64, wide: [f64; 3]) -> [f64; 3] {
+    let fresnel = |c: f64| 0.0465 + 0.9535 * (1.0 - c).clamp(0.0, 1.0).powi(5);
+    let coco = ((1.0 - si * si) * (1.0 - so * so)).sqrt();
+    let half_phi = (0.5 + 0.5 * phi).sqrt();
+    let lean = (0.5 + 0.5 * (coco + si * so)).clamp(0.0, 1.0).sqrt().max(0.05);
+    let along = |k: usize, at: f64| (-0.5 * ((si + so - at) / wide[k]).powi(2)).exp() / (wide[k] * 2.5066);
+    let r = 0.25 * half_phi * fresnel((0.5 + 0.5 * (coco * phi + si * so)).clamp(0.0, 1.0).sqrt());
+    let bend = 1.0 / (1.19 / lean + 0.36 * lean);
+    let h = (half_phi * (1.0 + bend * (0.6 - 0.8 * phi))).min(1.0);
+    let into = 1.0 - fresnel(lean * (1.0 - h * h).sqrt());
+    let tt = into * into * (-3.65 * phi - 3.98).exp() * t.powf(0.5 * (1.0 - h * h * bend * bend).sqrt() / lean);
+    let back = fresnel(0.5 * lean);
+    let trt = (1.0 - back) * (1.0 - back) * back * (17.0 * phi - 16.78).exp() * t.powf(0.8 / lean);
+    [along(0, -0.12) * r, along(1, 0.06) * tt, along(2, 0.18) * trt]
+}
+
+/// A HAIR NEITHER MAKES LIGHT NOR HIDES IT (2026-12-25). Its lobes added up over every way light can come from: white hair
+/// sends on less than it gets, dark hair no more than a fifth and hardly any of that back, and what comes off the
+/// outside of it (3 to 6 parts in a hundred) is what the shader mirrors of the light from all round.
+#[test]
+fn a_strand_sends_on_no_more_light_than_it_gets() {
+    for text in [
+        "0.0465 + 0.9535 * pow(clamp(1.0 - c, 0.0, 1.0), 5.0)",
+        "(vec3<f32>(si + so) - vec3<f32>(-0.12, 0.06, 0.18)) / g_strand_wide",
+        "exp(-0.5 * off * off) / (g_strand_wide * 2.5066)",
+        "0.25 * half_phi * strand_fresnel(",
+        "exp(-3.65 * phi - 3.98) * pow(tint, vec3<f32>(0.5 * sqrt(1.0 - h * h * bend * bend) / lean))",
+        "back * exp(17.0 * phi - 16.78) * pow(tint, vec3<f32>(0.8 / lean))",
+        "min(sqrt(0.1 + 0.7 * g_strand_wide.x), 1.0)",
+    ] {
+        assert!(SHADER.contains(text), "88-surface-finishes.wgsl no longer says {text}: change the test's copy with it");
+    }
+    let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    assert!(main.contains("let ch_narrow = vec3<f32>(0.36, 0.18, 0.72);") && main.contains("4.0 * ch_wind * ch_wind"), "the lobes' widths");
+    let sum = |so: f64, t: f64, wide: [f64; 3]| {
+        let (n, m) = (240, 180);
+        let mut all = [0.0f64; 3];
+        for i in 0..n {
+            let si = (f64::from(i) + 0.5) / f64::from(n) * 2.0 - 1.0;
+            for j in 0..m {
+                let phi = ((f64::from(j) + 0.5) / f64::from(m) * PI).cos();
+                let l = strand_lobes(si, so, phi, t, wide);
+                (0..3).for_each(|k| all[k] += l[k] * (1.0 - si * si).sqrt() * (2.0 / f64::from(n)) * (2.0 * PI / f64::from(m)));
+            }
+        }
+        all
+    };
+    for wind in [0.0f64, 0.35, 0.75] {
+        let wide = [0.36f64, 0.18, 0.72].map(|w| (w * w + 4.0 * wind * wind).sqrt());
+        for so in [0.0, 0.5, 0.8] {
+            let [off, through, round] = sum(so, 1.0, wide);
+            assert!((0.3..1.0).contains(&(off + through + round)), "white, wound {wind}, seen at {so}: {off:.3} {through:.3} {round:.3}");
+            let dark = sum(so, 0.015, wide);
+            assert!(dark.iter().sum::<f64>() < 0.2 && dark[2] < 0.005, "dark, wound {wind}, seen at {so}: {dark:.3?}");
+            // The mirror's share, as `env_brdf` gives it for a strand (f0 0.04).
+            let rough = (0.1 + 0.7 * wide[0]).sqrt().min(1.0) as f32;
+            let nv = (1.0 - so * so).sqrt() as f32;
+            let q = [1.0 - rough, 0.0425 - 0.0275 * rough, 1.04 - 0.572 * rough, 0.022 * rough - 0.04];
+            let k = (q[0] * q[0]).min((-9.28 * nv).exp2()) * q[0] + q[1];
+            let mirror = f64::from(0.04 * (q[2] - 1.04 * k) + 1.04 * k + q[3]);
+            assert!((mirror - off).abs() < 0.035 && mirror < off + 0.01, "wound {wind}, seen at {so}: the lobe {off:.3}, the mirror {mirror:.3}");
+        }
+    }
+}
+
+/// EVERY LIGHT IS ON THE HAIR, NOT THE SUN'S ALONE: the strand's shine is in the one place that every light goes
+/// through, and hair's own part of the main shader lights nothing by itself.
+#[test]
+fn hair_shines_by_every_light() {
+    let light = &SHADER[SHADER.find("fn finish_light(").expect("one light")..];
+    assert!(light[..light.find("let h = normalize(v + l);").unwrap()].contains("return hair_light(l, color, strength, n, v, albedo);"));
+    let round = &SHADER[SHADER.find("fn finish_ambient(").expect("all round")..];
+    assert!(round.contains("} else if (g_strand_wide.x > 0.0) {"), "and what comes from all round");
+    let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    let hair = &main[main.find("// Type 26: CARD HAIR, brows and lashes").expect("hair")..];
+    let hair = &hair[..hair.find("material_type >= 17.5").expect("what comes after it")];
+    assert!(hair.contains("g_strand = ") && hair.contains("g_finish = true;"));
+    assert!(!hair.contains("body_sun") && !hair.contains("proc_emissive"), "hair lights itself by the Sun alone again");
+}
+
 /// Skin1 of Jensen's table with its own colour (0.44, 0.22, 0.13): light spreads 0.75, 0.32 and 0.18 mm, so
 /// the edge of the shade is red.
 #[test]

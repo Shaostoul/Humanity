@@ -2734,8 +2734,8 @@ pub const FEATURE_SHADOW_ATLAS: &str = "HAS_SHADOW_ATLAS";
 /// in the surface pipelines alone, the class that draws such a model.
 pub const FEATURE_ROOM_SPECULAR: &str = "HAS_ROOM_SPECULAR";
 
-/// Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs, 88-surface-finishes.wgsl). A FEATURE switch
-/// whose guards in the shared fragment code all also ask the material whether it has a finish. Live in the
+/// Skin, cloth, clear coats, eyes and hair (2026-12-23, renderer/surface_finishes.rs, 88-surface-finishes.wgsl). A FEATURE switch
+/// whose guards in the shared fragment code all also ask the material whether it has a finish (hair always has). Live in the
 /// surface pipelines alone, the class that draws people and what they wear.
 pub const FEATURE_FINISHES: &str = "HAS_FINISHES";
 

@@ -36,12 +36,12 @@
     //   columns       of the picture, one picked for each strip; coat and fine: for the short coat and the hairline
     curls: [
         (at: 0.00, coil: 0.0, pitch: 120, wave: 1, stand: 0.00, lift: 0.25, frizz: 0.04, soft: 0.030, rise: 14, width: 25, turn: 0.15, per: 5.0, columns: [1, 1, 2, 2, 3], coat: 0, fine: 3),
-        (at: 0.15, coil: 4.0, pitch: 110, wave: 1, stand: 0.00, lift: 0.25, frizz: 0.05, soft: 0.032, rise: 16, width: 24, turn: 0.15, per: 6.0, columns: [1, 2, 4, 5], coat: 0, fine: 3),
-        (at: 0.35, coil: 9.0, pitch: 80, wave: 1, stand: 0.00, lift: 0.28, frizz: 0.08, soft: 0.038, rise: 21, width: 23, turn: 0.20, per: 6.0, columns: [4, 4, 5, 2], coat: 0, fine: 3),
-        (at: 0.55, coil: 9.0, pitch: 38, wave: 0, stand: 0.08, lift: 0.45, frizz: 0.14, soft: 0.045, rise: 28, width: 16, turn: 0.60, per: 5.0, columns: [4, 4, 5], coat: 0, fine: 3),
-        (at: 0.70, coil: 8.0, pitch: 27, wave: 0, stand: 0.20, lift: 0.55, frizz: 0.18, soft: 0.055, rise: 36, width: 14, turn: 0.70, per: 4.5, columns: [4, 4, 5], coat: 0, fine: 7),
-        (at: 0.85, coil: 6.0, pitch: 18, wave: 0, stand: 0.60, lift: 0.85, frizz: 0.30, soft: 0.080, rise: 44, width: 22, turn: 0.50, per: 3.0, columns: [6, 6, 7, 4], coat: 6, fine: 7),
-        (at: 1.00, coil: 5.0, pitch: 15, wave: 0, stand: 0.96, lift: 1.00, frizz: 0.45, soft: 0.100, rise: 50, width: 34, turn: 0.30, per: 2.2, columns: [6, 6, 7], coat: 6, fine: 7),
+        (at: 0.15, coil: 4.0, pitch: 110, wave: 1, stand: 0.00, lift: 0.25, frizz: 0.05, soft: 0.032, rise: 16, width: 24, turn: 0.15, per: 8.0, columns: [1, 2, 4, 5], coat: 0, fine: 3),
+        (at: 0.35, coil: 9.0, pitch: 80, wave: 1, stand: 0.00, lift: 0.28, frizz: 0.08, soft: 0.038, rise: 21, width: 23, turn: 0.20, per: 9.0, columns: [4, 4, 5, 2], coat: 0, fine: 3),
+        (at: 0.55, coil: 9.0, pitch: 38, wave: 0, stand: 0.08, lift: 0.45, frizz: 0.14, soft: 0.045, rise: 28, width: 16, turn: 0.60, per: 8.0, columns: [4, 4, 5], coat: 0, fine: 3),
+        (at: 0.70, coil: 8.0, pitch: 27, wave: 0, stand: 0.20, lift: 0.55, frizz: 0.18, soft: 0.055, rise: 36, width: 14, turn: 0.70, per: 8.0, columns: [4, 4, 5], coat: 0, fine: 7),
+        (at: 0.85, coil: 6.0, pitch: 18, wave: 0, stand: 0.60, lift: 0.85, frizz: 0.30, soft: 0.080, rise: 44, width: 22, turn: 0.50, per: 5.0, columns: [6, 6, 7, 4], coat: 6, fine: 7),
+        (at: 1.00, coil: 5.0, pitch: 15, wave: 0, stand: 0.96, lift: 1.00, frizz: 0.45, soft: 0.100, rise: 50, width: 34, turn: 0.30, per: 3.0, columns: [6, 6, 7], coat: 6, fine: 7),
     ],
 
     // The styles, in the order the character page shows them.

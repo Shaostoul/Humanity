@@ -1,10 +1,10 @@
-// ── FINISHES: SKIN, CLOTH, CLEAR COATS AND EYES (2026-12-23, renderer roadmap rung 4) ──
+// ── FINISHES: SKIN, CLOTH, CLEAR COATS, EYES AND HAIR (2026-12-23, renderer roadmap rung 4) ──
 //
 // How a surface takes light past its colour and its gloss (docs/design/surface-finishes.md, renderer/surface_finishes.rs,
 // data/materials/surface_finishes.ron). Light that lands on skin comes out again a little way off, so its shade has
 // no hard edge and the edge is red. Cloth is a field of fibres that catch light where you look along them.
 // Paint, varnish and the wet of an eye are a clear layer with a reflection of its own. A material that
-// names no finish (kind 0) runs none of this.
+// names no finish (kind 0) runs none of this. Hair names none: it is known by its own material (type 26).
 
 const FINISH_SKIN: f32 = 1.0;
 const FINISH_CLOTH: f32 = 2.0;
@@ -31,6 +31,10 @@ var<private> g_coat_n: vec3<f32> = vec3<f32>(0.0);
 // light goes past where the surface turns from the lamp, and there it would shade itself.
 var<private> g_soft_out: f32 = 0.0;
 var<private> g_soft_low: f32 = -1.0;
+// Hair: which way its strands run here, and how wide each of their three lobes is (0: this is no hair). Set where the
+// strands' picture is read (90-fragment-main.wgsl).
+var<private> g_strand: vec3<f32> = vec3<f32>(0.0);
+var<private> g_strand_wide: vec3<f32> = vec3<f32>(0.0);
 
 struct Finished {
     albedo: vec3<f32>,
@@ -96,11 +100,60 @@ fn cloth_all_round(nv: f32, a: f32) -> f32 {
     return 0.5504 - 0.2761 * q - 0.0982 * nv + (0.124 - 0.2793 * q + 0.113 * nv) / a;
 }
 
+// ── HAIR ── (Karis 2016, "Physically Based Hair Shading in Unreal": Marschner's strand of 2003 in closed form.)
+// Each strand is a clear, tinted cylinder with scales that lean toward its tip. Light comes off its surface, goes
+// straight through it, or goes in, off the far side and out again. Until 2026-12-25 only the Sun did that, so by a
+// lamp and in the shade hair was matt.
+fn strand_fresnel(c: f32) -> f32 {
+    return 0.0465 + 0.9535 * pow(clamp(1.0 - c, 0.0, 1.0), 5.0);
+}
+
+fn strand_lobes(l: vec3<f32>, v: vec3<f32>, tint: vec3<f32>) -> vec3<f32> {
+    let si = clamp(dot(l, g_strand), -1.0, 1.0);
+    let so = clamp(dot(v, g_strand), -1.0, 1.0);
+    let coco = sqrt((1.0 - si * si) * (1.0 - so * so));
+    // Round the strand from the light to the eye, and how far both lean along it.
+    let phi = clamp((dot(l, v) - si * so) / max(coco, 1.0e-4), -1.0, 1.0);
+    let half_phi = sqrt(0.5 + 0.5 * phi);
+    let lean = max(sqrt(clamp(0.5 + 0.5 * (coco + si * so), 0.0, 1.0)), 0.05);
+    // The scales' tilt moves the first lobe toward the root and the others toward the tip.
+    let off = (vec3<f32>(si + so) - vec3<f32>(-0.12, 0.06, 0.18)) / g_strand_wide;
+    let along = exp(-0.5 * off * off) / (g_strand_wide * 2.5066);
+    let r = 0.25 * half_phi * strand_fresnel(sqrt(clamp(0.5 + 0.5 * dot(l, v), 0.0, 1.0)));
+    let bend = 1.0 / (1.19 / lean + 0.36 * lean);
+    let h = min(half_phi * (1.0 + bend * (0.6 - 0.8 * phi)), 1.0);
+    let into = 1.0 - strand_fresnel(lean * sqrt(1.0 - h * h));
+    let tt = into * into * exp(-3.65 * phi - 3.98) * pow(tint, vec3<f32>(0.5 * sqrt(1.0 - h * h * bend * bend) / lean));
+    let back = strand_fresnel(0.5 * lean);
+    let trt = (1.0 - back) * (1.0 - back) * back * exp(17.0 * phi - 16.78) * pow(tint, vec3<f32>(0.8 / lean));
+    return vec3<f32>(along.x * r) + along.y * tt + along.z * trt;
+}
+
+// One light on a head of hair: what its strands throw on among each other comes out softly, past the edge of the
+// shade too (a quarter of the way round, as much less in the full light); and each strand's own shine. Nothing shines
+// through from behind the head, where not every lamp's shadow is known.
+fn hair_light(l: vec3<f32>, color: vec3<f32>, strength: f32, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>) -> vec3<f32> {
+    let nl = dot(n, l);
+    let si = dot(l, g_strand);
+    let soft = max(nl + 0.25, 0.0) / 1.5625;
+    let shine = strand_lobes(l, v, max(albedo, vec3<f32>(1.0e-4))) * sqrt(max(1.0 - si * si, 0.0)) * smoothstep(-0.7, -0.1, nl);
+    return (albedo / PI * soft + shine) * (color * strength);
+}
+
+// How rough a mirror is that spreads what stands round it as the strands do. The first lobe's width is of two angles
+// added, twice a facet's lean, and side by side the strands are round.
+fn hair_rough() -> f32 {
+    return min(sqrt(0.1 + 0.7 * g_strand_wide.x), 1.0);
+}
+
 // One light on a surface with a finish: the lamp stands at `lamp`, `dist` off, `panel` its shape
 // (shiny_lamp), all 0 for the Sun.
 fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>, strength: f32, n: vec3<f32>,
     v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32, f0: vec3<f32>, ao: f32,
     lamp: vec3<f32>, dist: f32, panel: vec4<f32>) -> vec3<f32> {
+    if (g_strand_wide.x > 0.0) {
+        return hair_light(l, color, strength, n, v, albedo);
+    }
     let h = normalize(v + l);
     let nl = dot(n, l);
     let hv = max(dot(h, v), 0.0);
@@ -169,6 +222,12 @@ fn finish_ambient(chalk: vec3<f32>, p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32
         let r = mix(roughness, g_oil.y, g_oil.x);
         let e = env_brdf(r, nv);
         out = out * (vec3<f32>(1.0) - f0 * e.x - vec3<f32>(e.y));
+        out = out + finish_mirror(p, flat_n, n, v, r, f0, ao, indirect, under_sky, room, deck, follows);
+    } else if (g_strand_wide.x > 0.0) {
+        // Off the outside of the strands. (`n` stands square to them, so what is mirrored lies on their cone.)
+        let r = hair_rough();
+        let e = env_brdf(r, nv);
+        out = out * (1.0 - f0.x * e.x - e.y);
         out = out + finish_mirror(p, flat_n, n, v, r, f0, ao, indirect, under_sky, room, deck, follows);
     }
     if (g_coat.x > 0.0) {

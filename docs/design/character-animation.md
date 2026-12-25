@@ -878,8 +878,8 @@ modified client flooding them, and from flicker harassment.
 - **Cloth** is material type 25 with a pack: the colour times the texture, and the normal map through a
   cotangent frame from the screen derivatives (Schueler 2013; skinned vertices carry no tangent).
 - **Hair, brows and lashes** are type 26, in Scheuermann's two passes (2004): an opaque pass keeping the
-  cards' solid core (alpha 0.8 or more) and a blended pass for the fringe, shaded after Karis 2016 and coloured
-  by the look's hair colour. The engine has no MSAA, so alpha-to-coverage is impossible. With temporal
+  cards' solid core (alpha 0.8 or more) and a blended pass for the fringe, shaded after Karis 2016 under every light
+  ([surface finishes](surface-finishes.md)) and coloured by the look's hair colour. The engine has no MSAA, so alpha-to-coverage is impossible. With temporal
   anti-aliasing on, the core pass draws the fringe by hashed alpha instead (`renderer/hashed_alpha.rs`).
 
 ### The two pools

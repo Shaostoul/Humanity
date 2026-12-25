@@ -8,8 +8,10 @@
 use glam::{IVec3, Vec3};
 use humanity_core::hair_recipe::{HairRecipe, HairStyle, HairValues, Head};
 
-/// The most points and triangles one head of hair has: a fuller one is drawn with fewer pieces to a curl.
-pub const MOST: (usize, usize) = (16_000, 14_600);
+/// The most points and triangles one head of hair has: a fuller one is drawn with fewer pieces to a curl. (Until
+/// 2026-12-25 it was 16,000 and 14,600, which left a wave four straight pieces and a ringlet two to a turn: up close
+/// they were zigzags.)
+pub const MOST: (usize, usize) = (27_000, 25_000);
 
 /// Short strips along the hairline, so that it does not start all at once.
 const FINE: u32 = 110;
@@ -403,11 +405,25 @@ fn picture_from(long: f32) -> f32 {
     0.025 * (1.0 - (0.08 / long.max(0.08)))
 }
 
+/// A smooth curve from `a` to `b`, which it leaves and reaches going `out` and `into` (Hermite's): where it is at
+/// `t` from 0 to 1, and which way it goes there.
+fn between(a: Vec3, b: Vec3, out: Vec3, into: Vec3, t: f32) -> (Vec3, Vec3) {
+    let (t2, t3) = (t * t, t * t * t);
+    let at = a * (2.0 * t3 - 3.0 * t2 + 1.0) + out * (t3 - 2.0 * t2 + t) + b * (3.0 * t2 - 2.0 * t3) + into * (t3 - t2);
+    (at, (a - b) * (6.0 * t2 - 6.0 * t) + out * (3.0 * t2 - 4.0 * t + 1.0) + into * (3.0 * t2 - 2.0 * t))
+}
+
 /// A strip's points and triangles along its line.
 fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
     let whole = s.line[s.line.len() - 1].2;
     let from = picture_from(whole);
     let mut j = 0;
+    // The line's points stand up to 45 mm apart, so between them it runs as a smooth curve through them all: how
+    // fast it goes at a point is by its two neighbours.
+    let goes = |i: usize| {
+        let (a, b) = (s.line[i.saturating_sub(1)], s.line[(i + 1).min(s.line.len() - 1)]);
+        (b.0 - a.0) / (b.2 - a.2).max(1.0e-6)
+    };
     // Each ring: its middle, which way is out there, and across.
     let rings: Vec<(Vec3, Vec3, Vec3, f32, f32)> = (0..=pieces)
         .map(|i| {
@@ -426,14 +442,15 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
             }
             let ((a, ao, a_s), (b, bo, b_s)) = (s.line[j], s.line[j + 1]);
             let t = ((want - a_s) / (b_s - a_s).max(1.0e-6)).clamp(0.0, 1.0);
-            let along = (b - a).normalize_or_zero();
+            let (at, along) = between(a, b, goes(j) * (b_s - a_s), goes(j + 1) * (b_s - a_s), t);
+            let along = along.normalize_or_zero();
             let o = ao.lerp(bo, t);
             let o = (o - along * o.dot(along)).normalize_or_zero();
             let across = along.cross(o);
             let turn = s.start + s.turns * f * std::f32::consts::TAU;
             // The curl comes in over the first 3 cm; a wave goes side to side more than in and out.
             let wide = s.coil * smooth(want / 0.03);
-            let mid = a.lerp(b, t) + o * (turn.cos() * wide * if s.waves { 0.35 } else { 1.0 }) + across * (turn.sin() * wide);
+            let mid = at + o * (turn.cos() * wide * if s.waves { 0.35 } else { 1.0 }) + across * (turn.sin() * wide);
             (mid, o, across, turn, f)
         })
         .collect();
@@ -563,6 +580,25 @@ mod tests {
             }
         }
         assert!(picture_from(0.05) == 0.0 && picture_from(0.5) > 0.02 && picture_from(3.0) < 0.025);
+    }
+
+    /// WAVES AND RINGLETS ARE ROUND (2026-12-25; the operator, of a picture from close: people "look very outside graphics
+    /// wise compared to the rest of the ship"): from one piece of a strip to the next its edge turns by little.
+    #[test]
+    fn waves_and_ringlets_are_round() {
+        for (style, most) in [("hair_wavy", 25.0f32), ("hair_ringlets", 60.0)] {
+            let (h, _) = on_dummy(style, &Default::default());
+            // One edge of each strip: every second point, as long as the picture runs on down it.
+            let edge: Vec<&HairPoint> = h.points.iter().step_by(2).collect();
+            let mut turns: Vec<f32> = edge
+                .windows(3)
+                .filter(|w| w[0].uv[1] < w[1].uv[1] && w[1].uv[1] < w[2].uv[1])
+                .map(|w| (w[1].at - w[0].at).angle_between(w[2].at - w[1].at).to_degrees())
+                .collect();
+            turns.sort_by(f32::total_cmp);
+            let usual = turns[turns.len() / 2];
+            assert!(usual < most, "{style}: an edge turns by {usual:.1} degrees from piece to piece, half of them by more");
+        }
     }
 
     /// THE LENGTH SLIDER: longer hair reaches lower, shorter hair not as low.

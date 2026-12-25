@@ -244,8 +244,11 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   coil the hairs point every way, and the first close picture of an afro showed a heap of flat shards in the sun. Beside
   each bundle the picture now says how far its hairs wind, and the shine is spread that much wider. Coiled hair is also
   darker towards its root, where it lies in among the rest.
-- **Cost:** at most 16,000 points and 14,600 triangles, each seen from both sides; a style that wants more gets fewer pieces to a
-  curl. It is grown once, off the frame, when the look changes. All styles share one picture, 2.7 MB.
+- **Waves and curls are round.** A strip runs as a smooth curve through its line's points, and a wave is drawn with nine pieces, a
+  ringlet with about seven to a turn. Until 2026-12-25 they were four and two, and from close by they were zigzags.
+- **Every light is on it**: the lamps, and what stands round it, as well as the Sun ([surface finishes](surface-finishes.md)).
+- **Cost:** at most 27,000 points and 25,000 triangles, each seen from both sides; a style that wants more gets fewer pieces to a
+  curl. That is 1.1 MB more on the graphics card for each of the 17 nearest people than with 16,000 and 14,600. It is grown once, off the frame, when the look changes. All styles share one picture, 2.7 MB.
 
 Next, in this order: wet and oily hair (darker, in clumps, a sharper shine); single strands for whoever stands close; growth of
 about 1.25 cm a month and cutting it, with a switch that turns it off. Then braids, locs, twists, a ponytail and a bun, brows and

@@ -1,15 +1,15 @@
-# Surface finishes: skin, cloth, clear coats and eyes
+# Surface finishes: skin, cloth, clear coats, eyes and hair
 
 Code: `src/renderer/surface_finishes.rs`, `assets/shaders/pbr/88-surface-finishes.wgsl`.
 Data: `data/materials/surface_finishes.ron`; a body's regions name theirs in `data/characters/bodies/*.ron`.
-Checked against the code: 2026-12-23.
+Checked against the code: 2026-12-25.
 
 A surface used to be a colour and a gloss, so a face was painted plaster, a shirt was matt plastic and an eye
 three flat rings. A finish says how a surface takes light past that. It is a row in a data file, and a material
 names one or none. (A room's trim and wall choices are "room finishes", a different thing:
 [room-finishes.md](room-finishes.md).)
 
-## The four kinds
+## The kinds
 
 - **Skin.** Light goes in and comes out again a little way off, red furthest (0.75 mm, against 0.32 green and
   0.18 blue). So the edge of a shade has no hard line, and it is red. How far follows from how much skin
@@ -30,6 +30,12 @@ names one or none. (A room's trim and wall choices are "room finishes", a differ
   that mirrors the room. The dome's curve, 7.83 mm, is from
   [Navarro's review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707). Pupils are wide in the dark and small
   in the Sun, by how bright the picture is.
+- **Hair**, brows and lashes. A strand is a clear, tinted cylinder: light comes off its outside, goes through it, or goes in, off
+  the far side and out again. The three lobes are
+  [Karis's (2016)](https://blog.selfshadow.com/publications/s2016-shading-course/karis/s2016_pbs_epic_hair.pdf). What the
+  strands throw on among each other comes out softly, past the edge of the shade too. Hair names no row in the file: it is known by
+  its material (type 26), and the picture of its strands says which way they run and how far they wind. Until 2026-12-25 only the
+  Sun made it shine, so by a lamp, indoors and in the shade it was matt.
 
 The oil, how rough each cloth is, the pupil's two sizes and the eye white's colour are estimates; the data file
 says so beside each.
@@ -42,7 +48,8 @@ behind the switch `HAS_FINISHES`, so ground, water, plants and clouds are compil
 extra pass, no video memory past 80 bytes a material.
 
 The softness is a short formula in place of a look-up picture: light's flat edge run through the published
-profile. `surface_finishes_tests.rs` lays the profile over a ball the long way and compares.
+profile. `surface_finishes_tests.rs` lays the profile over a ball the long way and compares. It also adds up a
+strand's lobes over every way light can come from: white hair must not send on more than it gets.
 
 The bodies' eyes have their picture coordinates laid flat round the front of the ball
 (`scripts/gen-makehuman-body.js`), with no seam and no pole where the iris is.
@@ -58,7 +65,6 @@ Settings > Graphics > Skin, cloth and paint: on, or off (colour and gloss alone,
   picture of its own, blurred. It waits for the reflections' targets (roadmap rung 3b).
 - The shade of the lids on the eye comes with contact shadows (rung 9).
 - Teeth and tongue: the bodies have no inside of a mouth.
-- Hair has a shading of its own, which only the Sun lights.
 - Varnish on wood and lacquer on furniture: the coat is there, but no furniture names it.
 
 ## What it costs

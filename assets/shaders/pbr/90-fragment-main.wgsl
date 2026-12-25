@@ -1622,43 +1622,20 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
                 ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
             }
-            // KARIS 2016, "Physically Based Hair Shading in Unreal" (Marschner 2003 in closed
-            // form): the reflection R off the cuticle, shifted toward the root by the scales' tilt;
-            // the transmission TT through the strand (the glow of backlit hair); the second
-            // reflection TRT, shifted the other way and tinted by the hair. The strand runs along
-            // the texture's V (MakeHuman's cards run their strands down the texture).
+            // Which way the strands run: along the picture's V (MakeHuman's cards run theirs down it too). Every light
+            // on them, the Sun's, the lamps' and what comes from all round, is 88-surface-finishes.wgsl's (`hair_light`,
+            // `finish_ambient`). The lobes' widths are of the light's and the eye's lean added: 0.36 is a usual strand.
             let ch_det = uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x;
             var ch_strand = (wp_dy * uv_dx.x - wp_dx * uv_dy.x) * sign(ch_det);
             ch_strand = ch_strand - normal * dot(normal, ch_strand);
             let ch_sl = dot(ch_strand, ch_strand);
             if (ch_sl > 1.0e-20) {
-                let ch_T = ch_strand * inverseSqrt(ch_sl);
-                let ch_L = normalize(body_sun_dir());
-                let ch_sin_i = clamp(dot(ch_L, ch_T), -1.0, 1.0);
-                let ch_sin_o = clamp(dot(view_dir, ch_T), -1.0, 1.0);
-                let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
-                let ch_shift = 0.06; // about 3.5 degrees: the cuticle scales' tilt
-                let ch_beta = 0.18; // the lobes' width (radians) at a typical strand roughness
-                let ch_narrow = vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
-                let ch_wide = sqrt(ch_narrow * ch_narrow + ch_wind * ch_wind);
-                let ch_m = (vec3<f32>(ch_th, ch_th, ch_th) - vec3<f32>(-ch_shift, 0.5 * ch_shift, 1.5 * ch_shift))
-                    / ch_wide;
-                let ch_M = exp(-0.5 * ch_m * ch_m) / (ch_wide * 2.5066);
-                // The azimuth between the light and the eye across the strand.
-                let ch_lp = ch_L - ch_T * ch_sin_i;
-                let ch_vp = view_dir - ch_T * ch_sin_o;
-                let ch_cos_phi = dot(ch_lp, ch_vp) * inverseSqrt(max(dot(ch_lp, ch_lp) * dot(ch_vp, ch_vp), 1.0e-12));
-                let ch_cos_half = sqrt(clamp(0.5 + 0.5 * ch_cos_phi, 0.0, 1.0));
-                let ch_fresnel = 0.0465 + 0.9535 * pow(1.0 - clamp(sqrt(clamp(0.5 + 0.5 * dot(ch_L, view_dir), 0.0, 1.0)), 0.0, 1.0), 5.0);
-                let ch_NR = 0.25 * ch_cos_half * ch_fresnel;
-                let ch_NTT = exp(-3.65 * ch_cos_phi - 3.98);
-                let ch_NTRT = exp(17.0 * ch_cos_phi - 16.78);
-                let ch_tint = albedo;
-                let ch_spec = vec3<f32>(ch_M.x * ch_NR) + ch_M.y * ch_NTT * ch_tint + ch_M.z * ch_NTRT * ch_tint * ch_tint;
-                let ch_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-                let ch_shadow = sun_shadow(in.world_position, max(abs(dot(normal, ch_L)), 0.05));
-                let ch_cos_i = sqrt(max(1.0 - ch_sin_i * ch_sin_i, 0.0));
-                proc_emissive = proc_emissive + ch_spec * g_key.rgb * ch_cos_i * ch_day * ch_shadow;
+                g_strand = ch_strand * inverseSqrt(ch_sl);
+                let ch_narrow = vec3<f32>(0.36, 0.18, 0.72);
+                g_strand_wide = sqrt(ch_narrow * ch_narrow + 4.0 * ch_wind * ch_wind);
+                g_finish = true;
+                // Its shade is looked up past the edge of the light too, for what shines through its outermost strands.
+                g_soft_low = 0.05;
             }
         }
     }
