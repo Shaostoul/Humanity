@@ -1,84 +1,40 @@
+# THROWAWAY: the website's corner tests, then the bell's test with its fix taken out, which must fail.
 name: Pictures
-
-# Draws the app's pages on GitHub's machines, for when the PC's build line is long (2026-12-23): the
-# snapshot tests of src/gui/ui_snapshots.rs asked for by name, their PNGs kept as the run's `pictures`.
-#
-#   gh workflow run pictures.yml --ref <branch> -f names="corners menu_page"
-#   gh run watch <id> -i 120
-#   gh run download <id> -n pictures -D <a new folder>
-#
-# A name is what `just snapshot` takes, a beginning of one draws every page it begins. The drawing is
-# done by a software driver (Mesa's llvmpipe), so a picture from here shows where things stand and what
-# they say; it says nothing about exact colours on a real GPU, and nothing about frame time.
-#
-# Started by hand only, by someone who may write to the repo; it reads the code and writes nothing back.
-# The names reach the shell through the environment, never pasted into its text, and anything but
-# letters, digits, underscores and spaces is refused (scripts/tests/pictures-workflow.test.js).
 on:
-  workflow_dispatch:
-    inputs:
-      names:
-        description: 'The snapshots to draw, by name with spaces between: corners menu_page'
-        required: true
-        type: string
-
+  push:
+    branches: [ claude/four-corners-draw ]
 permissions:
   contents: read
-
 concurrency:
-  group: pictures-${{ github.ref }}
+  group: draw-${{ github.ref }}
   cancel-in-progress: true
-
 jobs:
-  draw:
-    name: draw the pages asked for (Linux, software driver)
+  web:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
-      - name: Install Rust (the version rust-toolchain.toml pins)
-        run: |
-          rustup toolchain install
-          rustc -V
-
-      - name: Install Linux deps (the desktop build's two, and Mesa's software Vulkan driver)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libasound2-dev libudev-dev mesa-vulkan-drivers
-
-      # verify.yml's native-tests-linux makes this cache; it is only read here.
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: native-linux-tests
-          save-if: false
-
       - uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
-
-      # Last `ls`: a page skipped for want of a driver, or a name no snapshot has, still passes as a
-      # test, so no picture at all fails the step.
+      - name: The website's tests of the corners
+        id: tests
+        continue-on-error: true
+        run: node --test --test-concurrency=2 scripts/tests/chat-box-web.test.js scripts/tests/corner-shades-web.test.js scripts/tests/corners-web.test.js scripts/tests/top-bar-web.test.js scripts/tests/tab-names-web.test.js scripts/tests/corners-layout-web.test.js scripts/tests/menu-chapters-web.test.js scripts/tests/hints-web.test.js scripts/tests/notify-list-web.test.js scripts/tests/apps-web.test.js scripts/tests/home-plans-look-web.test.js scripts/tests/menu-look-web.test.js scripts/tests/navigation-web.test.js scripts/tests/mission-web.test.js scripts/tests/help-topics.test.js scripts/tests/i18n-before-page-web.test.js scripts/tests/icons-web.test.js scripts/tests/chat-access-web.test.js scripts/tests/chat-rows-web.test.js scripts/tests/files-web.test.js
       - name: Draw
-        env:
-          NAMES: ${{ inputs.names }}
-          LC_ALL: C
-        run: |
-          plain='^[A-Za-z0-9_ ]*[A-Za-z0-9_][A-Za-z0-9_ ]*$'
-          if ! [[ "$NAMES" =~ $plain ]]; then
-            echo "The names may hold only letters, digits, underscores and spaces."
-            exit 1
-          fi
-          read -ra asked <<< "$NAMES"
-          filters=()
-          for name in "${asked[@]}"; do filters+=("snapshot_${name#snapshot_}"); done
-          rm -f tests/snapshots/*.png
-          node scripts/lib-tests.js --crate humanity-engine "${filters[@]}" --ignored --test-threads=1 --nocapture --run-timeout-min 40
-          ls -l tests/snapshots/*.png
-
+        run: mkdir -p target/pictures/tab && node scripts/tab-throwaway.js /calendar 2560x1440,1280x720
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: pictures
-          path: tests/snapshots/*.png
-          if-no-files-found: ignore
+          name: web-pictures
+          path: target/pictures/tab/*.png
+      - run: test "${{ steps.tests.outcome }}" = success
+  broken:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Each check fails once what it holds is broken
+        run: node scripts/red-throwaway.js
