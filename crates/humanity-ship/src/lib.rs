@@ -142,6 +142,8 @@ pub mod streets;
 /// The whole generated ship as one small model file, for its spec sheet's picture
 /// (docs/design/spec-sheets.md, rung 1).
 pub mod ship_model;
+/// data/ship/house_sign.ron: the house number by every gate (docs/design/ship-homes-and-logistics.md question 19).
+pub mod house_sign;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
 /// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).

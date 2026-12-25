@@ -164,6 +164,12 @@ impl HomeMap {
         self.ring.as_ref().map(|r| r.plan.said.cols)
     }
 
+    /// The homes' numbers as the server wrote them down, with the ring they are of; None while the ship's own count is right.
+    pub fn written(&self) -> Option<(usize, &[u32])> {
+        let said = &self.ring.as_ref()?.plan.said;
+        (!said.written.is_empty()).then_some((said.ring as usize, said.written.as_slice()))
+    }
+
     /// What was asked for, once.
     pub fn take_ask(&mut self) -> Option<Ask> {
         self.ask.take()

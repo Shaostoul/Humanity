@@ -22,7 +22,7 @@
     away_days: 30,
 
     // HOMES HELD FOR SOMEBODY, one row each: (home: "1", person: "did:hum:..."). That home goes to them and to nobody else, the next time
-    // they join without a home here, however long they stay away. On the map of homes it reads as lived in for everybody else.
+    // they join without a home here, however long they stay away. On the map of homes it reads as taken for everybody else.
     //   home    its number, 1 being the nearest to the first town hall ("ring 2, home 1" on another ring); or its address, "2 Street 18"
     //   person  their did:hum: id, or their public key. In Server Settings their name does too, and that is the place for it: this
     //           file is the same on every server, and who lives where is nobody else's business.
