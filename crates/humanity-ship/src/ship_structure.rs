@@ -1673,6 +1673,8 @@ impl ShipStructure {
             cuts.push(end_mouth_cut(o, w, d, zone.body.height, g, end, other));
         }
         cuts.extend(self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c));
+        // Through the room the home shares with the one behind it, which is no zone (joined.rs).
+        cuts.extend((zone.id == HOME_ZONE_ID).then(|| crate::joined::line_cut(&zone.body)).flatten());
         cuts.extend(self.way_onward_cuts(zi));
         cuts.extend(self.platform_edge_cuts(zi));
         cuts
@@ -2070,11 +2072,15 @@ impl ShipStructure {
             Some(a) if z.id == HOME_ZONE_ID => (a.trunk, a.turned),
             _ => ((0.0, 0.0), false),
         };
+        // A shared room lies as far on the plot behind as on the home's own, and its furniture stands in the home's
+        // rows (joined.rs): so far over the line, which is at the low x side of a home turned half round.
+        let over = if z.id == HOME_ZONE_ID { crate::joined::over_the_line(&z.body) } else { 0.0 };
+        let low = if half_turn { over } else { 0.0 };
         crate::machines::ZoneRect {
             id: z.id.clone(),
-            origin: z.origin,
-            size: (z.body.width, z.body.depth, z.body.height),
-            frame: (frame.0, 0.0, frame.1),
+            origin: (z.origin.0 - low, z.origin.1, z.origin.2),
+            size: (z.body.width + over, z.body.depth, z.body.height),
+            frame: (frame.0 + low, 0.0, frame.1),
             half_turn,
         }
     }

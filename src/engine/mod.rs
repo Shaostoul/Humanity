@@ -240,6 +240,7 @@ pub mod home_probe;
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
 pub(crate) mod moving_house;
+pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;

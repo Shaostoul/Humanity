@@ -130,6 +130,8 @@ struct NeighbourKey {
     trim: bool,
     /// The edits of the files the homes are finished from (`home_variety::finish_edits`).
     finish_edits: u64,
+    /// The player's own half of the room shared with the home behind, whose other half that one is drawn with (joined.rs).
+    shares: Option<crate::joined::Half>,
 }
 
 impl NeighbourKey {
@@ -148,6 +150,7 @@ impl NeighbourKey {
             glass: glass_drawn(),
             trim: crate::room_trim::trim_drawn(),
             finish_edits: crate::home_variety::finish_edits(),
+            shares: crate::joined::own_half(ship),
         }
     }
 
@@ -164,6 +167,7 @@ impl NeighbourKey {
             && self.open.iter().eq(shared)
             && (self.glass, self.trim) == (glass_drawn(), crate::room_trim::trim_drawn())
             && self.finish_edits == crate::home_variety::finish_edits()
+            && crate::joined::own_half_is(ship, &self.shares)
     }
 }
 
@@ -299,8 +303,13 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
     let standing = ship.standing_neighbours();
     let dir = humanity_core::storage::data_dir();
     let looks = crate::home_variety::looks_of_plots(&dir, &ship.id, standing.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
+    let joined = crate::joined::behind(ship);
     for plot in standing {
-        let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id)) else { continue };
+        // The home that shares a room with the player's own is its kind's first house with the other half on it.
+        let shares = joined.as_ref().filter(|j| j.plot == plot.id);
+        let look = looks.get(&plot.id).filter(|_| shares.is_none());
+        let Some((design_id, design)) = crate::home_variety::design_of(&plot.kind, look) else { continue };
+        let design = shares.map_or(design, |j| j.design);
         if let Err(e) = design_fits_plot(design, plot) {
             log::warn!("Neighbours: plot {} is not drawn: {e}", plot.id);
             continue;
@@ -312,7 +321,11 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
             zone_cuts.push((g.to_zone_idx, cut, neighbours.len()));
         }
         // As it stands: turned half round in an odd row.
-        let design = HomeDesign::built_in_on(design_id, plot).unwrap_or(design);
+        let design = match shares {
+            Some(j) if plot.half_turn() => j.turned,
+            Some(j) => j.design,
+            None => HomeDesign::built_in_on(design_id, plot).unwrap_or(design),
+        };
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
     let finishing = Finishing::of_picks(&dir, looks);
@@ -381,7 +394,11 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
             None => {
                 let cuts: Vec<ShellCut> = cut.into_iter().collect();
                 let body = storey.and_then(|k| n.design.body.cut_away(k));
-                let shell = body.as_ref().unwrap_or(&n.design.body).bake_shell(&cuts, glass);
+                let mut shell = body.as_ref().unwrap_or(&n.design.body).bake_shell(&cuts, glass);
+                // The player walks about in a room they share: its walls wear the house's finish outside only.
+                if crate::joined::line_cut(&n.design.body).is_some() {
+                    shell.opaque = crate::home_exterior::finished_outside(shell.opaque, &n.design.body);
+                }
                 shells.push((n.design, cut, storey, shell));
                 shells.len() - 1
             }
@@ -586,7 +603,8 @@ impl NeighbourView {
         use crate::wall_collision::{corridor_side_walls, sight_segments_with_shell_cuts, wall_segments_with_shell_cuts};
         let mut out = Vec::new();
         for n in self.neighbours.iter().filter(|n| keep(n)) {
-            let cuts: Vec<ShellCut> = own_cut(n).into_iter().collect();
+            // Its door, and where the room it shares with the player's own home goes on past the line.
+            let cuts: Vec<ShellCut> = own_cut(n).into_iter().chain(crate::joined::line_cut(&n.design.body)).collect();
             let origin = glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
             let own = if sight { sight_segments_with_shell_cuts(&n.design.body, &cuts) } else { wall_segments_with_shell_cuts(&n.design.body, &cuts) };
             // Body-local to world, heights included (`WallSegment::moved`).

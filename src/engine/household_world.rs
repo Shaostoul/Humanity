@@ -18,8 +18,8 @@ use humanity_core::build_permission::PermitMay;
 /// (and `building`, those of them that may be built on, and `living`, those I share) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
 /// `ship`), then `walkable` = usable, plus the nearest home open to friends, to everybody or to me after a knock ([`near_open`]), plus the
 /// plot the player stands in or in the corridor of
-/// (`standing`, ship metres; None while not aboard) when it was walkable already, and `lit` = that
-/// plot when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
+/// (`standing`, ship metres; None while not aboard) when it was walkable already, plus the home behind that shares a
+/// room with mine, and `lit` = the plot stood in when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
 /// by pressing into its corridor; a game restarted inside one is put at its own door on arrival
 /// instead (engine/home_plot.rs `plan_welcome`). Returns what `ship.open` should be.
 pub(crate) fn open_for(
@@ -44,17 +44,19 @@ pub(crate) fn open_for(
         household.near_looked_s = now_s;
     }
     // Where the player stands matters only when something is or was open.
-    let here: Option<String> = if household.usable.is_empty() && household.near.is_none() && household.walkable.is_empty() {
-        None
-    } else {
-        standing.and_then(|p| crate::engine::home_plot::plot_ground_of(ship, p)).map(|p| p.id.clone())
-    };
+    // The home behind that shares a room with mine is open to me always, and lit while I am on either plot: the room is one, and
+    // its other half is that home's (humanity_ship::joined).
+    let joined = humanity_ship::joined::joined_with(ship);
+    let others = !household.usable.is_empty() || household.near.is_some() || household.walkable.iter().any(|w| Some(w) != joined.as_ref());
+    let here = standing.filter(|_| others).and_then(|p| crate::engine::home_plot::plot_ground_of(ship, p)).map(|p| p.id.clone());
     let mut walkable = household.usable.clone();
     walkable.extend(household.near.clone());
     if let Some(h) = here.as_ref().filter(|h| household.walkable.contains(*h)) {
         walkable.insert(h.clone());
     }
-    household.lit = here.filter(|h| walkable.contains(h));
+    walkable.extend(joined.clone());
+    let in_ours = standing.is_some_and(|p| humanity_ship::joined::on_the_pair(ship, (p.x, p.z)));
+    household.lit = joined.filter(|_| in_ours).or(here).filter(|h| walkable.contains(h));
     household.walkable = walkable;
     humanity_ship::ship_structure::OpenPlots { plots: household.walkable.clone(), lit: household.lit.clone() }
 }

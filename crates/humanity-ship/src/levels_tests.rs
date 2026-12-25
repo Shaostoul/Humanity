@@ -105,7 +105,7 @@ fn a_level_under_the_deck_is_a_basement() {
         thickness: 0.25,
         material: Default::default(),
         label: None,
-        roof_eaves: None, greenhouse: None,
+        roof_eaves: None, climbs: None, greenhouse: None,
     }];
     let bodies = [(Vec3::new(0.0, -3.0, 0.0), &cellar), (Vec3::ZERO, &house)];
     let levels = levels_of(&bodies);

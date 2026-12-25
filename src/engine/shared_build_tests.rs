@@ -1954,3 +1954,32 @@ fn what_i_built_at_a_shared_home_comes_home() {
     g.hear_json(came(Vec::new()));
     assert_eq!(g.gui.homes.household.line, "You have built nothing at 1 Street 17.");
 }
+
+/// THE HOME BEHIND THAT SHARES A ROOM WITH MINE stands open to me, with no permit and nobody asked, wherever I am; and it is lit as my own
+/// is while I am on either of our plots, and not from the street. No other home opens with it.
+#[test]
+fn the_home_i_share_a_room_with_is_open_to_me() {
+    let mut g = Game::at("r0-32-0");
+    let now = unix_now();
+    let mine = g.gui.build.ship_structure.take().unwrap();
+    let plot = mine.home_plot().unwrap().clone();
+    let at = |x: f32, z: f32| Some(plot.home_to_ship(Vec3::new(x, 1.7, z)));
+    let (street, garden, over_the_line) = (at(-3.0, 30.0), at(10.0, 20.0), at(38.0, 25.0));
+    g.gui.build.ship_structure = Some(mine.clone());
+    for spot in [street, garden, over_the_line, None] {
+        let open = g.open_at(spot, now);
+        assert!(open.plots.is_empty() && open.lit.is_none(), "two homes are two homes until a room joins them");
+    }
+
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let rooms = humanity_ship::joined::Joined::load(&data).expect("data/homes/joined.ron");
+    let mut design = mine.home_design().unwrap();
+    humanity_ship::joined::build(&mut design, &mut Default::default(), rooms.room_for(2).unwrap()).unwrap();
+    g.gui.build.ship_structure = Some(mine.ship_file().assemble(design, "r0-32-0").unwrap());
+    let theirs = "r0-33-0".to_string();
+    for (spot, lit) in [(street, None), (garden, Some(&theirs)), (over_the_line, Some(&theirs)), (None, None)] {
+        let open = g.open_at(spot, now);
+        assert_eq!(open.plots, BTreeSet::from([theirs.clone()]), "at {spot:?}");
+        assert_eq!(open.lit.as_ref(), lit, "at {spot:?}");
+    }
+}

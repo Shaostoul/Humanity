@@ -481,10 +481,16 @@ impl GardenPlan {
         out.rows.iter_mut().for_each(|r| (r.from, r.to) = (to(r.from), to(r.to)));
         out.borders.iter_mut().for_each(|b| (b.from, b.to) = (to(b.from), to(b.to)));
         out.ground.iter_mut().for_each(|g| (g.from, g.to) = (to(g.from), to(g.to)));
+        // No garden is laid in the room two homes share (joined.rs), which stands on part of it.
+        let shared = zones.iter().find(|z| z.id == crate::joined::ROOM).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2));
+        if let Some(room) = shared {
+            let left = |g: GroundArea| round(g.rect(), room).into_iter().map(move |(x0, z0, x1, z1)| GroundArea { from: (x0, z0), to: (x1, z1), ..g.clone() });
+            out.ground = std::mem::take(&mut out.ground).into_iter().flat_map(left).collect();
+        }
         if let Some(look) = out.floor.take() {
             let mut open: Vec<_> = zones.iter().filter(|z| of_room(&z.id, &self.zone)).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2)).collect();
-            for area in out.ground.iter().filter(|g| is_zero(&g.height)) {
-                open = open.into_iter().flat_map(|part| round(part, area.rect())).collect();
+            for hole in out.ground.iter().filter(|g| is_zero(&g.height)).map(GroundArea::rect).chain(shared) {
+                open = open.into_iter().flat_map(|part| round(part, hole)).collect();
             }
             let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0 });
             out.ground = laid.chain(std::mem::take(&mut out.ground)).collect();

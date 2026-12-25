@@ -111,6 +111,48 @@ fn in_the_dev_mode_the_card_picks_which_home_stands_and_only_shows_the_shared_on
     assert!(picks(&state).is_empty() && !state.build.construction_structure_dirty);
 }
 
+/// THE ROOM SHARED WITH THE HOME BEHIND is built with one button and taken down with the other (engine/shared_room.rs does it). Neither is
+/// there while another house is looked at, or for the home everyone starts with, in the Dev mode. In another house the card says which
+/// house can have the room.
+#[test]
+fn the_room_shared_with_the_home_behind_is_built_and_taken_down_with_a_button() {
+    let kit = Kit::new(page);
+    let mut state = at_home();
+    let (build, down) = (t("home_outside.shared_build"), t("home_outside.shared_take_down"));
+    assert_eq!(shared_room(&state), Some(Ok(false)));
+    assert!(!kit.shows(&mut state, down), "there is none to take down");
+    kit.click(&mut state, build);
+    assert_eq!(state.homes.shared_room.take(), Some(true));
+    assert!(!state.build.construction_structure_dirty, "the page itself changes nothing");
+    kit.click(&mut state, "The barn house");
+    assert!(!kit.shows(&mut state, build), "the barn house is only looked at");
+    kit.click(&mut state, "The homestead");
+    assert!(kit.shows(&mut state, build));
+    state.prefs.settings.play_mode = crate::config::PlayMode::Dev;
+    assert!(!kit.shows(&mut state, build), "nothing is built onto everyone's home");
+    state.prefs.settings.play_mode = Default::default();
+
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let rooms = humanity_ship::joined::Joined::load(&data).expect("data/homes/joined.ron");
+    let ship = state.build.ship_structure.take().unwrap();
+    let mut design = ship.home_design().unwrap();
+    humanity_ship::joined::build(&mut design, &mut Default::default(), rooms.room_for(2).unwrap()).unwrap();
+    state.build.ship_structure = Some(ship.ship_file().assemble(design, "r0-32-0").unwrap());
+    assert_eq!(shared_room(&state), Some(Ok(true)));
+    assert!(!kit.shows(&mut state, build), "it stands");
+    kit.click(&mut state, down);
+    assert_eq!(state.homes.shared_room, Some(false));
+
+    let mut state = at_home();
+    let ship = state.build.ship_structure.as_mut().unwrap();
+    let home = ship.home_zone_index();
+    ship.zones[home].body = HomeDesign::built_in_ref("homestead_tower").unwrap().body.clone();
+    ship.zones[home].body.finishes = [(DESIGN_CHOICE.to_string(), "homestead_tower".to_string())].into();
+    let Some(Err(why)) = shared_room(&state) else { panic!("the tower house has no room to share") };
+    assert!(why.contains("The homestead"), "{why}");
+    assert!(kit.shows(&mut state, &why) && !kit.shows(&mut state, build));
+}
+
 /// THE DRAWING SHOWS WHAT IS PICKED: brick walls make the picture redder where the walls are, a roof makes
 /// the house taller in it, and there is no card for a home with no house.
 #[test]

@@ -26,6 +26,9 @@
 //! stands on the plot (engine/own_home.rs `stand_asked_home`). While the first does, its houses are only
 //! looked at, and one sentence says so in place of the picks and the move.
 //!
+//! A ROOM SHARED WITH THE HOME BEHIND (2026-12-25, docs/design/joined-homes.md, rung 2) is built and taken down here too
+//! (engine/shared_room.rs): it is part of the house. Where it can't be, the card says why.
+//!
 //! A home with no house to finish (a cabin aboard) has no card. The website has none either: it has no
 //! world to draw the home in, and a home is saved by the app.
 
@@ -147,6 +150,8 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let look_only = crate::config::authors_data_files(state);
     let two_homes = state.prefs.settings.play_mode.allows(crate::config::Capability::DefaultHomeAuthoring);
     let mut stand: Option<bool> = None;
+    let shared = shared_room(state).filter(|_| looking.is_none());
+    let mut share: Option<bool> = None;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         if !widgets::section_disclosure(ui, theme, ("homes_sec", "outside"), t("home_outside.title"), None) { // i18n-exempt: a section id, never shown
@@ -188,6 +193,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if !picks.is_empty() && widgets::touch::small_button(ui, t("home_outside.reset")).hint("home_outside.reset_hint").clicked() {
                 undo = true;
             }
+            if let Some(shared) = &shared {
+                share = draw_shared_room(ui, theme, shared);
+            }
         });
     });
     ui.add_space(theme.spacing_sm);
@@ -195,6 +203,9 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         with_kept(|k| k.looking = None);
         state.homes.dev_home = stand;
         return;
+    }
+    if share.is_some() {
+        state.homes.shared_room = share;
     }
     if let Some(id) = move_into {
         with_kept(|k| k.looking = None);
@@ -216,6 +227,44 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         };
     }
     state.build.construction_structure_dirty = true;
+}
+
+/// The room shared with the home behind: whether one stands at the person's home, or why none can be built, in plain words.
+/// None for a home that is on no plot, or has no house.
+pub(crate) fn shared_room(state: &GuiState) -> Option<Result<bool, String>> {
+    let ship = state.build.ship_structure.as_ref()?;
+    let body = own_home(state)?;
+    let kind = ship.home_plot()?.kind.as_str();
+    if humanity_ship::joined::joined_with(ship).is_some() {
+        return Some(Ok(true));
+    }
+    if humanity_systems::persistence::live_save::active_home().is_server() {
+        return Some(Err(t("home_outside.shared_on_server").to_string()));
+    }
+    let (mine, _) = house_of(kind, body)?;
+    if mine != kind {
+        // It fits the kind's first house so far (joined-homes.md, rung 6).
+        let finishing = kept_finishing()?;
+        let first = finishing.finishes().houses.iter().find(|h| h.id == kind)?;
+        return Some(Err(tf("home_outside.shared_other_house", &[("name", &first.name)])));
+    }
+    Some(Ok(false))
+}
+
+/// The shared room: what it is, and the button that builds it or takes it down; or why there is none to build. What was asked for this frame.
+fn draw_shared_room(ui: &mut egui::Ui, theme: &Theme, shared: &Result<bool, String>) -> Option<bool> {
+    ui.add_space(theme.spacing_sm);
+    ui.label(RichText::new(t("home_outside.shared_title")).size(theme.font_size_body).color(theme.text_primary()));
+    let stands = match shared {
+        Ok(stands) => *stands,
+        Err(why) => {
+            widgets::body_hint(ui, theme, why);
+            return None;
+        }
+    };
+    widgets::body_hint(ui, theme, t(if stands { "home_outside.shared_have" } else { "home_outside.shared_intro" }));
+    let (label, hint) = if stands { ("home_outside.shared_take_down", "home_outside.shared_take_down_hint") } else { ("home_outside.shared_build", "home_outside.shared_build_hint") };
+    widgets::Button::secondary(t(label)).hint(hint).show(ui, theme).then_some(!stands)
 }
 
 /// In the Dev mode, the two homes that can stand on the plot, the one that does picked out (`own`: theirs).

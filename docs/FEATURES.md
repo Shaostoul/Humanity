@@ -6235,6 +6235,12 @@ home's front door, and their own home stays theirs. When it ends, or at "Take my
 it was made of goes into their own home's storage. The server keeps nothing of who lives with whom.
 - App: `src/engine/household.rs` (`live_permit`, `bring_things_home`, `move_out`), `src/engine/wake.rs` (`shared_home`), `src/engine/shared_build.rs` (`things_came_home`), `src/gui/pages/household.rs` (`draw_shared`)
 - Relay: `src/relay/handlers/home_shared.rs` (`lives_there`, `things_home`), `src/relay/storage/world_pieces.rs` (`pack_things_of`)
+**A room shared with the home behind (2026-12-25, docs/design/joined-homes.md, rung 2):** in a game of your own, the Home page builds a living
+room and kitchen of 13 x 10 m between your house and the one behind it, with a table for eight, and takes it down again. Both front doors
+open into it and the home behind stands open to you. It is not built over something of yours, nor taken down with a full cupboard.
+- App: `crates/humanity-ship/src/joined.rs` (`Half`, `build`, `take_down`, `behind`), `src/engine/shared_room.rs`, `src/gui/pages/home_outside.rs` (`shared_room`); the rig's verb `{"shared_room":"build"}` or `"down"` (`engine/ipc.rs`)
+- Data: `data/homes/joined.ron`
+- Tests: `joined::tests`, `furniture_fit_tests::what_two_homes_share_stands_flush_too`, `doorway_tests::the_room_two_homes_share_keeps_its_four_doors_free`
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
