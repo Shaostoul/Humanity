@@ -27,6 +27,35 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
+
+What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,
+and the guides on first aid, safe water, rehydration and what is protected are in Spanish too. Each guide on first aid says at
+its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet. In the backpack a name is shown whole, on up to three lines.
+
+- Done in the same change: translations.md, words-i18n.md, FEATURES.md.
+- Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
+
+### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
+
+What a person sees: *First Aid Until Help Arrives* opens with a table that has Spain and 15 Spanish-speaking countries of the
+Americas beside the United States and East Asia, and the report window offers those countries when somebody is in danger.
+
+- Done in the same change: the guide, `data/safety/outside_help.json`, the finding, both translations.
+- Out of date: the eight guides in `docs/user/skills/` that say which places the table has ("Hong Kong, Macao, mainland China,
+  Singapore and Taiwan"): bleeding_and_wounds, fuels_and_their_hazards, helping_your_neighbours_after_a_disaster,
+  how_your_body_works, invasive_species, soap_lye_and_cleaning, when_food_or_water_makes_you_sick,
+  where_your_electrical_work_stops. Add "and most Spanish-speaking countries".
+
+### 2026-12-25, translating costs less, and the plan for a dictionary and a language game (words-i18n.md 11 and 12, languages.md)
+
+What a person sees: with Español chosen, the market, voting and organisations are in Spanish too. For people who translate:
+a new language begins with a starter set, and each batch comes with one page to read. Planned, not built: people translating
+the app on their phone, a language game, and a dictionary to download (docs/design/languages.md).
+
+- Done in the same change: translations.md, words-i18n.md, languages.md, FEATURES.md.
+- Out of date: nothing else known.
+
 ### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
 
 What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System
@@ -44,8 +73,6 @@ the same folder.
 
 - `data/how_to/humanityos/report_a_bug.json` says "take a screenshot" without saying how: in the desktop app it is F12.
 - The glossary's Screenshot entry (`data/glossary.json`) names the phone's and the computer's own ways only.
-- `data/i18n/zh/keymaps.ron.json` has no words yet for the key list's new row, "Take a picture of the screen (saved to
-  the folder in Settings > Graphics > Image)".
 
 ### 2026-12-24, people in a photograph
 

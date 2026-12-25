@@ -2,10 +2,11 @@
   "researched": "2026-10-09",
   "findings": [
     "docs/reference/findings/2026-10-09-outside-help-lines.md",
-    "docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md"
+    "docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md",
+    "docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md"
   ],
   "fields": {
-    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23.",
+    "researched": "The day the oldest numbers here were checked, which the app shows. The first 18 countries: 2026-10-09. Hong Kong, Macao, Mainland China, Singapore and Taiwan: 2026-12-23. The last 14, Argentina to Venezuela: 2026-12-25.",
     "findings": "The dated documents that quote the pages, in the same order.",
     "emergency": "The number to show first when someone is in danger right now.",
     "also": "Optional. Other numbers an official source named, with what each is for.",
@@ -356,6 +357,182 @@
       "source": [
         "https://www.nfa.gov.tw/cht/index.php?code=list&flag=detail&ids=66&article_id=795",
         "https://www.nfa.gov.tw/pro/index.php?code=list&flag=detail&ids=113&article_id=31"
+      ]
+    },
+    {
+      "code": "AR",
+      "name": "Argentina",
+      "emergency": "911",
+      "also": [
+        { "number": "107", "for": "ambulance" },
+        { "number": "100", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/argentina/getting-help",
+        "https://travel.gc.ca/destinations/argentina",
+        "https://www.argentina.gob.ar/tema/emergencias"
+      ]
+    },
+    {
+      "code": "CL",
+      "name": "Chile",
+      "emergency": "133",
+      "also": [
+        { "number": "131", "for": "ambulance" },
+        { "number": "132", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/chile/getting-help",
+        "https://travel.gc.ca/destinations/chile"
+      ]
+    },
+    {
+      "code": "CO",
+      "name": "Colombia",
+      "emergency": "123",
+      "also": [
+        { "number": "119", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/colombia/getting-help",
+        "https://travel.gc.ca/destinations/colombia"
+      ]
+    },
+    {
+      "code": "CR",
+      "name": "Costa Rica",
+      "emergency": "911",
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/costa-rica/getting-help",
+        "https://travel.gc.ca/destinations/costa-rica"
+      ]
+    },
+    {
+      "code": "CU",
+      "name": "Cuba",
+      "emergency": "106",
+      "also": [
+        { "number": "104", "for": "ambulance" },
+        { "number": "105", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/cuba/getting-help",
+        "https://travel.gc.ca/destinations/cuba"
+      ]
+    },
+    {
+      "code": "DO",
+      "name": "Dominican Republic",
+      "emergency": "911",
+      "child_report": null,
+      "note": "911 does not reach every part of the country.",
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/dominican-republic/getting-help",
+        "https://travel.gc.ca/destinations/dominican-republic"
+      ]
+    },
+    {
+      "code": "EC",
+      "name": "Ecuador",
+      "emergency": "911",
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/ecuador/getting-help",
+        "https://travel.gc.ca/destinations/ecuador",
+        "https://www.ecu911.gob.ec/"
+      ]
+    },
+    {
+      "code": "SV",
+      "name": "El Salvador",
+      "emergency": "911",
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/el-salvador/getting-help",
+        "https://travel.gc.ca/destinations/el-salvador"
+      ]
+    },
+    {
+      "code": "GT",
+      "name": "Guatemala",
+      "emergency": "110",
+      "also": [
+        { "number": "122", "for": "ambulance and fire" },
+        { "number": "123", "for": "ambulance and fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/guatemala/getting-help",
+        "https://travel.gc.ca/destinations/guatemala"
+      ]
+    },
+    {
+      "code": "HN",
+      "name": "Honduras",
+      "emergency": "911",
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/honduras/getting-help",
+        "https://travel.gc.ca/destinations/honduras"
+      ]
+    },
+    {
+      "code": "PA",
+      "name": "Panama",
+      "emergency": "911",
+      "also": [
+        { "number": "104", "for": "police" },
+        { "number": "103", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/panama/getting-help",
+        "https://travel.gc.ca/destinations/panama"
+      ]
+    },
+    {
+      "code": "PE",
+      "name": "Peru",
+      "emergency": "105",
+      "also": [
+        { "number": "106", "for": "ambulance" },
+        { "number": "116", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/peru/getting-help",
+        "https://travel.gc.ca/destinations/peru",
+        "https://www.gob.pe/institucion/minsa/noticias/1436318-ministerio-de-salud-mas-de-diez-mil-emergencias-por-accidentes-de-transito-atendio-el-samu-en-lo-que-va-del-2026"
+      ]
+    },
+    {
+      "code": "UY",
+      "name": "Uruguay",
+      "emergency": "911",
+      "also": [
+        { "number": "105", "for": "ambulance" },
+        { "number": "104", "for": "fire" }
+      ],
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/uruguay/getting-help",
+        "https://travel.gc.ca/destinations/uruguay",
+        "https://www.gub.uy/presidencia/comunicacion/noticias/same-105-centro-comando-unificado-911-accidentes-transito"
+      ]
+    },
+    {
+      "code": "VE",
+      "name": "Venezuela",
+      "emergency": "911",
+      "child_report": null,
+      "source": [
+        "https://www.gov.uk/foreign-travel-advice/venezuela/getting-help",
+        "https://travel.gc.ca/destinations/venezuela"
       ]
     }
   ]

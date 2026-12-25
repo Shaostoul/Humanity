@@ -288,6 +288,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The GUI frame and page model: how the desktop app's pages are held, chosen and drawn](gui-architecture.md)
 - [HumanityOS UI System](ui-system.md)
 - [Words (i18n): every word a person reads, by key, from one file for both apps](words-i18n.md)
+- [Languages: translating the app together, a language game, and a dictionary (a plan)](languages.md)
 - [Typography: one typeface, and why the dyslexia font is not it](typography.md)
   (the rules, the numbers to hold to, what is still open, and how every writing system is drawn; the
   evaluations, their studies and the measurements: [the record](../history/2026-09-typography.md))

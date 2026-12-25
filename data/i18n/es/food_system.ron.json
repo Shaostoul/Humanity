@@ -1,0 +1,25 @@
+{
+  "words": {
+    "name/Raw Meat": "Carne cruda",
+    "name/Raw Fish": "Pescado crudo",
+    "name/Canned Food": "Comida enlatada",
+    "name/Honey": "Miel",
+    "name/Sugar": "Azúcar",
+    "name/Energy Drink": "Bebida energética",
+    "name/Coffee": "Café",
+    "name/Tea": "Té",
+    "name/Bread": "Pan",
+    "name/Cake": "Pastel",
+    "name/Cookies": "Galletas",
+    "name/Vegetable Soup": "Sopa de verduras",
+    "name/Meat Stew": "Estofado de carne",
+    "name/Sandwich": "Sándwich",
+    "name/Omelette": "Omelet",
+    "name/Porridge": "Papilla de cereales",
+    "name/Cooked Rice": "Arroz cocido",
+    "name/Cooked Beans": "Frijoles cocidos",
+    "name/Fried Egg": "Huevo frito",
+    "name/Dried Fruit": "Fruta deshidratada",
+    "name/Protein Bar": "Barra de proteína"
+  }
+}
