@@ -73,6 +73,8 @@ pub mod home_variety;
 pub mod house_move;
 /// The room two homes back to back share (data/homes/joined.ron).
 pub mod joined;
+/// Somebody's own home on their plot, as a visitor sees it.
+pub mod shown_home;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
