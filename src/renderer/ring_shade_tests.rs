@@ -16,6 +16,8 @@ const DISC_M: f32 = 5380.0;
 const PANES: [f32; 3] = [0.04, 0.08, 0.16];
 /// The disc's own radius: 55 m past the floor's.
 const DISC_RADIUS_M: f32 = 2341.0;
+/// A planet before the bow, 17 degrees wide as Earth is from the ship: the way to it, half its width, its light over pi.
+const PLANET: [[f32; 4]; 2] = [[-1.0, 0.0, 0.0, 0.15], [0.10, 0.11, 0.13, 0.0]];
 /// Half the lit strip's width (data/ship/sunline.ron).
 const STRIP_M: f32 = 300.0;
 
@@ -46,6 +48,8 @@ struct Told {
     shade: Vec3,
     /// What the strip's length gives the face, for a light of 1 on the floor.
     along: f32,
+    /// The planet's light on it.
+    planet: Vec3,
     unviewed: bool,
     /// What a pane there shines with, seen from the way `facing` points.
     panes: Vec3,
@@ -66,13 +70,16 @@ fn ask_under(sun: KeyLight, rows: Option<&RingLights>, eye: Vec3, inside: bool, 
         text[at..end].to_owned()
     };
     let src = format!(
-        "struct Eye {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, sun_color: vec4<f32>, true_sun: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 3>, ring_key: array<vec4<f32>, 2>, ring_disc: vec4<f32> }}
+        "struct Eye {{ view_pos: vec4<f32>, sun_direction: vec4<f32>, sun_color: vec4<f32>, true_sun: vec4<f32>, ring_light: array<vec4<f32>, 2>, ring_shade: array<vec4<f32>, 3>, ring_key: array<vec4<f32>, 2>, ring_disc: vec4<f32>, planet_light: array<vec4<f32>, 2> }}
 @group(0) @binding(0) var<uniform> camera: Eye;
 @group(0) @binding(1) var<storage, read> asked: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read_write> told: array<vec4<f32>>;
 var<private> g_key: vec4<f32>;
 var<private> g_key_dir: vec3<f32>;
 var<private> g_unviewed: bool = false;
+var<private> g_rings: bool = false;
+const SUN_WIDE: f32 = 0.00465;
+{}
 {}
 {}
 {}
@@ -85,10 +92,11 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let p = asked[id.x * 2u].xyz;
     stand_at(p);
     let n = asked[id.x * 2u + 1u].xyz;
-    told[id.x * 4u] = vec4<f32>(g_key_dir, select(0.0, 1.0, g_unviewed));
-    told[id.x * 4u + 1u] = g_key;
-    told[id.x * 4u + 2u] = vec4<f32>(ring_env(p, n, vec4<f32>(1.0)), ring_along(p, n, vec3<f32>(1.0)).x);
-    told[id.x * 4u + 3u] = vec4<f32>(ring_sky(p, n), 0.0);
+    told[id.x * 5u] = vec4<f32>(g_key_dir, select(0.0, 1.0, g_unviewed));
+    told[id.x * 5u + 1u] = g_key;
+    told[id.x * 5u + 2u] = vec4<f32>(ring_env(p, n, vec4<f32>(1.0)), ring_along(p, n, vec3<f32>(1.0)).x);
+    told[id.x * 5u + 3u] = vec4<f32>(ring_sky(p, n), 0.0);
+    told[id.x * 5u + 4u] = vec4<f32>(planet_light(p, n), 0.0);
 }}
 {}",
         from("ring_up"),
@@ -99,6 +107,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
         from("ring_env"),
         from("ring_along"),
         from("ring_sky"),
+        from("planet_light"),
     );
     let own = if inside { NIGHT } else { sun };
     let shade = rows.map_or([[0.0; 4]; 3], |r| {
@@ -112,8 +121,9 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     camera.extend(shade);
     camera.extend(key);
     camera.push([if rows.is_some() { DISC_RADIUS_M } else { 0.0 }, 0.0, 0.0, 0.0]);
+    camera.extend(PLANET);
     let asked: Vec<[f32; 4]> = places.iter().flat_map(|(p, n)| [p.extend(1.0).to_array(), n.extend(0.0).to_array()]).collect();
-    let size = (places.len() * 4 * 16) as u64;
+    let size = (places.len() * 5 * 16) as u64;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let init = |usage, rows: &[[f32; 4]]| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ring light test"), contents: bytemuck::cast_slice(rows), usage });
     let camera = init(wgpu::BufferUsages::UNIFORM, &camera);
@@ -153,13 +163,14 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let bytes = read.slice(..).get_mapped_range().expect("mapped").to_vec();
     let rows: Vec<[f32; 4]> = bytemuck::cast_slice(&bytes).to_vec();
     Some(
-        rows.chunks(4)
+        rows.chunks(5)
             .map(|r| Told {
                 way: Vec3::from_slice(&r[0]),
                 colour: Vec3::from_slice(&r[1]),
                 strength: r[1][3],
                 shade: Vec3::from_slice(&r[2]),
                 along: r[2][3],
+                planet: Vec3::from_slice(&r[4]),
                 unviewed: r[0][3] > 0.5,
                 panes: Vec3::from_slice(&r[3]),
             })
@@ -383,6 +394,36 @@ fn behind_the_disc_there_is_no_sun() {
         }
         assert!(told.last().is_some_and(|t| is(t, NIGHT)), "a garden keeps the ring's light: {:?}", told.last());
     }
+}
+
+/// A PLANET LIGHTS THE SHIP'S OUTSIDE (2026-12-25): whatever faces it, by its cosine, going down behind a face's own
+/// horizon by degrees; not behind the disc, and not in the rings, which have their own light.
+#[test]
+fn a_planet_lights_the_outside_of_the_ship_that_faces_it() {
+    let lights = RingLights::new(&place(Vec3::new(-400.0, 0.0, 0.0), false, true), NIGHT, SUN);
+    let bow = Vec3::new(-20.0, FLOOR_M + 900.0, 0.0);
+    let places = [
+        (bow, -Vec3::X),
+        (bow, Vec3::X),
+        (bow, Vec3::Y),
+        (bow, Vec3::new(-0.6, 0.8, 0.0)),
+        (Vec3::new(DISC_M + 40.0, FLOOR_M + 900.0, 0.0), -Vec3::X),
+        (Vec3::new(DISC_M + 40.0, FLOOR_M + DISC_RADIUS_M + 200.0, 0.0), -Vec3::X),
+        (on_deck(100.0, 0.0, 1.0).0, -Vec3::X),
+    ];
+    let Some(told) = ask(Some(&lights), Vec3::new(-400.0, 0.0, 0.0), false, &places) else {
+        println!("no graphics card: skipped");
+        return;
+    };
+    let whole = Vec3::from_slice(&PLANET[1]);
+    let share = |i: usize| told[i].planet / whole;
+    assert!((share(0) - Vec3::ONE).abs().max_element() < 1.0e-4, "the bow faces it: {:?}", told[0]);
+    assert_eq!(told[1].planet, Vec3::ZERO, "a face turned away has none");
+    assert!((share(2) - Vec3::splat(0.15 / 4.0)).abs().max_element() < 1.0e-4, "half of it stands over a wall it lies along: {:?}", share(2));
+    assert!((share(3) - Vec3::splat(0.6)).abs().max_element() < 1.0e-4, "a leaning face has its cosine: {:?}", share(3));
+    assert_eq!(told[4].planet, Vec3::ZERO, "the disc stands before what is behind it");
+    assert!(share(5).min_element() > 0.99, "and not before what is past its edge: {:?}", share(5));
+    assert_eq!(told[6].planet, Vec3::ZERO, "a ring has its own light");
 }
 
 /// FAR FROM EVERY RING nothing of it is asked: the camera's own light, from its one direction, and its shadow views.

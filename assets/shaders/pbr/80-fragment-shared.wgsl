@@ -467,19 +467,19 @@ fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
     return camera.sun_direction.xyz;
 }
 // BEHIND THE DISC there is no Sun (2026-12-25). The world ship holds the disc at its stern at the star, and the disc's
-// shade covers the whole of it: this is the share of the Sun a place outside the rings is left with. The Sun is half a
-// degree across, so from `k` metres behind the disc it is as large as a circle of 0.00465 k metres round where the way to
-// its middle passes the disc's plane, and the shade's edge as soft as that: 25 m at the bow, and past some 500 km the
-// disc is the smaller of the two and never covers it whole. camera.ring_disc.x = the disc's radius (0: none), its
+// shade covers the whole of it: this is the share of a light toward `way` that a place outside the rings is left with.
+// Half its width (`wide`, 0.00465 for the Sun) makes it as large, from `k` metres behind the disc, as a circle of wide k
+// metres round where the way to its middle passes the disc's plane, and the shade's edge as soft as that: 25 m at the
+// bow, and past some 500 km the disc is the smaller of the two and never covers the Sun whole. camera.ring_disc.x = the disc's radius (0: none), its
 // inner face where the rings' light ends.
-fn past_the_disc(p: vec3<f32>) -> f32 {
+const SUN_WIDE: f32 = 0.00465;
+fn past_the_disc(p: vec3<f32>, way: vec3<f32>, wide: f32) -> f32 {
     let disc_m = camera.ring_disc.x;
     if (disc_m < 1.0) {
         return 1.0;
     }
     let along = normalize(camera.ring_light[1].xyz);
-    let sun = camera.true_sun.xyz;
-    let slope = dot(sun, along);
+    let slope = dot(way, along);
     if (abs(slope) < 1.0e-3) {
         return 1.0;
     }
@@ -488,10 +488,10 @@ fn past_the_disc(p: vec3<f32>) -> f32 {
     if (k <= 0.0) {
         return 1.0;
     }
-    let at = from_axis + sun * k - along * camera.ring_key[1].z;
-    let wide = max(0.00465 * k, 0.05);
-    let most = min(disc_m / wide, 1.0);
-    return 1.0 - most * most * (1.0 - smoothstep(abs(disc_m - wide), disc_m + wide, length(at)));
+    let at = from_axis + way * k - along * camera.ring_key[1].z;
+    let r = max(wide * k, 0.05);
+    let most = min(disc_m / r, 1.0);
+    return 1.0 - most * most * (1.0 - smoothstep(abs(disc_m - r), disc_m + r, length(at)));
 }
 // The key light at `p`: rgb, w how strong.
 fn key_light(p: vec3<f32>) -> vec4<f32> {
@@ -501,16 +501,37 @@ fn key_light(p: vec3<f32>) -> vec4<f32> {
         key = camera.ring_key[0];
     }
     if (!rings) {
-        key.w = key.w * past_the_disc(p);
+        key.w = key.w * past_the_disc(p, camera.true_sun.xyz, SUN_WIDE);
     }
     return key;
 }
 // Ask it all once for this fragment, or this place in the air, before anything about the key light is asked.
 var<private> g_key: vec4<f32>;
+// Whether it is the rings' own light that falls here.
+var<private> g_rings: bool = false;
 fn stand_at(p: vec3<f32>) {
     g_key = key_light(p);
     g_key_dir = key_light_dir(p);
-    g_unviewed = (ring_up(p).w > 0.5) != (camera.ring_light[1].w > 0.5);
+    g_rings = ring_up(p).w > 0.5;
+    g_unviewed = g_rings != (camera.ring_light[1].w > 0.5);
+}
+
+// THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs) on a face turned to `n` outside the
+// rings, in the unit sky_ambient returns (irradiance over pi). Earth is 17 degrees wide from there, so it goes down behind
+// a face's own horizon by degrees, and only the disc is large enough to stand before it. Where the ship itself hides
+// more of it (a pier on the hull, the mast) nothing asks: such a light throws no edge one would miss.
+fn planet_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let it = camera.planet_light[0];
+    if (it.w <= 0.0 || g_rings) {
+        return vec3<f32>(0.0);
+    }
+    let c = dot(n, it.xyz);
+    let over = clamp(c + it.w, 0.0, 2.0 * it.w);
+    let seen = select(over * over / (4.0 * it.w), c, c > it.w);
+    if (seen <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    return camera.planet_light[1].rgb * (seen * past_the_disc(p, it.xyz, it.w));
 }
 
 // ── THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22) ──
@@ -1262,6 +1283,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             deck = seen;
             on_deck = true;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
+        }
+        if (open_air) {
+            room_rgb = room_rgb + planet_light(in.world_position, normal);
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
             lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);

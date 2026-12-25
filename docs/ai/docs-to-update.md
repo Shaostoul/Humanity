@@ -74,6 +74,14 @@ edits `docs/ROADMAP.md`: every item has an id and an icon after its status and i
 (roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
 tells how to read the Roadmap. Its Chinese was done the same day.
 
+### 2026-12-25, the ship points its disc at the Sun (docs/design/ship-generator.md, world-frames-and-coordinates.md)
+
+The mothership holds the disc at its stern at the Sun and rides in that shade: its hull is dark outside but for the light Earth sends back,
+strongest at the ship's noon, and Earth goes round it once a day instead of staying below it. The sunrise aboard is the ship's own light, not the Sun
+over the floor's edge. The compass aboard reads BOW and STERN; a new card on F11 says which way the ship points (disc at the Sun, bow at the Sun, floor at
+Earth, fixed). To bring up to date: any guide that says Earth lies under the ship's floor, that the compass aboard points north, or that names F11's old tick box
+"Point the floor at the planet" (grep `docs/user`, `data/help`), and the guide to making a station (`attitude` in `data/stations/*.ron`).
+
 ### 2026-12-24, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
 
 A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the

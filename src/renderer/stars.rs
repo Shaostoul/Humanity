@@ -795,7 +795,7 @@ impl StarRenderer {
             street_lamps: [[0.0; 4]; 6],
             ship_lines: [[0.0; 4]; 4],
             exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),
-            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], ring_disc: [0.0; 4],
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], ring_disc: [0.0; 4], planet_light: [[0.0; 4]; 2],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }

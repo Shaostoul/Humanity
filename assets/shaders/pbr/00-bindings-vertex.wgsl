@@ -140,6 +140,9 @@ struct CameraUniforms {
     // THE DISC at the world ship's stern (2026-12-24): x = its radius, metres, 0 with none, for its shade on what is
     // outside the rings (80-fragment-shared.wgsl `past_the_disc`); yzw spare.
     ring_disc: vec4<f32>,
+    // THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs), for what stands outside its rings:
+    // the way to it, w = the sine of half its width (0: none); its light over pi. 80-fragment-shared.wgsl `planet_light`.
+    planet_light: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {

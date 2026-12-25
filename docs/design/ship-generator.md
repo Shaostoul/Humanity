@@ -966,9 +966,15 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      front wall by day or by night. What it needed instead is built: everything outside the rings stands in
      the disc's shade, hull, mast and the mirror on it (`past_the_disc` in 80-fragment-shared.wgsl: the way to the
      Sun's middle through the disc's plane, an edge as soft as the Sun is wide, 25 m at the bow). The disc's own back
-     has the whole Sun on it. Test: `behind_the_disc_there_is_no_sun`. **Not yet:** Earth's light on the ship, up
-     to 1,070 lux on the bow at the ship's noon by my sums, so the hull is nearly black there now; Earth's shadow on
-     the ship; the bow at the Sun (one of F11's four ways to point) sends no sunlight in.
+     has the whole Sun on it. Test: `behind_the_disc_there_is_no_sun`.
+     - **Earth lights the rest (2026-12-25,** `src/renderer/planet_light.rs`): the sunlight it sends back falls on whatever
+       of the ship's outside faces it, about 580 lux on the bow at the ship's noon, when Earth's whole day side is
+       before it, a third of that three hours before and after six, and none at its midnight; as blue as was
+       measured, and soft, since Earth is 17 degrees wide from there. The disc shades that too. And **Earth's shadow** takes
+       the Sun from the disc's back round the ship's midnight, up to 70 minutes near an equinox and never in June or
+       December.
+     - **Not yet:** shadows of Earth's light on the hull itself; the Moon's; and the bow at the Sun (one of F11's four
+       ways to point) sends no sunlight in.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window
