@@ -301,11 +301,6 @@ impl Animator {
         s.clip = Some(clip);
     }
 
-    /// The way of standing it has.
-    pub fn stands_as(&self) -> Option<usize> {
-        self.stands.clip
-    }
-
     /// Forget it: the clips were read again, and may be others.
     pub fn stand_anew(&mut self) {
         (self.stands.clip, self.stands.was) = (None, None);
