@@ -167,7 +167,8 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
         let gone = stands(room);
         let left = crops.iter().filter(|c| !gone.contains(c.tower_id.as_deref().unwrap_or_default())).count();
         assert_eq!(copy.crops.len(), left, "{room}: what grows in it");
-        assert!(room != "room-cool" || left < crops.len() - 10, "a greenhouse is full of plants");
+        // Five of the tropical house's towers are planted, fifty cups each (data/homes/starts.ron).
+        assert!(room != "room-tropical" || crops.len() - left > 200, "{room}: only {} plants are in it", crops.len() - left);
         for id in &gone {
             assert!(!text(&copy).contains(&format!("\"{id}\"")), "{room}: {id} is spoken of");
         }
