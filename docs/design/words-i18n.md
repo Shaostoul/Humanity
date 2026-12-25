@@ -565,6 +565,25 @@ and 28 of those had misled: a word alone in a list ("store" is storage there, no
 in a long sentence, "soon" where the English promises nothing. Never without that reader. Careful lines are drafted by the strongest there is, and
 get section 9's second check.
 
+**What a whole starter set costs** (Spanish, 2026-12-25, its last 31,000 words: the home, the garden, the
+names of things, first aid, safe water, illness). Tokens of the helpers alone:
+
+| Part | Words | Draft | Second reader | Blind reader | For 1,000 words |
+|---|---|---|---|---|---|
+| Home and names, not careful | 14,000 | 202,000 (smaller model) | 223,000 | none | 30,000 |
+| First aid, water, illness | 17,000 | 197,000 | 261,000 | 103,000 | 33,000 |
+
+The trial with 4,218 words had cost 68,000 for 1,000, so helpers with four batches halve it. The account's weekly
+meter went from 31% to 33% meanwhile, with other sessions at work too. So a new language of 73,000 words
+takes about 2.3 million tokens. What the readers found:
+
+- The second reader corrected 137 of about 3,500 lines of home and names, and 99 of them had misled.
+- The reader who saw only the Spanish of the first aid guide and put it back into English found what
+  comparing does not: a list under "how far your own help goes" that read as things to do instead of
+  things not to do, and a word for gasping that sounds like breathing. Of the 55 changes that
+  followed, 23 could have misled somebody acting on them. Text about danger always gets this reader.
+- A name in a table needs its kind beside it (a jumper is clothing), which `batch` now gives.
+
 ## 12. One plan for every language: voice, dialects, plurals, right to left (planned 2026-12-25)
 
 The base set, one at a time: Spanish, Hindi, French, Portuguese (Brazil), Indonesian, Bengali,

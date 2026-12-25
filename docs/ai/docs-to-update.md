@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
+
+What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,
+and the guides on first aid, safe water, rehydration and what is protected are in Spanish too. Each guide on first aid says at
+its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet.
+
+- Done in the same change: translations.md, words-i18n.md, FEATURES.md.
+- Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
+
 ### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
 
 What a person sees: *First Aid Until Help Arrives* opens with a table that has Spain and 15 Spanish-speaking countries of the
@@ -64,8 +73,6 @@ the same folder.
 
 - `data/how_to/humanityos/report_a_bug.json` says "take a screenshot" without saying how: in the desktop app it is F12.
 - The glossary's Screenshot entry (`data/glossary.json`) names the phone's and the computer's own ways only.
-- `data/i18n/zh/keymaps.ron.json` has no words yet for the key list's new row, "Take a picture of the screen (saved to
-  the folder in Settings > Graphics > Image)".
 
 ### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
 
