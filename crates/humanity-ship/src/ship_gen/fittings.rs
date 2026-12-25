@@ -16,7 +16,7 @@
 //! Not yet: ships at the berths, lights, the cranes at work, and the disc standing still while the
 //! rings turn (mast.rs says the same of its mirror).
 
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::{PI, SQRT_2, TAU};
 
 use glam::DVec3;
 use serde::{Deserialize, Serialize};
@@ -105,7 +105,8 @@ impl Form {
             Form::Dome { radius_m } => (radius_m, radius_m, radius_m),
             Form::Dish { radius_m, deep_m } => (radius_m, radius_m, deep_m),
             Form::Hoop { wide_m, high_m } => (wide_m / 2.0, 0.0, high_m),
-            Form::Figure { tall_m, stroke_m } => ((tall_m + stroke_m) / 2.0, (tall_m * FIGURE_WIDE + stroke_m) / 2.0, PAINT_M),
+            // A slanted stroke's square end reaches past its corner by the square's diagonal.
+            Form::Figure { tall_m, stroke_m } => ((tall_m + stroke_m * SQRT_2) / 2.0, (tall_m * FIGURE_WIDE + stroke_m * SQRT_2) / 2.0, PAINT_M),
         }
     }
 

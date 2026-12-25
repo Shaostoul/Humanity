@@ -17,8 +17,8 @@
 //                unless one ship is asked for (the `zone_view_ship` showcase verb), smallest first,
 //                axes along x, each ship's floor lowest at start's y, centred along x at start's x,
 //                the first one's hull starting at start's z, then gap_m between hulls along +z.
-//                (0, 0, 3000) starts past the world ship's hull (the steel ship, its first ring
-//                2,306 m round its axis, a few metres from p1's corner), with every floor about level
+//                (0, 0, 3100) starts past the world ship (the steel ship, 2,533 m from its axis to the
+//                edge of its disc's dishes, a few metres from p1's corner), with every floor about level
 //                with the home's. A new order file joins the row by itself.
 //   patches      the patch tree that draws every surface (crates/humanity-core/src/surface_patches.rs):
 //     grid           lines each way in one patch's mesh (16: 289 points, about 550 triangles)
@@ -52,7 +52,7 @@
 (
     world_ship: "steel_ship",
     lineup: (
-        start: (0.0, 0.0, 3000.0),
+        start: (0.0, 0.0, 3100.0),
         gap_m: 500.0,
     ),
     patches: (
