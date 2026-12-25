@@ -271,7 +271,7 @@ pub fn draw(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
                     // Every row the sections draw is heard, for "Find a setting".
                     widgets::named_rows::listen(ui.ctx());
                     let mut rows = Vec::new();
-                    // The sidebar's own list, so a section listed there is always here (BUG-NEW:
+                    // The sidebar's own list, so a section listed there is always here (BUG-792:
                     // it was a second list, and Credits was not in it).
                     for (i, (_, cat)) in SECTIONS.iter().enumerate() {
                         if i > 0 {

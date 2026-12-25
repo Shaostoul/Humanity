@@ -218,7 +218,7 @@ Snapshots: `tests/snapshots/settings_*.png` (`settings_full`, `settings_basics_1
 
 ## 6. Limits and known gaps
 
-- **The Credits section was listed and never drawn** from 2026-08-26 to 2026-12-24 (BUG-NEW): the scroll
+- **The Credits section was listed and never drawn** from 2026-08-26 to 2026-12-24 (BUG-792): the scroll
   had a second list of its own. It draws `SECTIONS` now, and
   `every_section_listed_is_on_the_page` holds it.
 - **Find a setting knows the rows, not every button**: a button or a line of words that is no

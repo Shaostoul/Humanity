@@ -179,7 +179,7 @@ fn every_setting_and_section_is_found_by_its_name() {
 }
 
 /// EVERY SECTION LISTED IS ON THE PAGE: pressed in the list, its title comes into sight. Credits was
-/// listed and never drawn from 2026-08-26 to 2026-12-24 (BUG-NEW).
+/// listed and never drawn from 2026-08-26 to 2026-12-24 (BUG-792).
 // Seen red 2026-12-25 with the last section left out of the scroll, as it was: "Credits is drawn beside the
 // list, not only in it: [16.0]".
 #[test]
