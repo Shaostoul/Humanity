@@ -383,10 +383,14 @@ async function openBrowser() {
     }
   }
   // Chromium raises its drawing and network processes above the one that starts them (seen 10 and 8
-  // beside a parent at 6), and with no graphics card in use the drawing one does the most work.
+  // beside a parent at 6), and with no graphics card in use the drawing one does the most work. It may
+  // still be raising one while it starts (seen 2026-12-24), so look until none had to be lowered.
   try {
-    const { processInfo } = await cdp('SystemInfo.getProcessInfo');
-    for (const p of processInfo) PLAT.lowerPriority(p.id);
+    for (let i = 0; i < 10; i++) {
+      const { processInfo } = await cdp('SystemInfo.getProcessInfo');
+      if (!processInfo.filter((p) => PLAT.lowerPriority(p.id) === 'lowered').length) break;
+      await sleep(100);
+    }
   } catch { /* a browser that cannot say keeps its own priorities */ }
   return { cdp, close, events, exe };
 }
