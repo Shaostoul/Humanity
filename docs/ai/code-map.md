@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2573 Rust files (1,146,450 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,273 lines) under `web/`.
+2573 Rust files (1,146,451 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,273 lines) under `web/`.
 
 ## Folders
 
@@ -1195,7 +1195,7 @@
 - `headless.rs` (176): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: Yardstick, context, no_painter.
 - `history.rs` (562): HISTORY: Back and Forward on the desktop, the way a web browser has them (navigation rung 4, 2026-11-04; docs/design/navigation.md section 10). Main items: How, At, Place, History, close_popup, ask_back, frame, MAX_STEPS.
 - `home_acts.rs` (486): THE HOME'S ACTIONS ON THE GUI SIDE (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 3, 4.3 and 4.6): what the walk-up card, the Mining panel and the Your home page set, qu... Main items: Surface, Pending, CardControls, HomeActs, act_words, refusal_words, draw_refusal, keep_step (+10 more).
-- `home_door.rs` (236): A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a gate, what whoever knocked reads, and the card "Bo is at your door". Main items: AtDoor, HomeDoor, draw_card, WAIT.
+- `home_door.rs` (237): A knock at a home, as the two people see it (docs/design/who-may-come-in.md, section 3): what the crosshair says at a gate, what whoever knocked reads, and the card "Bo is at your door". Main items: AtDoor, HomeDoor, draw_card, WAIT.
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (324): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
 - `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).

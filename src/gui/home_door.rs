@@ -13,6 +13,7 @@ use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_ship::starts::{ANSWER_KNOCK_S, KNOCK_AGAIN_S};
 
 use super::theme::Theme;
+use super::widgets::window_fit::Fitted as _;
 use super::widgets::Button;
 use super::GuiState;
 
