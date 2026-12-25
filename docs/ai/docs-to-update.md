@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, clouds with bodies of their own, at Ultra (docs/design/clouds.md 2.4)
+
+What a person sees with Settings > Graphics > Clouds at Ultra: a heaped cloud keeps its shape as you fly up to it, flat below and
+billowing above, instead of turning into a bunch of balls. Clouds at High and below draw as before.
+
+- Done in the same change: clouds.md, cloud-far-rung.md, weather-and-climate.md (the Library's copy too), FEATURES.md, the setting's hint.
+- Out of date: pictures of clouds at Ultra close by, and the setting's hint in the other languages.
+- For people who mod: a kind's bodies are pictures in `data/clouds/bodies/`, listed in `data/clouds/archetypes.ron`.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
