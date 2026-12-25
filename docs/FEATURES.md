@@ -6808,8 +6808,8 @@ doors open for them.
 - Settings > Graphics > Townspeople: Nobody, A few, As in life, Busy (the start: three times what a
   town of this size would show, and it says so)
 - Data: `data/crowd/town_day.ron` (who comes for what at which hour, by which door, where they stop,
-  the shifts, the levels) and `data/crowd/townspeople.ron` (names, skin and hair), both read again
-  when saved
+  the shifts, the levels) and `data/crowd/townspeople.ron` (their names), both read again
+  when saved; how they look is the bodies' (`data/characters/characters.ron`)
 - Native: `crates/humanity-ship/src/town_life/` (the planner), `src/engine/town_life.rs` (whose eye or
   camera sees the square, the thread, the clock; its cost is the stage `cpu.town_life` inside
   `cpu.animation`). The website has no square to show

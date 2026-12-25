@@ -93,8 +93,8 @@ when the camera flies on. Up to twelve of them (`most_people`; a high five is tw
 as the people nearest you are.
 
 **Props, and nothing else.** They are on the screen of whoever added them only: not saved, not sent, not in anybody's
-way, and gone when photo mode closes. Their names, faces and clothes are made up from a number, as the townspeople's
-are (`data/crowd/townspeople.ron`); no real person, player or member of the crew is ever posed.
+way, and gone when photo mode closes. Their names, faces, skin and clothes are made up from a number, as the townspeople's
+are (`data/crowd/townspeople.ron`, `data/characters/characters.ron`); no real person, player or member of the crew is ever posed.
 
 **A pose is a row of `data/characters/poses.ron`**, which says at its top what every number means and is read again
 when saved. It starts from a movement held still, or from a straight stand, then bends the back, points the arms and

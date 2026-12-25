@@ -1776,8 +1776,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         out.push(p);
     }
     // The people of the town square in sight, each in clothes of their own, the ones at work as the crew
-    // are (engine/town_life.rs). Somebody the player comes near looks at them. Their skin and hair are the measured
-    // ones that go with their face (`varied_complexion` below), not those of data/crowd/townspeople.ron.
+    // are (engine/town_life.rs). Somebody the player comes near looks at them.
     for p in &state.town_life.here {
         let key = FigureKey::Town(p.number);
         let to_me = my_head - (p.feet + Vec3::Y * 1.5);

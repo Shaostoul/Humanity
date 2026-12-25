@@ -80,16 +80,14 @@ fn the_people_shown_are_the_people_worked_out() {
     assert!(!a.blocks.is_empty() && a.blocks == again.blocks, "worked out afresh they are the same");
     let t = (48.0 + 12.4) * 3600.0;
     assert_eq!(block_of(t), a.what.block, "in the half hour {BLOCK_S} s long that was asked for");
-    let folk = told().folk;
     let site = a.what.site.clone();
     let middle = site.corner + Vec3::new((site.square.min.0 + site.square.max.0) * 0.5, 1.7, (site.square.min.1 + site.square.max.1) * 0.5);
-    let all = everybody(&a, &day, &folk, t, &[middle]);
+    let all = everybody(&a, &day, t, &[middle]);
     assert_eq!(all.len(), people_at(&a.blocks, t).len(), "all are in sight of the middle");
     assert!(all.len() >= 6, "lunch time: {}", all.len());
     let on = all.iter().filter(|p| site.square.contains(p.feet.x - site.corner.x, p.feet.z - site.corner.z) && (p.feet.y - site.corner.y).abs() < 0.1).count();
     assert!(on * 2 > all.len(), "over the floor of the town centre: {on} of {}", all.len());
-    assert!(all.iter().all(|p| p.colours.is_some()));
-    assert!(everybody(&a, &day, &folk, t, &[middle + Vec3::X * 1000.0]).is_empty(), "nobody is drawn a kilometre off");
+    assert!(everybody(&a, &day, t, &[middle + Vec3::X * 1000.0]).is_empty(), "nobody is drawn a kilometre off");
 
     let life = TownLife { here: all.clone(), shown: Some(a), ..Default::default() };
     for (feet, _) in life.at_the_doors() {
@@ -114,7 +112,7 @@ fn somebody_makes_way_for_a_player_where_the_player_is() {
     let ground = a.ground.clone().expect("the ground they stand on");
     let corner = a.what.site.corner;
     let middle = corner + Vec3::new(45.0, 1.7, 27.0);
-    let all = everybody(&a, &day, &told().folk, (48.0 + 12.4) * 3600.0, &[middle]);
+    let all = everybody(&a, &day, (48.0 + 12.4) * 3600.0, &[middle]);
     let standing: Vec<usize> = (0..all.len()).filter(|&i| all[i].pace < 0.05).collect();
     let mut gave_room = 0;
     for &i in &standing {

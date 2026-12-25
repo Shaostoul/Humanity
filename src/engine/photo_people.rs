@@ -21,7 +21,7 @@ use crate::engine::state::EngineState;
 use crate::gui::pages::photo::{Camera, PhotoPerson};
 use crate::renderer::RenderObject;
 
-/// Which of the made-up names and complexions of data/crowd/townspeople.ron go to whom.
+/// Which of the made-up names of data/crowd/townspeople.ron go to whom.
 const FOLK_SEED: u64 = 0x7068_6f74_6f21;
 /// The other one of two who come together is this far on in the numbers.
 const OTHER_ONE: u32 = 1 << 30;

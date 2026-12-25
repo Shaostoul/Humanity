@@ -16,7 +16,7 @@ use glam::{Vec2, Vec3};
 use humanity_ship::crowd_nav::Footprint;
 use humanity_ship::town_life::aside::{Aside, Planned};
 use humanity_ship::town_life::ground::{sites, Ground, Parts, Site};
-use humanity_ship::town_life::people::{number, Folk};
+use humanity_ship::town_life::people::number;
 use humanity_ship::town_life::plan::{block_of, people_at, Block, Rhythm, Town};
 use humanity_ship::town_life::{seed_of, told, TownDay};
 use humanity_systems::time::{home_longitude_deg, GameTime};
@@ -41,8 +41,6 @@ pub(crate) struct Townsperson {
     /// Their number in the town, and one that is theirs alone in every town.
     pub id: u32,
     pub number: u64,
-    /// Their skin's colour and their hair's.
-    pub colours: Option<([f32; 3], [f32; 3])>,
     pub feet: Vec3,
     pub facing: f32,
     pub pace: f32,
@@ -270,14 +268,13 @@ fn choose<'a>(squares: &'a [Site], eyes: &[Vec3], reach: f32) -> Option<&'a Site
 }
 
 /// Everybody on the square of `shown` at `t` near enough to one of `eyes` (`TownDay::seen_within_m`).
-fn everybody(shown: &Answer, day: &TownDay, folk: &Folk, t: f64, eyes: &[Vec3]) -> Vec<Townsperson> {
+fn everybody(shown: &Answer, day: &TownDay, t: f64, eyes: &[Vec3]) -> Vec<Townsperson> {
     let site = &shown.what.site;
     let seed = seed_of(&site.id, day.seed);
     let (lo, hi) = (site.square.min, site.square.max);
     let inside = |p: Vec3| p.x > lo.0 + AT_THE_EDGE_M && p.x < hi.0 - AT_THE_EDGE_M && p.z > lo.1 + AT_THE_EDGE_M && p.z < hi.1 - AT_THE_EDGE_M;
     let people = people_at(&shown.blocks, t).into_iter().map(|p| Townsperson {
         id: p.id,
-        colours: folk.colours(seed, p.id),
         number: number(seed, p.id),
         feet: site.corner + p.feet,
         facing: p.face.x.atan2(p.face.y),
@@ -339,7 +336,7 @@ pub(crate) fn step(state: &mut EngineState, dt: f32, showroom: bool) {
     let what = What { site, ship: (stamp.0, stamp.1), day: stamp.2, groups, rhythm, block: block_of(t) };
 
     let shown = state.town_life.shown.as_ref().filter(|s| s.what.site == what.site && s.what.rhythm == what.rhythm && s.what.day == what.day);
-    let mut here = shown.map(|s| everybody(s, &day, &files.folk, t, &eyes)).unwrap_or_default();
+    let mut here = shown.map(|s| everybody(s, &day, t, &eyes)).unwrap_or_default();
     if let Some(ground) = shown.and_then(|s| s.ground.clone()).filter(|_| day.make_way_m > 0.0) {
         let others = the_others(state);
         make_way(&mut here, &mut state.town_life.aside, &ground, what.site.corner, &others, day.make_way_m, dt);

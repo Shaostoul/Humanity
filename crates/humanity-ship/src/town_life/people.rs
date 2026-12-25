@@ -4,7 +4,7 @@
 use super::{mix, Dice, TownDay};
 use serde::Deserialize;
 
-/// A townsperson. Their name and colours are `Folk`'s.
+/// A townsperson. Their name is `Folk`'s.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Person {
     pub id: u32,
@@ -14,21 +14,13 @@ pub struct Person {
     pub quick: f32,
 }
 
-/// What the townspeople are called, and the colours of their skin and hair (data/crowd/townspeople.ron).
+/// What the townspeople are called (data/crowd/townspeople.ron). How they look goes with the bodies
+/// (data/characters/characters.ron), as everybody's does.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Folk {
     pub first: Vec<String>,
     pub family: Vec<String>,
-    pub complexions: Vec<Complexion>,
-}
-
-/// A skin and the hair that goes with it, red, green and blue.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Complexion {
-    pub skin: (f32, f32, f32),
-    pub hair: Vec<(f32, f32, f32)>,
 }
 
 impl Folk {
@@ -37,10 +29,6 @@ impl Folk {
         if folk.first.is_empty() || folk.family.is_empty() {
             return Err("it needs first and family names".into());
         }
-        let colour = |c: &(f32, f32, f32)| [c.0, c.1, c.2].iter().all(|v| (0.0..=1.0).contains(v));
-        if folk.complexions.iter().any(|c| c.hair.is_empty() || !colour(&c.skin) || !c.hair.iter().all(colour)) {
-            return Err("a complexion is a skin and at least one hair, each colour from 0 to 1".into());
-        }
         Ok(folk)
     }
 
@@ -48,13 +36,6 @@ impl Folk {
     pub fn name(&self, seed: u64, id: u32) -> String {
         let one = |list: &[String], n: u64| pick(list, seed, n, id).cloned().unwrap_or_default();
         format!("{} {}", one(&self.first, 31), one(&self.family, 32)).trim().to_string()
-    }
-
-    /// The colours of their skin and their hair; None without a list.
-    pub fn colours(&self, seed: u64, id: u32) -> Option<([f32; 3], [f32; 3])> {
-        let c = pick(&self.complexions, seed, 33, id)?;
-        let hair = pick(&c.hair, seed, 34, id)?;
-        Some(([c.skin.0, c.skin.1, c.skin.2], [hair.0, hair.1, hair.2]))
     }
 }
 
