@@ -11953,3 +11953,16 @@ for the room below. Rooms were wrong the same way at night: at the other end the
   nothing to accept"; each rule taken out and its test seen red),
   `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
   sealed and signed by each, in `contact-request-pair-v1.json`.
+
+## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
+no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
+
+**Cause:** the far homes are copies of a few meshes, and each corner of their walls carries what the home's lamps send it, in nits, in its
+texture coordinates. The shader read every solid copy's coordinates that way. The wall's stones and the fences are copies too, and theirs are
+metres, each stone's from a corner of its own up to 90 m in: as many nits of light that is not there, where a lit window sends about as much. By
+day the ring's light drowned it.
+
+**Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
+Test: `only_a_far_homes_corners_are_read_as_light`.

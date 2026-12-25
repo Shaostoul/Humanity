@@ -249,6 +249,10 @@ pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "posts": r.posts, "fence_panels": r.panels, "house_signs": r.signs, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
 }
 
+/// A material's `params2` where a copy's texture coordinates are not places but the light its lamps send each
+/// corner (`humanity_ship::plot_copies::lit`). The shader reads them so by this mark alone.
+const LIT_CORNERS: [f32; 4] = [0.0, 0.0, 1.0, 0.0];
+
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
 /// `apply_homestead_meshes`): colour, metallic, roughness, material type, emissive.
 fn look(skin: &Skin) -> ([f32; 4], f32, f32, f32, f32) {
@@ -283,7 +287,11 @@ impl PlotCopies {
         let mut drawn = |&(piece, skin): &(usize, Skin)| {
             let material = *materials.entry(format!("{skin:?}")).or_insert_with(|| {
                 let (rgba, metallic, rough, kind, glow) = look(&skin);
-                renderer.add_material_full(rgba, metallic, rough, kind, glow)
+                let m = renderer.add_material_full(rgba, metallic, rough, kind, glow);
+                if !skin.see_through() {
+                    renderer.update_material_params2(m, LIT_CORNERS);
+                }
+                m
             });
             (slots[piece], material, skin.see_through())
         };
@@ -491,6 +499,23 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
 
 #[cfg(test)]
 mod tests {
+    /// ONLY A FAR HOME'S CORNERS ARE READ AS LIGHT (2026-12-25, BUG-NEW-9): a dry wall's stones and a pasture's
+    /// fences are copies whose coordinates are metres, and read as nits they shone in the dark, each stone in a
+    /// colour of its own. What carries such light is a plain colour with the mark; no other kind of material is asked.
+    #[test]
+    fn only_a_far_homes_corners_are_read_as_light() {
+        use super::{look, LIT_CORNERS};
+        use humanity_ship::plot_copies::Skin;
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl")).replace('\r', "");
+        let reads = shader.find("max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y)").expect("the corners' light");
+        let asked = shader[..reads].rfind("\n        if (").map(|at| shader[at..reads].lines().nth(1).unwrap_or("").trim()).expect("a condition");
+        assert_eq!(asked, "if (material_type < 1.5 && material.params2.z > 0.5) {", "by the mark alone");
+        assert!(LIT_CORNERS[2] > 0.5);
+        for skin in [Skin::Solid([0.5; 3]), Skin::RoofBars, Skin::Window] {
+            assert!(!skin.see_through() && look(&skin).3 < 1.5, "{skin:?} is one of the kinds the shader asks");
+        }
+    }
+
     /// EVERY HOME LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
     /// those two (`humanity_ship::plot_copies::lit`), and the shader's `LAMP_GREEN` makes the third. A
     /// lamp that is no white (a green sign, a purple grow light) would come out grey here: give the
