@@ -195,7 +195,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
     if tris.is_empty() {
         return Vec::new();
     }
-    let on_part = part.map_or(0, |_| ((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips));
+    let on_part = part.map_or(0, |_| (((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips)) * 0);
     let mut out: Vec<Root> = Vec::new();
     for i in 0..style.strips + FINE + style.coat {
         let kind = if i < style.strips { Kind::Hair } else if i < style.strips + FINE { Kind::Fine } else { Kind::Coat };
@@ -319,7 +319,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         let mut d = (n * lift + comb * (1.0 - lift) + dice.way() * if coat { 0.1 } else { frizz }).normalize_or_zero();
 
         // The line, in short steps over the head and long ones below it.
-        let goes = length / wound;
+        let goes = length;
         let mut p = root.at + n * (0.003 * near - 0.002);
         let mut s = 0.0;
         let mut line = vec![(p, n, 0.0f32)];

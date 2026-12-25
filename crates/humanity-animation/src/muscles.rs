@@ -134,7 +134,7 @@ pub fn muscle_moves(recipe: &BodyRecipe, details: &DetailTargets, shared: &BaseS
     for shape in shapes {
         let named = |v: usize| matches!(&recipe.muscles[of[v]].skin, SkinMove::Sculpt(n) if n == shape);
         let mut found = false;
-        for (side, prefix) in [(None, ""), (Some(1.0f32), "l-"), (Some(-1.0), "r-")] {
+        for (side, prefix) in [(None, ""), (Some(1.0f32), "r-"), (Some(-1.0), "l-")] {
             // A one-sided shape belongs to that side's muscles.
             let takers: Vec<usize> = (0..out.len()).filter(|&v| named(v) && side.is_none_or(|s| strands[v].iter().any(|(a, _, _)| a.x * s > 0.0))).collect();
             for (grows, end) in [(true, "incr"), (false, "decr")] {
