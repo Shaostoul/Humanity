@@ -482,7 +482,7 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     assert!(missing(&out, &["Telling the server...".into(), shut.into()]).is_empty(), "shut until the server says otherwise");
     gs.homes.home_answer = Some(open_to(HomeGuests::Everybody));
     let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
-    assert!(missing(&out, &["Everybody on this server can walk in and look round. They can take, move and build nothing. People will know that this is your home.".into()]).is_empty());
+    assert!(missing(&out, &["Everybody on this server can walk in and look round. They can take, move and build nothing. A sign stands at your gate, and people will know that this is your home.".into()]).is_empty());
     assert_eq!(missing(&out, &["Telling the server...".into(), question.into()]).len(), 2, "answered");
     click(&ctx, &theme, &mut gs, "Friends");
     assert_eq!(told(&sent), ["friends"], "at once");

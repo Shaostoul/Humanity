@@ -7113,8 +7113,8 @@ mod household_ipc_tests {
         assert_eq!(
             keys,
             [
-                "building", "checks_waiting", "friends", "given", "held", "line", "lit", "me", "me_did", "mouths", "my_plot", "open_lights", "open_plots",
-                "sending", "server", "usable", "walkable", "withdrawals_waiting"
+                "building", "checks_waiting", "friends", "friends_homes", "given", "guests", "held", "line", "lit", "me", "me_did", "mouths", "my_plot", "near",
+                "open_homes", "open_lights", "open_plots", "sending", "server", "usable", "walkable", "withdrawals_waiting"
             ]
         );
         assert_eq!((v["me"].as_str(), v["me_did"].as_str()), (Some(me.as_str()), Some(crate::relay::storage::plot_owner_id(&me).as_str())));
