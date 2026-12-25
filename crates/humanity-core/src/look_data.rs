@@ -459,6 +459,7 @@ mod tests {
     /// A PIECE OF CLOTH LIES ON THE PART OF THE BODY NEAREST IT (2026-12-24). MakeHuman's clothes hang on helper
     /// vertices, which have no region: a plate asked only what lies on the trunk, saw no shirt, and lay 15.5 mm in
     /// one. Every helper has a region now, the body's own keep theirs, and a shirt lies on the trunk and the arms.
+    /// Seen red 2026-12-25 with the helpers left without a region: "vertex 13380: region 255, lies on 255".
     #[test]
     fn a_shirt_lies_on_the_trunk_and_the_arms() {
         let shared = BaseShared::parse(&shipped("makehuman_base.bin")).expect("the shared base file reads");
@@ -494,6 +495,7 @@ mod tests {
     /// stands off the skin and spans the body where cloth would: on the raw base mesh every bound vertex is
     /// where the converter fitted it, and on a body made half as big again it is there half as big again
     /// (the spans' shares add up to 1, so cloth neither shrinks nor grows by itself).
+    /// Seen red 2026-12-25 with no hollow spanned: "[-0.0069, 1.2586, 0.1302] for [-0.0073, 1.2596, 0.1297]".
     #[test]
     fn the_space_suit_follows_the_body_it_is_on() {
         let shared = BaseShared::parse(&shipped("makehuman_base.bin")).unwrap();

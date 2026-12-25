@@ -245,6 +245,7 @@ mod tests {
 
     /// THE SHIPPED HAIR READS, FROM STRAIGHT TO COILS (2026-12-25): styles at both ends of the curl table, every one with
     /// its name in English and Chinese, every slider with its words; a curl between two rows is between them.
+    /// Seen red 2026-12-25 with a curl between two rows taking the first: "80 38 38".
     #[test]
     fn the_shipped_hair_reads_and_has_its_words() {
         let r = HairRecipe::parse(HAIR).expect("hair.ron reads");
@@ -265,6 +266,7 @@ mod tests {
     }
 
     /// A FILE THAT COULD NOT BE GROWN IS REFUSED, IN WORDS THAT NAME THE ROW.
+    /// Seen red 2026-12-25 with any number allowed: the row "top_cm: 0" was read.
     #[test]
     fn a_bad_hair_file_is_refused_by_name() {
         for (from, to, want) in [
@@ -281,6 +283,7 @@ mod tests {
     }
 
     /// A LOOK'S SLIDERS: what is not a number, or past an end, does no harm.
+    /// Seen red 2026-12-25 with every number taken as it comes: "curl: NaN".
     #[test]
     fn a_looks_hair_values_stay_within_their_ends() {
         let v = HairValues::of(&BTreeMap::from([("hair_length".into(), 7.0), ("hair_curl".into(), f32::NAN), ("hair_line".into(), -0.25)]));

@@ -204,6 +204,8 @@ mod tests {
     /// EVERY NAME IN THE SHIPPED LAYERS IS ONE THE OTHER FILES KNOW: the materials, the order, the mounts'
     /// kinds, and each plate an item that `attachments.csv` fits on a mount of that kind; and each has a
     /// piece of clothing to choose it by.
+    /// Seen red 2026-12-25 with another kind of mount named: "mount collar: armor_ring_mount is not in
+    /// mount_kinds.csv".
     #[test]
     fn the_shipped_layers_name_real_materials_mounts_and_items() {
         let w = WornLayers::parse(LAYERS).expect("layers.ron reads");
@@ -236,6 +238,7 @@ mod tests {
     }
 
     /// A file the game could not draw is refused by the row's name.
+    /// Seen red 2026-12-25 with a mount allowed twice: "mount front_plate is listed twice" was not said.
     #[test]
     fn a_bad_layer_is_refused_by_name() {
         for (from, to, says) in [

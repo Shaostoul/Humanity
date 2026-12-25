@@ -54,7 +54,9 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 
     let mut clicked = None;
-    let list = ScrollArea::vertical().id_salt("faces_wall").max_height(theme.font_size_body * WALL_LINES).auto_shrink([false, true]).show(ui, |ui| {
+    let reduce = state.prefs.settings.reduce_motion;
+    let area = ScrollArea::vertical().max_height(theme.font_size_body * WALL_LINES).auto_shrink([false, true]);
+    let list = widgets::fling::vertical(ui, "faces_wall", reduce, area, |ui| {
         let gap = theme.spacing_xs;
         ui.spacing_mut().item_spacing = Vec2::splat(gap);
         let width = ui.available_width();
@@ -193,6 +195,7 @@ mod tests {
     /// PICK, MIX, LEAVE OUT, TAKE A PART, GO BACK (2026-12-25): one click is that person, two a mix of both, a click on
     /// one of them again leaves the other; what is not taken is one's own again, at once and exactly; and one's height
     /// is one's own all along.
+    /// Seen red 2026-12-25 with a part taken back too late: "their own skin again".
     #[test]
     fn a_wall_is_picked_from_and_gone_back_from() {
         let (mut s, f) = state();
@@ -218,6 +221,7 @@ mod tests {
 
     /// NEVER MORE THAN MAY BE MIXED, AND THE LAST ONE LEFT OUT IS NOBODY: a fifth pick lets the first go; leaving the
     /// only one out brings one's own look back.
+    /// Seen red 2026-12-25 with nine more allowed: "left: [10, 11, 12, 13, 14]".
     #[test]
     fn a_fifth_pick_lets_the_first_go() {
         let (mut s, f) = state();
@@ -234,6 +238,7 @@ mod tests {
 
     /// A SLIDER MOVED WITH NOBODY PICKED STAYS: turning a part on or off then changes nothing, also after somebody was
     /// picked and left out again.
+    /// Seen red 2026-12-25 with the look put back whenever a part is chosen: "same(&s.player.appearance, &moved)".
     #[test]
     fn choosing_parts_with_nobody_picked_changes_nothing() {
         let (mut s, f) = state();
@@ -247,6 +252,7 @@ mod tests {
     }
 
     /// EVERY FACE ON THE WALL HAS ITS PICTURE, AND NO PICTURE IS WITHOUT ITS FACE: small, as high as it says, and read.
+    /// Seen red 2026-12-25 without the pictures: "arctic_1.jpg: No such file or directory".
     #[test]
     fn every_face_has_its_picture() {
         let f = crate::gui::characters::shipped_faces();

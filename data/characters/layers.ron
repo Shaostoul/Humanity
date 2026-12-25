@@ -98,8 +98,9 @@
             (material: "aramid", mm: 7.0, back_mm: 8.0),
             (material: "abs_plastic", mm: 1.5, back_mm: 12.0),
         ]),
+        // Its lower corners are cut away: a heavy person's shoulders rise to the neck there.
         (id: "neck_protector_0", order: "armor", cut: Rigid(mounts: ["collar"], w_m: 0.240, h_m: 0.060, corner_m: 0.02,
-            outline: [(-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0), (1.0, 1.0)]), stack: [
+            outline: [(-1.0, 1.0), (-1.0, 0.1), (-0.5, -1.0), (0.5, -1.0), (1.0, 0.1), (1.0, 1.0)]), stack: [
             (material: "foam", mm: 4.0),
             (material: "aramid", mm: 6.0, back_mm: 5.0),
             (material: "nylon", mm: 1.0, back_mm: 8.0),

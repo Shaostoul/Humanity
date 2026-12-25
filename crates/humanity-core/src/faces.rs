@@ -280,6 +280,7 @@ mod tests {
     /// THE WALL IS EVERYBODY'S (2026-12-25; the operator: "I feel like if we do it right it'll feel incredibly
     /// inclusive to people"): about sixty faces, several for every place and both bodies and more than one age among
     /// them, no two alike, each place with its name in English and Chinese, every value one the look carries whole.
+    /// Seen red 2026-12-25 with the brows dropped: "west_africa_1: and what they wear".
     #[test]
     fn the_shipped_wall_reads_and_every_place_has_several_faces() {
         let w = wall();
@@ -309,6 +310,7 @@ mod tests {
 
     /// NOBODY IS THE DEFAULT: every face hangs on the wall once each time, and another one is first another time; who
     /// has not chosen is anybody.
+    /// Seen red 2026-12-25 with the places in their own order: "3 first faces and 31 people of 39".
     #[test]
     fn the_wall_hangs_in_a_new_order_each_time() {
         let w = wall();
@@ -328,6 +330,7 @@ mod tests {
 
     /// A MIX LIES BETWEEN ITS PARENTS, AND ITS BROTHERS AND SISTERS DIFFER: every slider, share and shade of a child is
     /// within its parents' own, the first an even half; further ones take more of one parent here and of the other there.
+    /// Seen red 2026-12-25 with every child the even half: "no two alike", left: 2.
     #[test]
     fn a_mix_lies_between_its_parents_and_siblings_differ() {
         let w = wall();
@@ -358,6 +361,7 @@ mod tests {
 
     /// SKIN, HAIR, FACE AND BODY COME EACH ON ITS OWN: what is not taken stays, to the last slider, a scar on the belly
     /// too; and one part after another makes the whole person.
+    /// Seen red 2026-12-25 with the hair's colour taken with the skin: "only the skin".
     #[test]
     fn each_part_is_taken_on_its_own() {
         let w = wall();
@@ -385,6 +389,7 @@ mod tests {
     }
 
     /// A FILE THAT COULD NOT BE WORN IS REFUSED, IN WORDS THAT NAME THE ROW.
+    /// Seen red 2026-12-25 with any place allowed: the row "place: "there"" was read.
     #[test]
     fn a_bad_wall_is_refused_by_name() {
         const GOOD: &str = r#"(face: ["nose"], blends: ["x"], most: 4, places: ["here"], faces: [

@@ -88,8 +88,15 @@ what one notices:
 | From 15 m on, blue jeans turned pale grey | One mean colour for a whole outfit, of its whole picture | One above the waist and one below, of the cloth as it is worn |
 | Eyes without a glint, hair that shines only in sunlight, no pores up close, painted folds | Shading and textures | Next, in this order |
 
-The measured colours are those of Xiao and others (sources below). It has no African faces, and we found no table of
-them that we could read: the four darkest skins, L* 27 to 46, are our own estimate.
+**Skin tones.** Every tone is a measured one, in L*a*b* (how light, how red, how yellow). The European and Asian ones are
+those of Xiao and others (sources below), measured on cheeks. That survey has no African faces, so the African ones come
+from the International Skin Spectra Archive (Lu and others, 2025; since 2026-12-25, our own estimates before): 147 African
+people measured at Leeds, 4 to 10 places on each. We read its figure 2, whose lines are drawn in the skin's own colour. The
+third tone is their average, 40.8 10.3 15.1; the others are how red and yellow those skins are at L* 27, 33 and 46: 7.7 9.0,
+8.5 10.7 and 11.7 18.7. The estimates were within three units of them. Still missing: how many people are as dark or as light
+as each (the archive's table says, and we have not downloaded it), and anybody measured in Africa itself, which the archive
+does not have either. May we use the numbers:
+[docs/reference/findings/2026-12-25-measured-skin-tones.md](../reference/findings/2026-12-25-measured-skin-tones.md).
 
 ## A person's muscles (rung 1, built 2026-12-24)
 
@@ -301,6 +308,8 @@ Checked against the code 2026-12-24:
 
 - Xiao and others, Characterising the variations in ethnic skin colours: a new calibrated data base for human skin (Skin
   Research and Technology, 2017), table 2: https://eprints.whiterose.ac.uk/id/eprint/100718/
+- Lu and others, The International Skin Spectra Archive (ISSA): a multicultural human skin phenotype and colour spectra
+  collection (Scientific Data 12:487, 2025), table 1 and figure 2, CC BY 4.0: https://doi.org/10.1038/s41597-025-04857-5
 - McIlroy and Maki, Preferred placement of the feet during quiet stance (Clinical Biomechanics, 1997; its abstract):
   17 cm between the heels, 14 degrees between the feet
 - Chris Hecker, My Liner Notes for Spore: https://www.chrishecker.com/My_Liner_Notes_for_Spore

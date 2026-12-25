@@ -123,6 +123,7 @@ mod tests {
 
     /// THE SHIPPED PERSON READS, WITH A SLIDER'S WORDS FOR EVERY MUSCLE, and a recipe the game could not
     /// draw is refused by the muscle's name.
+    /// Seen red 2026-12-25 with a muscle allowed twice: "seat is listed twice" was not said.
     #[test]
     fn the_shipped_person_reads_and_a_bad_recipe_is_refused() {
         let r = BodyRecipe::parse(PERSON).expect("person.ron reads");

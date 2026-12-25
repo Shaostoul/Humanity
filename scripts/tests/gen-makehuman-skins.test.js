@@ -25,6 +25,10 @@ const run = (env) => spawnSync(process.execPath, [SCRIPT, "--check"], { encoding
 const rows = [...fs.readFileSync(path.join(ROOT, "data", "characters", "skins.ron"), "utf8").matchAll(/id: "([^"]+)", age: "([^"]+)", body: "([^"]+)", texture: "([^"]+)", texture_px: (\d+), mean: \(([^)]+)\)/g)]
   .map((m) => ({ id: m[1], age: m[2], body: m[3], texture: m[4], px: +m[5], mean: m[6].split(",").map(Number) }));
 
+// Two of the twelve are made afresh, the rest compared with their hashes (`--check --all` makes them all), on
+// two threads below normal priority: this runs in everybody's checks before a push (2026-12-25).
+// Seen red 2026-12-25 with the converter's SHADE_CAP at 0.26 for 0.25: "skin_young_female_dark.dds differs", and with
+// one number of skins.ron changed: "is not the file SKINS-SOURCE.md records".
 test("the committed skins match the converter", () => {
   const r = run({});
   assert.strictEqual(r.status, 0, `${r.stdout}\n${r.stderr}`);

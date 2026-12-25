@@ -498,6 +498,7 @@ mod tests {
     /// the looser, the further it stands off in the hollow, never through it, and its hems stay where they were. The
     /// loosest takes more than half of a 4 cm hollow away: 24 mm of it; 6 mm before the threads that run across pulled
     /// by the fourth power (2026-12-24), the slanting ones holding the cloth down.
+    /// Seen red 2026-12-25 with the pulling left out: "reach 0.3: the hollow is 0.11 m from the middle, before 0.11".
     #[test]
     fn a_looser_suit_stands_across_a_hollow_and_never_sinks_into_the_body() {
         let (body, tris, hems) = tube(0.15, 0.04);
@@ -542,6 +543,7 @@ mod tests {
 
     /// EVERY SHIPPED PLATE LIES OVER WHAT IS UNDER IT, faces outward, and has the size the mesh pool is planned
     /// for: on a round trunk with a bump, whose top must not come through, and on both sides alike.
+    /// Seen red 2026-12-25 with the plate not lifted: "plate_ceramic_rf2_0 on front_plate: [...] is inside the body".
     #[test]
     fn a_plate_lies_over_everything_under_it_and_faces_out() {
         let w = layers();

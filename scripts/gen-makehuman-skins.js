@@ -10,9 +10,14 @@
 //       its face's middle colour, which the game divides out so a person keeps the colour they chose
 //   assets/models/characters/makehuman/SKINS-SOURCE.md   the licence, the inputs' and outputs' hashes
 //
-//   node scripts/gen-makehuman-skins.js           write everything (needs the sources; about 40 s)
-//   node scripts/gen-makehuman-skins.js --check   exit 1 if a committed file differs (without the
-//                                                 sources: against SKINS-SOURCE.md's hashes)
+//   node scripts/gen-makehuman-skins.js                 write everything (needs the sources; about 40 s)
+//   node scripts/gen-makehuman-skins.js --check         exit 1 if a committed file differs: two skins made
+//       afresh, one light and one dark, one of each body, and the others compared with the hashes
+//       SKINS-SOURCE.md records (without the sources: the hashes only)
+//   node scripts/gen-makehuman-skins.js --check --all   the same with every skin made afresh
+//
+// It runs below normal priority on four threads at most (two for a check of two): it is part of everybody's
+// checks before a push, on a computer its owner is using (2026-12-25).
 //
 // The inputs are checked before they are read, as the garments' are: each against the CRC-32 the asset
 // pack's zip records, the zip against the SHA-256 the finding records. Untrusted input: read as
@@ -25,6 +30,7 @@ const path = require('path');
 const crypto = require('crypto');
 const look = require('./gen-makehuman-look.js');
 const skinTexture = require('./lib/skin-texture.js');
+const { lowerPriority } = require('./lib/platform.js');
 
 const ROOT = process.env.HUMANITY_LOOK_ROOT || path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'assets', 'models', 'characters', 'makehuman');
@@ -41,6 +47,10 @@ const SKINS = AGES.flatMap((age) => ['female', 'male'].flatMap((body) => Object.
   age, body, tone,
   rel: `skins/${FROM[age]}_${folder}_${body}/${FROM[age]}_${word}_${body}_diffuse.png`,
 }))));
+
+// The two a check makes afresh: between them both bodies' meshes, a light and a dark picture, and all the
+// converter does to either.
+const AFRESH = ['skin_young_female_dark', 'skin_old_male_light'];
 
 const { AS_TALL } = skinTexture;
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
@@ -140,6 +150,23 @@ function noteText(files, made, used) {
   ].join('\n');
 }
 
+/** What the committed note and list say of a skin, and its committed file: a skin not made afresh this time. */
+function recorded(skin) {
+  const dds = committed(path.join(OUT, 'skins', `${skin.id}.dds`));
+  if (!dds) fail(`${skin.id}.dds is missing`);
+  const row = (committed(SKINS_RON) || '').toString().match(new RegExp(`id: "${skin.id}".*texture_px: (\\d+), mean: \\(([^)]+)\\)`));
+  const line = (committed(NOTE) || '').toString().match(new RegExp(`\\\`${skin.id}\\\`: colour ([\\d.]+), relief ([\\d.]+), slope ([\\d.]+)`));
+  if (!row || !line) fail(`${skin.id} is not in ${rel(row ? NOTE : SKINS_RON)}`);
+  return { dds, size: +row[1], mean: row[2].split(',').map(Number), psnr: { colour: line[1], normal: line[2] }, slope: line[3] };
+}
+
+/** The committed files whose hash is not the one SKINS-SOURCE.md records, by name; and how many it records. */
+function otherThanRecorded() {
+  const want = [...(committed(NOTE) || '').toString().matchAll(/^- `([^`]+)` `([0-9a-f]{64})`$/gm)];
+  if (!want.length) fail(`${rel(NOTE)} records no output hashes`);
+  return { bad: want.filter(([, r, h]) => { const b = committed(path.join(ROOT, r)); return !b || sha256(b) !== h; }).map((w) => w[1]), of: want.length };
+}
+
 /** A committed file as the converter wrote it (text without a checkout's carriage returns); null when it is missing. */
 function committed(p) {
   if (!fs.existsSync(p)) return null;
@@ -149,14 +176,16 @@ function committed(p) {
 
 async function main() {
   const check = process.argv.includes('--check');
+  lowerPriority(process.pid);
+  // The hashes first: a file changed by hand is named at once.
+  if (check) {
+    const { bad } = otherThanRecorded();
+    for (const r of bad) console.error(`${r} is not the file SKINS-SOURCE.md records`);
+    if (bad.length) process.exit(1);
+  }
   if (!fs.existsSync(path.join(look.PACK_SRC, look.PACK_ZIP))) {
     if (!check) fail(`the MakeHuman sources are not on this machine (${look.PACK_SRC})`);
-    const want = [...(committed(NOTE) || '').toString().matchAll(/^- `([^`]+)` `([0-9a-f]{64})`$/gm)];
-    if (!want.length) fail(`${rel(NOTE)} records no output hashes`);
-    const bad = want.filter(([, r, h]) => { const b = committed(path.join(ROOT, r)); return !b || sha256(b) !== h; });
-    for (const [, r] of bad) console.error(`${r} is not the file SKINS-SOURCE.md records`);
-    if (bad.length) process.exit(1);
-    console.log(`the MakeHuman sources are not on this machine: checked the ${want.length} committed files against SKINS-SOURCE.md's hashes only`);
+    console.log(`the MakeHuman sources are not on this machine: checked the ${otherThanRecorded().of} committed files against SKINS-SOURCE.md's hashes only`);
     return;
   }
   const pack = look.packReader(look.PACK_SRC);
@@ -164,8 +193,11 @@ async function main() {
   // Four threads at most: the operator keeps a share of his own (CLAUDE.md).
   const threads = Math.max(1, Math.min(+(process.env.HUMANITY_LOOK_THREADS || 4), os.cpus().length - 2));
   const t0 = Date.now();
-  const done = await skinTexture.makeAll(SKINS.map((s) => ({ id: s.id, picture: pack.read(s.rel), body: bodies[s.body] })), threads);
-  const made = SKINS.map((skin, k) => ({ skin, tex: done[k] }));
+  // Every picture is read (and checked against the pack) even when only two are made.
+  const jobs = SKINS.map((s) => ({ id: s.id, picture: pack.read(s.rel), body: bodies[s.body] }));
+  const afresh = check && !process.argv.includes('--all') ? jobs.filter((j) => AFRESH.includes(j.id)) : jobs;
+  const done = await skinTexture.makeAll(afresh, threads);
+  const made = SKINS.map((skin) => ({ skin, tex: done[afresh.findIndex((j) => j.id === skin.id)] || recorded(skin) }));
   const files = made.map(({ skin, tex }) => [path.join(OUT, 'skins', `${skin.id}.dds`), tex.dds]);
   files.push([SKINS_RON, Buffer.from(skinsRon(made))]);
   files.push([NOTE, Buffer.from(noteText(files, made, pack.used()))]);
@@ -174,7 +206,7 @@ async function main() {
     const bad = files.filter(([p, b]) => { const have = committed(p); return !have || !have.equals(b); });
     for (const [p] of bad) console.error(`${rel(p)} differs from what scripts/gen-makehuman-skins.js makes`);
     if (bad.length) process.exit(1);
-    console.log(`the people's skins match the converter (${files.length} files, ${took} s)`);
+    console.log(`the people's skins match the converter (${files.length} files, ${afresh.length} of ${SKINS.length} skins made afresh, ${took} s)`);
     return;
   }
   for (const [p, b] of files) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, b); }

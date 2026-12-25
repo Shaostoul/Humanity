@@ -334,6 +334,7 @@ fn suit_points(look: &humanity_animation::LookLibrary, m: &PersonMesh) -> std::c
 /// THE SUIT'S SLIDER (docs/design/bodies-from-bones.md, "Layers"): on both bodies a looser suit stands further
 /// off in the hollows and never further in than skin-tight; and under other clothes it stays skin-tight, so it
 /// cannot come through them.
+/// Seen red 2026-12-25 with the pulling left out: "female: the usual fit stands off over 5 mm at 0 of 5109 points".
 #[test]
 fn the_suit_stands_off_with_its_slider_and_stays_tight_under_clothes() {
     let lib = read_library(&repo_data()).unwrap();
@@ -363,6 +364,9 @@ fn the_suit_stands_off_with_its_slider_and_stays_tight_under_clothes() {
 
 /// EVERY PLATE FITS EVERY BODY: on both bodies, slight and heavy, over the bare suit at its loosest and over an
 /// outfit, each plate lies on every mount it goes on, and nothing worn under it reaches into it.
+/// Seen red 2026-12-25 with the plate not lifted: "plate_ceramic_rf2_0 on front_plate (0): something reaches 27.3 mm
+/// into it at 36 of 200 places"; and with the nape plate's lower corners uncut: "male, heavy ... 5.1 mm into it at 8
+/// of 128 places".
 #[test]
 fn every_plate_fits_every_body_and_nothing_reaches_into_it() {
     let lib = read_library(&repo_data()).unwrap();
@@ -1025,6 +1029,8 @@ fn the_painted_hair_lies_flat_under_worn_hair() {
 /// stood on the forehead under hair with a line of its own. Under every style grown from the recipe the scalp is
 /// cut along that style's hairline: no painted point of the body's lies outside it, what does is drawn as skin and
 /// none is lost; with the hairline moved up more of it is, and under a modelled hairstyle the scalp stays whole.
+/// Seen red 2026-12-25 with the scalp left whole: "female in hair_long_straight: painted hair 10.2 mm outside the
+/// hairline".
 #[test]
 fn the_painted_scalp_ends_at_grown_hairs_line() {
     let lib = read_library(&repo_data()).unwrap();
@@ -1073,6 +1079,7 @@ fn the_painted_scalp_ends_at_grown_hairs_line() {
 /// clothes or none at all, is dressed in it first; and in nothing but it, at the biggest and the smallest
 /// muscles as well, no skin of the trunk, the upper arms, the hips or the thighs is drawn, the suit's two parts
 /// are, and what skin stays drawn near its hems (neck, wrists, ankles) does not come through it in a pose.
+/// Seen red 2026-12-25 with the suit left out of what they put on: "female crew 0 wears [5, 18, 25, 34, 42]".
 #[test]
 fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
     use humanity_animation::DressChoice;
@@ -1128,6 +1135,8 @@ fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
 /// in dark; the age a look names is worn, "none" is one plain colour and an age nothing lists is the
 /// wearer kind's own; a crew is of several ages and each member keeps theirs; a skin's id named as hair
 /// is no hair; and each skin's file reads at the sizes the levels draw it at.
+/// Seen red 2026-12-25 with the furthest colour taken for the nearest: "female young: light took (0.1298, 0.0414,
+/// 0.0226)".
 #[test]
 fn everyone_has_the_skin_of_their_body_age_and_colour() {
     use humanity_animation::DressChoice;

@@ -162,15 +162,17 @@
             // above are for a stand-in with a shape of its own.
             // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
             // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
-            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The four
-            // African ones, L* 27 to 46, are ours: no table of them was found. Skin reflects far less than it seems
-            // to: the colours before these went up to L* 84, and people looked like chalk.
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The
+            // African ones are 147 people's (Lu et al. 2025, Scientific Data 12:487, figure 2, read 2026-12-25): the
+            // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
+            // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
+            // looked like chalk.
             complexions: {
                 "african": [
-                    (skin: (0.082, 0.043, 0.033), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
-                    (skin: (0.127, 0.063, 0.043), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.183, 0.089, 0.057), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.256, 0.129, 0.081), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
                 ],
                 "asian": [
                     (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
@@ -233,15 +235,17 @@
             // above are for a stand-in with a shape of its own.
             // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
             // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
-            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The four
-            // African ones, L* 27 to 46, are ours: no table of them was found. Skin reflects far less than it seems
-            // to: the colours before these went up to L* 84, and people looked like chalk.
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The
+            // African ones are 147 people's (Lu et al. 2025, Scientific Data 12:487, figure 2, read 2026-12-25): the
+            // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
+            // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
+            // looked like chalk.
             complexions: {
                 "african": [
-                    (skin: (0.082, 0.043, 0.033), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
-                    (skin: (0.127, 0.063, 0.043), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.183, 0.089, 0.057), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.256, 0.129, 0.081), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
                 ],
                 "asian": [
                     (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
@@ -304,15 +308,17 @@
             // above are for a stand-in with a shape of its own.
             // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
             // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
-            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The four
-            // African ones, L* 27 to 46, are ours: no table of them was found. Skin reflects far less than it seems
-            // to: the colours before these went up to L* 84, and people looked like chalk.
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The
+            // African ones are 147 people's (Lu et al. 2025, Scientific Data 12:487, figure 2, read 2026-12-25): the
+            // third is their average, 40.8 10.3 15.1, the others how red and yellow their skins are at L* 27, 33 and
+            // 46. Skin reflects far less than it seems to: the colours before these went up to L* 84, and people
+            // looked like chalk.
             complexions: {
                 "african": [
-                    (skin: (0.082, 0.043, 0.033), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
-                    (skin: (0.127, 0.063, 0.043), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.183, 0.089, 0.057), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.256, 0.129, 0.081), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.080, 0.044, 0.032), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.118, 0.066, 0.047), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.190, 0.101, 0.065), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.254, 0.130, 0.077), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
                 ],
                 "asian": [
                     (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),

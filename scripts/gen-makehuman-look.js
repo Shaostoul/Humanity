@@ -60,6 +60,7 @@ const crypto = require('crypto');
 const os = require('os');
 const body = require('./gen-makehuman-body.js');
 const garmentTexture = require('./lib/garment-texture.js');
+const { lowerPriority } = require('./lib/platform.js');
 
 // Where the outputs are written and checked: the repo, or (HUMANITY_LOOK_ROOT, for the converter's
 // own test) a copy of its outputs elsewhere, so a hand-edited file can be checked without touching
@@ -991,6 +992,8 @@ function noteText(files, inputs, sliders, garments, totals) {
 }
 
 async function main() {
+  // Its check runs before everybody's pushes, on a computer its owner is using (2026-12-25).
+  lowerPriority(process.pid);
   const check = process.argv.includes('--check');
   const wordsOut = argValue('--words');
   const haveSources = fs.existsSync(path.join(DETAIL_SRC, 'MANIFEST.json')) && fs.existsSync(path.join(PACK_SRC, PACK_ZIP)) && fs.existsSync(path.join(body.DEFAULT_SRC, '3dobjs', 'base.obj'));

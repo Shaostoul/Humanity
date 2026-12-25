@@ -1634,6 +1634,7 @@ mod tests {
         assert!(verts[4..].iter().all(|v| (v.position[0] - 0.25).abs() < 1.0e-6 && v.uv[0] == v.position[0]));
     }
 
+    /// Seen red 2026-12-25 without the tries of `LAY_BACK`: "face [0, 1, 17] turned over".
     #[test]
     fn a_thin_part_laid_under_the_cloth_does_not_turn_over() {
         let (rows, round) = (9u32, 16u32);

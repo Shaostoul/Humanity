@@ -520,6 +520,8 @@ mod tests {
     }
 
     /// EVERY STYLE AT EVERY SLIDER'S ENDS IS WITHIN WHAT A HEAD OF HAIR MAY HAVE, whole and the same each time.
+    /// Seen red 2026-12-25 with the share of strips never under one: "hair_long_straight ... 21294 points, 20168
+    /// triangles".
     #[test]
     fn every_style_stays_within_its_most_and_is_the_same_each_time() {
         let ends = |s: f32| [HairValues { length: s, ..Default::default() }, HairValues { curl: s, ..Default::default() }, HairValues { volume: s, frizz: s, part: s, line: s, ..Default::default() }];
@@ -558,6 +560,7 @@ mod tests {
     }
 
     /// THE LENGTH SLIDER: longer hair reaches lower, shorter hair not as low.
+    /// Seen red 2026-12-25 with the slider left out: "ends at 1.1736734, 1.1736734 and 1.1736734 m".
     #[test]
     fn the_length_slider_lengthens_and_shortens() {
         let low = |v: f32| on_dummy("hair_wavy", &HairValues { length: v, ..Default::default() }).0.points.iter().map(|p| p.at.y).fold(f32::MAX, f32::min);
