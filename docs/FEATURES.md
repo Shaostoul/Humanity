@@ -1447,7 +1447,8 @@ Fibonacci backoff per public key to prevent spam.
 - Who is here (2026-12-24, docs/design/flood-defense.md section 19). An app is told of itself, the owner and the people in front of it (whoever it writes with or follows, a group's members, whoever wrote what is on the screen), and is sent the list of members a hundred at a time while it is on the screen, searched on the server. A row has a short id (the code of the person's DID and add link) and no key; the whole key is asked for when somebody is opened and checked against the id. A name in a private message is never asked about. `src/relay/handlers/member_list.rs`; the app `src/engine/member_rows.rs`, the website `web/chat/chat-members.js`
 - Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14 and 16). The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/handlers/game_moves.rs`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
 - The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15). The world takes 200 people at once (Server Settings, Line for the shared world; `data/server/world_line.ron`), apart from the chat. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
-- Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes of people who stay away; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
+- Homes open or not (2026-12-24, docs/design/ship-homes-and-logistics.md question 20). A server gives nobody a home, whether they join, choose one or move house, until its owner opens them (Server Settings, Homes on the ship; `open` in `data/server/homes.ron`, off on a new server); whoever has one keeps it, and people who join are guests who can take a bunk. `map` beside it shows or hides the map of which homes are free. `src/relay/handlers/homes_away.rs` (`Rules`, `may_have_one`)
+- Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes on the ship; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
 - New accounts from one address (2026-12-24, docs/design/flood-defense.md section 3). Five in an hour come in freely; each further one answers the sign-in puzzle, a bit harder at each doubling, up to 100 an hour, so a school or a phone company's customers behind one address are not refused at the sixth. Both numbers are in Server Settings, Flood defense; code: `src/relay/handlers/sign_ups.rs`.
 - This month's traffic (2026-12-24, docs/design/flood-defense.md section 17). The owner types the host's allowance and the day its month begins (Server Settings, Traffic this month; `data/server/traffic.ron`); the server counts what its network cards send, says how long that lasts at the present rate, tells staff at half, three quarters and nine tenths, and when it would run out early the shared world takes fewer people at once; the chat and the website keep the rest. `src/relay/traffic.rs`, `src/relay/admin/traffic.rs`
 - After a slow moment (2026-12-24, docs/design/flood-defense.md section 20). When somebody's connection falls so far behind that messages are skipped, the app tells the server whom it draws in the shared world and is sent only what is not so, so nobody stays invisible or stands there after they left (relay `game_view_again`, `handlers/game_interest.rs`; app `engine/net_route.rs`). A server's owner sees how far behind the slowest connection is and how many times in the last hour one missed messages (Server Settings, System health; Servers you run, Health; relay `queue_watch.rs`).
@@ -6231,9 +6232,26 @@ each server keeps its own save for you on this computer (`saves/servers/`), made
 start you choose there: only your name, look and outfit cross. A server's home is the shipped
 design on your plot; a cabin breathes the ship's air and has none of the homestead's herd, wilds
 or garden; an erased account's server save is set aside, never deleted. Choose it in Settings >
-Gameplay "Where you live" (the household, for the live save), on the Home page (read only), and
+Gameplay "Where you live" (the household, for the live save), on the Home page, and
 in Characters (Play): "A new home" while your own home has no save yet, and the connected
 server's card. The website's chat has a "Where you live" window (command palette).
+**Moving house (2026-12-23, docs/design/ship-homes-and-logistics.md 10.3):** your home goes to another address
+on the ship with everything in it: machines, beds and what grows, built pieces, vehicles. On a server `game_move_home` asks the server, which holds the minute
+between two moves (`data/ship/shared_world.ron` `homes.move_wait_s`) and moves the pieces standing on the
+plot in the same step; each household permit still running is given again for the new address. Someone
+in the house is stood on the street by its old door. Which homes are lived in is told to everyone anew once
+a minute, all changes together, as a map of the ring in one letter a plot (`RingMap`), and never who lives
+there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
+- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
+- Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
+/api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
+grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
+either, a number on the emergency transport list for the next mothership.
+- Relay: `src/relay/handlers/home_plots.rs` (`get_ship_homes`, `wait_aboard`), `src/relay/storage/plots.rs` (`count_homes`, `wait_for`); app: `src/engine/home_address.rs` (`ask_for_a_place`)
+**Press once instead of holding (2026-12-23):** Settings > Basics (the website: Settings > Accessibility)
+turns every press-and-hold control in the app into one press that runs by itself and a second that stops it.
+- Native: `src/gui/widgets/mod.rs` (`held_on`, `set_press_once`); web: `web/shared/hold-confirm.js`; tests `hold_tests.rs`, `scripts/tests/hold-confirm.test.js`
 **Characters relaid out (2026-11-02, docs/design/top-menu-and-game-pages.md section 5):** the
 WHO and WHERE columns are shares of the window, the character stands in the middle of the stage
 between them (a camera lens shift), the characters, homes and servers are small cards side by
@@ -8616,7 +8634,7 @@ old craft_antibiotics cultured them from water, flour and sugar), and the tradin
 them. Intro + footer carry the non-defeatist framing: these gaps ARE why
 civilization exists. Data-driven (infinite-of-X): categories live in the RON, not code.
 Since ship homes increment 6 (2026-10-12) the Home page shows "Where you live" (the live save's
-start and household, read only) under the Household card, and draws the homestead's
+start and household, your address and moving house) beside the Household card, and draws the homestead's
 section (its design, its loops and this panel) only when the loaded household file has loops,
 so a Cabin's Home page has none.
 - Native: `src/gui/pages/homes.rs` (`CannotCloseEntry`, `CannotCloseData`, `load_cannot_close`, the panel in `draw_design`, `home_has_loops`), `src/gui/pages/where_you_live.rs` (`draw_home_line`)

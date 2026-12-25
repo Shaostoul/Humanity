@@ -46,7 +46,7 @@
     { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
     { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. Measured on a server with 4 processor cores: 200 people in one crowd cost about 120 megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, and what they see of each other comes seconds late." },
     { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
-    { "id": "homes", "label": "Homes of people who stay away", "description": "How long a home on this server's ship is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, question 19). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
+    { "id": "homes", "label": "Homes on the ship", "description": "Whether people may have a home on this server's ship yet, whether the map of them is shown, and how long one is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, questions 19 and 20). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
     { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
@@ -540,7 +540,7 @@
     },
     {
       "id": "homes.status",
-      "label": "See how long a home is kept",
+      "label": "See whether homes are open and how long one is kept",
       "description": "How many days a home on the ship is kept for somebody who does not sign in, once every home is taken.",
       "category": "homes",
       "role": "admin",
@@ -550,12 +550,14 @@
     },
     {
       "id": "homes.set",
-      "label": "Set how long a home is kept",
-      "description": "How many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same number is in data/server/homes.ron.",
+      "label": "Open homes, show the map, set how long a home is kept",
+      "description": "Whether people may have a home on this server's ship yet (while they may not, nobody is given one, whether they choose it, move house or join the world; whoever has one keeps it), whether the map of which homes are free is shown in the app and on the website, and how many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same settings are in data/server/homes.ron.",
       "category": "homes",
       "role": "admin",
       "danger": "safe",
       "inputs": [
+        { "name": "open", "label": "Homes are open: people can choose one", "kind": "bool", "required": false },
+        { "name": "map", "label": "Show the map of which homes are free", "kind": "bool", "required": false },
         { "name": "away_days", "label": "Days a home is kept (0 = for good)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" }
       ],
       "run": "here"

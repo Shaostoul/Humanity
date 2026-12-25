@@ -144,9 +144,24 @@ impl HomeMap {
         self.ring.is_some()
     }
 
+    /// How many columns of plots go right round the ring of the map; None while there is none.
+    pub fn columns(&self) -> Option<usize> {
+        self.ring.as_ref().map(|r| r.plan.said.cols)
+    }
+
     /// What was asked for, once.
     pub fn take_ask(&mut self) -> Option<Ask> {
         self.ask.take()
+    }
+
+    /// Whether something was asked for and not answered yet.
+    pub fn asking(&self) -> bool {
+        self.asking
+    }
+
+    /// Whether that was for a bunk or about the list, which the numbers beside it answer.
+    pub fn asking_a_place(&self) -> bool {
+        self.asking && matches!(self.asked, Some(Ask::Place(_)))
     }
 
     /// What asking came to: the words to show, and whether it was a yes.
@@ -156,7 +171,7 @@ impl HomeMap {
     }
 
     /// Ask the ship for `what`, one thing at a time.
-    fn ask_for(&mut self, what: Ask) {
+    pub(crate) fn ask_for(&mut self, what: Ask) {
         if !self.asking {
             (self.ask, self.asked, self.asking, self.said) = (Some(what), Some(what), true, None);
         }

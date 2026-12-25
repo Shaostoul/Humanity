@@ -125,6 +125,20 @@ fn row_id(piece_id: u64) -> Option<i64> {
     i64::try_from(piece_id).ok()
 }
 
+/// Each of `pieces` stands from now on in the frame and the place it names, wherever it stood or was packed
+/// (homes_away.rs) until now.
+pub(super) fn stand_at(conn: &rusqlite::Connection, pieces: &[StoredPiece]) -> Result<(), rusqlite::Error> {
+    let mut stmt = conn.prepare(
+        "UPDATE world_pieces SET frame = ?2, pos_x = ?3, pos_y = ?4, pos_z = ?5, rot_x = ?6, rot_y = ?7, rot_z = ?8, rot_w = ?9, packed_for = NULL
+         WHERE piece_id = ?1",
+    )?;
+    for p in pieces {
+        let ([x, y, z], [rx, ry, rz, rw]) = (p.position.map(f64::from), p.rotation.map(f64::from));
+        stmt.execute(params![p.piece_id as i64, p.frame, x, y, z, rx, ry, rz, rw])?;
+    }
+    Ok(())
+}
+
 /// The pieces that fit `which` (a WHERE with `params`), oldest first. A row that cannot be read is left out with an
 /// error in the log, so one damaged row never hides the rest.
 pub(super) fn read_pieces(conn: &rusqlite::Connection, which: &str, params: impl rusqlite::Params) -> Result<Vec<StoredPiece>, rusqlite::Error> {

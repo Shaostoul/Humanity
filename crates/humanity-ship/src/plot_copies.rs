@@ -531,7 +531,7 @@ fn tint(tone: u8, much: f32) -> [f32; 3] {
 }
 
 /// How near a home's copy has its model's own colours, and how far off it has all of its cell's `tint`, metres
-/// from the eye. The home that stands there itself as you walk up (`home_cells::Stand`) has no tint, so
+/// from the eye. The home that stands there itself as you walk up (`home_cells::Homes::stand`) has no tint, so
 /// a copy has lost its own by then and the change from one to the other shows no step of colour.
 const TINT_FROM_M: (f64, f64) = (130.0, 300.0);
 

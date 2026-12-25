@@ -16,7 +16,7 @@ then.
 
 **Checked against the code 2026-12-11:** increment 7 (stacked homes and decks) is built too, 2026-10-20 and 21 (v0.1534.0, v0.1537.0); its entry in section 7 now says where. Increments 8 onward are not built. **2026-12-21:** what a home's move carries, the berth at its kerb included (`src/engine/home_plot.rs`).
 
-**Since 2026-12-23** the plan for making every plot of the ship a home, moving house, and the map on the town square's floor is section 10. None of it is built.
+**Since 2026-12-23** the plan for making every plot of the ship a home, moving house, and the map on the town square's floor is section 10. Built of it by 2026-12-24: the ids, the open columns, the flat floor, moving house, the map on Your home and on the website, and bunks and the transport list; not the map on the square's floor (10.4).
 
 How claims are marked:
 - Repo facts cite `file:line`.
@@ -1326,8 +1326,14 @@ Each question has a recommendation.
    3. The day of the last sign-in is kept with the plot, in a column of its own (`game_plots.last_here_day`): the day only, never sent to anyone else or shown, and gone with the plot when the account is erased. The person's own export of their account has it. `server_members.last_seen` is not read for it: whoever hides their presence has it cleared, so they would seem to be away for ever. A home from before the column counts from the day the server first starts with it.
    4. The pieces built on a plot are packed when it goes this way, whoever built them (`world_pieces.packed_for`): they stand in no view, and are put back when the person returns and gets a home of that kind. An admin's release and an erased account take them down for good, as before. Each stands from the new plot's corner as it stood from the old one's, and turned with the home when one of the two is on an odd row (`crates/humanity-ship/src/half_turn.rs`). A piece that does not fit there (its blueprint is gone, it would reach past the plot, or something stands there) stays packed, and is tried again each time the person joins.
    5. Whoever comes back gets the next home that can be had of their kind (a bunk, once the barracks are there), and one plain sentence that says what happened and that their things are safe: in the game's notices and in "Where you live", in the app and on the website. Once they have a home it is said once; until then every time they join. The rule stands in one line where people choose a home.
-   6. The 30 is `away_days` in `data/server/homes.ron`, with its field in Server Settings, "Homes of people who stay away", in the app and on the website (the registry's `homes.status` and `homes.set`). 0 keeps every home for good.
+   6. The 30 is `away_days` in `data/server/homes.ron`, with its field in Server Settings, "Homes on the ship", in the app and on the website (the registry's `homes.status` and `homes.set`). 0 keeps every home for good.
    7. Each server judges for itself. It neither asks nor tells other servers when a key was last there.
+20. **When do homes open?** ANSWERED 2026-12-24 (the operator, through the Orchestrator): every home counts as unclaimed except the operator's own, and nobody can choose one until Flood Day, the day people are invited. Built as a setting of the server, `open` in `data/server/homes.ron` and in Server Settings, "Homes on the ship"; a new server starts with it off.
+   1. While homes are not open the server gives nobody one, on any way there is: joining the shared world, choosing one in "Where you live", picking one on the map or moving house (`homes_away.rs` `may_have_one`, which every way asks). Nobody who is away loses theirs for somebody else either.
+   2. Whoever has a home keeps it, so turning the switch off later puts nobody out. Clearing the homes given out before Flood Day is not this switch's work: it happens when the ship with the eight town centres comes, whose homes all have new addresses.
+   3. Whoever joins is a guest, is told that homes are not open yet (never that every one is taken), and can take a bunk in the barracks.
+   4. `map` beside it says whether the map of homes is shown, in the app and on the website (`GET /api/ship/homes` answers 404 while it is not). It starts off, until the new ship is there. With the map shown and homes not open, people can look and pick nothing.
+   5. A home held for somebody's key is the exception, and is theirs even while homes are not open.
 
 ---
 
@@ -1361,7 +1367,7 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 
 **1. The ids are a list, `p1` to `p12`.** A plot is a cell of the ship's grid, and since 2026-12-23 its id says which: `r0-32-0` is ring 0,
 row 32, the first column past Main Street (`home_cells.rs` `PlotKey`). A person reads its address, worked out from the same three numbers: "1
-Street 17". Streets are numbered 1 to 36 from the ring's glass end. House numbers go up outward from
+Street 17". Streets are numbered 1 to 37 from the ring's glass end. House numbers go up outward from
 Main Street, odd on one side of the street and even on the other: 1, 5, 9 on one side of Main Street, 3, 7, 11 on the other, up to 504
 at the ring's far side. **They never move** (2026-12-24, before anybody is invited): the id's last number counts how far out the home lies,
 the two sides taking turns, so a ring with more columns keeps every name it had. (For a day it counted right round the ring, and the home
@@ -1399,17 +1405,56 @@ floor.
 
 ### 10.3 Moving house
 
-- The app sends `game_move_home` with the address. The relay checks, in one step: the person holds a home here, the
+Built 2026-12-23 as rung 2: `src/relay/handlers/home_plots.rs` (`move_house`), `src/engine/home_address.rs`,
+`crates/humanity-ship/src/home_cells.rs` (`RingMap`). Checked against the code the same day.
+
+- The app sends `game_move_home` with the address. The relay checks, in one step: the
   address is a home of their kind, nobody holds it, and their last move was a minute ago or more. That time is
   `assigned_at`, which the table has already, so the limit is the server's and outlives a restart. A refusal says which
-  of these it was and, for the minute, how many seconds are left.
+  of these it was and, for the minute, how many seconds are left. Somebody with no home here, a guest on a ship that was
+  full, gets the plot they name as their first home.
 - The home goes with everything in it: machines, beds and what grows in them, storage, built pieces, vehicles, the car in
-  the berth. The old plot is free at once and shows the ship's standard house again. *To settle in rung 2: what the relay
-  holds by plot (pieces, permits) moves in the same step, or none of it does.*
-- Someone inside the house when it moves is put on the street at its old door.
+  the berth. The old plot is free at once and shows the ship's standard house again. The pieces the relay holds for the
+  plot move in the same step of its table as the home. A household permit names its plot, so your app gives each one
+  that is still running again for the new address, to the same end date. Across the street, where homes stand turned half
+  round, the pieces turn with the home.
+- You, inside the house when it moves, are put on the street at its old door. A friend inside can walk out.
+- The map is the ring in one letter a plot: a home that is free, taken or not open yet, a park, stairs, a ramp, a shaft,
+  another place everybody shares. An ask that names its ring (`"ring": 0`) is answered with it, and the page's map, the
+  website's and the one on the square's floor are drawn from it.
+- Which homes are lived in is told to everyone anew once a minute, all changes together (`homes.shown_every_s`).
+  Someone still in their minute is told only to wait, never whether the home they ask for is taken.
 - You stay where you are when your home moves. The map then says how to get there. On your own ship, offline, the same
   function moves the home with no server and no wait.
 - Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
+
+**From outside the game** (the operator, 2026-12-23: "we have to limit people in the server running around but, we could still
+add an interface to the website"). Built 2026-12-24.
+
+- `GET /api/ship/homes?ring=0` gives anybody, without a key, the same map, how many homes and bunks are free and taken, how
+  many people wait and how much each grew in the last seven days (`new_7_days`). It is made once a minute and sent from
+  memory. Nothing in it is of any person. A ring the ship has not, or a server with no ship: 404.
+- Picking a home there is the same signed `game_move_home` over the same connection as in the game: once a minute, one home
+  for each identity. New identities from one address are limited already ([sign-ups](../../src/relay/handlers/sign_ups.rs)).
+- A home picked outside is kept by the one rule for every home (the operator, 2026-12-24): "Each home must be tied to a user
+  key. If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full."
+  Any sign-in counts, in Chat or the game, and nothing is freed while a home is empty (question 19,
+  `src/relay/handlers/homes_away.rs`). Asking for a bunk or a place on the list frees one the same way, so somebody who
+  waits is told that a home is free.
+
+**A place for everybody** (the operator, 2026-12-23: "we could have a barracks. Then we could have the emergency transport list
+of people that need a new server for a mothership so they can have a home, even a barracks"). Nobody is told "full".
+
+- A home while one is free; else a bunk in the barracks (`game_take_bunk`); else a number on the emergency transport list
+  (`game_transport_list`), in the order they asked. The server refuses a bunk while a home is free and the list while a bunk
+  is, so the length of the list says what the ship is really short of. Leaving the list is never refused.
+- One place for each person: picking a home gives the bunk or the number back in the same step.
+- How many bunks there are is the ship's: the barracks that stand, times the bunks in one (`data/ship/barracks.ron`). None
+  stand yet, so after the last home comes the list.
+- When a home comes free it goes to whoever picks it first; the page tells everyone who is waiting that one is free. When a new
+  mothership opens, the people on the list are asked first, in their order, and choose for themselves (not built: there is
+  one ship).
+- The tables are `game_waiting` and `game_homes_by_day`, the totals of each day (`src/relay/storage/plots.rs`).
 
 **Before Flood Day nobody chooses** (the operator, 2026-12-24). Flood Day is the day people are invited. Until then one setting of the
 server refuses every claim and every move, and its answers say `open: false`. The map on Your home, in the app and on the website, can be
@@ -1457,11 +1502,14 @@ neighbourhood on the floor with E; with every house drawn on the one map there i
 file, `[floor_map]`, with `choose_home = ["F"]`. While you stand on the map its keys win, the swing is not sent, and the
 screen shows the key. Off the map F is the swing again. The check that one key does one thing then runs for each group.
 
-**If holding a key is hard.** Settings gets "Press once instead of holding": one press starts the three seconds, a second
-press stops them. It covers every hold in the app, on pages too.
+**If holding a key is hard.** Settings has "Press once instead of holding" (built 2026-12-23 for every hold on
+the app's and the website's pages): one press starts the three seconds, a second press stops them. The map's hold
+obeys it too.
 
-**One place for the job.** The map and "Where you live" (`src/gui/pages/where_you_live.rs`) call the same function and show the
-same words. The page adds finding by address, for anyone who cannot or would rather not walk to the square.
+**One place for the job.** The floor map and the map on the page Your home (`src/gui/pages/home_map.rs`, the website's twin
+`web/shared/home-map.js`) are drawn from the same `RingMap` and leave the plot asked for in the same place
+(`HomesArea::move_house`, done by `src/engine/home_address.rs`). The page adds finding by address, for anyone who cannot or
+would rather not walk to the square.
 
 **Who sees what.**
 - The map shows which plots are taken, never by whom. A name stands on a plot only where its owner has switched on "Show my
@@ -1492,7 +1540,7 @@ homes, and its reflections cost 0.5 to 1 ms.
 | Rung | What it gives | How it is checked |
 |---|---|---|
 | 1. Both sides of Main Street | Cells and addresses in place of `p1` to `p12`; every even row's plot beside Main Street a home: 30 on this side and 26 across it, 56 in all. Only the near ones stand with their rooms; the rest are copies, which stand on the curved deck and so up to 0.76 m lower than their level street until the curved floor's first rung | Each address there and back again for every plot of both rings; the app, the relay and the website agree; milliseconds a frame against today; a walk to the furthest home |
-| 2. Moving house | `game_move_home`, the minute held by the relay, finding by address in "Where you live" | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
+| 2. Moving house | `game_move_home`, the minute held by the relay, the ring's map for every page that shows it | Two apps and one relay: a move, a plot taken by both at once, too soon, a restart in between, nothing lost from the home |
 | 3. The floor map | The whole drum on the first town centre's square, its trees and lamp posts at the edges; the hold, the keys, the press-once setting, the suns; plots not open yet are shown dim, with why | Seen by day and night; the cost; F never swings on the map; Reduce motion; a home found and taken by someone who was told nothing |
 | 4. Every column (the ship generator's F1 to F4; the claim, the save and the address are this section's) | A home at any cell of an even row, and streets to walk all the way round | A home a quarter of the way round: level floor, water and plants; one save lived in at column 0 and then at column 126; two people in different columns see each other in the right place; a whole lap on foot |
 | 5. The odd rows (F5) | Twice as many homes | Every door, lift and stair of a turned home walked; turned twice, its file is the same file |

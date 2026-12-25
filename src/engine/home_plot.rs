@@ -243,7 +243,7 @@ pub(crate) const GUEST_ARRIVAL_START: &str = "This server has no home plot free 
 /// Blocker 1: becoming a guest showed no message, so a third player on a ship of two plots found
 /// their home, its smelter and their Barn simply gone; per kind of home since increment 6, plan
 /// 3.7): which kind of home was full (the welcome's `home_full`, the start they asked for), what a
-/// guest can and cannot do, and which kinds ARE free on that ship (`home_free`, counts only) and
+/// guest can and cannot do, that homes there are not open yet (`home_not_open`), and which kinds ARE free on that ship (`home_free`, counts only) and
 /// where to choose one. The names are this game's starts file's (`starts`); a start it does not
 /// know is named by its id, and anything that is not a start id is left out, so a server can never
 /// add words of its own. Pure.
@@ -252,6 +252,7 @@ pub(crate) fn guest_arrival(welcome: &serde_json::Value, starts: &Starts) -> Str
     let name = |id: &str| starts.get(id).map(|s| s.name.to_lowercase()).unwrap_or_else(|| id.replace(['_', '-'], " "));
     let mut said = match welcome.get("home_full").and_then(id_of) {
         Some(full) => i18n::tf("shared_world.guest_arrival_full", &[("home", &name(&full))]),
+        None if welcome.get("home_not_open").and_then(|v| v.as_bool()) == Some(true) => i18n::t("shared_world.guest_arrival_not_open").to_string(),
         None => i18n::t("shared_world.guest_arrival").to_string(),
     };
     // The kinds still free, in the starts file's order, then any this game does not know.
@@ -1044,7 +1045,7 @@ pub(crate) fn apply_welcome_home(state: &mut EngineState, welcome: &serde_json::
 /// not arm the autosave), which carries what the home holds and republishes the save's frame
 /// (`follow_home_box`); then the animals and plants go with their machines and rooms, and the editor's
 /// undo history starts again from the moved home (`history_after_move`).
-fn move_home(state: &mut EngineState, ship: ShipStructure) {
+pub(crate) fn move_home(state: &mut EngineState, ship: ShipStructure) {
     // Where the machines and the rooms stood before the move, to carry what is kept by them.
     let before = Anchors::of(&state.gui_state);
     state.gui_state.build.construction_zone = ship.home_zone_index();
@@ -3487,6 +3488,9 @@ mod tests {
         let none = guest_arrival(&serde_json::json!({ "home_full": "cottage", "home_free": { "cottage": 0 } }), &starts);
         assert!(!none.contains(" free:"), "{none}");
         assert!(none.ends_with("open to you."), "{none}");
+        // Homes there are not open yet: that, and not that every one is taken.
+        let closed = guest_arrival(&serde_json::json!({ "home_not_open": true, "home_free": { "homestead": 0 } }), &starts);
+        assert_eq!(closed, i18n::t("shared_world.guest_arrival_not_open"));
     }
 
     /// WHOEVER COMES BACK AFTER A LONG TIME IS TOLD WHAT BECAME OF THEIR HOME, ONCE (2026-12-24): with a new home from

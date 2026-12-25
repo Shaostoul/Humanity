@@ -741,6 +741,7 @@ pub(crate) fn hold_to_confirm_button(
     if holding {
         ui.ctx().request_repaint();
     }
+    let tooltip = crate::gui::widgets::hold_tooltip(ui.ctx(), tooltip);
     resp.on_hover_text(tooltip);
     fired
 }
