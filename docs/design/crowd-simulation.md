@@ -880,9 +880,13 @@ How many are on the square at once, "as in life", by the hour aboard:
 | | |
 |---|---|
 | The relay, the network | nothing; a test looks for the town's name in every file that talks to either |
-| A frame, looking everybody up | to be measured in the game (`cpu.town_life`) |
-| A frame, drawing them | 50 of the dev crowd took 0.6 to 1.2 ms of the processor and 0.2 to 0.6 ms of the graphics card in November (i7-8700K, RTX 4070); 120 is to be measured |
-| Planning a half hour, on its own thread | to be read from the log ("The town's people: ... planned in ... ms") |
+| A frame, looking everybody up | 0.12 ms of the processor, 0.44 ms at the worst (`cpu.town_life`) |
+| A frame, drawing about 120 of them | processor: 2.8 ms to move and dress them (`cpu.animation`) and 0.9 ms for their shadows; the whole frame 2.7 ms longer. Graphics card: 3.4 ms (the picture 1.6, their shadows 1.1, bending their bodies 0.7), from 31.5 to 34.9 ms |
+| Planning a half hour, on its own thread | 3.4 to 11 seconds the first time, 22 to 42 ms after ("The town's people: ... planned in ... ms" in the log). The square is empty until then |
+
+Measured in the game 2026-12-25 on an i7-8700K with an RTX 4070, 2560 by 1387, the operator's own settings (each at its
+best), on the view `town-square-evening-people` at 18:27: "Busy" against "Nobody", three pairs one after the other in one
+run, the middle one of each three. The frame's length swings more than the difference, so read the stages, not the frame.
 
 ### What it does not do yet
 
@@ -898,7 +902,7 @@ How many are on the square at once, "as in life", by the hour aboard:
 
 | Rung | What a person sees | State |
 |---|---|---|
-| 1 | The square with its people through the day, the crew on their rounds at night | built 2026-12-24, not yet seen in the game |
+| 1 | The square with its people through the day, the crew on their rounds at night | built 2026-12-24, seen in the game 2026-12-25 |
 | 2 | They make way for a player (built 2026-12-24, below). They sit on the planters and the fountain's edge, talk, sweep and water with their hands | the rest is next |
 | 3 | The people on the trams are the ones who come up the stairs; the mall's food hall and its shops have theirs; the walk home | planned |
 | 4 | The six crew of today live by the same timetable, and the relay stops moving them: it sends only what changed because of a player | planned |

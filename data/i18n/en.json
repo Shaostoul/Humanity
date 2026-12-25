@@ -23643,7 +23643,7 @@
     "townspeople_hint": "How many people go about their day on the town square: shopping, eating, meeting friends, on their way somewhere, and the crew who look after the place. Everybody aboard the same ship with the same choice sees the same people at the same places, and nothing is sent over the internet for them: each computer works them out from the clock. It changes only how many there are, never what you can do.",
     "townspeople_level_hint": "Shows this many people from now on.",
     "townspeople_says": {
-      "busy": "About 120 people at the busiest of the evening and a few at night: three times what a town of this size would show, for a ship that feels lived in. What 120 people cost has not been measured yet; count on twice as much as for As in life, or a little more.",
+      "busy": "About 120 people at the busiest of the evening and a few at night: three times what a town of this size would show, for a ship that feels lived in. At the busiest they take about 3 ms of the processor's time and 3.4 ms of the graphics card's each frame (an i7-8700K and an RTX 4070, in a window 2,560 dots wide, with everything at its best).",
       "few": "About 20 people at the busiest of the evening and a few at night: half of what a town of this size would show.",
       "life": "About 40 people at the busiest and a few at night: what the square of a small town with 1,900 people round it shows on an ordinary day. 50 people in sight take about 1 ms of the processor's time and half a millisecond of the graphics card's each frame (an i7-8700K and an RTX 4070).",
       "off": "An empty square, for a computer that has nothing to spare, or a picture without people. It costs nothing."
