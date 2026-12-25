@@ -459,7 +459,7 @@
                 ),
             ],
             power: None,
-            ports: [],
+            ports: [(utility: Data, dir: Out, label: "picture", anchor: (0.0, 0.1, 0.0))],
             storage: [],
             auto_recipe: None,
             container_type: None,
@@ -473,6 +473,9 @@
         //   camera_mast   a mast with its lens 14 m up, looking steeply down (48 degrees): it holds a
         //                 whole square and nothing past its edges.
         //   camera_small  a small camera high on a wall, for a room.
+        // Every one is on a cable, none on a radio: the ship's systems are wired, so that nobody reaches one
+        // without standing at it. The cable is glass fibre, which gives nothing off to listen to, and goes under
+        // the floor to a locked box (`cable_box`).
         "camera_mast": (
             shape: "box",
             size: (0.16, 14.05, 0.16),
@@ -480,6 +483,7 @@
             label: "Camera mast",
             category: "Displays",
             stats: [(kind: "display", value: "camera 14 m up, 71 degree lens, 10 pictures a second", status: "ok")],
+            ports: [(utility: Data, dir: Out, label: "picture", anchor: (0.0, 0.1, 0.0))],
             camera: Some((0.0, -48.0, 71.0)),
             camera_px: (640, 360),
         ),
@@ -490,8 +494,19 @@
             label: "Camera",
             category: "Displays",
             stats: [(kind: "display", value: "camera, 62 degree lens, 10 pictures a second", status: "ok")],
+            ports: [(utility: Data, dir: Out, label: "picture", anchor: (0.0, 0.02, 0.0))],
             camera: Some((0.0, -12.0, 62.0)),
             camera_px: (640, 360),
+        ),
+        // Where a place's cables come up out of the floor, behind a steel door that locks.
+        "cable_box": (
+            shape: "box",
+            size: (0.3, 0.5, 0.2),
+            color: (0.42, 0.44, 0.47),
+            label: "Cable box",
+            category: "Data",
+            stats: [(kind: "display", value: "glass fibre under the floor, no radio", status: "ok")],
+            ports: [(utility: Data, dir: Bidirectional, label: "fibre", anchor: (0.0, 0.25, 0.0))],
         ),
         // THE TOWN SQUARE'S FOUNTAIN (2026-12-23, docs/design/home-grid.md "The fountain"). Its basin is the
         // place's low walls (data/ship/shared_places.ron); the water it throws is an effect, started by this
@@ -2768,7 +2783,8 @@
                 ),
             ],
             power: None,
-            ports: [],
+            // Its picture comes in by cable, at the middle of its foot.
+            ports: [(utility: Data, dir: In, label: "picture", anchor: (0.0, 0.03, 0.0))],
             storage: [],
             auto_recipe: None,
             container_type: None,

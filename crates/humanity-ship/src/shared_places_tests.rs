@@ -80,7 +80,9 @@ fn a_rooms_name_covers_most_of_it() {
 /// data/i18n/en.json (`ship_cameras.<id>`), every screen of that file showing a camera names one that stands,
 /// and a person in any home's garden is at most `MOST_PX` of a camera's 360 lines tall: seen as somebody across a
 /// wide street, too small to know. The gardens are the ship's homes' and those that will stand beside a shared
-/// place as the ring fills. A camera under a roof sees its own room.
+/// place as the ring fills. A camera under a roof sees its own room. Every camera, and every screen showing one,
+/// is on a cable to a box near by, never on a radio, and no longer than the cable can be (2026-12-24, the
+/// operator: "All systems must be wired+shielded").
 ///
 /// Seen red 2026-12-24 with the square's mast turned round (rotation 180): "camera_square shows a person in the garden
 /// at Vec3(129.0, 0.85, 56.0) 32.3 px tall".
@@ -98,6 +100,18 @@ fn the_ships_cameras_film_public_places_and_no_garden_close_by() {
     assert!(filming.len() >= 3, "the ship's cameras are read: {}", filming.len());
     for id in placed.iter().filter_map(|p| p.screen.as_ref()?.source.strip_prefix("camera:")) {
         assert!(filming.iter().any(|(p, _)| p.id == id), "a screen shows {id}, which is no camera of the ship");
+    }
+    let runs = humanity_core::run_materials::RunMaterials::parse(&std::fs::read_to_string(data.join("piping/pipe_materials.ron")).unwrap()).expect("the cables");
+    let shows = |p: &crate::machines::PlacedMachine| p.screen.as_ref().is_some_and(|s| s.source.starts_with("camera:"));
+    for p in placed.iter().filter(|p| p.camera_pose().is_some() || shows(p)) {
+        let to_box = rows.connections.iter().filter(|c| c.kind == "data" && c.under_floor).find_map(|c| {
+            let other = if c.from == p.id { &c.to } else if c.to == p.id { &c.from } else { return None };
+            Some((placed.iter().find(|b| b.id == *other && b.id.starts_with("cable_box"))?, c))
+        });
+        let (cable_box, c) = to_box.unwrap_or_else(|| panic!("{} has no cable to a box", p.id));
+        let (_, cable) = runs.size(c.spec.as_deref().unwrap_or("")).unwrap_or_else(|| panic!("{} is on no cable: {:?}", p.id, c.spec));
+        let long = (p.pos.0 - cable_box.pos.0).abs() + (p.pos.1 - cable_box.pos.1).abs() + (p.pos.2 - cable_box.pos.2).abs() + 2.0;
+        assert!(cable.rf_emission == 0.0 && cable.range_m.is_some_and(|most| long < most), "{}: {long:.0} m of {}", p.id, cable.id);
     }
     // The gardens, corner to corner in ship metres (x along, z round), a plot 34 by 55 m.
     let shared: Vec<String> = places().places.into_iter().map(|p| p.zone.id).collect();

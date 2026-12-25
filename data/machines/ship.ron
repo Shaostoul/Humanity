@@ -776,6 +776,24 @@
             rotation: 128.0,
             zone: "commons",
         ),
+        // THE CAMERAS' CABLES: the box on the town hall's wall under the square's screen, for the square's two
+        // cameras and the screen, and the one under the mess hall's camera (`connections` below).
+        (
+            id: "cable_box_square",
+            machine: "cable_box",
+            room: "town-square",
+            offset: (34.12, 0.3, 48.6),
+            rotation: 270.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "cable_box_mess_hall",
+            machine: "cable_box",
+            room: "mess-hall",
+            offset: (12.0, 1.2, 0.33),
+            rotation: 0.0,
+            zone: "commons",
+        ),
         // THE FOUNTAIN (docs/design/home-grid.md "The fountain"): the nozzle in its basin, the basin longer
         // to spinward (z up), where the water comes down 0.88 m from it. The rod stands 0.6 m behind it as
         // `camera_fountain` sees it, a metre a band from the square's floor.
@@ -2011,6 +2029,11 @@
             kind: "nutrient",
             spec: None,
         ),
+        // The cameras' pictures, by glass fibre under the floor.
+        (from: "camera_square", to: "cable_box_square", kind: "data", spec: Some("fiber_om4"), under_floor: true),
+        (from: "camera_fountain", to: "cable_box_square", kind: "data", spec: Some("fiber_om4"), under_floor: true),
+        (from: "cable_box_square", to: "square_screen_1", kind: "data", spec: Some("fiber_om4"), under_floor: true),
+        (from: "camera_mess_hall", to: "cable_box_mess_hall", kind: "data", spec: Some("fiber_om4"), under_floor: true),
     ],
     loops: [],
     conduit_nodes: [],

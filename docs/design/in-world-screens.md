@@ -590,6 +590,15 @@ Each is a row of `data/machines/ship.ron` ("THE SHIP'S CAMERAS"), of one of thre
 `ship_cameras.<id>` in `data/i18n/en.json`, and the cog lists the ship's cameras by it, before the
 household's own posts. A small red lamp by each says that it films.
 
+**On a cable, never on a radio (operator, 2026-12-24:** "All systems must be wired+shielded to protected hostile
+alien intrusion."**).** A radio can be listened to and spoken to from outside; a cable only by whoever stands at
+it. So each camera has a cable of glass fibre (`fiber_om4`), which gives nothing off, laid 0.3 m under the floor
+to a steel box that locks: on the town hall's wall under the square's screen for the square's two cameras and
+that screen, and on the mess hall's wall under its camera. The cables are rows of `connections` in
+`data/machines/ship.ron` with `under_floor: true`, which is new: every other run goes over a room, under its
+ceiling, and a square has none. What shows is the box and the short ends that come up out of the floor. The same
+test that keeps the cameras off gardens holds that each has its cable.
+
 | Camera | Where | What it sees | State |
 |---|---|---|---|
 | `camera_square` | a mast at the square's end by the homes, 14 m up, looking down 48 degrees | the whole floor map, the town hall's side, the tram's stop, Main Street | placed |

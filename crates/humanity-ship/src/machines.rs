@@ -959,6 +959,10 @@ pub struct MachineConnection {
     /// copper that carries the load. `#[serde(default)]` so every existing connection parses unchanged.
     #[serde(default)]
     pub spec: Option<String>,
+    /// It runs under the floor from one's foot to the other's, not over the room under the ceiling: what
+    /// joins two things standing in the open, where there is no ceiling (2026-12-24, the ship's cameras).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub under_floor: bool,
 }
 
 /// One self-sufficiency loop (energy / water / food / nutrients): whether it closes and
@@ -2397,6 +2401,7 @@ impl MachineHome {
             to: to.to_string(),
             kind: kind.to_string(),
             spec: None,
+            under_floor: false,
         });
         true
     }
@@ -3861,6 +3866,7 @@ mod tests {
             to: to.to_string(),
             kind: "water".to_string(),
             spec: None,
+            under_floor: false,
         };
         let mut home = MachineHome {
             ship_machines: None,
@@ -3923,6 +3929,7 @@ mod tests {
                 to: "k1".to_string(),
                 kind: "power".to_string(),
                 spec: None,
+                under_floor: false,
             }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -4990,8 +4997,8 @@ mod tests {
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None },
-                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false },
+                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false },
             ],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -5023,8 +5030,8 @@ mod tests {
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None },
-                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false },
+                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false },
             ],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -5049,7 +5056,7 @@ mod tests {
             catalog,
             instances: vec![MachineInstance { id: "a".into(), machine: "box".into(), room: "garage".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "a".into(), to: "ghost".into(), kind: "power".into(), spec: None }],
+            connections: vec![MachineConnection { from: "a".into(), to: "ghost".into(), kind: "power".into(), spec: None, under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -5893,6 +5900,7 @@ mod tests {
                 to: "l1".into(),
                 kind: "power".into(),
                 spec: spec.map(|s| s.to_string()),
+                under_floor: false,
             }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -6021,7 +6029,7 @@ mod tests {
             catalog,
             instances: vec![inst("u", "uplink"), inst("s", "server")],
             arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "u".into(), to: "s".into(), kind: "data".into(), spec: Some("eth_cat6".into()) }],
+            connections: vec![MachineConnection { from: "u".into(), to: "s".into(), kind: "data".into(), spec: Some("eth_cat6".into()), under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -6074,7 +6082,7 @@ mod tests {
             instances: vec![inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // load wired to a battery that itself reaches NO generator -> the load can't run.
-            connections: vec![MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None }],
+            connections: vec![MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -6087,7 +6095,7 @@ mod tests {
         // Now wire a panel onto the same bus -> the load traces to generation -> Pass.
         home.catalog.insert("panel".to_string(), def_with_power(Some(MachinePower::Solar { peak_watts: 800.0, average_watts: None })));
         home.instances.push(inst("r0-32-0", "panel"));
-        home.connections.push(MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None });
+        home.connections.push(MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false });
         let circuit = home.power_circuit_check(&home.all_instances()).expect("a circuit check");
         assert_eq!(circuit.status, CheckStatus::Pass, "panel->battery->load now traces: {}", circuit.detail);
     }

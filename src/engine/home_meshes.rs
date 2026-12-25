@@ -2713,7 +2713,8 @@ pub(crate) fn run_level(levels: &[(f32, f32)], foot_a: f32, foot_b: f32) -> (f32
 /// One run to route (`conduit_runs`): its two ends (world metres: a machine's port of the run's
 /// utility, else its low anchor, or a conduit node), what it carries, the ids it joins ("node:<id>"
 /// for a node; the flow markers match them), and the floor each end stands on (a machine's storey
-/// floor, `storey_floor_at`; a node's own height), which picks the run's level (`run_level`).
+/// floor, `storey_floor_at`; a node's own height), which picks the run's level (`run_level`), unless it
+/// goes under them (`under_floor`).
 #[derive(Debug, Clone)]
 pub(crate) struct ConduitRun {
     pub(crate) a: Vec3,
@@ -2723,6 +2724,7 @@ pub(crate) struct ConduitRun {
     pub(crate) to: String,
     pub(crate) foot_a: f32,
     pub(crate) foot_b: f32,
+    pub(crate) under_floor: bool,
 }
 
 /// Every run of the home's machine layout `home`, its machines placed at `placements` with their
@@ -2777,7 +2779,7 @@ pub(crate) fn conduit_runs(
             let a = port_pos(&c.from, &c.kind).or_else(|| anchors.get(c.from.as_str()).copied())?;
             let b = port_pos(&c.to, &c.kind).or_else(|| anchors.get(c.to.as_str()).copied())?;
             let (foot_a, foot_b) = (foot(&c.from, a), foot(&c.to, b));
-            Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b })
+            Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b, under_floor: c.under_floor })
         })
         .collect();
     let placement_tuples: Vec<(String, (f32, f32, f32), f32)> =
@@ -2793,7 +2795,7 @@ pub(crate) fn conduit_runs(
             let (a, b) = (Vec3::new(a.0, a.1, a.2), Vec3::new(b.0, b.1, b.2));
             let (from, to) = (end_id(&e.from), end_id(&e.to));
             let (foot_a, foot_b) = (foot(&from, a), foot(&to, b));
-            runs.push(ConduitRun { a, b, kind: e.kind.clone(), from, to, foot_a, foot_b });
+            runs.push(ConduitRun { a, b, kind: e.kind.clone(), from, to, foot_a, foot_b, under_floor: false });
         }
     }
     runs
@@ -2902,9 +2904,14 @@ const END_UNDER_CEILING_M: f32 = 0.05;
 ///   service level: in the double-height greenhouse, open to its 6 m roof, the runs to the air
 ///   handlers g1 and g2 (hung 2.7 m up) ended at the level's 2.70 m, at the bottom of the unit,
 ///   short of its port; they rise to the port now, by a riser from the service height.
+/// A run laid under the floor (`ConduitRun::under_floor`) does none of that: down, across, up.
 pub(crate) fn route_run(site: &RunSite, run: &ConduitRun) -> (humanity_ship::conduits::ConduitRoute, f32, f32) {
-    use humanity_ship::conduits::{add_slab_passthroughs, route_conduit, ConduitKind};
+    use humanity_ship::conduits::{add_slab_passthroughs, route_conduit, route_under_floor, ConduitKind};
     let kind = ConduitKind::for_resource(&run.kind);
+    if run.under_floor {
+        let floor = run.foot_a.min(run.foot_b);
+        return (route_under_floor(run.a, run.b, kind, floor), floor, floor);
+    }
     let (service_y, ceiling) = run_level(&site.levels, run.foot_a, run.foot_b);
     // Each end, kept under the ceiling over it from its floor.
     let keep = |p: Vec3, foot: f32| {
@@ -3181,8 +3188,9 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
                 m
             }
         };
-        // The run's marker bands: generated from what it carries, never typed by anyone.
-        for part in &parts {
+        // The run's marker bands: generated from what it carries, never typed by anyone. A run under the
+        // floor has none: nobody sees it.
+        for part in parts.iter().filter(|_| !run.under_floor) {
             bands.add_run(part, content, kind.radius(), marking_mode);
         }
         let rscale = kind.radius() / CYL_R;
