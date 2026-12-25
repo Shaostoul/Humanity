@@ -5,11 +5,14 @@
 //!
 //! coarse=2 is a draft: cells twice as big, half as many each way, a sixteenth of the time.
 //!
+//!   cargo run --release -- light <recipe's name>... [threads=4] [paths=96]     (reads <name>.png, writes <name>-light.png: src/light.rs)
+//!
 //! THE PICTURE: 512 by 512 points of 16 bits, 64 pieces of 64 by 64: the levels of the box, the lowest first, eight in a row. Red: its
 //! water, in shares of the most the body holds. Green: how deep the place lies under the cloud's skin, in shares of the cloud's width;
 //! the middle of the scale is the skin, full is one width inside, nothing one width outside. The box is ROOM times as wide and as high as
 //! the cloud, the cloud's base UNDER of its height over the box's floor.
 mod air;
+mod light;
 use air::Air;
 
 /// LOCKSTEP with src/renderer/cloud_bodies.rs and assets/shaders/pbr/41-cloud-bodies.wgsl.
@@ -27,7 +30,8 @@ fn main() {
     let recipes = std::fs::read_to_string(here.join("recipes.txt")).expect("recipes.txt");
     let out = here.join("../../data/clouds/bodies");
     std::fs::create_dir_all(&out).expect("the folder of the bodies");
-    for name in args.iter().filter(|a| !a.contains('=')) {
+    let lit = args.first().is_some_and(|a| a == "light");
+    for name in args.iter().skip(usize::from(lit)).filter(|a| !a.contains('=')) {
         let line = recipes.lines().find(|l| l.split_whitespace().next() == Some(name)).unwrap_or_else(|| panic!("no recipe {name}"));
         let words: Vec<&str> = line.split_whitespace().collect();
         let (aspect, minutes): (f32, f32) = (words[1].parse().expect("aspect"), words[2].parse().expect("minutes"));
@@ -40,6 +44,11 @@ fn main() {
             }
         };
         println!("{name}: {line}");
+        if lit {
+            let wide = get("light", 1000.0);
+            light::follow(&out.join(format!("{name}.png")), &out.join(format!("{name}-light.png")), wide, wide * aspect, said("paths=", 96), threads);
+            continue;
+        }
         let cloud = Cloud::biggest(air::run(minutes, threads, get));
         cloud.write(aspect, &out.join(format!("{name}.png")));
     }
