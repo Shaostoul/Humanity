@@ -191,7 +191,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
      same view. Its own doors join the end of the ship's list of doors, so no other door changes its place in it.
    - **The things in it** (written the same day, not on main) are a second list of machines beside your own (`src/engine/shown_home.rs`): drawn, walked against, and never given to the world's systems
      (no `spawn_home_machine_entity`), so nothing in them runs, holds or gives, by how it is built and not by a rule. Its plants
-     are drawn as yours are, from the copy, and grow no further. Its stairs are climbed, and its chairs sat on, as your own are; the chairs stay where they stand. Its lower deck is not built in a visitor's game, so its lift stands still.
+     are drawn as yours are, from the copy, and grow no further. Its stairs are climbed, and its chairs sat on, as your own are; the chairs stay where they stand. A door its owner locked, and the door of a closed room, stay locked. Its lower deck is not built in a visitor's game, so its lift stands still.
    - **At the gate** (written the same day, not on main): asked for within 30 m, read on a thread, its furniture handed to the card for 2 ms a frame, and its walls made with the homes round you on
      their thread. All of it is put in place in one frame; until then the plain home stands. It stays until you are 90 m away or come near another.
      To see it without a server: the showcase's `{"shown_home":"r0-34-0"}` puts your own home, but for its closed rooms, on that plot.

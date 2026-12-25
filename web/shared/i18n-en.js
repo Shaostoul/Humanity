@@ -16435,6 +16435,7 @@ window.HOS_I18N_EN = {
     "death_title": "Your body died. You did not.",
     "door_close": "[E] close door",
     "door_open": "[E] open door",
+    "door_stays_locked": "This door stays locked",
     "door_unlock": "[E] unlock door",
     "drive_vehicle": "[E] drive {{vehicle}}",
     "event_near": "{{event}} nearby!",

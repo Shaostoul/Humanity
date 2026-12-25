@@ -283,7 +283,9 @@ pub(crate) fn run(state: &mut EngineState) {
                     .get(i)
                     .map_or(false, |p| door_locked_now(&p.0, state.door_locks.get(i)));
                 let open = state.door_manual_open.get(i).copied().unwrap_or(false);
-                let key = if locked {
+                let key = if locked && crate::engine::shown_home::has_door(state, i) {
+                    "hud.door_stays_locked"
+                } else if locked {
                     "hud.door_unlock"
                 } else if open {
                     "hud.door_close"

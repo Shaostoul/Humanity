@@ -391,6 +391,13 @@ pub(crate) fn grown(state: &EngineState) -> Arc<Vec<Grown>> {
     standing(state).map(|m| m.grown.clone()).unwrap_or_default()
 }
 
+/// Whether `door`, of the ship's doors (`EngineState::door_panels`), is one inside it: they are the last of them.
+pub(crate) fn has_door(state: &EngineState, door: usize) -> bool {
+    let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return false };
+    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
+    door + inside >= state.door_panels.len()
+}
+
 /// Its furniture into this frame's draw lists, in ship metres (engine/frame_floor.rs lays it on the ring's floor).
 pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     if let Some(made) = standing(state) {
