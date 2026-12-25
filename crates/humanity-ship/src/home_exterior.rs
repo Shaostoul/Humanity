@@ -41,10 +41,10 @@ const BARREL_FLATS: usize = 12;
 
 /// How wide a frame round an outside door or window is, and how far it stands proud of the wall on
 /// each side, metres.
-const FRAME_M: (f32, f32) = (0.09, 0.02);
+pub(crate) const FRAME_M: (f32, f32) = (0.09, 0.02);
 
 /// How far a frame laps into its opening, metres, so that it covers the wall's cut edge.
-const FRAME_LAP_M: f32 = 0.01;
+pub(crate) const FRAME_LAP_M: f32 = 0.01;
 
 type Mesh = (Vec<Vertex>, Vec<u32>);
 
@@ -193,7 +193,7 @@ fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGr
 
 /// A solid piece of timber along `a` to `b`, its texture coordinates in metres: its six faces, each
 /// looking out (`wall_box` draws each from both sides, for a room behind it).
-fn metre_box(a: Vec3, b: Vec3, base: f32, height: f32, thickness: f32) -> Mesh {
+pub(crate) fn metre_box(a: Vec3, b: Vec3, base: f32, height: f32, thickness: f32) -> Mesh {
     let mut m = Mesh::default();
     let u = (b - a).normalize_or_zero();
     let side = Vec3::new(-u.z, 0.0, u.x) * (thickness * 0.5);
@@ -295,11 +295,12 @@ impl HomeStructure {
                 }
                 // A balcony's floor and posts, and its rail.
                 ShellPart::Fixed | ShellPart::Screen => add(&mesh, rgb(part, own), balcony),
-                ShellPart::Fence | ShellPart::Trim | ShellPart::Roof => {}
+                ShellPart::Fence | ShellPart::Trim | ShellPart::Roof | ShellPart::Flowers => {}
             }
         }
         // The house's own frames: the shell's painted pieces hold the greenhouses' posts beside it as well.
-        for g in self.outside_frames() {
+        let flowers = finish.as_ref().and_then(|f| finishing.flowers(f)).map_or_else(Vec::new, |row| self.bake_flowers(row, true));
+        for g in self.outside_frames().into_iter().chain(flowers) {
             add(&(g.vertices, g.indices), rgb(g.part, g.colour), all);
         }
         // Its floor, so that no window shows the grass it stands on.

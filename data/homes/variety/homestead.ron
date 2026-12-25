@@ -26,6 +26,8 @@
 // - walls, roof, fence, tint: how the house and its fences are finished. data/homes/finishes.ron says
 //   what each one is. The tint paints the door and window frames, the roof's edges and whatever else
 //   that file says is painted.
+// - flowers: what grows in the boxes under the windows and the tubs beside the doors, a row of the same file. One home
+//   in fourteen has none.
 (
     models: 14,
     choices: [
@@ -81,6 +83,15 @@
             (pick: "straw", weight: 1.0),
             (pick: "teal", weight: 1.0),
             (pick: "terracotta", weight: 1.0),
+        ]),
+        (choice: "flowers", options: [
+            (pick: "daisies", weight: 2.0),
+            (pick: "geraniums", weight: 3.0),
+            (pick: "lobelias", weight: 1.0),
+            (pick: "marigolds", weight: 2.0),
+            (pick: "mixed", weight: 3.0),
+            (pick: "none", weight: 1.0),
+            (pick: "petunias", weight: 2.0),
         ]),
     ],
 )

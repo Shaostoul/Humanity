@@ -58,6 +58,8 @@ pub mod home_frame;
 pub mod home_fence;
 /// A hedge's leaves close by, laid along it in pieces.
 pub mod hedge_leaves;
+/// The boxes of flowers under a house's windows and the tubs beside its doors.
+pub mod window_flowers;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.

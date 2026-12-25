@@ -26603,6 +26603,8 @@
     "drawing_hint": "Your house as you have picked it. Drag it to see the other sides.",
     "fence": "Fence: {{name}}",
     "fence_hint": "Makes the fences on your plot of this.",
+    "flowers": "Flowers: {{name}}",
+    "flowers_hint": "Plants these in the boxes under your windows and the tubs beside your doors. They need no care.",
     "house": "House: {{name}}",
     "house_hint": "Shows this house here. Nothing changes until you move in.",
     "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",

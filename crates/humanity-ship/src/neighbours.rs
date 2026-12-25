@@ -372,6 +372,7 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
     let mut panes: Vec<([f32; 4], (Vec<Vertex>, Vec<u32>))> = Vec::new();
     let mut roofs: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     let mut fences: Vec<(&'static HomeDesign, String, Option<ShellCut>, Vec<ShellGroup>)> = Vec::new();
+    let mut flowers: Vec<(&'static HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
     for n in neighbours {
         let cut = own_cut(n);
         let storey = storey_cut(n, level);
@@ -414,6 +415,13 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
                 roofs.len() - 1
             });
             roofs[at].2.iter().for_each(&mut draw);
+        }
+        if let Some((row, false)) = finished.as_ref().and_then(|(f, finish)| Some((f.flowers(finish)?, storey.is_some()))) {
+            let at = flowers.iter().position(|(d, id, _)| std::ptr::eq(*d, n.design) && *id == row.id).unwrap_or_else(|| {
+                flowers.push((n.design, row.id.clone(), n.design.body.bake_flowers(row, true)));
+                flowers.len() - 1
+            });
+            flowers[at].2.iter().for_each(&mut draw);
         }
         // A hedge or a wall on the plot's edges stands in place of the shell's boards there.
         let thick = finished.as_ref().and_then(|(f, finish)| f.fence(finish));

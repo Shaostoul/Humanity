@@ -1,8 +1,8 @@
-//! HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence and the paint a person picks
-//! for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card on the
+//! HOW YOUR HOUSE LOOKS: the house itself, and the roof, the walls, the fence, the paint and the flowers a person
+//! picks for their own home (2026-12-22, docs/design/home-grid.md section 13.6, rungs 5 and 6), a card on the
 //! Home page.
 //!
-//! WHY. The neighbours' homes are each dealt a roof, walls, a fence and a paint, so no two match (the
+//! WHY. The neighbours' homes are each dealt a roof, walls, a fence, a paint and flowers, so no two match (the
 //! operator, 2026-12-22: "clone to all the other plots with a bit of variation"). A person's own home
 //! is never changed for them: it stays as its design is until they pick here.
 //!
@@ -38,20 +38,22 @@ use glam::Vec3;
 use humanity_core::i18n::{language, t, tf};
 use humanity_ship::home_exterior::Facet;
 use humanity_ship::home_structure::HomeStructure;
-use humanity_ship::home_variety::{finish_edits, house_of, Finishing, DESIGN_CHOICE, FENCE_CHOICE, ROOF_CHOICE, TINT_CHOICE, WALLS_CHOICE};
+use humanity_ship::home_variety::{finish_edits, house_of, Finishing, DESIGN_CHOICE, FENCE_CHOICE, FLOWERS_CHOICE, ROOF_CHOICE, TINT_CHOICE, WALLS_CHOICE};
 use humanity_ship::ship_structure::HomeDesign;
+use humanity_ship::window_flowers::FlowerRow;
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Hint};
 use crate::gui::GuiState;
 
-/// The choices in the order a person looks a house over: from the top down, then the paint.
+/// The choices in the order a person looks a house over: from the top down, then the paint and the flowers.
 /// (choice, its line with what is picked, the hint on its options)
-const CHOICES: [(&str, &str, &str); 4] = [
+const CHOICES: [(&str, &str, &str); 5] = [
     (ROOF_CHOICE, "home_outside.roof", "home_outside.roof_hint"),
     (WALLS_CHOICE, "home_outside.walls", "home_outside.walls_hint"),
     (FENCE_CHOICE, "home_outside.fence", "home_outside.fence_hint"),
     (TINT_CHOICE, "home_outside.tint", "home_outside.tint_hint"),
+    (FLOWERS_CHOICE, "home_outside.flowers", "home_outside.flowers_hint"),
 ];
 
 /// How tall the drawing is, points.
@@ -277,6 +279,10 @@ fn draw_choice(
     let tint = picks.get(TINT_CHOICE).map(String::as_str);
     let mut options: Vec<(&str, &str, Color32)> = if choice == TINT_CHOICE {
         f.tints.iter().map(|c| (c.id.as_str(), c.name.as_str(), paint(c.colour))).collect()
+    } else if choice == FLOWERS_CHOICE {
+        // The colour most of them have; a row with no flowers shows no colour.
+        let most = |r: &FlowerRow| r.colours.iter().max_by_key(|c| c.1).map_or(Color32::TRANSPARENT, |c| paint(c.0));
+        f.flowers.iter().map(|r| (r.id.as_str(), r.name.as_str(), most(r))).collect()
     } else {
         let rows = match choice {
             ROOF_CHOICE => &f.roofs,

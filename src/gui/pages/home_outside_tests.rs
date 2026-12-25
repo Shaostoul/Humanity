@@ -33,7 +33,9 @@ fn a_click_on_a_name_finishes_the_house_and_marks_it_changed() {
     assert!(kit.drawn(&mut state, "Walls: Brick"), "what is picked is said");
     kit.click(&mut state, "Teal");
     kit.click(&mut state, "Solar tiles, two slopes");
-    assert_eq!(picks(&state).len(), 3);
+    kit.click(&mut state, "Geraniums");
+    assert!(kit.drawn(&mut state, "Flowers: Geraniums"));
+    assert_eq!(picks(&state).len(), 4);
     state.build.construction_structure_dirty = false;
     kit.click(&mut state, t("home_outside.reset"));
     assert!(picks(&state).is_empty() && state.build.construction_structure_dirty, "all of it taken back");

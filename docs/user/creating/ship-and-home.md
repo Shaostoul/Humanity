@@ -255,7 +255,7 @@ storeys, a long house, a courtyard house and a barn house. The `design` choice o
 `data/homes/variety/homestead.ron` says how often each is dealt (the houses themselves are
 `data/homes/shipped/homestead_*.ron`, built into the game, so a change to one shows after the game is
 built again). Each is finished differently on each plot: the walls, the
-roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
+roof and its shape, the fences, the paint and the flowers at its windows. Your own home keeps its design's materials until you
 pick others: on the Home page, under **How your house looks**. There you can also look at each of the five
 houses and move into one; your things come with you. (In the Dev play mode the card only shows the
 houses: Dev builds the home everyone on this computer starts with. Pick yours in Creative or Normal.)
@@ -263,14 +263,15 @@ Two text files decide the rest, and the
 homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
-  `roof`, a `fence` and a `tint` choice beside the garden's, and a `weight` on each option (2 is
+  `roof`, a `fence`, a `tint` and a `flowers` choice beside the garden's, and a `weight` on each option (2 is
   twice as often as 1, 0 never). `unless` names what an option never goes with: a cob house never
   gets a steel roof.
 - `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
   `look` is a row of
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape, or makes a fence a
   hedge or a dry-stone wall (`fence_shapes` says how thick, how long, how wide and how many a hedge's leaves are, and how a wall's stones are laid; `within` says what the fences inside the plot are then),
-  and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
+  and `tints` are the twelve paints, each red, green and blue from 0 to 255. `flowers` are what grows in the boxes under
+  the windows and the tubs beside the doors: the colours, how wide a flower is and how many a metre of box has. `houses` holds the name and
   the line you read about each house on the Home page.
 - `data/homes/stones.ron` says what a wall's stones are like: how round their edges are, how many breaks and
   how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth

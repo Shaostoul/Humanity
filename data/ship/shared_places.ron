@@ -99,7 +99,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "shingles", "tint": "ochre", "walls": "timber_boards"},
+                    finishes: {"flowers": "mixed", "roof": "shingles", "tint": "ochre", "walls": "timber_boards"},
                     open_shell: [
                         // Main Street's side: the mess hall's own wall, then the market's end and the green, open.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -354,7 +354,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "green_roof", "tint": "bone"},
+                    finishes: {"flowers": "geraniums", "roof": "green_roof", "tint": "bone"},
                     open_shell: [
                         // Main Street's side: the town hall's own wall, then the square, open its whole
                         // length onto Main Street.
@@ -1041,7 +1041,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "steel_barrel", "tint": "charcoal", "walls": "timber_boards"},
+                    finishes: {"flowers": "marigolds", "roof": "steel_barrel", "tint": "charcoal", "walls": "timber_boards"},
                     open_shell: [
                         // Main Street's side: the shops' own walls, the arcade open between them, and the yard.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -1632,7 +1632,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "solar_gable", "tint": "bone", "walls": "brick_slips"},
+                    finishes: {"flowers": "petunias", "roof": "solar_gable", "tint": "bone", "walls": "brick_slips"},
                     open_shell: [
                         // Main Street's side: the mess hall's own wall, then the court's way in and the orchard, open.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),

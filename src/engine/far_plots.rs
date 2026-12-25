@@ -34,6 +34,7 @@ use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{self, CellKind, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
+use humanity_ship::window_flowers::FlowerRow;
 use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
@@ -435,6 +436,12 @@ impl<'a> Worn<'a> {
     pub(crate) fn fence(&self) -> Option<&'a FenceShape> {
         let (f, finish) = self.0.as_ref()?;
         f.fence(finish)
+    }
+
+    /// The flowers at its windows and doors, if it has any.
+    pub(crate) fn flowers(&self) -> Option<&'a FlowerRow> {
+        let (f, finish) = self.0.as_ref()?;
+        f.flowers(finish)
     }
 
     /// What stands on and round `body`'s shell in this finish: its roof, and its hedge or wall.

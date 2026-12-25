@@ -299,6 +299,9 @@ pub enum ShellPart {
     Trim,
     /// A roof's covering (`home_roof.rs`).
     Roof,
+    /// What grows in the boxes under its windows and the tubs beside its doors, in colours of its own
+    /// (window_flowers.rs).
+    Flowers,
 }
 
 impl ShellPart {

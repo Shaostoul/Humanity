@@ -66,7 +66,7 @@
         roof_material: 4,
         open_roof: true,
         // How the hall is finished: options of data/homes/finishes.ron, by choice.
-        finishes: {"roof": "solar_gable", "tint": "bone", "walls": "timber_boards"},
+        finishes: {"flowers": "mixed", "roof": "solar_gable", "tint": "bone", "walls": "timber_boards"},
         open_shell: [
             // The Main Street side: open its whole length.
             (a: (0.0, 55.0), b: (34.0, 55.0), height: 0.0, material: 2),

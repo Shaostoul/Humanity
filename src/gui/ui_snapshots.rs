@@ -6349,7 +6349,7 @@ fn snapshot_homes() {
 }
 
 /// How your house looks (home_outside.rs), on the Home page with the shipped homestead: a shingle roof,
-/// brick walls, a wattle fence and teal paint picked, the drawing beside the choices.
+/// brick walls, a wattle fence, teal paint and geraniums picked, the drawing beside the choices.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_home_outside() {
@@ -6358,7 +6358,7 @@ fn snapshot_home_outside() {
         if state.build.ship_structure.is_none() {
             let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("r0-32-0")).expect("assembles");
             let home = ship.home_zone_index();
-            let picks = [("roof", "shingles"), ("walls", "brick_slips"), ("fence", "wattle"), ("tint", "teal")];
+            let picks = [("roof", "shingles"), ("walls", "brick_slips"), ("fence", "wattle"), ("tint", "teal"), ("flowers", "geraniums")];
             ship.zones[home].body.finishes = picks.into_iter().map(|(c, p)| (c.to_string(), p.to_string())).collect();
             state.build.ship_structure = Some(ship);
         }

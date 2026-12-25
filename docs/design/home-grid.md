@@ -1367,9 +1367,10 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
 | Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
 | Tint (`tint`) | a palette of 12 earth and garden colours; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Flowers (`flowers`) | daisies, geraniums, lobelias, marigolds, petunias, all kinds together, or none (2026-12-25) | what grows in the boxes under the windows and the tubs beside the doors (13.7) |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-The garden, walls, roof, fence and tint have 5, 6, 5, 6 and 12 options: 10,800 combinations (derived), so
+The garden, walls, roof, fence, tint and flowers have 5, 6, 5, 6, 12 and 7 options: 75,600 combinations (derived), so
 there is plenty to deal from. An option can say what it never goes with (`unless`), so a cob house
 never takes a steel roof: the home dealt both trades one with another, and every option keeps
 its share.
@@ -1665,6 +1666,21 @@ red berries. Now each has a look of its own, and there are two more to plant for
   neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
 - **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
   1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
+
+**Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
+beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, and a tub stands on each side
+of every outside door:
+
+- **Which flowers is a pick like the roof's** (13.1): one home in fourteen has none, and a person picks their own on the
+  Home page, where the drawing of their house shows them. The colours, sizes and numbers are `flowers` in
+  `data/homes/finishes.ron`. The box is painted with the house's frames.
+- **Where they stand follows from the house's own walls** (`crates/humanity-ship/src/window_flowers.rs`), so a new house has
+  them too: never under a roof, among the hens or over the line into the next plot. The town hall, the mall, the commons' halls
+  and every neighbourhood's commons have them along their fronts, 40 to 70 m each.
+- **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
+- **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
+  8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
+  square's halls, all in view, 0.6 ms.
 
 ## 14. What this changes elsewhere
 
