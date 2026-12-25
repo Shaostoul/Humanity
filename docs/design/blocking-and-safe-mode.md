@@ -244,7 +244,7 @@ says and how it is taken back: section 5 and 10b.
 | Member directory | Only people who chose to be listed | `src/relay/storage/members.rs` | Not per person |
 | The list of members in the chat | Every registered name and its identity key, to every connected app; online status is masked for people who hide it | `src/relay/handlers/member_list.rs` | Not per person (section 9) |
 | Marketplace contact | A direct message | | As a message |
-| Something held out to you in the game | Your Give setting: friends | `reach::allowed` | Nothing comes from them |
+| Something held out to you in the game | Your Give setting: friends | `reach::allowed` | Nothing comes from them, and what they put down is not there for you (`src/engine/giving.rs`, `over_by_a_block` and `from_blocked`) |
 | In the game world | People near you see each other's figure and name. There is no player-to-player chat in the shared world | `src/relay/handlers/game_interest.rs` | Figure, name and the "here" list are not drawn for you. They still stand there |
 | Building near you | Only on their own plot, or yours with a permit from you | `permit_lets_in` (`src/relay/handlers/shared_build.rs`) | Block takes the permit back (5.6) |
 | A picture or link in a message | Not contact, but it can show your address: 7.4 | | |
@@ -297,7 +297,7 @@ When you block someone:
 - Their calls never ring; their direct-connection offers are never answered. A call you are in with
   them ends, and they are told nothing about why.
 - Their group messages are hidden in groups you share.
-- In the game, their figure and name are not drawn for you.
+- In the game, their figure and name are not drawn for you, nor what they put down. Nothing they hold out reaches you.
 - The pass you gave them stops working, so they lose the friend's way to you and any friends-only
   profile fields. So does a permit to walk into your home or to build there.
 - Your own settings decide whether they can still deliver anything at all (section 4.4).

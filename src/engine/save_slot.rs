@@ -39,7 +39,8 @@ use humanity_ship::starts::{HomeAnswer, Start, Starts};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-/// What crosses into every world you enter: your character's name, look and outfit, nothing else.
+/// What crosses into every world you enter: your character's name and look, nothing else. Of the outfit only the looks go
+/// along: a tool in the hand or a coat with pockets is a thing, and stays in the world it is in (`cosmetics::change_looks`).
 #[derive(Debug, Clone, Default)]
 pub struct Look {
     pub name: String,
@@ -73,13 +74,13 @@ impl Look {
                 n.0 = self.name.clone();
             }
             *a = self.appearance.clone();
-            *o = self.outfit.clone();
+            humanity_core::cosmetics::change_looks(o, &self.outfit);
+            gui.player.outfit = o.clone();
         }
         if !self.name.is_empty() {
             gui.player.character_name = self.name.clone();
         }
         gui.player.appearance = self.appearance.clone();
-        gui.player.outfit = self.outfit.clone();
         gui.player.appearance_dirty = true;
         gui.player.outfit_dirty = true;
     }
@@ -261,7 +262,7 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.home = None;
     save.character_name = look.name.clone();
     save.appearance = look.appearance.clone();
-    save.outfit = look.outfit.clone();
+    humanity_core::cosmetics::change_looks(&mut save.outfit, &look.outfit);
     save
 }
 
@@ -440,6 +441,8 @@ pub fn what_to_apply(data_dir: &Path, starts: &Starts, save: &WorldSave, fresh_w
     let mut home = fresh_save(data_dir, starts, &save.start, &save.household, &save.server, &Look::of_save(save));
     home.kind = save.kind.clone();
     home.settled_gifts = save.settled_gifts.clone();
+    // It is this home's own character: what they wear and hold there is theirs, as at a launch (`save_load::apply_identity`).
+    home.outfit = save.outfit.clone();
     home
 }
 
