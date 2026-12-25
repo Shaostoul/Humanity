@@ -26615,7 +26615,7 @@
     "post": "Put it in #showcase",
     "post_hint": "Takes a picture from where you stand, then opens the form that puts this copy on the Files page with a card in #showcase. Nothing is sent until you send the form.",
     "post_note": "Everybody in #showcase can open this copy, even somebody you've blocked. It opens the copy, never your own home. For the picture on the card, stand where the home looks its best first. The screens in the home go dark for it.",
-    "post_unverified": "On this server you aren't [[verified|verified_member]] yet, so others would see this home's address and no card to walk through. An admin of this server verifies people.",
+    "post_unverified": "On this server you aren't [[verified|verified_member]] yet, so others would see a plain link and no card to walk through. An admin of this server verifies people.",
     "posted": "Homes you posted",
     "posted_hint": "Opens the Files page on the homes you put there. Remove takes one back, and its card in #showcase then says it isn't there anymore.",
     "protected": "The protected setup is on, so this device doesn't send a copy of a home to anybody: a copy lets other people walk through it.",

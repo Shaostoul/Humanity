@@ -69,16 +69,10 @@ pub(super) fn leave_out(design: &mut HomeDesign, machines: &mut HouseholdMachine
     }
     let was = design.clone();
     let named = |id: &str| shut.contains(room_of(id));
-    // A room that reaches the line round the plot can go on past it, as one shared with the home behind does, where no zone of
-    // this home reaches: what stands out there is in it.
-    let past_the_line = |p: Vec3| {
-        let (wide, deep) = (was.body.width, was.body.depth);
-        was.body.zones.iter().filter(|z| named(&z.id)).any(|z| {
-            let (x, z, to_x, to_z) = (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2);
-            (p.x < 0.0 && x < TOUCH_M) || (p.x > wide && to_x > wide - TOUCH_M) || (p.z < 0.0 && z < TOUCH_M) || (p.z > deep && to_z > deep - TOUCH_M)
-        })
-    };
-    let inside = |p: Vec3| past_the_line(p) || room(&was, p).is_some_and(|z| named(&z.id));
+    // What stands past the line round the plot is in the room that goes on from there, as one shared with the home behind does:
+    // no zone of this home reaches out there.
+    let (wide, deep) = (was.body.width, was.body.depth);
+    let inside = |p: Vec3| room(&was, Vec3::new(p.x.clamp(0.0, wide), p.y, p.z.clamp(0.0, deep))).is_some_and(|z| named(&z.id));
     let point = |(x, y, z): (f32, f32, f32)| Vec3::new(x, y, z);
 
     let frame = was.machine_frame();

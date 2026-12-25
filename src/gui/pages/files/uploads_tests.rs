@@ -313,6 +313,7 @@ fn no_copy_of_a_home_leaves_a_protected_device() {
     }
     // Sent off, and then the setup is turned on: it is not published when it is up.
     let mut state = page_state(demo_answer(), true);
+    state.chat.upload_token = Some((SERVER.to_string(), TOKEN.to_string()));
     uploading::start_with(&mut state, &form("Home.home"), Fake::new(8192)).expect("it starts");
     state.chat.protected.setup.on = true;
     until(&ctx, &mut state, "the upload is up", |s| s.tools.files.uploads.iter().all(|e| !matches!(e.after, uploading::After::Uploading)));

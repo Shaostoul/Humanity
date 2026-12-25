@@ -202,16 +202,16 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
 fn nothing_past_the_line_of_a_room_left_out_is_in_the_copy() {
     let (mut home, crops) = homestead();
     let wide = home.design.body.width;
+    // As wide as the gap between the two houses' fronts (humanity_ship::joined, `Half::made`).
     let mut shared = home.design.body.zones[0].clone();
-    (shared.id, shared.origin.0, shared.size.0) = ("room-shared".into(), wide - 4.0, 4.0);
-    let middle = shared.origin.2 + shared.size.2 / 2.0;
+    (shared.id, shared.origin, shared.size) = ("room-shared".into(), (wide - 5.0, 0.0, 21.0), (5.0, 3.0, 13.0));
     home.design.body.zones.push(shared);
     // The same home with one piece more, 2 m past the line.
-    let (x, _, z) = home.design.machine_frame();
+    let (x, y, z) = home.design.machine_frame();
     let mut more = home.clone();
     let mut piece = home.machines.instances.iter().find(|i| i.zone == "home").expect("a machine of the house").clone();
     (piece.id, piece.room) = ("couch_77".into(), "home".into());
-    (piece.offset.0, piece.offset.2) = (wide + 2.0 - x, middle - z);
+    piece.offset = (wide + 2.0 - x, -y, 27.5 - z);
     more.machines.instances.push(piece);
     let told = |shut: &str| {
         let shut = BTreeSet::from([shut.to_string()]);
@@ -219,6 +219,7 @@ fn nothing_past_the_line_of_a_room_left_out_is_in_the_copy() {
         machines(&more) - machines(&home)
     };
     assert_eq!(told("room-shared"), 0, "what stands past the line is in the copy");
+    // The bathroom's wall stands on the same line, further along it.
     assert_eq!(told("room-wet"), 1, "closing another room says nothing of what stands out there");
 }
 

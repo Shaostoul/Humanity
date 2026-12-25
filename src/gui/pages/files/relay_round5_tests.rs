@@ -79,6 +79,7 @@ fn relay(tag: &str) -> Relay {
                 })
                 .layer(DefaultBodyLimit::max(rr::PIECE_BODY_LIMIT)),
         )
+        .route("/api/files/list", post(crate::relay::files::list_post))
         .route("/api/files/edit", post(crate::relay::files_edit::edit))
         // Lane 1B's counting routes: a view as mounted (it touches no folder), a ticket as mounted,
         // and the counted download over this test's folders.

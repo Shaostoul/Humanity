@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2593 Rust files (1,150,253 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,131 lines) under `web/`.
+2593 Rust files (1,150,250 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,131 lines) under `web/`.
 
 ## Folders
 
@@ -703,7 +703,7 @@
 
 ## crates/humanity-systems/src/home_copy/
 
-- `shut.rs` (119): ROOMS LEFT OUT OF A COPY. Main items: rooms_to_shut, closed_rooms.
+- `shut.rs` (113): ROOMS LEFT OUT OF A COPY. Main items: rooms_to_shut, closed_rooms.
 - `words.rs` (113): THE GAME'S OWN WORDS, for a copy of a home (home_copy.rs): every name a home's data may hold, read from the files the app is built with.
 - tests: `tests.rs`
 
