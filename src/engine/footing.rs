@@ -1602,7 +1602,7 @@ mod storey_tests {
     }
 
     /// THE TOWN HALL'S PLANTED ROOF IS WALKED (2026-12-25, home-grid.md section 11.11). From the street across the green behind it, up
-    /// the stair, round every path between the beds, along the terrace, through the middle and to the bench at the west end,
+    /// the stair, round every path between the beds, along the terrace, round the bed in the middle and to the bench at the west end,
     /// to the lift's landing, and all the way back down, with no drop on the way (`frames` fails on one). Its lift stops at the green
     /// and the roof. And whoever walks at its edges stays on it: over the terrace's rail, at the landing's and into the beds along
     /// the street, a body pressing on for three seconds, walking or jumping at the rails, is still up there.
@@ -1624,9 +1624,15 @@ mod storey_tests {
             (31.7, 44.9),
             (31.7, 5.9),
             (21.3, 5.9),
-            (21.3, 26.5),
+            // Into the round place in the middle, and all the way round the bed in it.
+            (21.3, 23.75),
+            (24.05, 26.5),
             (31.7, 26.5),
-            (10.8, 26.5),
+            (24.05, 26.5),
+            (21.3, 29.25),
+            (18.55, 26.5),
+            (21.3, 23.75),
+            (18.55, 26.5),
             (6.4, 26.5),
             (10.8, 26.5),
             (10.8, 44.9),

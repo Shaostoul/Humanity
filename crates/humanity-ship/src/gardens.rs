@@ -133,7 +133,8 @@ pub struct GardenPlan {
 /// One area of a garden's ground: a rectangle of its room's floor from one corner to the
 /// opposite one, (x, z) metres, drawn in `look`, a material id of data/ship/looks.ron (its
 /// colours and pattern: "soil_on_steel_deck" is grass and soil in patches). `height`, metres over
-/// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it.
+/// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it. `shape`: what of the
+/// rectangle is laid, all of it unless written; a raised bed only, in a look no lawn's blades grow on, which are laid by rectangles.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GroundArea {
@@ -142,13 +143,90 @@ pub struct GroundArea {
     pub to: (f32, f32),
     #[serde(default, skip_serializing_if = "is_zero")]
     pub height: f32,
+    #[serde(default, skip_serializing_if = "Shape::whole")]
+    pub shape: Shape,
 }
 
 fn is_zero(v: &f32) -> bool {
     *v == 0.0
 }
 
+/// What of its rectangle an area lays (2026-12-25, the round place on the town hall's roof).
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub enum Shape {
+    #[default]
+    Whole,
+    /// Only what lies within so many metres of a point, (x, z) metres: a round bed.
+    Round((f32, f32), f32),
+    /// All but that: a bed whose edge follows a round place.
+    Hollow((f32, f32), f32),
+}
+
+/// How many straight pieces the edge of a whole round is drawn in: at 4.4 m none is a centimetre off the curve.
+const ROUND_PIECES: usize = 48;
+
+impl Shape {
+    pub fn whole(&self) -> bool {
+        *self == Shape::Whole
+    }
+
+    /// With its point moved by `to`.
+    fn moved(self, to: impl Fn((f32, f32)) -> (f32, f32)) -> Self {
+        match self {
+            Shape::Whole => self,
+            Shape::Round(at, r) => Shape::Round(to(at), r),
+            Shape::Hollow(at, r) => Shape::Hollow(to(at), r),
+        }
+    }
+
+    fn holds(&self, at: (f32, f32)) -> bool {
+        let off = |c: &(f32, f32)| crate::det_math::hypot(at.0 - c.0, at.1 - c.1);
+        match self {
+            Shape::Whole => true,
+            Shape::Round(c, r) => off(c) <= *r,
+            Shape::Hollow(c, r) => off(c) >= *r,
+        }
+    }
+}
+
 impl GroundArea {
+    /// Whether `at` lies on it, its edges included.
+    pub fn holds(&self, at: (f32, f32)) -> bool {
+        let (x0, z0, x1, z1) = self.rect();
+        at.0 >= x0 && at.0 <= x1 && at.1 >= z0 && at.1 <= z1 && self.shape.holds(at)
+    }
+
+    /// Its faces, four corners each, (x, z): the low one, along x, the high one, and back. A rectangle is one; with a round in it,
+    /// slices across z whose ends follow the round.
+    pub fn faces(&self) -> Vec<[(f32, f32); 4]> {
+        let (x0, z0, x1, z1) = self.rect();
+        let ((cx, cz), r, hollow) = match self.shape {
+            Shape::Whole => return vec![[(x0, z0), (x1, z0), (x1, z1), (x0, z1)]],
+            Shape::Round(c, r) => (c, r, false),
+            Shape::Hollow(c, r) => (c, r, true),
+        };
+        // Half the round's width so far off its middle.
+        let half = |off: f32| (r * r - off * off).max(0.0).sqrt();
+        // A slice ends at each corner of the round's pieces, and where the round crosses the rectangle's sides.
+        let corners = (0..=ROUND_PIECES / 2).map(|k| cz - r * crate::det_math::cos(k as f32 * std::f32::consts::TAU / ROUND_PIECES as f32));
+        let crossings = [x0, x1].into_iter().flat_map(|x| [cz - half(x - cx), cz + half(x - cx)]);
+        let mut cuts: Vec<f32> = corners.chain(crossings).filter(|z| *z > z0 && *z < z1).chain([z0, z1]).collect();
+        cuts.sort_by(f32::total_cmp);
+        let mut out = Vec::new();
+        for w in cuts.windows(2).filter(|w| w[1] - w[0] > 1e-4) {
+            let [(a0, a1), (b0, b1)] = [half(w[0] - cz), half(w[1] - cz)].map(|h| ((cx - h).clamp(x0, x1), (cx + h).clamp(x0, x1)));
+            let ends = if hollow { vec![((x0, a0), (x0, b0)), ((a1, x1), (b1, x1))] } else { vec![((a0, a1), (b0, b1))] };
+            let wide = |(a, b): &((f32, f32), (f32, f32))| a.1 - a.0 > 1e-4 || b.1 - b.0 > 1e-4;
+            out.extend(ends.into_iter().filter(wide).map(|(a, b)| [(a.0, w[0]), (a.1, w[0]), (b.1, w[1]), (b.0, w[1])]));
+        }
+        out
+    }
+
+    /// How much ground it is, square metres.
+    pub fn area_m2(&self) -> f32 {
+        self.faces().iter().map(|[a, b, c, d]| ((b.0 - a.0) + (c.0 - d.0)) * 0.5 * (c.1 - b.1)).sum()
+    }
+
     /// Its rectangle, (x0, z0, x1, z1), the corners sorted.
     pub fn rect(&self) -> (f32, f32, f32, f32) {
         (self.from.0.min(self.to.0), self.from.1.min(self.to.1), self.from.0.max(self.to.0), self.from.1.max(self.to.1))
@@ -260,7 +338,8 @@ pub struct TrainedRow {
     pub arm: f32,
 }
 
-/// A BORDER (2026-12-25): a line of small plants beside a path or a lawn, its kinds in turn, "lavender, lavender, rose".
+/// A BORDER (2026-12-25): a line of small plants beside a path or a lawn, its kinds in turn, "lavender, lavender, rose". With
+/// `about` it runs round that point instead of straight, both its ends as far from it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Border {
@@ -274,14 +353,35 @@ pub struct Border {
     /// How grown they are drawn, 0 to 1 (`Planting::growth`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub growth: Option<f32>,
+    /// The point it runs round, (x, z) metres: with the clock on a plan whose x goes right and z down, and all the way round
+    /// where both ends are one spot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<(f32, f32)>,
 }
 
 impl Border {
     /// Each plant and where it stands.
     pub fn standing(&self) -> Vec<(&str, (f32, f32))> {
         let kinds = self.plants.iter().map(String::as_str).cycle();
-        kinds.zip(along(self.from, self.to, self.every)).collect()
+        let spots = match self.about {
+            Some(c) => round_about(c, self.from, self.to, self.every),
+            None => along(self.from, self.to, self.every),
+        };
+        kinds.zip(spots).collect()
     }
+}
+
+/// The spots `every` metres apart round `c`, from `from` to `to` (`Border::about`).
+fn round_about(c: (f32, f32), from: (f32, f32), to: (f32, f32), every: f32) -> Vec<(f32, f32)> {
+    use std::f32::consts::TAU;
+    let angle = |p: (f32, f32)| crate::det_math::atan2(p.1 - c.1, p.0 - c.0);
+    let r = crate::det_math::hypot(from.0 - c.0, from.1 - c.1);
+    let way = (angle(to) - angle(from)).rem_euclid(TAU);
+    // All the way round, the spare length is shared by all of them.
+    let way = if way < 1e-3 { TAU } else { way };
+    let every = if way == TAU { r * TAU / (r * TAU / every).floor().max(1.0) } else { every };
+    let spot = |s: f32| crate::det_math::sin_cos(angle(from) + s / r);
+    along((0.0, 0.0), (r * way, 0.0), every).into_iter().map(|(s, _)| spot(s)).map(|(sin, cos)| (c.0 + r * cos, c.1 + r * sin)).collect()
 }
 
 /// The spots `every` metres apart on the line `from`..`to`, its spare length shared by its two ends.
@@ -480,8 +580,8 @@ impl GardenPlan {
         out.beds.iter_mut().for_each(|b| b.origin = to(b.origin));
         out.plants.iter_mut().for_each(|p| p.at = to(p.at));
         out.rows.iter_mut().for_each(|r| (r.from, r.to) = (to(r.from), to(r.to)));
-        out.borders.iter_mut().for_each(|b| (b.from, b.to) = (to(b.from), to(b.to)));
-        out.ground.iter_mut().for_each(|g| (g.from, g.to) = (to(g.from), to(g.to)));
+        out.borders.iter_mut().for_each(|b| (b.from, b.to, b.about) = (to(b.from), to(b.to), b.about.map(to)));
+        out.ground.iter_mut().for_each(|g| (g.from, g.to, g.shape) = (to(g.from), to(g.to), g.shape.moved(to)));
         // No garden is laid in the room two homes share (joined.rs), which stands on part of it.
         let shared = zones.iter().find(|z| z.id == crate::joined::ROOM).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2));
         if let Some(room) = shared {
@@ -493,7 +593,7 @@ impl GardenPlan {
             for hole in out.ground.iter().filter(|g| is_zero(&g.height)).map(GroundArea::rect).chain(shared) {
                 open = open.into_iter().flat_map(|part| round(part, hole)).collect();
             }
-            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0 });
+            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0, shape: Shape::Whole });
             out.ground = laid.chain(std::mem::take(&mut out.ground)).collect();
         }
         Some(out)
@@ -513,11 +613,7 @@ impl GardenPlan {
     /// highest area holding it), 0 on none. `at` is in the plan's own metres, or the body's when the plan
     /// is `stood`; so are `placed`'s.
     pub fn height_at(&self, at: (f32, f32)) -> f32 {
-        let holds = |g: &&GroundArea| {
-            let (x0, z0, x1, z1) = g.rect();
-            at.0 >= x0 && at.0 <= x1 && at.1 >= z0 && at.1 <= z1
-        };
-        self.ground.iter().filter(holds).map(|g| g.height).fold(0.0, f32::max)
+        self.ground.iter().filter(|g| g.holds(at)).map(|g| g.height).fold(0.0, f32::max)
     }
 
     /// Every bed and plant where it stands: the beds block by block, row by row, then the plants, then
@@ -584,6 +680,9 @@ impl GardenPlan {
             if self.ground_zone(g, zones).is_none() {
                 out.push(format!("{}: the {} ground from {:?} to {:?} lies in no open garden or run (room types {}), nor in its own greenhouse {}", self.name, g.look, g.from, g.to, GROUND_ROOMS.join(", "), self.zone));
             }
+            if !g.shape.whole() && g.height <= 0.0 {
+                out.push(format!("{}: the {} ground from {:?} to {:?} has a round in it and lies on the floor: only a raised bed may", self.name, g.look, g.from, g.to));
+            }
         }
         for p in &self.plants {
             if let Some(g) = p.growth {
@@ -614,6 +713,12 @@ impl GardenPlan {
             let line = format!("{}: the border from {:?} to {:?}", self.name, b.from, b.to);
             if b.standing().is_empty() {
                 out.push(format!("{line} holds no plant, {} m apart", b.every));
+            }
+            if let Some(c) = b.about {
+                let off = |p: (f32, f32)| crate::det_math::hypot(p.0 - c.0, p.1 - c.1);
+                if (off(b.from) - off(b.to)).abs() > 0.05 {
+                    out.push(format!("{line} runs round {c:?}, and its ends are {} and {} m from it", off(b.from), off(b.to)));
+                }
             }
             if let Some(g) = b.growth.filter(|g| !(0.0..=1.0).contains(g)) {
                 out.push(format!("{line} is drawn {g} grown, outside 0 to 1"));
@@ -761,8 +866,15 @@ mod tests {
                 ((10.8, 5.9), (31.7, 5.9)),
                 ((31.7, 5.9), (31.7, 44.9)),
                 ((31.7, 44.9), (10.8, 44.9)),
-                ((4.6, 26.5), (31.7, 26.5)),
-                ((21.3, 5.9), (21.3, 44.9)),
+                ((4.6, 26.5), (18.55, 26.5)),
+                ((24.05, 26.5), (31.7, 26.5)),
+                ((21.3, 5.9), (21.3, 23.75)),
+                ((21.3, 29.25), (21.3, 44.9)),
+                // Round the bed in the middle of it.
+                ((21.3, 23.75), (24.05, 26.5)),
+                ((24.05, 26.5), (21.3, 29.25)),
+                ((21.3, 29.25), (18.55, 26.5)),
+                ((18.55, 26.5), (21.3, 23.75)),
                 ((6.7, 47.0), (10.8, 47.0)),
             ],
         ),
@@ -923,13 +1035,19 @@ mod tests {
     /// that could hold nothing is said to.
     #[test]
     fn a_border_stands_in_a_line_its_kinds_in_turn() {
-        let border = Border { plants: vec!["lavender".into(), "lavender".into(), "rose".into()], from: (1.0, 2.0), to: (11.0, 2.0), every: 2.4, growth: None };
+        let border = Border { plants: vec!["lavender".into(), "lavender".into(), "rose".into()], from: (1.0, 2.0), to: (11.0, 2.0), every: 2.4, growth: None, about: None };
         let stands = border.standing();
         assert_eq!(stands.iter().map(|(p, _)| *p).collect::<Vec<_>>(), ["lavender", "lavender", "rose", "lavender"]);
         let ends = (stands[0].1 .0 - 1.0, 11.0 - stands[3].1 .0);
         assert!((ends.0 - 1.4).abs() < 1e-4 && (ends.1 - 1.4).abs() < 1e-4, "{ends:?}");
         assert!(stands.iter().all(|(_, at)| at.1 == 2.0));
         assert!(Border { every: 0.0, ..border.clone() }.standing().is_empty());
+        // Round a point: the short way or the long one, as the clock goes, and all the way round.
+        let round = |from, to| Border { from, to, every: 1.0, about: Some((10.0, 10.0)), ..border.clone() }.standing();
+        let (quarter, rest, whole) = (round((8.0, 10.0), (10.0, 8.0)), round((10.0, 8.0), (8.0, 10.0)), round((12.0, 10.0), (12.0, 10.0)));
+        assert_eq!((quarter.len(), rest.len(), whole.len()), (3, 9, 12));
+        assert!(quarter.iter().all(|(_, at)| at.0 < 10.0 && at.1 < 10.0) && rest.iter().all(|(_, at)| at.0 > 10.0 || at.1 > 10.0), "{quarter:?} {rest:?}");
+        assert!(whole.iter().chain(&quarter).all(|(_, at)| ((at.0 - 10.0).hypot(at.1 - 10.0) - 2.0).abs() < 1e-3), "{whole:?}");
         assert!(Border { plants: Vec::new(), ..border }.standing().is_empty());
     }
 
@@ -1095,6 +1213,7 @@ mod tests {
     fn every_place_s_garden_fits_it() {
         let shared = crate::ring_plots::SharedPlaces::load(&data()).expect("data/ship/shared_places.ron");
         let looks = crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron");
+        let lawns = crate::lawns::Lawns::load(&data()).expect("data/ship/lawns.ron");
         let ids = plant_ids();
         let plans = GardenPlan::load_all(&data());
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
@@ -1110,7 +1229,8 @@ mod tests {
             let body = &shared.places.iter().find(|p| &p.zone.id == place).unwrap_or_else(|| panic!("{id}: no shared place {place}")).zone.body;
             let problems = plan.problems(&body.zones, &|m| defs.get(m).map(|d| (d.size.0, d.size.2)));
             assert!(problems.is_empty(), "{id} on {place}: {problems:#?}");
-            let paved = plan.floor.clone();
+            // What its floor is laid in, where nothing grows from that.
+            let paved = plan.floor.clone().filter(|look| lawns.on(look).is_none());
             let plan = plan.stood(&body.zones).expect("its room is there");
             for g in &plan.ground {
                 let row = looks.looks.iter().find(|l| l.material == g.look);
@@ -1126,25 +1246,27 @@ mod tests {
                     (0..n).map(move |k| a + (b - a) * (k as f32 + 0.5) / n as f32)
                 };
                 let sides = steps(x0, x1).flat_map(|x| [(x, z0), (x, z1)]).chain(steps(z0, z1).flat_map(|z| [(x0, z), (x1, z)]));
-                for at in sides {
+                // Of a bed with a round in it, the sides it has left, and the round's own edge.
+                assert!(g.shape.whole() || lawns.on(&g.look).is_none(), "{id}: blades grow on {} by rectangles, not up to a round", g.look);
+                let edge = match g.shape {
+                    Shape::Whole => Vec::new(),
+                    Shape::Round(c, r) | Shape::Hollow(c, r) => (0..180).map(|k| (k as f32 * 2.0).to_radians().sin_cos()).map(|(s, co)| (c.0 + r * co, c.1 + r * s)).collect(),
+                };
+                let inside = |at: &(f32, f32)| at.0 > x0 && at.0 < x1 && at.1 > z0 && at.1 < z1;
+                for at in sides.filter(|at| g.shape.holds(*at)).chain(edge.into_iter().filter(inside)) {
                     let walled = body.walls.iter().any(|w| {
                         let rise = w.height - g.height;
                         (w.base - floor).abs() < 0.01 && off_segment(w.a, w.b, at) <= w.thickness.unwrap_or(0.1) * 0.5 + 0.02 && rise > 0.0 && rise <= 0.3
                     });
-                    let goes_on = plan.ground.iter().any(|o| {
-                        let (u0, v0, u1, v1) = o.rect();
-                        o != g && o.height == g.height && at.0 >= u0 - 1e-3 && at.0 <= u1 + 1e-3 && at.1 >= v0 - 1e-3 && at.1 <= v1 + 1e-3
-                    });
+                    let near = [(0.0, 0.0), (1e-3, 0.0), (-1e-3, 0.0), (0.0, 1e-3), (0.0, -1e-3)].map(|(x, z)| (at.0 + x, at.1 + z));
+                    let goes_on = plan.ground.iter().any(|o| o != g && o.height == g.height && near.iter().any(|p| o.holds(*p)));
                     assert!(walled || goes_on, "{id}: the soil {} m up from {:?} to {:?} shows its open side at {at:?}", g.height, g.from, g.to);
                 }
             }
             let walks = PLACE_WALKS.iter().find(|(room, _)| *room == plan.zone).unwrap_or_else(|| panic!("{id}: {} has no walks in PLACE_WALKS", plan.zone)).1;
             for p in plan.placed() {
                 assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
-                let on_ground = plan.ground.iter().filter(|g| Some(&g.look) != paved.as_ref()).any(|g| {
-                    let (x0, z0, x1, z1) = g.rect();
-                    p.at.0 > x0 && p.at.0 < x1 && p.at.1 > z0 && p.at.1 < z1
-                });
+                let on_ground = plan.ground.iter().filter(|g| Some(&g.look) != paved.as_ref()).any(|g| g.holds(p.at));
                 assert!(on_ground, "{id}: the {} at {:?} grows out of the paving", p.crop, p.at);
                 for (a, b) in walks {
                     let off = off_segment(*a, *b, p.at);

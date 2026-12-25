@@ -1087,8 +1087,8 @@
             zone: "town-centre",
         ),
         // Three benches round the fountain, and one at the reading room's wall with a box of books beside it.
-        // The planted roof of the town hall: four benches on the terrace over the square, and four in the middle, two and two
-        // across from each other.
+        // The planted roof of the town hall: four benches on the terrace over the square, and four round the
+        // round place in the middle, looking at the bed in it.
         (
             id: "roof_bench_1",
             machine: "street_bench",
@@ -1125,32 +1125,32 @@
             id: "roof_bench_5",
             machine: "street_bench",
             room: "town-roof",
-            offset: (19.36, 3.5, 24.0),
-            rotation: 0.0,
+            offset: (18.65, 3.5, 23.85),
+            rotation: 45.0,
             zone: "town-centre",
         ),
         (
             id: "roof_bench_6",
             machine: "street_bench",
             room: "town-roof",
-            offset: (23.24, 3.5, 24.0),
-            rotation: 0.0,
+            offset: (23.95, 3.5, 23.85),
+            rotation: 315.0,
             zone: "town-centre",
         ),
         (
             id: "roof_bench_7",
             machine: "street_bench",
             room: "town-roof",
-            offset: (19.36, 3.5, 29.0),
-            rotation: 180.0,
+            offset: (18.65, 3.5, 29.15),
+            rotation: 135.0,
             zone: "town-centre",
         ),
         (
             id: "roof_bench_8",
             machine: "street_bench",
             room: "town-roof",
-            offset: (23.24, 3.5, 29.0),
-            rotation: 180.0,
+            offset: (23.95, 3.5, 29.15),
+            rotation: 225.0,
             zone: "town-centre",
         ),
         (

@@ -804,6 +804,10 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
         let zones: Zones = ship.into();
         let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
+            if !g.shape.whole() {
+                lay_area(out.entry(g.look.clone()).or_default(), &g, |(x, z)| site.at(Vec3::new(x, floor, z)));
+                continue;
+            }
             for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
                 let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
                 lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
@@ -821,12 +825,21 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
 }
 
 /// Add a ground area to its look's mesh: the floor from its low corner to its high one.
-pub(crate) fn lay_ground((vs, is): &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3) {
-    let (x0, z0, x1, z1) = (lo.x, lo.z, hi.x, hi.z);
-    let y = lo.y + SLAB_DRAW_LIFT_M;
-    let v = |x: f32, z: f32| Vertex { position: [x, y, z], normal: [0.0, 1.0, 0.0], uv: [x, z] };
+pub(crate) fn lay_ground(mesh: &mut (Vec<Vertex>, Vec<u32>), lo: Vec3, hi: Vec3) {
+    lay_face(mesh, [lo, Vec3::new(hi.x, lo.y, lo.z), Vec3::new(hi.x, lo.y, hi.z), Vec3::new(lo.x, lo.y, hi.z)]);
+}
+
+/// Add a garden's ground area, its rounds and all, `at` telling where a spot of it lies.
+pub(crate) fn lay_area(mesh: &mut (Vec<Vertex>, Vec<u32>), area: &GroundArea, at: impl Fn((f32, f32)) -> Vec3) {
+    for face in area.faces() {
+        lay_face(mesh, face.map(&at));
+    }
+}
+
+/// Add one face of the ground, its corners in the order `GroundArea::faces` has them.
+fn lay_face((vs, is): &mut (Vec<Vertex>, Vec<u32>), corners: [Vec3; 4]) {
     let base = vs.len() as u32;
-    vs.extend([v(x0, z0), v(x1, z0), v(x1, z1), v(x0, z1)]);
+    vs.extend(corners.map(|c| Vertex { position: [c.x, c.y + SLAB_DRAW_LIFT_M, c.z], normal: [0.0, 1.0, 0.0], uv: [c.x, c.z] }));
     // Facing up, as the floor's own quad (`fibonacci::floor_quad`).
     is.extend([0u32, 2, 1, 0, 3, 2].map(|k| base + k));
 }
