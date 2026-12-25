@@ -15619,7 +15619,6 @@
         "cancelled_stored": "Cancelled. The file had already been stored, so it was deleted too.",
         "cannot_upload": "Your role on this server cannot upload files, so Add to Files is not offered. An admin can change that in Server Settings > Roles.",
         "click_to_show": "Click to show",
-        "country": "Country",
         "empty": "Nothing is on the Files page yet.",
         "empty_filtered": "Nothing here matches these filters.",
         "every_item": "Every item",
@@ -22516,6 +22515,7 @@
       "walk_lift_short": "{{distance}} on foot and by lift, under a minute",
       "walk_short": "{{distance}}, under a minute on foot",
       "walk_tram": "{{distance}} on foot, the rest by lift and tram, about {{minutes}} min",
+      "walk_tram_only": "{{distance}} on foot, the rest by tram, about {{minutes}} min",
       "your_home": "Your home",
       "your_pod": "Your home pod"
     },

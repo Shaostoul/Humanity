@@ -1,5 +1,39 @@
 # First Aid Until Help Arrives
 
+## The number to call where you are
+
+**911 is the number in the United States.** This guide names it because
+most of its sources are American. Anywhere else, wherever you read 911
+here, call the number for the place you are in: for someone hurt or ill,
+the ambulance's.
+
+| Where you are | Ambulance | Fire | Police |
+| --- | --- | --- | --- |
+| United States | 911 | 911 | 911 |
+| Hong Kong | 999 | 999 | 999 |
+| Macao | 119 or 120 | 119 or 120 | 999 |
+| Mainland China | 120 | 119 | 110 |
+| Singapore | 995 | 995 | 999 |
+| Taiwan | 119 | 119 | 110 |
+
+**Somewhere else?** Look the number up today, before you need it, and save
+it in your phone (general practice).
+
+**A possible poisoning, in someone awake and breathing normally.** The
+United States has Poison Help, 1-800-222-1222. Taiwan has the poison line of
+Taipei Veterans General Hospital, (02) 2871-7121, day and night. In mainland
+China, the National Health Commission says to call 120 straight away for any
+poisoning; the Chinese Center for Disease Control and Prevention also has a
+poison advice line, 010-83132345, but the pages we read do not say what
+hours it keeps. We found no poison line for the public in Hong Kong, Macao
+or Singapore: call the ambulance number.
+
+The numbers outside the United States were read on official pages on 23
+December 2026, and any of these numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
+Strain](/library#mental-health-under-strain).
+
+## What this guide is, and what it is not
+
 Someone has fallen off a ladder. Someone at the table has stopped talking
 and is holding their throat. Someone in the garden has gone down and is not
 getting up. For the next few minutes, the most useful person in the world
@@ -49,40 +83,6 @@ Stops](/library#where-your-electrical-work-stops), someone in the water is in
 mobile phone is in [What to Do When You Are Lost](/library#what-to-do-when-you-are-lost),
 and first aid when many people are hurt and no ambulance is coming soon is
 in [Helping Your Neighbours After a Disaster](/library#helping-your-neighbours-after-a-disaster).
-
-## The number to call where you are
-
-**911 is the number in the United States.** This guide names it because
-most of its sources are American. Anywhere else, wherever you read 911
-here, call the number for the place you are in: for someone hurt or ill,
-the ambulance's.
-
-| Where you are | Ambulance | Fire | Police |
-| --- | --- | --- | --- |
-| United States | 911 | 911 | 911 |
-| Hong Kong | 999 | 999 | 999 |
-| Macao | 119 or 120 | 119 or 120 | 999 |
-| Mainland China | 120 | 119 | 110 |
-| Singapore | 995 | 995 | 999 |
-| Taiwan | 119 | 119 | 110 |
-
-**Somewhere else?** Look the number up today, before you need it, and save
-it in your phone (general practice).
-
-**A possible poisoning, in someone awake and breathing normally.** The
-United States has Poison Help, 1-800-222-1222. Taiwan has the poison line of
-Taipei Veterans General Hospital, (02) 2871-7121, day and night. In mainland
-China, the National Health Commission says to call 120 straight away for any
-poisoning; the Chinese Center for Disease Control and Prevention also has a
-poison advice line, 010-83132345, but the pages we read do not say what
-hours it keeps. We found no poison line for the public in Hong Kong, Macao
-or Singapore: call the ambulance number.
-
-The numbers outside the United States were read on official pages on 23
-December 2026, and any of these numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
-Strain](/library#mental-health-under-strain).
-
-## What this guide is, and what it is not
 
 This guide will help you recognise the emergencies a bystander can do
 something about, call for help well, and do the handful of things that keep

@@ -231,7 +231,7 @@ fn the_tram_is_the_way_to_the_far_end() {
     let r = way(0, "hub-green");
     let by: Vec<By> = r.legs.iter().map(|l| l.by).filter(|b| *b != By::Across).collect();
     assert_eq!(by, [By::Lift, By::Tram, By::Lift], "down, along and up: {:?}", r.legs);
-    assert_eq!(r.rides(), Some(By::Tram));
+    assert_eq!(r.rides(), Rides { lift: true, tram: true });
     let ride = r.legs.iter().find(|l| l.by == By::Tram).unwrap();
     assert_eq!((ride.place, ride.up, ride.length_m), (place("hub-platform"), false, 0.0));
     let walk = points[0].1.distance(ship.zones.iter().find(|z| z.id == "hub-green").unwrap().origin_vec()) / WALK_MPS;
@@ -244,7 +244,7 @@ fn the_tram_is_the_way_to_the_far_end() {
     }
     let whole = way(1, "hub-green");
     assert_eq!(whole.legs.iter().filter(|l| l.by == By::Tram).count(), 1, "one ride from end to end: {:?}", whole.legs);
-    assert_eq!(way(0, "mall").rides(), None, "next door is a walk");
+    assert!(way(0, "mall").rides().none(), "next door is a walk");
     // Before either door of a car, that is the door you go in by.
     let track = &ship.tram_tracks()[0];
     let town = track.line.calls_at.iter().position(|s| s == "town").unwrap();
@@ -334,7 +334,7 @@ fn heading_only_for_the_next_turn_gets_you_there() {
                 let r = ways.route(you, Goal::Node(goal));
                 ways.rewind(mark);
                 let r = r.ok_or(format!("no way from {feet:?}"))?;
-                if r.length_m < 2.0 && r.rides().is_none() {
+                if r.length_m < 2.0 && r.rides().none() {
                     return Ok(gone);
                 }
                 (line, asked) = (r.line, Some(feet));
