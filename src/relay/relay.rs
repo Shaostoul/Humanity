@@ -324,6 +324,8 @@ pub struct RelayState {
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
     /// world's lock while holding this one.
     pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
+    /// What people who are down had in their hands, and who has it now (handlers/lending.rs).
+    pub lending: std::sync::Mutex<super::handlers::lending::Lending>,
     /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
     /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
     pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
@@ -520,6 +522,7 @@ impl RelayState {
             game_world: RwLock::new(game_world),
             attacks: Default::default(),
             attack_pictures: Default::default(),
+            lending: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -3916,6 +3919,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // In an attack on the ship (2026-12-23): at work somewhere or stopped, a blow struck, a guard gun aimed, dead or up again. And a blow on another person.
                             Some(kind @ ("game_attack_work" | "game_attack_strike" | "game_attack_aim" | "game_attack_down" | "game_strike_person")) => {
                                 super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
+                                continue;
+                            }
+                            // Putting a thing down, picking one up, holding one out, and one's own list of them (2026-12-23).
+                            Some(kind @ ("game_put_down" | "game_pick_up" | "game_offer_off" | "game_lend_back" | "game_moves_request" | "game_moves_had")) => {
+                                super::handlers::lying::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
                             // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).

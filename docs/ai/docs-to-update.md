@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
+
+What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
+burnt white. Shade under tables and trees is soft, a room's window shows the garden outside instead of a white pane, and the
+Commons' mess hall is lit. At night yellow, red and green paints look yellow, red and green under the street lamps. New in Settings >
+Graphics > Light and sky: The ship's roof by day (Clear glass, as it comes; Pale blue sky; Milk glass).
+
+- Done in the same change: lighting.md, room-gi.md, ship-generator.md, home-grid.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of the ship by day (white streets, dark rooms), any guide that lists the settings under Light and sky, and the
+  new setting's words in the other languages.
+
 ### 2026-12-25, a server without an owner says so in Server settings, not in the chat (server-owner.md 2.1)
 
 What a person sees: on a server nobody owns yet, signing in no longer brings a line about the claim code in the chat. Server
@@ -614,6 +625,27 @@ and change. For modders: `realm_chat`, `realm_clock` and `realm_door` left `data
 - any guide that calls the clock's strip pink, the door's yellow-green or the chat button's light blue: they are their
   corners' red, green and blue now.
 
+### 2026-12-23, borrowing what a downed player held (game-modes.md section 7.7)
+
+What a person sees: on a server in Combat, what somebody had in their hands when they went down lies where they fell. Anybody can press E and use
+it: a weapon, a tool, a shield. Nobody can keep it. It is back in its owner's hand when the attack is over, or ten minutes after it was
+borrowed when none is on, or when whoever borrowed it goes down, leaves or lets go of it. Both people are told. In Peaceful there is
+nothing to borrow. Updated in the commit: game-modes.md, FEATURES.md. Left: a line in the how-to about playing together, if there is one.
+
+### 2026-12-23, putting a thing down, picking it up and holding it out to somebody (game-modes.md section 7.6)
+
+What a person sees: hold T to put down what is in your hand, tap T within a minute to take it back, press E at a thing that lies there to
+pick it up. "Drop" on the backpack's page did nothing until now; it puts the stack down in front of you. On a server anybody can pick it up,
+so this is how one person gives another something in the game. What nobody picks up is in your home storage after
+ten minutes. A tool that was in the hand comes back as worn as it was. What a server keeps of it: each person's own list for 14 days, in
+their export, gone with their account; it does not say who gave to whom.
+E at another person opens their card: Give holds a thing out to them. The other reads a line on the screen and takes
+it with E, or taps T for no thanks. Not taken within a minute, it is back in the giver's backpack. Only their friends can hold
+things out to them, until they choose otherwise in the privacy settings (Gifts).
+Updated in the commit: game-modes.md, FEATURES.md, the F1 key list. Left: docs/user/ and data/help/ (a key list, if one names T), a how-to
+"Give somebody a thing in the game", docs/STATUS.md. Somebody you have blocked can give you nothing: what they hold out goes back, and what
+they put down is not there for you. The words are in Chinese and Spanish (nobody who speaks them has checked these).
+
 ### 2026-12-23, a crowd at once: the member list and movement, and a load test (flood-defense.md section 14)
 
 What a person sees: nothing new. In a crowd the server keeps up: people who are not among the 30 nearest move
@@ -676,8 +708,8 @@ the website a trade is asked for, answered, watched and cancelled; what you offe
 On a server people can now strike each other, with what they hold, an ability or the yard gun aimed by hand: it hurts in Combat, friend
 or not, and in Peaceful it is only seen. Nobody can be hurt by another person at a home, whosever it is, nor for ten seconds after
 they come in, come back or wake up. A server's card asks for its rules again every half minute while it is open.
-Planned in the same days and not built: giving and dropping things, borrowing a downed friend's gear in Combat (game-modes.md 7.6 to
-7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
+Planned in the same days and not built: offering a thing to somebody face to face, borrowing a downed friend's gear in Combat
+(game-modes.md 7.6 to 7.8), stairs, walls and ceilings for creatures (crowd-navigation.md 3.6 to 3.8), and drills (drills.md).
 What an owner sees: the same choice above the presets under Server Settings, ADMIN, Gameplay rules (and in the web chat's Game
 Admin window). On a Peaceful server "Make a hole in the ship" is refused, and open holes close.
 Updated in the commit: game-modes.md, server-rules.md, death-and-your-pack.md, alien-invasions.md, creatures-and-combat.md,

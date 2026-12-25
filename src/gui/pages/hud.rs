@@ -23,6 +23,9 @@ pub mod attack;
 /// The crosshair, the bars, the cards and the words' edge, by the theme (the Theme page, 2026-12-23).
 #[path = "hud_look.rs"]
 pub(crate) mod look;
+/// A thing in reach that was put down, and the ring while one is (2026-12-23).
+#[path = "hud_giving.rs"]
+pub(crate) mod giving;
 /// The mark at the screen's edge towards where a hit came from (2026-12-23).
 #[path = "hud_hit.rs"]
 pub mod hit;
@@ -700,6 +703,8 @@ pub fn draw(
                     theme.accent(),
                 );
             }
+            // Something that was put down, and the ring while one is (engine/giving.rs, 2026-12-23).
+            giving::paint(painter, theme, screen, &state.world.giving, e_taken);
             // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());

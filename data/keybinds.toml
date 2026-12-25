@@ -53,6 +53,8 @@ crouch = ["C"]
 [interaction]
 interact = ["E"]
 attack_swing = ["F"]
+# Held: put down what is in your hand. Tapped: pick up again what you put down last.
+drop_thing = ["T"]
 inventory = ["I"]
 held_light = ["L"]
 go_back_home = ["H"]

@@ -722,6 +722,7 @@ fn forget_shared_world_keeping_home(state: &mut EngineState) {
     humanity_systems::time::release_host_clock(&state.data_store);
     state.gui_state.world_people.copresence_names.clear();
     let pieces = forget_shared_entities(&mut state.game_world.world);
+    crate::engine::lending::leave(state);
     if pieces > 0 {
         log::info!("Co-presence: out of the shared world; took down the {pieces} pieces the server keeps (the next welcome brings them back)");
     }
@@ -738,6 +739,8 @@ pub(crate) fn forget_shared_entities(world: &mut hecs::World) -> usize {
     let figures: Vec<hecs::Entity> = world.query::<(hecs::Entity, hecs::Or<&RemotePlayer, &RemoteNpc>)>().iter().map(|(e, _)| e).collect();
     let pieces: Vec<hecs::Entity> = world.query::<(hecs::Entity, &SharedPiece)>().iter().map(|(e, _)| e).collect();
     let taken = pieces.len();
+    let lying = humanity_systems::giving::shared(world);
+    humanity_systems::giving::hide(world, &lying);
     for e in figures.into_iter().chain(pieces) {
         let _ = world.despawn(e);
     }
@@ -1528,6 +1531,8 @@ pub(crate) fn carry_built_pieces_to(
     // A pack left where the player fell in the home goes with the home, as a chest built in it
     // does (2026-10-04, systems::death_pack).
     humanity_systems::death_pack::carry_aboard(world, |p| over_plot(p, from), &goes);
+    // And what was put down in it (2026-12-23, systems::giving).
+    humanity_systems::giving::carry_aboard(world, |p| over_plot(p, from), &goes);
     (pieces, vehicles)
 }
 

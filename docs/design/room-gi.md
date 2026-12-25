@@ -634,7 +634,8 @@ room under the open air takes the ring's own light by how much open air lies wit
 the middle of its ceiling were black, and the ceiling's edges white. `humanity-ship`'s `open_halls.rs` finds such a hall by its
 roof instead, and `engine/room_gi.rs` `hall_boxes` gives the room light a closed box for it, with an opening from floor to
 ceiling where no wall stands. Being the smaller box it is the one its walls, floor and tables pick. A roof with more than 0.4 of its edge
-open, a porch or a market's awning, stays part of the open air.
+open, a porch or a market's awning, stays part of the open air. A home's half of the room it shares with the home behind
+(joined-homes.md) is left out too: what is past its open side is the other half, not a garden.
 
 It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
 out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).

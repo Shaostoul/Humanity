@@ -19,7 +19,7 @@ the relay rather than on top of it.
 - **Size:** 44,619 lines in 85 files, 7,785 of them in 27 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 59.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 125, protocol 82.
-- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 707, engine 90, base 12.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 707, engine 91, base 12.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 425 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -41,8 +41,8 @@ just test-lib --crate humanity-engine net:: --skip engine::frame_net:: --skip gu
 | `net::dm_store::DmStore` | 14 | gui 14 |
 | `net::http::Failed` | 14 | gui 14 |
 | `net::http::post` | 14 | gui 14 |
+| `net::sync::RemotePlayer` | 14 | engine 13, gui 1 |
 | `net::http::header` | 13 | gui 13 |
-| `net::sync::RemotePlayer` | 13 | engine 12, gui 1 |
 | `net::warnings::guard_line` | 13 | gui 12, engine 1 |
 | `net::http::refusal` | 12 | gui 12 |
 | `net::protected::ProtectedAction` | 12 | gui 12 |

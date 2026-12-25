@@ -593,6 +593,7 @@ impl EngineState {
             map_view: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
+            giving: Default::default(),
             home_signs: Default::default(),
             shown_homes: Default::default(),
             screenshot_counter: 0,

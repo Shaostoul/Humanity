@@ -145,7 +145,7 @@ mod tests {
     }
 
     /// How much of an arch you see is its side: none from straight over it, three quarters at 45 degrees, nearly all from
-    /// far along the roof, where the arches are dark (BUG-NEW-12), by casting lines at the box.
+    /// far along the roof, where the arches are dark (BUG-NEW-18), by casting lines at the box.
     #[test]
     fn roof_lines_far_arches_show_you_their_sides() {
         for deg in (-85..=85).step_by(5) {
@@ -170,7 +170,7 @@ mod tests {
         (turned.abs() > 0.5 * square.length() && grows.length_squared() > 0.0).then(|| grows.normalize())
     }
 
-    /// THE PAINTED LINES LIE WHERE THE BARS DO (BUG-NEW-12): seen by a camera over the pane and by one under it, on either of the
+    /// THE PAINTED LINES LIE WHERE THE BARS DO (BUG-NEW-18): seen by a camera over the pane and by one under it, on either of the
     /// pane's two faces, the way across the bars is the way their coordinate grows. It came out backward on every face
     /// turned to the eye, so each painted arch lay in front of its real one. A strip square to the pane has no such way.
     #[test]

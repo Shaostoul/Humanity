@@ -62,6 +62,25 @@ pub fn load_cosmetics(data_dir: &Path) -> Vec<Cosmetic> {
     out
 }
 
+/// Is `id` a look, which costs nothing and goes wherever its wearer goes? Anything else that is worn or held is a thing.
+pub fn is_look(id: &str) -> bool {
+    static LOOKS: std::sync::LazyLock<std::collections::HashSet<String>> =
+        std::sync::LazyLock::new(|| load_cosmetics(&crate::storage::data_dir()).into_iter().map(|c| c.id).collect());
+    LOOKS.contains(id)
+}
+
+/// Put the looks of `other` on `outfit` in the place of its own. Every thing that is worn or held stays as it is, and none of
+/// `other`'s comes: a look goes from one world into another, and a thing stays in the one it is in.
+pub fn change_looks(outfit: &mut crate::ecs::components::Outfit, other: &crate::ecs::components::Outfit) {
+    let old: Vec<String> = outfit.equipped.iter().filter(|(_, id)| is_look(id)).map(|(slot, _)| slot.clone()).collect();
+    for slot in old {
+        outfit.take_off(&slot);
+    }
+    for (slot, id) in other.equipped.iter().filter(|(_, id)| is_look(id)) {
+        outfit.equipped.entry(slot.clone()).or_insert_with(|| id.clone());
+    }
+}
+
 /// Resolved per-slot tint colors for the avatar, from an equipped outfit. `None` = use the
 /// default body color for that slot.
 #[derive(Debug, Clone, Default)]
@@ -96,6 +115,24 @@ pub fn resolve_outfit_colors(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A LOOK GOES ALONG AND A THING STAYS: what one wears or holds is not taken by the look of another world, and none of the
+    /// things of that world come with it.
+    #[test]
+    fn a_look_goes_along_and_a_thing_stays() {
+        let outfit = |all: &[(&str, &str)]| {
+            let mut o = crate::ecs::components::Outfit::default();
+            all.iter().for_each(|(slot, id)| o.put_on(slot, id.to_string(), 5, 1));
+            o
+        };
+        assert!(is_look("work_jacket") && !is_look("hammer_0") && !is_look("no_such_thing"));
+        let mut here = outfit(&[("grip_r", "hammer_0"), ("chest", "work_jacket"), ("head", "helmet_hard_0")]);
+        change_looks(&mut here, &outfit(&[("grip_r", "chef_knife_0"), ("grip_l", "rope_0"), ("chest", "red_tee"), ("head", "red_tee")]));
+        let mut worn: Vec<(&str, &str)> = here.equipped.iter().map(|(s, id)| (s.as_str(), id.as_str())).collect();
+        worn.sort();
+        assert_eq!(worn, [("chest", "red_tee"), ("grip_r", "hammer_0"), ("head", "helmet_hard_0")]);
+        assert_eq!((here.worn.get("grip_r"), here.worn.get("chest")), (Some(&(5, 1)), None));
+    }
 
     #[test]
     fn loads_and_resolves() {

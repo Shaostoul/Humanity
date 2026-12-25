@@ -130,6 +130,11 @@ impl Storage {
             // player's lines, so the gaps in one player's numbers would say how much everyone
             // else did in between (the review's finding 8).
             grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
+            // What they put down in the shared world and nobody has yet, and their own list of what they put down and
+            // picked up (2026-12-23, storage/lying.rs). It does not say who had it before or after, only to whom one is held
+            // out now.
+            grab("lying_things", "SELECT item, qty, wear, quality, age_s, x, y, z, since_s, to_key FROM lying_things WHERE owner_key = ?1 ORDER BY since_s ASC", &[&key]);
+            grab("thing_moves", "SELECT way, item, qty, wear, quality, age_s, real_day FROM thing_moves WHERE public_key = ?1 ORDER BY real_day ASC", &[&key]);
             // The friendship passes they took back (2026-10-09, storage/friend_passes.rs): the
             // random serials and the day of each, held under a keyed fingerprint of their key,
             // which is computed here to find them. Who a pass was given to is not here, because
@@ -430,6 +435,9 @@ impl Storage {
             del("game_progress", "DELETE FROM player_progress WHERE public_key = ?1", &[&key]);
             // Their fleet ledger (2026-10-04).
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
+            // What they put down and nobody has yet, and their own list of it (2026-12-23).
+            del("lying_things", "DELETE FROM lying_things WHERE owner_key = ?1", &[&key]);
+            del("thing_moves", "DELETE FROM thing_moves WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
             // Their sealed block list (2026-12-24, storage/block_lists.rs).
@@ -614,6 +622,8 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM game_waiting WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM lying_things WHERE owner_key = ?1)
+            OR EXISTS(SELECT 1 FROM thing_moves WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM block_lists WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)

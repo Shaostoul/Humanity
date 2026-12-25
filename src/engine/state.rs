@@ -992,6 +992,8 @@ pub(crate) struct EngineState {
     /// The packs left where the player fell: this frame's body frames, the mesh and the
     /// materials they are drawn with (engine/death_pack.rs, 2026-10-04).
     pub(crate) death_packs: crate::engine::death_pack::PackEngine,
+    /// The key that puts a thing down, and what was put down last (engine/giving.rs, 2026-12-23).
+    pub(crate) giving: crate::engine::giving::Giving,
     /// The boards at the gates of the open houses near you (engine/home_sign.rs, 2026-12-25).
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
     /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).

@@ -199,13 +199,20 @@ fn the_look_crosses_at_every_entry() {
     // An earlier visit: the server's save with the look the character had then, and its own water.
     let mut then = Look { name: "Old".into(), ..Default::default() };
     then.appearance.height_scale = 0.9;
-    open_slot(&saves, &data_dir, &starts, &slot, Some(second_kind::KIND), None, &then).unwrap();
+    let (mut old, path, _) = open_slot(&saves, &data_dir, &starts, &slot, Some(second_kind::KIND), None, &then).unwrap();
+    // In their hand there, a hammer.
+    old.outfit.put_on("grip_r", "hammer_0".into(), 40, 2);
+    humanity_systems::persistence::save_world(&path, &old).unwrap();
     // Now, at home: a new name, a new height and a jacket.
     let mut world = hecs::World::new();
     let player = crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
     world.get::<&mut humanity_core::ecs::components::Name>(player).unwrap().0 = "Ann".into();
     world.get::<&mut humanity_core::ecs::components::Appearance>(player).unwrap().height_scale = 1.2;
-    world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap().equipped.insert("chest".into(), "work_jacket".into());
+    {
+        let mut worn = world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap();
+        worn.put_on("chest", "work_jacket".into(), 0, 0);
+        worn.put_on("grip_r", "chef_knife_0".into(), 0, 0);
+    }
     let now = Look::of_world(&world);
     let mut data = data_store();
     let mut gui = GuiState::default();
@@ -219,6 +226,10 @@ fn the_look_crosses_at_every_entry() {
         world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap().equipped.get("chest").map(String::as_str),
         Some("work_jacket")
     );
+    let worn = world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap();
+    assert_eq!(worn.equipped.get("grip_r").map(String::as_str), Some("hammer_0"), "what they held there, and not what they hold at home");
+    assert_eq!((worn.worn.get("grip_r"), &gui.player.outfit), (Some(&(40, 2)), &*worn));
+    drop(worn);
     assert_eq!((gui.player.character_name.as_str(), gui.player.appearance.height_scale), ("Ann", 1.2), "the editing copies wear it too");
     // Only the look: the backpack is the server save's (its kit's water and rations), not your own home's.
     let cabin_kit: Vec<String> = starts.get(second_kind::KIND).unwrap().kit.iter().map(|(id, _)| id.clone()).collect();
