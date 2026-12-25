@@ -10021,7 +10021,7 @@
     "reach_nobody": "No one.",
     "reimport_body": " An offering is identified by provider plus your own stable SKU, so a repeat import publishes a fresh revision instead of a duplicate. Offerings expire on a time to live, 30 days by default, so the directory does not fill with ghosts.",
     "reimport_lead": "Re-running the import is the workflow.",
-    "replication_body": "The app signs a copy of a person's public profile when they choose to be in the public member list, and linked servers keep it. A copy without the person's own signature is refused, and leaving the list takes the copies away.",
+    "replication_body": "The app signs a copy of a person's public profile when they choose to be in the public member directory, and linked servers keep it. A copy without the person's own signature is refused, and leaving the directory takes the copies away.",
     "replication_lead": "Profile replication.",
     "reports_a": "The reporter signs",
     "reports_b": ". A direct message attached as evidence is the signed payload the reporter's app already opened; the relay re-checks the reported person's signature with itself and the reporter as the facts, and marks the item checked only then. That proves the reported person wrote exactly that text to the reporter. It does not prove the time, or that nothing was left out. Moderators are never shown who reported; admins are. Decided reports are deleted 90 days after the decision.",

@@ -266,7 +266,7 @@
           "id": "less_kept",
           "icon": "eye-off",
           "version": null,
-          "text": "The server keeps as little about you as it can. It doesn't store who sent a private message, or who follows whom. You are not in the public list of members unless you switch that on, and the place and the camera are taken out of the photos you send. People on the same server can still see your name and what you write in its channels."
+          "text": "The server keeps as little about you as it can. It doesn't store who sent a private message, or who follows whom. You are not in the public member directory unless you switch that on, and the place and the camera are taken out of the photos you send. People on the same server can still see your name and what you write in its channels."
         },
         {
           "status": "planned",
@@ -351,7 +351,7 @@
           "id": "profile_copies",
           "icon": "copy",
           "version": null,
-          "text": "Switch on the public list of members, and your app signs a copy of your public profile for the linked servers to keep. If one server disappears, your profile is still on the others. What you show only to friends is left out, and switching it off takes the copies away again. At the start it is off."
+          "text": "Switch on the public member directory, and your app signs a copy of your public profile for the linked servers to keep. If one server disappears, your profile is still on the others. What you show only to friends is left out, and switching it off takes the copies away again. At the start it is off."
         },
         {
           "status": "building",

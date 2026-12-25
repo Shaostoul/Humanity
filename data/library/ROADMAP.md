@@ -249,7 +249,7 @@ server operator cannot read your private messages.
   On a phone, an update that carries no signature can still be offered, but then the app says so and
   waits for your yes. A wrong signature is refused everywhere.
 - `[done]` <!-- less_kept eye-off --> The server keeps as little about you as it can. It doesn't store
-  who sent a private message, or who follows whom. You are not in the public list of members unless you
+  who sent a private message, or who follows whom. You are not in the public member directory unless you
   switch that on, and the place and the camera are taken out of the photos you send. People on the same
   server can still see your name and what you write in its channels.
 - `[planned]` <!-- characters user --> In Play you can make several characters, name them and change how
@@ -297,7 +297,7 @@ of your identity, and your identity is portable across all of them.
   members can read it. The messages are sealed on your devices, so the server passes them on without
   reading them, though it does know who the members are. You choose whether new members can read what
   was said before. Somebody you remove can't read what comes after.
-- `[done]` <!-- profile_copies copy --> Switch on the public list of members, and your app signs a copy
+- `[done]` <!-- profile_copies copy --> Switch on the public member directory, and your app signs a copy
   of your public profile for the linked servers to keep. If one server disappears, your profile is still
   on the others. What you show only to friends is left out, and switching it off takes the copies away
   again. At the start it is off.
