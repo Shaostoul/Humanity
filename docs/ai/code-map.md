@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2577 Rust files (1,147,734 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,212 lines) under `web/`.
+2577 Rust files (1,147,765 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,212 lines) under `web/`.
 
 ## Folders
 
@@ -491,7 +491,7 @@
 - `tram.rs` (686): THE TRAM'S TIMETABLE (home-grid.md section 12.6 and section 15 rung 7): where every car of a line is at a moment, and whether its doors are open, from the moment alone. Main items: TramStop, StopHead, StopRoom, TramLine, Car, Bench, Running, CarAt (+8 more).
 - `transit.rs` (224): Transit links (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): the jumps aboard that are not walking. Main items: TransitLink, links_of, link_at.
 - `wall_collision.rs` (1701): First-person wall + door collision for the home_structure (v0.556). Main items: SegmentKind, WallSegment, door_panel_segment, wall_segments, wall_segments_with_shell_cuts, sight_segments_with_shell_cuts, ship_wall_segments, ship_sight_segments (+10 more).
-- `window_flowers.rs` (370): FLOWERS AT THE HOUSE (2026-12-25; docs/design/home-grid.md section 13.7): a box of them under every window that looks out, and a tub on each side of every outside door. Main items: FlowerRow, Planter.
+- `window_flowers.rs` (367): FLOWERS AT THE HOUSE (2026-12-25; docs/design/home-grid.md section 13.7): a box of them under every window that looks out, and a tub on each side of every outside door. Main items: FlowerRow, Planter.
 - `zone_finder.rs` (251): WHERE THE SHIP'S ROOMS ARE, for whoever asks once per room or home (2026-12-23, ship generator rung F4: many columns of homes open). Main items: Near, ZoneIndex, Zones.
 - tests: `crossing_tests.rs`, `doorway_tests.rs`, `finds_tests.rs`, `furniture_fit_tests.rs`, `greenhouse_tests.rs`, `hedge_leaves_tests.rs`, `home_exterior_tests.rs`, `home_fence_tests.rs`, `home_program_tests.rs`, `home_structure_mesh_tests.rs`, `home_vantage_tests.rs`, `homestead_layout_tests.rs`, `house_move_tests.rs`, `lamps_tests.rs`, `lawns_tests.rs`, `levels_tests.rs`, `open_shell_tests.rs`, `pasture_fence_tests.rs`, `refuge_tests.rs`, `respawners_tests.rs`, `room_trim_tests.rs`, `route_tests.rs`, `shared_places_tests.rs`, `ship_model_tests.rs`, `stone_wall_tests.rs`, `stones_tests.rs`, `street_lamps_tests.rs`, `tram_tests.rs`, `unread_file_tests.rs`, `web_plan_tests.rs`, `window_flowers_tests.rs`
 

@@ -139,21 +139,18 @@ impl HomeStructure {
     /// Where the flowers stand: a box under each window that looks out and a tub on each side of each door to the
     /// ground outside.
     pub fn planters(&self) -> Vec<Planter> {
-        // A home says which of its walls are the house's outside; a shared hall's are any but its glass ones.
-        let home = self.walls.iter().any(|w| w.part == ShellPart::Walls);
-        let glass = |w: &InteriorWall| Self::material_color(w.exposed_material())[3] < 0.999;
-        let outer = |w: &InteriorWall| if home { w.part == ShellPart::Walls } else { w.part == ShellPart::Fixed && !glass(w) };
         let roofed = |p: Vec3| self.floors.iter().any(|s| (s.roof_eaves.is_some() || s.greenhouse.is_some()) && s.contains(p.x, p.z));
-        // Whose ground a spot is: a home's own plot alone; a hall's, or the streets round it, but never the plot after
-        // it round the floor (its high z).
-        let ours = |p: Vec3| p.z <= self.depth && (!home || (p.x >= 0.0 && p.x <= self.width && p.z >= 0.0));
+        // Whose ground a spot is: a home's own plot alone. A shared place, two plots wide, has Main Street before it and a
+        // street on each side, where its boxes may hang; past its high z comes the next plot.
+        let place = self.width > self.depth;
+        let ours = |p: Vec3| p.z <= self.depth && (place || (p.x >= 0.0 && p.x <= self.width && p.z >= 0.0));
         // Hens eat them.
         let hens = |p: Vec3| {
             let on = |from: f32, size: f32, v: f32| v >= from && v <= from + size;
             self.zones.iter().any(|z| z.room_type.as_deref() == Some("ranch") && on(z.origin.0, z.size.0, p.x) && on(z.origin.2, z.size.2, p.z))
         };
         let mut out = Vec::new();
-        for (n, wall) in self.walls.iter().enumerate().filter(|(_, w)| outer(w)) {
+        for (n, wall) in self.walls.iter().enumerate().filter(|(_, w)| w.part == ShellPart::Walls) {
             let (a, along, len, half) = line(wall);
             let side = Vec3::new(-along.z, 0.0, along.x);
             for (k, o) in wall.openings.iter().enumerate() {

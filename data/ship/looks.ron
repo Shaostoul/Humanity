@@ -175,6 +175,8 @@
         (material: "painted_boards", pattern: Plates, colour: (228, 222, 204), second: Some((150, 146, 134)), roughness: 0.6, size_m: (3.0, 0.15), line_mm: (3, 8), variation: 0.08, joint_mm: 8, round_mm: 3, uneven_mm: 1, grain_mm: 0.1),
         // Lime render: warm white, its patches those of a wall trowelled by hand.
         (material: "lime_render", pattern: Mottle, colour: (224, 214, 194), second: Some((210, 198, 176)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.15, grain_mm: 1),
+        // The same render under a lime paint: the colour here is the plot's tint when a home wears it, and the patches are the brush's.
+        (material: "painted_render", pattern: Mottle, colour: (228, 222, 204), second: Some((212, 206, 188)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.12, grain_mm: 1),
         // Brick slips in a running bond: 24 x 7 cm bricks with 10 mm joints.
         (material: "brick_slips", pattern: Plates, colour: (150, 76, 56), second: Some((184, 176, 162)), roughness: 0.85, size_m: (0.25, 0.08), line_mm: (10, 10), variation: 0.45, joint_mm: 4, round_mm: 3, uneven_mm: 1, grain_mm: 0.6),
         // Coated steel sheet, a standing seam every 50 cm running up the wall or down the roof.

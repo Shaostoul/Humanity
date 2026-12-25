@@ -1363,14 +1363,14 @@ the homes keep the 144 m2 of beds each that the ring's air balance counts on.
 | Hand | plain, flipped round the floor | the house, its lift and the glass move to the plot's other side round the floor; the pod under it moves with the lift (a request to the generator: the pod's place a plot) |
 | Glass | which climate goes in which of the three 8 x 8 m glass houses (cool, temperate, tropical: 6 orders); the warm crops keep the 13 x 13 m house their 126 m2 need | the greenhouses' crops, colours and fittings |
 | Garden | kitchen garden, orchard, meadow and pond, lawn and beds, market garden, wild (each a plan file in `data/homes/gardens/`) | what fills the 34 x 34 m garden: beds, trees, paths, a pond, a seat |
-| Cladding (`walls`) | timber boards, painted boards, lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
+| Cladding (`walls`) | timber boards, painted boards, painted render (2026-12-25), lime render, brick slips, standing-seam steel, cob | the house's walls (a look and, painted, the plot's tint) |
 | Roof (`roof`) | flat green roof, solar tiles on a gable or a shed, timber shingles, a steel barrel | the house's roof: its shape and its covering |
 | Fence (`fence`) | boards, painted boards, weathered boards, wattle; a clipped hedge and a dry-stone wall, half a metre thick, on the plot's edges only (2026-12-23) | the garden's and the hens' fences; a street fence stays the owner's own pick |
-| Tint (`tint`) | a palette of 12 earth and garden colours; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards, steel and fences |
+| Tint (`tint`) | a palette of 18: 12 earth and garden colours and six bright ones (coral, lavender, mint, raspberry, sky blue, sunflower; 2026-12-25), dealt twice as often; charcoal only on frames and roof edges, never a whole wall or fence (2026-12-23) | the door and window frames, the roof's edges, painted boards and render, steel and fences |
 | Flowers (`flowers`) | daisies, geraniums, lobelias, marigolds, petunias, all kinds together, or none (2026-12-25) | what grows in the boxes under the windows and the tubs beside the doors (13.7) |
 | Trees | none of its own: each garden plan names its trees, so a plot's come with its garden | - |
 
-The garden, walls, roof, fence, tint and flowers have 5, 6, 5, 6, 12 and 7 options: 75,600 combinations (derived), so
+The garden, walls, roof, fence, tint and flowers have 5, 7, 5, 6, 18 and 7 options: 132,300 combinations (derived), so
 there is plenty to deal from. An option can say what it never goes with (`unless`), so a cob house
 never takes a steel roof: the home dealt both trades one with another, and every option keeps
 its share.
@@ -1681,6 +1681,29 @@ of every outside door:
 - **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
   8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
   square's halls, all in view, 0.6 ms.
+
+**Painted walls (2026-12-25).** Six in ten homes are dealt a painted wall, where it was three in seven, half of those in a
+bright paint: render painted in coral, lavender, mint, raspberry, sky blue or sunflower. The shared halls were bare wood all
+round and have an outside of their own now: their outer walls are marked `part: Walls` in `data/ship/shared_places.ron`, as a
+house's are, so the side that looks out wears the place's own finish with painted frames round its doors and windows, and
+the rooms stay wood. The town hall is sunflower yellow, the mall coral, the Commons sky blue, the South Commons brick, and
+the neighbourhoods' commons barn red. Every one is a word in a text file.
+
+**Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
+and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
+is one kind of drawing, one file of them and one way to add your own.
+
+- **Which walls are free** follows from the buildings, as the flowers do: a stretch of outside wall 1.8 m wide or more with no
+  opening in it, no plant bed or bench against it and no sign or screen on it. The largest: the mall's wall along the back
+  street (24 m), its passage (23 m by 4.5 m) and its yard's side (15 m); 5 m beside the town hall's doors on its own street; six
+  pieces of 2 to 3 m looking on the town square; 4.5 m of each mess hall on Main Street. A home has one, its back wall, 3 m each side of
+  the window.
+- **What is on them**: nature, the ship's life, patterns that need no language; kind words only, nobody's likeness, nobody's
+  brand. A town deals them from its seed, never the same on two walls in sight of each other, and after four weeks another
+  takes a wall's place, as the paint on the roads does.
+- **A home's own wall is its person's**: a pick on the Home page beside the flowers, "no painting" among them.
+- **The budget, before it is built**: one quad a painting, a dot a centimetre, 0.6 MB for one of 5 by 3 m and its smaller
+  copies, 12 MB for the twenty of a town centre; under 0.05 ms.
 
 ## 14. What this changes elsewhere
 

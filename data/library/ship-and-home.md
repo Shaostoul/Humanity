@@ -270,7 +270,7 @@ homes around you are drawn again when you save either one:
   `look` is a row of
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape, or makes a fence a
   hedge or a dry-stone wall (`fence_shapes` says how thick, how long, how wide and how many a hedge's leaves are, and how a wall's stones are laid; `within` says what the fences inside the plot are then),
-  and `tints` are the twelve paints, each red, green and blue from 0 to 255. `flowers` are what grows in the boxes under
+  and `tints` are the eighteen paints, each red, green and blue from 0 to 255. `flowers` are what grows in the boxes under
   the windows and the tubs beside the doors: the colours, how wide a flower is and how many a metre of box has. `houses` holds the name and
   the line you read about each house on the Home page.
 - `data/homes/stones.ron` says what a wall's stones are like: how round their edges are, how many breaks and

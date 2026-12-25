@@ -39,7 +39,7 @@ fn flowers_stand_out_of_doors_and_in_nobodys_way() {
     bodies.extend(places.places.iter().map(|p| (p.zone.id.clone(), &p.zone.body)));
     let mut seen = 0;
     for (id, body) in &bodies {
-        let a_home = body.walls.iter().any(|w| w.part == ShellPart::Walls);
+        let a_home = body.width <= body.depth;
         for p in body.planters() {
             seen += 1;
             let hens = |z: &Zone, q: Vec3| z.room_type.as_deref() == Some("ranch") && q.x > z.origin.0 && q.x < z.origin.0 + z.size.0 && q.z > z.origin.2 && q.z < z.origin.2 + z.size.2;
