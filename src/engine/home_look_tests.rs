@@ -35,6 +35,13 @@ fn the_example_home_stands_whole_and_the_visitor_brings_only_their_look() {
     let home = save.home.as_ref().expect("the copy's home");
     assert!(home.design.body.has_a_house() && !home.machines.instances.is_empty() && !save.crops.is_empty(), "an empty home");
     assert!(home.design.body.walls.iter().flat_map(|w| &w.openings).all(|o| !o.is_locked()), "a door is locked");
+    // Every bed and every tower of the example is planted (data/homes/example.ron): no place of any is left bare.
+    let household = humanity_ship::machines::home_ron_path(&data(), "homestead", "");
+    let food = humanity_systems::grow_machines::GrowFoodModel::load(&data()).expect("the plants load");
+    let placed = humanity_systems::grow_machines::load_home(&household).expect("the household").all_instances();
+    let bare = |id: &str, places: usize| save.crops.iter().filter(|c| c.tower_id.as_deref() == Some(id)).count() != places;
+    let bare: Vec<&String> = placed.iter().filter(|m| m.zone.starts_with("home") && bare(&m.id, food.places(&m.machine).len())).map(|m| &m.id).collect();
+    assert!(bare.is_empty(), "nothing grows, or not everywhere, in {bare:?}");
     assert!(save.inventory.is_empty() && save.placed_items.as_ref().is_some_and(|p| p.is_empty()), "things came along");
     assert!(save.quests.as_ref().is_some_and(|q| q.active_quests.is_empty()), "an errand came along");
     assert_eq!((save.character_name.as_str(), save.server.as_str()), ("Ada", ""));

@@ -20,7 +20,7 @@ use crate::gui::GuiState;
 use humanity_core::ecs::components::{Controllable, CropInstance, Transform};
 use humanity_core::i18n;
 use humanity_ship::ship_structure::HomeDesign;
-use humanity_ship::starts::Starts;
+use humanity_ship::starts::{Growing, Start, Starts};
 use humanity_systems::farming::PlantRegistry;
 use humanity_systems::home_copy::{HomeCopy, Refused};
 use humanity_systems::persistence::live_save::{active_home, restored_save_waiting};
@@ -72,15 +72,23 @@ fn mine(state: &EngineState) -> Result<HomeCopy, String> {
     HomeCopy::of(i18n::t("home_look.mine_name"), &active_home().start, &home, &crops).map_err(words)
 }
 
-/// The example: the furnished homestead a new person gets, and what grows there.
+/// What grows in the example home (data/homes/example.ron).
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Example {
+    growing: Vec<Growing>,
+}
+
+/// The example: the furnished homestead a new person gets, every bed and tower of it planted (`Example`).
 pub(crate) fn example(data_dir: &Path) -> Result<HomeCopy, String> {
     let starts = Starts::load(data_dir);
-    let start = starts.default_start();
+    let planted = humanity_core::embedded_data::load_data_or_embedded(data_dir, "homes/example.ron", humanity_core::data_parse::parse_ron::<Example>)?;
+    let start = Start { growing: planted.growing, ..starts.default_start().clone() };
     let household = starts.household(&start.id, "");
     let path = humanity_ship::machines::home_ron_path(data_dir, &start.id, &household.id);
     let laid = humanity_systems::grow_machines::load_home(&path).ok_or_else(|| i18n::t("home_look.no_home").to_string())?;
     let home = SavedHome { design: HomeDesign::load(data_dir, &start.design)?, machines: laid.household_rows() };
-    let crops = humanity_systems::farming::first_planting::sown(data_dir, start, &household.id);
+    let crops = humanity_systems::farming::first_planting::sown(data_dir, &start, &household.id);
     HomeCopy::of(i18n::t("home_look.example_name"), &start.id, &home, &crops).map_err(words)
 }
 

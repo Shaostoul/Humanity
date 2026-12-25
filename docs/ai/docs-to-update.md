@@ -27,6 +27,17 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, walking through a copy of a home (docs/design/home-showcase.md, rungs 1 and 2)
+
+The Your home page in the app has a new card, Show your home: "Walk through a copy of my home" and "Walk through the example
+home". It puts you at the door of a copy with every door open; nothing you do there is kept, and H takes you back to where you
+stood. The copy stays on this computer: sending one to others is not built yet, so no guide should promise it.
+
+- `docs/FEATURES.md` and `docs/STATUS.md` have no line for it.
+- `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
+- `data/i18n/zh.json` has no words yet for `home_look.*` and `controls.action.go_back_home`, and `data/i18n/zh/keymaps.ron.json`
+  none for the key list's new row, "Back to where you were, from a copy of a home you look around".
+
 ### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
 
 What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System

@@ -6398,6 +6398,30 @@ fn snapshot_home_outside() {
     });
 }
 
+/// Show your home (gui/home_look.rs), on the Home page: before a copy is opened, and while one is looked around.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_show() {
+    use crate::gui::home_look::{Back, Looking};
+    render_page_png("home_show", 1280, 420, |ctx, theme, state| {
+        state.world.world_entered = true;
+        if state.build.ship_structure.is_none() {
+            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("r0-32-0")).ok();
+        }
+        ctx.root_ui(|root| {
+            egui::CentralPanel::default().show(root, |ui| {
+                crate::gui::home_look::draw_card(ui, theme, state);
+                let copy = crate::engine::home_look::example(std::path::Path::new("data")).expect("the example can be shown");
+                let save = humanity_systems::persistence::WorldSave::new_offline(String::new(), String::new());
+                let back = Back { slot: Default::default(), save, at: Default::default(), pairing: String::new(), solo: true };
+                state.homes.look.now = Some(Looking { copy, n: 1, back });
+                ui.push_id("looking", |ui| crate::gui::home_look::draw_card(ui, theme, state));
+                state.homes.look.now = None;
+            })
+        });
+    });
+}
+
 /// The Home page on a 2560-point window: the operator's "a ton of unused space", now filled. The
 /// ideal Power loop's "How this is worked out" is open: its words in a panel the width of the
 /// grid under the loops' row, in three columns (the note, the arithmetic, what it assumes).
