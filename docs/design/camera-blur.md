@@ -124,9 +124,10 @@ the first.
 
 `photo_people_tests.rs` puts every pose of the shipped file on six dressed people, three women and three men of
 different heights, and measures the drawn mesh: nobody is more than 2 cm in the ground or off it, or off their seat,
-the hands of every pair of them meet in the high five, and the crate stands on both palms and in nobody's belly. It also checks that
-somebody added stands where the camera looks and faces it. `poses_tests.rs` strikes poses on two made-up skeletons,
-one with every joint turned its own way, and names each mistake a row can have.
+the hands of every pair of them meet in the high five, and the crate stands on both palms and goes through nobody. It
+also checks that somebody added stands where the camera looks and faces it. `poses_tests.rs` strikes poses on two
+made-up skeletons, one with every joint turned its own way, and names each mistake a row can have. Each of these was
+broken on purpose and seen to fail (2026-12-24).
 
 **Cost** on the RTX 4070 at 2560 x 1440, in a still view of the kitchen: depth of field 0.33 ms (`gpu.depth_of_field`),
 motion blur 0.3 ms (`gpu.motion_blur`), and nothing while they are off.

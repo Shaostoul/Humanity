@@ -940,6 +940,8 @@ Each was broken on purpose on a branch of its own and run on GitHub (2026-12-24)
 | The people shown are the people worked out | the town centre's place in the ship left out | "over the floor of the town centre: 0 of 18" |
 | The square shown is the one somebody stands on | the farthest in reach taken instead of the nearest | "c" for "a": "not the one 75 m off" |
 | Every level and errand has its words | a level "crowded" added to the file | "no words for graphics.townspeople_choice.crowded" |
+| People step round a player, never into a wall | the step taken without asking whether there is room | "into the wall at Vec2(0.0, 0.3)", and 45 times in a wall on the full square |
+| They step aside for the player who is there | nobody told where the players are | "0 of 9 standing gave a player room" |
 
 Two breaks went by unseen at first, and the test was put right each time: the app's people 74 m from where
 they belong were still "near the middle", and the choice between two squares was only ever offered one.
