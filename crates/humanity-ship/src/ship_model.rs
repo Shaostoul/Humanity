@@ -212,7 +212,8 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
         let mesh = meshes.entry(skin(look, s.two_sided, ring.map(|r| floor_of[r]))).or_default();
         if let SurfaceShape::Walls { first, last } = s.shape {
             for q in &shell.walls[first..last] {
-                mesh.quad(&frame, *q, (q[1] - q[0]).cross(q[3] - q[0]).normalize_or_zero());
+                let mix = |c: &[DVec3; 4], u: f64, v: f64| c[0].lerp(c[1], u).lerp(c[3].lerp(c[2], u), v);
+                mesh.sheet(&frame, 1, 1, &|u, v| (mix(&q.at, u, v), mix(&q.normals, u, v).normalize_or_zero(), [0.0; 2]));
             }
             continue;
         }
