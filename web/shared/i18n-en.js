@@ -23798,11 +23798,11 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Hard edges are a little rounded and catch the light, and stone, brick and plaster are rough down to their grain. Seen up close, within 15 metres.",
+    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Hard edges are a little rounded and catch the light, and stone, brick and plaster are rough down to their grain. Things look used: moss on old stone, soil splashed on the foot of a wall, paint worn off the edges. Seen up close, within 15 metres.",
     "surface_relief_level": {
-      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out. Edges are rounded, and stone, brick and plaster have their grain.",
+      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out. Edges are rounded, and stone, brick and plaster have their grain, and moss, dust, splashed soil and worn paint lie where years would leave them.",
       "off": "Stones and bricks are flat pictures with a painted light on them.",
-      "simplified": "Up to 8 steps, no shade between the stones, sharp edges and no grain: faster, and rougher when you look along a wall."
+      "simplified": "Up to 8 steps, no shade between the stones, sharp edges, no grain and no wear: faster, and rougher when you look along a wall."
     },
     "surface_relief_level_hint": "Choose how finely raised surfaces are drawn. The line below says what it takes on this computer now.",
     "terrain_builds_per_frame": "Terrain stream speed (pieces a frame)",

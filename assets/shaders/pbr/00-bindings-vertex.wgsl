@@ -162,8 +162,9 @@ struct MaterialUniforms {
     // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
     // width, how unevenly the plates lie, the grain's height. Then how fine it is up close: how wide its hard edges
     // are rounded, its widest bumps' height and width, how high each next size is; how worn their tops are, how much
-    // lighter, how much glossier.
-    relief: array<vec4<f32>, 3>,
+    // lighter, how much glossier. Then what time has left on it, 0 to 1 (91-lived-in.wgsl): moss, lichen, splashed
+    // soil, streaks; worn paint, dust, and the colour under the paint as one 24-bit sRGB number.
+    relief: array<vec4<f32>, 5>,
 };
 
 // One scene light in the UNCAPPED storage-buffer list (v0.782). Packing

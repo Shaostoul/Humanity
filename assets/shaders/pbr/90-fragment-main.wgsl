@@ -1925,6 +1925,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         normal = fine.normal;
         albedo = fine.albedo;
         roughness = fine.roughness;
+        if (lived_on()) {
+            let aged = lived_here(near, in.world_position, normalize(in.world_normal), frag_up, in.clip_position.xy, fine);
+            normal = aged.normal;
+            albedo = aged.albedo;
+            roughness = aged.roughness;
+        }
     }
 
     // Hand the class's result to the shared tail.

@@ -231,7 +231,7 @@ pub(crate) struct ShellPart<'a> {
     look: Look,
     params2: [f32; 4],
     /// How raised a ship look is up close (`ship_looks::Look::shader_relief`).
-    relief: [[f32; 4]; 3],
+    relief: humanity_core::surface_fineness::Rows,
     clear: bool,
     lid: Lid,
 }
@@ -252,7 +252,7 @@ impl ShellPart<'_> {
 pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
     type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
     fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
-        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: [[0.0; 4]; 3], clear: false, lid: Lid::No }
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: Default::default(), clear: false, lid: Lid::No }
     }
     fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
         (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
@@ -322,7 +322,7 @@ struct MadePiece {
     parts: Vec<(i64, Mesh)>,
     look: Look,
     params2: [f32; 4],
-    relief: [[f32; 4]; 3],
+    relief: humanity_core::surface_fineness::Rows,
     clear: bool,
     lid: Lid,
 }
