@@ -114,7 +114,7 @@ pub(crate) mod tread;
 pub mod path_stones;
 pub mod way_lines;
 pub(crate) mod street_grass;
-pub(crate) mod street_chalk;
+pub(crate) mod street_art;
 pub(crate) mod street_ways;
 pub(crate) mod street_names;
 pub mod air;

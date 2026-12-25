@@ -1,7 +1,9 @@
-// WHAT CHALK DRAWS ON THE STREETS (2026-12-24, crates/humanity-art, docs/design/surface-marks.md). The game draws these
-// once, as a hand would, and lays them where `chalk` in data/marks/paths.ron says. Save this file and they are drawn again.
+// WHAT CHALK AND SPRAY CANS DRAW ON THE STREETS (2026-12-24, crates/humanity-art, docs/design/surface-marks.md). The game draws these
+// once, as a hand would, and lays them where `drawn` in data/marks/paths.ron says. Save this file and they are drawn again.
 //
-// dot_m     how fine the pictures are: one dot in so many metres. Half of it takes four times the video memory
+// dot_m     how fine the pictures are: one dot in so many metres. Half of it takes four times the video memory. A drawing
+//           may have its own
+// kind      what it is drawn with, a row of data/marks/kinds.ron: chalk when nothing is said, or paint
 // colors    the sticks of chalk, linear red, green and blue, 0 to 1
 // A drawing has an id, its size in metres (wide, high), and its parts, the later ones over the earlier ones. Places are
 // metres to the right of its lower left corner and up from it.
@@ -10,6 +12,8 @@
 //             side; Words("...", lower left corner, how tall) with the letters of data/art/letters.ron
 //   press     how hard, 0 to 1; wide_m how wide the stick is; twice: drawn over once more
 //   filled    colored in instead of drawn round, rubbed to and fro so many degrees from level
+//   can       with a spray can: even and solid, soft at the edge, with a mist of drops round it. fade: into that color toward
+//             the top
 //   around    drawn so many times round a middle; mirrored: once more, left for right, about that far from the left edge
 // may_mirror: false for a drawing with words or numbers in it. Kind words only.
 (
@@ -17,6 +21,9 @@
     colors: {
         "white": (0.88, 0.85, 0.79), "yellow": (0.86, 0.64, 0.09), "orange": (0.83, 0.32, 0.08), "pink": (0.80, 0.18, 0.34),
         "violet": (0.42, 0.26, 0.72), "blue": (0.14, 0.40, 0.78), "green": (0.20, 0.58, 0.20),
+        // Cans.
+        "night": (0.012, 0.016, 0.045), "cream": (0.84, 0.76, 0.58), "mint": (0.24, 0.72, 0.50), "leaf": (0.03, 0.30, 0.09), "lime": (0.48, 0.74, 0.06),
+        "sea": (0.01, 0.20, 0.42), "sky": (0.08, 0.60, 0.74), "berry": (0.52, 0.02, 0.24), "coral": (0.88, 0.17, 0.08), "sun": (0.90, 0.52, 0.02), "plum": (0.16, 0.05, 0.42),
     },
     drawings: [
         (
@@ -151,6 +158,56 @@
                 ( draw: Words("9", (0.236, 2.57), 0.22), color: "pink", wide_m: 0.024 ),
                 ( draw: Words("10", (0.576, 2.57), 0.22), color: "pink", wide_m: 0.024 ),
                 ( draw: Line([(0.50, 3.17), (0.468, 3.065), (0.555, 3.13), (0.445, 3.13), (0.532, 3.065), (0.50, 3.17)]), color: "yellow", twice: true ),
+            ],
+        ),
+        // From here on with spray cans.
+        (
+            id: "grow", kind: "paint", size_m: (2.90, 1.24), dot_m: Some(0.008), may_mirror: false,
+            parts: [
+                ( draw: Words("GROW", (0.300, 0.320), 0.58), can: true, color: "mint", wide_m: 0.34 ),
+                ( draw: Words("GROW", (0.330, 0.285), 0.58), can: true, color: "night", wide_m: 0.185 ),
+                ( draw: Words("GROW", (0.300, 0.320), 0.58), can: true, color: "night", wide_m: 0.185 ),
+                ( draw: Words("GROW", (0.300, 0.320), 0.58), can: true, color: "leaf", fade: Some("lime"), press: 1.0, wide_m: 0.125 ),
+                ( draw: Words("GROW", (0.281, 0.343), 0.58), can: true, color: "cream", press: 0.85, wide_m: 0.019 ),
+                // A shoot out of the O, with two leaves.
+                ( draw: Curve([(1.44, 0.88), (1.46, 1.00), (1.43, 1.10)]), can: true, color: "leaf", press: 1.0, wide_m: 0.032 ),
+                ( draw: Curve([(1.45, 1.00), (1.54, 1.11), (1.68, 1.12), (1.68, 1.12), (1.60, 1.01), (1.45, 1.00)]), filled: Some(0.0), can: true, color: "leaf", fade: Some("lime"), press: 1.0, wide_m: 0.012 ),
+                ( draw: Curve([(1.45, 0.97), (1.36, 1.07), (1.23, 1.07), (1.23, 1.07), (1.31, 0.97), (1.45, 0.97)]), filled: Some(0.0), can: true, color: "leaf", fade: Some("lime"), press: 1.0, wide_m: 0.012 ),
+            ],
+        ),
+        (
+            id: "together", kind: "paint", size_m: (2.90, 1.10), dot_m: Some(0.008), may_mirror: false,
+            parts: [
+                ( draw: Words("一起成长", (0.240, 0.260), 0.56), can: true, color: "sun", wide_m: 0.22 ),
+                ( draw: Words("一起成长", (0.270, 0.225), 0.56), can: true, color: "night", wide_m: 0.096 ),
+                ( draw: Words("一起成长", (0.240, 0.260), 0.56), can: true, color: "night", wide_m: 0.096 ),
+                ( draw: Words("一起成长", (0.240, 0.260), 0.56), can: true, color: "berry", fade: Some("coral"), press: 1.0, wide_m: 0.052 ),
+                ( draw: Words("一起成长", (0.232, 0.270), 0.56), can: true, color: "cream", press: 0.85, wide_m: 0.008 ),
+            ],
+        ),
+        (
+            id: "kind", kind: "paint", size_m: (2.90, 1.10), dot_m: Some(0.008), may_mirror: false,
+            parts: [
+                ( draw: Words("BE KIND", (0.240, 0.280), 0.5), can: true, color: "sky", wide_m: 0.29 ),
+                ( draw: Words("BE KIND", (0.270, 0.245), 0.5), can: true, color: "night", wide_m: 0.155 ),
+                ( draw: Words("BE KIND", (0.240, 0.280), 0.5), can: true, color: "night", wide_m: 0.155 ),
+                ( draw: Words("BE KIND", (0.240, 0.280), 0.5), can: true, color: "plum", fade: Some("coral"), press: 1.0, wide_m: 0.1 ),
+                ( draw: Words("BE KIND", (0.225, 0.298), 0.5), can: true, color: "cream", press: 0.85, wide_m: 0.015 ),
+            ],
+        ),
+        (
+            id: "flower", kind: "paint", size_m: (2.10, 2.10), dot_m: Some(0.008),
+            parts: [
+                ( draw: Curve([(1.27, 1.05), (1.55, 1.24), (1.95, 1.05), (1.95, 1.05), (1.55, 0.86), (1.27, 1.05)]), around: Some(((1.05, 1.05), 12)), filled: Some(0.0), can: true, color: "night", press: 1.0, wide_m: 0.05 ),
+                ( draw: Curve([(1.29, 1.05), (1.55, 1.21), (1.89, 1.05), (1.89, 1.05), (1.55, 0.89), (1.29, 1.05)]), around: Some(((1.05, 1.05), 12)), filled: Some(0.0), can: true, color: "berry", press: 1.0, wide_m: 0.02 ),
+                ( draw: Curve([(1.36, 1.05), (1.54, 1.12), (1.74, 1.05), (1.74, 1.05), (1.54, 0.98), (1.36, 1.05)]), around: Some(((1.05, 1.05), 12)), filled: Some(0.0), can: true, color: "coral", press: 1.0, wide_m: 0.02 ),
+                ( draw: Curve([(1.17, 1.08), (1.34, 1.24), (1.56, 1.187), (1.56, 1.187), (1.45, 1.01), (1.17, 1.08)]), around: Some(((1.05, 1.05), 12)), filled: Some(0.0), can: true, color: "night", press: 1.0, wide_m: 0.045 ),
+                ( draw: Curve([(1.19, 1.09), (1.34, 1.21), (1.51, 1.173), (1.51, 1.173), (1.42, 1.05), (1.19, 1.09)]), around: Some(((1.05, 1.05), 12)), filled: Some(0.0), can: true, color: "sun", press: 1.0, wide_m: 0.02 ),
+                ( draw: Round((1.05, 1.05), (0.21, 0.21), (0.0, 1.0)), filled: Some(0.0), can: true, color: "night", press: 1.0, wide_m: 0.03 ),
+                ( draw: Round((1.05, 1.05), (0.17, 0.17), (0.0, 1.0)), filled: Some(0.0), can: true, color: "sea", fade: Some("sky"), press: 1.0, wide_m: 0.03 ),
+                ( draw: Round((1.17, 1.05), (0.012, 0.012), (0.0, 1.0)), around: Some(((1.05, 1.05), 9)), can: true, color: "cream", press: 1.0, wide_m: 0.03 ),
+                ( draw: Round((1.05, 1.05), (0.03, 0.03), (0.0, 1.0)), can: true, color: "cream", press: 1.0, wide_m: 0.05 ),
+                ( draw: Round((1.83, 1.26), (0.012, 0.012), (0.0, 1.0)), around: Some(((1.05, 1.05), 12)), can: true, color: "sky", press: 1.0, wide_m: 0.035 ),
             ],
         ),
     ],

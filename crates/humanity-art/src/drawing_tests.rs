@@ -63,6 +63,21 @@ fn coloring_in_stays_inside_the_lines() {
     assert!(chalk(&p, (0.0, 0.17), (0.0, 1.0)) + chalk(&p, (0.83, 1.0), (0.0, 1.0)) == 0.0, "it goes over the lines");
 }
 
+/// A can covers evenly, fades from one color into the other, and only its mist goes past the edge.
+#[test]
+fn a_can_covers_evenly_and_fades() {
+    let l = letters(LETTERS).unwrap();
+    let text = "(dot_m: 0.01, colors: {\"red\": (1.0, 0.0, 0.0), \"blue\": (0.0, 0.0, 1.0)}, drawings: [(id: \"a\", size_m: (1.0, 1.0), parts: [(draw: Line([(0.2, 0.2), (0.8, 0.2), (0.8, 0.8), (0.2, 0.8), (0.2, 0.2)]), filled: Some(0.0), can: true, color: \"red\", fade: Some(\"blue\"), press: 1.0, wide_m: 0.04)])])";
+    let p = Drawings::parse(text, &l).expect("it reads").draw(&l).remove(0);
+    assert!(chalk(&p, (0.2, 0.8), (0.2, 0.8)) > 0.97, "it covers all of it");
+    let outside = chalk(&p, (0.0, 0.15), (0.2, 0.8));
+    assert!(outside < 0.03, "{outside} outside its edge");
+    let (foot, top) = (p.dots[25 * p.wide + 50], p.dots[75 * p.wide + 50]);
+    assert!(foot[0] > 0.8 && foot[2] < 0.2 && top[0] < 0.2 && top[2] > 0.8, "{foot:?} at the foot, {top:?} at the top");
+    let e = Drawings::parse(&text.replace("can: true, ", ""), &l).unwrap_err();
+    assert!(e.contains("can: true"), "{e}");
+}
+
 /// Round a middle and mirrored, each copy is where it belongs.
 #[test]
 fn copies_go_round_and_across() {

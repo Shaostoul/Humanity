@@ -118,24 +118,24 @@
         nits: 16.0, halves_h: 2.0, held: 0.35, swell_s: 6.0,
         names_m: 6.5, languages: ["en", "zh"],
     )),
-    // CHALK DRAWINGS on the roads, as children leave them: which there are is data/art/drawings.ron. The same for everybody
-    // aboard, and nothing is sent: each place's own number says whether there is one, which, and from when to when.
-    //   kind       how chalk lies on stone, its row of data/marks/kinds.ron
-    //   strips     where: the kind of street, from and to across it, metres from its start, and what share of its places
-    //              has a drawing at any time
+    // DRAWINGS on the roads, in chalk as children leave them and in paint: which there are is data/art/drawings.ron. The same
+    // for everybody aboard, and nothing is sent: each place's own number says whether there is one, which, and from when to
+    // when.
+    //   strips     where: the kind of street, and from and to across it, metres from its start
     //   every_m    one place in so many metres along the street, and none within clear_m of its ends, where the crossings are
-    //   days       how many days of the ship a drawing stays until somebody draws a new one, and `wears_to` how much of it the
-    //              feet have left by then
-    //   glows      what share of them is drawn with chalk that glows after dark; nits, halves_h, held: how a white line of it
-    //              glows, as the stones' above
-    chalk: Some((
-        kind: "chalk",
-        strips: [
-            ( street: Round, across: (1.85, 4.15), share: 0.55 ),
-            ( street: Main, across: (3.70, 5.60), share: 0.30 ),
+    //   with       what people draw with. Where a painted one lies, the chalk after it leaves the place alone
+    //     kind       its row of data/marks/kinds.ron
+    //     share      what share of the places has one at any time, a number for each strip
+    //     days       how many days of the ship one stays until somebody makes a new one, and `wears_to` how much of it the
+    //                feet have left by then
+    //     glows      what share of them glows after dark; nits, halves_h, held: how white glows, as the stones' above
+    art: Some((
+        strips: [ ( street: Round, across: (1.85, 4.15) ), ( street: Main, across: (3.70, 5.60) ) ],
+        every_m: 12.0, clear_m: 3.6,
+        with: [
+            ( kind: "paint", share: [0.14, 0.07], days: 28.0, wears_to: 0.75, glows: 0.6, nits: 7.0, halves_h: 2.0, held: 0.35 ),
+            ( kind: "chalk", share: [0.55, 0.30], days: 7.0, wears_to: 0.55, glows: 0.4, nits: 9.0, halves_h: 2.0, held: 0.35 ),
         ],
-        every_m: 12.0, clear_m: 3.6, days: 7.0, wears_to: 0.55,
-        glows: 0.4, nits: 9.0, halves_h: 2.0, held: 0.35,
     )),
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
     // neighbor's. The town the game starts in has the first.

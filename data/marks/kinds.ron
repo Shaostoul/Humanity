@@ -27,6 +27,7 @@
     ( id: "print_mud", shape: Sole, size_m: (0.105, 0.29), color: (0.11, 0.075, 0.045), hides: 0.75, darkens: 0.0, roughness: 0.9, sheen: 0.9, lasts_s: 600.0 ),
     ( id: "print_snow", shape: Sole, size_m: (0.115, 0.3), color: (0.0, 0.0, 0.0), hides: 0.0, darkens: 0.12, roughness: 0.6, sheen: 0.3, deep_m: 0.05, lasts_s: 1800.0 ),
     ( id: "print_soft", shape: Sole, size_m: (0.11, 0.29), color: (0.0, 0.0, 0.0), hides: 0.0, darkens: 0.22, roughness: 0.9, sheen: 0.3, deep_m: 0.012, lasts_s: 900.0 ),
-    // What children draw on the streets: which drawings, where and how often is `chalk` in data/marks/paths.ron.
+    // What people draw on the streets: which drawings is data/art/drawings.ron, where and how often `art` in data/marks/paths.ron.
+    ( id: "paint", shape: Art, size_m: (1.0, 1.0), color: (1.0, 1.0, 1.0), hides: 0.98, darkens: 0.0, roughness: 0.55, sheen: 0.85, grain: 0.12 ),
     ( id: "chalk", shape: Art, size_m: (1.0, 1.0), color: (1.0, 1.0, 1.0), hides: 0.96, darkens: 0.0, roughness: 0.95, sheen: 1.0, grain: 1.0 ),
 ]

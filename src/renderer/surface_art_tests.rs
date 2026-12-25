@@ -137,7 +137,7 @@ fn spot(xy: vec2<f32>) -> vec3<f32> {
 }
 ";
 
-/// THE PICTURE: every shipped drawing on a dark road as the shader itself draws it, by day and after dark, from where a
+/// THE PICTURES: every shipped drawing, in chalk and in paint, on a dark road as the shader itself draws it, by day and after dark, from where a
 /// person stands and from close by.
 #[test]
 #[ignore = "draws a picture on a graphics card: just snapshot street_chalk"]
@@ -147,30 +147,33 @@ fn snapshot_street_chalk() {
     };
     let (d, all) = shipped();
     let kinds = MarkKind::parse(humanity_core::embedded_data::MARKS_KINDS_RON).expect("the shipped kinds read");
-    let kind = kinds.iter().position(|k| k.shape == Shape::Art).expect("chalk is shipped") as u8;
     // Where each lies: metres to the right of the eye and ahead of it; every other one glows.
-    let places = [("hopscotch", -1.9, 3.6), ("sun", -0.6, 2.3), ("house", 0.9, 2.9), ("hello", 0.35, 1.45), ("flowers", 2.5, 3.2), ("rocket", -0.5, 4.1), ("heart", 0.6, 4.4), ("rainbow", 2.0, 4.9), ("butterfly", 3.4, 4.6), ("star", -1.0, 5.6)];
+    let children = [("hopscotch", -1.9, 3.6), ("sun", -0.6, 2.3), ("house", 0.9, 2.9), ("hello", 0.35, 1.45), ("flowers", 2.5, 3.2), ("rocket", -0.5, 4.1), ("heart", 0.6, 4.4), ("rainbow", 2.0, 4.9), ("butterfly", 3.4, 4.6), ("star", -1.0, 5.6)];
+    let painted = [("grow", -1.55, 2.9), ("together", 1.6, 2.6), ("kind", -1.7, 4.7), ("flower", 1.3, 4.7), ("hello", 0.1, 1.55), ("sun", 3.6, 4.4)];
     let sends = crate::renderer::light::units(9.0, [1.0; 3]);
-    let marks: Vec<Mark> = places
-        .iter()
-        .enumerate()
-        .map(|(i, (id, right, on))| {
+    let laid = |(i, (id, right, on)): (usize, &(&str, f32, f32))| {
             let n = d.drawings.iter().position(|d| d.id == *id).unwrap_or_else(|| panic!("no drawing is called {id}"));
             let (w, h) = all[n].size_m();
+            let kind = kinds.iter().position(|k| k.id == d.drawings[n].kind).expect("its kind is shipped") as u8;
             // Up is up and its top points on, to +Z; its right is then -X, and so is the eye's.
             Mark { pos: Vec3::new(-right, 0.0, *on), turn: Quat::from_rotation_y(0.12 * ((i % 3) as f32 - 1.0)), half: (w / 2.0, h / 2.0), kind, shape: Shape::Art, left: false, seed: n as u16, strength: 0.95, sends: if i % 2 == 0 { sends } else { 0.0 } }
-        })
-        .collect();
-    let mut rows = surface_marks::pack(&marks, &kinds);
-    rows.resize(surface_marks::BYTES as usize / 16, [0; 4]);
-    rows.extend(pack(&all).expect("they fit"));
+    };
+    let buffer = |places: &[(&str, f32, f32)]| {
+        let marks: Vec<Mark> = places.iter().enumerate().map(laid).collect();
+        let mut rows = surface_marks::pack(&marks, &kinds);
+        rows.resize(surface_marks::BYTES as usize / 16, [0; 4]);
+        rows.extend(pack(&all).expect("they fit"));
+        rows
+    };
+    let (chalk, paint) = (buffer(&children), buffer(&painted));
     let covered = cut(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl")), "struct Covered {", "// `v` turned");
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
     let src = [patterns(), covered, PART, MARKS, LOOK].concat();
     const SIZE: (u32, u32) = (1920, 1080);
-    for (name, eye, down, lux) in [("day", 1.65f32, 24.0f32, 20_000.0), ("night", 1.65, 24.0, 3.0), ("close", 0.75, 30.0, 20_000.0)] {
+    let looks = [("day", &chalk, 1.65f32, 24.0f32, 20_000.0), ("night", &chalk, 1.65, 24.0, 3.0), ("close", &chalk, 0.75, 30.0, 20_000.0), ("paint", &paint, 1.65, 24.0, 20_000.0), ("paint_night", &paint, 1.65, 24.0, 3.0)];
+    for (name, rows, eye, down, lux) in looks {
         let how = [[down.to_radians(), eye, crate::renderer::light::units(lux, [1.0; 3]) / std::f32::consts::PI, 0.0], [SIZE.0 as f32, SIZE.1 as f32, 0.0, 0.0]];
-        let seen = computed(&gpu, src.clone(), bytemuck::cast_slice(&rows), &how, SIZE);
+        let seen = computed(&gpu, src.clone(), bytemuck::cast_slice(rows), &how, SIZE);
         save(&format!("street_chalk_{name}"), &seen, &look, SIZE);
     }
 }

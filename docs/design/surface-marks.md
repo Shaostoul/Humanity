@@ -5,8 +5,8 @@ Code: `src/renderer/surface_marks.rs`, `assets/shaders/pbr/87-marks.wgsl`, `src/
 `src/engine/path_stones.rs`, `assets/shaders/pbr/87-path-stones.wgsl` (glowing stones);
 `src/engine/way_lines.rs`, `src/engine/street_ways.rs`, `src/engine/street_names.rs`, `assets/shaders/pbr/87-way-lines.wgsl`
 (lines that show the way);
-`crates/humanity-art/` ([card](../crates/humanity-art.md)), `src/renderer/surface_art.rs`, `src/engine/street_chalk.rs`,
-`assets/shaders/pbr/87-art.wgsl` (chalk).
+`crates/humanity-art/` ([card](../crates/humanity-art.md)), `src/renderer/surface_art.rs`, `src/engine/street_art.rs`,
+`assets/shaders/pbr/87-art.wgsl` (chalk and paint).
 Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `levels.ron`), `data/art/` (`drawings.ron`,
 `letters.ron`).
 Checked against the code: 2026-12-24.
@@ -148,21 +148,23 @@ follow yours and you get there. They are `ways` in `data/marks/paths.ron`, at mo
   at a walker's pace of 2 m a second, and none with Reduce motion. The file refuses more than one in three seconds, and a
   sixth line (more than five pairs of light and dark, the finding above).
 
-## Chalk
+## Chalk and paint
 
-Children draw on the ship's quiet streets: suns, houses, a rocket, a hopscotch, a greeting in English and in Chinese. The
-operator, 2026-12-24: "Like glow in the dark chalk and graffiti."
+Children draw on the ship's quiet streets with chalk: suns, houses, a rocket, a hopscotch, a greeting in English and in
+Chinese. Others come with spray cans: fat words with a rim and a fade, a great flower. The operator, 2026-12-24: "Like glow in
+the dark chalk and graffiti."
 
 - **A drawing is strokes, in metres.** `data/art/drawings.ron` lists each one's lines, curves, rounds and words with the
   color and how hard the stick is pressed; `data/art/letters.ron` has the letters, strokes too. `humanity-art` draws them as
-  a hand does: a line wanders a little, is pressed harder here than there, and a filled shape is rubbed to and fro. The same
-  picture comes out on every computer, so nothing is sent and no picture file ships. It is done once, beside the game.
+  a hand does: a line wanders a little, is pressed harder here than there, and a filled shape is rubbed to and fro. A can
+  covers evenly, soft at the edge, with a mist of drops round it (`can`, `fade`). The same picture comes out on every computer, so nothing is sent and no picture file ships. It is done once, beside the game.
 - **Chalk catches on the grains.** Near, the shader lets the chalk lie on the tops of the road's grain and not in its
   hollows; far off, where the grains are smaller than a pixel, it is the same amount of chalk as an even film
   (`art_grain`; a test holds the two equal).
-- **Where, and for how long.** `chalk` in `paths.ron`: a place every 12 m along the middle of the round streets and at the
-  edge of the Main streets, of which a share is drawn on. A place's own number and the ship's date deal the drawing, so
-  everybody aboard sees the same one. Feet wear it for seven days and then somebody draws another; each place has its own day.
+- **Where, and for how long.** `art` in `paths.ron`: a place every 12 m along the middle of the round streets and at the
+  edge of the Main streets, of which a share is painted and a larger one chalked. A place's own number and the ship's date
+  deal the drawing, so everybody aboard sees the same one. Feet wear chalk for seven days and paint for 28, and then
+  somebody draws another; each place has its own day.
 - **Some of it glows after dark** and fades through the night as the stones do. Words are never mirrored, other
   drawings may be.
 - **Kind words only**, and no names or marks of real companies.
@@ -170,7 +172,7 @@ operator, 2026-12-24: "Like glow in the dark chalk and graffiti."
 ## Settings and modes
 
 Settings > Graphics > Surface marks: Full (512 marks to 60 m), Simplified (128 to 20 m), Off (nothing is worked
-out, and grass on a planet stands still). Glowing stones, the lines over them, chalk and the grass beside the streets are the same in
+out, and grass on a planet stands still). Glowing stones, the lines over them, the drawings and the grass beside the streets are the same in
 Full and Simplified, and gone in Off. The dev request `{"marks":"off"}` is the red twin.
 
 ## What it costs
@@ -178,7 +180,7 @@ Full and Simplified, and gone in Off. The dev request `{"marks":"off"}` is the r
 On the RTX 4070 at 2560 x 1440, off, on and off again in one running game with a few dozen marks in view: 0.0 to 0.2 ms, which
 is no more than the readings differ by themselves. (Measured 2026-12-23; not yet with all 512.)
 
-The drawings take 4 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
+The drawings take 8 MB of video memory for good (`ART_BYTES`), written once. A pixel on a drawing reads four to sixteen dots of it.
 
 ## Rules
 
@@ -188,7 +190,7 @@ The drawings take 4 MB of video memory for good (`ART_BYTES`), written once. A p
 
 ## Not built yet
 
-- Marks people make themselves (paint, chalk, a poster or a sign), and painted art on walls.
+- Marks people make themselves (paint, chalk, a poster or a sign), and painted art on walls, where paint may run.
 - Signs laid in glowing stones.
 - Ferns, mushrooms and trees that glow, and a night garden with fireflies.
 - Blood, bullet marks and blade cuts: combat says where it hit, nothing asks for a mark there yet.

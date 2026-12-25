@@ -14,18 +14,18 @@ use serde::Deserialize;
 
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
-use crate::engine::street_chalk::StreetChalk;
+use crate::engine::street_art::StreetArt;
 use crate::engine::street_grass::StreetGrass;
 use crate::engine::street_ways::WayNets;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
-use crate::engine::path_stones::{Chalk, GrassNow, Here, Paths};
+use crate::engine::path_stones::{Art, GrassNow, Here, Paths};
 use crate::renderer::surface_marks::{level, Mark, MarkKind, Shape};
 use humanity_core::embedded_data::load_data_or_embedded;
 use humanity_systems::time::GameTime;
 use humanity_terrain::plant_mesh::{PlantGlow, PlantVisualRegistry};
 
 pub(crate) const FOLDER: &str = "marks/";
-/// What chalk draws, and the letters it writes with.
+/// What people draw on the streets, and the letters they write with.
 pub(crate) const ART: &str = "data/art/";
 const KINDS: &str = "marks/kinds.ron";
 const FEET: &str = "marks/feet.ron";
@@ -186,8 +186,8 @@ pub(crate) struct Marks {
     street_grass: StreetGrass,
     /// The lines on their sidewalks that show the way.
     ways: WayNets,
-    /// The chalk drawings on their roads.
-    chalk: StreetChalk,
+    /// The drawings on their roads.
+    art: StreetArt,
     seed: u16,
     /// Showcase pin `marks`: a level's id.
     pub(crate) pin: Option<String>,
@@ -199,7 +199,7 @@ impl Marks {
         self.files = None;
         self.street_grass = StreetGrass::default();
         self.ways = WayNets::default();
-        self.chalk = StreetChalk::default();
+        self.art = StreetArt::default();
     }
 
     /// What the grass of `body` leans away from now, for the frame it is drawn in (engine/tread.rs).
@@ -386,14 +386,17 @@ pub(crate) fn run(state: &mut EngineState) {
             add(k, at, p.left, p.seed, p.strength * left_of(kinds[k].lasts_s, now_s - p.at_s));
         }
     }
+    if state.marks.files.is_none() {
+        return;
+    }
     let mut ways = std::mem::take(&mut state.marks.ways);
-    let mut chalk = std::mem::take(&mut state.marks.chalk);
+    let mut drawings = std::mem::take(&mut state.marks.art);
     let Some(files) = &state.marks.files else { return };
     let here = if ship.is_some() { crate::engine::zone_view::sidewalks_here(state) } else { None };
-    // The chalk on the streets lies under all that came after it.
-    let rule = files.paths.chalk.as_ref().and_then(|c| Some((c, files.kinds.iter().position(|k| k.id == c.kind && k.shape == Shape::Art)?)));
-    if let (Some(ship), Some(here), Some((rule, kind))) = (&ship, &here, rule) {
-        out.splice(0..0, chalked(&*state, &chalk, (rule, kind), ship, here, reach));
+    // The drawings on the streets lie under all that came after them.
+    let art = files.paths.art.as_ref();
+    if let (Some(ship), Some(here), Some(art)) = (&ship, &here, art) {
+        out.splice(0..0, drawn(&*state, &drawings, (art, &files.kinds), ship, here, reach));
     }
     // The nearest ones, still oldest first, so a fresh print lies over an old one.
     if out.len() > most {
@@ -410,32 +413,33 @@ pub(crate) fn run(state: &mut EngineState) {
         files.paths.rows(&h, grass.as_ref(), &ways.nets, &ways.names)
     });
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
-        if rule.is_some() {
-            if let Some(rows) = chalk.pictures(g.renderer.surface_marks.has_art) {
+        if art.is_some() {
+            if let Some(rows) = drawings.pictures(g.renderer.surface_marks.has_art) {
                 g.renderer.set_surface_art(rows);
             }
         }
         g.renderer.set_surface_marks(&out, &files.kinds, &paths);
     }
     state.marks.ways = ways;
-    state.marks.chalk = chalk;
+    state.marks.art = drawings;
     if let (Some(ship), Some(now)) = (ship, grass) {
         beside_the_streets(state, &ship, &now, now_s);
     }
 }
 
-/// The chalk drawings within `reach` of the eye, in the render frame: `kind` is which row of the kinds they are.
-fn chalked(state: &EngineState, chalk: &StreetChalk, (rule, kind): (&Chalk, usize), ship: &Pose, here: &Here, reach: f32) -> Vec<Mark> {
+/// The drawings on the streets within `reach` of the eye, in the render frame. One drawn with a kind the file does not have is left out.
+fn drawn(state: &EngineState, drawings: &StreetArt, (art, kinds): (&Art, &[MarkKind]), ship: &Pose, here: &Here, reach: f32) -> Vec<Mark> {
     let days = state.data_store.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok()).map_or(0.0, |t| t.elapsed_seconds / t.seconds_per_day());
-    let sends = rule.sends(here.day, here.hour);
+    let with: Vec<(Option<usize>, f32)> = art.with.iter().map(|w| (kinds.iter().position(|k| k.id == w.kind && k.shape == Shape::Art), w.sends(here.day, here.hour))).collect();
     let to_render = |d: DVec3| (ship.turn * d).as_vec3();
-    let laid = chalk.near(rule, &state.zone_view.streets(), ship.back().point(here.eye.as_dvec3()), f64::from(reach), days);
+    let laid = drawings.near(art, &state.zone_view.streets(), ship.back().point(here.eye.as_dvec3()), f64::from(reach), days);
     laid.into_iter()
-        .map(|l| Mark {
+        .filter_map(|l| Some((with[l.with].0? as u8, with[l.with].1, l)))
+        .map(|(kind, sends, l)| Mark {
             pos: ship.point(l.at).as_vec3(),
             turn: lying(to_render(l.up), to_render(l.ahead)),
             half: l.half,
-            kind: kind as u8,
+            kind,
             shape: Shape::Art,
             left: l.mirrored,
             seed: l.picture,

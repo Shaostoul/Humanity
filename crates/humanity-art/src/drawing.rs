@@ -1,7 +1,8 @@
-//! WHAT A HAND DRAWS WITH CHALK (2026-12-24, docs/design/surface-marks.md): suns, houses, a hopscotch, a
-//! greeting. A drawing is a list of strokes in data/art/drawings.ron, in metres, and the letters are strokes too
+//! WHAT A HAND DRAWS WITH CHALK OR A SPRAY CAN (2026-12-24, docs/design/surface-marks.md): suns, houses, a
+//! hopscotch, a greeting; fat letters with a rim and a fade. A drawing is a list of strokes in data/art/drawings.ron, in metres, and the letters are strokes too
 //! (data/art/letters.ron). Here the strokes are drawn as a hand draws them: a line wanders a little, is pressed
-//! harder here than there, and a shape is colored in by rubbing to and fro.
+//! harder here than there, and a shape is colored in by rubbing to and fro. A can (`Part::can`) covers evenly, with a
+//! soft edge and a mist of fine drops round it, and may fade from one color into another.
 //!
 //! How the chalk then catches on the high grains of a stone is the surface shader's
 //! (assets/shaders/pbr/87-art.wgsl); a dot says only how much of the stone it covers there on average.
@@ -41,6 +42,12 @@ pub struct Part {
     pub press: f32,
     #[serde(default = "a_stick")]
     pub wide_m: f32,
+    /// With a spray can instead of a stick of chalk. What it fills, it fills evenly.
+    #[serde(default)]
+    pub can: bool,
+    /// The can's other color: it fades from `color` at the foot of what is drawn to this one at its top.
+    #[serde(default)]
+    pub fade: Option<String>,
     /// Colored in instead of drawn round: rubbed to and fro, this many degrees from level.
     #[serde(default)]
     pub filled: Option<f32>,
@@ -68,7 +75,13 @@ fn a_stick() -> f32 {
 #[serde(deny_unknown_fields)]
 pub struct Drawing {
     pub id: String,
+    /// What it is drawn with: a row of data/marks/kinds.ron.
+    #[serde(default = "chalk")]
+    pub kind: String,
     pub size_m: At,
+    /// How fine its picture is, when not as fine as the file's.
+    #[serde(default)]
+    pub dot_m: Option<f32>,
     /// Whether it may be laid the other way round, left for right. Not when there are words in it.
     #[serde(default = "yes")]
     pub may_mirror: bool,
@@ -77,6 +90,10 @@ pub struct Drawing {
 
 fn yes() -> bool {
     true
+}
+
+fn chalk() -> String {
+    "chalk".into()
 }
 
 /// data/art/drawings.ron.
@@ -145,7 +162,7 @@ impl Drawings {
     /// What a file holds, or what is wrong with it; `letters` are what its words are written with.
     pub fn parse(text: &str, letters: &Letters) -> Result<Self, String> {
         let all: Self = ron::from_str(text).map_err(|e| e.to_string())?;
-        if !(0.002..=0.05).contains(&all.dot_m) || all.colors.values().flatten().any(|v| !(0.0..=1.0).contains(v)) {
+        if all.drawings.iter().filter_map(|d| d.dot_m).chain([all.dot_m]).any(|d| !(0.002..=0.05).contains(&d)) || all.colors.values().flatten().any(|v| !(0.0..=1.0).contains(v)) {
             return Err("dot_m goes from 0.002 to 0.05, and a color's numbers from 0 to 1".into());
         }
         for (i, d) in all.drawings.iter().enumerate() {
@@ -157,12 +174,15 @@ impl Drawings {
                 return wrong("size_m goes from 0.05 to 4, and there are up to 400 parts");
             }
             for p in &d.parts {
-                if !all.colors.contains_key(&p.color) {
-                    return wrong(&format!("no color is called {}", p.color));
+                if let Some(c) = [Some(&p.color), p.fade.as_ref()].into_iter().flatten().find(|c| !all.colors.contains_key(*c)) {
+                    return wrong(&format!("no color is called {c}"));
+                }
+                if p.fade.is_some() && !p.can {
+                    return wrong("only a can fades from one color into another: say can: true");
                 }
                 let middle = p.around.is_none_or(|(at, n)| (1..=60).contains(&n) && at.0.abs() <= 10.0 && at.1.abs() <= 10.0);
-                if !p.draw.is_fine() || !(0.0..=1.0).contains(&p.press) || !(0.004..=0.3).contains(&p.wide_m) || !middle {
-                    return wrong("a stroke has 2 to 400 points, press goes from 0 to 1, wide_m from 0.004 to 0.3, and around from 1 to 60");
+                if !p.draw.is_fine() || !(0.0..=1.0).contains(&p.press) || !(0.004..=0.6).contains(&p.wide_m) || !middle {
+                    return wrong("a stroke has 2 to 400 points, press goes from 0 to 1, wide_m from 0.004 to 0.6, and around from 1 to 60");
                 }
                 if let Stroke::Words(text, ..) = &p.draw {
                     if let Some(c) = text.chars().find(|c| !letters.contains_key(c)) {
@@ -183,9 +203,10 @@ impl Drawings {
     }
 
     fn one(&self, d: &Drawing, letters: &Letters) -> Picture {
-        let mut hand = Hand { on: Picture::empty(d.size_m, self.dot_m), strokes: 0 };
+        let mut hand = Hand { on: Picture::empty(d.size_m, d.dot_m.unwrap_or(self.dot_m)), strokes: 0 };
         for p in &d.parts {
-            let color = self.colors.get(&p.color).copied().unwrap_or([1.0; 3]);
+            let of = |c: &String| self.colors.get(c).copied().unwrap_or([1.0; 3]);
+            let (color, top) = (of(&p.color), of(p.fade.as_ref().unwrap_or(&p.color)));
             let lines = p.draw.lines(letters);
             let ((mx, my), n) = p.around.unwrap_or(((0.0, 0.0), 1));
             for k in 0..n {
@@ -199,7 +220,11 @@ impl Drawings {
                     };
                     let these: Vec<(Vec<At>, bool)> = lines.iter().map(|(l, smooth)| (l.iter().map(at).collect(), *smooth)).collect();
                     for _ in 0..1 + usize::from(p.twice) {
-                        hand.draws(&these, p, color);
+                        if p.can {
+                            hand.sprays(&these, p, (color, top));
+                        } else {
+                            hand.draws(&these, p, color);
+                        }
                     }
                 }
             }
@@ -240,6 +265,35 @@ impl Hand {
         for (l, s) in lines {
             let line = self.wanders(l, *s);
             self.lays(&[line], p.wide_m, p.press, color);
+        }
+    }
+
+    /// Paint from a can along these lines, or over all of the shape they go round.
+    fn sprays(&mut self, lines: &[(Vec<At>, bool)], p: &Part, (foot, top): ([f32; 3], [f32; 3])) {
+        self.strokes += 1;
+        let (k, r) = (self.strokes * 4, p.wide_m / 2.0);
+        let lines: Vec<Vec<At>> = lines.iter().map(|(l, s)| if *s { smooth(l, 8) } else { l.clone() }).collect();
+        let shape: Vec<At> = lines.iter().flatten().copied().collect();
+        let filled = p.filled.is_some();
+        // Its edge is as soft as the can is far away, and some of the mist goes wide.
+        let (soft, mist) = (0.006 + 0.05 * r, 0.02 + 0.35 * r);
+        let Some((from, wide, near)) = self.nearest(&lines, r + mist) else { return };
+        let (lo, hi) = shape.iter().fold((f32::MAX, f32::MIN), |(lo, hi), q| (lo.min(q.1), hi.max(q.1)));
+        let pic = &mut self.on;
+        for (i, (d, _)) in near.into_iter().enumerate() {
+            let (x, y) = (from.0 + i % wide, from.1 + i / wide);
+            let at = ((x as f32 + 0.5) * pic.dot_m, (y as f32 + 0.5) * pic.dot_m);
+            let past = if filled && inside(&shape, at) { -d.max(r) } else { d - r };
+            let mut lies = (0.5 - past / soft).clamp(0.0, 1.0);
+            lies = lies * lies * (3.0 - 2.0 * lies);
+            // The mist's drops: fewer the farther out.
+            let thin = (1.0 - past.max(0.0) / mist).clamp(0.0, 1.0);
+            if dice((y * pic.wide + x) as i32, k) < 0.22 * thin * thin * thin {
+                lies = lies.max(0.55 * thin);
+            }
+            let t = ((at.1 - lo) / (hi - lo).max(1.0e-3) + 0.10 * (noise(at.0 * 7.0, k + 1) - 0.5)).clamp(0.0, 1.0);
+            let color = std::array::from_fn(|c| foot[c] + (top[c] - foot[c]) * t * t * (3.0 - 2.0 * t));
+            cover(&mut pic.dots[y * pic.wide + x], color, p.press.max(0.0) * lies * 0.98);
         }
     }
 
@@ -290,19 +344,34 @@ impl Hand {
     /// Chalk along these lines, all of them one layer: where two of them pass over a dot the nearer one counts.
     fn lays(&mut self, lines: &[Vec<At>], wide_m: f32, press: f32, color: [f32; 3]) {
         self.strokes += 1;
-        let (pic, k) = (&mut self.on, self.strokes * 4);
-        let (r, dot) = (wide_m / 2.0, pic.dot_m);
-        let reach = r + dot;
+        let (r, dot, k) = (wide_m / 2.0, self.on.dot_m, self.strokes * 4);
+        let Some((from, wide, near)) = self.nearest(lines, r + dot) else { return };
+        for (i, (d, along)) in near.into_iter().enumerate() {
+            let edge = ((r - d) / dot + 0.5).clamp(0.0, 1.0);
+            if edge <= 0.0 {
+                continue;
+            }
+            // Pressed harder here than there, and thinner toward the sides.
+            let side = (d / r).min(1.0);
+            let hard = press * (0.78 + 0.34 * noise(along * 9.0, k)) * (0.92 + 0.16 * noise(along * 47.0, k + 1)) * (1.0 - 0.25 * side * side);
+            let at = (from.1 + i / wide) * self.on.wide + from.0 + i % wide;
+            cover(&mut self.on.dots[at], color, (hard * edge).clamp(0.0, 0.97));
+        }
+    }
+
+    /// The dots within `reach` of these lines, as a part of the picture: its first dot, how many dots wide it is, and for each dot
+    /// how far the nearest line is and how far along them all that is. None when that part is off the picture.
+    fn nearest(&self, lines: &[Vec<At>], reach: f32) -> Option<((usize, usize), usize, Vec<(f32, f32)>)> {
+        let (pic, dot) = (&self.on, self.on.dot_m);
         // The part of the picture they lie in, in dots.
         let ends = lines.iter().flatten().fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |b, p| [b[0].min(p.0), b[1].min(p.1), b[2].max(p.0), b[3].max(p.1)]);
         let first = |m: f32| ((m - reach) / dot).floor().max(0.0) as usize;
         let last = |m: f32, n: usize| (((m + reach) / dot).ceil().max(0.0) as usize).min(n);
         let (x0, y0, x1, y1) = (first(ends[0]), first(ends[1]), last(ends[2], pic.wide), last(ends[3], pic.high));
         if lines.is_empty() || x0 >= x1 || y0 >= y1 {
-            return;
+            return None;
         }
         let wide = x1 - x0;
-        // For each dot how far the nearest line is, and how far along it.
         let mut near = vec![(f32::MAX, 0.0f32); wide * (y1 - y0)];
         let mut run = 0.0;
         for w in lines.iter().flat_map(|l| l.windows(2)) {
@@ -322,23 +391,26 @@ impl Hand {
             }
             run += long;
         }
-        for (i, (d, along)) in near.into_iter().enumerate() {
-            let edge = ((r - d) / dot + 0.5).clamp(0.0, 1.0);
-            if edge <= 0.0 {
-                continue;
-            }
-            // Pressed harder here than there, and thinner toward the sides.
-            let side = (d / r).min(1.0);
-            let hard = press * (0.78 + 0.34 * noise(along * 9.0, k)) * (0.92 + 0.16 * noise(along * 47.0, k + 1)) * (1.0 - 0.25 * side * side);
-            let lies = (hard * edge).clamp(0.0, 0.97);
-            let was = &mut pic.dots[(y0 + i / wide) * pic.wide + x0 + i % wide];
-            let all = was[3] + lies - was[3] * lies;
-            for c in 0..3 {
-                was[c] = (was[c] * was[3] * (1.0 - lies) + color[c] * lies) / all.max(1.0e-6);
-            }
-            was[3] = all;
-        }
+        Some(((x0, y0), wide, near))
     }
+}
+
+/// `lies` of a dot covered with `color`, over what was there.
+fn cover(was: &mut [f32; 4], color: [f32; 3], lies: f32) {
+    if lies <= 0.0 {
+        return;
+    }
+    let all = was[3] + lies - was[3] * lies;
+    for c in 0..3 {
+        was[c] = (was[c] * was[3] * (1.0 - lies) + color[c] * lies) / all.max(1.0e-6);
+    }
+    was[3] = all;
+}
+
+/// Whether `at` is inside a shape: a line out from it cuts its edge an odd number of times.
+fn inside(shape: &[At], at: At) -> bool {
+    let cuts = |a: At, b: At| (a.1 > at.1) != (b.1 > at.1) && at.0 < a.0 + (at.1 - a.1) / (b.1 - a.1) * (b.0 - a.0);
+    (0..shape.len()).filter(|i| cuts(shape[*i], shape[(i + 1) % shape.len()])).count() % 2 == 1
 }
 
 /// How long a step is.

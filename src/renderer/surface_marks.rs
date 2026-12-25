@@ -12,7 +12,7 @@
 //! MADE AGAIN EVERY FRAME, table and all. The render frame moves with the player and turns with the ship;
 //! 512 marks take about 30 microseconds, so nothing is kept that could go stale.
 //!
-//! A mark may also be a PICTURE (`Shape::Art`, 2026-12-24): what a hand drew with chalk. The pictures lie at the end of
+//! A mark may also be a PICTURE (`Shape::Art`, 2026-12-24): what a hand drew with chalk or a spray can. The pictures lie at the end of
 //! the same buffer (surface_art.rs) and are written only when they were drawn again.
 //!
 //! BUDGET (stated before it was built): at most 0.3 ms of graphics time with prints all round the view,
@@ -232,7 +232,7 @@ pub struct SurfaceMarks {
 const MOST: usize = 1024;
 pub(super) const BYTES: u64 = 256 * 1024;
 /// The room after them for the pictures marks can be (surface_art.rs).
-pub const ART_BYTES: u64 = 4 * 1024 * 1024;
+pub const ART_BYTES: u64 = 8 * 1024 * 1024;
 
 impl SurfaceMarks {
     pub fn new(device: &wgpu::Device) -> Self {

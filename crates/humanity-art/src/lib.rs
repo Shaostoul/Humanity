@@ -2,11 +2,11 @@
 //! docs/crates/humanity-art.md). A recipe in data/art/ and nothing else goes in, and the same picture
 //! comes out on every computer, so nothing has to be sent and nothing is downloaded.
 //!
-//! Begun 2026-12-24 with what a hand draws with chalk (`drawing`): data/art/drawings.ron and, for the
+//! Begun 2026-12-24 with what a hand draws with chalk or a spray can (`drawing`): data/art/drawings.ron and, for the
 //! words in them, data/art/letters.ron.
 //!
 //! WHAT IT IS NOT: no graphics card, no window, no files. The engine reads the files, works the pictures
-//! out on another core and lays them on the streets (`engine::street_chalk`, `renderer::surface_art`).
+//! out on another core and lays them on the streets (`engine::street_art`, `renderer::surface_art`).
 
 pub mod drawing;
 
