@@ -2477,6 +2477,7 @@ pub async fn handle_game_join(
     super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
     let home = world.assign_home(&state.db, my_key, &join_home);
     let went = super::homes_away::settle(state, &mut world, my_key, home.plot.as_ref().map(|p| p.id.as_str()));
+    super::home_guests::doors_changed(state, &mut world, None); // a home may just have changed hands
 
     // A join for an ALREADY-PRESENT player is a RESYNC, not an error (v0.779).
     // The native client re-sends game_join after a local menu round-trip (it
@@ -2632,6 +2633,7 @@ pub async fn handle_game_join(
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
+        "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)

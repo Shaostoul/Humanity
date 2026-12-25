@@ -22,7 +22,7 @@ side (net) and the server (relay) compile side by side.
 - **Size:** 31,297 lines in 65 files, 6,147 of them in 22 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `test-support` 6, `native` 1.
 - **May use** (the plan): core. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 272, relay 211, net 80, engine 10, base 7, app 3.
+- **May be used by** (the plan): relay, net, gui, engine, base, app, big-part. **Used today by:** gui 273, relay 212, net 80, engine 10, base 7, app 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 368 tests, and this runs exactly them, checked against every test's name:
 
@@ -50,7 +50,7 @@ just test-lib --crate humanity-protocol
 | `held_seal` | 7 | relay 4, net 3 |
 | `pipe` | 7 | base 5, engine 1, net 1 |
 
-And 160 more items, 349 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
+And 160 more items, 351 references (`node scripts/crate-cards.js --interface humanity-protocol` lists them all).
 <!-- end generated -->
 
 ## Rules

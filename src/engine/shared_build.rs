@@ -1083,6 +1083,7 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     // The household permits held, asked about (ship homes 5b): their own pace, one check at a
     // time, beside the builds (the relay counts them apart).
     crate::engine::household::tick(cx.gui, cx.sb.now, &mut cx.sb.permit_check_sent, &mut cx.sb.outbox);
+    crate::engine::household::ask_friends(cx.gui, cx.sb.now, &mut cx.sb.outbox);
 }
 
 /// A build or take-down sent to this session's server with no answer after

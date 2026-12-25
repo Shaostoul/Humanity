@@ -47,8 +47,14 @@
 //!   the dev IPC reports (`probe_json`) are engine/household_world.rs: they work on the running
 //!   world, and this file is the GUI crate's (the crate split's rung 0, part B, 2026-10-31).
 //!
+//! WHO MAY COME IN WITHOUT A PERMIT (docs/design/who-may-come-in.md, rung 2): nobody, my friends or everybody
+//! ([`let_in`]; the server keeps it, and says it in its `game_home`). The other way round, which homes let me in: those
+//! open to everybody come with the welcome and with `game_open_homes` ([`heard_open_homes`]); my friends' I ask about
+//! with the friendship passes they gave me ([`ask_friends`], [`heard_friends_homes`]).
+//!
 //! The protected setup (net/protected.rs `permit_allowed`) refuses Give and Renew outright while it
-//! is on: a permit lets someone into the home. Take back is never refused.
+//! is on: a permit lets someone into the home. So it refuses to open the home to friends or everybody, and shuts one
+//! that is ([`shut_if_protected`]). Take back is never refused.
 
 use std::collections::BTreeSet;
 
@@ -62,7 +68,7 @@ use crate::net::household::{self as hh, Arrival, GivenPermit, GivenState, HeldPe
 use crate::net::put_answers::{Answer, ANSWER_WAIT};
 use crate::relay::storage::plot_owner_id;
 use humanity_ship::home_cells::address_words;
-use humanity_core::build_permission::{Permit, PermitMay, Why, PERMIT_MAX_DAYS};
+use humanity_core::build_permission::{HomeGuests, Permit, PermitMay, Why, PERMIT_MAX_DAYS};
 
 /// Seconds in a day.
 const DAY: u64 = 86_400;
@@ -850,6 +856,8 @@ pub(crate) fn session_began(gs: &mut GuiState, welcome: &serde_json::Value) {
     hh.building.clear();
     hh.asked.clear();
     hh.next_check_at = 0.0;
+    forget_open_homes(hh);
+    hh.open_homes = plots_in(welcome, "open_homes").collect();
 }
 
 /// The session ended (left, dropped, or a new join waiting for its welcome; engine/shared_build.rs
@@ -867,6 +875,115 @@ pub(crate) fn session_ended(gs: &mut GuiState) {
     hh.building.clear();
     hh.asked.clear();
     hh.next_check_at = 0.0;
+    forget_open_homes(hh);
+}
+
+// ── Homes open to friends or to everybody (docs/design/who-may-come-in.md, rung 2) ─────────────────
+
+/// The server is asked again which friends let me in this long after the last pass was shown, seconds, and longer
+/// for whoever has many ([`A_PASS_S`]): a friend may open their home, shut it or move house while I am in the world.
+const FRIENDS_AGAIN_S: f64 = 60.0;
+/// So many seconds more for each friend: a pass is some 10 KB with whose it is, so this stays below 4 KB a second.
+const A_PASS_S: f64 = 3.0;
+/// Between two such questions of one round, seconds: the server takes one every 200 ms.
+const FRIENDS_GAP_S: f64 = 0.5;
+
+fn forget_open_homes(hh: &mut hh::Household) {
+    hh.open_homes.clear();
+    hh.friends_homes.clear();
+    hh.friends_passes.clear();
+    (hh.friends_shown, hh.friends_next_at, hh.near) = (0, 0.0, None);
+}
+
+/// The plots listed under `key` in a message.
+fn plots_in<'a>(v: &'a serde_json::Value, key: &str) -> impl Iterator<Item = String> + 'a {
+    v.get(key).and_then(|l| l.as_array()).into_iter().flatten().filter_map(|p| p.as_str()).map(str::to_string)
+}
+
+/// Open my home here to `who`, or shut it (the Household card). The server keeps it and answers with `game_home`,
+/// which says who may come in now. Err with the sentence to show when it cannot be asked.
+pub fn let_in(gs: &GuiState, who: HomeGuests) -> Result<(), String> {
+    if who != HomeGuests::Nobody && !gs.chat.protected.setup.permit_allowed() {
+        return Err(protected().to_string());
+    }
+    let Some(ws) = gs.chat.ws_client.as_ref().filter(|w| w.is_connected() && gs.chat.ws_identified) else {
+        return Err(not_connected().to_string());
+    };
+    ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }).to_string());
+    Ok(())
+}
+
+/// The protected setup lets nobody in: a home the server does not say is shut, shuts. When the setup goes on
+/// (engine/protected.rs `apply`), and with every round of [`ask_friends`], as the setup may have gone on while this
+/// server was away.
+pub(crate) fn shut_if_protected(gs: &GuiState) {
+    let shut = gs.homes.home_answer.as_ref().is_some_and(|a| a.guests.is_none_or(|who| who == HomeGuests::Nobody));
+    if !gs.chat.protected.setup.permit_allowed() && !shut {
+        let _ = let_in(gs, HomeGuests::Nobody);
+    }
+}
+
+/// The friends whose homes let friends in, by name, and the plot each home stands on.
+pub fn friends_who_let_me_in(gs: &GuiState) -> Vec<(String, String)> {
+    let mut rows: Vec<(String, String)> = gs.homes.household.friends_homes.iter().map(|(key, plot)| (crate::engine::dm::dm_display_name(gs, key), plot.clone())).collect();
+    rows.sort_by_key(|(name, plot)| (name.to_lowercase(), plot.clone()));
+    rows
+}
+
+/// `game_open_homes`: homes that everybody may come into now, and those they no longer may.
+pub(crate) fn heard_open_homes(gs: &mut GuiState, v: &serde_json::Value) {
+    let hh = &mut gs.homes.household;
+    hh.open_homes.extend(plots_in(v, "open"));
+    for plot in plots_in(v, "shut") {
+        hh.open_homes.remove(&plot);
+    }
+}
+
+/// Which of my friends' homes may I come into? Once a frame while in the shared world and welcomed: the passes my
+/// friends gave me, a few at a time, right after the welcome and then every minute or so.
+pub(crate) fn ask_friends(gs: &mut GuiState, now: f64, outbox: &mut Vec<String>) {
+    if now < gs.homes.household.friends_next_at {
+        return;
+    }
+    if gs.homes.household.friends_shown == 0 {
+        shut_if_protected(gs);
+    }
+    let Some(store) = gs.chat.dm_store.as_ref() else { return };
+    let mut friends: Vec<(&String, &str)> = store.following().iter().filter(|k| store.is_friend(k)).filter_map(|k| Some((k, store.cert_for(k)?))).collect();
+    friends.retain(|(k, _)| !crate::engine::block::is_blocked(gs, k));
+    friends.sort();
+    let shown = gs.homes.household.friends_shown;
+    let mut passes = Vec::new();
+    let mut whose = Vec::new();
+    for (key, pass) in friends.iter().skip(shown).take(humanity_ship::starts::PASSES_AT_ONCE) {
+        passes.push(serde_json::json!({ "key": key, "pass": pass }));
+        if let Ok((said, _)) = humanity_protocol::pq_crypto::parse_friend_cert(pass) {
+            whose.push((said.serial, key.to_string()));
+        }
+    }
+    let (shown, all) = (shown + passes.len(), friends.len());
+    let hh = &mut gs.homes.household;
+    if !passes.is_empty() {
+        outbox.push(serde_json::json!({ "type": humanity_ship::starts::FRIENDS_HOMES, "passes": passes }).to_string());
+        hh.friends_passes.extend(whose);
+    }
+    (hh.friends_shown, hh.friends_next_at) = if shown < all { (shown, now + FRIENDS_GAP_S) } else { (0, now + FRIENDS_AGAIN_S.max(A_PASS_S * all as f64)) };
+}
+
+/// `game_friends_homes`: of the friends whose passes this is about (`asked`), those who let friends in, and where their
+/// homes stand; sent too when one of them moves house or shuts their door.
+pub(crate) fn heard_friends_homes(gs: &mut GuiState, v: &serde_json::Value) {
+    let hh = &mut gs.homes.household;
+    for friend in plots_in(v, "asked").filter_map(|serial| hh.friends_passes.get(&serial).cloned()).collect::<Vec<_>>() {
+        hh.friends_homes.remove(&friend);
+    }
+    for home in v.get("homes").and_then(|l| l.as_array()).into_iter().flatten() {
+        let text = |k: &str| home.get(k).and_then(|v| v.as_str());
+        let friend = text("serial").and_then(|serial| hh.friends_passes.get(serial)).cloned();
+        if let (Some(friend), Some(plot)) = (friend, text("plot")) {
+            hh.friends_homes.insert(friend, plot.to_string());
+        }
+    }
 }
 
 /// A refusal no later check can change for this permit: it ran out, it was taken back, it does not

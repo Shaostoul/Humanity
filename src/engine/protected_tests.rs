@@ -184,7 +184,7 @@ fn turning_it_on_stores_a_verifier_and_never_the_pin() {
 /// TURNING IT ON SENDS ONE `reach_set` AND NOTHING ELSE (10h, a recorded-frames test): reading,
 /// choosing the PIN and the review send nothing; applying sends exactly the preset's rows as the
 /// ordinary frame, with no field naming the setup, and turns warnings on (locally); the server's
-/// answer, and a sign-in again later, send nothing more.
+/// answer, and a sign-in again later, send nothing more. A home that stands open here is shut as well.
 /// Seen red 2026-10-10 with `apply` also sending a `privacy_update`: "nothing else" failed.
 #[test]
 fn turning_it_on_sends_one_reach_set_and_nothing_else() {
@@ -212,6 +212,16 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     let looser = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "anyone", "call": "anyone", "give": "anyone" } });
     crate::engine::reach::on_frame(&mut gs, &looser);
     assert!(frames(&sent).is_empty(), "nor does a later sign-in: exactly one, at turn-on");
+
+    use humanity_core::build_permission::HomeGuests;
+    gs.chat.ws_identified = true;
+    let mut shuts = |guests: Option<HomeGuests>| {
+        gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { guests, ..Default::default() });
+        crate::engine::household::shut_if_protected(&gs);
+        frames(&sent)
+    };
+    assert_eq!(shuts(Some(HomeGuests::Everybody)), [serde_json::json!({ "type": "game_home_guests", "who": "nobody" })]);
+    assert!(shuts(Some(HomeGuests::Nobody)).is_empty() && shuts(None).is_empty(), "nothing to shut");
     tidy(&gs);
 }
 

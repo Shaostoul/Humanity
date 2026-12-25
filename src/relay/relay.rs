@@ -4043,7 +4043,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).
-                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            // Which of my friends' homes may I come into? (home_guests.rs)
+                            Some("game_friends_homes") => { super::handlers::home_guests::friends_homes(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }

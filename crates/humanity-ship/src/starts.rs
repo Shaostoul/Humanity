@@ -275,6 +275,16 @@ pub const MOVE_HOME: &str = "game_move_home";
 /// A bunk in the barracks, for somebody no home is free for; and on or off the emergency transport list (`join`).
 pub const TAKE_BUNK: &str = "game_take_bunk";
 pub const TRANSPORT_LIST: &str = "game_transport_list";
+/// "Who may come into my home" (`who`: build_permission.rs `HomeGuests`).
+pub const HOME_GUESTS: &str = "game_home_guests";
+/// To everybody in the shared world: which homes everybody may now come into (`open`) and may no longer (`shut`),
+/// by their plots. The welcome's `open_homes` has them all.
+pub const OPEN_HOMES: &str = "game_open_homes";
+/// "Which of my friends' homes may I come into?" (`passes`: whose `key`, and the `pass` they gave the asker), and its
+/// answer (`asked`, the serial numbers of the passes it is about; `homes`, a `serial` and a `plot` each).
+pub const FRIENDS_HOMES: &str = "game_friends_homes";
+/// The most passes in one such question: a pass is 8 KB at most, and with whose it is that is well under the server's 128 KB.
+pub const PASSES_AT_ONCE: usize = 8;
 /// The answer to either, to the asker alone: `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
@@ -425,6 +435,9 @@ pub struct HomeAnswer {
     /// or have none again (`plot` says which).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub went: Option<HomeWent>,
+    /// Who may come into the asker's home; not there when they have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guests: Option<humanity_core::build_permission::HomeGuests>,
 }
 
 impl HomeAnswer {

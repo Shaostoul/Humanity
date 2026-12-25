@@ -212,7 +212,16 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     held(gs, "k-cal", "r0-22-0", cal, Some(Verdict::Works));
     held(gs, "k-cal", "p99", ada, Some(Verdict::Works));
     gs.build.ship_structure = Some(ship(&["r0-32-0", "r0-30-0", "r0-38-0", "r0-28-0", "r0-40-0", "r0-24-0", "r0-44-0", "r0-22-0", "r0-46-0", "r0-20-0", "r0-48-0", "r0-18-0"]));
+    // My own door, and the doors open without a permit.
+    gs.homes.home_answer = Some(open_to(HomeGuests::Friends));
+    gs.homes.household.friends_homes.insert("k-bo".into(), "r0-20-0".into());
+    gs.homes.household.open_homes = ["r0-48-0", "r0-18-0"].map(String::from).into();
     (bo, hal, ada, cal)
+}
+
+/// The server's answer to somebody whose home is open to `who`.
+fn open_to(who: HomeGuests) -> humanity_ship::starts::HomeAnswer {
+    humanity_ship::starts::HomeAnswer { guests: Some(who), ..Default::default() }
 }
 
 /// The snapshot's app (ui_snapshots.rs `snapshot_household`): [`every_row`], with a made-up
@@ -360,6 +369,9 @@ fn the_household_card_in_words() {
         "For plot 1 Street 20, which is no longer yours here: it does not work any more.".into(),
         "You blocked Ned: that takes back every permit you gave them, and none can be given until you unblock them. What Ned built stays; you can take it down.".into(),
         "Homes you may walk into".into(),
+        "Bo lets friends in: 1 Street 11.".into(),
+        "Open to everybody: 1 Street 10, 1 Street 25.".into(),
+        "Your friends on this server, and anybody you sent a contact request, can walk in and look round. They can take, move and build nothing. They will know where you live.".into(),
         "The server says it works: the door of plot 1 Street 24 opens for you, and you can walk in and look round.".into(),
         format!("Ada's plot 1 Street 17, until {} (29 days left).", date(ada)),
         "The server says it works: plot 1 Street 17's door opens for you, and you can build there and take down what you build.".into(),
@@ -439,6 +451,49 @@ fn the_household_card_in_words() {
     let mut locked = GuiState::default();
     let out = body_frame(&ctx, &theme, &mut locked);
     assert!(missing(&out, &["Unlock your identity to see your household permits.".into()]).is_empty(), "locked");
+}
+
+/// WHO MAY COME IN (docs/design/who-may-come-in.md, rung 2): the card says what the server says, sends a choice at
+/// once, and asks before it opens the home to everybody. In the protected setup it offers nothing.
+#[test]
+fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, sent) = on_p2(&[236; 32], "me-key", "who");
+    gs.chat.ws_identified = true;
+    let told = |sent: &Receiver<String>| frames(sent).into_iter().filter(|f| f["type"] == "game_home_guests").map(|f| f["who"].clone()).collect::<Vec<_>>();
+    assert_eq!(missing(&body_frame(&ctx, &theme, &mut gs), &["Who may come in".into()]).len(), 1, "nothing before the server says that I have a home");
+    assert!(frames(&sent).iter().any(|f| f["type"] == "game_home_request"), "which the card asks");
+
+    gs.homes.home_answer = Some(open_to(HomeGuests::Nobody));
+    let shut = "Your home is shut. Only friends you give a permit can walk in. Anybody inside who has none gets a minute to leave.";
+    let gone = missing(&body_frame(&ctx, &theme, &mut gs), &["Who may come in".into(), "Nobody".into(), "Friends".into(), "Everybody".into(), shut.into()]);
+    assert!(gone.is_empty(), "missing: {gone:?}");
+
+    let question = "People will know that this is your home. Open it to everybody?";
+    click(&ctx, &theme, &mut gs, "Everybody");
+    assert!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &[question.into()]).is_empty(), "it asks");
+    click(&ctx, &theme, &mut gs, "Cancel");
+    click(&ctx, &theme, &mut gs, "Everybody");
+    assert!(told(&sent).is_empty(), "and has told the server nothing yet");
+    click(&ctx, &theme, &mut gs, "Open it");
+    assert_eq!(told(&sent), ["everybody"]);
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["Telling the server...".into(), shut.into()]).is_empty(), "shut until the server says otherwise");
+    gs.homes.home_answer = Some(open_to(HomeGuests::Everybody));
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["Everybody on this server can walk in and look round. They can take, move and build nothing. People will know that this is your home.".into()]).is_empty());
+    assert_eq!(missing(&out, &["Telling the server...".into(), question.into()]).len(), 2, "answered");
+    click(&ctx, &theme, &mut gs, "Friends");
+    assert_eq!(told(&sent), ["friends"], "at once");
+
+    gs.chat.protected.setup.on = true;
+    click(&ctx, &theme, &mut gs, "Nobody");
+    assert_eq!(told(&sent), ["nobody"], "a home that is open can still be shut");
+    gs.homes.home_answer = Some(open_to(HomeGuests::Nobody));
+    assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["Who may come in".into()]).len(), 1, "and is not opened");
+    assert!(eh::let_in(&gs, HomeGuests::Friends).is_err());
+    tidy(&gs);
 }
 
 /// NO SECURITY WORDS ON THE CARD (plan 3.9): in every state the card can be in, both questions

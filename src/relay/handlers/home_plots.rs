@@ -14,7 +14,9 @@
 //!     ship homes increment 6: `game_home_request` and `game_choose_home`, answered `game_home`);
 //!   - moving that home to another plot (`move_house`, `game_move_home`, answered the same way);
 //!   - a bunk in the barracks or a place on the emergency transport list, for somebody no home is free for
-//!     (`wait_aboard`, `game_take_bunk` and `game_transport_list`, answered the same way).
+//!     (`wait_aboard`, `game_take_bunk` and `game_transport_list`, answered the same way);
+//!   - who may come into that home (`let_guests_in`, `game_home_guests`, answered the same way; what follows from
+//!     it for everybody else is home_guests.rs).
 //!
 //! Its own file because msg_handlers.rs is held to a line budget (tests/file_size_ratchet.rs).
 
@@ -23,14 +25,16 @@ use crate::relay::handlers::msg_handlers::{
     despawn_player_now, handle_game_ban, handle_game_banned_list, handle_game_unban, is_game_admin, perception_rate_allows,
     send_game_private,
 };
+use crate::relay::handlers::home_guests::doors_changed;
 use crate::relay::handlers::homes_away;
 use crate::relay::handlers::shared_build::{came_down_note, on_the_plot_of, pieces_moved, take_down_plot};
 use crate::relay::owner_rules::OwnerRules;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{now_millis, wait_left_ms, PlotMove, Storage, StoredPiece, WaitFor};
+use humanity_core::build_permission::HomeGuests;
 use humanity_ship::build_frames::plot_frame_id;
 use humanity_ship::home_cells::{plain_address, PlotKey};
-use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeCounts, HomeRefusal, Room, Start, StartOffer, CHOOSE_HOME, MOVE_HOME, TAKE_BUNK, TRANSPORT_LIST};
+use humanity_ship::starts::{refusal_words, HeldHome, HomeAnswer, HomeCounts, HomeRefusal, Room, Start, StartOffer, CHOOSE_HOME, HOME_GUESTS, MOVE_HOME, TAKE_BUNK, TRANSPORT_LIST};
 use std::sync::Arc;
 
 /// True when this join was refused before anything is spawned, sent privately as
@@ -124,6 +128,7 @@ pub async fn leave_world_for_erase(state: &Arc<RelayState>, key: &str) -> Erased
         let freed = world.release_home(&state.db, key);
         let plot = freed.as_ref().ok().and_then(|p| p.as_deref());
         let pieces = crate::relay::handlers::shared_build::erase_account(state, &mut world, &state.db, key, plot);
+        doors_changed(state, &mut world, Some(&plot_owner_id(key)));
         (left, freed, pieces)
     };
     if let Some(entity_id) = left {
@@ -190,6 +195,7 @@ pub async fn give_up_plot_if_asked(state: &Arc<RelayState>, player_key: &str, ra
     match world.release_home(&state.db, player_key) {
         Ok(Some(plot)) => {
             take_down_plot(state, &mut world, &state.db, &plot);
+            doors_changed(state, &mut world, Some(&plot_owner_id(player_key)));
             // No key beside a plot id: the log would say who lives where (increment 6 plan 3.11).
             tracing::info!("Game: a player gave up plot {} (their home does not fit it)", plot);
         }
@@ -256,9 +262,10 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
                     format!("The player who lives at {address} is in the world now, and their home stands there. Release it once they have left."),
                     false,
                 ),
-                Ok(Some(_)) => match state.db.release_plot_by_id(&ship, &target) {
+                Ok(Some(holder)) => match state.db.release_plot_by_id(&ship, &target) {
                     Ok(_) => {
                         tracing::info!("Game: an admin released plot {}", target);
+                        doors_changed(state, &mut world, Some(&holder));
                         let note = came_down_note(take_down_plot(state, &mut world, &state.db, &target));
                         reply(format!("Released the home at {address}. A player without one can have it now.{note}"), true)
                     }
@@ -278,6 +285,7 @@ pub async fn handle_game_release_plot(state: &Arc<RelayState>, my_key: &str, raw
             match world.release_home(&state.db, &target) {
                 Ok(Some(plot)) => {
                     tracing::info!("Game: an admin released plot {}", plot);
+                    doors_changed(state, &mut world, Some(&plot_owner_id(&target)));
                     let note = came_down_note(take_down_plot(state, &mut world, &state.db, &plot));
                     reply(format!("Released the home at {}, held by {short}. A player without one can have it now.{note}", plain_address(&plot)), true)
                 }
@@ -324,6 +332,8 @@ pub(crate) enum HomeAsk<'a> {
     Move(Option<&'a str>),
     /// `game_take_bunk`, or `game_transport_list` with its `join`.
     Wait(WaitFor),
+    /// `game_home_guests` with its `who` (None: none, or no such word).
+    Guests(Option<HomeGuests>),
 }
 
 /// `handle_home`'s answer, None when another message went instead (an erased or banned asker's
@@ -337,6 +347,8 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
         HomeAsk::Choose(raw.get("start").and_then(|v| v.as_str()).filter(|s| humanity_ship::starts::is_start_id(s)))
     } else if kind == MOVE_HOME {
         HomeAsk::Move(raw.get("plot").and_then(|v| v.as_str()))
+    } else if kind == HOME_GUESTS {
+        HomeAsk::Guests(raw.get("who").and_then(|v| v.as_str()).and_then(HomeGuests::read))
     } else if kind == TRANSPORT_LIST {
         HomeAsk::Wait(if raw.get("join").and_then(|v| v.as_bool()) == Some(true) { WaitFor::List } else { WaitFor::Nothing })
     } else if kind == TAKE_BUNK {
@@ -359,7 +371,7 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             let world = state.game_world.read().await;
             with_map(&world, ring, answer_home(&world, &state.db, my_key, ask))
         }
-        HomeAsk::Choose(_) | HomeAsk::Move(_) | HomeAsk::Wait(_) => {
+        HomeAsk::Choose(_) | HomeAsk::Move(_) | HomeAsk::Wait(_) | HomeAsk::Guests(_) => {
             let mut world = state.game_world.write().await;
             // An erase records before it takes this lock (sign_ups.rs), as for the join.
             if !my_key.starts_with("bot_") && state.db.erased_account_remembered(my_key) {
@@ -388,10 +400,14 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
             let mut answer = match ask {
                 HomeAsk::Move(to) => move_house(state, &mut world, my_key, to),
                 HomeAsk::Wait(want) => wait_aboard(&world, &state.db, my_key, want),
+                HomeAsk::Guests(who) => let_guests_in(&world, &state.db, my_key, who),
                 _ => answer_home(&world, &state.db, my_key, ask),
             };
             if answer.chose {
                 answer.went = homes_away::settle(state, &mut world, my_key, answer.plot.as_ref().map(|p| p.id.as_str()));
+            }
+            if answer.refused.is_none() {
+                doors_changed(state, &mut world, Some(&plot_owner_id(my_key)));
             }
             with_map(&world, ring, answer)
         }
@@ -399,6 +415,10 @@ pub(crate) async fn home_answer(state: &Arc<RelayState>, my_key: &str, kind: &st
     if matches!(ask, HomeAsk::Move(_)) {
         // Nor which plots: that a home moved, or why not.
         tracing::info!("Game: home moved ({})", answer.refused.map_or_else(|| "done".to_string(), |r| format!("refused/{}", refusal_name(r))));
+    }
+    if let (HomeAsk::Guests(Some(who)), None) = (ask, answer.refused) {
+        // Nor whose, nor where.
+        tracing::info!("Game: who may come into a home chosen ({})", who.as_str());
     }
     if matches!(ask, HomeAsk::Choose(_)) {
         // Never a key, never a plot id: which kind of home was chosen, or why not (plan 3.11).
@@ -546,6 +566,20 @@ fn wait_aboard(world: &GameWorld, db: &Storage, my_key: &str, want: WaitFor) -> 
             tracing::warn!("Game: could not keep a place for somebody with no home: {e}");
             refused_alone(HomeRefusal::Again, default)
         }
+    }
+}
+
+/// WHO MAY COME IN (docs/design/who-may-come-in.md, rung 2): the home this person holds is open to nobody but those
+/// they gave a permit, to their friends too, or to everybody. Whoever has none is told so, as when they ask where they
+/// live.
+fn let_guests_in(world: &GameWorld, db: &Storage, my_key: &str, who: Option<HomeGuests>) -> HomeAnswer {
+    let kept = who.map(|w| db.set_home_guests(&world.ship_plots.ship_id, &plot_owner_id(my_key), w));
+    if let Some(Err(e)) = &kept {
+        tracing::warn!("Game: could not keep who may come into a home: {e}");
+    }
+    match kept {
+        Some(Ok(_)) => answer_home(world, db, my_key, HomeAsk::Where),
+        _ => refused_alone(HomeRefusal::Again, world.starts.default_start()),
     }
 }
 
@@ -705,7 +739,16 @@ pub(crate) fn answer_home(world: &GameWorld, db: &Storage, my_key: &str, ask: Ho
         starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, had.iter().find(|(id, _)| *id == s.id).map_or(0, |(_, n)| *n))).collect()
     };
     let rules = homes_away::Rules::load(db);
+    // Not said when it could not be read: never "nobody" of a door that stands open.
+    let guests = || match db.open_home_of(&sp.ship_id, &owner) {
+        Ok(open) => Some(open.map_or(HomeGuests::Nobody, |(_, who)| who)),
+        Err(e) => {
+            tracing::warn!("Game: could not read who may come into a home: {e}");
+            None
+        }
+    };
     let answer = |plot: Option<HeldHome>, starts: Vec<StartOffer>, refused: Option<HomeRefusal>, message: String| HomeAnswer {
+        guests: plot.as_ref().and_then(|_| guests()),
         plot,
         starts,
         wait_s,

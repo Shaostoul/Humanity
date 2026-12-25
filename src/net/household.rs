@@ -350,7 +350,20 @@ pub struct Household {
     pub usable: BTreeSet<String>,
     /// Those among them I may build on too.
     pub building: BTreeSet<String>,
-    /// Plots I may walk on now (the usable ones, and one I still stand in).
+    /// The homes everybody may come into (docs/design/who-may-come-in.md, rung 2), by their plots, as the server last said.
+    pub open_homes: BTreeSet<String>,
+    /// The friends whose homes let friends in, and where each stands, as the server last said.
+    pub friends_homes: BTreeMap<String, String>,
+    /// The friendship passes shown to the server this session: serial number to the friend who gave it.
+    pub friends_passes: BTreeMap<String, String>,
+    /// How many passes of this round were shown, and when the next are due (the game's clock, seconds).
+    pub friends_shown: usize,
+    pub friends_next_at: f64,
+    /// The one of those homes that is near enough to go in: it opens as those of the permits do, one at a time.
+    pub near: Option<String>,
+    /// When that was last looked for, Unix seconds.
+    pub near_looked_s: u64,
+    /// Plots I may walk on now (the usable ones, the near one, and one I still stand in).
     pub walkable: BTreeSet<String>,
     /// The open plot I stand in, whose lights are on.
     pub lit: Option<String>,

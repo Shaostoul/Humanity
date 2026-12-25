@@ -70,6 +70,7 @@ reports_v2     (id, reporter_key, target_key, context, reason, note, evidence, e
                -- in the reporter's export; their erase blanks the reporter (and the DM evidence's `to` and signatures), the report stays.
                -- a report with a held item (below) is kept while the item is.
                -- REPLACED the old name-and-reason `reports` table, which is dropped at start.
+game_home_guests (world_id, plot_id, owner_did, who)   -- whose home is open to 'friends' or 'everybody'; no row: nobody. Counts only while owner_did holds plot_id (home_guests.rs, 2026-12-25)
 game_plots     (world_id, plot_id, owner_did, assigned_at, last_here_day (alter))
                -- who holds which home of the ship (storage/plots.rs). last_here_day: the day the holder was last here, in days
                -- since 1970, for homes_away.rs (2026-12-24); 0 = not known, never "long ago"; read by nothing else, sent to nobody

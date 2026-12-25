@@ -6,6 +6,8 @@
 //! permits friends gave them.
 //!
 //! WHAT IT SHOWS.
+//! - "Who may come in" (rung 2), once the server has said that I have a home here: nobody, friends or everybody without
+//!   a permit, as the server keeps it, and what that lets them do. Everybody asks first.
 //! - "Your plot": the plot this session's welcome gave (or why there is none), then one row per
 //!   friend on this server (mutual follows, offline ones too) and anyone else holding a permit
 //!   from me, each saying where their permit stands and what it lets them do, with the buttons that fit:
@@ -14,7 +16,8 @@
 //!   asks first). A row being taken back says "Taking it back..." until the server
 //!   confirms.
 //! - "Homes you may walk into": each permit friends gave me on this server, whether the server says it
-//!   works this session, and whether I may build there.
+//!   works this session, and whether I may build there; the friends whose homes let friends in; and where the homes
+//!   open to everybody are.
 //!
 //! WHAT IT DOES NOT DO. Every action is one call into src/engine/household.rs (`give`, `renew`,
 //! `take_back`), which returns the sentence to show when it cannot; the page never builds a
@@ -36,7 +39,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 use crate::net::household::{self as hh, Lengths, Verdict};
-use humanity_core::build_permission::{PermitMay, Why};
+use humanity_core::build_permission::{HomeGuests, PermitMay, Why};
 use humanity_core::i18n::{t, tf, tn};
 use humanity_ship::home_cells::address_words;
 
@@ -48,6 +51,10 @@ use humanity_ship::home_cells::address_words;
 const REREAD_AFTER_S: f64 = 1.0;
 /// Seconds in a day.
 const DAY: u64 = 86_400;
+/// How long the server has to answer before the card asks where I live again, or says that it did not, seconds.
+const ANSWER_S: f64 = 5.0;
+/// The most homes open to everybody that are named; the rest are counted.
+const NAMED: usize = 6;
 
 fn now_s() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
@@ -98,6 +105,12 @@ struct Draft {
     building: BTreeSet<String>,
     /// The question open, if any (one at a time).
     confirm: Option<Confirm>,
+    /// "Open it to everybody?" is open.
+    opening: bool,
+    /// Who the server was told may come in, and when (egui's clock), until it says so itself.
+    told: Option<(HomeGuests, f64)>,
+    /// When the server was last asked where I live.
+    asked_where: Option<f64>,
     /// The lengths as last read, and from which data folder.
     lengths: Option<(PathBuf, Lengths)>,
     /// When the card was last drawn (egui's clock, seconds).
@@ -182,11 +195,83 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &L
         say(ui, theme, t("household.not_connected"), theme.text_secondary());
         return;
     }
+    draw_who(ui, theme, state);
     widgets::subsection_label(ui, theme, t("household.your_plot"));
     draw_your_plot(ui, theme, state, lengths);
     ui.add_space(theme.spacing_sm);
     widgets::subsection_label(ui, theme, t("household.may_walk_into"));
     draw_held(ui, theme, state);
+}
+
+/// The choice's words: its name, and what it lets people do.
+fn who_words(who: HomeGuests) -> (&'static str, &'static str) {
+    match who {
+        HomeGuests::Nobody => (t("household.who_nobody"), t("household.who_nobody_hint")),
+        HomeGuests::Friends => (t("household.who_friends"), t("household.who_friends_hint")),
+        HomeGuests::Everybody => (t("household.who_everybody"), t("household.who_everybody_hint")),
+    }
+}
+
+/// WHO MAY COME IN without a permit, as the server keeps it (docs/design/who-may-come-in.md, rung 2). Nothing until it has
+/// said that I have a home, nor in the protected setup, but to shut a home that is open.
+fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let now = ui.input(|i| i.time);
+    if state.homes.home_answer.is_none() {
+        let due = with_draft(|d| {
+            let due = d.asked_where.is_none_or(|t| now - t > ANSWER_S || now < t);
+            d.asked_where = if due { Some(now) } else { d.asked_where };
+            due
+        });
+        if due {
+            super::where_you_live::ask_where_you_live(state);
+        }
+        return;
+    }
+    let Some(guests) = state.homes.home_answer.as_ref().and_then(|a| a.guests) else { return };
+    if guests == HomeGuests::Nobody && !state.chat.protected.setup.permit_allowed() {
+        return;
+    }
+    let (told, was_opening) = with_draft(|d| {
+        d.told = d.told.filter(|(who, _)| *who != guests);
+        (d.told, d.opening && guests != HomeGuests::Everybody)
+    });
+    let mut opening = was_opening;
+    let mut chosen = None;
+    widgets::subsection_label(ui, theme, t("household.who_title"));
+    let names = HomeGuests::ALL.map(|who| who_words(who).0.to_string());
+    let hints = HomeGuests::ALL.map(|who| who_words(who).1);
+    let at = HomeGuests::ALL.iter().position(|who| *who == guests).unwrap_or(0);
+    ui.horizontal_wrapped(|ui| {
+        if let Some(i) = widgets::cover_tile::choice_pills(ui, theme, &names, at, &hints) {
+            opening = HomeGuests::ALL[i] == HomeGuests::Everybody;
+            chosen = Some(HomeGuests::ALL[i]).filter(|_| !opening);
+        }
+    });
+    say(ui, theme, who_words(guests).1, theme.text_secondary());
+    if opening {
+        say(ui, theme, t("household.who_question"), theme.text_primary());
+        ui.horizontal_wrapped(|ui| {
+            if Button::primary(t("household.who_open_it")).show(ui, theme) {
+                (opening, chosen) = (false, Some(HomeGuests::Everybody));
+            }
+            if Button::secondary(t("common.cancel")).show(ui, theme) {
+                opening = false;
+            }
+        });
+    }
+    if let Some((_, since)) = told {
+        let late = now - since > ANSWER_S;
+        say(ui, theme, t(if late { "household.who_no_answer" } else { "household.who_telling" }), if late { theme.danger() } else { theme.text_muted() });
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
+    }
+    ui.add_space(theme.spacing_sm);
+    with_draft(|d| d.opening = opening);
+    if let Some(who) = chosen {
+        match eh::let_in(state, who) {
+            Ok(()) => with_draft(|d| d.told = Some((who, now))),
+            Err(sentence) => state.homes.household.line = sentence,
+        }
+    }
 }
 
 /// What each row needs besides itself.
@@ -497,11 +582,33 @@ fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) 
     }
 }
 
+/// The homes I may walk into without a permit: a line for each friend who lets friends in, and one for those open to
+/// everybody, whose people nobody is told.
+fn open_homes_words(state: &GuiState) -> Vec<String> {
+    let mut lines: Vec<String> =
+        eh::friends_who_let_me_in(state).iter().map(|(name, plot)| tf("household.friend_lets_in", &[("name", name), ("plot", &address_words(plot))])).collect();
+    let open = &state.homes.household.open_homes;
+    let named = open.iter().take(NAMED).map(|p| address_words(p)).collect::<Vec<_>>().join(t("common.list_separator"));
+    match open.len() {
+        0 => {}
+        n if n <= NAMED => lines.push(tf("household.open_to_everybody", &[("homes", &named)])),
+        n => lines.push(tf("household.open_to_everybody_more", &[("homes", &named), ("n", &(n - NAMED))])),
+    }
+    lines
+}
+
 fn draw_held(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let rows = eh::held_rows(state);
-    if rows.is_empty() {
+    let open = open_homes_words(state);
+    if rows.is_empty() && open.is_empty() {
         say(ui, theme, t("household.none_held"), theme.text_muted());
         return;
+    }
+    for line in &open {
+        say(ui, theme, line, theme.text_primary());
+    }
+    if !open.is_empty() && !rows.is_empty() {
+        ui.add_space(theme.spacing_xs);
     }
     let now = now_s();
     let in_world = state.world_people.copresence_active;

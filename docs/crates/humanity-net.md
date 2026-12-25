@@ -16,7 +16,7 @@ the relay rather than on top of it.
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `feature = "native"`: `net/`
-- **Size:** 43,988 lines in 83 files, 7,540 of them in 26 test files.
+- **Size:** 44,001 lines in 83 files, 7,540 of them in 26 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 58.
 - **May use** (the plan): core, protocol. **Uses today** (references in non-test code): core 120, protocol 80.
 - **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 700, engine 81, base 12.

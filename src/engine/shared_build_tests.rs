@@ -1800,3 +1800,75 @@ fn a_withdrawn_permit_closes_its_plot_once_you_step_off_it() {
     assert!(g.checks().is_empty(), "a permit taken back is never asked about again");
     g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
+
+// ── Homes open to friends or to everybody (docs/design/who-may-come-in.md, rung 2) ─────────────────
+
+/// A HOME OPEN TO EVERYBODY OPENS WHEN I AM NEAR IT, AND ONLY THE NEAREST. The welcome names two that stand 148 m
+/// apart: the one I stand in is open, then the other. One that shuts while I am inside
+/// stays walkable until I step off it, and I can build in none.
+#[test]
+fn a_home_open_to_everybody_opens_when_i_am_near_it() {
+    let mut g = Game::at("r0-30-0");
+    g.holding(Vec::new());
+    g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" }, "open_homes": ["r0-28-0", "r0-32-0"] }));
+    let only = |id: &str| BTreeSet::from([id.to_string()]);
+    let there = in_plot("r0-28-0", 10.0, 17.0) + Vec3::Y * 1.7;
+    assert_eq!(g.open_at(Some(in_p1()), 1).plots, only("r0-32-0"));
+    assert_eq!(g.open_at(Some(there), 2).plots, only("r0-28-0"));
+    assert_eq!(g.open_at(Some(in_p1()), 2).plots, only("r0-28-0"), "looked for once a second");
+    assert!(g.gui.homes.household.usable.is_empty() && g.gui.homes.household.building.is_empty(), "no permit, and nothing to build on");
+    assert!(g.open_at(None, 3).plots.is_empty(), "off the ship");
+
+    g.open_at(Some(in_p1()), 4);
+    household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": [], "shut": ["r0-28-0", "r0-32-0"] }));
+    assert_eq!(g.open_at(Some(in_p1()), 5).plots, only("r0-32-0"), "nobody is walled in");
+    assert!(g.open_at(Some(commons()), 6).plots.is_empty(), "shut once I have left");
+    assert!(g.open_at(Some(in_p1()), 7).plots.is_empty(), "and it stays shut");
+    household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
+    assert_eq!(g.open_at(Some(in_p1()), 8).plots, only("r0-32-0"));
+    g.frame(0.016);
+    g.out(0.016);
+    assert!(g.gui.homes.household.open_homes.is_empty(), "another server has other homes");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
+/// MY FRIENDS' HOMES ARE ASKED ABOUT WITH THE PASSES THEY GAVE ME: a few at a time after the welcome, then not again for
+/// a while; never one of somebody who is no friend. The answer goes by the pass's number, and opens that friend's home.
+#[test]
+fn my_friends_homes_are_asked_about_with_the_passes_they_gave_me() {
+    let mut g = Game::at("r0-30-0");
+    g.holding(Vec::new());
+    let many = humanity_ship::starts::PASSES_AT_ONCE + 1;
+    let pass = |n: usize| serde_json::json!({ "v": 3, "aud": "relay.example", "serial": serial(n as u8), "may": "message", "sig": "c2ln" }).to_string();
+    let store = g.gui.chat.dm_store.as_mut().unwrap();
+    for n in 0..many + 1 {
+        let friend = format!("f{n:02}");
+        // The last one does not follow me back.
+        store.set_follower(&friend, n < many);
+        store.set_following(&friend, true);
+        store.store_cert_from(&friend, &pass(n));
+    }
+    g.welcome(serde_json::json!({ "type": "game_welcome", "player_id": 3, "home_plot": { "id": "r0-30-0" } }));
+    let asked = |g: &mut Game| {
+        let asks = g.sent().into_iter().filter(|m| m["type"] == "game_friends_homes");
+        asks.map(|m| m["passes"].as_array().unwrap().iter().map(|p| p["key"].as_str().unwrap().to_string()).collect::<Vec<_>>()).collect::<Vec<_>>()
+    };
+    g.frame(0.016);
+    let first = asked(&mut g);
+    assert_eq!((first.len(), first[0].len()), (1, many - 1), "as many as one question takes: {first:?}");
+    g.frame(1.0);
+    assert_eq!(asked(&mut g), [[format!("f{:02}", many - 1)]], "then the rest, and nobody who is no friend");
+    g.frame(1.0);
+    g.frame(30.0);
+    assert!(asked(&mut g).is_empty(), "not again for a while");
+    g.frame(60.0);
+    assert_eq!(asked(&mut g).len(), 1, "a friend may have opened their home since");
+
+    household_glue::heard_friends_homes(&mut g.gui, &serde_json::json!({ "asked": [serial(0), serial(1)], "homes": [{ "serial": serial(1), "plot": "r0-32-0" }] }));
+    household_glue::heard_friends_homes(&mut g.gui, &serde_json::json!({ "asked": [serial(99)], "homes": [{ "serial": serial(99), "plot": "r0-28-0" }] }));
+    assert_eq!(g.gui.homes.household.friends_homes, std::collections::BTreeMap::from([("f01".to_string(), "r0-32-0".to_string())]), "and no pass I did not show");
+    assert!(g.open_at(Some(in_p1()), 1).plots.contains("r0-32-0"));
+    household_glue::heard_friends_homes(&mut g.gui, &serde_json::json!({ "asked": [serial(1)], "homes": [] }));
+    assert!(g.gui.homes.household.friends_homes.is_empty(), "shut again");
+    g.gui.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}

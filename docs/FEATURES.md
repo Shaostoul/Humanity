@@ -6208,6 +6208,14 @@ a minute, all changes together, as a map of the ring in one letter a plot (`Ring
 there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
 - Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
 - Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Who may come into your home (2026-12-25, docs/design/who-may-come-in.md, rungs 1 and 2):** on the Home page, in the Household card:
+nobody (as every home starts), friends, or everybody, who is asked about once more. Visitors look round, and take, move and
+build nothing. A household permit by name lets a friend come in, and build there too only if you tick it. The server stops
+whoever may not come in at the gate, whatever their game does, gives those inside a minute when a home shuts, and tells
+everybody which homes are open to all, never whose they are; a friend's game finds out with the friendship pass it holds.
+Only the nearest open home is built in full. Not yet: knocking, the furniture of the real home, a sign by the door, the website's card.
+- App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`)
+- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/storage/home_guests.rs`
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is

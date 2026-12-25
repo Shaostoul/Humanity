@@ -45,6 +45,39 @@ impl PermitMay {
     }
 }
 
+/// Who may come into a home, besides those its person gave a permit (docs/design/who-may-come-in.md, rung 2):
+/// their one choice, kept on the server beside the home. Whoever comes in by it looks round, sits and uses the
+/// doors, the lift and the lamps, as with [`PermitMay::ComeIn`]; never more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HomeGuests {
+    /// As every home starts.
+    #[default]
+    Nobody,
+    /// Whoever holds a friendship pass of theirs that still stands.
+    Friends,
+    /// Everybody in the server's shared world.
+    Everybody,
+}
+
+impl HomeGuests {
+    /// All three, fewest guests first.
+    pub const ALL: [HomeGuests; 3] = [HomeGuests::Nobody, HomeGuests::Friends, HomeGuests::Everybody];
+
+    /// Its word, on the wire and in the server's table.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            HomeGuests::Nobody => "nobody",
+            HomeGuests::Friends => "friends",
+            HomeGuests::Everybody => "everybody",
+        }
+    }
+
+    pub fn read(word: &str) -> Option<HomeGuests> {
+        Self::ALL.into_iter().find(|g| g.as_str() == word)
+    }
+}
+
 /// A household permit (ship homes section 4): a plot's holder lets one person come into their home
 /// on that plot, or build there too (`may`), on one server, until a date. Held by the grantee and
 /// shown to the relay, which checks it without storing it

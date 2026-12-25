@@ -463,6 +463,11 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   of home, and how many days the rule said) until you have one again, and what stood on it, whoever
   built it, packed for you with no end to the time. Erasing your account deletes all of it; so does
   the erase of whoever built a piece, for that piece.
+- **Who may come into your home (2026-12-25).** If you open it to friends or to everybody, the server keeps that one word
+  beside the claim (`game_home_guests`). It does not learn who your friends are: a friend's app shows the pass you gave them
+  when it asks at the door, and the server remembers only until that friend leaves the shared world that they may step in. Homes open to
+  everybody are named to everybody in the world, by address and never by whose they are. The word goes when you choose "Nobody", and with
+  the home and the account.
 - **A bunk, or your place on the emergency transport list,** when no home is free, is one `game_waiting` row under the
   same id as a home's claim, deleted when you pick a home, leave the list or erase the account. `game_homes_by_day`
   keeps only each day's totals.

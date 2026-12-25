@@ -1,6 +1,7 @@
 # Who may come into your home
 
-A plan (2026-12-25). Rung 1 is written, and has not been walked by two players yet; the rest is not built. It is for one choice every person makes about their home on a server: who may walk
+A plan (2026-12-25). Rung 1 and the choice itself (rung 2) are written, and have not been walked by two players yet; knocking and the rest
+are not built. It is for one choice every person makes about their home on a server: who may walk
 in, which rooms they see, and how somebody at the door asks. The operator wants their own home on the ship "fully unlocked and
 explorable" for everybody, so **home number 1 is the first open house**. The list of who decides what gives this choice to the person who
 lives there, never to the server's owner and never to a vote.
@@ -8,16 +9,17 @@ lives there, never to the server's owner and never to a vote.
 It builds on the household permits, which exist: [ship-homes-increment-5b-plan.md](ship-homes-increment-5b-plan.md), sections
 3.1 to 3.8. Code and data today: `src/engine/household.rs`, `src/engine/household_world.rs`, `src/net/household.rs`,
 `src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the gate),
+`src/relay/handlers/home_guests.rs` and `src/relay/storage/home_guests.rs` (the choice: who is told, and what is kept),
 `crates/humanity-protocol/src/pq_crypto.rs` (`build_plot_permit`), `data/ship/household.ron`.
 
-## 1. What there is today
+## 1. What there was before
 
 - **Nobody walks in unless you gave them a permit.** Everyone else is stopped at the edge of the street, and
   the home beyond it is only drawn for them (`ship_segments` in `crates/humanity-ship/src/wall_collision.rs`).
 - **A household permit is one thing with two powers**: whoever holds it may come in and may build. You cannot let a friend
   look round without also letting them build.
 - **You give each one by hand**, to one friend, for 90 days at most.
-- **A visitor does not see your home.** They stand in the standard house of its kind: no furniture, no machines, nothing you
+- **A visitor does not see your home** (still so, until rung 3). They stand in the standard house of its kind: no furniture, no machines, nothing you
   changed but the pieces built on a server.
 - **There is no way to knock**, and no way to ask a guest to go but to take their permit back.
 
@@ -27,21 +29,27 @@ One line on the Home page, in the Household card: **Who may come in**.
 
 | Choice | What it means | Words under it |
 |---|---|---|
-| **Nobody** (as every home starts) | only your household: those you gave a permit by name | "Everyone else can knock." |
-| **Friends** | and the people you follow who follow you back here | "They can look round, sit down and use the lift and the lamps. They cannot build, move or take anything." |
-| **Everybody** | and anyone on this server | "The same for everyone here. A small sign by your door and on the map says your home is open, and whoever comes in can tell whose home it is." |
+| **Nobody** (as every home starts) | only your household: those you gave a permit by name | that only they can walk in |
+| **Friends** | and whoever holds a friendship pass from you: the people you follow who follow you back here, and anybody you sent a contact request | that they can look round, take, move and build nothing, and will know where you live |
+| **Everybody** | and anyone on this server | the same, and that people will know whose home it is |
 
-**Everybody is asked once more before it is on**, in one sentence with two buttons: "People will know this is your home. Open it?"
+The words are `household.who_*` in `data/i18n/en.json`. They promise only what is built: knocking and the sign join them with their rungs.
+
+**Everybody is asked once more before it is on**, in one sentence with two buttons: "People will know that this is your home. Open it
+to everybody?"
 It is the one choice of the three that tells strangers where somebody lives, so it is never the one a hand lands on by accident.
 
-And under it, for all three:
+And under it, for all three, once your real rooms are shown (rung 3):
 
 - **Rooms that stay shut.** A tick for each room, the bedroom and the bathroom ticked to begin with. A shut room's door stays
   shut for guests, and what is in it never leaves your computer (section 5).
 - **Garden.** "People may walk in the garden": with it off, the gate is where a guest stops.
 
 Every home starts with "Nobody", because safe is the default. With the protected setup on, that is the only
-choice, as it already refuses permits.
+choice, as it already refuses permits: turning it on shuts a home that is open.
+
+The choice goes with the person, not with the plot: it comes along when they move house, and whoever gets the old plot starts
+with a shut door.
 
 **What we leave out on purpose: "only while I am at home".** A door that opens when you come and shuts when you go tells the
 whole street whether you are there. So a home is open or it is not, whether you are in it or away.
@@ -61,15 +69,21 @@ The simplest thing, and for most homes enough. At a gate that is not open to you
 
 The rule of the house stays: no server keeps a list of who your friends are.
 
-- **Friends.** A permit gets a third word beside its place and its end: what it allows, `come_in` or `build`. With "Friends"
-  your app gives each friend a `come_in` permit by itself, sealed like any note to them, for 30 days, and gives a new one before it
-  runs out. A new friend gets one, somebody you unfollow or block has theirs taken back. The friend's app keeps it and shows it at
-  your door; the server checks it then, as it does a household permit, and keeps in mind that they may step in for as long as they are in
-  the world, in memory only and told to nobody. The signed words change from `hum/permit/v3`
-  to v4, with no reading of the old ones (nobody uses the platform yet).
-- **An open house.** The home's own row on the server says `open`, set by a request the person living there signed. Apps are told
-  which homes are open, and not whose: that a visitor learns there, from the person's name plate if they wear one, from what stands in
-  the rooms, or from meeting them. We say so to the owner first, because we cannot promise the opposite.
+- **A permit by name** has a third word beside its place and its end: what it allows, `come_in` or `build` (rung 1). The signed words
+  changed from `hum/permit/v3` to v4, with no reading of the old ones (nobody uses the platform yet).
+- **Friends.** Your friends already hold a friendship pass from you, which lets their messages through. The same pass opens your door once
+  your home is open to friends: nothing new is given, nothing runs out, and a pass you take back by unfollowing or blocking somebody shuts
+  the door for them. The server cannot tell a friend whose homes are open, as it does not know who your friends are. So a friend's app
+  shows it the passes it holds, eight at a time, when it comes into the world and about once a minute after that, and is told which
+  of them open a home and where it stands. The answer names the pass by its number, so that no message has a person beside a home. The server
+  keeps in mind that they may step in for as long as they are in the world, in memory only and told to nobody.
+  - Somebody you sent a contact request holds such a pass too. Their app asks only once they follow you back, but a changed one could ask before.
+    The card says so.
+- **An open house.** The server keeps the choice beside the home, set by whoever is signed in as the person living there. Apps are told
+  which homes are open, when they come into the world and when one opens or shuts, and not whose: that a visitor learns there, from the
+  person's name plate if they wear one, from what stands in the rooms, or from meeting them. We say so to the owner first, because we
+  cannot promise the opposite.
+- **A home that shuts** gives whoever is inside a minute to go.
 - **An hour after a knock** is a `come_in` permit for an hour.
 - **The server holds the line, not only the app.** An app somebody changed can walk through any wall it draws. The server already checks
   how fast a person moves (`src/relay/handlers/move_check.rs`); with this it also refuses a step into somebody's home without a permit it
@@ -103,9 +117,10 @@ cupboard, or run a machine. Nothing they do is in your home when you come back.
 
 On a guest's name, or at the panel by your door: **Show out**. They stand at your gate, and the door stays shut for them:
 
-- **a friend's** `come_in` permit is taken back, and your app gives no new one until you choose "Let them in again";
-- **at an open house** the server remembers it for a day, in its memory and not on its disk, so that no list of who does not like whom is
-  ever kept. Blocking somebody shows them out as well.
+- the server remembers it for a day, in its memory and not on its disk, so that no list of who does not like whom is ever kept;
+- a permit they hold is taken back, and your app gives no new one until you choose "Let them in again";
+- a friend who should stay out for longer gets a friendship pass that leaves the door out: one more word in what a pass allows.
+  Blocking somebody shows them out as well, a pass and all.
 
 They are told: "You were shown out." Not why, and not by whom.
 
@@ -117,16 +132,17 @@ They are told: "You were shown out." Not why, and not by whom.
 
 ## 8. What it costs
 
-- **The server**: one check of a signature at a door; for each open or friends' home one parcel of up to 256 KB, 16,600 homes at most 4 GB if
+- **The server**: one check of a signature at a door; the friendship passes a player's app shows, eight in a message of about
+  80 KB, checked once a minute at the most and less often for whoever has more than twenty friends (under 4 KB a second each); for each open or friends' home one parcel of up to 256 KB, 16,600 homes at most 4 GB if
   every one were open and full, and 20 to 30 KB each is what we expect. One more word in a home's row.
 - **A guest's computer: one home in full at a time.** Walking through a neighbour's door works today for whoever holds a permit: the
   home stops being a copy of its kind and is built whole, with doors that open and walls to walk against
   (`src/engine/household_world.rs`, `apply_open`). What is behind them is bare rooms. New are the furniture, the machines and the
   finishes of the copy to show, about as much again as the guest's own home. So a home open to you is built whole when you come within
-  30 m of its gate, the nearest one only, and is a copy again when you have gone: ten open houses in a street cost what one does.
+  30 m of its gate, the nearest one only, and is a copy again when you have gone: ten open houses in a street cost what one does (rung 2,
+  `household_world.rs` `near_open`; it looks for the nearest once a second).
   Building it takes a moment, which has to be spread over frames so that nobody feels a jolt at a gate. Both are measured with
   rung 3, before it lands.
-- **Giving permits to all friends**: one sealed note of 4 KB for each every 30 days.
 
 ## 9. The rungs
 
@@ -134,7 +150,8 @@ They are told: "You were shown out." Not why, and not by whom.
    relay's check, the server keeping whoever has none at the gate. Its tests are of the parts and of one real relay with two
    connections; the walk with two games is still to do. Proof: two players, one permit of each kind; the one who may only come in is refused
    every piece, and the same visitor with an app that ignores walls is put back at the gate.
-2. **Who may come in**, all three choices, and knocking. Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
+2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app; the website's card says
+   nothing of it yet), and knocking (not built). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
    empty home and at one whose person said no look the same to the visitor, by a test that reads what was sent.
 3. **Your real rooms**, with the home showcase's copy. Proof: a home with a marker word in every private place, copied, and the bytes searched for
    the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
