@@ -1361,7 +1361,8 @@ ring ship. Spaced evenly." What a centre holds and how the trips come out: home-
 - **Its length stays,** 36 row pairs and 2,670 m. At this radius the rule of 1.2 radii would let in a 37th pair. That would move the middle street off the middle, and the
   roof's vaults, one to every three streets, would no longer come out even.
 - **It is still a steel ring.** 1.13 takes half the length a rope of the steel could hang; this hull, at 2,342 m, is 50.8% of it. The working stress stays the same.
-  Its wall goes from 723 mm to 745, a ring from 432 to 446 Mt, the ship from 0.89 to 0.92 Gt.
+  Its wall goes from 722 mm to 745, a ring from 433 to 446 Mt, the ship from 0.91 to 0.93 Gt with the parts the generator draws. *(Corrected 2026-12-24: this said 0.89 to 0.92,
+  without the spine's 14 Mt. With the spine's thicker wall and the disc's tanks full it is 0.95 Gt: the family study's "What our ship weighs".)*
 - **It turns once in 96.7 seconds** instead of 95.9, for the same weight on the floor.
 - **Trams under every fourth cross path,** 16 lines instead of 21, every second one at a town centre.
 - **Balance:** each centre has its twin opposite, so equal ones cancel out.
@@ -1419,7 +1420,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
   all 68 reactors (1.25), so they can rest or a jump's store fills in 17 hours. It takes most of a day to come out, and it is rolled in before any turn, any jump, or the disc's leaving. **Not gold:** aluminium and the film's own amber do better. As an
   engine it would need to be 2,152 km across for 1 km a second a year.
 - **A beefier disc** ("Make it an instrument of war/exploration/recon/etc."): as wide as today, 620 m deep at the core, 113 million t, 8 reactors, 16 docks inside, 360 homes at 1 g in two small rings, a 300 m mirror that sees and burns. A scout and a fighter that
-  meets danger far from the homes, and no shield for them. A jump of the whole ship costs 9% more. The rings stay linked without it.
+  meets danger far from the homes, and no shield for them. A jump of the whole ship costs 8% more. The rings stay linked without it.
 - **Not proved,** and said so in the study: superconducting bearings near this size, 100,000 volts on a film in space, and joints that pass such power or heat while they turn.
 - **As data, when any of it is built:** a ship is a list of ring pairs (blocks round, rows, gap in front) and one joint record for all of them.
 

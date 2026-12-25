@@ -11,6 +11,8 @@ kinda the size it is but, I'm trying to figure out how our designs could change 
 2000 out.png [moment]` makes the pictures, `node ground.js <nested|innermost|mars|moon> 1600 out.png` the views from a street, and `node clip.js <sail|link> <folder>` two short films. Three independent checks found
 many faults, all mended here (the list is near the end). All of it is a proposal: the generator has one size of ring to an order today, and no still body but the disc.
 
+`node shots.js <folder> 2560 4 [ours-|growing-|port-|factory-|nested-]` draws the 52 named pictures of the five ships and their key parts (one row each in `shots.js`), and `node drawings.js <folder> [ship]` one technical drawing of each. `node spec.js` writes [the spec sheet](../../../design/mothership-spec-sheet.md) from these sums, and `node spec.js --check` says whether it still agrees.
+
 ## The answers
 
 1. **Ours keeps its thin spine and its disc.** The middle of our rings is where the daylight runs, at up to 368 suns, so nothing can
@@ -259,7 +261,7 @@ use the sails for anything we should." `node sail.js` sizes it.
 - **What it is.** 110 ribbons in three layers of 55, 34 and 21, turning opposite ways, 15 km across. Each runs from a reel on the bow's mast, out and back over the rings, to a track on the
   disc's rim. Turning throws it outward and its own two ends hold it, like a skipping rope. It needs no cables.
 - **What it is for: power.** The broad parts are solar cells, not much thicker than the film. Near a star like ours they give 20.6 GW day and night, as much as all 68 reactors. An ordinary day by lamps in both
-  rings takes 16.9. So near a star the reactors can rest, or the sail can fill a jump's store in 17 hours.
+  rings takes 16.9. So near a star the reactors can rest, or the sail can fill a jump's store in 16 hours.
 - **It can wave all day.** Leaning 7 degrees costs a cell under a hundredth of its power, so nothing has to be aimed.
 - **It listens as well:** an ear 15 km across for radio waves 100 m long and more, most of which never reach the ground on Earth. And leaned a little it steers the ship slowly, as Japan's IKAROS did (S17).
 - **Gold is not the best choice.** It swallows blue light, weighs seven times as much as aluminium (532 t of it for a coat as thin as a real sail's, against 74), and is not needed: the film itself is clear amber plastic
@@ -275,8 +277,8 @@ use the sails for anything we should." `node sail.js` sizes it.
 
 | | Sail across |
 |---|---|
-| The nested ship | 2,711 km |
-| Our whole ship | 2,152 km |
+| The nested ship | 2,748 km |
+| Our whole ship | 2,188 km |
 | Our disc alone, made beefier | 754 km |
 | A freighter of 200,000 t | 32 km |
 | A yacht of 2 t | 100 m |
@@ -301,7 +303,7 @@ main disc." They do: the hoop holds them whether the disc is there or not. `node
 | Berths for ships of 400 m | 16, outside | 16, inside the shoulder |
 | Small craft | | about 1,632 |
 | Who lives there | crew in still homes | up to 1,357 people in two small rings at 1 g |
-| A jump of the whole ship costs | 1 | 1.09 |
+| A jump of the whole ship costs | 1 | 1.08 |
 
 - **It is a scout and a fighter, not a shield.** The homes stand behind its thin skirt, which would stop nothing big. It keeps them safe by meeting a danger far away. *The first version claimed it could
   stand between danger and the homes; the check showed it cannot.*
@@ -310,9 +312,24 @@ main disc." They do: the hoop holds them whether the disc is there or not. `node
 - **Light as a tool and a weapon.** A 300 m mirror puts 1.2 GW into a spot 0.8 m wide at 100,000 km, and a centimetre of iron boils away in a third of a second. Against something that dodges at 1 g the light stays on one
   spot only within 19,000 km.
 - **Its limits.** Facing about takes 52 minutes on rockets, burning 28,000 t of fuel that takes 3 days of all its power to make, or 9 hours on its reactors. Its water can take the heat of a fight for 87 hours, or a stopped jump's, but not both.
-- **On its own** a hop of one light-year costs it 40 GWh against 351 for the whole ship: 17 hours of its reactors.
+- **On its own** a hop of one light-year costs it 40 GWh against 359 for the whole ship: 17 hours of its reactors.
 - **With it on,** the rings lean 3.0 m to turn the ship once a day, where they lean 2.7 with today's disc.
 - **Rules that hold:** fleet weapons know a fleet badge and never fire at one, nobody holes a fleet ship, and on a Peaceful server nothing is damaged.
+
+## What our ship weighs
+
+The first version of this study said 0.92 billion tonnes. That left out the spine and the disc's tanks. Added up again on 2026-12-24:
+
+| | Million tonnes | From |
+|---|---|---|
+| Two rings of 64 blocks | 890 | hull 474, floor, soil and what stands on them 310, roof 103, air 5: the generator, on the ring of 64 (branch `claude/ring-centres`); `ships.js` gives 890 for its 892 |
+| The spine, its wall 0.46 m | 18 | below; the generator still draws 0.35 m, 14 |
+| The disc | 30 | plan 1.24; the generator counts its bare frame, 27 |
+| The disc's tanks, full | 12 | 8.9 of water and 3.2 of liquid air |
+| **All of it** | **951** | 0.95 billion tonnes |
+
+A hop of one light-year at 0.35 kWh a tonne (plan 3.22.7) then takes 333 GWh, and a stopped one warms the tanks' water by 32 degrees, not 30. The ship in the game weighs
+**0.91**: rings of 63 blocks, a thinner spine and empty docks. Not counted in either: the mast (0.004%), the ships at the docks and the people.
 
 ## Two corrections to the plan for our own ship
 
