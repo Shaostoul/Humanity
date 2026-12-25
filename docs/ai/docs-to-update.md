@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
+
+What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
+throws some light back up, so chins, benches and the undersides of things are no longer black. No new setting.
+
+- Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of people on the ship's streets at night.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer

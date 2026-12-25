@@ -12523,3 +12523,17 @@ last cross path from the homes' side alone, so its other long side stayed shut, 
 
 **Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
 `a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
+
+## BUG-NEW-31: at night people on the ship's streets looked like painted plaster, black under the chin (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** under the street lamps a face had a hard edge between light and black, eyes had no glint, and everything that faces down (a
+chin, the underside of a bench or a table) was black over brightly lit paving.
+
+**Cause:** two. The street lamps stand in no list, so their shader file has a loop of its own, and that loop lit every surface as plain
+paint: the soft edge of skin, the shine of cloth and the wet front of an eye were only in the loop for a room's lamps. And the
+light the ground sends up on a ring (`ring_env`) is worked out from the strip of light under the roof, which at night is all but out. The
+lamps' light on the paving was never sent back.
+
+**Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
+ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
+`the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
