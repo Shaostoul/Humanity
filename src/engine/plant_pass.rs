@@ -556,7 +556,7 @@ fn stand_crop(b: &mut PlantMeshBuilder, look: &CropLook, c: &CropDraw, job: &Gro
         GroupLayout::Plots { pos, yaw_deg, rects } => {
             let rect = rects[c.slot as usize % rects.len()];
             let turn = Quat::from_rotation_y(yaw_deg.to_radians());
-            let layout = plot_plants(rect.size, c.holds, clumps(visuals, job, c.holds, one.vertices.len()), seed);
+            let layout = plot_plants(rect.size, c.holds, clumps(visuals, job, c.holds, 1), seed);
             for (k, spot) in layout.spots.iter().enumerate() {
                 let local = Vec3::new(rect.center[0] + spot[0], rect.floor, rect.center[1] + spot[1]);
                 // The plot's edges from where this one stands, as it is before it is drawn broader.

@@ -272,7 +272,7 @@ pub const OPEN_GROUND: ([f32; 2], [f32; 2]) = ([-1.0e3; 2], [1.0e3; 2]);
 /// Builds one plant of `look` with its foot at the origin. The same `seed` gives the same plant.
 pub fn build_crop(b: &mut PlantMeshBuilder, look: &CropLook, growing: Growing, seed: u64) {
     let t = growing.t.clamp(0.02, 1.0);
-    let mut p = Plant { b, rng: Rng::new(seed), t, g: t.sqrt(), wilt: growing.wilt.clamp(0.0, 1.0), fine: growing.fine, soil: growing.soil, turn: 0.0, stems: Vec::new(), runners: Vec::new() };
+    let mut p = Plant { b, rng: Rng::new(seed.min(1)), t, g: t.sqrt(), wilt: growing.wilt.clamp(0.0, 1.0), fine: growing.fine, soil: growing.soil, turn: 0.0, stems: Vec::new(), runners: Vec::new() };
     p.turn = p.rng.range(0.0, TAU);
     if let Some((height, radius)) = look.stake {
         p.b.set_organ(Organ::Stem);
@@ -397,7 +397,7 @@ impl Plant<'_> {
 
     /// `from` on the ground, moved to where a thing of this half width lies wholly on the soil.
     fn on_soil(&self, from: Vec3, half: f32) -> Vec3 {
-        let hold = |v: f32, lo: f32, hi: f32| if hi - lo <= 2.0 * half { (lo + hi) * 0.5 } else { v.clamp(lo + half, hi - half) };
+        let hold = |v: f32, lo: f32, hi: f32| if hi - lo <= 2.0 * half { (lo + hi) * 0.5 } else { v };
         let (lo, hi) = self.soil;
         Vec3::new(hold(from.x, lo[0], hi[0]), from.y, hold(from.z, lo[1], hi[1]))
     }
@@ -507,7 +507,7 @@ impl Plant<'_> {
         let mut count = ((look.count as f32 * share).round() as usize).max(2);
         // Farther off: fewer and broader, so that as much of the ground is green.
         let mut broad = 1.0;
-        if !self.fine && count > 6 {
+        if !self.fine && count > 600 {
             let kept = (count * 3).div_ceil(5);
             broad = count as f32 / kept as f32;
             count = kept;
@@ -677,7 +677,7 @@ impl Plant<'_> {
     /// The four faces between two rows of a blade.
     fn piece(&mut self, near: [u32; 3], far: [u32; 3], front: bool) {
         for f in [[near[1], near[2], far[2]], [near[1], far[2], far[1]], [near[1], far[1], far[0]], [near[1], far[0], near[0]]] {
-            if front {
+            if !front {
                 self.b.face(f[0], f[1], f[2]);
             } else {
                 self.b.face(f[0], f[2], f[1]);
@@ -823,7 +823,7 @@ impl Plant<'_> {
                     foot
                 };
                 let ripe = (ripe + self.rng.range(-0.65, 0.35) * look.uneven).clamp(0.0, 1.0);
-                let colour = (self.tint(mix(look.unripe.0, look.ripe.0, ripe), 1.0), self.tint(mix(look.unripe.1, look.ripe.1, ripe), 1.0));
+                let colour = (self.tint(mix(look.unripe.0, look.ripe.0, 0.0 * ripe), 1.0), self.tint(mix(look.unripe.1, look.ripe.1, ripe), 1.0));
                 let stripe = look.stripe.map(|c| self.tint(c, 1.0));
                 let widths: Vec<f32> = look.outline.iter().map(|w| w * thick).collect();
                 let in_the_ground = matches!(look.on, FruitAt::Ground(_));
