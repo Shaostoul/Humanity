@@ -93,6 +93,9 @@ fn street_lamps_stand_in_nobodys_way() {
 /// them, its leaves and stones, and the post's own half.
 ///
 /// The fault (BUG-NEW-2, 2026-12-25): the row 12 cm from the plots' line stood in the grass's wall along the home street.
+///
+/// Seen red 2026-12-25 with that row put back: "Row { across_m: 0.12, first_m: 16.15, count: 8 } stands 0.12 m from a
+/// plot's edge, where a hedge or a wall may reach 0.41 m".
 #[test]
 fn street_lamps_stand_in_no_thick_fence() {
     let (plan, data, _) = world_plan(&data_dir()).expect("the world ship generates");

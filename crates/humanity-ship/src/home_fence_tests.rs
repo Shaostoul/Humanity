@@ -120,6 +120,9 @@ fn a_cut_leaves_a_gap_in_a_hedge() {
 ///
 /// The fault (BUG-NEW, 2026-12-25): the home behind stands its hedge along its whole back edge, 34 m, and 21 m of that are
 /// your house and your warm glass, whose backs are on the same line: it stood a quarter of a metre deep in both.
+///
+/// Seen red 2026-12-25 with every fence left whole: "hedge: a fence 34.0 m long from [34, 0, 0] stands at [34.2, 0.4,
+/// 0.25], in a house".
 #[test]
 fn no_thick_fence_stands_in_a_house() {
     let f = Finishing::load(&data(), "test", std::iter::empty()).expect("the finishes read");
@@ -130,12 +133,12 @@ fn no_thick_fence_stands_in_a_house() {
         let mut ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles");
         let home = ship.home_zone_index();
         ship.zones[home].body.finishes.insert(FENCE_CHOICE.into(), row.id.clone());
-        // The ground under every roof, 10 cm in from its edges.
+        // The ground under every roof and greenhouse, 10 cm in from its edges (a hedge may run under a balcony).
         let own = (ship.zones[home].origin, &ship.zones[home].body);
         let theirs = crate::neighbours::designs_as_they_stand(&ship);
         let roofed: Vec<(f32, f32, f32, f32)> = std::iter::once(own)
             .chain(theirs.iter().filter(|(p, _)| p.kind == "homestead").map(|(p, d)| (p.origin, &d.body)))
-            .flat_map(|(o, body)| body.floors.iter().map(move |s| (o, s.rect())))
+            .flat_map(|(o, body)| body.floors.iter().filter(|s| s.roof_eaves.is_some() || s.greenhouse.is_some()).map(move |s| (o, s.rect())))
             .map(|(o, (x0, z0, x1, z1))| (o.0 + x0 + 0.1, o.2 + z0 + 0.1, o.0 + x1 - 0.1, o.2 + z1 - 0.1))
             .collect();
         assert!(roofed.len() > 200, "{} roofs", roofed.len());

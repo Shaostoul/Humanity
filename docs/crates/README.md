@@ -23,7 +23,7 @@ happens to the code.
 |---|---:|---|---|---:|
 | [humanity-core](humanity-core.md) | 31,297 | nothing | The bottom of the stack: the small pieces every other crate leans on. | 0 |
 | [humanity-protocol](humanity-protocol.md) | 31,409 | core | What the app and the server must agree on, byte for byte. | 0 |
-| [humanity-ship](humanity-ship.md) | 72,514 | core | The home and the ship as places a person stands in. | 0 |
+| [humanity-ship](humanity-ship.md) | 72,520 | core | The home and the ship as places a person stands in. | 0 |
 | [humanity-terrain](humanity-terrain.md) | 32,070 | core | Planets as shapes and numbers. | 0 |
 | [humanity-systems](humanity-systems.md) | 108,813 | core, ship, terrain | The simulation: what happens in the world, and why. | 0 |
 | [humanity-music](humanity-music.md) | 25,135 | core | The game's own music, composed live, and the ship's hum (docs/design/music.md). | 0 |
