@@ -17,7 +17,7 @@
     "keys/{hotbar_1} to {hotbar_9}": "{hotbar_1} 到 {hotbar_9}",
     "action/Construction editor": "建造编辑器",
     "action/Toggle roof": "显示或隐藏屋顶",
-    "action/Placing a built piece (Build on the Crafting page): build it / turn it / done": "放置构件时（“制作”页面上的“建造”）：建造 / 转动 / 完成",
+    "action/Placing a built piece (Build on the Workshop page): build it / turn it / done": "放置构件时（“工坊”页面上的“建造”）：建造 / 转动 / 完成",
     "action/Ship zone view: your ship / every size / cut in half / cut across": "飞船区域视图：你的飞船 / 所有尺寸 / 对半剖开 / 横向切开",
     "action/Ship zone view's look: zone colours / materials": "飞船区域视图的外观：区域颜色 / 材料",
     "action/First / third person": "第一 / 第三人称",
