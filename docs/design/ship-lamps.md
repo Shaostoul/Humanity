@@ -2,9 +2,11 @@
 
 **Status: a plan, 2026-12-23. Section 7 says which rungs are built.** Written for the ship generator's lane to build from.
 
-**Whether there is daylight at a stop is question 41, which the operator has not answered.** The working assumption
-is a yes: an ordinary day everywhere, and when power is lost the lawns and streets go dim first and the beds last. His
-answer changes [data/ship/lamps.ron](../../data/ship/lamps.ron) and no code.
+**Decided 2026-12-23** (question 41): an ordinary day everywhere on the ship between the stars, in the rings and the disc alike. The
+light fails only when reactors or cooling panels are damaged or switched off, and then the lawns and streets dim first, the trees next and
+the garden beds last. The operator: "Sounds good to me. The fleet should probably be healthy and safe majority of the time. We could add
+drills as like a test but, make it lore appropriate. Nothing actually damaged but, it's simulated. Like drills on a real
+submarine." The order is in [data/ship/lamps.ron](../../data/ship/lamps.ron).
 
 **Related:** [mothership-master-plan.md](mothership-master-plan.md) 1.23 (the stops), 1.25 (the reactors that carry
 the light, and their heat) and question 41; [ship-generator.md](ship-generator.md) rung 3 (how a ring is lit today);
@@ -128,6 +130,10 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 - **Where the ship stands:** one saved word, `by_a_star` or `between_the_stars`. Until the jump is built, only the Dev
   page and the rigs change it.
 - **How many reactors run,** a number for each ring. Until reactors can fail, only the Dev page changes it.
+- **A drill never touches that number.** If a drill dims the lamps, it gives the picture a pretended number of its own, for as
+  long as it lasts. The gardens' growth, the ring's air and the ship's heat (rung 3) read the real one, so nothing is lost by a
+  drill. It dims the ground only by day and between the stars: by a star the day does not come from the lamps, and an evening
+  takes almost no power. It can show nothing before rung 2, because until then no ground can be drawn dim.
 - Everything else each computer works out for itself, alike.
 
 ## 7. The rungs
@@ -147,7 +153,8 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
   still takes the Sun today, even inside a ring: the light shafts, the glare, the bodies in the sky, Earth's clouds and the
   orbit lines.
 - **Outside the rings it gets dark, and that needs a look.** In the hubs, the discs and on the hull the key light is the Sun. Walk
-  them at a stop: wherever a person can stand, lamps must light the way, or the place goes on the list in this document.
+  them at a stop: wherever a person can stand, lamps must light the way, or the place goes on the list in this document. The disc's
+  own rooms have an ordinary day too (decided 2026-12-23); they wait for the disc's design.
 - The strips glow only within the beam of whoever looks: on the roof bars' own look, by the angle between the line of sight and
   straight down. No new meshes, and none of them drawn past the bars' own distance.
 - At noon the street's ground is the same at a stop as by a star, within one step of 255.
@@ -156,7 +163,7 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 - It has been seen to fail: with the beam set to 90 degrees the dark-bars check goes red.
 
 **Rung 2 is done when:**
-- The Dev card has "Reactors running", 0 to 35, and at 28, 21, 14, 12 and 8 each kind of ground is as light as section 4 says.
+- The Dev card has "Reactors running", 0 to 34, and at 28, 21, 14, 12 and 8 each kind of ground is as light as section 4 says.
 - On Main Street the drawn homes, their plants and the far gardens all dim alike, no step shows between them, and no line
   shows where one plot ends and the street begins.
 - Dim costs no more than 0.2 ms on Main Street, and an ordinary day costs what it did before this rung.
@@ -164,7 +171,7 @@ Not by material: lettuce would then glow beside black soil, and a person in a li
 
 ## 8. What is not settled
 
-- **His answer** to question 41.
+- **The disc's floor:** how much there is to light. Its three reactors carry 4.2 km2 at most (master plan 1.25).
 - **Looking straight up.** The strips are bright enough that nobody should stare. Whether a long look is harmful has not
   been worked out.
 - **What a narrow lens loses.** The lamps' 2.8 umol a joule makes no allowance for it.

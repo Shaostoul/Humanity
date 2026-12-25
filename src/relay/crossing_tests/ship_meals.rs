@@ -18,7 +18,7 @@ fn the_counters_rules_are_the_servers() {
     assert!(rules.is_ok(), "the counter reads the ledger's meal: {rules:?}");
     let rules = rules.unwrap();
     let relay_stores = crate::relay::handlers::ship_stores::Provisions::parse(stores).expect("the relay reads it");
-    let relay_ledger = crate::relay::handlers::fleet_ledger::LedgerData { file: crate::relay::handlers::fleet_ledger::LedgerFile::parse(ledger).unwrap(), goods: Default::default() };
+    let relay_ledger = crate::relay::handlers::fleet_ledger::LedgerData { file: crate::relay::handlers::fleet_ledger::LedgerFile::parse(ledger).unwrap(), items: Default::default() };
     assert_eq!(rules.interval_s, relay_stores.meal_interval_hours * 3600.0);
     assert_eq!(Some(rules.item.as_str()), relay_ledger.meal_item());
     assert_eq!(MealRules::built_in(), rules);

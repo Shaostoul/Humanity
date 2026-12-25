@@ -455,7 +455,7 @@ async function loadChat(opts = {}) {
   const users = [[ME, "Me_1"], [ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k), online: true }));
   await handle(membersTold(ctx, users));
   // "Anyone" may message me, so every DM in these tests is drawn (the reach rules are reach-web's).
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   await settle();
   sock.sent.length = 0;
   state.appended.length = 0;

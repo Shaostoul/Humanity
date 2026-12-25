@@ -284,12 +284,12 @@ setTimeout(injectAccountDataButtons, 500);
 // ── Safety: who can reach me (step B, 2026-10-09) ────────────────────────
 // docs/design/blocking-and-safe-mode.md 10c, mirroring native Settings >
 // Safety. One row per kind of contact (Messages, Voice messages, Calls,
-// Trades; voice messages since 2026-12-08), each with
+// Gifts; voice messages since 2026-12-08), each with
 // one of five audiences; the words, defaults and rules are /shared/reach.js.
 // The relay enforces the choice and its `reach_settings` is the source of
 // truth for what this page shows: a change goes out as `reach_set` and the
 // row shows the relay's answer, not our guess. Also here: the "People I
-// choose" list (10c-ii: each friend with a Message, Call and Trade tick; a
+// choose" list (10c-ii: each friend with a Message, Call and Give tick; a
 // change re-issues their pass with the `may` the ticks give, chat-social.js
 // setFriendTick), the refusal notice (`reach_refused`) with the contact request
 // that goes by itself when the person's own Follow or message was refused
@@ -451,7 +451,8 @@ function receiveContactRequest(req, live) {
  * A DM (opened, its signature checked) whose text is a contact request:
  * returns true when it was one, and then the caller neither stores nor shows
  * it. From someone else, its pass must have been given to me, on this server,
- * by the signed sender; one that does not check is dropped. My own, echoed
+ * by the signed sender; one that does not check is dropped, and one from
+ * somebody I follow makes us friends. My own, echoed
  * from another of my devices, records the pass I gave and that I follow them.
  * `live`: as receiveContactRequest's.
  */
@@ -482,8 +483,57 @@ async function ingestContactRequest(inner, live) {
     return true;
   }
   if (!req || !await pqVerifyFriendCert(inner.from, myKey, req.pass)) return true;
+  if (requestSettlesItself(inner.from)) {
+    takeRequestAsFollow(inner.from, req.pass);
+    if (typeof sendFriendCertTo === 'function') await sendFriendCertTo(inner.from); // when they hold none from me
+    if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
+    renderRequestsEverywhere();
+    return true;
+  }
   receiveContactRequest({ key: inner.from, pass: req.pass, ts: inner.ts }, live);
   return true;
+}
+
+/**
+ * Does a request from `peer` make us friends with nothing to accept (BUG-748; the desktop app's
+ * settles_itself in engine/reach.rs)? When I follow them already: I asked them too, so their request
+ * is their answer. Not somebody I blocked, and not while my pass to them is held back: by the
+ * protected setup, or by my other device having withdrawn theirs (10m R3). That would leave half a
+ * friend, so such a request is listed, and its Accept asks for the PIN (10h) or clears the mark.
+ */
+function requestSettlesItself(peer) {
+  const store = reachStore();
+  return !!store && store.following.has(peer) && !store.isBlocked(peer) && !store.passChangedOnOtherDevice(peer)
+    && (typeof protectedPassAllowed !== 'function' || protectedPassAllowed(peer));
+}
+
+/** The requests that waited though I follow who sent them, from before that rule or from while my pass
+ *  was held back: settled on each connection, before the passes owed go (chat-social.js sweepFriendPasses). */
+async function settleWaitingRequests() {
+  const store = reachStore();
+  for (const peer of store ? Object.keys(store.contactRequests) : []) if (requestSettlesItself(peer)) await takeListedRequest(peer);
+}
+
+/** `peer`'s contact request is their follow: it leaves the list, and the pass it carried (checked by
+ *  the caller) is kept (chat-social.js keepPassFrom), so everything I send them presents it. */
+function takeRequestAsFollow(peer, pass) {
+  const store = reachStore();
+  if (store) store.removeContactRequest(peer);
+  if (typeof keepPassFrom === 'function') keepPassFrom(peer, pass);
+}
+
+/**
+ * Following somebody who asked me is accepting them, whichever button it was (BUG-748): their listed
+ * request, when it carries a pass, is taken as their follow. One that is only a message my settings
+ * refused carries none and stays. chat-social.js setFollowLocal calls this before anything goes to them.
+ */
+async function takeListedRequest(peer) {
+  const store = reachStore();
+  const req = store && store.contactRequests[peer];
+  if (!req || !req.pass || !await pqVerifyFriendCert(peer, myKey, req.pass)) return;
+  takeRequestAsFollow(peer, req.pass);
+  if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
+  renderRequestsEverywhere();
 }
 
 /**
@@ -627,6 +677,13 @@ async function sendContactRequest(peer, opts) {
     reachSay(i18n.t('chat.safety.request_offline'));
     return false;
   }
+  // They asked me first, and now I ask them: both have said yes, so this is my Accept (BUG-748),
+  // and no request goes.
+  const kept = reachStore();
+  if (kept && kept.contactRequests[peer] && kept.contactRequests[peer].pass) {
+    await acceptContactRequest(peer);
+    return false;
+  }
   // A request carries my pass for them and follows them: it makes a friend
   // once they accept, so with the protected setup on it needs the PIN (10h).
   if (typeof protectedBefriendAllowed === 'function' && !protectedBefriendAllowed(peer)) {
@@ -695,10 +752,6 @@ function contactRequestAnswered(peer, answer, opts) {
 function onReachRefused(msg) {
   const to = msg && msg.to;
   if (!to) return;
-  if (msg.kind === 'trade') {
-    reachSay(REACH_REFUSED_TRADE);
-    return;
-  }
   // A refused voice message (2026-12-08): its own words, with no contact request (they may well
   // take my texts) and the way that does work, typing.
   if (msg.kind === 'voice_message') {
@@ -893,7 +946,7 @@ function safetyPanelHtml(model) {
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
       + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.updating_pass'))}</span>` : '')
       + '</span>'
-      // A tick for Message, Call and Trade (voice messages ride on Message: REACH_TICK_KINDS).
+      // A tick for Message, Call and Give (voice messages ride on Message: REACH_TICK_KINDS).
       + REACH_TICK_KINDS.map((kind) =>
         '<label style="display:inline-flex;align-items:center;gap:var(--space-xs);color:var(--text);cursor:pointer;">'
         + `<input type="checkbox" data-tick-key="${reachEsc(c.key)}" data-tick-kind="${kind}"`
@@ -1285,7 +1338,7 @@ function drawCallConnection(box) {
 // docs/design/blocking-and-safe-mode.md 10d, mirroring the desktop app. A
 // block is kept on my own devices only (section 4.4, option A); the relay
 // does its part because blocking withdraws every pass I gave them, so under
-// the safe defaults it refuses their messages, calls and trades from then on.
+// the safe defaults it refuses their messages, calls and gifts from then on.
 //
 // Block, at once and without a confirmation (it is undoable):
 //   1. puts their identity key (never a name) on the list, with the date;

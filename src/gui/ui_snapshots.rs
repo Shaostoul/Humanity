@@ -1077,7 +1077,6 @@ fn settings_panel(
     render_page_png("hud_vitals", 900, 360, |ctx, theme, state| {
         state.world.player_health = 72.0;
         state.world.player_health_max = 100.0;
-        state.market.wallet_credits = 140;
         state.world.vitals = crate::gui::GuiVitals {
             satiation: 68.0,
             hydration: 22.0,
@@ -1433,11 +1432,11 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 }
 
 // Settings > Safety (step B of docs/design/blocking-and-safe-mode.md 10c, 2026-10-09): "Who
-// can reach me" as the server last said it (messages and calls from people I choose, trades from
+// can reach me" as the server last said it (messages and calls from people I choose, gifts from
 // friends), "People I choose" (10c-ii, 2026-10-10) with four friends, each once with Message,
-// Call and Trade ticks: one on the defaults, one with all three ticked, one whose new choice
+// Call and Give ticks: one on the defaults, one with all three ticked, one whose new choice
 // (Message off, Call on) is still being re-issued, one with nothing ticked; the lines above the
-// list read "In use now: Messages and Calls. Trades are set to Friends, ...". Then two requests:
+// list read "In use now: Messages and Calls. Gifts are set to Friends, ...". Then two requests:
 // one the member list names, one from someone not on it right now. The store is built in memory
 // and never saved, so nothing lands on disk. Taller since step F (10g, 2026-10-10) so the
 // Warnings section and its switch are in the picture, and again for the two lines and the fourth
@@ -1452,7 +1451,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
             state.profile.profile_public_key = "me".to_string();
             let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "wss://snapshot.safety.invalid");
             store.set_reach_settings(ReachSettings { message: Audience::Chosen, ..ReachSettings::default() });
-            let t = |message, call, trade| FriendTicks { message, call, trade };
+            let t = |message, call, give| FriendTicks { message, call, give };
             // (key, name, the ticks chosen, the ticks the pass they hold was given under)
             for (key, name, chosen, given) in [
                 ("ann", "Ann", FriendTicks::default(), FriendTicks::default()),
@@ -1518,7 +1517,7 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
     for (key, name) in [("ann", "Ann"), ("ben", "Ben")] {
         store.set_following(key, true);
         store.set_follower(key, true);
-        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "give,invite,message,voice_message".into() });
         state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
     }
     state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -2985,7 +2984,6 @@ fn snapshot_fleet_ledger() {
         state.homes.fleet.ledger = Some(fleet::tests::demo_ledger());
         state.homes.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
         state.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
-        state.homes.fleet.prices.insert("bread_0".into(), 3.0);
         state.world.inventory_items = vec![Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 3, ..Default::default() })];
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
@@ -4798,10 +4796,10 @@ fn snapshot_title_phrase_phone() {
 }
 
 /// The operator's phone in pixels at 2x: upright and turned.
-const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
+pub(crate) const PHONE_UPRIGHT: (u32, u32) = (824, 1830);
 const PHONE_TURNED: (u32, u32) = (1830, 824);
 /// Its status bar and navigation bar, upright.
-const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+pub(crate) const PHONE_BARS: crate::gui::visible_area::Covered = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
 
 /// The Chat page on the phone at `px` with `cover` over it, as the app's frame draws a page
 /// (engine/frame_ui_run.rs: the top menu unless the conversation takes a short screen, the bottom
@@ -5010,7 +5008,7 @@ fn snapshot_mission() {
         state.governance.civ_stats = Some(crate::gui::GuiCivStats::from_relay_json(&serde_json::json!({
             "population": {"total_members": 1234, "online_now": 17, "new_this_week": 3},
             "infrastructure": {"channels": 12, "voice_channels": 2, "projects": 7, "total_messages": 98765, "messages_today": 41},
-            "economy": {"active_listings": 5, "total_trades": 9, "total_reviews": 4},
+            "economy": {"active_listings": 5, "total_reviews": 4},
             "resources": {"total_tasks": 20, "tasks_completed": 15, "tasks_in_progress": 3, "tasks_open": 2},
             "social": {"total_dms": 6},
             "activity": {"most_active_channel": "welcome", "peak_online": 31}
@@ -5766,7 +5764,7 @@ fn snapshot_garden_modal_tower() {
 /// looking at a mutual-follow "verified" user, so every section renders: Send
 /// DM / Call / Follow, "Your settings for Aria" (2026-11-03, per-person
 /// controls: notifications at "Only calls, mentions and replies", files up to
-/// 25 MB, her Message, Call and Trade ticks, her conversation muted), Report
+/// 25 MB, her Message, Call and Give ticks, her conversation muted), Report
 /// and Block, Moderation, Admin (Ban/Mod/Verify/Role).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -5807,7 +5805,7 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
         let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), &me, "wss://snapshot-profile.invalid");
         store.set_following(&target, true);
         store.set_follower(&target, true);
-        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "give,invite,message,voice_message".into() });
         state.chat.dm_store = Some(store);
     }
     state.prefs.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {
@@ -6109,7 +6107,7 @@ fn snapshot_settings_ai_low_memory() {
 
 /// THE TALK CARD WITH NOTHING INSTALLED (embeddable-ai.md rung 3, 2026-11-12; CLAUDE.md: AI is
 /// optional): Botanist Yara's name, job and what she is doing, her line, the written choices of
-/// data/npc/talk.ron (Talk about, Work, Show me the way, More, Goodbye; she does not trade), and the
+/// data/npc/talk.ron (Talk about, Work, Show me the way, More, Goodbye; she hands nothing out), and the
 /// one-time offer of AI with its size.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -6630,56 +6628,12 @@ fn snapshot_tasks_board() {
     });
     set_for_snapshot(Kind::Mine, None, &[]);
 }
-/// Life's Market (2026-12-20: the real listings only, since the game's trading became Play's
-/// Market): the line saying where game items are traded, then the listings.
+/// Life's Market: the line saying that nothing in the game is bought, then the real listings.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_market() {
     render_page_png("market", 1280, 900, |ctx, theme, state| {
         crate::gui::pages::market::draw(ctx, theme, state);
-    });
-}
-
-/// Trading between players on Colony (docs/design/top-menu-and-game-pages.md section 11), opened at its card as
-/// Life's Market opens it: your trades in progress (a request to you with Accept and Decline, a trade under way), the
-/// history folded with one finished trade, and the sell orders beside them.
-fn colony_trading(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    {
-        if state.market.trades.is_empty() {
-            state.shell.colony_focus = Some("trading");
-            let me = state.profile.profile_public_key.clone();
-            let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
-                id: id.into(),
-                initiator_key: from.into(),
-                recipient_key: to.into(),
-                status: status.into(),
-                ..Default::default()
-            };
-            let mut asked = trade("t-1", "ada-key-7f3c9e21", &me, "pending");
-            asked.message = "Your hand axe for my wheat?".into();
-            let mut making = trade("t-2", &me, "ben-key-2d81aa07", "active");
-            let item = |name: &str, n: u32| crate::gui::GuiTradeItem { name: name.into(), quantity: n, ..Default::default() };
-            making.initiator_items = vec![item("Wheat", 20)];
-            making.recipient_items = vec![item("Hand axe", 1)];
-            state.market.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
-        }
-        crate::gui::pages::colony::draw(ctx, theme, state);
-    }
-}
-
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_colony_trading() {
-    render_page_png("colony_trading", 1600, 1000, |ctx, theme, state| colony_trading(ctx, theme, state));
-}
-
-/// The same on a phone upright, in one long picture.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_colony_trading_phone() {
-    render_page_png_covered("colony_trading_phone", PHONE_UPRIGHT.0, 7000, 200.0, PHONE_BARS, |ctx, theme, state| {
-        theme.touch_style(ctx);
-        colony_trading(ctx, theme, state);
     });
 }
 
@@ -9526,6 +9480,29 @@ fn snapshot_column_pages() {
                 corners_frame_on(ctx, theme, state, page, None);
             });
         }
+    }
+}
+
+/// Each page's guide on the page (2026-12-24, docs/design/page-guides.md): in the strip right of Mission's column,
+/// down the right side of Colony, folded to its tab there, and over Mission in a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_page_guides() {
+    use crate::gui::GuiPage;
+    for (name, page, w, h) in [("strip", GuiPage::Mission, 2560, 1410), ("side", GuiPage::Colony, 2560, 1410), ("tab", GuiPage::Colony, 2560, 1410), ("over", GuiPage::Mission, 1280, 705)] {
+        render_page_png(&format!("page_guides_{name}"), w, h, |ctx, theme, state| {
+            let first = state.shell.history.is_empty();
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port on this computer: no network
+            state.governance.civ_stats_loaded = true;
+            if first {
+                state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
+            }
+            corners_frame_on(ctx, theme, state, page, None);
+            if first && matches!(name, "tab" | "over") {
+                use crate::gui::widgets::page_guide::{turn, Place};
+                turn(ctx, state, page, if name == "tab" { Place::Side } else { Place::Tab { at: egui::Pos2::ZERO, fits: false } });
+            }
+        });
     }
 }
 

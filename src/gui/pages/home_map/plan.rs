@@ -87,6 +87,9 @@ pub struct New7Days {
 /// What the ship says beside the ring itself: this person's own place aboard, and how fast it fills.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Told {
+    /// Whether homes can be chosen: not before Flood Day (the operator, 2026-12-24). None where the answer does not
+    /// say (starts.rs `HomeAnswer::open`), which changes nothing.
+    pub open: Option<bool>,
     /// The row and column of the person's own home.
     pub mine: Option<(usize, usize)>,
     /// The barracks and the transport list; None on a server with neither.

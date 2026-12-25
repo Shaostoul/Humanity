@@ -590,6 +590,23 @@ function passPersonChoseFor(peer) {
 }
 window.passPersonChoseFor = passPersonChoseFor;
 
+/** A pass `peer` gave me, checked by the caller, is kept: from the pass itself or a contact request
+ *  that carried one (chat-privacy.js takeRequestAsFollow). Only somebody who follows me gives me one, so it is their
+ *  follow too: the notice itself may have been turned away (BUG-748). The first from them says we are friends. */
+function keepPassFrom(peer, cert) {
+  const store = (window.hosDmStore && hosDmStore.ready) ? hosDmStore : null;
+  const hadOne = store ? !!store.certFor(peer) : false;
+  if (store) { store.storeCertFrom(peer, cert); store.setFollower(peer, true); }
+  myFollowers.add(peer);
+  // Mine, refused by their setting before (10m R7), can go now, presenting theirs.
+  _passReachRefused.delete(peer);
+  if (!hadOne) {
+    const peerName = (window.peerData && peerData[peer]?.display_name) || shortKey(peer);
+    addSystemMessage('🤝 ' + i18n.t('chat.follow_web.friends_now', { name: shownName(peerName) }));
+  }
+}
+window.keepPassFrom = keepPassFrom;
+
 // ── Friendship passes v3 (v2 2026-10-09, docs/design/blocking-and-safe-mode.md
 // 10b; v3 2026-11-21), mirroring native src/engine/dm.rs. A pass names the
 // address this page opened (pq.js pqAudience, never the did:hum the server
@@ -788,6 +805,7 @@ async function sweepFriendPasses() {
     // What was chosen or unfollowed while not connected goes first (N1, N3).
     await flushSelfNotes();
     sendPendingWithdrawals();
+    if (typeof settleWaitingRequests === 'function') await settleWaitingRequests();
     let sent = 0;
     // One pace with the outbox (chat-outbox.js reservePace, 2026-11-30 review, finding 4): a sweep
     // and messages that waited never add up past the relay's burst, as on the desktop.
@@ -834,8 +852,8 @@ function friendPassWithdrawn(serial) {
 window.friendPassWithdrawn = friendPassWithdrawn;
 
 /**
- * `peer`'s ticks on the "People I choose" list ({message, call, trade},
- * 10c-ii): my choice for them (10n), or the defaults (Message and Trade, not
+ * `peer`'s ticks on the "People I choose" list ({message, call, give},
+ * 10c-ii): my choice for them (10n), or the defaults (Message and Give, not
  * Call) when I have made none. Unfollow and Block clear it, so a friendship
  * begun again starts from the defaults, the same as a new pass.
  */
@@ -902,7 +920,7 @@ async function makeFriendChoice(peer, mayWords) {
 }
 
 /**
- * Tick or untick `kind` (message, call or trade) for `peer` on the "People I
+ * Tick or untick `kind` (message, call or give) for `peer` on the "People I
  * choose" list: my choice for them becomes the `may` the new ticks give
  * (reachMayFromTicks; makeFriendChoice). For a friend marked "changed on my
  * other device" the ticks start empty (friendTicks), so a tick there gives
@@ -951,6 +969,8 @@ async function setFollowLocal(peer, on) {
   if (on) {
     // A follow replaces an Unfollow still waiting to go (10n N3).
     if (store) store.dropQueuedUnfollow(peer);
+    // They asked me first: this is my Accept, and what goes to them presents their pass.
+    if (typeof takeListedRequest === 'function') await takeListedRequest(peer);
     const followSent = await sendDmControl(peer, CTL_FOLLOW);
     // Following is asking to be in touch: if their gate refuses the follow notice, the contact
     // request goes by itself (chat-privacy.js reachAskIfWanted, 2026-12-20).
@@ -1106,15 +1126,7 @@ async function ingestDmControl(inner) {
       const pass = friendPassParse(inner.cert);
       if (store && pass && store.adoptEchoedPass(peer, pass.serial, pass.may).length) sendPendingWithdrawals();
     } else if (await pqVerifyFriendCert(inner.from, myKey, inner.cert)) {
-      const hadOne = store ? !!store.certFor(inner.from) : false;
-      if (store) store.storeCertFrom(inner.from, inner.cert);
-      // Their pass reached me: mine, refused by their setting before (10m
-      // R7), can go now, presenting theirs.
-      _passReachRefused.delete(inner.from);
-      if (!hadOne) {
-        const peerName = (window.peerData && peerData[peer]?.display_name) || shortKey(peer);
-        addSystemMessage('🤝 ' + i18n.t('chat.follow_web.friends_now', { name: shownName(peerName) }));
-      }
+      keepPassFrom(inner.from, inner.cert);
     } else {
       console.warn('friendship pass failed its check; dropped');
     }

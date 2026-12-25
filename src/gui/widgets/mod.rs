@@ -21,6 +21,8 @@ pub mod image_cache_view;
 pub mod form_row;
 pub mod alert;
 pub mod dialog;
+// A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
+pub mod drawing;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
@@ -110,11 +112,15 @@ pub mod panes;
 pub mod one_pane;
 // A page that is one column of reading or settings: the column in the middle of the page (2026-12-23).
 pub mod single_column;
+/// A thing's spec sheet: a model of it you can turn and its numbers, worked out from its own data
+/// (docs/design/spec-sheets.md, 2026-12-24).
+pub mod spec_sheet;
 // Going to one part of a page: scrolled to and outlined a moment (2026-12-24; Your home and Colony).
 pub mod jump;
 // "How this page works" (2026-10-20): a page's explanations folded behind one small toggle, the
 // reasons kept one click away (the Apps and Files pages).
 pub mod how_it_works;
+pub mod page_guide;
 // The readable web view (2026-09-16): draws a `web_reader::Page` with
 // clickable links, history and a URL row. Used by the Websites page; the
 // in-world monitor surface is the next rung up.

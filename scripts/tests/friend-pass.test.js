@@ -17,8 +17,8 @@
 // scripts/pq-kat.mjs (`just pq-kat`).
 //
 // Red first, 2026-10-09: with the server left out of friendPassPreimage's words, "the pinned
-// preimage" failed with actual 'hum/friend/v2\nAABB\nCCDD\n0011..\nmessage,trade' against the
-// Rust literal 'hum/friend/v2\ndid:hum:srv\nAABB\nCCDD\n0011..\nmessage,trade'. With "call"
+// preimage" failed with actual 'hum/friend/v2\nAABB\nCCDD\n0011..\nmessage,give' against the
+// Rust literal 'hum/friend/v2\ndid:hum:srv\nAABB\nCCDD\n0011..\nmessage,give'. With "call"
 // dropped from the web FRIEND_PASS_KINDS, "the protocol words are the relay's" failed. Restored,
 // both pass.
 
@@ -64,10 +64,10 @@ test("the protocol words are the relay's", () => {
 });
 
 test("may has one spelling, as the relay reads it", () => {
-  assert.equal(fp.friendPassMay(["trade", "message", "trade"]), "message,trade", "sorted, each kind once");
+  assert.equal(fp.friendPassMay(["give", "message", "give"]), "give,message", "sorted, each kind once");
   assert.equal(fp.friendPassMay([]), null, "nothing allowed is no pass");
   assert.equal(fp.friendPassMay(["message", "shout"]), null, "a kind nobody knows");
-  assert.equal(fp.friendPassMay(fp.FRIEND_PASS_DEFAULT_MAY), "invite,message,trade,voice_message");
+  assert.equal(fp.friendPassMay(fp.FRIEND_PASS_DEFAULT_MAY), "give,invite,message,voice_message");
 });
 
 test("the parser refuses what the relay refuses, and reads a pass the relay minted", () => {

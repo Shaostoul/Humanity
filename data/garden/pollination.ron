@@ -68,8 +68,8 @@
 //   introduced; then it is spent, its bees stop pollinating, the player is
 //   told, and the hive does nothing until a new colony is introduced (the
 //   Garden panel's Introduce colony button, which takes one colony_item). A
-//   placed hive starts with no colony: the colony is what is bought, as a
-//   grower buys it, and the hive box it comes in is the machine. 70 is ten
+//   placed hive starts with no colony: the colony comes from the ship's stores, as a
+//   grower orders one, and the hive box it comes in is the machine. 70 is ten
 //   weeks, Koppert's instruction for every Natupol hive, including Natupol
 //   Smart, the one for "small greenhouses up to 1000 m²" (the floor
 //   hive_cover_m2 gives a hive here): "Remove bumblebee hives the latest 10
@@ -96,8 +96,8 @@
 //   game runs, like the rest of this file: the offline catch-up does not
 //   age it, as it does not charge crops for flowers nobody pollinated while
 //   the game was closed.
-// colony_item: the bought item one colony is (data/items.csv, sold by the
-//   vendor in data/trade_goods.ron, where its price and source are).
+// colony_item: the item one colony is (data/items.csv, out of the ship's
+//   stores, data/ship/stores.ron).
 //
 // devices: machines whose presence at a grow machine pollinates some of its
 //   crops, as a hand or a bee would, by the share of a full crop each crop

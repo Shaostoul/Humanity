@@ -178,6 +178,22 @@ pub fn route_conduit(
     ConduitRoute { kind, points, fittings }
 }
 
+/// How far under the floor a run laid there goes, metres.
+pub const UNDER_FLOOR_M: f32 = 0.3;
+
+/// Route a conduit from `from` to `to` under the floor at `floor`: straight down from each end and across
+/// underneath, one way along and then the other. Nothing holds it that anybody sees, so it has no fittings.
+pub fn route_under_floor(from: Vec3, to: Vec3, kind: ConduitKind, floor: f32) -> ConduitRoute {
+    let y = (floor - UNDER_FLOOR_M).min(from.y).min(to.y);
+    let mut points: Vec<Vec3> = Vec::with_capacity(5);
+    for p in [from, Vec3::new(from.x, y, from.z), Vec3::new(to.x, y, from.z), Vec3::new(to.x, y, to.z), to] {
+        if points.last().is_none_or(|last| last.distance(p) > 1e-3) {
+            points.push(p);
+        }
+    }
+    ConduitRoute { kind, points, fittings: Vec::new() }
+}
+
 /// Add a gasketed passthrough (a floor sleeve) wherever a vertical leg of `route` crosses one of
 /// `slabs` (ship homes increment 7: a riser from a machine downstairs to one upstairs goes up
 /// through the floor between them, as a real one does, sleeved). `origin` is where the slabs' body
@@ -287,6 +303,24 @@ mod tests {
         let r = route_conduit(Vec3::new(0.0, 0.5, 0.0), Vec3::new(10.0, 0.5, 0.0), ConduitKind::PowerCord, 2.7, 1, &[]);
         let brackets = r.fittings.iter().filter(|f| f.kind == FittingKind::Bracket).count();
         assert!(brackets >= 3, "a 10 m run gets several brackets, got {brackets}");
+    }
+
+    /// A CABLE UNDER THE FLOOR IS UNDER IT ALL THE WAY (2026-12-24, the ship's cameras): from the mast's foot to
+    /// the box on the wall it goes straight down, along, across and straight up, never slanting, with nothing
+    /// over the floor but the two upright ends and no hanger in the air; a box right under its camera gets one
+    /// upright cable down to it.
+    #[test]
+    fn a_cable_under_the_floor_is_under_it_all_the_way() {
+        let (mast, wall) = (Vec3::new(56.0, 0.1, 54.2), Vec3::new(34.1, 0.55, 48.6));
+        let r = route_under_floor(mast, wall, ConduitKind::DataCable, 0.0);
+        assert_eq!((r.points[0], r.points[4], r.points.len(), r.fittings.len()), (mast, wall, 5, 0));
+        for w in r.points.windows(2) {
+            let d = w[1] - w[0];
+            assert_eq!([d.x, d.y, d.z].iter().filter(|m| m.abs() > 1e-6).count(), 1, "a slanting leg {w:?}");
+            assert!(d.y != 0.0 || w[0].y <= -UNDER_FLOOR_M, "a leg over the floor {w:?}");
+        }
+        let down = route_under_floor(Vec3::new(12.0, 2.7, 0.3), Vec3::new(12.0, 1.4, 0.3), ConduitKind::DataCable, 0.0);
+        assert!(down.points.iter().all(|p| (p.x, p.z) == (12.0, 0.3)), "{:?}", down.points);
     }
 
     #[test]

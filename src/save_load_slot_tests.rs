@@ -30,7 +30,6 @@ fn player_with(items: &[(&str, u32)]) -> hecs::World {
         Name("Ann".to_string()),
         humanity_core::ecs::components::Appearance::default(),
         humanity_core::ecs::components::Outfit::default(),
-        humanity_core::ecs::components::Wallet::default(),
     ));
     world
 }
@@ -55,7 +54,7 @@ fn a_server() -> SaveSlot {
 /// A SERVER'S SAVE APPLIES. Your home and things on a server are a save of their own ("server",
 /// kept on this computer), applied to the world exactly as your own home's is; before increment 6
 /// `apply_save_to_world` returned at once for anything but "offline", so taking up a server's save
-/// would have left your own home's backpack, skills and credits in that server's world.
+/// would have left your own home's backpack and skills in that server's world.
 ///
 /// Seen red 2026-10-12 with the "offline only" return kept (`if save.kind != "offline" { return;
 /// }`): "a server's save puts its backpack on the world / left: [(\"wood_plank_0\", 5)] / right:
@@ -67,10 +66,8 @@ fn a_server_save_applies() {
     save.kind = "server".into();
     save.server = "https://example.test".into();
     save.inventory = vec![("water_purified_0".into(), 2)];
-    save.credits = 1_234;
     apply_save_to_world(&mut world, &save);
     assert_eq!(items_of(&world), vec![("water_purified_0".to_string(), 2)], "a server's save puts its backpack on the world");
-    assert_eq!(extract_world_save(&world).credits, 1_234, "and its credits");
     assert!(applies_to_the_world(&save));
     // Its progress loads whole even with "Start every session from the default home" on, which is
     // about your own home; your own home's gives only the character then.

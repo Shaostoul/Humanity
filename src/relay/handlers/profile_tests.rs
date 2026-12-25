@@ -732,7 +732,7 @@ fn a_friends_pass_works_while_the_owner_is_offline() {
 /// PASS IT DID NOT GIVE (2026-11-29, the fifth critic's review, settling the second, third and
 /// fourth). A pass is given by one key, and only devices holding that key know it (the apps share
 /// the passes they gave through the key's own mailbox), so a withdrawal is that key's: Ann's laptop
-/// takes back its pass to Bob, and her profile and every reach gate (DMs, trades, calls, which call
+/// takes back its pass to Bob, and her profile and every reach gate (DMs, things held out, calls, which call
 /// `friend_pass`) refuse it, from any of her keys, and still once her phone has revoked the laptop.
 /// Her phone, a key of its own, taking back the serial of another of the laptop's passes changes
 /// nothing for it: a linked device never sees those passes, and nobody withdraws a pass they did not

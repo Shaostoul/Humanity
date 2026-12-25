@@ -517,7 +517,7 @@ pub mod fixtures {
     /// THE TWO-STOREY HOMESTEAD AS THE GAME WALKS IT: the test world of `crate::test_homes` (the
     /// two-storey homestead on p1 at the origin, opening into the Commons), its sight blockers as lib.rs builds them (the ship's sight spans with every
     /// door open, and its solid slabs), and every machine of data/machines/home.ron where the
-    /// game places it, its label 0.4 m over its top (engine/home_meshes.rs, world_load.rs).
+    /// game places it, its label where it hangs (`PlacedMachine::label_at`).
     pub struct Aboard {
         pub blockers: SightBlockers,
         /// The home zone's origin: the homestead's own (body-local) coordinates plus this are
@@ -541,7 +541,10 @@ pub mod fixtures {
         let machines = home
             .placements(&HashMap::new(), Some(&ship.zone_rects()))
             .into_iter()
-            .map(|p| (p.id, p.room, Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2), p.pos.1))
+            .map(|p| {
+                let label = p.label_at();
+                (p.id, p.room, label, p.pos.1)
+            })
             .collect();
         let storeys = hz.body.storeys();
         Aboard { blockers, origin, storeys, machines, ship }

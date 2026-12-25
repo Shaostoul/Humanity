@@ -154,11 +154,6 @@ pub struct WorldSave {
     /// next harvest instead of being rounded away. A save without it has nothing kept.
     #[serde(default)]
     pub harvest_basket: crate::farming::basket::HarvestBasket,
-    /// The player's credit balance (v0.747, ladder rung 3). serde-default -1 =
-    /// "no wallet saved yet" so pre-v0.747 saves keep the fresh-start default
-    /// (10,000 CR) instead of loading as broke.
-    #[serde(default = "default_credits")]
-    pub credits: i64,
     /// Quest progress (v0.748, ladder rung 4). None = a pre-quest-save file;
     /// the player then starts fresh with the auto-accepted First Steps chain,
     /// exactly as before. Some = the full tracker round-trips, so completing
@@ -249,17 +244,14 @@ pub struct WorldSave {
     /// comes, the one under way and the doors still broken.
     #[serde(default)]
     pub attacks: crate::attacks::Attacks,
-    /// The relay trades whose items this backpack has already moved
-    /// (2026-10-02, systems::inventory::TradeSettlements), by trade id. Saved
-    /// with the inventory it changed, so a restart can neither settle a trade
-    /// twice nor lose one. Empty in a save from before it: a completed trade
-    /// then settles once more at the next connect, which is right, because
-    /// until this the desktop app never moved a traded item at all.
+    /// The gifts whose items this backpack has already handed over, or had back, by id
+    /// (systems::inventory::Gifts). Saved with the inventory they changed, so a restart can neither
+    /// settle one twice nor lose one.
     #[serde(default)]
-    pub settled_trades: Vec<String>,
+    pub settled_gifts: Vec<String>,
     /// The id this home goes by with a server's fleet, and the gives whose items have left
     /// the backpack and still wait for that server's answer (2026-10-04,
-    /// systems::inventory::TradeSettlements, engine/fleet.rs). Empty in a save from before
+    /// systems::inventory::Gifts, engine/fleet.rs). Empty in a save from before
     /// them: the id is made at the first give.
     #[serde(default)]
     pub home_id: String,
@@ -344,10 +336,6 @@ impl BodySave {
     pub fn death(&self) -> Option<String> {
         self.dead.clone().or_else(|| (self.health.current <= 0.0).then(|| "injuries".to_string()))
     }
-}
-
-fn default_credits() -> i64 {
-    -1
 }
 
 /// Where a save's home stood aboard (`WorldSave::ship_place`, ship homes increment 6).
@@ -495,7 +483,6 @@ impl WorldSave {
             soil_memory: Default::default(),
             farm_owed: Default::default(),
             harvest_basket: Default::default(),
-            credits: -1,
             quests: None,
             herd: Vec::new(),
             herd_care: Vec::new(),
@@ -514,7 +501,7 @@ impl WorldSave {
             ship_air: Default::default(),
             refuge: Default::default(),
             attacks: Default::default(),
-            settled_trades: Vec::new(),
+            settled_gifts: Vec::new(),
             home_id: String::new(),
             fleet_held: Vec::new(),
             home_plot_box: None,
@@ -1151,7 +1138,6 @@ mod tests {
             soil_memory: Default::default(),
             farm_owed: Default::default(),
             harvest_basket: Default::default(),
-            credits: -1,
             quests: None,
             herd: Vec::new(),
             herd_care: Vec::new(),
@@ -1170,7 +1156,7 @@ mod tests {
             ship_air: Default::default(),
             refuge: Default::default(),
             attacks: Default::default(),
-            settled_trades: Vec::new(),
+            settled_gifts: Vec::new(),
             home_id: String::new(),
             fleet_held: Vec::new(),
             home_plot_box: None,
@@ -1216,6 +1202,20 @@ mod tests {
         assert_eq!(save.ship_place, None);
         assert_eq!(save.ship_meals, ShipMeals::default());
         assert_eq!(save.character_name, "Player", "and the rest of it as it was");
+    }
+
+    /// NO MONEY IN A SAVE (2026-12-24, docs/design/ship-stores.md): a save from when there were credits opens and keeps
+    /// none, and a new one never has any. What the file held before is not read, so it is gone at the first save.
+    #[test]
+    fn a_save_holds_no_credits() {
+        let path = Path::new(env!("HUMANITY_REPO_ROOT")).join("tests/fixtures/saves/offline_home_v1484.json");
+        assert!(std::fs::read_to_string(&path).unwrap().contains("\"credits\""), "the fixture is from when there were credits");
+        for (which, save) in [("an old", load_world(&path).unwrap()), ("a new", WorldSave::new_offline("Home", "homestead"))] {
+            let written = serde_json::to_string(&save).unwrap().to_lowercase();
+            for word in ["credit", "wallet", "price"] {
+                assert!(!written.contains(word), "{which} save says \"{word}\"");
+            }
+        }
     }
 
     /// Each server keeps its own save for each identity, and no file name says where you play:

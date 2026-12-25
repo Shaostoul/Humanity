@@ -932,7 +932,7 @@ function showViewProfileCard(name, publicKey, profile) {
 // card: Notifications from them (THE rule's from_level), Calls and messages come
 // through quiet hours (the always-allow list, chat-notify.js), Files from them
 // (/shared/person-controls.js fileVerdict, read by chat-dms.js and
-// chat-file-transfer.js), a friend's Message, Call and Trade ticks (chat-social.js
+// chat-file-transfer.js), a friend's Message, Call and Give ticks (chat-social.js
 // setFriendTick, which asks the protected setup's PIN), and their conversation's
 // mute while one holds. Every word by key, every control with its hint. Kept in
 // this browser (hos_person_controls); never told to any server.
@@ -988,7 +988,7 @@ function personControlsHtml(name, publicKey) {
   if (friend && typeof friendTicks === 'function') {
     const ticks = friendTicks(publicKey);
     h += caption('person.may');
-    h += `<div style="margin-top:var(--space-xs);">${tick('may-message', 'person.may_message', 'person.may_message_hint', !!ticks.message)}${tick('may-call', 'person.may_call', 'person.may_call_hint', !!ticks.call)}${tick('may-trade', 'person.may_trade', 'person.may_trade_hint', !!ticks.trade)}</div>`;
+    h += `<div style="margin-top:var(--space-xs);">${tick('may-message', 'person.may_message', 'person.may_message_hint', !!ticks.message)}${tick('may-call', 'person.may_call', 'person.may_call_hint', !!ticks.call)}${tick('may-give', 'person.may_give', 'person.may_give_hint', !!ticks.give)}</div>`;
     h += note(T('person.may_note'));
   } else {
     h += note(T('person.not_friend'));
@@ -1031,7 +1031,7 @@ function wirePersonControls(name, publicKey) {
     if (window.HosChatNotify) HosChatNotify.setAllowed(publicKey, e.target.checked, name);
     redraw();
   });
-  for (const kind of ['message', 'call', 'trade']) {
+  for (const kind of ['message', 'call', 'give']) {
     on('may-' + kind, 'change', async (e) => {
       if (typeof setFriendTick === 'function') await setFriendTick(publicKey, kind, e.target.checked).catch(() => false);
       redraw();

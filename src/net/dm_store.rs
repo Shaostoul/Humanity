@@ -89,7 +89,7 @@ struct StoreBody {
     #[serde(default)]
     pass_server: String,
     /// peer → the pass THEY gave ME (the v3 JSON as it arrived, checked then), presented
-    /// whenever I reach them: every dm_put, trade request, call ring and direct offer.
+    /// whenever I reach them: every dm_put, gift, call ring and direct offer.
     #[serde(default, rename = "passes_from_v3")]
     certs_from: HashMap<String, String>,
     /// peer → the passes I gave THEM that still stand: the serial (what a withdrawal names)
@@ -120,7 +120,7 @@ struct StoreBody {
     requests: Vec<ContactRequest>,
     // ── The choice for each friend (10n, 2026-10-10) ──
     /// The person's choice for each friend: the canonical `may` the pass they hold from us should
-    /// carry (what "People I choose" ticks for them: Message, Call, Trade, 10c-ii) and when it was
+    /// carry (what "People I choose" ticks for them: Message, Call, Give, 10c-ii) and when it was
     /// chosen (ms). The passes follow it (engine/dm.rs `follow_choice`); the person's other devices
     /// learn it from a note to ourselves (net/choice.rs), the newer choice winning (`apply_choice`).
     /// A friend with no entry has the defaults. Unfollow and Block clear it with their own time
@@ -781,7 +781,12 @@ impl DmStore {
     /// there is none or it was cleared (`CLEARED`, 10o O6).
     pub fn intended_may_wire(&self, peer: &str) -> String {
         match self.body.choices.get(peer) {
-            Some(c) if c.may != CLEARED => c.may.clone(),
+            // A word this version does not know (a kind that is gone) allows nothing, and is left out: a
+            // pass naming one could not be made.
+            Some(c) if c.may != CLEARED => {
+                let known: Vec<&str> = c.may.split(',').filter(|w| humanity_protocol::pq_crypto::FRIEND_PASS_KINDS.contains(w)).collect();
+                if known.is_empty() { super::reach::NO_TICKS_WORD.to_string() } else { known.join(",") }
+            }
             _ => super::reach::intended_may_wire(FriendTicks::default()),
         }
     }
@@ -1248,7 +1253,7 @@ mod tests {
             "following": ["ann", "ben", "cy"], "followers": ["ann", "ben"],
             "certs_from": { "ann": "djEtY2VydA==" }, "certs_sent": ["ann", "ben"],
             "passes_from": { "ben": "{\"v\":2}" },
-            "passes_sent": { "ann": [{ "serial": "a2", "may": "invite,message,trade,voice_message" }] },
+            "passes_sent": { "ann": [{ "serial": "a2", "may": "give,invite,message,voice_message" }] },
             "passes_unanswered": { "ben": [{ "serial": "b2", "may": "message" }] },
             "withdrawals_pending": ["c2"],
         }));
@@ -1265,7 +1270,7 @@ mod tests {
 
         assert!(store.set_pass_server("did:hum:one"));
         assert!(!store.set_pass_server("did:hum:one"), "the same server again changes nothing");
-        let p = |s: &str| SentPass { serial: s.into(), may: "invite,message,trade,voice_message".into() };
+        let p = |s: &str| SentPass { serial: s.into(), may: "give,invite,message,voice_message".into() };
         store.record_pass_sent("ann", p("aa"));
         store.record_pass_sent("ann", p("aa"));
         store.record_pass_sent("ann", p("ab"));
@@ -1386,14 +1391,14 @@ mod tests {
         write_body(&store, &serde_json::json!({
             "high_water": 3, "conversations": {}, "last_read": {},
             "following": ["ann", "ben"], "followers": ["ann", "ben"], "may_call": ["ann"],
-            "friend_ticks": { "ann": { "message": false, "call": true, "trade": false } },
+            "friend_ticks": { "ann": { "message": false, "call": true, "give": false } },
         }));
         let mut store = DmStore::load(&seed, &me, &server);
         assert_eq!(store.high_water(), 3, "a store with the old fields loads");
         assert_eq!(store.ticks("ann"), FriendTicks::default(), "the old may_call set and friend_ticks map are not read");
         assert_eq!(store.choice("ann"), None);
 
-        let chosen = FriendTicks { message: false, call: true, trade: true };
+        let chosen = FriendTicks { message: false, call: true, give: true };
         let at = store.set_ticks("ben", chosen);
         let default_may = super::super::reach::intended_may_wire(FriendTicks::default());
         store.record_pass_sent("ann", SentPass { serial: "aa".repeat(16), may: default_may.clone() });
@@ -1402,7 +1407,7 @@ mod tests {
 
         // The list: everyone holding a pass from us (Cy, sent one with a contact request) and
         // every mutual follow (Eve, whose pass has not gone out yet); not someone we only follow.
-        store.record_pass_sent("cy", SentPass { serial: "cc".repeat(16), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent("cy", SentPass { serial: "cc".repeat(16), may: "give,invite,message,voice_message".into() });
         for (peer, follows_us) in [("dee", false), ("eve", true)] {
             store.set_following(peer, true);
             store.set_follower(peer, follows_us);
@@ -1414,12 +1419,12 @@ mod tests {
         let mut store = DmStore::load(&seed, &me, &server);
         assert_eq!(store.ticks("ben"), chosen, "kept across a restart");
         assert_eq!(store.choice("ben").map(|c| c.at), Some(at), "with its time");
-        assert_eq!(store.intended_may_wire("ben"), "call,trade");
+        assert_eq!(store.intended_may_wire("ben"), "call,give");
         assert!(store.clear_ticks("ben"), "clearing gives the defaults");
         assert!(!store.clear_ticks("ben"), "once");
         assert_eq!(store.ticks("ben"), FriendTicks::default(), "back to the defaults");
         assert!(!store.owed_passes().contains(&"ben".to_string()), "and Ben's default pass carries the choice again");
-        assert!(!store.apply_choice("ben", "call,trade", at), "an older choice cannot come back after clearing");
+        assert!(!store.apply_choice("ben", "call,give", at), "an older choice cannot come back after clearing");
         let _ = std::fs::remove_file(&store.path);
     }
 
@@ -1437,10 +1442,10 @@ mod tests {
         let (seed, me) = identity(62);
         let server = temp_server();
         let mut store = DmStore::load(&seed, &me, &server);
-        assert!(store.apply_choice("ab", "trade", 100), "a first choice applies");
-        assert!(!store.apply_choice("ab", "call,trade", 99), "an older one changes nothing");
-        assert!(store.apply_choice("ab", "call,trade", 101), "a newer one replaces it");
-        assert_eq!(store.intended_may_wire("ab"), "call,trade");
+        assert!(store.apply_choice("ab", "give", 100), "a first choice applies");
+        assert!(!store.apply_choice("ab", "call,give", 99), "an older one changes nothing");
+        assert!(store.apply_choice("ab", "call,give", 101), "a newer one replaces it");
+        assert_eq!(store.intended_may_wire("ab"), "call,give");
         for (first, second) in [("invite", "message"), ("message", "invite")] {
             let mut s = DmStore::load(&seed, &me, &temp_server());
             s.apply_choice("cd", first, 200);
@@ -1448,14 +1453,14 @@ mod tests {
             assert_eq!(s.intended_may_wire("cd"), "message", "at an equal time the larger may wins, in either order ({first} first)");
         }
 
-        store.apply_choice("ef", "trade", u64::MAX - 5);
+        store.apply_choice("ef", "give", u64::MAX - 5);
         let at = store.choose("ef", "invite");
         assert_eq!((store.intended_may_wire("ef"), at), ("invite".to_string(), u64::MAX - 4), "a choice made here always applies");
 
         assert!(store.first_sight_note("note-1"), "a note is applied the first time");
         assert!(!store.first_sight_note("note-1"), "and never again");
 
-        store.queue_choice("ab", "trade", 300);
+        store.queue_choice("ab", "give", 300);
         store.queue_choice("cd", "invite", 310);
         store.queue_choice("ab", "invite", 320);
         assert_eq!(
@@ -1480,11 +1485,11 @@ mod tests {
     /// compared as such, so at an exactly equal time every note beats a clear, and a clear never
     /// beats a note, the same way on both clients. It still gives, and draws, the defaults. Block's
     /// clear (`clear_ticks`) is the same, once, and drops a choice note for them still waiting to go
-    /// out (10o O4). "call,trade" is the test's note because it sorts below the defaults' text,
+    /// out (10o O4). "call,give" is the test's note because it sorts below the defaults' text,
     /// which is what the desktop stored for a clear before.
     /// Seen red 2026-10-10 two ways: with `clear_choice_at` storing the defaults' text again (the
     /// old desktop rule), "kept as the empty may, with its time" failed (left
-    /// "invite,message,trade,voice_message"); and with `clear_ticks` leaving the waiting note in
+    /// "give,invite,message,voice_message"); and with `clear_ticks` leaving the waiting note in
     /// place, "and drops the note waiting for them, only theirs" failed (left ["dee", "eve"]).
     #[test]
     fn a_cleared_choice_is_the_empty_may() {
@@ -1492,17 +1497,17 @@ mod tests {
         let mut store = DmStore::load(&seed, &me, &temp_server());
         let t = 1_760_000_000_000;
         let defaults = super::super::reach::intended_may_wire(FriendTicks::default());
-        assert!("call,trade" < defaults.as_str(), "the note this test needs");
+        assert!("call,give" < defaults.as_str(), "the note this test needs");
 
-        store.apply_choice("ben", "trade", t);
+        store.apply_choice("ben", "give", t);
         assert!(store.clear_choice_at("ben", t + 5), "an Unfollow at t+5 clears it");
         assert_eq!(store.choice("ben").map(|c| (c.may.as_str(), c.at)), Some((CLEARED, t + 5)), "kept as the empty may, with its time");
         assert_eq!((store.ticks("ben"), store.intended_may_wire("ben")), (FriendTicks::default(), defaults.clone()), "drawn and given as the defaults");
-        assert!(store.apply_choice("ben", "call,trade", t + 5), "a note at exactly the clear's time beats it");
-        assert!(store.apply_choice("cy", "call,trade", t) && !store.clear_choice_at("cy", t), "and a clear at a note's own time does not beat the note");
+        assert!(store.apply_choice("ben", "call,give", t + 5), "a note at exactly the clear's time beats it");
+        assert!(store.apply_choice("cy", "call,give", t) && !store.clear_choice_at("cy", t), "and a clear at a note's own time does not beat the note");
 
-        store.queue_choice("dee", "call,trade", t);
-        store.queue_choice("eve", "trade", t);
+        store.queue_choice("dee", "call,give", t);
+        store.queue_choice("eve", "give", t);
         assert!(store.clear_ticks("dee"), "Block clears the choice");
         assert_eq!(store.choice("dee").map(|c| c.may.as_str()), Some(CLEARED));
         assert_eq!(store.pending_choices().iter().map(|p| p.peer.as_str()).collect::<Vec<_>>(), ["eve"], "and drops the note waiting for them, only theirs");

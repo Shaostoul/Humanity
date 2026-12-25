@@ -104,7 +104,7 @@ function loadPage() {
 const now = Date.now();
 const provider = (root, name) => ({ root_id: root, display_name: name, kind: "shop", status: "active", updated_at: now });
 const offering = (root, key, extra) => Object.assign({
-  provider_root: root, offering_key: key, kind: "good", reality: "real", title: "Eggs " + key, summary: "", tags: [],
+  provider_root: root, offering_key: key, kind: "good", title: "Eggs " + key, summary: "", tags: [],
   category: "food", status: "active", updated_at: now - DAY, expires_at: null, ttl_days: 30, condition: "new", action: "",
   price: null,
 }, extra || {});

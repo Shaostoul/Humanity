@@ -506,6 +506,10 @@ pub struct AppConfig {
     /// Whether the How-to page's "How this page works" is open. Closed until opened.
     #[serde(default)]
     pub how_to_how_open: bool,
+    /// Each page whose guide the person opened (true) or folded (false), by page id (2026-12-24,
+    /// widgets/page_guide.rs). A page not here starts as data/help/page_guides.json says.
+    #[serde(default)]
+    pub page_guides: std::collections::BTreeMap<String, bool>,
     /// The split of the How-to page's three panes; an unusable one is put back to the default.
     #[serde(default)]
     pub how_to_layout: Vec<f32>,
@@ -1314,16 +1318,6 @@ pub struct AppConfig {
     #[serde(default)]
     pub donate_addresses: Vec<DonateAddressConfig>,
 
-    /// Two-tier nav layout (v0.166.0, default flipped to true in v0.174.0).
-    /// When true, the nav bar uses the Reality / Sim / Tools / Settings
-    /// layout with sub-pages. When false, falls back to the legacy
-    /// single-row nav. Fresh installs default to true; existing users with
-    /// the field already saved keep their previous choice.
-    #[serde(default = "default_true")]
-    pub nav_two_tier: bool,
-    /// Active top-tier category when nav_two_tier is on.
-    #[serde(default = "default_nav_top_category")]
-    pub nav_top_category: String,
     /// Which page to show after startup (v0.220.0), Settings > Account > Boot page: the page's
     /// id (`gui::dispatch::page_id`: "title", "chat", "tasks" ...), readable and editable in a
     /// text editor. "title", the title screen, by default (operator 2026-12-11, "Yes, open
@@ -1349,7 +1343,6 @@ fn default_water_clarity_cfg() -> f32 { 0.35 }
 fn default_precip_density_cfg() -> f32 { 1.0 }
 fn default_fog_density_cfg() -> f32 { 1.0 }
 fn default_server_url() -> String { crate::gui::OFFICIAL_SERVER.to_string() }
-fn default_nav_top_category() -> String { "reality".to_string() }
 fn default_boot_page() -> String { "title".to_string() }
 
 /// The page a saved Boot page id names (`AppConfig::default_page`): any page but the world, and the
@@ -1887,6 +1880,7 @@ impl AppConfig {
             files_how_open: state.prefs.settings.files_how_open,
             how_to_view: state.prefs.settings.how_to_view,
             how_to_how_open: state.prefs.settings.how_to_how_open,
+            page_guides: state.prefs.settings.page_guides.clone(),
             how_to_layout: state.prefs.settings.how_to_layout.clone(),
             protected_setup: Some(state.chat.protected.setup.clone()),
             font_size: state.prefs.settings.font_size,
@@ -2081,8 +2075,6 @@ impl AppConfig {
                 value: a.value.clone(),
                 label: a.label.clone(),
             }).collect(),
-            nav_two_tier: state.shell.nav_two_tier,
-            nav_top_category: state.shell.nav_top_category.clone(),
             default_page: crate::gui::dispatch::page_id(state.shell.default_page).to_string(),
             default_character: state.player.launcher_last_character.clone(),
             last_world: state.player.launcher_last_world.clone(),
@@ -2199,6 +2191,7 @@ impl AppConfig {
         state.prefs.settings.files_how_open = self.files_how_open;
         state.prefs.settings.how_to_view = self.how_to_view;
         state.prefs.settings.how_to_how_open = self.how_to_how_open;
+        state.prefs.settings.page_guides = self.page_guides.clone();
         state.prefs.settings.how_to_layout = crate::gui::widgets::panes::checked(&self.how_to_layout, &crate::gui::pages::how_to::SHARES);
         // The protected setup is NOT applied from here: it lives in its own file, which boot reads
         // whether or not config.json exists or reads (`load_protected_setup`, lib.rs).
@@ -2518,10 +2511,6 @@ impl AppConfig {
         state.chat.chat_right_panel_locked = self.chat_right_panel_locked;
         state.chat.chat_left_panel_width = self.chat_left_panel_width;
         state.chat.chat_right_panel_width = self.chat_right_panel_width;
-        state.shell.nav_two_tier = self.nav_two_tier;
-        if !self.nav_top_category.is_empty() {
-            state.shell.nav_top_category = self.nav_top_category.clone();
-        }
         if !self.default_page.is_empty() {
             state.shell.default_page = boot_page(&self.default_page);
         }

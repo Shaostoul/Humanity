@@ -245,6 +245,9 @@ one block, the debris pane apart):
 | Sawtooth, faces at 75 and 15 degrees, coated and laminated | 0% | 43% | 81% | 61% | 52% | 67% | 73% |
 | Sawtooth, faces at 60 and 30 degrees, coated and laminated | 2% | 14% | 25% | 44% | 81% | 62% | 70% |
 
+*Added 2026-12-23:* these take a gutter as a line with no depth. With gutters 2.85 m deep and the columns counted, 74 m vaults pass
+less than 222 m ones below about 40 degrees ([the ring's frame](../2026-12-23-ring-frame/README.md)).
+
 - **Wide-angle coatings** (D, on sourced materials). A graded coating whose index rises from 1.05
   at the air side to the glass's 1.46 along Southwell's quintic profile (1.05 is the lowest index
   made in a real film, Xi and others' oblique-deposited silica nanorods), solved layer by layer.

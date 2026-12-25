@@ -90,7 +90,7 @@ as a node every lower island reaches through its service entrance.
   reactor is metered in `ship_power::ShipSupplyLedger`, saved with the home. A household's figures count
   only its own machines (`crates/humanity-ship/src/machines/owner.rs`, 2026-11-21).
 - **S4, the contribution ledger: the per-player half.** Since 2026-10-04 the relay keeps each
-  player's fleet ledger, what they used and contributed, in CR (`src/relay/storage/fleet_ledger.rs`,
+  player's fleet ledger, what they used and contributed, in kilograms and kilowatt-hours (`src/relay/storage/fleet_ledger.rs`,
   kinds in `data/ship/fleet_ledger.ron`, Inventory > The fleet in the app). While in a server's shared
   world the game reports the power its home drew from and returned to the reactor once a minute
   (`game_fleet_power`, `src/engine/fleet.rs`), written as `power_drawn` and `power_returned` lines.

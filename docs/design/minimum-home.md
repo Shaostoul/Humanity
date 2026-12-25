@@ -153,7 +153,7 @@ Counted on 2026-12-11 from the files themselves:
 - **The default home is an Earth homestead inside a spaceship.** `data/machines/home.ron` places 10
   solar panels, sized from "NREL PVWatts 8.5.0 for Silverdale" (a town on Earth), a small wind
   turbine, a well pump, a septic tank, a portable generator, four grain fields and a barn. It also
-  places a defense turret and a trading post.
+  places a defense turret and a trading post (the ship's stores since 2026-12-24).
 - **230 objects of 101 kinds in 26 rooms.**
   - Hand items are placed as if they were machines: a mug, a bowl, a kettle, a hammer, a screwdriver,
     pliers, a multimeter.

@@ -42,7 +42,6 @@ the section numbers used here.
 - a household permit can be taken back since 2026-10-12, and Block takes it back (5.6);
 - the per-person choices live in the relay's own table `reach_settings`, not in columns (10c);
 - the list of members in the chat no longer carries the keys messages are sealed to (6.2);
-- a blocked person's trade request is left unanswered, not declined (4.5);
 - a ring to someone who is not connected and does not hide it is answered `offline` (4.5);
 - a report can also be about a file on the Media page, and a report about an admin or moderator is
   never shown to that person (10e);
@@ -66,10 +65,10 @@ Each line is a rule the code must keep. The section named holds the detail.
 
 **Who gets to you**
 
-- You decide who can reach you, separately for messages, voice messages, calls and trade requests.
-  From the first minute: messages, voice messages and trades from friends, calls only from people
+- You decide who can reach you, separately for messages, voice messages, calls and things held out to you in the game.
+  From the first minute: messages, voice messages and gifts from friends, calls only from people
   you choose. The server enforces it, for its own admins and moderators too. (10c)
-- You choose which friends count, one tick each for Message, Call and Trade. (10c-ii)
+- You choose which friends count, one tick each for Message, Call and Give. (10c-ii)
 - Under those settings a stranger has one way to you: a contact request that shows you their name
   and nothing else, five a day for each sender. You accept or ignore it, and ignoring tells no one.
   "Nobody" stops contact requests as well. (10c)
@@ -82,7 +81,7 @@ Each line is a rule the code must keep. The section named holds the detail.
 
 - You can block anyone in one press, with no question asked, and undo it. (10d)
 - From then on you see and hear nothing from them: no messages, contact requests, posts, replies,
-  reactions, typing, group messages, calls or trade requests, and in the game their figure and name
+  reactions, typing, group messages or calls, and in the game their figure and name
   are not drawn for you. (4.5)
 - They are never told. (4.7)
 - A block follows you to every server and every device you use, and no server learns whom you
@@ -149,11 +148,11 @@ Each line is a rule the code must keep. The section named holds the detail.
 - **Following / friends.** You follow someone; when two people follow each other they are friends.
 - **Friendship pass** (older text says friendship certificate, or "cert"). A short note, signed by
   you, saying "this person may contact me, in these ways". Your app gives it to your friend; their
-  app shows it to the relay with each message, call or trade request to you. The relay checks the
+  app shows it to the relay with each message or call to you, or thing held out to you. The relay checks the
   signature and stores nothing. This "client holds it, relay checks it without remembering it"
   approach is the house pattern for anything that would otherwise need a list of who knows whom on
   the server.
-- **Knock.** A DM or trade request from someone who holds no pass from you, where your settings let
+- **Knock.** A DM from someone who holds no pass from you, where your settings let
   strangers in. Each sender gets only a few a day.
 - **Contact request.** The one thing a refused stranger can still send: their name, nothing else.
 - **Preimage.** The exact text a signature is made over. Both clients and the relay must build it
@@ -200,7 +199,7 @@ The path is [direct-messages.md](direct-messages.md). What matters here:
 2. The relay refuses anything that is not sealed, refuses bots, and refuses muted members unless they
    write to one of the server's admins or moderators (their way to appeal, BUG-620, 2026-12-22; the
    steps below still hold), then asks who can reach the recipient (10c). A stranger who is let in spends one of their 20 knocks for the day
-   (`DM_KNOCKS_PER_DAY`, shared with trade requests). Sending is paced per sender
+   (`DM_KNOCKS_PER_DAY`). Sending is paced per sender
    (`src/relay/handlers/dm_rate.rs`), slower for new accounts.
 3. The recipient's app opens it, checks the signature inside, drops it if that key is blocked, and
    lists it as a request without its text if the person's own settings would refuse it. So an app
@@ -243,7 +242,7 @@ says and how it is taken back: section 5 and 10b.
 | Member directory | Only people who chose to be listed | `src/relay/storage/members.rs` | Not per person |
 | The list of members in the chat | Every registered name and its identity key, to every connected app; online status is masked for people who hide it | `src/relay/handlers/member_list.rs` | Not per person (section 9) |
 | Marketplace contact | A direct message | | As a message |
-| Trade request | Your Trades setting: friends. A stranger you let in spends a knock and has an 80-character note | `handle_trade_request` | Hidden, never answered |
+| Something held out to you in the game | Your Give setting: friends | `reach::allowed` | Nothing comes from them |
 | In the game world | People near you see each other's figure and name. There is no player-to-player chat in the shared world | `src/relay/handlers/game_interest.rs` | Figure, name and the "here" list are not drawn for you. They still stand there |
 | Building near you | Only on their own plot, or yours with a permit from you | `permit_lets_in` (`src/relay/handlers/shared_build.rs`) | Block takes the permit back (5.6) |
 | A picture or link in a message | Not contact, but it can show your address: 7.4 | | |
@@ -272,12 +271,12 @@ the survey's words are in the record.
    (`mayLinkDirectly` in `web/chat/chat-p2p.js`).
 2. **The desktop app answered anyone's direct-connection offer.** Now `dc_offer_reason` must find a
    reason, and with addresses hidden (10f) only your own devices are answered at all.
-3. **Hidden online status leaked through calls, signals and trade requests.** Now a hidden person's
+3. **Hidden online status leaked through calls and signals (and trade requests, gone since).** Now a hidden person's
    caller gets the same answer either way.
 4. **A group's creator could add someone without their consent.** Now an admit counts only beside
    the person's own signed join.
-5. **Trade requests were a free letter box.** Now they obey the Trades setting, a stranger's costs a
-   knock, and its note is cut to 80 characters.
+5. **Trade requests were a free letter box** (they are gone since 2026-12-24). Until then
+   they obeyed a setting of their own, and a stranger's cost a knock.
 6. **The desktop app loaded any website's picture a message named.** Now only pictures from the
    message's own server load by themselves (7.4).
 
@@ -295,7 +294,6 @@ When you block someone:
   that quotes them shows that it answers someone you blocked, not their name or words.
 - Their calls never ring; their direct-connection offers are never answered. A call you are in with
   them ends, and they are told nothing about why.
-- Their trade requests are hidden and left unanswered.
 - Their group messages are hidden in groups you share.
 - In the game, their figure and name are not drawn for you.
 - The pass you gave them stops working, so they lose the friend's way to you and any friends-only
@@ -326,7 +324,7 @@ Two halves, together:
 - **Your app** drops everything whose verified sender is on your block list, on every path, the
   instant you press Block. The list lives on your devices.
 - **The relay** stops honouring the pass you gave them, because Block takes it back. With messages,
-  calls and trades at their safe settings, that closes the door on the server too: nothing is
+  calls and gifts at their safe settings, that closes the door on the server too: nothing is
   stored, delivered or pushed. If you have opened a kind to "Anyone", a blocked person's message is
   still discarded by your app.
 
@@ -343,7 +341,6 @@ everyone who is not a current friend, new keys included.
 | Posts, replies, reactions, typing | Hidden by key | None (public by nature) |
 | Call ring | Ignored silently: no "reject", which would say you are online | The Calls audience at `voice_call`. A refused caller, and anyone who calls a person hiding their status, hears nothing: it rings out. Only a caller who would be let through, ringing someone not connected who does not hide it, is told `offline` (BUG-456) |
 | Direct-connection offer | Answered only from your own devices | Refused silently without a pass, a shared group or a shared voice room |
-| Trade request | Hidden and left unanswered (`hides_trade`) | The Trades audience at `trade_request` |
 | Group messages | Hidden by author key | None (the creator can remove them) |
 | Being added to a group | n/a | An admit needs your own signed join |
 | Friends-only profile fields | n/a | A taken-back pass opens nothing |
@@ -357,8 +354,7 @@ server is another person.
 **Nothing that singles out a block.** Under "Anyone" their messages appear sent and are discarded on
 your side. Under the narrower settings they get the answer every refused person gets: their app says
 the message was not delivered because this person only accepts messages from people they know.
-Calls ring out with no answer. Nothing is ever sent to them about it: no notice, no hang-up, no
-trade refusal.
+Calls ring out with no answer. Nothing is ever sent to them about it: no notice, no hang-up.
 
 ---
 
@@ -444,7 +440,7 @@ Settings > Safety (native first; web mirrors). The protected setup's values are 
 | Who can send me messages | Friends; a stranger may send a contact request (a name only) | Friends | Relay (`dm_put`) plus client |
 | Who can send me voice messages | Friends | Friends | Relay (a flag on `dm_put`) plus client |
 | Who can call me | People I choose (no one until you tick someone) | People I choose | Relay (`voice_call`) plus client |
-| Who can send me trade requests | Friends | Friends | Relay (`trade_request`) |
+| Who can hold something out to me in the game | Friends | Friends | Relay (`give`) |
 | Hide my network address in calls | On ("Private"; you may choose Direct for yourself, 10p) | On, cannot be turned off | Client (relay-only connections) plus the relay's forwarder |
 | Warnings on messages (10g) | On, for people who are not friends; asking for money or your recovery phrase also for friends | On for everyone, friends too, with every kind of warning | Client |
 | Pictures and files from people who are not friends | A picture loads after a click, a file after Accept | Never shown | Client |
@@ -695,7 +691,7 @@ Step A of the build. The format is the one in
 preimage = "hum/friend/v3\n{audience}\n{issuer}\n{grantee}\n{serial}\n{may}"
 audience = the address the issuer's app opened to reach this server
 serial   = 16 random bytes, lowercase hex, chosen by the issuer's client
-may      = the sorted, comma-joined subset of: call, invite, message, trade, voice_message
+may      = the sorted, comma-joined subset of: call, give, invite, message, voice_message
 pass     = {"aud":"...","may":"...","serial":"...","sig":"<base64 signature over the preimage>","v":3}
 ```
 
@@ -711,9 +707,11 @@ pass     = {"aud":"...","may":"...","serial":"...","sig":"<base64 signature over
   and `may` the pass carries, checks the signature and that the serial is not withdrawn, and
   learns which kinds of contact this sender may use. Changing what a friend may do is a new
   pass (new serial) and a withdrawal of the old one.
-- **What a new friend may do** (`FRIEND_PASS_DEFAULT_MAY`): `invite,message,trade,voice_message`.
+- **What a new friend may do** (`FRIEND_PASS_DEFAULT_MAY`): `give,invite,message,voice_message`.
+  (`give` took the place of `trade` on 2026-12-24, when trading left the game: a pass that names `trade` is refused, and each
+  app's sweep gives its friends a new one.)
   Not call: calls come only from people the person chooses.
-- **Every contact path carries the pass**: `dm_put`, `trade_request`, `voice_call`, the call's
+- **Every contact path carries the pass**: `dm_put`, `voice_call`, the call's
   signals and `dc_offer`.
 - **An old format simply stops working**; each client gives fresh passes to its current mutual
   follows on first run (no compatibility branch, CLAUDE.md).
@@ -732,7 +730,7 @@ pass     = {"aud":"...","may":"...","serial":"...","sig":"<base64 signature over
   (`src/engine/reach.rs` `file_if_refused_in`): an app that left the flag off gains nothing;
 - `call` (`voice_call` rings and the call's `webrtc_signal`s; a call with no word of it for 12 hours closes, one that both people say goes on is opened again after a restart, as
   long as the forwarder carries one);
-- `trade` (`trade_request`).
+- `give`: somebody near you in the game who holds a thing out to you ([game-modes.md](game-modes.md) 7.6).
 
 Not a setting: `invite` (group invitations travel as tickets people paste into messages, so the
 message rule covers them); it stays a valid word in a pass for later.
@@ -748,7 +746,7 @@ message rule covers them); it stays a valid word in a pass for later.
 | `anyone` | everyone (strangers still spend the daily knock budget) |
 
 **Safe defaults** (a person with no saved settings): message `friends`, voice_message `friends`,
-call `chosen`, trade `friends`. New friends' passes carry `invite,message,trade,voice_message`, so by
+call `chosen`, give `friends`. New friends' passes carry `give,invite,message,voice_message`, so by
 default no one can call until the person adds `call` to someone's pass. Admins and mods are bound too
 (10a question 5): no exemption at these gates.
 
@@ -758,13 +756,13 @@ export, deleted by the account erase. Per server for now (section 9).
 
 **Protocol (exact names):**
 - client to relay:
-  `{"type":"reach_set","settings":{"message":"friends","voice_message":"friends","call":"chosen","trade":"friends"}}`
+  `{"type":"reach_set","settings":{"message":"friends","voice_message":"friends","call":"chosen","give":"friends"}}`
   from the signed-in socket; any subset of kinds; unknown kinds or audiences refuse the whole set
   with a Private notice and change nothing.
 - relay to client: `{"type":"reach_settings","settings":{...}}` with all four kinds filled in
   (defaults included), sent after a successful identify and to every socket of the person after
   every `reach_set`. It is the source of truth for what the Safety page shows.
-- a sender refused for `message`, `voice_message` or `trade` gets
+- a sender refused for `message`, `voice_message` or `give` gets
   `{"type":"reach_refused","kind":"message","to":"<target key>"}` (the same for everyone refused, so
   it does not single anyone out, 4.7), with `"request": true` when what was refused was a contact
   request; nothing is stored or delivered. A refused `call` gets nothing back at all (it rings out,
@@ -793,10 +791,22 @@ export, deleted by the account erase. Per server for now (section 9).
     tells no one. A request whose pass does not verify is dropped.
   - Clients still treat any DM from someone their own settings would refuse as a request
     (name only, text dropped), so a modified client gains nothing by skipping the flag.
+  - **Two people who follow each other are friends, whichever came first (2026-12-24, BUG-748).** A
+    request from somebody I follow is their answer: nothing is listed, their pass is kept, and mine
+    goes to them if they hold none. Following somebody whose request is listed, or asking them back
+    (Add, or the request that goes by itself), is accepting it, and no request goes. A request left
+    waiting beside a follow is settled on the next connection, once the mailbox is read. A pass is
+    its giver's follow too, since only a follower gives one and the follow notice itself may have
+    been turned away. The one
+    exception is somebody my pass is held back from, by the protected setup (10h) or because my
+    other device withdrew it (R3 below): their request is listed, and Accept is my word. A block is
+    never got round: it takes the follow back and the request off the list. (Native `settles_itself`,
+    `take_listed_request`, `settle_requests`; web `requestSettlesItself`, `takeListedRequest`,
+    `settleWaitingRequests`.)
 
 **Clients (native first, web mirrors):**
 - **Settings > Safety**: "Who can reach me", one row per kind (Messages, Voice messages, Calls,
-  Trades) with the five audiences in plain words ("Nobody", "People I choose", "Friends", "Friends
+  Gifts) with the five audiences in plain words ("Nobody", "People I choose", "Friends", "Friends
   and people in my groups", "Anyone") and a short line under each row saying what it means. The
   ticks for each friend are 10c-ii.
 - Contact requests appear in a Requests list, shown only when there is one.
@@ -830,15 +840,15 @@ export, deleted by the account erase. Per server for now (section 9).
 two apps together in `src/engine/crossing_tests/reach.rs`; the web in
 `scripts/tests/reach-web.test.js`.
 
-### 10c-ii. A tick per friend for Messages, Calls and Trades (2026-10-10)
+### 10c-ii. A tick per friend for Messages, Calls and Gifts (2026-10-10; Gifts took Trades' place on 2026-12-24)
 
 **The model.** For each friend (someone I have given a pass), my choice of three ticks:
-Message, Call, Trade. A friend with no saved choice has the defaults: Message and Trade ticked,
+Message, Call, Give. A friend with no saved choice has the defaults: Message and Give ticked,
 Call not (the same as a new pass, step A). The pass I give them carries exactly:
 
 - `message`, `invite` and `voice_message` when Message is ticked (an invitation and a voice
   message are forms of messaging, and travel together),
-- `trade` when Trade is ticked,
+- `give` when Give is ticked,
 - `call` when Call is ticked.
 
 A friend with all three unticked keeps a pass whose `may` is `invite` alone: the format refuses
@@ -851,16 +861,16 @@ pass with the new `may` first, then withdraw the old serial), so the relay honou
 Unfollow and Block clear the friend's choices.
 
 **Settings > Safety, "People I choose".** Each friend once, with three ticks labelled Message, Call
-and Trade. Above the list, one line: "These ticks count for a row set to People I choose." Under it,
+and Give. Above the list, one line: "These ticks count for a row set to People I choose." Under it,
 which rows use them now, in plain words built from the person's settings, for example "In use now:
-Calls. Messages and Trades are set to Friends, so every friend gets through for those." or "Not in
+Calls. Messages and Gifts are set to Friends, so every friend gets through for those." or "Not in
 use now: no row is set to People I choose." The "In use now" line sits directly under the note line,
 both above the list. Rows not on "People I choose" are grouped by audience in the page's order into
 one sentence each: "<Rows> are set to <Audience>, so <who> for those.", with <who> "no one gets
 through" (Nobody), "every friend gets through" (Friends), "every friend and everyone in your groups
 gets through" (Friends and people in my groups), "anyone gets through" (Anyone); lists read "A", "A
 and B", "A, B and C". Each row's help under "People I choose": 'Only the friends you tick for
-<Message, Call or Trade> on your "People I choose" list can <verb>.', and for Messages also "Anyone
+<Message, Call or Give> on your "People I choose" list can <verb>.', and for Messages also "Anyone
 else can send a contact request that shows you only their name." The list holds everyone I have
 given a pass. While a friend's pass is being re-issued, their ticks are held still and the row says
 "(updating their pass)", so two quick clicks cannot race. With all three off, `invite` is the
@@ -873,7 +883,7 @@ filler, so ticking Call from there gives `call` alone.
 
 Block is the app's half of section 4, with the relay already doing its part: blocking someone
 withdraws the pass you gave them, so under the safe defaults (10c) the relay refuses their messages,
-calls and trades from then on.
+calls and gifts from then on.
 
 **What Block does, at once and without a confirmation dialog** (it is undoable):
 1. Adds their identity key (never a name) to your block list, with the date.
@@ -883,8 +893,7 @@ calls and trades from then on.
    the same happens the next time you are on each.
 3. Hides everything from them on every path in section 4.5: DMs and knocks (dropped before they are
    stored, and no notification), contact requests (dropped, never listed), posts, replies, reactions
-   and typing in channels (hidden by key), call rings (ignored silently, no reject sent), trade
-   requests (left unanswered), direct-connection offers (not answered), group messages (hidden by
+   and typing in channels (hidden by key), call rings (ignored silently, no reject sent), direct-connection offers (not answered), group messages (hidden by
    author key), and their figure and name in the game. A call with them ends.
 4. Shows one line: "Blocked. You will not see anything from them. They are not told." Nothing is
    ever sent to the blocked person (4.7).
@@ -1156,7 +1165,7 @@ grooming", "moderated", "monitor", "collects no personal information", "no perso
 the feature's strings to that list.
 
 **The preset is data:** `data/gui/safety_presets.json`, read by both clients. One entry,
-`protected`, with: `reach` (`message: friends`, `voice_message: friends`, `call: chosen`, `trade:
+`protected`, with: `reach` (`message: friends`, `voice_message: friends`, `call: chosen`, `give:
 friends`), `warnings_on_friends: true`, `pictures_from_non_friends: "never"`, `public_rooms:
 "read_only_only"` (see below), the PIN rules, and EVERY word this feature puts on screen:
 `sentences` (the reading step), `summary`, `review_intro`, `status_line`, `routes_line`,
@@ -1479,7 +1488,7 @@ politeness, not as the guarantee.
 - The `ref` is random (32 hex characters; web: "pass-" and 24), never the pass's serial, so the relay
   cannot match a put to a later withdrawal.
 - **Consent taken back takes effect now.** A change that TAKES SOMETHING AWAY (an untick of Message,
-  Call or Trade) withdraws the passes allowing it, standing or unanswered, as soon as the new pass
+  Call or Give) withdraws the passes allowing it, standing or unanswered, as soon as the new pass
   goes out, without waiting for its answer (`grants_beyond`, web `reachGrantsBeyond`); until the new
   pass is taken that friend gets what the person's settings allow strangers, and stays on the
   "People I choose" list. An added tick simply waits.
@@ -1565,8 +1574,8 @@ identity key (lower-case hex, as everywhere), a `/`, and the canonical `may` (th
 sorted and comma-joined; `invite` alone when nothing is ticked). The inner `ts` is when the choice
 was made. Constant `CTL_CHOICE` beside `CTL_BLOCK` (native `src/net/dm_pq.rs`, web `crypto.js`). A
 text that starts with the marker is never shown as a message, readable or not. Test vector both
-clients hold: friend `ab12`, may `invite,message,trade,voice_message` gives
-`[[hum:choice:v1]]ab12/invite,message,trade,voice_message`; `[[hum:choice:v1]]ab12/` and
+clients hold: friend `ab12`, may `give,invite,message,voice_message` gives
+`[[hum:choice:v1]]ab12/give,invite,message,voice_message`; `[[hum:choice:v1]]ab12/` and
 `[[hum:choice:v1]]/message` and `[[hum:choice:v1]]ab 12/message` and a may word outside the pass's
 five are not usable notes.
 
@@ -1741,7 +1750,7 @@ desktop app (its socket is IPv4).
 
 ## 10q. Your settings for one person (2026-11-03)
 
-The choices a person makes about ONE other person (their Message, Call and Trade ticks from 10c-ii
+The choices a person makes about ONE other person (their Message, Call and Give ticks from 10c-ii
 and 10n, the always-allow list, notifications and files from them, their conversation's mute)
 now meet on that person's profile card, in "Your settings for <name>", apart from Report, Block
 and the moderation tools. The design, the whole list and its rungs are their own document:

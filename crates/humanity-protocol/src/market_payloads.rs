@@ -449,8 +449,6 @@ pub fn validate_offering_v1(
     }
     let kind = req_text(m, "kind")?;
     enum_check(kind, "kind", &["good", "service"])?;
-    let reality = req_text(m, "reality")?;
-    enum_check(reality, "reality", &["real", "sim"])?;
     text_len(m, "title", 1, 80)?.ok_or("title is required")?;
     text_len(m, "description", 1, 2000)?.ok_or("description is required")?;
 
@@ -547,7 +545,7 @@ pub fn validate_offering_v1(
         enum_check(f, "fulfillment", FULFILLMENT_MODES)?;
     }
 
-    check_price(m, reality)?;
+    check_price(m)?;
     check_settlement(m)?;
 
     if let Some(loc) = table(m, "location")? {
@@ -576,7 +574,7 @@ pub fn validate_offering_v1(
     Ok(())
 }
 
-fn check_price(m: &[(Value, Value)], reality: &str) -> Result<(), String> {
+fn check_price(m: &[(Value, Value)]) -> Result<(), String> {
     let price = table(m, "price")?.ok_or("price is required")?;
     let mode = req_text(price, "mode")?;
     enum_check(mode, "price.mode", PRICE_MODES)?;
@@ -607,13 +605,6 @@ fn check_price(m: &[(Value, Value)], reality: &str) -> Result<(), String> {
             && cur.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit());
         if !cur_ok {
             return Err("price.currency must be an uppercase code".to_string());
-        }
-        // Sim offerings price in CR only; real offerings never in CR.
-        if reality == "sim" && cur != "CR" {
-            return Err("sim offerings must price in CR".to_string());
-        }
-        if reality == "real" && cur == "CR" {
-            return Err("real offerings cannot price in CR".to_string());
         }
     }
     if let Some(u) = text(price, "unit")? {
@@ -843,7 +834,6 @@ mod tests {
             kv("provider_ref", t(&"a".repeat(64))),
             kv("offering_key", t("flashlight_800l")),
             kv("kind", t("good")),
-            kv("reality", t("real")),
             kv("title", t("LED Flashlight 800L")),
             kv("description", t("Aluminium body, 800 lumen, USB-C rechargeable.")),
             kv("category", t("tools")),
@@ -986,13 +976,6 @@ mod tests {
             Value::Map(vec![kv("mode", t("free")), kv("amount", t("1"))]),
         ));
         assert!(validate_offering_v1(&cbor(Value::Map(p)), &refs(), None).is_err());
-
-        // sim reality must price in CR.
-        let mut p2 = offering_payload();
-        p2.retain(|(k, _)| !matches!(k, Value::Text(t) if t == "reality"));
-        p2.push(kv("reality", t("sim")));
-        let err = validate_offering_v1(&cbor(Value::Map(p2)), &refs(), None).unwrap_err();
-        assert!(err.contains("CR"), "{err}");
 
         // A far-future clock is rejected.
         let mut p3 = offering_payload();

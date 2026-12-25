@@ -135,12 +135,12 @@ description = "id, name, behaviour (Rigid, Bendable, Flexible), form (Pipe, Cabl
 [fields."materials.sizes"]
 type = "list"
 required = true
-description = "id (unique across the catalog: a connection's spec names one), size (the trade's name), label, dn (ISO 6708 nominal size), od_m, width_m (a flat cable), bore_m, bend_radii [(method: Bender|Free|AgainstCoil|Pulling, min_m, as_read, source)], stick_m, kg_per_m, roughness_m, pressure_kpa, temp_max_c, awg, ampacity_a, voltage_max, ohm_per_m, shielded, flow_max_lpm, bandwidth_mbps, range_m, latency_ms, rf_emission, grade, cost_per_m, note, source. A number with no source is ABSENT, never 0; a size is offered to the cable and data checks only when its check's number (ampacity_a, bandwidth_mbps or flow_max_lpm) is present."
+description = "id (unique across the catalog: a connection's spec names one), size (the trade's name), label, dn (ISO 6708 nominal size), od_m, width_m (a flat cable), bore_m, bend_radii [(method: Bender|Free|AgainstCoil|Pulling, min_m, as_read, source)], stick_m, kg_per_m, roughness_m, pressure_kpa, temp_max_c, awg, ampacity_a, voltage_max, ohm_per_m, shielded, flow_max_lpm, bandwidth_mbps, range_m, latency_ms, rf_emission, grade, pick_rank, note, source. A number with no source is ABSENT, never 0; a size is offered to the cable and data checks only when its check's number (ampacity_a, bandwidth_mbps or flow_max_lpm) is present."
 
 [fields.links]
 type = "list"
 required = false
-description = "Radio links (WiFi): a data medium with no run, so not a material. id, label, carries, conductor, shielded, grade, cost_per_m, bandwidth_mbps, rf_emission, range_m, latency_ms, note, source."
+description = "Radio links (WiFi): a data medium with no run, so not a material. id, label, carries, conductor, shielded, grade, pick_rank, bandwidth_mbps, rf_emission, range_m, latency_ms, note, source."
 
 [fields.source]
 type = "list"

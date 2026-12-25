@@ -1067,14 +1067,8 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ("tensile", &format!("{:.0}", m.tensile_mpa)),
                     ]);
                     crate::gui::widgets::glossary_words(ui, theme, &props, theme.font_size_small, theme.text_muted());
-                    let cost = format!("{:.2}", m.cost_per_kg);
-                    let cost_line = if m.renewable {
-                        tf("construction.page.wall_detail_cost_renewable", &[("cost", &cost)])
-                    } else {
-                        tf("construction.page.wall_detail_cost_non_renewable", &[("cost", &cost)])
-                    };
-                    ui.label(RichText::new(cost_line)
-                        .size(theme.font_size_small).color(theme.text_muted()));
+                    let renewable = if m.renewable { t("construction.page.wall_detail_renewable") } else { t("construction.page.wall_detail_non_renewable") };
+                    ui.label(RichText::new(renewable).size(theme.font_size_small).color(theme.text_muted()));
                     ui.label(RichText::new(m.note.clone()).size(theme.font_size_small).color(theme.text_muted()));
                 }
                 // Thickness (v0.556): per-wall, down to a 1 mm paper screen. Drives the mesh + the

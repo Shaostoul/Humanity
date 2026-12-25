@@ -18,7 +18,7 @@
 // anywhere. A tool used from storage is not worn yet (docs/design/preserving.md
 // rung 2).
 // tests/: every tool named here must be a real item with a durability that a
-// player can get (vendor, starter kit, home storage at the start, or a recipe
+// player can get (the ship's stores, starter kit, home storage at the start, or a recipe
 // whose tools they can get).
 (
     // The canners (preserving rung 1, 2026-11-21): a 20 L boiling-water canner and

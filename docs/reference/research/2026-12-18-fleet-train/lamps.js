@@ -84,6 +84,8 @@ for (const t of [3, 4, 6, 10]) for (const [what, pick] of [['beds', (p) => p.bed
   console.log(`${t} degrees, ${what}: lamps over ${f(area)} m2 a home (${f(area / other * 100)}% of the floor); they get ${f(m((q) => q.got) * 100)}% of the day's light, the worst spot ${f(m((q) => q.low) * 100)}%; ${f(need(area, area / other), 1)} reactors of ${reactors}`);
 }
 console.log(`the whole floor: ${f(need(other, 1), 1)} reactors; from the spine, through the glass roof that passes 72%, ${f((homes * other * lampW / 0.72 / 1e6 + dayUse) / best, 1)}`);
+const each = floor / need(other, 1) / 1e6;                                         // km2 of floor a reactor lights like day, with the homes and the drying that go with it
+console.log(`so one reactor lights ${f(each, 2)} km2 like day; the disc's 3 (master plan 1.25) would light ${f(3 * each, 1)} km2, as much as ${f(3 * each * 1e6 / other)} homes' share of a ring`);
 const far = 0.04;                                                                 // D: the far side's light on a floor through both roofs, a share of its own (ship-generator.md 3f's sums)
 for (const [what, pick] of [['the beds', (p) => p.beds], ['the beds and trees', (p) => [...p.beds, ...p.trees]]]) {
   const share = plots.reduce((a, p) => a + p.w * lit(pick(p), 4).area, 0) / other, street = least + far * (share * lux + (1 - share) * least);

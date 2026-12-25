@@ -69,11 +69,11 @@ fn reach_messages_have_the_exact_shapes_the_clients_read() {
     use crate::relay::handlers::reach::ReachSettings;
     let settings = RelayMessage::ReachSettings {
         to: "me".into(),
-        settings: ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), trade: "friends".into() },
+        settings: ReachSettings { message: "friends".into(), voice_message: "friends".into(), call: "chosen".into(), give: "friends".into() },
     };
     assert_eq!(
         serde_json::to_value(&settings).unwrap(),
-        serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } }),
+        serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } }),
         "the settings carry exactly type and settings"
     );
     let refused = RelayMessage::ReachRefused { sender: "me".into(), kind: "message".into(), to: "them".into(), request: false };

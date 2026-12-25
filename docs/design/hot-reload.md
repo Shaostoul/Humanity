@@ -2,7 +2,7 @@
 
 **Status (2026-12-11):** built, partly. One file watcher watches the data folder. Every file the
 game's registries are read from (items, recipes, plants, skills, status effects, creatures, quests,
-trade goods and the rest) is live since 2026-12-11: a save reads them all again within about a third of
+the ship's stores and the rest) is live since 2026-12-11: a save reads them all again within about a third of
 a second, or is refused with its reason on screen and the game keeps what it had ("The registries
 live", section 2). Since 2026-12-12 the home is live too: saving its design, the ship file or the
 household's machine file rebuilds the home where the player stands, or refuses it with its reason
@@ -82,7 +82,7 @@ read again only when something loads it again (and, with the reuse switch off, o
 ### The registries live (since 2026-12-11)
 
 The registries the simulation reads every tick (items, recipes, plants, skills, status effects,
-creatures, containers, quests, trade goods and more) are parsed into the `DataStore` by
+creatures, containers, quests, the ship's stores and more) are parsed into the `DataStore` by
 `registries::load_data_registries` (`src/engine/registries.rs`), and the Workshop page's recipe list
 by `gui::load_crafting_recipes` from the same files. Both run inside ONE function,
 `registry_reload::load` (`src/engine/registry_reload.rs`), at start (`engine_boot.rs`) and at every
@@ -227,7 +227,7 @@ change shows at the next start.
 | `assets/icons/brands/` | yes | its own watcher (`src/gui/widgets/logo_tile.rs:72-90`) |
 | `data/sounds.toml`: which file, volume and bus a sound plays | no | the engine's catalogue is read once at start (`engine_boot.rs:291`) and never again, reuse switch or not; restart after editing it |
 | `data/audio/` loudness data (and the audio manager's own catalogue copy, used to match a file to its levels) | first use; every use with reuse off | `crates/humanity-core/src/audio/mod.rs:228` |
-| the registries: `items.csv`, `recipes.csv`, `plants.csv`, `status_effects.csv`, `skills/*`, `equipment.csv`, `creatures.csv`, `abilities.csv`, `entities/*.ron`, `blueprints/basic.ron`, `weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, `containers/*`, `food/item_profiles.ron`, `food_system.ron`, `environment/*.ron`, `garden/nutrients.ron`, `manufacturing.ron`, `crafting/tools.ron`, `quests/*.ron` (every file the load reports reading; Settings > Data says how many) | yes (2026-12-11) | all read again about 300 ms after a save; a saved file that does not read is refused, named on screen with the reason, and the game keeps what it had (`registry_reload.rs`, section 2). A value copied into a thing when it was made keeps the copy |
+| the registries: `items.csv`, `recipes.csv`, `plants.csv`, `status_effects.csv`, `skills/*`, `equipment.csv`, `creatures.csv`, `abilities.csv`, `entities/*.ron`, `blueprints/basic.ron`, `weather/events.ron`, `ship/stores.ron`, `vehicles/kits.ron`, `containers/*`, `food/item_profiles.ron`, `food_system.ron`, `environment/*.ron`, `garden/nutrients.ron`, `manufacturing.ron`, `crafting/tools.ron`, `quests/*.ron` (every file the load reports reading; Settings > Data says how many) | yes (2026-12-11) | all read again about 300 ms after a save; a saved file that does not read is refused, named on screen with the reason, and the game keeps what it had (`registry_reload.rs`, section 2). A value copied into a thing when it was made keeps the copy |
 | `data/i18n/*.json` (every word on screen) | no | the catalogue is a `OnceLock`, built once a run (`crates/humanity-core/src/i18n.rs:65`) |
 | `data/gui/theme.ron` | yes (2026-12-23) | the look changes on the next frame; a file that does not read is refused in the log and the look stays (`src/gui/theme/file.rs`). The Theme page changes it live and writes the file, and its own save is not taken for an edit |
 | `data/keymaps.ron` (the F1 key list) | no | read at start (`engine_boot.rs:118`) |
@@ -354,7 +354,7 @@ Built in rungs, one family working and checked before the next ("one working bef
 ### Rung 1: the registries (BUILT 2026-12-11; how it works is section 2, "The registries live")
 
 Every file `load_data_registries` reads (items, recipes, plants, skills, status effects, creatures,
-containers, quests, trade goods and the rest, section 3's registry row).
+containers, quests, the ship's stores and the rest, section 3's registry row).
 
 1. **Which files.** The loader reports the files it read: every path it asks
    `embedded_data::load_data_or_embedded` or `read_data_or_embedded` for, and each folder it reads

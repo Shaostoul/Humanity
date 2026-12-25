@@ -137,6 +137,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         );
         // A 3D model posted in chat, in its own window (View in 3D on its card).
         crate::gui::pages::chat::draw_model_window(ctx, &state.theme, &mut state.gui_state.chat.chat_model_view);
+        // A thing's spec sheet, opened from the page it belongs to (widgets/spec_sheet.rs).
+        crate::gui::widgets::spec_sheet::draw_window(ctx, &state.theme, &mut state.gui_state.shell.spec_sheet);
         // The dock a playing chat video moves into when its row leaves the
         // view, on every page but the world (chat/video_dock.rs), then the
         // Full window and the chat videos' end of frame.
@@ -249,9 +251,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         crate::gui::pages::privacy::first_connect_prompt(ctx, &state.theme, &mut state.gui_state);
 
         // Vendor modal (v0.747, ladder rung 3): opened from
-        // the trading post's card; draws over any page.
-        if state.gui_state.acting.vendor_open {
-            crate::gui::pages::vendor::draw_vendor_modal(ctx, &state.theme, &mut state.gui_state);
+        // the stores hatch's card; draws over any page.
+        if state.gui_state.acting.stores_open {
+            crate::gui::pages::ship_stores::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
         // Death screen (v0.745, loop-map rung 1): overlays

@@ -1019,7 +1019,6 @@ pub struct WallMaterial {
     pub color: (f32, f32, f32, f32),
     pub density_kg_m3: f32,
     pub tensile_mpa: f32,
-    pub cost_per_kg: f32,
     pub renewable: bool,
     /// Default wall thickness in metres when a wall does not override it (sheet metals are thin,
     /// framed/poured materials are thick). Real-ish figures, so thickness teaches too. (v0.556)

@@ -508,6 +508,8 @@ pub struct SettingsState {
     /// works" is open, and the split of its three panes.
     pub how_to_view: crate::how_to::view::View,
     pub how_to_how_open: bool,
+    /// Each page whose guide the person opened or folded (2026-12-24, widgets/page_guide.rs), by page id.
+    pub page_guides: std::collections::BTreeMap<String, bool>,
     pub how_to_layout: Vec<f32>,
     // Data
     pub seed_phrase_visible: bool,
@@ -670,6 +672,7 @@ impl Default for SettingsState {
             files_how_open: false,
             how_to_view: Default::default(),
             how_to_how_open: false,
+            page_guides: Default::default(),
             how_to_layout: crate::gui::pages::how_to::SHARES.to_vec(),
             seed_phrase_visible: false,
             seed_phrase_input: String::new(),

@@ -1194,6 +1194,15 @@ impl Storage {
             info!("Migration: dropped legacy direct_messages table (sealed-sender DM cutover — the server-side DM graph is gone)");
         }
 
+        // Player trades and sell orders in the game, gone 2026-12-24: there is no money in the game, and
+        // nobody trades in it (docs/design/ship-stores.md). They said who traded with whom, so the rows go
+        // out of the file too. Do not add them again.
+        if conn.prepare("SELECT 1 FROM trades LIMIT 0").is_ok() {
+            conn.execute_batch("DROP TABLE trades; DROP TABLE IF EXISTS trade_orders; DROP TABLE IF EXISTS trade_history;")?;
+            scrub_wal = true;
+            info!("Migration: dropped the game's trades, sell orders and sales");
+        }
+
         // Migration (the mailbox kept by mailbox, 2026-11-06, BUG-259): a `dm_mailbox` that is
         // `id INTEGER PRIMARY KEY AUTOINCREMENT` numbers and stores rows in arrival order, which
         // paired a message with its sender's own copy (storage/dms.rs). A table with a rowid is that
@@ -1716,7 +1725,6 @@ impl Storage {
                 direction   TEXT    NOT NULL,
                 item_id     TEXT    NOT NULL DEFAULT '',
                 quantity    REAL    NOT NULL,
-                value       REAL    NOT NULL,
                 game_time   REAL    NOT NULL,
                 real_day    INTEGER NOT NULL,
                 give_id     TEXT,
@@ -1726,6 +1734,11 @@ impl Storage {
             CREATE INDEX IF NOT EXISTS idx_fleet_ledger_key ON fleet_ledger(public_key, id);
             CREATE UNIQUE INDEX IF NOT EXISTS idx_fleet_ledger_give ON fleet_ledger(public_key, give_id) WHERE give_id IS NOT NULL;"
         )?;
+        // What a line was worth in credits, gone with the game's money (2026-12-24): a line says what and
+        // how many, which the old lines said too.
+        if conn.prepare("SELECT value FROM fleet_ledger LIMIT 0").is_ok() {
+            conn.execute_batch("ALTER TABLE fleet_ledger DROP COLUMN value;")?;
+        }
 
         // The keys an admin's /name-release took a name from, and until when they cannot take it back
         // (2026-11-29, storage/channels.rs `release_name`). A new table, so an older database simply
@@ -2705,65 +2718,6 @@ impl Storage {
             }
         }
 
-        // Peer-to-peer trades: the record of each, both people confirm (not escrow: trading.rs).
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS trades (
-                id                TEXT PRIMARY KEY,
-                initiator_key     TEXT NOT NULL,
-                recipient_key     TEXT NOT NULL,
-                status            TEXT NOT NULL DEFAULT 'pending',
-                initiator_items   TEXT NOT NULL DEFAULT '[]',
-                recipient_items   TEXT NOT NULL DEFAULT '[]',
-                initiator_confirmed INTEGER DEFAULT 0,
-                recipient_confirmed INTEGER DEFAULT 0,
-                created_at        INTEGER NOT NULL,
-                completed_at      INTEGER,
-                message           TEXT
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_trades_initiator ON trades(initiator_key);
-            CREATE INDEX IF NOT EXISTS idx_trades_recipient ON trades(recipient_key);
-            CREATE INDEX IF NOT EXISTS idx_trades_status ON trades(status);"
-        )?;
-
-        // Order-book trading (sell orders with partial fills).
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS trade_orders (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                seller_key      TEXT NOT NULL,
-                item_type       TEXT NOT NULL,
-                item_id         TEXT NOT NULL DEFAULT '',
-                quantity         INTEGER NOT NULL,
-                remaining_qty   INTEGER NOT NULL,
-                price_per_unit  REAL NOT NULL,
-                currency        TEXT NOT NULL DEFAULT 'credits',
-                status          TEXT NOT NULL DEFAULT 'open',
-                created_at      INTEGER NOT NULL,
-                filled_at       INTEGER
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_trade_orders_item ON trade_orders(item_type, status);
-            CREATE INDEX IF NOT EXISTS idx_trade_orders_seller ON trade_orders(seller_key, status);
-
-            CREATE TABLE IF NOT EXISTS trade_history (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                order_id        INTEGER NOT NULL,
-                buyer_key       TEXT NOT NULL,
-                seller_key      TEXT NOT NULL,
-                item_type       TEXT NOT NULL,
-                item_id         TEXT NOT NULL DEFAULT '',
-                quantity         INTEGER NOT NULL,
-                price_per_unit  REAL NOT NULL,
-                total_price     REAL NOT NULL,
-                timestamp       INTEGER NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_trade_history_buyer ON trade_history(buyer_key);
-            CREATE INDEX IF NOT EXISTS idx_trade_history_seller ON trade_history(seller_key);
-            CREATE INDEX IF NOT EXISTS idx_trade_history_item ON trade_history(item_type);
-            CREATE INDEX IF NOT EXISTS idx_trade_history_order ON trade_history(order_id);"
-        )?;
-
         // (listing_messages removed 2026-08-23: buyer-seller marketplace
         // conversations were stored plaintext with sender identity AND
         // broadcast to every connected client. Marketplace contact rides
@@ -3510,7 +3464,6 @@ pub mod key_cards;
 pub mod front_door;
 mod trust_score;
 mod notification_prefs;
-mod trading;
 mod vault_sync;
 mod civilization;
 /// The data/ folder's text files for the data-file routes (/api/data-files: called /api/files and
@@ -3527,7 +3480,7 @@ pub mod homes_away;
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};
 pub mod fleet_ledger;
-pub use fleet_ledger::{Adjusted, FleetBalance, FleetEntry, FleetGiveRecord, FleetKindTotal, FleetTotals, NewFleetEntry, Recorded};
+pub use fleet_ledger::{Adjusted, FleetEntry, FleetGiveRecord, FleetSum, FleetTotals, NewFleetEntry, Recorded};
 // Withdrawn friendship passes (2026-10-09, blocking-and-safe-mode.md 10b).
 mod friend_passes;
 pub use friend_passes::{FriendCertWithdrawal, FRIEND_CERT_WITHDRAWALS_MAX};
@@ -3560,7 +3513,6 @@ pub use civilization::CivilizationStats;
 pub use notification_prefs::{sent_or_null, NotifPrefs, NotifPrefsChange, PushKind};
 pub use bugs::BugReport;
 pub use reputation::{ReputationRecord, ReputationEventRecord};
-pub use trading::{Confirmed, TradeRecord};
 // Durable game-world snapshot + per-player progress (relay game-state
 // persistence). See game_persistence.rs for the rationale + schema.
 pub use game_persistence::{GameWorldSnapshot, PlayerProgress};

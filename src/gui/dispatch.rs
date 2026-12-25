@@ -48,6 +48,8 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     if super::pages::server_strip::shown_on(page) {
         super::pages::server_strip::draw(ctx, theme, state);
     }
+    // The page's guide, beside it where there is room (widgets/page_guide.rs).
+    let guide = super::widgets::page_guide::before(ctx, theme, state, page);
     match page {
         // Engine-bound: the title screen and the in-game HUD frame need the
         // camera, the world and the renderer. They stay in lib.rs.
@@ -95,6 +97,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Colony => colony::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
+    super::widgets::page_guide::after(ctx, theme, state, page, guide);
     // A panel edge the keyboard reached shows its hint, as every keyboard stop does.
     super::widgets::hint::panel_edges(ctx);
     true

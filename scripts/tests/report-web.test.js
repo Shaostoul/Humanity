@@ -229,7 +229,7 @@ const CY = "d4".repeat(32);
 const SERVER = "did:hum:4dQe1bVHyiHm1Vh8rWbx2F";
 const MY_KYBER = "my-kyber";
 const kyberOf = (k) => k === ME ? MY_KYBER : "kyber-" + k.slice(0, 4);
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const DANGER = "If anyone is in danger right now, contact your local emergency number. This server's admins are volunteers, not police.";
 
 // The reasons file as 10e describes it (the relay team writes the real one).
@@ -409,7 +409,7 @@ async function loadChat(opts = {}) {
     .map(([k, name, role]) => ({ public_key: k, name, role, kyber_public: kyberOf(k), online: true }));
   await handle(membersTold(ctx, users));
   // "Anyone" may message me, so DMs from strangers are stored as messages.
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   sock.sent.length = 0;
   sock.raw.length = 0;
   state.appended.length = 0;

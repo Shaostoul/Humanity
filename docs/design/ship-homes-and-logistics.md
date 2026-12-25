@@ -936,6 +936,9 @@ The rig (scripts/verify-copresence.js --plots, scripts/lib/copresence-judge.js `
 - the guest order (`--order guest`) does not run the crew look; its recordings are not judged for the crew;
 - the ship's guest spot (`ShipStructure::guest_spawn`, (82, 1.7, 47.5)) stands inside the Commons' room block (ship x 69..85, z 29..49), where an agent joining with no ship arrives; it predates this increment and is not moved here. *Moved in increment 4: the Commons' `spawn`, (87.5, 1.7, 67.5) on the ship, at least 7 m from every wall.*
 
+**Since 2026-12-24 nothing in the ledger has a price** ([ship-stores.md](ship-stores.md)): things count in kilograms and power in
+kilowatt-hours, each with a balance of its own. The paragraphs below describe it as first built, with values in credits (CR).
+
 **The fleet ledger, as built (2026-10-04, the operator's answer to question 12; reworked the same day after a review of 18 findings).** "We'll keep it to 0 for now. Once we get the player stuff sorted we'll worry about NPCs for the market. For the sake of simplicity during early development we'll say the fleet has unlimited of everything and just track what they player uses and contributes. That way they can be in the red or black so they can gauge what they're actually using/contributing."
 - **Two modes, a server setting** (`fleet_supply_mode`, guarded ALTER, default `unlimited`). Unlimited: `draw_meal` answers `Draw::Unlimited` and never touches the stock, so no meal is ever refused, crew or player (a `take_meal` reply says `supply: "unlimited"` and `meals_left: null`). Stocked: increment 3's stores exactly, kept as the realistic mode per the dual-mode rule. An admin switches it live from Server Settings > ADMIN > Fleet supply (native, `src/gui/pages/fleet_ledger.rs` `draw_admin`) or the chat's Game Admin window (web); a change never touches a ledger. Both controls are listed in the Admin map (`data/admin/ops_registry.json`). NPC homesteads still give 0.
 - **The ledger** (table `fleet_ledger`, src/relay/storage/fleet_ledger.rs; src/relay/handlers/fleet_ledger.rs): per player key, one line per thing used or contributed, with its kind, item, quantity and value in CR at the price of that moment. WHEN, honestly: the real day (unix days), and the shared world's clock rounded down to the start of its game day. At 72x a game day is 20 real minutes, so a line says when it was written to within about 20 minutes; at the default real-time clock (from 2026-10-04) a game day is a real day, so a line dates its event to within a day (more finely than the sealed mailbox's real day, which the first version claimed to match while it kept the clock to the second). Kinds and prices are data (`data/ship/fleet_ledger.ron`). What the code shows the fleet supplying a player in a shared world is exactly two things, both recorded as USED: meals from the stores (`take_meal`), and the reactor's power to their home (systems::ship_power meters it in the game; the game reports what was drawn and returned once a minute while joined, from a baseline set at each welcome, `game_fleet_power`). CONTRIBUTED: items given at a fleet store (`game_fleet_give`), and the surplus power a home returns. Power is one line a day per direction, each report held to one home's electrical service (`home_service_watts`, 48 kW, a large house's 200 A at 240 V) over the time it covers; it was the reactor's whole 35 MW, which let one report claim about 63,000 CR. Gives are capped at 500 lines a player a day (`max_lines_per_day`), since lines are kept until the account is erased. The balance is contributed minus used: black above 0.05 CR, red below -0.05, even between (the panel prints credits to a tenth, so it never says "0 CR more").
@@ -1202,21 +1205,20 @@ What changes:
 - lifts that climb more than one storey (data/blueprints/structure_types.ron:28-46);
 - teleport jumps that set y.
 
-### Increment 8: holdings, lockers, trade escrow
+### Increment 8: holdings and lockers
+
+*(No trade escrow since 2026-12-24: there is no trading in the game, [ship-stores.md](ship-stores.md). A gift moves the
+same way, out of one holding and into the other.)*
 
 What changes:
 - the `holdings` table;
 - `game_deposit` and `game_withdraw`;
-- confirm moves the offer into `trade:<id>`, cancel moves it back, and complete moves it to the other player. This turns BUG-114 and BUG-115 into facts the server holds;
+- giving moves a thing out of one person's holding and into the other's, in one step the server does;
 - the mess hall's `stock:<zone>`;
-- purge completed trades;
-- correct the trading.rs:1-3 comment.
 
 Files:
 - NEW `src/relay/storage/holdings.rs`;
-- `src/relay/storage/trading.rs`;
-- `src/relay/handlers/msg_handlers.rs` (2796-2846);
-- `src/gui/pages/trading.rs`.
+- `src/relay/handlers/msg_handlers.rs`.
 
 ### Increment 9: shipments, version 1
 
@@ -1408,6 +1410,12 @@ floor.
 - You stay where you are when your home moves. The map then says how to get there. On your own ship, offline, the same
   function moves the home with no server and no wait.
 - Two people choose the same plot at once: one gets it, the other is told that it has just been taken.
+
+**Before Flood Day nobody chooses** (the operator, 2026-12-24). Flood Day is the day people are invited. Until then one setting of the
+server refuses every claim and every move, and its answers say `open: false`. The map on Your home, in the app and on the website, can be
+looked at, and in place of its offers stands the hens' sign: "Sorry, not yet! Homes open on Flood Day. Until then the hens are
+checking every single one for comfy spots." A page that is told nothing takes it for closed, so a home is never offered by mistake. The
+sign's words are `flood_day.*` in `data/i18n/en.json`, and its hens and their meadow are files in `data/gui/pictures/`.
 
 ### 10.4 The floor map
 

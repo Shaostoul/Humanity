@@ -26,39 +26,53 @@ fn give_msg(give_id: &str, store: u64, item: &str, qty: u64) -> serde_json::Valu
 }
 
 fn lines_of(db: &Storage, key: &str) -> Vec<crate::relay::storage::FleetEntry> {
-    db.fleet_ledger_of(key, 1000).unwrap().2
+    db.fleet_ledger_of(key, 1000).unwrap().1
+}
+
+/// One of a ledger message's balances: used, given and its standing.
+fn balance<'a>(l: &'a serde_json::Value, measure: &str) -> (f64, f64, &'a str) {
+    let b = l["balances"].as_array().unwrap().iter().find(|b| b["measure"] == measure).unwrap_or_else(|| panic!("no {measure} in {l}"));
+    (b["used"].as_f64().unwrap(), b["contributed"].as_f64().unwrap(), b["standing"].as_str().unwrap())
+}
+
+/// What one of an item weighs, kilograms.
+fn kg(world: &GameWorld, id: &str) -> f64 {
+    f64::from(world.fleet_ledger.items.items[id].mass_kg)
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-6
 }
 
 fn count(world: &GameWorld, k: &str) -> u64 {
     world.entities.values().filter_map(|e| e.components.get(k).and_then(|v| v.as_u64())).sum()
 }
 
-/// THE SHIPPED LEDGER FILE has every kind this relay records, each with a price: a meal is a
-/// Basic Ration's base value in data/trade_goods.ron (10 CR), a kWh 1.5 CR, an item its own
-/// base value; an item that is no trade good has no price. A missing or broken file is
-/// replaced by the built-in copy, which has the same kinds.
+/// THE SHIPPED LEDGER FILE has every kind this relay records, each counting as something real: a meal
+/// weighs what a Basic Ration does, a kilowatt-hour is one, an item weighs what data/items.csv says, a
+/// kilogram of beads is a kilogram, and an item the game does not know is no line at all. A missing or
+/// broken file is replaced by the built-in copy, which has the same kinds.
 ///
 /// Seen red 2026-10-04 with the "power_returned" row taken out of the file: "the shipped
 /// fleet_ledger.ron has no kind \"power_returned\", which the relay records".
 #[test]
-fn the_shipped_ledger_file_prices_every_kind_the_relay_records() {
+fn the_shipped_ledger_file_counts_every_kind_the_relay_records() {
     let data = LedgerData::load();
+    let counts = |id: &str, item: &str, n: f64| data.counts(data.kind(id).unwrap(), item, n);
     for id in RECORDED_KINDS {
         let k = data.kind(id).unwrap_or_else(|| panic!("the shipped fleet_ledger.ron has no kind {id:?}, which the relay records"));
-        if !matches!(k.price, Price::OfItem) {
-            assert!(data.unit_price(k, "").is_some(), "{id} has no price");
-        }
+        assert!(data.counts(k, "bread_0", 1.0).is_some(), "{id} counts as nothing known");
     }
-    let ration = data.goods.get("ration_basic_0").expect("trade_goods.ron prices a Basic Ration").base_value;
-    assert_eq!(data.unit_price(data.kind(MEAL).unwrap(), ""), Some(ration), "a meal is priced as a Basic Ration");
-    assert_eq!(ration, 10.0);
-    assert_eq!(data.unit_price(data.kind(POWER_DRAWN).unwrap(), ""), Some(1.5));
-    assert_eq!(data.unit_price(data.kind(ITEM).unwrap(), "bread_0"), Some(data.goods["bread_0"].base_value));
-    assert_eq!(data.unit_price(data.kind(ITEM).unwrap(), "no_such_item"), None, "no trade good, no price");
+    let weighs = |id: &str| f64::from(data.items.items[id].mass_kg);
+    assert_eq!(counts(MEAL, "", 1.0), Some(("kg", weighs("ration_basic_0"))), "a meal weighs what a Basic Ration does");
+    assert_eq!(counts(POWER_DRAWN, "", 2.0), Some(("kWh", 2.0)));
+    assert_eq!(counts(ITEM, "bread_0", 3.0), Some(("kg", weighs("bread_0") * 3.0)));
+    assert!(near(counts(ITEM, "steel_beads_g", 1_000.0).unwrap().1, 1.0), "1,000 g is a kilogram");
+    assert_eq!(counts(ITEM, "no_such_item", 1.0), None, "no such thing");
     assert_eq!(data.kind(MEAL).unwrap().direction, Direction::Used);
     assert_eq!(data.kind(ITEM).unwrap().direction, Direction::Contributed);
     assert!(data.file.home_service_watts > 0.0, "one home's service is read: {}", data.file.home_service_watts);
-    assert_eq!(data.unit_price(data.kind(ITEM_CREATIVE).unwrap(), "bread_0"), Some(0.0), "a gift from Creative mode is worth nothing");
+    assert_eq!(counts(ITEM_CREATIVE, "bread_0", 1.0), Some(("", 0.0)), "a gift from Creative mode counts as nothing");
     assert_eq!(data.kind(ITEM_CREATIVE).unwrap().direction, Direction::Contributed);
     assert_eq!(data.meal_item(), Some("ration_basic_0"), "a meal is a Basic Ration");
 
@@ -70,9 +84,41 @@ fn the_shipped_ledger_file_prices_every_kind_the_relay_records() {
     std::fs::write(&broken, "( kinds: [ oops").unwrap();
     assert_eq!(LedgerData::load_file(&broken).kinds.len(), data.file.kinds.len(), "a broken file serves the built-in copy");
     let text = std::fs::read_to_string("data/ship/fleet_ledger.ron").unwrap();
-    assert!(LedgerFile::parse(&text.replace("price: Fixed(1.5)", "price: Fixed(NaN)")).is_err(), "a NaN price is refused");
     assert!(LedgerFile::parse(&text.replace("power_report_window_s: 120.0", "power_report_window_s: 1.0")).is_err());
     assert!(LedgerFile::parse(&text.replace("home_service_watts: 48000.0", "home_service_watts: 0.0")).is_err(), "a home must have a service");
+}
+
+/// EACH BALANCE IS IN THE BLACK OR THE RED ON ITS OWN: given minus used, in the black above 0, in the red
+/// below, and even when the difference is less than a page shows (half a gram, a twentieth of a
+/// kilowatt-hour), so summed weights never show a debt of noise. Power never pays for bread.
+#[test]
+fn each_balance_is_in_the_black_or_the_red_on_its_own() {
+    let b = |measure: &str, used: f64, contributed: f64| Balance { measure: measure.into(), used, contributed };
+    assert_eq!(b("kg", 30.0, 12.0).standing(), "red");
+    assert_eq!(b("kg", 3.0, 10.0).standing(), "black");
+    assert_eq!(b("kg", 0.1 + 0.2, 0.3).standing(), "even", "no debt of rounding noise");
+    assert_eq!((b("kg", 1.0, 1.02).standing(), b("kWh", 1.0, 1.02).standing()), ("black", "even"), "20 g is seen, a fiftieth of a kilowatt-hour is not");
+    let data = LedgerData::load();
+    let sum = |kind: &str, direction: &str, item: &str, quantity: f64| FleetSum { kind: kind.into(), direction: direction.into(), item_id: item.into(), quantity };
+    let all = data.balances(&[sum(POWER_RETURNED, "contributed", "", 50.0), sum(MEAL, "used", "", 2.0), sum(ITEM_CREATIVE, "contributed", "bread_0", 9.0), sum("gone", "used", "", 7.0)]);
+    assert_eq!(all.iter().map(|b| (b.measure.as_str(), b.standing())).collect::<Vec<_>>(), [("kg", "red"), ("kWh", "black")]);
+    assert_eq!((all[0].contributed, all[1].used), (0.0, 0.0), "nothing for Creative mode's gifts, nor a kind this server does not know: {all:?}");
+}
+
+/// A MATERIAL IS ONE THING IN A KIND'S TOTAL (2026-12-22): it is counted in grams, and "you gave
+/// 3,002 items" for two loaves and 3 kg of steel says nothing true. Its own line keeps the grams.
+#[test]
+fn a_kinds_total_counts_a_material_as_one_thing() {
+    let db = temp_db("grams");
+    let mut world = GameWorld::new();
+    let (store, _) = store_of(&world);
+    player_at_store(&mut world, "e11e00ba");
+    give(&world, &db, "e11e00ba", &give_msg("g-1", store, "bread_0", 2));
+    give(&world, &db, "e11e00ba", &give_msg("g-2", store, "steel_beads_g", 3_000));
+    let l = ledger_json(&world, &db, "e11e00ba");
+    assert_eq!((l["kinds"].as_array().unwrap().len(), l["kinds"][0]["quantity"].as_f64()), (1, Some(3.0)), "two loaves and one lot of steel: {l}");
+    assert!(near(l["kinds"][0]["counts"].as_f64().unwrap(), 3.0 + 2.0 * kg(&world, "bread_0")), "{l}");
+    assert_eq!(l["recent"][0]["quantity"].as_f64(), Some(3_000.0), "the line keeps every gram");
 }
 
 /// AN UNLIMITED FLEET NEVER RUNS DRY (the operator, 2026-10-04: "the fleet has unlimited of
@@ -114,16 +160,16 @@ fn an_unlimited_fleet_never_runs_dry_and_nobody_misses_a_meal() {
     assert_eq!(world.entities[&store].components["meals"].as_f64(), Some(0.0), "the stock was never drawn on");
 }
 
-/// A MEAL TAKEN IS A "USED" LINE WITH ITS VALUE: one meal, at the Basic Ration's 10 CR, and
-/// the taker is 10 CR in the red. A refused meal writes nothing.
+/// A MEAL TAKEN IS A "USED" LINE: one meal, a Basic Ration's weight, and the taker is that much in the
+/// red. A refused meal writes nothing.
 ///
 /// Seen red 2026-10-04 with the line's write taken out of `take_meal_and_record` (the reply
 /// still saying it was): "a meal taken is one used line / left: 0 / right: 1". And seen red
-/// the same day with `meal_item` left out of the reply (the review's finding 7: a meal charged
+/// the same day with `meal_item` left out of the reply (the review's finding 7: a meal written down
 /// but never eaten): "the game is told what the meal is, to feed it: {...\"success\":true,...}
 /// / left: Null / right: \"ration_basic_0\"".
 #[test]
-fn a_meal_taken_is_a_used_line_with_its_value() {
+fn a_meal_taken_is_a_used_line() {
     let db = temp_db("meal");
     let mut world = GameWorld::new();
     let (store, at) = store_of(&world);
@@ -133,16 +179,17 @@ fn a_meal_taken_is_a_used_line_with_its_value() {
     world.entities.get_mut(&far).unwrap().position = [at[0] + 1.0, 1.7, at[2]];
     let r = take_meal_and_record(&mut world, &db, "e11e00b1", store);
     assert_eq!(r["success"], true, "{r}");
-    assert_eq!(r["ledger"]["value"].as_f64(), Some(10.0), "{r}");
+    let ration = kg(&world, "ration_basic_0");
+    assert_eq!((r["ledger"]["measure"].as_str(), r["ledger"]["counts"].as_f64()), (Some("kg"), Some(ration)), "{r}");
     assert_eq!(r["meal_item"], "ration_basic_0", "the game is told what the meal is, to feed it: {r}");
     let lines = lines_of(&db, "e11e00b1");
     assert_eq!(lines.len(), 1, "a meal taken is one used line / left: {} / right: 1", lines.len());
-    assert_eq!((lines[0].kind.as_str(), lines[0].direction.as_str(), lines[0].quantity, lines[0].value), (MEAL, "used", 1.0, 10.0));
+    assert_eq!((lines[0].kind.as_str(), lines[0].direction.as_str(), lines[0].quantity), (MEAL, "used", 1.0));
     let day_start = (world.game_time / GAME_DAY_S).floor() * GAME_DAY_S;
     assert_eq!(lines[0].game_time, day_start, "it says which game day, on the game clock");
     assert_eq!(lines[0].real_day, crate::relay::storage::fleet_ledger::real_day_now(), "and the real day");
     let l = ledger_json(&world, &db, "e11e00b1");
-    assert_eq!((l["used_value"].as_f64(), l["standing"].as_str()), (Some(10.0), Some("red")), "{l}");
+    assert_eq!(balance(&l, "kg"), (ration, 0.0, "red"), "{l}");
     // The second meal before its time is refused, and writes nothing.
     assert_eq!(take_meal_and_record(&mut world, &db, "e11e00b1", store)["error"], "not_yet");
     assert_eq!(lines_of(&db, "e11e00b1").len(), 1);
@@ -150,7 +197,7 @@ fn a_meal_taken_is_a_used_line_with_its_value() {
 }
 
 /// A GIVE IS A "CONTRIBUTED" LINE, RECORDED ONCE: three loaves of bread at the store are one
-/// line worth three times bread's base value; the same give sent again (its answer lost) is
+/// line of three times a loaf's weight; the same give sent again (its answer lost) is
 /// the same line, answered `already`, never a second. That the game takes the loaves out of
 /// the backpack exactly once on that answer is the game's half (gui/pages/fleet_ledger.rs).
 ///
@@ -164,20 +211,20 @@ fn a_give_is_a_contributed_line_recorded_once() {
     let mut world = GameWorld::new();
     let (store, _) = store_of(&world);
     player_at_store(&mut world, "e11e00b2");
-    let bread = world.fleet_ledger.goods["bread_0"].base_value;
+    let bread = kg(&world, "bread_0");
     let r = give(&world, &db, "e11e00b2", &give_msg("g-0001", store, "bread_0", 3));
     assert_eq!((r["success"].as_bool(), r["already"].as_bool()), (Some(true), Some(false)), "{r}");
-    assert_eq!(r["value"].as_f64(), Some(3.0 * bread), "{r}");
+    assert!(near(r["counts"].as_f64().unwrap(), 3.0 * bread), "{r}");
     assert_eq!(r["item_name"], "Bread", "{r}");
     let again = give(&world, &db, "e11e00b2", &give_msg("g-0001", store, "bread_0", 3));
     assert_eq!((again["success"].as_bool(), again["already"].as_bool()), (Some(true), Some(true)), "{again}");
-    assert_eq!((&again["quantity"], &again["value"]), (&r["quantity"], &r["value"]), "the same line");
+    assert_eq!((&again["quantity"], &again["counts"]), (&r["quantity"], &r["counts"]), "the same line");
     let lines = lines_of(&db, "e11e00b2");
     assert_eq!(lines.len(), 1, "the same give sent twice is one line / left: {} / right: 1", lines.len());
     assert_eq!((lines[0].kind.as_str(), lines[0].direction.as_str(), lines[0].item_id.as_str(), lines[0].quantity), (ITEM, "contributed", "bread_0", 3.0));
     assert_eq!(lines[0].give_id.as_deref(), Some("g-0001"));
     let l = ledger_json(&world, &db, "e11e00b2");
-    assert_eq!(l["standing"], "black", "given, nothing used: in the black: {l}");
+    assert_eq!(balance(&l, "kg").2, "black", "given, nothing used: in the black: {l}");
     assert_eq!(l["recent"][0]["item_name"], "Bread");
     drop(db);
 }
@@ -205,8 +252,8 @@ fn a_give_reaches_a_store_only_on_your_floor() {
 }
 
 /// A REFUSED GIVE RECORDS NOTHING (so the game takes nothing): not in the world, no such
-/// store, not a store, too far, no item, a quantity of 0 or past the cap, an item the fleet has
-/// no price for, a give id that is no id. After all of them, the ledger is empty.
+/// store, not a store, too far, no item, a quantity of 0 or past the cap, an item the game
+/// does not know, a give id that is no id. After all of them, the ledger is empty.
 ///
 /// Seen red 2026-10-04 with the reach check taken out of `give`: "a give from 20 m away was
 /// refused: {\"already\":false,\"entry_id\":1,\"give_id\":\"g-2\",...\"success\":true,...}
@@ -230,7 +277,7 @@ fn a_refused_give_records_nothing() {
         (give_msg("g-5", store, "", 1), "bad_item"),
         (give_msg("g-6", store, "bread_0", 0), "bad_quantity"),
         (give_msg("g-7", store, "bread_0", max + 1), "bad_quantity"),
-        (give_msg("g-8", store, "no_such_item", 1), "no_price"),
+        (give_msg("g-8", store, "no_such_item", 1), "unknown_item"),
         (give_msg("", store, "bread_0", 1), "bad_give_id"),
         (give_msg("g 9 has spaces", store, "bread_0", 1), "bad_give_id"),
     ] {
@@ -242,10 +289,10 @@ fn a_refused_give_records_nothing() {
     drop(db);
 }
 
-/// POWER, USED AND RETURNED: a report is written to today's lines in kWh at 1.5 CR each; a
+/// POWER, USED AND RETURNED: a report is written to today's lines in kWh; a
 /// second report sooner than the minimum is refused; a report claiming more than ONE HOME'S
 /// electrical service could carry over the time since the last one is held to that (finding 6
-/// of the 2026-10-04 review: it used to be the whole 35 MW reactor, about 63,000 CR a report);
+/// of the 2026-10-04 review: it used to be the whole 35 MW reactor);
 /// a negative one is refused.
 ///
 /// Seen red 2026-10-04 with the cap taken out: "a report of a year of power was held to the
@@ -271,10 +318,11 @@ fn power_reports_are_kept_per_day_and_held_to_one_homes_service() {
     world.game_time += 60.0 * world.time_scale; // a real minute on the game clock
     power_report(&mut world, &db, key, &serde_json::json!({ "drawn_wh": 1000.0, "returned_wh": 0.0 }));
     let l = ledger_json(&world, &db, key);
-    let kinds: Vec<(String, f64, f64)> = l["kinds"].as_array().unwrap().iter().map(|k| (k["kind"].as_str().unwrap().to_string(), k["quantity"].as_f64().unwrap(), k["value"].as_f64().unwrap())).collect();
-    assert!(kinds.contains(&(POWER_DRAWN.to_string(), 3.0, 4.5)), "two reports on one day, one line of 3 kWh at 1.5 CR: {kinds:?}");
-    assert!(kinds.contains(&(POWER_RETURNED.to_string(), 0.5, 0.75)), "{kinds:?}");
+    let kinds: Vec<(String, f64, f64)> = l["kinds"].as_array().unwrap().iter().map(|k| (k["kind"].as_str().unwrap().to_string(), k["quantity"].as_f64().unwrap(), k["counts"].as_f64().unwrap())).collect();
+    assert!(kinds.contains(&(POWER_DRAWN.to_string(), 3.0, 3.0)), "two reports on one day, one line of 3 kWh: {kinds:?}");
+    assert!(kinds.contains(&(POWER_RETURNED.to_string(), 0.5, 0.5)), "{kinds:?}");
     assert_eq!(lines_of(&db, key).len(), 2, "one drawn line and one returned line today");
+    assert_eq!(balance(&l, "kWh"), (3.0, 0.5, "red"), "{l}");
     // A year of power in one report, a real minute after the last: held to what the reactor
     // makes in that minute on the game clock.
     world.game_time += 60.0 * world.time_scale;
@@ -284,7 +332,7 @@ fn power_reports_are_kept_per_day_and_held_to_one_homes_service() {
     let cap_kwh = service * 60.0 * world.time_scale / 3600.0 / 1000.0;
     let got = r["drawn_kwh"].as_f64().unwrap();
     assert!((got - cap_kwh).abs() < 1e-6, "a report of a year of power was held to one home's service over the window: {got:e} kWh recorded, cap {cap_kwh:e}");
-    assert!(cap_kwh * 1.5 < 100.0, "one report of the most a home can draw is worth under 100 CR: {} CR", cap_kwh * 1.5);
+    assert!(cap_kwh < 65.0, "one report of the most a home can draw: {cap_kwh} kWh");
     assert_eq!(r["clamped"], true);
     world.game_time += 60.0 * world.time_scale;
     assert_eq!(power_report(&mut world, &db, key, &serde_json::json!({ "drawn_wh": -5.0 }))["error"], "bad_report");
@@ -311,7 +359,7 @@ fn one_player_cannot_see_another_players_ledger() {
     let b = ledger_json(&world, &db, "bbbb02");
     let n = b["recent"].as_array().unwrap().len();
     assert_eq!(n, 1, "B sees only B's meal / left: {n} / right: 1");
-    assert_eq!(b["contributed_value"].as_f64(), Some(0.0), "A's give is not in B's ledger: {b}");
+    assert_eq!(balance(&b, "kg").1, 0.0, "A's give is not in B's ledger: {b}");
     // With these two players and an admin who has no ledger, the totals are held back (two
     // others is under the three a sum needs: totals_are_withheld_below_the_minimum_players).
     let t = totals_json(&world, &db, "adm1n0");
@@ -510,11 +558,12 @@ fn totals_are_withheld_below_the_minimum_players() {
     take_meal_and_record(&mut world, &db, "bbbb08", store);
     let t = totals_json(&world, &db, "adm1n1");
     assert_eq!(t["withheld"].as_bool(), Some(true), "with two other players the totals are withheld / left: {:?} / right: Some(true)", t["withheld"].as_bool());
-    assert!(t.get("used_value").is_none() && t.get("contributed_value").is_none(), "and carry no sums: {t}");
+    assert!(t.get("balances").is_none(), "and carry no sums: {t}");
     assert_eq!(t["others_needed"], 3, "{t}");
     take_meal_and_record(&mut world, &db, "cccc09", store);
     let t = totals_json(&world, &db, "adm1n1");
-    assert_eq!((t["withheld"].as_bool(), t["players"].as_i64(), t["used_value"].as_f64()), (Some(false), Some(4), Some(40.0)), "three others: the sums: {t}");
+    assert_eq!((t["withheld"].as_bool(), t["players"].as_i64()), (Some(false), Some(4)), "{t}");
+    assert!(near(balance(&t, "kg").0, 4.0 * kg(&world, "ration_basic_0")), "three others: the sums: {t}");
     drop(db);
 }
 
@@ -583,11 +632,10 @@ fn gives_beyond_the_daily_cap_record_nothing() {
 
 /// A GIFT FROM CREATIVE MODE IS RECORDED BUT NOT COUNTED (finding 5 of the 2026-10-04 review):
 /// Creative mode makes things from nothing, so a give its game marks `creative` is a line of
-/// "item_creative", worth 0 CR, and leaves the balance where it was. An item the fleet has no
-/// price for is still refused, as in normal play.
+/// "item_creative", which counts as nothing, and leaves the balance where it was. An item the game does
+/// not know is still refused, as in normal play.
 ///
-/// Seen red 2026-10-04 with `creative` ignored in `give`: "a Creative-mode gift is worth
-/// nothing / left: Some(9.0) / right: Some(0.0)" (three loaves at 3 CR).
+/// Seen red 2026-10-04 with `creative` ignored in `give`: the gift counted as three loaves.
 #[test]
 fn a_creative_gift_is_recorded_but_not_counted() {
     let db = temp_db("creative");
@@ -598,21 +646,21 @@ fn a_creative_gift_is_recorded_but_not_counted() {
     msg["creative"] = serde_json::json!(true);
     let r = give(&world, &db, "e11e00b8", &msg);
     assert_eq!(r["success"].as_bool(), Some(true), "{r}");
-    assert_eq!(r["value"].as_f64(), Some(0.0), "a Creative-mode gift is worth nothing / left: {:?} / right: Some(0.0)", r["value"].as_f64());
+    assert_eq!(r["counts"].as_f64(), Some(0.0), "a Creative-mode gift counts as nothing: {r}");
     assert_eq!(r["kind"].as_str(), Some(ITEM_CREATIVE), "{r}");
     let l = ledger_json(&world, &db, "e11e00b8");
-    assert_eq!((l["contributed_value"].as_f64(), l["standing"].as_str()), (Some(0.0), Some("even")), "{l}");
+    assert_eq!(balance(&l, "kg"), (0.0, 0.0, "even"), "{l}");
     assert_eq!(l["recent"][0]["label"], "Given in Creative mode (not counted)");
-    let mut unpriced = give_msg("g-c2", store, "no_such_item", 1);
-    unpriced["creative"] = serde_json::json!(true);
-    assert_eq!(give(&world, &db, "e11e00b8", &unpriced)["error"], "no_price");
+    let mut unknown = give_msg("g-c2", store, "no_such_item", 1);
+    unknown["creative"] = serde_json::json!(true);
+    assert_eq!(give(&world, &db, "e11e00b8", &unknown)["error"], "unknown_item");
     drop(db);
 }
 
 /// A HOME'S GIVES COME BACK TO ITS GAME, AND A SHORT ONE IS CORRECTED ONCE (findings 1, 2, 3
 /// and 12 of the 2026-10-04 review). Gives from home A and home B: asking for A's gets A's
 /// alone, newest first, each with its item and count. The game then found only 1 of a 3-loaf
-/// give to take: one adjust message corrects it to 1 loaf (its value with it), and the same
+/// give to take: one adjust message corrects it to 1 loaf, and the same
 /// correction sent again changes nothing. A give with no home is refused.
 ///
 /// Seen red 2026-10-04 with `fleet_gives_for_home` reading every home's gives (the home left
@@ -637,13 +685,12 @@ fn a_homes_gives_come_back_and_a_short_one_is_corrected_once() {
     assert_eq!(ids.len(), 2, "home A's gives only / left: {} / right: 2", ids.len());
     assert_eq!(ids, vec!["g-a2", "g-a1"], "newest first: {a}");
     assert_eq!((a["gives"][1]["item_id"].as_str(), a["gives"][1]["quantity"].as_f64()), (Some("bread_0"), Some(3.0)));
-    let bread = world.fleet_ledger.goods["bread_0"].base_value;
     let fix = serde_json::json!({ "adjustments": [{ "give_id": "g-a1", "delivered": 1 }, { "give_id": "g-nope", "delivered": 0 }] });
     let r = adjust(&db, "e11e00b9", &fix);
     assert_eq!((r["results"][0]["outcome"].as_str(), r["results"][1]["outcome"].as_str()), (Some("changed"), Some("not_found")), "{r}");
     assert_eq!(adjust(&db, "e11e00b9", &fix)["results"][0]["outcome"], "unchanged", "the same correction again changes nothing");
     let l = ledger_json(&world, &db, "e11e00b9");
-    assert_eq!(l["contributed_value"].as_f64(), Some((1.0 + 1.0 + 2.0) * bread), "the short give counts 1 loaf: {l}");
+    assert!(near(balance(&l, "kg").1, (1.0 + 1.0 + 2.0) * kg(&world, "bread_0")), "the short give counts 1 loaf: {l}");
     assert_eq!(gives_json(&world, &db, "e11e00b9", &serde_json::json!({ "home": "" }))["error"], "bad_home");
     drop(db);
 }

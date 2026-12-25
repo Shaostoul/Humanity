@@ -18,8 +18,7 @@
 //! A neighbour's home and the ship's shared stores never reach this game at
 //! all: a neighbour's home is drawn from the shipped design with nothing in it
 //! (`ship::neighbours`), and the relay holds no items of anyone's (its player
-//! inventory is always empty; trades flip a status and each game moves its own
-//! backpack; the mess hall's meals live on the relay, `ship_stores.rs`). What
+//! inventory is always empty; the mess hall's meals live on the relay, `ship_stores.rs`). What
 //! this game can reach is its own backpack and the "home_stock" mirror of its
 //! own organize-layer pool, which `engine::stock_piles::publish_home_stock`
 //! builds without the chests built on a planet.

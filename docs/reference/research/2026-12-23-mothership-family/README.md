@@ -1,0 +1,410 @@
+# A family of motherships from the same parts (2026-12-23 and 24)
+
+Five ships, what stands on our disc, floors with Mars's and the Moon's weight, one way to hold every ring without spokes, a sail that makes power, and a beefier disc.
+
+The operator, 2026-12-23, with a still from somebody else's film (three thin hoops of growing size on a thick still body), kept here
+as a feeling only: "is this how the central static structure should look compared to the rings? I'm guessing the static disc we want
+kinda the size it is but, I'm trying to figure out how our designs could change for variation sake on other motherships."
+
+`node ships.js` sizes four ships and what stands on our disc; `nested.js`, `link.js`, `sail.js` and `vanguard.js` size the rest. Each checks that its parts fit and prints every figure below.
+`node sheets.js <folder>` draws nine sheets, flat and to scale (it wants `family.png` and `grip.png` in the folder, both 2000 wide). `node view.js <ours|growing|port|factory|family|nested|nestedcut|back|pier|hub|harbour|leaving|disc|link|hoop|grip|sail>
+2000 out.png [moment]` makes the pictures, `node ground.js <nested|innermost|mars|moon> 1600 out.png` the views from a street, and `node clip.js <sail|link> <folder>` two short films. Three independent checks found
+many faults, all mended here (the list is near the end). All of it is a proposal: the generator has one size of ring to an order today, and no still body but the disc.
+
+`node shots.js <folder> 2560 4 [ours-|growing-|port-|factory-|nested-]` draws the 52 named pictures of the five ships and their key parts (one row each in `shots.js`), and `node drawings.js <folder> [ship]` one technical drawing of each. `node spec.js` writes [the ship's spec sheet](../../../design/mothership-spec-sheet.md), [a ring's](../../../design/ring-spec-sheet.md), [the disc's](../../../design/disc-spec-sheet.md) and, as an idea, [the ship's under full sail](../../../design/full-sail-spec-sheet.md) from these sums, and `node spec.js --check` says whether they still agree.
+
+**Close up, things are real things.** The operator, 2026-12-24, on the picture of the cargo hall: "The blocks don't really look like anything. Could we make them look like real stuff? Like oh, this is a corrugated steel shipping container.", and
+of pipes and tanks: "could we make the pipes and stuff mostly transparent so we can see liquids and stuff sloshing around for fun? We'd still have opaque mounting and decorations". So the pictures where a person stands close to things have a
+second way of drawing: `trace.js` follows light through real shapes, with soft shadows, and water that bends what is behind it. `props.js` is the one set of parts for all of them, true to size: 20 and 40 foot containers with ribs, corner castings, door
+bars and a number of their own (four letters, six figures and a check figure, as real boxes have, but ending in F, which no real box does), the jaws that hold them, a loader's arm, a tug, tanks in frames, tall tanks and pipes with clear walls, crates, cases, a freighter
+and people in suits. What stands in a box and where it goes are two lists at the top of that file. **In the still hall nothing has weight,** so water does not lie at the bottom: it clings to a tank's wall round a hollow of air, or drifts in balls.
+`node cargo.js hall 2560 24 out.png 5` draws the port's cargo hall (about 50 minutes on five cores), `tank` the tanks close up, and `parts` every part once on a floor.
+
+## The answers
+
+1. **Ours keeps its thin spine and its disc.** The middle of our rings is where the daylight runs, at up to 368 suns, so nothing can
+   stand there. The docks, tanks and masts go on the disc's back, where nothing is in the way.
+2. **Other ships can look very different with the same rings.** A ring comes in five sizes, each made of the same piece: eight blocks
+   round with a town centre in it. One, two, three, five or eight pieces make a ring. Eight pieces is ours.
+3. **Every ring needs a twin its own size, turning the other way.** So a "port with one ring" has two thin hoops side by side, which
+   look like one.
+4. **What a ship is for sets how thick its still body is.** Ours holds two rings' pull. The port holds ships. The factory holds a mountain.
+5. **Even the smallest ring is comfortable by the figures we have.** It turns 1.8 times a minute.
+6. **Rings within rings work,** and hold 1.90 times the homes in the same length. Its people lose half their sky and live by lamps, so it is a sister ship's shape and not ours.
+7. **A narrow floor with Mars's weight and one with the Moon's fit in our own ring.** Together they cost the homes about a fiftieth of their daylight at most.
+8. **Every ring can be held one way, with no spokes and no cables:** on magnets, in a still hoop between the two rings of a pair. Leaning the rings a little turns the ship with no fuel.
+9. **A sail of tendrils is worth having for its power,** as much as all the reactors. To push the ship it would have to be more than half as wide as the Moon.
+10. **A beefier disc makes a good scout and fighter,** and the rings stay linked without it.
+
+## Five sizes of ring
+
+| Blocks round | Pieces, each with a town centre | Across | One turn | Turns a minute | Walking with the spin makes you heavier by | A flat floor 55 m long, a plot's length round the ring, leans at its ends by | Hull |
+|---|---|---|---|---|---|---|---|
+| 8 | 1 | 621 m | 34 s | 1.76 | 5.2% | 5.4 degrees | 72 mm |
+| 16 | 2 | 1,201 m | 48 s | 1.24 | 3.7% | 2.7 | 125 mm |
+| 24 | 3 | 1,782 m | 59 s | 1.01 | 3.0% | 1.8 | 188 mm |
+| 40 | 5 | 2,943 m | 76 s | 0.78 | 2.3% | 1.1 | 349 mm |
+| 64 | 8 | 4,685 m | 97 s | 0.62 | 1.9% | 0.7 | 745 mm |
+
+Four, six and seven pieces work too.
+
+- **Comfort.** Up to 2 turns a minute "should be no problem for residents and require little adaptation by visitors" (S1). At 1 g that is any
+  floor more than 224 m from the axis; the smallest ring's is 290. The evidence is thin: small studies, and nobody has lived in a ring.
+- **What you would notice in the smallest ring.** The street curves up plainly. Walking one way round makes you 5% heavier and the other way
+  5% lighter; walking along the ship changes nothing. A ball thrown up lands to one side.
+- **Its homes need floors that follow the curve,** in steps or bent: a flat one as long as a plot sags 1.3 m below the curve in the middle.
+- **Nothing drives fast there.** Our trams keep within a tenth of your weight. In the smallest ring that is 9 km an hour, a slow bicycle, and it is only
+  1.8 km round, so people walk.
+- **It has one town centre and nothing opposite to balance it,** so there the centre is split into two halves, one on each side.
+- **The next size up, 13 pieces, is not for steel.** It would be 7.6 km across, and holding itself up would take 292 of steel's 355 MPa.
+
+## How the spins cancel
+
+A ring holds turning the way a flywheel does, and a wide ring holds far more. A metre of our ring's length holds as much as
+4.5 m of the 40-block ring or 19 m of the 24-block one. So there are two ways:
+
+| | How | What it costs |
+|---|---|---|
+| **Twins** (*recommended*) | every ring has a twin its own size beside it, turning the other way | two of everything, which is what we do already |
+| One of each size | the two small rings together turn against the big one: 672 m of the 24-block and 1,338 m of the 40-block against 329 m of the 64-block | nothing cancels until the last ring is built, so a ship that grows cannot do it. If one ring stops, the rest turn the ship |
+
+**No ring can go without.** With a single ring round it, the factory and its rock would turn the other way once an hour, and the port's
+harbour would have to spin so fast that it would burst. (The two bodies' weights, 60 and 40 million t, are judgements.)
+
+## The four ships
+
+| | Ours | The growing ship | The port | The factory ship |
+|---|---|---|---|---|
+| What it is for | a home that travels | a ship whose yard never stops | where other ships load, trade and are mended | makes the parts of rings from an asteroid |
+| Homes, before the town centres' plots are taken off (ours has 33,498 with them) | 33,682 | 21,048 | 7,220 | 360 |
+| People, if every plot grows food | about 127,000 | 79,000 | 27,000 | 1,400 |
+| Rings | 2 of 64 blocks | 2 of 24, 2 of 40, 2 of 64 | 2 of 40, thin | 2 of 8 |
+| Long and across, tip to tip | 6.8 by 5.1 km | 6.4 by 5.1 | 3.3 by 2.9 | 3.0 by 4.3 with its wings |
+| Still body across | 300 m | 60, 80, then 200 m | 520 m | 770 m |
+| What sets that | two rings' pull when the ship turns | the same, for each pair | ships inside it | the asteroid inside it |
+
+- **The growing ship.** Its yard sits at the stern and builds each pair of rings wider than the last, so the oldest and smallest are at
+  the bow. The gap in front of each pair lets that pair's own daylight in, so nothing has to shine through the older
+  rings and the old rings are never rebuilt. The first pair takes the yard 93 days, the second 169 and the third 399: a small ring weighs
+  less, but fewer of the yard's heads fit round it. The disc grows with them, and its old rims show on its back like a tree's rings.
+- **The port.** A still hall 400 m across inside, open at both ends, with 70 berths along its walls: 10 round and 7 rows. Each takes a ship 400 m
+  long and 61 m wide, as big as the largest container ship on Earth (S2). The largest port being built, Tuas in Singapore, will have 66 berths
+  (S3). A clear lane 250 m wide runs down the middle. The wall is 60 m thick and holds the stores. The daylight goes round the outside of it.
+- **The factory ship.** Its stern opens like a flower and closes round a whole metal asteroid up to 589 m across, which weighs as much as one of our rings.
+  A long one has to be cut first, and the ring's soil, glass and air come from stony rock instead. A year's work on it is 50,000 t an hour
+  and 73 GW. That leaves as heat from four wings of 1,600 by 1,700 m. The power comes from a sheet of solar cells 16.5 km across,
+  standing off the ship and not drawn, which sheds the light it cannot use from its own back. Today's trials of catching an asteroid in a bag use one 10 m wide (S12).
+
+**The light, and a body in its way.** Our spine ends behind its mirror, so the mirror is lit from one side. Where the body has to run
+through the mirror (the port, and the growing ship's second and third pairs), light from one side would lose 18 to 41% in the body's shadow.
+There the mirror has two slants, like a roof, and a film on each side.
+
+## What stands on our disc and spine
+
+**The spine stays bare and mirror-bright.** About a fifth of the daylight glances along it (plan 1.26), and anything standing up from
+it would burn. What it has is flush: 34 hatches, the rail inside it, and between the two rings the still hub, 80 m of gap where small craft dock
+with a spoked wheel turning on each side.
+
+**On the disc's back**, eight of nearly everything, one for each town centre:
+
+| What | Size | Why that size |
+|---|---|---|
+| The main hub | 300 m across, with a dome of 120 | the spine's end; the dome is a judgement |
+| 8 piers, 16 berths | 530 m long | a ship of 400 m on each side |
+| 16 cranes | reach 75 m | one on a rail at each edge of a pier, across the 10 m gap and a ship 61 m wide. The space station's arm reaches 17.6 m and moves 116 t (S7). Nothing here has weight, so a crane is built to reach and to stop a load. Belfast's yard cranes, 140 m wide, lift 840 t (S8) |
+| 8 water tanks | 130 m across | a jump stopped halfway has 0.31 TWh to put somewhere: 8.9 million t of water, 30 C warmer |
+| 8 air tanks | 100 m across | one ring's whole air as liquid, the hangars under the homes included (S9). The largest gas tanks on Earth are 100.6 m wide (S4) |
+| 1 repair bay | 480 by 110 m, 100 high | the one hall there that holds air (plan 3.22.16), with room for a whole ship; the size is a judgement |
+| 8 main engines | flat banks 110 m across | the drive pushes from the stern (plan 1.18); electric engines, the size a judgement |
+| 8 cooling blades | 260 by 375 m | the disc's three reactors, the panels of plan 1.25 |
+| 3 dishes | 70 m on masts of 120 | NASA's largest (S5). The masts let them see past the rings; three, so that one always sees any place round the ship |
+| 150 hatches | | nobody on the plate is more than 243 m from one: 27 minutes hand over hand at 0.15 m a second (a judgement: no source gave a speed). A suit's spare oxygen lasts 30 (S6). Work out on a blade or a mast goes in a cart that carries its own air |
+| Rails | four hoops and 64 spokes | the space station moves its arm and its carts on rails too (S7) |
+| Painted figures | 200 m tall, and 60 on the piers | read from 72 and 22 km, by the road-sign rule of an inch of letter for every 30 feet (S10). The flag on NASA's rocket hall is 64 m tall (S11) |
+| 64 yard arms | folded round the rim | they build the next ring on the other side |
+
+The gateway, where transports come out of a jump, is a place in open space behind the disc and not a thing on it.
+
+## What the generator needs for it
+
+- **An order lists its rings,** each pair with its own size and the gap in front of it, where today it has one size and a count.
+- **A still body:** a list of stretches, each from, to, how wide, and what it holds (nothing, a harbour, tanks, a mouth).
+- **What stands on the disc is a list of fittings in data:** a kind, how many, how far out, which way. The piers, tanks and blades above are its first rows.
+- **One rule for every ring:** as many town centres as it has pieces of eight blocks.
+- **One joint for every pair:** a single record (below).
+
+## Rings within rings: the fifth ship
+
+The operator: "What if we nest rings within rings?" `node nested.js` works it out. Rings of 3, 5 and 8 pieces stand one inside the
+other, each at its own speed, so every floor has your full weight, within a hundredth.
+
+| | Ours | The nested ship |
+|---|---|---|
+| Homes | 33,682 | 64,002, or 1.90 times as many |
+| Length of the rings | 5,420 m | 5,460 m |
+| Rings | 2 of 64 blocks | 2 of 64, 4 of 40, 4 of 24 |
+| Weight of ring for each home | 26,426 t | 22,370 t |
+| How long the yard takes | 937 days | 1,507 |
+
+- **Not quite twice the homes.** A metre of the two inner rings has as much floor as a metre of the outer one (3 + 5 = 8). But an inner ring as long as
+  the outer one would tumble, so there are two short ones in its place, with gaps between.
+- **The sky.** Another ring's hull hangs 851 m over the outer floor and 561 m over the middle one. It is 79 degrees wide, nearly half the sky from side to side,
+  and slides past at 25 m a second. You still see your own floor curve up for 101 degrees each way. Only the innermost rings look like ours.
+- **Daylight.** Lamps under each inner ring's hull make the day for the ring outside it: 31.5 GW, 105 of the 128 reactors that one for every 500 homes gives.
+  The outer rings could have real sunlight instead, sent down the gap as a thin ring of light. The middle ones just miss: the beam spreads to 1,433 m, and the clear
+  gap ends at 1,385.
+- **Heat is what makes it hard.** The inner rings see only each other, never space. Their 30 GW has to cross joints between turning
+  and still parts, to a still brim 8.5 km across, standing between the two halves of the ship. The largest joint of that kind tried on the ground carried 0.0003 GW.
+- **No air between them.** Even turning the same way, air in the gap would drag with 0.5 GW; turning opposite ways, 302.
+- **All the rings of one nest turn the same way,** and the nest beside it turns the other way. So the spins cancel, and neighbours pass slowly.
+- **They cannot touch.** At worst, with stretch, heat, crowds, bending and a turning ship all added up, two rings wander 58 m toward each other where they have
+  785, and 37 where they have 495.
+- **Craft cannot drop out of the floor of an inner ring.** They would hit the next ring's glass at 90 to 114 m a second. So 30,320 homes, 47%, keep their craft at the still hub.
+- **If one failed,** something let go from an inner ring meets the next roof 11 to 14 seconds later at that same speed. A whole middle ring coming loose would
+  hold as much motion as 0.17 million t of TNT. So the inner rings need the best guarding on the ship.
+- **Getting about,** roof to roof: 15 minutes from the outer ring to an inner one, 9 between the inner two, 16 to the other outer ring.
+- **Dose near a star,** mSv a year: 49 to 55 in the outer rings, 70 to 78 in the middle ones, 67 to 73 in the innermost. Ours is 89 to 94.
+- **How far it could go.** With every size from 2 pieces to 8 inside each other: 4.4 times one ring's floor, under a ceiling 270 m up.
+
+## Mars and the Moon, in our own ring
+
+A floor joined to our ring turns with it, so nearer the middle you weigh less. The study asked whether one narrow floor of each kind could hang in
+our ring without spoiling its sky.
+
+| | Mars's weight | The Moon's weight |
+|---|---|---|
+| From the middle of the ship | 871 m | 384 m |
+| Over the homes | 1,445 m | 1,934 m |
+| Floor, 40 m wide | 5.5 km round, 22 ha | 2.4 km round, 10 ha |
+| Weight, as a part of the ring's | 0.13% | 0.05% |
+| Daylight taken from all the homes together | 0.1 to 1.1% | 0.2 to 1.1% |
+| Daylight taken from the home right under it | 3 to 29% | 3 to 23% |
+| Seen from the street | a line 0.9 to 1.6 degrees wide, about two to three full Moons | 0.8 to 1.2 degrees |
+| The lift from the roof | 4.6 minutes, leaning you 10 degrees | 6.2 minutes, leaning you 22 degrees |
+| A jump that rises 40 cm at home | 1.1 m | 2.4 m |
+
+- **Yes, they fit.** All the homes together lose about a hundredth of their light at most. The homes in the floor's narrow shadow can lose a quarter if the light comes
+  straight down, and about 7% if it leans 20 degrees along the ship. How the light will spread is not settled, so both are given.
+- **Where they hang.** The Mars floor goes by the spokes, at the ring's inner end, where it shades least. If the spokes go (next section), it hangs on stays of its own. The Moon floor goes at the bow's open end, because anywhere else it would stand in the
+  daylight on its way to the second ring.
+- **What they are for:** training for Mars and the Moon, and sport and play at low weight. Light weight does not keep a body strong, so nobody should live there (S14).
+- **What feels odd.** Jogging one way round makes you 10% heavier on the Mars floor and 24% on the Moon's; the other way, as much lighter. Something you drop lands 9 to 14 cm aside.
+
+## One way to hold every ring
+
+The operator: "Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and
+stable during maneuvers." And, on the pictures: "is there some way of getting rid of the cables connecting things? Other tech?" `node link.js` answers both with one
+joint, the same for every ring of every ship.
+
+**Yes, the cables go.** Between the two rings of a pair stands a hoop that does not turn, joined to the spine by eight still towers. Both rings float on it. Each ring's 112
+spokes and 37 lift shafts go, and so do the sail's lines, because its ribbons hold themselves (below). Bare spokes and shafts would have stopped 48% of the daylight on its way to the
+second ring; the towers stop 6%.
+
+**The joint, part by part:**
+
+| Part | What it does | What it is |
+|---|---|---|
+| Magnets | carry the ring and hold the gap | An upright plate on the ring's end wall stands in a slot of the hoop, with permanent magnets on both faces. Superconductors face half of them, 30 cm away. A superconductor holds a magnet where it is with nothing steering it (S27) |
+| Loops of copper | hold the ring if the superconductors warm up | They face the other half of the magnets, which change along the way. The ring's own movement makes them push back, with no power, as in Japan's maglev (S31) |
+| Rollers | catch it if the loops fail too | 15 cm from the plate, half of the magnets' gap, as in real magnetic bearings (S35) |
+| 16 great wheels | tie the two rings' speeds together | 78 m across, magnets for teeth, lying flat between the two walls and touching neither |
+| Clamps | lock a ring that stands still | For building, for repairs and after damage, and for the cars that change rings. Never on a turning ring: ours holds 1.4 TWh of motion |
+
+- **What it holds.** When the whole ship turns once a day, each ring pushes on the hoop with up to 666 kN a metre, along the ship. The superconductors hold 1,807 before the plate meets a roller,
+  so 2.7 times that; the loops hold 1.4 times. Twenty of the 64 stretches side by side may be dead. The rollers can carry a ring only while the ship follows its star.
+- **Why at the rim and not at the spine.** Held on a 60 m bearing at the hub, the same push would be 19.3 million tonnes-force. At the rim the lever is as long as the ring is wide.
+- **The magnets close centimetres, not hundreds of metres.** The hoop brings the two rings within reach of each other. Inside a nest it stands on still arms from the hub.
+- **What the wheels cannot do.** A wheel rolls between two walls, so it passes a push on one ring to its twin, and both slow or speed up together. A push from outside on one ring only
+  would set the still parts turning. Undoing a pair left 1% uneven would take jets 22,000 t and as much energy as eight jumps, so a pair is only ever spun up and braked against itself.
+
+**One rule for sizes.** Each ring is made of whole pieces of eight blocks, and every pair has the same 80 m gap, the same slot and the same standard turn.
+
+| Blocks round | Passes the hoop at | Asks, of the 1,807 kN a metre it holds | Floors sway during a turn by |
+|---|---|---|---|
+| 8 | 57 m/s | 10 | 0.08% of your weight |
+| 24 | 95 | 83 | 0.14% |
+| 40 | 121 | 191 | 0.18% |
+| 64 | 152 | 666 | 0.22% |
+
+- **A gear of 5 to 4** wants each ring to be 0.64 of the one outside it: 41.0 and 26.2 blocks inside our 64. That breaks the pieces of eight, and each piece is one town centre with its homes.
+- **So keep 64, 40 and 24.** Even with 5 to 4 the 40-block floor weighs 0.98 g and the 24-block 0.92. With 19 to 15 and 13 to 8 both are within 1% of 1 g. A magnetic gear's teeth are only how many
+  magnets stand round each rim, so 19 to 15 is as easy to build as 5 to 4.
+- **Rings of different sizes need no gear for balance,** because each has its own twin. A gear between them would only keep their timing for cars and shows.
+
+**Turning the ship with no fuel.** The two rings are giant gyroscopes that cancel. Leaned a little, opposite ways like scissors, they no longer cancel, and the whole ship turns to make up for it.
+The space station steers with gyroscopes too, four of them (S32).
+
+| Turn | Each rim leans by | Floors sway by | The hoop carries |
+|---|---|---|---|
+| Following its star, once a year | 7 mm | 0.0006% of your weight | 1.8 kN a metre |
+| Half a turn in a day | 1.3 m | 0.11% | 333 |
+| **One turn a day: the standard** | 2.7 m | 0.22% | 666 |
+| Half a turn in an hour | 32 m | 2.7% | 7,986: far past the magnets |
+
+- **So the ship has a standard turn: facing about takes 12 hours.** It is the same turn that the one-day orbit asks for (plan 1.19). Electric engines would throw away 5,155 t and use 644 GWh each time.
+- **Which way it turns.** Leaning opens the gap on one side of the ship and closes it on the other by 5.4 m; a quarter of the way round it does not change. The wheels stand there, in two halls of eight, so the ship
+  turns about the line square to the one through both halls. To turn about another line the wheels let go, the still parts are rolled round, and the wheels take hold again.
+- **The other ships.** The growing ship's largest rim would lean 2.6 m for a turn a day and the port's 1.0. The factory's small rings are too light for its 60 million t (they would lean 8 m), so its engines turn it.
+- **The 436,000 tonnes-force a bearing** in the plan is for that daily turn, on two bearings at the ends of each ring's hub. With the hoop there is no such bearing.
+
+**A place to visit.** The gallery on the hoop is 70 m wide and nothing in it weighs anything. A ring's wall goes by on each side, one each way, at 548 km an hour: a block of homes every second and a
+half, a town centre every 12 seconds. A car that changes rings lets go of one, brakes along the hoop for 152 seconds and speeds up again to meet the other: 5 minutes from rim to rim,
+where the way over the hub takes about 16. Floor to hub takes 5.8 minutes, where a spoke lift took 8.2.
+
+**As data, when it is built:** a ship is a list of pairs, each with its blocks round, its rows and the gap in front of it. The joint is one record for all of them (gap, slot, clearance, magnets,
+rollers, clamps, wheels, standard turn). Everything else follows from the two.
+
+**What it weighs.** The hoop with its wheels 5.6 million t, the two plates 8.4 and the wheels' teeth on the walls 2.6: 17 in all, 1.9% of the rings. The spine can lose about 18 of its steel, which was only there to
+hold the rings against each other. So it comes out about even.
+
+**What is not proved.** Superconductors carry flywheels today, and nothing near this size. The field has to be very even all the way round, or they warm up; no source gave a figure. How the hoop itself bends has not been worked out.
+
+## The sail: tendrils that make power
+
+The operator: "Could we also add giant solar sails? I bet those'd look amazing with the rings going underneath, almost like a jellyfish." Then: "Instead of one big ring, could we do like tendrils
+layered over in a cool fashion to make it move visually striking? Also, would gold be the best choice or what material would we want them made of? We don't really care about the motion but, if we can
+use the sails for anything we should." `node sail.js` sizes it.
+
+- **What it is.** 110 ribbons in three layers of 55, 34 and 21, turning opposite ways, 15 km across. Each runs from a reel on the bow's mast, out and back over the rings, to a track on the
+  disc's rim. Turning throws it outward and its own two ends hold it, like a skipping rope. It needs no cables.
+- **What it is for: power.** The broad parts are solar cells, not much thicker than the film. Near a star like ours they give 20.6 GW day and night, as much as all 68 reactors. An ordinary day by lamps in both
+  rings takes 16.9. So near a star the reactors can rest, or the sail can fill a jump's store in 16 hours.
+- **With its star behind it** (`node view.js ours-22-sail-backlit 2560 out.png`) it is a stained-glass flower: the clear film between the cells glows amber, the cells a deep red, and the tails stay dark. How much red
+  such thin cells let by is judged, not measured.
+- **It can wave all day.** Leaning 7 degrees costs a cell under a hundredth of its power, so nothing has to be aimed.
+- **It listens as well:** an ear 15 km across for radio waves 100 m long and more, most of which never reach the ground on Earth. And leaned a little it steers the ship slowly, as Japan's IKAROS did (S17).
+- **Gold is not the best choice.** It swallows blue light, weighs seven times as much as aluminium (532 t of it for a coat as thin as a real sail's, against 74), and is not needed: the film itself is clear amber plastic
+  and looks gold from behind (S25). The cells' face gets a clear coat that shimmers like a butterfly's wing and costs about a twentieth of the power (S30). The tails are coated with aluminium, as real sails are.
+- **How it comes out.** Small craft carry the ends to the disc in about 2 hours and start it turning slowly. Its two ends then pull it round to one turn in half an hour, which takes about 16 more. Call it most of a day.
+- **When it is out,** the ship may only follow its star, one turn a year. It is rolled in before any other turn, before a jump and before the disc leaves. Craft from the homes' doors pass between the
+  tails: the doors time it.
+- **The mast's mirror rests** while the sail is out, and lamps make the day. Mirror and sail stand in each other's light, so it is one or the other.
+- **The heat still leaves.** The film hides up to a third of the hull's view of space and is itself about 100 C. With the reactors resting there is only the lamps' and homes' heat to shed: 24 km2 of panel a ring
+  at the worst, inside the 27 to 29 planned.
+
+**He was right about the size a sail needs to move the ship.** To gain 1 km a second in a year:
+
+| | Sail across |
+|---|---|
+| The nested ship | 2,748 km |
+| Our whole ship | 2,188 km |
+| Our disc alone, made beefier | 754 km |
+| A freighter of 200,000 t | 32 km |
+| A yacht of 2 t | 100 m |
+
+The Moon is 3,475 km across. The sail drawn here pushes our ship to 2 cm a second in a year.
+
+**What is not proved.** The power comes in at 100,000 volts along the ribbons, where the space station's cells run at 160, the highest flown near the Earth when NASA wrote of it in 2003 (S36). The three turning reels
+have to pass 228,000 amperes to the mast; aluminium smelters run on more (S37), but not through turning joints. Cells of 20% on film exist in the laboratory (S29), not by the square kilometre, and how long they last in space is
+not known. Nor has anyone worked out how a torn ribbon would tangle with the layers outside it, or how the tails lie while it turns slowly: below about an eighth of its speed sunlight would press them toward the rings.
+
+## The disc made beefier
+
+The operator: "I almost want to make the disc beefier. Make it an instrument of war/exploration/recon/etc." And: "So that means that the drums would have to be able to stay linked in unison without the
+main disc." They do: the hoop holds them whether the disc is there or not. `node vanguard.js` sizes the disc.
+
+| | Today | Beefier |
+|---|---|---|
+| Across | 4,755 m | the same |
+| Deep | 60 m all over | 620 m at the core, 260 at the shoulder, 80 at the skirt |
+| Weight | 30 million t | 113 million t |
+| Reactors | 3 | 8, 2.4 GW |
+| Berths for ships of 400 m | 16, outside | 16, inside the shoulder |
+| Small craft | | about 1,632 |
+| Who lives there | crew in still homes | up to 1,357 people in two small rings at 1 g |
+| A jump of the whole ship costs | 1 | 1.08 |
+
+- **It is a scout and a fighter, not a shield.** The homes stand behind its thin skirt, which would stop nothing big. It keeps them safe by meeting a danger far away. *The first version claimed it could
+  stand between danger and the homes; the check showed it cannot.*
+- **Armour only where it matters:** 1.3 m of steel and 7 m of water round the crew. Everywhere else two thin plates break up small things and let big ones straight through (S23, S24).
+- **Eyes.** 16 telescopes on its rim work as one 4.8 km wide. From the Earth, an egg on the Moon would be one dot to them.
+- **Light as a tool and a weapon.** A 300 m mirror puts 1.2 GW into a spot 0.8 m wide at 100,000 km, and a centimetre of iron boils away in a third of a second. Against something that dodges at 1 g the light stays on one
+  spot only within 19,000 km.
+- **Its limits.** Facing about takes 52 minutes on rockets, burning 28,000 t of fuel that takes 3 days of all its power to make, or 9 hours on its reactors. Its water can take the heat of a fight for 87 hours, or a stopped jump's, but not both.
+- **On its own** a hop of one light-year costs it 40 GWh against 359 for the whole ship: 17 hours of its reactors.
+- **With it on,** the rings lean 3.0 m to turn the ship once a day, where they lean 2.7 with today's disc.
+- **Rules that hold:** fleet weapons know a fleet badge and never fire at one, nobody holes a fleet ship, and on a Peaceful server nothing is damaged.
+
+## What our ship weighs
+
+The first version of this study said 0.92 billion tonnes. That left out the spine and the disc's tanks. Added up again on 2026-12-24:
+
+| | Million tonnes | From |
+|---|---|---|
+| Two rings of 64 blocks | 890 | hull 474, floor, soil and what stands on them 310, roof 103, air 5: the generator, on the ring of 64 (branch `claude/ring-centres`); `ships.js` gives 890 for its 892 |
+| The spine, its wall 0.46 m | 18 | below; the generator still draws 0.35 m, 14 |
+| The disc | 30 | plan 1.24; the generator counts its bare frame, 27 |
+| The disc's tanks, full | 12 | 8.9 of water and 3.2 of liquid air |
+| **All of it** | **951** | 0.95 billion tonnes |
+
+A hop of one light-year at 0.35 kWh a tonne (plan 3.22.7) then takes 333 GWh, and a stopped one warms the tanks' water by 32 degrees, not 30. The ship in the game weighs
+**0.91**: rings of 63 blocks, a thinner spine and empty docks. Not counted in either: the mast (0.004%), the ships at the docks and the people.
+
+## Two corrections to the plan for our own ship
+
+- **The spine's wall is 0.46 m of steel, not 0.35.** The 0.35 (plan 1.19) carried rings of 350 million t. Ours weigh 446. Steel in the spine goes from
+  14 to 18 million t; its width stays.
+- **The film beside our bow must stand 5 degrees ahead of the mirror, not level with it.** The squeezed light leans 5 degrees on its way in as well.
+  From straight abeam, some of it would land on the first 100 m of the spinning bow ring.
+
+## Not settled
+
+- Whether 60 m of wall and 1,000 m of works are right for the factory: no furnace or tank has been sized.
+- How the thin spines sway. The structural pass (plan 1.26) has still to do this for our own.
+- How fast a person goes hand over hand in a spacesuit.
+- Who lives in the smallest ring for years, and how they feel: no one has tried 1.8 turns a minute for long.
+
+## What the check found
+
+Every figure above is after the corrections. The first version had the spine sized for a lighter ring; a mirror lit from one side with
+the body in its light; gaps too narrow for the leaning beam; the small rings' building times worked out with a full rim of heads; no source for the
+factory's power; hatches checked only part of the way to the rim, four of them under homes; cranes that reached the ship but not across it; the weight you gain
+by walking called a push to the side; a floor's lean taken along the ship, where it is straight; no repair bay and no engines on the disc; and lengths that
+left out the blades and dishes.
+
+**The nested ship, the joint, the sail and the beefier disc were checked twice more.** The first of those checks refuted a sail made as a mirror for the bow, wheels that would have put an uneven pair right by themselves, the disc
+as a shield, and magnets that held only toward and away from the middle, where the pull is along the ship. The second found magnets with poles too far apart to hold (6 m; they are 2 now), copper loops facing a field that
+never changed, so they would have pushed nothing, rollers so close that every daily turn would have touched them, the disc left out of the sum for leaning, half the joint's weight not counted, a sail said to come out in 6 hours
+where it takes about 18, and wires that would have melted. That the ship can be turned by leaning its rings stood up to both.
+
+## Sources
+
+Read through a web search on 2026-12-23, its summary and not the whole page, except S1.
+
+- S1: Globus and Hall (2017), as read for [the mothership plan](../../../design/mothership-master-plan.md), section 3.17.
+- S2: MSC Irina, 399.9 by 61.3 m: [Adani](https://www.adani.com/newsroom/media-releases/worlds-largest-container-ship-msc-irina-makes-historic-debut-at-vizhinjam-international-seaport), [Maritime Executive](https://maritime-executive.com/article/msc-receives-second-ultra-large-and-this-one-is-the-world-s-largest).
+- S3: Tuas, 66 berths over 26 km when finished in the 2040s: [Maritime and Port Authority of Singapore](https://mpa.gov.sg/maritime-singapore/port-of-the-future).
+- S4: Qingdao's tank, 270,000 m3, 100.6 m across and 55 tall: [LNG Industry](https://www.lngindustry.com/liquid-natural-gas/13112023/sinopec-puts-worlds-largest-lng-storage-tank-into-service).
+- S5: the 70 m dishes, at three places about 120 degrees apart: [NASA, archived](https://webarchive.library.unt.edu/eot2008/20090825033337/http:/deepspace.jpl.nasa.gov/dsn/antennas/70m.html).
+- S6: a spacesuit's spare oxygen, 30 minutes at least: [NASA](https://www.nasa.gov/wp-content/uploads/2009/07/188963main_extravehicular_mobility_unit.pdf).
+- S7: the station's arm, 17.6 m, 116,000 kg, on a rail car: [NASA](https://www.nasa.gov/international-space-station/mobile-servicing-system/), [Canadian Space Agency](https://asc-csa.gc.ca/eng/iss/mobile-base).
+- S8: Samson and Goliath, 140 m between the legs, 840 t: [theyard.info](https://theyard.info/cranes/specification.asp).
+- S9: liquid air, 870 to 880 kg a m3: [Wikipedia](https://www.wikipedia.org/wiki/Liquid_air), [Engineering ToolBox](https://engineeringtoolbox.com/amp/air-properties-d_156.html).
+- S10: 30 feet of reading distance for each inch of letter: [Federal Highway Administration](https://www.fhwa.dot.gov/publications/research/safety/15027/004.cfm).
+- S11: the flag, 209 by 110 feet: [NASA](https://www.nasa.gov/wp-content/uploads/2021/04/vab_fact_sheet_october_2019.pdf).
+- S12: a 10 m capture bag, after a 1 m one was tried on the space station in October 2025: [SpaceNews](https://spacenews.com/?p=177452), [Gizmodo](https://gizmodo.com/nasa-backed-startup-to-try-ingenious-asteroid-mining-idea-just-bag-it-2000735650).
+
+Read the same way on 2026-12-23 and 24:
+
+- S13: the Moon's and Mars's weight: [NASA, the Moon](https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html), [NASA, Mars](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html?embed=true). The plan's Mars weight, 0.38 g, is within 0.2% of it.
+- S14: what partial weight does to a body: [Communications Biology 2023](https://www.nature.com/articles/s42003-023-04769-3.pdf), [Scientific Reports 2024](https://doaj.org/article/795db43ac3284010b1ff4f4d92b949ff), [University of Kentucky](https://scholars.uky.edu/en/publications/partial-weight-bearing-does-not-prevent-musculoskeletal-losses-as/).
+- S15: Mars's and the Moon's weight for half a minute at a time today: [NASA's parabolic flights](https://www.nasa.gov/mission/parabolic-flight).
+- S16: the longest anyone has lived at the Moon's weight, Apollo 17: [NASA](https://www.nasa.gov/wp-content/uploads/static/history/SP-4012/vol3/table2.45.htm), [Guinness](https://www.guinnessworldrecords.com/world-records/66091-longest-manned-moon-mission).
+- S17: IKAROS, 2010, spun its sail out, made power on it and steered by light: [JAXA](https://global.jaxa.jp/projects/sas/ikaros/index.html), [the steering](https://global.jaxa.jp/press/2010/07/20100723_ikaros_e.html), [ISAS](https://www.isas.jaxa.jp/e/forefront/2011/tsuda/02.shtml).
+- S18: sail film of 2.5 microns: [NASA's Solar Cruiser](https://science.nasa.gov/science-research/technology-highlights/solar-sail-propulsion-enabling-new-destinations-for-science-missions/), [its maker](https://www.citytech.cuny.edu/isss2023/docs/proceedings/19%20-%20Development%20of%20a%20Flight-Like%20Solar%20Sail%20Quadrant%20for%20NASA's%20Solar%20Cruiser%20-%20Maddox%20Kirk%20Maddox.pdf).
+- S19: sunlight at the Earth and at Jupiter: [NASA](https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html). S20: its push: [Wikipedia](https://en.wikipedia.org/wiki/Solar_sail).
+- S21: the fastest maglev, 603 km an hour: [Guinness](https://www.guinnessworldrecords.com/world-records/fastest-maglev-train/), [Railway Gazette](https://www.railwaygazette.com/high-speed/japanese-maglev-testing-tops-600-km/h/40789.article).
+- S22: magnetic gears: [NASA's overview](https://ntrs.nasa.gov/api/citations/20180004692/downloads/20180004692.pdf), [its second prototype](https://ntrs.nasa.gov/api/citations/20190025348/downloads/20190025348.pdf).
+- S23: armour only where it matters, and the USS Nevada's belt: [Wikipedia](https://en.wikipedia.org/wiki/All_or_nothing_(armor)), [historyofwar.org](https://www.historyofwar.org/articles/weapons_nevada_class_battleships.html). S24: two thin plates with a gap: [NASA](https://hvit.jsc.nasa.gov/shield-development/), [ESA](https://www.esa.int/articles/hypervelocity-impacts-and-protecting-spacecraft).
+- S25: gold and aluminium as mirrors, and the amber film that looks like gold: [US 7871664](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/7871664), [NOAA](https://www.nesdis.noaa.gov/news/good-gold-are-satellites-covered-gold-foil), [NASA, Cassini](https://science.nasa.gov/mission/cassini/thermal-blankets/), [ESA](https://www.esa.int/ESA_Multimedia/Images/2016/08/Multi-layer_insulation_blankets).
+- S26: a sail of long turning blades, and films that bend light: [Planetary Society](https://www.planetary.org/sci-tech/the-story-of-lightsail-part-1), [NASA's heliogyro study](https://ntrs.nasa.gov/citations/19780038658), [NASA, diffractive film](https://www.nasa.gov/news-release/nasa-supported-solar-sail-could-take-science-to-new-heights/).
+- S27: superconductors that hold a magnet with nothing steering them: [flywheels, 2002](https://www.sandia.gov/files/ess/EESAT/2002_papers/00019.pdf), [US6153958](https://patents.google.com/patent/US6153958), [Argonne](https://typeset.io/pdf/low-rotational-drag-in-high-temperature-superconducting-2ucj1lcotx.pdf). Structures stiffened by magnets alone were looked at and left: [NASA's MAGESTIC](https://www.nasa.gov/directorates/stmd/niac/niac-studies/magestic-magnetically-enabled-structures-using-interacting-coils/).
+- S28: the amber film: [DuPont](https://www.dupont.com/products/kapton-hn.html), [the Webb telescope's sunshield](https://science.nasa.gov/mission/webb/webbs-sunshield).
+- S29: thin cells: [3 microns, 2015](https://www.pubmed.gov/26301766/), [20.1% and 44 W a gram, 2024](https://www.nature.com/articles/s41560-024-01500-2), [22.2% on film](https://www.empa.ch/web/s604/solarzellen-rekord). S30: coloured coats that cost a twentieth to a tenth: [Fraunhofer](https://fraunhofer.de/en/press/research-news/2024/june-2024/solar-energy-high-efficiency-colored-solar-panels-for-buildings.html), [EPFL](https://infoscience.epfl.ch/handle/20.500.14299/243751).
+- S31: lift by movement alone (Halbach arrays and Inductrack), its sum for the field, and loops that push only when off the middle: [US6633217](https://patents.google.com/patent/US6633217), [OSTI](https://www.osti.gov/biblio/791522), [Wikipedia](https://en.wikipedia.org/wiki/Inductrack), [US5275112](https://patents.google.com/patent/US5275112).
+- S32: steering by gyroscopes, four on the space station: [NASA](https://ntrs.nasa.gov/citations/20100021932).
+- S33: the fastest wheels on rails, 574.8 km an hour: [Alstom](https://www.alstom.com/press-releases-news/2007/4/574-8-km-h-new-world-rail-speed-record-set-at-13h13-on-3-April-2007-20070403); 17 t an axle: [High-speed rail in France](https://wikipedia.com/wiki/High-speed_rail_in_France).
+- S34: the Webb telescope's mirror, 6.6 m: [NASA](https://science.nasa.gov/mission/webb/fact-sheet); the heat it takes to boil iron: [WebElements](https://winter.group.shef.ac.uk/webelements/iron/thermochemistry.html).
+- S35: catching bearings at about half the magnets' gap: [US9024494](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9024494), [US9746027](https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/9746027).
+- S36: 160 volts, the highest flown near the Earth by 2003: [NASA](https://ntrs.nasa.gov/citations/20030000606). S37: smelters at 530,000 amperes and more: [Springer Professional](https://www.springerprofessional.de/industrial-running-of-the-530ka-potline-in-north-western-china/11955412), [ICSOBA 2025](https://icsoba.org/assets/files/publications/2025/Papers/KN11%20-%20Technical%20and%20Economic%20Advantages%20and%20Application%20Progress%20of%20NEUI600%20High-Amperage%20Aluminium%20Reduction%20Cells.pdf).
+- S38: permanent magnets of 1.3 tesla and 7.5 t a m3: [K&J Magnetics](https://www.kjmagnetics.com/specs.asp), [their grades](https://kjmagnetics.com/blog/magnet-grade).

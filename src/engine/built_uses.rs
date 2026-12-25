@@ -188,17 +188,17 @@ mod tests {
         let mut world = hecs::World::new();
         piece(&mut world, "furnace", kept);
         piece(&mut world, "loom", Vec3::new(70.0, 0.0, 25.0));
-        let machines = [("stove", HOME_ZONE_ID), ("trading_post", "commons")];
+        let machines = [("stove", HOME_ZONE_ID), ("stores_hatch", "commons")];
         let types = |s: &ShipStructure| station_types_here(&world, Some(&reg), &StationsWhere::Home, &machines, Some(s));
 
         let guest = types(&away);
         assert!(!guest.contains("stove"), "a guest: the put-away home's stove is not aboard: {guest:?}");
         assert!(!guest.contains("smelter"), "a guest: the furnace built in the put-away home is not aboard: {guest:?}");
-        assert!(guest.contains("trading_post"), "the ship's own machines are aboard for everyone: {guest:?}");
+        assert!(guest.contains("stores_hatch"), "the ship's own machines are aboard for everyone: {guest:?}");
         assert!(guest.contains("loom"), "a piece built aboard serves: {guest:?}");
 
         let home = types(&ship);
-        for t in ["stove", "smelter", "trading_post", "loom"] {
+        for t in ["stove", "smelter", "stores_hatch", "loom"] {
             assert!(home.contains(t), "the home on its plot: {t} serves: {home:?}");
         }
     }

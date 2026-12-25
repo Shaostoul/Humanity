@@ -119,6 +119,9 @@ pub mod scenic_views;
 pub mod reactions;
 /// Vegetation/creature LOD category registry (data/vegetation/lod_categories.ron).
 pub mod lod_registry;
+/// The rows of a thing's spec sheet, as data: what each says and where its number comes from
+/// (docs/design/spec-sheets.md, 2026-12-24).
+pub mod spec_sheet;
 /// An adaptive patch tree over any surface given in parameters (the ship generator's shell, rung 1,
 /// docs/design/ship-generator.md section 9): small patches near the eye, large far away, in a budget.
 pub mod surface_patches;

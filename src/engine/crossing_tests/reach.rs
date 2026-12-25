@@ -38,9 +38,9 @@ fn rings_our_call_setting_refuses_are_ignored() {
     let (client, sent) = crate::net::ws_client::WsClient::recording();
     gs.chat.ws_client = Some(client);
     let store = gs.chat.dm_store.as_mut().unwrap();
-    store.record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "invite,message,trade,voice_message".into() });
-    store.record_pass_sent(&caller, SentPass { serial: "cd".repeat(16), may: "call,invite,message,trade,voice_message".into() });
-    store.pass_on_its_way(&unsure, SentPass { serial: "ef".repeat(16), may: "call,invite,message,trade,voice_message".into() });
+    store.record_pass_sent(&friend, SentPass { serial: "ab".repeat(16), may: "give,invite,message,voice_message".into() });
+    store.record_pass_sent(&caller, SentPass { serial: "cd".repeat(16), may: "call,give,invite,message,voice_message".into() });
+    store.pass_on_its_way(&unsure, SentPass { serial: "ef".repeat(16), may: "call,give,invite,message,voice_message".into() });
 
     assert!(!rings(&mut gs, &stranger), "a stranger's ring rings nothing under the defaults");
     assert!(!rings(&mut gs, &friend), "nor a friend's whose pass does not name calls");

@@ -563,7 +563,7 @@ In the game, tools are something you make, use up and make again.
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where crafting uses up its materials and wears
   its tools. The materials come from the home's store, from rock the
-  drone brings and your refinery takes apart, from the trading post, and
+  drone brings and your refinery takes apart, from the ship's stores, and
   from what you smelt and saw yourself. In Creative, or in Dev if you choose it, crafting uses
   up no materials and wears no tools while the Avatar page's Creative
   mode switch is on. In every mode the Workshop page asks for the

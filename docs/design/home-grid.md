@@ -120,9 +120,9 @@ ring and 33,154 on the ship (section 8).
   tile it exactly: 17,055 plots for homes a ring and 1,089 shared cells, 496 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
-- **A town centre for each ring** (section 11): the town square, the town hall, the market hall, the
-  clinic, the library and General Services, at the ring's middle on Main Street, with a
-  neighbourhood commons within 5 minutes of every home.
+- **Eight towns a ring** (section 11), each with a centre on the middle street: a square, a town hall,
+  shops, a food hall and General Services. Two of the eight also hold what a ring needs once: the ring's
+  hall, the clinic, the library, the sports hall. A neighbourhood commons lies within 5 minutes of every home.
 - **The ways round the ship** (section 12): on foot and by bicycle topside; the home's lift, public
   stairs and lifts, and helix ramps between the levels; trams underneath, fast along the axis and
   slow round it, because the spin makes a rider heavier or lighter going round.
@@ -140,7 +140,7 @@ Settled the same day by this lane (one concept, one word):
 | **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,286 m | 1.000 g |
 | **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,286 to 2,291 m | |
 | **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,304 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
-| **the floor zone** | the 2 m double bottom over the hull, with tanks | 2,304 to 2,306 m | |
+| **the floor zone** | the 2 m double bottom over the hull, with tanks (5 m if master plan question 43 is a yes) | 2,304 to 2,306 m | |
 
 **Why these two.** They are the operator's own "top side" and "bottom side", each made one word, and
 a matched pair. "Underside" was already the word most used for the bottom side (61 documents, 44
@@ -472,6 +472,22 @@ hub end's (section 12.7).
 14,363.4 m. 252 cells of 55 m take 13,860 m; the 503.4 m left is shared among the 63 cross paths,
 7.99 m each, wider than the 6 m minimum (`RingGrid`, derived).
 
+**The ring gets 64 cross paths, so it divides by eight** (decided 2026-12-23, not built: the generator still makes 63).
+The operator, choosing eight town centres a ring (11.5): "Let's do 8. That way the drum divides evenly easily." 63 divides by 3, 7 and 9;
+64 divides by 2, 4, 8, 16 and 32, so whatever stands on one side of a ring can have its twin exactly opposite.
+
+| | Until now | Decided |
+|---|---|---|
+| Cross paths, and plots round | 63, 252 | 64, 256 |
+| Round the ring | 14,363 m | 14,592 m |
+| The floor's radius | 2,286 m | 2,322.4 m, 1.6% more |
+| A block, a cross path, a plot | 228 m, 8 m, 34 x 55 m | the same |
+| Along the ship | 2,670 m, 36 row pairs | the same |
+| Homes a ring | 16,577 | 16,841, by a trial of the generator |
+
+Every sum on this page and its neighbours that names 252 plots, 14,363 m or 16,577 homes is for the 63 the generator still makes. They change
+with it, by about 1.6%.
+
 **The curve is small at a home's size** (derived, the sag of a chord on a 2,286 m radius):
 
 | Across | The floor sags below a straight line by |
@@ -564,7 +580,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 | Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
 | Ramp cells | about 109 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
 | Shaft cells | about 109 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
-| The town centre | 16 cells and the middle street between them | 142 x 220 m: the town square, the town hall, the market hall, the clinic, the library, General Services, the central station | the ring's middle, on Main Street (section 11) |
+| The eight town centres | 40 cells and the middle street between them | six of 142 x 55 m and two of 142 x 110 m: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
 | Paths | the rest | streets 6 m round the ring between pairs; cross paths about 8 m along it between blocks; Main Street, the cross path at column 0 | section 9 |
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
@@ -599,7 +615,7 @@ sound).
   the shared cells are spread evenly round it, and only the town centre's block, at Main Street,
   differs.
 
-## 11. The gathering places: a town centre a ring, and a commons in every neighbourhood
+## 11. The gathering places: eight town centres a ring, and a commons in every neighbourhood
 
 The operator, 2026-12-20: "We also need to come up with a centralized gathering zone like a mall and
 town hall." Sized by the [town centre scan](../reference/research/2026-12-20-town-centre-sizing/README.md)
@@ -615,7 +631,7 @@ and 101 minutes on foot, and only about 8% of homes lie within the planning rule
 | Tier | Serves | Where | Holds | How far |
 |---|---|---|---|---|
 | **The neighbourhood commons** | about 78 homes | a commons cell, about 218 a ring (section 10.1) | the mess hall, a laundry, parcel lockers, a first-aid room, a tool shed and the notice board; a park cell or two beside it | within 420 m by the paths, 5 minutes' walk, of every home |
-| **The town centre** | the ring | its middle, on Main Street | the square, the town hall, the ring's hall, the clinic, the library, the sports hall, the mall, General Services and the central station | a weekly trip by tram from most homes (section 12.8) |
+| **The town centre**, eight a ring since 2026-12-23 (11.5), two of them full size | its town, about 2,100 homes; the two full-size ones the whole ring too | the ring's middle, on Main Street, and every 1,824 m round from there | the square, the town hall, shops, a food hall, a medbay and a tram stop; in the full-size ones also the ring's hall, the clinic, the library, the sports hall and the rest of the mall | a weekly trip by tram from most homes (section 12.8) |
 
 **The commons meet the 5-minute rule, and two mess halls a ring could not.** The rule (ship-homes-
 and-logistics.md section 2.9) asks a mess hall within 5 minutes of every home. With only the
@@ -634,6 +650,8 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   it (`ring_plots.rs`), where the generator already stands the shared places and the first homes.
   Round the ring no place is better than another, so the centre takes the one the ring already
   treats as its front.
+- **Two cells round, not four, since 2026-12-23:** the programme is shared with a second full-size centre across the ring (11.5), so each
+  centre's two blocks are two cells round. The next two points are the plan as it stood for one centre.
 - **Two blocks facing each other across the middle street**, each one row pair deep (68 m along the
   axis) and four cells round (220 m) from Main Street: the town hall's block on pair 0 and the
   mall's block on pair +1. Together with the street between them it is 142 x 220 m, 31,240 m2
@@ -647,10 +665,10 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   first. A pair holds one place today (`ring_plots.rs`); the ship generator's lane takes on several
   to a pair, each at its own column and height, with the stretch of street between them.
 - **General Services folds in**: its public respawner and barracks stand in the town hall's block,
-  and its medbay grows into the clinic.
+  and its medbay grows into the clinic. (*Since 2026-12-23* the barracks is planned as a place of its own, 11.7.)
 - **Under it**, in the middle hangar band given to the round tram line (section 12.6), the central
-  station, where the round line meets the along line under Main Street; its stairs, lifts and
-  escalators rise into the square.
+  station, where the round line meets the along line under Main Street; its stair and lifts
+  rise into the square. The visitors' hangar and the barracks are on the same level (11.8).
 
 ### 11.3 What it holds
 
@@ -688,8 +706,8 @@ and 1.63 in England and Wales, brackets the 2.3 m2 the space program already tak
   block's middle, 220 m long and open at both ends (the code limits a dead end to twice the
   walkway's width), shops 6 x 18 m on both sides on two storeys (4.5 m storeys for the shops, 6 m
   for the large stores), the large stores at the walkway's ends, and the food court at its middle,
-  opening onto the middle street and across it to the square. Service yards on the block's back,
-  over the works strip, where goods come up from the underside.
+  opening onto the middle street and across it to the square. A service yard on the block's back. (*Corrected 2026-12-23:* it
+  lies over the hangar, not the works strip, so goods come up inside the large shop, over the goods yard: 11.8.)
 - **For the whole ring at once**, the square, the hall and the mall's walkway together hold about
   8,500 standing at 2 a m2, half the ring; a ship-wide event is held in each ring's centre and
   joined by screen.
@@ -697,17 +715,32 @@ and 1.63 in England and Wales, brackets the 2.3 m2 the space program already tak
 ### 11.4 The ship's own gathering
 
 The rings turn opposite ways with the 80 m between them open, so a shared centre could be reached
-only through the still hub (section 12.7): one centre a ring (the scan's point 9). Each ring's town
-hall seats its own ring's meetings; the ship's council meets in one of them with the other joined by
+only through the still hub (section 12.7), so each ring has its own (the scan's point 9). The ring's hall in
+the first centre seats its own ring's meetings; the ship's council meets in one of them with the other joined by
 screen ([in-world-screens.md](in-world-screens.md)), taking turns. For both rings together the
 programme roughly doubles and is still one community centre.
 
-### 11.5 Later: schools, and a second centre
+### 11.5 Eight centres a ring, and schools later
 
 - **Schools.** The ship starts with one adult a home. Families and children come with joined plots
   (section 13.4); the scan notes Building Bulletin 103's school areas (S29) for then.
-- **A second centre** half a ring round would halve the far side's trip (section 12.8). It waits
-  until play shows the trip is too long (one working before many).
+- **Eight centres a ring, 16 on the ship, evenly spaced** (decided 2026-12-23). The operator first asked for two "on opposite sides of the rings
+  for balancing", and the same night: "Let's do 8. That way the drum divides evenly easily." One works before the next is built. The sums: [2026-12-23-town-centres](../reference/research/2026-12-23-town-centres/README.md).
+  - **Where:** on the middle street at cross paths 0 (Main Street), 8, 16, 24, 32, 40, 48 and 56, 1,824 m apart. Each stands on a tram line
+    (12.6) and has another exactly opposite. This needs the ring of 64 cross paths (section 8).
+  - **Each is a town of about 2,100 homes, and every town has its own town hall** (corrected 2026-12-24; this page had one town hall a ring). The operator that day: "Each town
+    can vote on a different style", and a home is best shown beside "the viewing user's town hall". So all eight start as a copy of what stands on Main Street today:
+    four plots, one cell round on both pairs, with a square and the floor map, a town hall with its council chamber and offices, General Services, six shops, a
+    provisions market, a food hall and a café, a family doctor, a tram stop, and the cabs' stand below. Its people vote on its name and look. Until people fill
+    one, its place is a park. In numbers: [the town's spec sheet](town-spec-sheet.md).
+  - **Two of the eight are full size,** at 0 and 32, opposite each other, and take 8 plots each. Behind the copy they share what a ring needs once: each has the other
+    half of a mall, half the clinic, a visitors' hangar and a barracks. The first has the ring's hall and the ring's offices. The second has the library, the sports hall, the
+    hearing room and the faith rooms.
+  - **What it gives:** nobody lives more than 881 m round from a centre. The longest trip is 8 minutes by electric bicycle and 19 by tram (12.12).
+  - **What it costs:** 40 plots a ring, 24 more than the 16 set aside for one centre. The commons, parks and mess halls stay as they are, within five minutes of every home.
+  - **For balance, opposite pairs cancel out.** One alone hardly matters either: a crowded square moves the ring's balance point 0.9 mm, and a full visitors' hangar 1 mm.
+    What could matter is the homes' own craft: if every one left from one half of a ring, its balance tanks would have to move 53,000 t
+    of water (master plan 3.22.2).
 
 ### 11.6 The two Commons, rebuilt (2026-12-23)
 
@@ -732,6 +765,151 @@ not metered apart from it. Three checks hold every shared place from here on
 (`crates/humanity-ship/src/shared_places_tests.rs`): it fills the cells it takes, every lamp of it
 hangs in it, and no stall names the open ground round it. A garden's plan may now fill every part of its room (`commons-green-part-2`), so one plan plants
 a whole place.
+
+### 11.7 The barracks (designed 2026-12-23, not built)
+
+The operator, 2026-12-23: "Let's also design a barracks like location." And: "Like we could have a barracks. Then we could have
+the emergency transport list of people that need a new server for a mothership so they can have a home, even a barracks." So it is
+where someone lives when every home is taken. Earlier he called barracks "the most extreme version of shared housing. Everyone has
+excess to everything in giant studio like rooms. Everyone tends to the garden". The sums, the plans to scale and the sources:
+[2026-12-23-how-many-people](../reference/research/2026-12-23-how-many-people/README.md).
+
+**One place for three kinds of people:** those who arrive with no home, those who like living together, and those taken in
+when something goes wrong.
+
+- **Where: below the street, beside the visitors' hangar**, one under each of a ring's two full-size town centres (11.8). The operator, the same evening:
+  "We could also make that area a visitor hangar area underneath. Including the barracks which could be underground with \"fake windows\" that let people see space from
+  within the ship."
+  - In the hangar under the street between the mall and pair +2, 13 m high, beside the hall's road.
+    The windows in its outside walls are screens that show space (11.10). It takes no plot, no roof column stands in it, and the refuges are on
+    its own floor, in the works strip under the mall. Its lifts come up in the mall's service yard. Its garden is 161 m2, under
+    lamps (19 kW), and it has no daylight. One home parks its craft in the next hangar, and craft go round the hall the other way.
+  - *Also drawn, and not taken:* on the street, row pair +2, column 0, on Main Street, with the mall across its street. It has the sunline's daylight and
+    the larger garden, and takes two plots.
+- **Two bunk numbers, in `data/ship/barracks.ron`:** 144 for good, and 676 more in an emergency. `standing` there says how
+  many barracks stand; it is 0 until one is built, so nobody is offered a bunk that is not there. The ship's crops feed 7,268 people
+  beyond its homes today, which is 50 barracks. **One under each centre makes four on the ship: 576 for good, 2,704 more in an emergency.**
+- **Four studios of 36**, one big room each: double bunks along both walls, every pair of people with a curtain, lockers, a
+  desk and a window, and tables, sofas and a kitchen down the middle. 10 m2 a person. A studio is a household. One is kept for
+  newcomers.
+- **Two wings of two storeys**, 16 m deep, with the garden between them. Below the studios stand a kitchen and a mess hall that
+  seats all 144, a workshop, a lounge, a quiet room and a sick room with three beds. A washing room to every studio: 4 toilets, 5
+  showers and 5 basins, one of each fit for a wheelchair, and a lift in each wing.
+- **The garden:** 161 m2 of beds under lamps, for about 18 kg of vegetables a day. The rest of the food is
+  what 657 homes grow over their own needs.
+- **It uses** about 62 kW, 12 t of water a day (nearly all of it returned), and 72 m3 of store for a year's dry food.
+- **In the works strip:** four steel refuges for 36 people each, four days' oxygen, and the stores. A stair and two
+  lifts join it to the street.
+- **An emergency:** 320 people sleep in the building, by its toilets at one for 20, and 500 in the hangar beside it (below) or under it
+  (on the street).
+
+**Any hangar as a shelter.** 500 beds in 25 screened bays on lanes 1.5 m wide, 25 toilets, 12 showers, 250 seats for two sittings,
+a first aid room with ten beds, and the hall's road kept clear. The craft move out first. 34 such kits a ring let either ring take in
+everyone from the other. Each needs about 4 m3 of fresh air a second; the hangars' ventilation has no figure yet.
+
+**No duplicate:** General Services' bunk room (`gs-barracks`, 20 bunks) goes to the clinic when the barracks stands.
+
+**Rungs, each checked before the next:**
+
+1. The building and its garden as a shared place, where he chose, walked through every door, by wheelchair too. `standing` becomes 1.
+2. Bunks someone can live in: the claim offers one when no home is free, with a locker, a share of the garden and a place in the
+   queue for a home.
+3. The refuges and the stores.
+4. The shelter hangar standing ready for 500, and a drill that fills it (section 1.25 of the master plan: nothing
+   damaged, only simulated).
+5. The second full-size centre's barracks, then the second ring's two, and more when people wait for a home.
+
+### 11.8 The level under a town centre: the visitors' hangar and the lock (designed 2026-12-23, not built)
+
+The plans to scale, the sums and the sources: [2026-12-23-town-centres](../reference/research/2026-12-23-town-centres/README.md). 18 m down, from the bow
+toward the stern:
+
+| | Where, along the ship from the town hall's fore edge | Round the ring from Main Street |
+|---|---|---|
+| **The central station**, as built | 34.4 to 43 m | 2 to 23.5 m |
+| **The round tram's strip** | 43.5 to 57.5 | all of it |
+| **The visitors' hangar:** four berths of 15.5 x 19.8 m | 58 to 73.5 | 8 to 87 |
+| **The lane** beside them, 17 m wide | 74 to 91.2 | 8 to 88 |
+| **The lock** at the lane's end, 12 m high inside, its floor a hatch onto space | 72.6 to 91.2 | 88 to 110 |
+| **The hall's own road**, open as before | 91.2 to 98.5 | all of it |
+| **Arrivals**, then the refuges, the stores and the mall's goods yard | 98.5 to 117.5 | 7.5 to 110 |
+| **The barracks**, and beside it the hall that shelters 500 | 117.5 to 165.2 | 0 to 110 |
+| **The walk**, 7 m wide, that joins them all on one level | 43.5 to 117.5 | 0.5 to 7.5 |
+
+- **Three shafts come up:** the station's two lifts and stair, on the square today; the barracks' two lifts and stair, in the
+  mall's service yard between the market's two goods doors (x 136.1 to 139.3, z 29.6 to 42.9); and a goods lift from the goods yard
+  into the large shop of the mall's second half (x 113 to 117, z 60 to 67). The square's floor stays whole for the floor map. The
+  escalators once planned there are dropped: the lifts carry this traffic.
+- **A craft never turns in here.** A flat mover carries it sideways out of its berth and straight along the lane into the lock.
+- **The walk is at the station's floor height.** The hangars' floor lies up to 0.8 m lower at Main Street, so ramps lead down to it.
+- **A small visiting craft** (up to about 19 x 13.6 m) matches the rim's speed and is caught by an arm under the lock (master plan
+  3.22.16). Everything larger docks at the still disc, and its people come down by spoke lift and tram.
+- **Four berths a centre, eight a ring, sixteen a ship.** One lock passes about six craft an hour each way.
+- **Homes that lose their hangar to it** park in the next one round the hall. The halls under Street 19 and Street 20 become two arcs
+  each for large craft, and each arc needs locks of its own.
+- **The lock's opening cuts 15.6 m of the hull's hoops**, which about 4,100 t of extra steel has to lead round it. The ring frame's sums
+  do not count any lock's opening yet.
+
+**Rungs, each checked before the next:** the walk and the arrivals hall, open to walk through; the hangar with craft standing in it; the
+lock as a timed machine; a craft that arrives, flown by the ship; the second full-size centre.
+
+### 11.9 The fountain (2026-12-23; its basin is placed, its water is being made)
+
+The operator, 2026-12-23: "What if we put a water fountain in the shot to showcase the gravity affecting the
+water. With simulated water."
+
+**What it shows.** The ring's floor pushes everything round with it. A drop thrown straight up leaves the floor
+and keeps that speed, and nearer the axis there is less way round, so it gets ahead of the floor under it. It
+comes down to spinward of where it left. At the steel ship's 2,286 m and 1 g, one turn in 95.9 s:
+
+| Jet | Leaves at | In the air | Aside at the top | Aside where it lands |
+|---|---|---|---|---|
+| 4 m | 8.9 m/s | 1.8 s | 0.32 m | 0.63 m |
+| **5 m** | 9.9 m/s | 2.0 s | 0.44 m | **0.88 m** |
+| 6 m | 10.9 m/s | 2.2 s | 0.58 m | 1.16 m |
+| 8 m | 12.6 m/s | 2.5 s | 0.89 m | 1.78 m |
+
+(Worked out in the still frame, where each drop flies a straight line; no air drag.) On Earth it would land on
+the nozzle. **5 m** is the pick: the lean is plain at a glance, and an 8 m jet's basin, about 8 by 10 m, would
+close the way between the tram's stop and the town hall's main door.
+
+**Where.** On the town square between the town hall's two doors, the nozzle at (41.1, 32.1) of the town
+centre: 2.9 m clear of the floor map, 4.6 m from the hall's wall, 7.8 m past the tram's stop. The basin's
+rim is concrete, 0.45 m high and 0.4 m wide, a seat for about 30. It is 4.9 m along the ship by 5.8 m round it: 2.5 m from the
+nozzle on three sides (half the jet's height: judgement, since no wind blows here; the drawn splash will say whether it is enough) and
+3.4 m to spinward, since the water lands there. It holds about 7.4 m3, 0.36 t on a square metre of deck, less than
+a planter's soil.
+
+**The rod.** Six bands of a metre, red and white, stand up straight behind the jet as `camera_fountain` sees it. It
+gives the eye the plumb line and the height in one.
+
+**What it takes.** A pump of about 280 W for 3.1 litres a second, on the ship's power and among the first things
+shed. The same water goes round; what evaporates comes back with the ring's condensate.
+
+**Who makes what.** The basin, the water standing in it, the nozzle and the rod are rows here (`data/ship/shared_places.ron`,
+`data/machines/ship.ron`, "THE FOUNTAIN"). The water is an effect that the nozzle's type starts
+(`data/effects_when.ron`), so its cost for a frame and its still picture for Reduce motion are said with it.
+A drawn drop is never networked: each computer throws its own.
+
+**Which way is spinward.** Toward higher z on the first ring, and the other way on the second, whose basin is
+then turned round (agreed with the ship's lane, 2026-12-24). The sign goes beside the pair in the ship's data, with
+the rate worked out from the floor's radius, and everything that falls or turns reads it there. The table above is
+for 95.9 s a turn; with 64 cross paths it is 96.7 s, and the leans change by at most 2 cm.
+
+### 11.10 The windows onto space (designed 2026-12-23, not built)
+
+The operator: ""fake windows" that let people see space from within the ship."
+
+- **A real window in the hull** would show the stars go by once every 96 seconds. So a window here is a screen, and its sky stands
+  still. Earth is in it, 17.4 degrees across, as from the ship's one-day orbit.
+- **Only windows in outside walls are screens.** Those onto the garden are real glass: in a study of 90 people a real view calmed
+  them faster than a wall, and a screen of the same view did not. Daylight and the gardens are one lift ride up.
+- **One sky for every window.** Each pane shows what lies along your line of sight, so it looks like a hole in the hull from
+  anywhere in the room. The game draws the sky alone, once, and Earth as one small picture; its cost is still to be measured.
+- **Every pair of bunks has a window**, 1.2 x 1.4 m, over the desk. Half look out on space. The other half look onto the garden through glass
+  whose shutter is a screen, so everyone can have space. Earth fills two thirds of its width from the pillow. It is the first thing
+  a newcomer sees. Its owner can have the sky turn with the ship, see the square above, or make it dark. Shared windows never
+  turn, and "reduce motion" keeps a bed's own still.
 
 ## 12. The ways around the ship
 
@@ -797,7 +975,7 @@ The levels are 18 m apart, floor to floor (section 7).
 | **The home's lift** | the household, its pallets, a stretcher | every home's core | 1,600 kg, car 1.4 x 2.4 m, 1.0 m/s, 18 m in about 20 s (section 4) |
 | **The home's spiral stair** | the household when the lift is stopped | every home's core | 1.52 m across, about 75 steps; an exit only from inside the home (section 4) |
 | **Public stair and lifts** | everyone: tram riders, workers, visitors | a stair cell over every tram stop (12.6) | a protected stair of 1,422 mm flights, 102 risers in six flights of 17, a switchback 2.94 x 6.90 m, in a 2-hour pressurized enclosure; two 1,600 kg lifts at 1.6 m/s, 18 m in 14.6 s, so one stopped never strands anyone (the scan, 4 and 6.3, from S3 and S13) |
-| **Escalators** | crowds | the town centre's square, down to the central station | one escalator does the 18 m at 30 degrees, 31.2 m long in plan, and carries 6,000 people an hour on 1,000 mm steps at 0.5 m/s; no trolleys (EN 115-1 and KONE, S16 and S17) |
+| **Escalators** (dropped at the square 2026-12-23, 11.8) | crowds | where a crowd ever needs one | one escalator does the 18 m at 30 degrees, 31.2 m long in plan, and carries 6,000 people an hour on 1,000 mm steps at 0.5 m/s; no trolleys (EN 115-1 and KONE, S16 and S17) |
 | **Helix ramps** | carts, bicycles, small vehicles, animals | every ramp cell (about 109 a ring) | 10% at most (car parks allow 12%), one-way lanes 4.57 m on the curve, an inside radius of 12 m, a helix 33 m across that fits the cell's 34 m, headroom 2.5 m (S18; the scan, 8.1) |
 | **Goods and vehicle lifts** | pallet trucks, carts, small vehicles | the town centre's service yards, the hub ends | 1,000 to 5,000 kg at up to 1.6 m/s; a vehicle car 2.5 x 5.5 m with a 2.2 m door (KONE TranSys, S12). Pallet trucks (8%), forklifts and tow tractors (5%) cannot climb a helix laden: goods go by lift (the scan, 8.2) |
 
@@ -835,7 +1013,7 @@ cross only the ways that run along the axis, so:
   27.5 m from a wall and 20 m along it from a door (derived), well inside 122 m; a horizontal exit
   counts as an exit, never the only one (IBC 1025, S3);
 - the openings in each 14,363 m wall: 359 doors, 21 tram crossings and 42 freight lanes, about 900 m
-  in all against the 3,590 m allowed (derived), each crossing closed by a fire shutter;
+  in all against the 3,590 m allowed (derived; with 64 cross paths, 16 crossings and 48 lanes in 14,592 m, about 920 of 3,648), each crossing closed by a fire shutter;
 - **inside a hangar band**, smoke and fire curtains across it every block (228 m), dropping round
   the taxiway when the alarm sounds: the aircraft-hangar standard (NFPA 409) governs a hall of
   craft and was not read (a later scan).
@@ -871,11 +1049,11 @@ crosses the whole 14.4 km at 7 m/s:
 
 | | The along lines | The round line |
 |---|---|---|
-| How many | 21 a ring | 1 a ring |
-| Route | along the axis the ring's whole 2,670 m, under every third cross path (684 m apart round the ring), Main Street's first | round the ring, 14,363 m a loop, in a 14 m strip of the middle hangar band (under Street 19) given over to it |
-| Stops | in the works strips, at pairs 0 and +1 and every fourth pair outward: 10 a line, 210 a ring, a stair cell over each | at each along line, 21, 684 m apart, the central station under the town centre one of them |
-| The car | a short low-floor car of two modules, about 18 m, so a stop fits the works strip's 19 m (judgement: the Avenio is four modules of about 9 m, each on its own bogie, S28), about 116 riders at 4 a m2 (derived); driverless, every 3 minutes | a four-module low-floor tram like the Avenio: 35 m, 2.55 m wide, 232 riders with 64 seats, a 350 mm floor (S28), every 5 minutes, express cars stopping at every third station |
-| Speed | 12 m/s between stops, the car's 1.2 m/s2 to start and stop (S28): the ring's length in about 9 minutes with stops (derived) | cruise 7 m/s, never above 10: halfway round, 7.2 km, in 23 minutes stopping everywhere, 19 by express (derived) |
+| How many | 16 a ring (decided 2026-12-23 with the 64 cross paths; the generator still makes 21) | 1 a ring |
+| Route | along the axis the ring's whole 2,670 m, under every fourth cross path (912 m apart round the ring), Main Street's first; every second line runs under a town centre | round the ring, 14,592 m a loop, in a 14 m strip of the middle hangar band (under Street 19) given over to it |
+| Stops | in the works strips, at pairs 0 and +1 and every fourth pair outward: 10 a line, 160 a ring, a stair cell over each | at each along line, 16, 912 m apart, one under each of the eight town centres |
+| The car | a short low-floor car of two modules, about 18 m, so a stop fits the works strip's 19 m (judgement: the Avenio is four modules of about 9 m, each on its own bogie, S28), about 116 riders at 4 a m2 (derived); driverless, every 3 minutes | a four-module low-floor tram like the Avenio: 35 m, 2.55 m wide, 232 riders with 64 seats, a 350 mm floor (S28), every 5 minutes, express cars stopping at every second station, the eight town centres |
+| Speed | 12 m/s between stops, the car's 1.2 m/s2 to start and stop (S28): the ring's length in about 9 minutes with stops (derived) | cruise 7 m/s, never above 10: halfway round, 7.3 km, in 22 minutes stopping everywhere, 20 by express (derived) |
 
 - **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,286 m
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
@@ -927,9 +1105,9 @@ crosses the whole 14.4 km at 7 m/s:
     the generator's fire walls need a gap where the line passes.
 - **Platforms** at the car's floor, a step of 35 mm and a gap of 75 mm at most, 3.0 m wide, 1.5 m
   clear of any structure, 2.3 m headroom (Ireland's tramway guidelines, S30).
-- **Every home is within about 490 m of a stop by the paths** (derived: at most 342 m round to an
-  along line and 148 m along to a stop), inside the 500 m bus planners allow for a core corridor
-  (CIHT, the town centre scan's S24), about 7 minutes' walk, then the stair cell's lift down.
+- **Every home is within about 540 m of a stop by the paths** (`trips.js`, home by home), about 7 minutes' walk, then the stair cell's lift
+  down. One home in 17 is past the 500 m bus planners allow for a core corridor (CIHT, the town centre scan's S24). A line under every second
+  path instead, 32 a ring, would bring all within 310 m and save a minute on the longest trip, so 16 it is: bicycles and cabs do more (12.12).
 - **Crossings.** An along line crosses each hangar band on the level in the 8 m under its cross
   path, between two halls' berths, with gates and signals as a service road crosses a taxiway; it
   meets the round line in the middle band at a junction. Craft and freight cross the lines and
@@ -968,16 +1146,15 @@ At 1.2 m/s on foot, each wait half the headway, all derived:
 
 | Trip | Nearest home | Farthest home |
 |---|---|---|
-| **Home to the town hall** | a home on Main Street near the middle: 2 to 5 minutes on foot | halfway round the ring at its far end: 7 minutes' walk to a stop, a minute down, 2 minutes' wait and 4 riding the along line to the middle, 3 to change, 19 on the round line's express, a minute up the escalators: **about 37 minutes**. From a home a quarter of the way round, the average, about 22 |
+| **Home to the ring's hall** | a home on Main Street near the middle: 2 to 5 minutes on foot | halfway round the ring at its far end: 7 minutes' walk to a stop, a minute down, 2 minutes' wait and 4 riding the along line to the middle, 3 to change, 19 on the round line's express, a minute up the escalators: **about 39 minutes**, 24 from the average home. This is for what stands only once; the nearest of the eight centres, with its own town hall, is 19 minutes at most (12.12) |
 | **Home to the underside** | the home's lift: 18 m in about 20 s, into its own pod | the same: every home has its own |
 | **Home to its hangar** | the lift to the pod, through its roller door, across the yard and into the hangar band beside it: 1 to 2 minutes | the same |
 | **Home to the other ring** | from beside the hub-end stop to its twin on the other ring: about 32 minutes (two spoke lifts at 5 m/s, the edge wall lifts and the transfer car take 23 of them) | from one ring's disc end, far round, to the other's: about 70 minutes |
 
 **The far side is a long trip from its town centre.** The town centre scan accepted 20 to 25
-minutes for a weekly trip; the far side's 37 is longer because the round line cannot go faster than
-the spin allows. Three ways to shorten it, open question 12: a second town centre half a ring round
-(the far side's trip falls to about 27 minutes), the round line at its 10 m/s ceiling (about 5
-minutes saved, riders 14% heavier one way), or nothing until play shows the trip is too long. The
+minutes for a weekly trip; the far side's 39 is longer because the round line cannot go faster than
+the spin allows. **Answered 2026-12-23: eight town centres a ring** (11.5), which bring the
+longest trip to a centre to 19 minutes, and faster ways than the tram, which bring it to 8 (12.12). The
 daily needs stay within 5 minutes' walk at the commons either way (section 11.1). Between the rings,
 spoke lifts at 10 m/s would save about 7 minutes a trip at 13% of g sideways.
 
@@ -1076,7 +1253,11 @@ open question 13's recommendation, small cars on the streets at walking pace. Wh
 hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A home in an odd
 row stands turned half round, its berth with it (`crates/humanity-ship/src/half_turn.rs`).
 
-### 12.11 A sale's route: from the seller's berth to the buyer's
+### 12.11 A vehicle's route from one home's berth to another's
+
+**Nothing is sold in the game (the operator, 2026-12-24; [ship-stores.md](ship-stores.md)).** This was written as the route of a
+sale. It stands as the route of a vehicle one person gives another by hand, or has made at the Workshop for a home elsewhere:
+no price, no fee and no collateral.
 
 The market and its goods are planned in [ship-homes-and-logistics.md](ship-homes-and-logistics.md)
 section 5 (goods travel without you, a shipment with a carrier, four kinds of carrier: you, the
@@ -1086,21 +1267,53 @@ person). A vehicle or a mech is one more size class there, beyond the container:
 **packed as a kit** on pallets, as `data/vehicles/kits.ron` already deploys a pickup or a rover from
 a kit.
 
-| Buyer | The route |
+| Where it goes | The route |
 |---|---|
-| **The same ring** | driven from the seller's berth along its hall road, down a lane along the axis if the buyer's hall is another, along the buyer's hall to their berth: at most about half a lap at 7 m/s round and the lanes' speed along. Half the ring round is 7.2 km, about 17 minutes at 7 m/s, and the ring's whole 2,670 m along at 40 km/h is 4 minutes, so a car crosses the ring in at most about 21. A mech walks at its own pace: at 5 km/h (judgement; Mononofu manages under 1 km/h, and the Menzi M5x drives at 15 km/h on its wheels) half a lap takes 86 minutes, which is why a driver from the crew, or a kit, often makes more sense |
-| **The other ring** | through the still hub only (12.7): a vehicle that fits the hub's freight lift rides it, assembled; a mech too big for it goes packed as a kit on pallets, and the buyer's berth assembles it again |
-| **Another ship** | packed or assembled, by craft: from the seller's hall lock in the outer hull, dropping out at the rim's speed, to the other ship's hangar ([crowd-simulation.md](crowd-simulation.md), "The busy hangar feed"; master plan 3.22.16) |
+| **The same ring** | driven from the giver's berth along its hall road, down a lane along the axis if the receiver's hall is another, along the receiver's hall to their berth: at most about half a lap at 7 m/s round and the lanes' speed along. Half the ring round is 7.2 km, about 17 minutes at 7 m/s, and the ring's whole 2,670 m along at 40 km/h is 4 minutes, so a car crosses the ring in at most about 21. A mech walks at its own pace: at 5 km/h (judgement; Mononofu manages under 1 km/h, and the Menzi M5x drives at 15 km/h on its wheels) half a lap takes 86 minutes, which is why a driver from the crew, or a kit, often makes more sense |
+| **The other ring** | through the still hub only (12.7): a vehicle that fits the hub's freight lift rides it, assembled; a mech too big for it goes packed as a kit on pallets, and the receiver's berth assembles it again |
+| **Another ship** | packed or assembled, by craft: from the giver's hall lock in the outer hull, dropping out at the rim's speed, to the other ship's hangar ([crowd-simulation.md](crowd-simulation.md), "The busy hangar feed"; master plan 3.22.16) |
 
-**Who drives it.** The buyer comes and takes it home, or someone drives it for them:
-- **a crew member**, doing a player's job with a player's actions: walking to the seller's berth,
+**Who drives it.** Whoever it is for comes and takes it home, or someone drives it for them:
+- **a crew member**, doing a player's job with a player's actions: walking to the giver's berth,
   entering the mech with the same enter action, driving the same roads at the same limits
   (crowd-simulation.md, "One set of actions": no action exists only for crew);
-- **another player**, on a courier contract with the goods sealed and collateral held
-  (ship-homes-and-logistics.md 5.5);
-- **the ship's freight**, packed as a kit, for a fee.
+- **another player** who offers to, with the goods sealed (ship-homes-and-logistics.md 5.5);
+- **the ship's freight**, packed as a kit.
 
-The time and the price are shown before the sale, as for every shipment (5.6).
+The time it takes is shown before it leaves, as for every shipment (5.6).
+
+### 12.12 Shorter trips: bicycles and cabs (designed 2026-12-23, not built)
+
+The operator, 2026-12-23: "We need to find out other ways we could shrink this timing. If it's a real problem we could put 8 on one ring, 16 for a two
+ring ship. Spaced evenly." And, after the sums: "Let's do 8. That way the drum divides evenly easily." For every plot of a ring: `trips.js` in
+[2026-12-23-town-centres](../reference/research/2026-12-23-town-centres/README.md).
+
+| The longest trip to a town centre, and the average, in minutes | Two centres | **Eight, decided** |
+|---|---|---|
+| The trams of 12.6 | 28, average 18 | 19, average 12 |
+| **An electric bicycle** | 16, average 8 | **8, average 4** |
+| **A cab** | 15, average 9 | **8, average 6** |
+
+- **A bicycle at every home,** with a motor or without. It uses the streets and cross paths of 12.2, keeps to 25 km/h (12.1) and gives way to
+  people on foot. The streets stand today, so this comes first. `bicycle_0`, `bike_electric_0` and `scooter_electric_0` are in
+  `data/items.csv` with their recipes, and none can be ridden yet.
+- **A cab from your own pod:** a driverless car for up to four, on the roads of 12.9. No step from your lift to the square's lift, so it is also the way for
+  somebody in a wheelchair or with things to carry. It asks four things of the underside:
+  - an opening 3.66 m wide from each yard onto its hall's road. With 12.5's others that is 1,860 m of the 3,648 m a fire wall may have;
+  - the doors of 12.10 where a lane goes through a fire wall stand open, and shut on an alarm;
+  - the ship tells cabs and trams where craft are taxiing, so a cab slows at a hall and stops only when something is coming. A driver by hand still stops at the
+    line (12.9);
+  - a stand of 34 bays under the town hall, beside the station's lifts, with two gates onto the road of the next hall (drawn in 11.8's plan).
+- **The trams stay, for crowds:** a full square going home needs them.
+- **Eight centres need the ring of 64 cross paths** (section 8). On the ring of 63 no eight places on its 21 tram lines are evenly spaced, and the longest trip was no
+  better than with seven. With 64 they stand 1,824 m apart, each on a tram line.
+- **What stands once stays far:** the ring's hall and the library are 27 minutes from the farthest home by electric bicycle and 24 by cab, however many
+  centres there are. Every town has a town hall of its own (11.5).
+- **A newcomer is offered the free home nearest a centre first.** 1,108 plots lie within 15 minutes on foot of the first centre.
+- **In the simplified walking pace a person runs at 9.5 m/s,** faster than any of this, so there the bicycle needs a speed of its own.
+
+**Rungs, each checked before the next:** (1) a bicycle you can ride, standing at your house; (2) homes offered nearest first; (3) one cab, from one pod to
+the stand and back, once the roads below can be walked; (4) cabs for a ring; (5) the other seven centres, one at a time, as people fill them. The generator's ring of 64 cross paths comes before any of them stands.
 
 ## 13. Homes: copies now, every home its own later
 
@@ -1350,6 +1563,17 @@ Checked against the code 2026-12-22.
    at the line, as by any fence. *Cost, reckoned and not yet measured*: a hedge about 25,000 triangles and 2 MB
    a home within the near homes, either under 200 triangles on a far one. A hedge's leaves are not in the
    ring's air count yet (data/ship/air.ron counts the beds and the grass).
+   **A hedge close by, 2026-12-24** (`crates/humanity-ship/src/hedge_leaves.rs`, `src/engine/hedges.rs`).
+   From a step away that body was a smooth green bolster with a few flat leaves on it and a straight edge on
+   top. Within 5 m of you it now has its leaves: 1,600 to a square metre, each folded along its middle, over a
+   dark skin that shows between them, so they hide about three quarters of it seen straight on, and the
+   top is uneven by a few centimetres. From 5 to 14 m there are fewer and larger ones, and past that the
+   body alone. All of one home's leaves would be over a million triangles, so none belong to a home: three
+   pieces 2 m long, and an end, are laid again and again along whichever hedges are near you.
+   What the leaves are like is the hedge's `leaves` in `finishes.ron`. *Cost*: the goal is 0.5 ms a
+   frame beside a hedge and nothing away from one, not measured yet (the showcase switch `hedge_leaves` "0"
+   leaves them out, to compare). The pieces take about 11 MB of video memory for a hedge 0.9 m tall and 14 MB
+   for one of 1.2 m.
    **Stones that are stones, 2026-12-24** (`crates/humanity-ship/src/stones.rs`, `stone_wall.rs`,
    `src/engine/stones.rs`). The operator, on a wall whose stones had five flat faces and one shade each: "I
    really like this but, can we apply like a shader or dynamically soften the edges to make the rocks look
@@ -1392,7 +1616,7 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     nothing). The mall's first cell took pair +1 the same day (p1 stayed, the other homes moved out by
     the generator's own rule). Still asked: a second cell round on a pair that has one;
   - tram stops (section 12.6): a stair cell over each of the 210 stops (in the works strips beside
-    every third cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
+    every third cross path (every fourth once the ring has 64, 12.6), at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
     row);
     a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m
@@ -1473,10 +1697,10 @@ working before many"):
    stair and two lifts; a ramp cell's helix; one along line with one tram and its stops; the round
    line; the hub crossing to the other ring; one hall road and one lane along the axis, driven,
    with their doors through the fire walls; a mech built in a berth and walked to another, then a
-   sale's route with a crew driver (sections 12.9 to 12.11).
+   route from one home's berth to another's with a crew driver (sections 12.9 to 12.11).
    **The first public stair and lifts: built 2026-12-22**, from the town centre's square down to the
    central station (section 12.6): six flights of 17 risers with a landing every 3 m, and two lifts
-   at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the escalators, the stair's
+   at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the stair's
    pressurized fire enclosure (its walls stand, no fan or fire door does).
    **The first tram: built 2026-12-23** (section 12.6), one car under Main Street between the glass
    front, the town centre and the hub end.
@@ -1564,16 +1788,16 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
    lands. Built that way 2026-12-18.
 8. **Trams under the floor or on it?** *Recommended: under* (section 12.6): topside stays quiet and
    step-free, and an avenue of tram lines topside does not close round the ring.
-9. **One town centre a ring, at its middle on Main Street?** *Recommended: yes* (section 11.2), with
-   a neighbourhood commons within 5 minutes of every home.
+9. **One town centre a ring, at its middle on Main Street?** **Answered 2026-12-23: the first stands there, and seven more round the ring** (11.5). A neighbourhood commons stays within 5 minutes of every home.
 10. **Does a new owner keep the house the seed made?** *Recommended: yes*, as moving into a real
     house does; they change it from there (section 13.2).
 11. **May the homes' cores be the underside's firefighting shafts?** Built to the firefighting-lift
     standard with a fire main in each trunk, they put every point of the underside within about
     55 m of one; standing alone, the shafts would number about 5,300 a ring. *Recommended: yes*,
     checked in a fire engineering pass (section 12.5).
-12. **How short must the far side's trip to the town centre be?** About 37 minutes from the
-    farthest home, 22 on average. A second centre half a ring round makes it about 27; the round
+12. **How short must the far side's trip to the town centre be?** **Answered 2026-12-23: eight centres a ring** (11.5), which
+    bring the longest to 19 minutes by tram, and bicycles and cabs, which bring it to 8 (12.12). As it was asked: about 37 minutes from the
+    farthest home, 22 on average. A second centre half a ring round makes it about 29; the round
     line at its 10 m/s ceiling saves about 5. *Recommended: neither yet*; one centre, then
     measure in play (section 12.8).
 13. **Driving on the topside, and mechs there?** The roads are on the underside (section 12.9),
@@ -1596,6 +1820,10 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     walked over anywhere along the garden, the front walk a path on it with no gate. Until an owner's
     pick is a choice of the recipe (13.2), a fence on the line is one they build: the 1 m and 1.8 m
     fences of `data/blueprints/basic.ron`, which snap onto it.
+15. **Does the barracks stand on the street or below it?** **Answered 2026-12-23: below**, under each full-size town centre, beside the
+    visitors' hangar (11.7, 11.8). It takes no plot, so every plot stays a home. The price is daylight and half the garden.
+16. **How many town centres a ring?** **Decided 2026-12-23: eight** (11.5). Offered two or seven, he said: "Let's do 8. That way the drum divides evenly easily." So the ring
+    gets 64 cross paths (section 8).
 
 ## 17. Decisions carried over from the earlier home docs (folded 2026-12-20)
 

@@ -155,7 +155,7 @@ const PIN = "90817263";
 // click-to-load tests below are about the pictures rule, which a non-friend's file reaches only when
 // it is accepted: under the default (Friends) it first waits for Accept (the tests at the end).
 const ACCEPT_ANYONE = { hos_files_in_messages: JSON.stringify({ accept: "anyone" }) };
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const CHANNELS = [
   { id: "global", name: "global", post_level: "members" },
   { id: "announcements", name: "announcements", post_level: "mods" },
@@ -827,7 +827,7 @@ async function loadChat(me, opts = {}) {
   store.setPassServer(SERVER);
   const users = [fx.ann, fx.ben, fx.cy, fx.dan].map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: true }));
   await handle(membersTold(ctx, users));
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(CHANNELS));
   await settle();
   sock.sent.length = 0;

@@ -42,6 +42,30 @@ their face, skin, hair or body each on its own; a new character starts as anybod
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.
 
+### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
+
+What a person sees: when you both follow each other you are friends, with nothing to accept, whoever followed first. Pressing
+Follow or Add on somebody whose contact request is waiting counts as Accept. A request from somebody you do not follow is still listed
+under Requests. Updated in the commit: the design. Left: any guide that says you must accept somebody you already follow.
+
+### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
+
+What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
+head. It opens a window with a model of the whole ship to turn (drag, or the arrow keys) and its numbers beside it: length, homes,
+weight, how long a turn takes, what a plot measures. "More numbers" shows the rest, and pointing at a row says what it means.
+Every number is worked out by the game from the ship's own files. Modders: the rows are `data/sheets/ship.ron`. Out of date: the
+modder guide's list of data files, and any guide that walks through the Colony page (its own guide is done).
+
+### 2026-12-24, every page's guide stands on the page, and softer boxes (page-guides.md, theme-page.md)
+
+What a person sees on a computer, in the app and on the website: each page's guide is shown beside the page. On a page that is
+one column it fills the empty strip at the right; on a wide page it takes a strip down the right side; in a small window, and on
+Chat, Maps, Studio and Watch, it starts folded. Its Fold button folds it to a slim "Guide" tab at the page's right edge, which
+opens it again, and each page remembers the choice. A phone still has it in the Menu's Help. The boxes behind words are now half
+see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
+website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
+are solid until a picture is chosen.
+
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
 Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there
@@ -56,17 +80,20 @@ as the dock's printer with the vehicles). Structures (walls, a campfire) are in 
 - `data/i18n/zh/`: the Workshop's words (`workshop.*`, `nav.workshop`), the help topic `workshop` (it was `crafting`),
   Avatar's topic and hints, and the quest steps that say where to craft.
 
-### 2026-12-24, trading between players is on Colony; Play has no Market page (docs/design/top-menu-and-game-pages.md section 11)
+### 2026-12-24, there is no money in the game (docs/design/ship-stores.md)
 
-Two pages were called Market. Life's Market (real things) stays; Play's is gone from the app and the website
-(`/game-market` has no redirect). What it held is a wide card on Colony: how a trade works, your trades, Trade with
-someone, the sell orders. Life's Market has a button to it, and `/colony#trading` opens it on the website. On the
-website you ask, answer, watch and cancel a trade and use the sell orders; what you offer is chosen and confirmed in
-the desktop app.
+The player has no credits any more, nothing in the game has a price, and the trade window is gone, in the app, on the
+website and on the server. The trading post is the **ship's stores**: take what you need, give back anything, and
+the ship thanks you. Vehicles are built (the Workshop's laboratory), not handed out. What each player uses and gives is
+still counted, by weight and in kilowatt-hours, in the red or the black. Life's Market (real things, real money),
+donations, tips and the server's books are unchanged. Play has no Market page either: `/game-market` has no redirect.
 
-- Then out of date: anything in `docs/user/`, `docs/admin/` and the outreach notes that says "Play's Market" or "the
-  Market page under Play" (the two trading guides are done).
-- `data/i18n/zh/`: the glossary's Listing and Sell order, the Colony help topic, and the how-to about trading.
+- Done in the same change: the design docs, the modder guides (`docs/user/creating/`), every skill guide that named the
+  trading post, `docs/FEATURES.md`, `docs/STATUS.md`, `docs/PAGES.md`. The how-to about trading with another player is deleted.
+- Worth a read: `docs/user/skills/trading_fairly.md` and `docs/user/skills/making_an_agreement_that_holds.md` say how the
+  game handles giving; `docs/OVERVIEW.md` and the outreach notes, for "credits", "buy" and "sell" about the game.
+- `data/i18n/zh/`: the ship's stores (`ship_stores.*`), "who may hold something out to me" (it was "who may trade with
+  me"), the fleet ledger's words, the engagement mode "Stores", the guides above.
 
 ### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
 

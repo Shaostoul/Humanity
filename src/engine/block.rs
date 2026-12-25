@@ -7,15 +7,15 @@
 //! 2. takes back every pass we gave them (`cert_revoke` for each serial, step A), our follow, our
 //!    "People I choose" ticks for them (10c-ii) and any request of theirs, on the server we are
 //!    on now; on every other server the same happens the next time we are on it (`sweep`).
-//!    Under the safe defaults the relay then refuses their messages, calls and trades by itself;
+//!    Under the safe defaults the relay then refuses their messages, calls and gifts by itself;
 //! 3. hides everything from them on every path in section 4.5's client column: DMs, knocks,
 //!    follow notices and contact requests are dropped before they are stored or notified
 //!    (`screens_dm`); posts, replies, reactions and typing in channels and groups are hidden by
 //!    key (`screens_out`, `hides_message`, `visible_reactions`); call rings are ignored with no
 //!    reject sent, direct-connection offers are never answered (`screens_out`, and the offer
-//!    gate in frame_ws_poll_offers.rs), and trade requests are left unanswered (`hides_trade`);
+//!    gate in frame_ws_poll_offers.rs);
 //! 4. says one line, `blocked_line`. Nothing is ever sent to the blocked person (4.7): not an
-//!    unfollow notice, not a call hangup, not a trade refusal.
+//!    unfollow notice, not a call hangup.
 //!
 //! Unblock takes them off the list. It does not follow them again or give a pass: becoming
 //! friends again is a fresh follow or contact request. The pass THEY gave us is kept through
@@ -216,13 +216,6 @@ pub(crate) fn visible_reactions<'a>(gs: &GuiState, reactions: &'a HashMap<String
     Cow::Owned(kept)
 }
 
-/// A trade request from someone we blocked: never listed, never answered (nothing is sent to
-/// them). Only a request still waiting on us; a trade already under way or finished stays, so a
-/// completed trade still settles.
-pub(crate) fn hides_trade(gs: &GuiState, t: &crate::gui::GuiTrade) -> bool {
-    t.status == "pending" && t.recipient_key == gs.profile.profile_public_key && is_blocked(gs, &t.initiator_key)
-}
-
 // ── Block and Unblock ───────────────────────────────────────────────────────────────────────
 
 /// Block `key` (every Block button). No confirmation: it is undoable.
@@ -319,7 +312,7 @@ fn take_back(gs: &mut GuiState, key: &str) {
 }
 
 /// Forget what is live from `key` right now, sending them nothing: their typing, a call ringing
-/// in or out or under way (its connection is closed, with no hangup sent), and trade requests
+/// in or out or under way (its connection is closed, with no hangup sent)
 /// from them waiting on us.
 fn forget_live(gs: &mut GuiState, key: &str) {
     gs.chat.chat_typing_users.remove(key);
@@ -337,8 +330,6 @@ fn forget_live(gs: &mut GuiState, key: &str) {
             webrtc.close_peer(key.to_string());
         }
     }
-    let me = gs.profile.profile_public_key.clone();
-    gs.market.trades.retain(|t| !(t.status == "pending" && t.recipient_key == me && t.initiator_key == key));
 }
 
 // ── The notes to ourselves ──────────────────────────────────────────────────────────────────
@@ -494,12 +485,12 @@ pub(crate) mod tests {
     }
 
     fn default_pass(serial: &str) -> SentPass {
-        SentPass { serial: serial.into(), may: "invite,message,trade,voice_message".into() }
+        SentPass { serial: serial.into(), may: "give,invite,message,voice_message".into() }
     }
 
     /// Block withdraws every pass we gave and unfollows (10d, item 2), clears our "People I
     /// choose" ticks for them (10c-ii) and drops their request, with the one line and nothing
-    /// addressed to them; their typing, their ring and their waiting trade request go too.
+    /// addressed to them; their typing and their ring go too.
     /// Unblock gives nothing back.
     /// Seen red 2026-10-09 with `enforce_on_store`'s withdrawal line taken out: "every pass we
     /// gave is withdrawn" failed (both serials still standing). Seen red 2026-10-10 with
@@ -515,13 +506,11 @@ pub(crate) mod tests {
             store.record_pass_sent(&ben, default_pass(&"a2".repeat(16)));
             store.set_following(&ben, true);
             store.set_follower(&ben, true);
-            store.set_ticks(&ben, crate::net::reach::FriendTicks { message: false, call: true, trade: true });
+            store.set_ticks(&ben, crate::net::reach::FriendTicks { message: false, call: true, give: true });
             store.add_request(crate::net::reach::ContactRequest { key: ben.clone(), ts: 1, pass: String::new() });
         }
         gs.chat.chat_typing_users.insert(ben.clone(), ("Ben".into(), std::time::Instant::now()));
         gs.calls.call_incoming = Some((ben.clone(), "Ben".into()));
-        gs.market.trades.push(crate::gui::GuiTrade { id: "t1".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "pending".into(), ..Default::default() });
-        gs.market.trades.push(crate::gui::GuiTrade { id: "t2".into(), initiator_key: ben.clone(), recipient_key: me.clone(), status: "active".into(), ..Default::default() });
 
         block(&mut gs, &ben);
         assert!(is_blocked(&gs, &ben));
@@ -533,7 +522,6 @@ pub(crate) mod tests {
         assert_eq!(store.ticks(&ben), crate::net::reach::FriendTicks::default(), "Block clears the choice");
         assert!(store.requests().is_empty(), "their request is gone");
         assert!(gs.chat.chat_typing_users.is_empty() && gs.calls.call_incoming.is_none(), "their typing and their ring are forgotten");
-        assert_eq!(gs.market.trades.iter().map(|t| t.id.as_str()).collect::<Vec<_>>(), ["t2"], "their trade request goes; a trade under way stays");
         assert_eq!(gs.shell.pending_notices, [blocked_line().to_string()], "the one line");
         assert_eq!(gs.chat.block_list.as_ref().unwrap().entries().len(), 1);
 
@@ -606,8 +594,7 @@ pub(crate) mod tests {
     /// The pump's rule: a blocked key's channel post, typing, reaction, call ring (so no busy
     /// auto-reject is ever sent back) and direct-connection offer are dropped before the pump
     /// acts on them; anyone else's pass. A post already in the list is hidden by key in a
-    /// channel, a group and a DM, and their reactions leave the counts. A trade request from them
-    /// is hidden.
+    /// channel, a group and a DM, and their reactions leave the counts.
     /// Seen red 2026-10-09 with `screens_out` matching only "chat": "a ring from a blocked key
     /// is dropped, so nothing is sent back" failed.
     #[test]
@@ -640,10 +627,6 @@ pub(crate) mod tests {
         let none_blocked: HashMap<String, Vec<String>> = [("+1".to_string(), vec!["dee".to_string()])].into();
         assert!(matches!(visible_reactions(&gs, &none_blocked), Cow::Borrowed(_)), "nothing copied when nobody is blocked");
 
-        let trade = |from: &str, status: &str| crate::gui::GuiTrade { initiator_key: from.into(), recipient_key: me.clone(), status: status.into(), ..Default::default() };
-        assert!(hides_trade(&gs, &trade("cy", "pending")), "their trade request is not listed");
-        assert!(!hides_trade(&gs, &trade("cy", "completed")), "a finished trade still settles");
-        assert!(!hides_trade(&gs, &trade("dee", "pending")));
         tidy(&gs);
     }
 

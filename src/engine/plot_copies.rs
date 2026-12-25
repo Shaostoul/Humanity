@@ -475,22 +475,30 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
 
 #[cfg(test)]
 mod tests {
-    /// EVERY LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
+    /// EVERY HOME LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
     /// those two (`humanity_ship::plot_copies::lit`), and the shader's `LAMP_GREEN` makes the third. A
     /// lamp that is no white (a green sign, a purple grow light) would come out grey here: give the
-    /// walls a third number then.
+    /// walls a third number then. The lamps the shipped homes hang; one that stands only in a shared place (a
+    /// camera's red one) is in no far home's walls.
     #[test]
     fn plot_copies_every_lamp_keeps_its_colour() {
         let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
         let of = shader.split("const LAMP_GREEN: vec2<f32> = vec2<f32>(").nth(1).and_then(|t| t.split(')').next()).expect("LAMP_GREEN");
         let k: Vec<f32> = of.split(',').map(|v| v.trim().parse().expect("a number")).collect();
         let text = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron"));
+        let homes = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/homes/shipped");
+        let homes = std::fs::read_dir(homes).expect("the shipped homes").map(|f| f.expect("a file").path());
+        let homes: String = homes.filter(|f| f.file_name().is_some_and(|n| n.to_string_lossy().starts_with("homestead"))).map(|f| std::fs::read_to_string(f).expect("a home")).collect();
         let mut seen = 0;
-        for c in text.split("color: (").skip(1) {
-            let c: Vec<f32> = c.split(')').next().expect("a colour").split(',').map(|v| v.trim().parse().expect("a number")).collect();
+        for lamp in text.split("( id: ").skip(1) {
+            let id = lamp.split(',').next().expect("its id");
+            if !homes.contains(&format!("(type_id: {id}")) {
+                continue;
+            }
+            let c: Vec<f32> = lamp.split("color: (").nth(1).expect("its colour").split(')').next().expect("a colour").split(',').map(|v| v.trim().parse().expect("a number")).collect();
             assert!((k[0] * c[0] + k[1] * c[2] - c[1]).abs() < 0.04, "a lamp of {c:?} would show {}", k[0] * c[0] + k[1] * c[2]);
             seen += 1;
         }
-        assert!(seen >= 5, "only {seen} lamps read");
+        assert!(seen >= 3, "only {seen} lamps read");
     }
 }

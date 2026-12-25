@@ -41,8 +41,7 @@ use serde_json::Value;
 pub enum Feature {
     /// Public channels and direct messages: the message plane.
     Chat,
-    /// The shared, server-authoritative game world (avatars, NPC simulation,
-    /// in-world player-to-player trade).
+    /// The shared, server-authoritative game world (avatars, NPC simulation).
     Game,
     /// The Market: offerings/listings, reviews, seller ratings, order book.
     Market,
@@ -241,12 +240,9 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     ("/api/front-door", Feature::Chat),
     ("/api/releases", Feature::Chat),
     ("/api/release-signature", Feature::Chat),
-    // ── Market. `/api/trade/*` is the public ORDER BOOK (server-hosted commerce);
-    //    the in-world avatar-to-avatar trade session is WS `trade_*` and belongs
-    //    to Game instead — see `ws_message_feature`.
+    // ── Market: real things, between people.
     ("/api/listings", Feature::Market),
     ("/api/sellers", Feature::Market),
-    ("/api/trade", Feature::Market),
     // ── Relay-as-backup. THE storage-abuse switch: with this off, a stranger
     //    cannot park a blob on this owner's disk at all, not even by talking
     //    straight to the API with a client that never drew the UI.
@@ -315,10 +311,8 @@ pub fn route_feature(path: &str) -> Option<Feature> {
 /// server settings on a node with everything else switched off. The refusal lands
 /// on the individual message type instead.
 pub fn ws_message_feature(msg_type: &str) -> Option<Feature> {
-    // Game world, including the in-world trade session (`trade_request`,
-    // `trade_confirm`, ...). Those are two avatars swapping items in the
-    // simulation, not the Market's order book.
-    if msg_type.starts_with("game_") || msg_type.starts_with("trade_") {
+    // Game world.
+    if msg_type.starts_with("game_") {
         return Some(Feature::Game);
     }
     if msg_type.starts_with("task_") {
@@ -496,7 +490,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     "reach_set", "reach_settings", "reach_refused",
     // Reporting someone, and the admins and moderators reviewing reports (2026-10-09,
     // handlers/reports.rs). Reporting is a person's own protection, like the two above, and harm
-    // can come through any part of a server (a game, a trade, a voice room), so it must not go
+    // can come through any part of a server (a game, a voice room), so it must not go
     // away with chat; reviewing reports is the owner administering their own server.
     "report_v2", "report_received", "reports_list", "reports", "report_decide",
     // Hide and keep (2026-11-20, handlers/held.rs): the owner keeping what was reported for the
@@ -608,7 +602,6 @@ mod tests {
         assert_eq!(route_feature("/api/listings"), Some(Feature::Market));
         assert_eq!(route_feature("/api/listings/42/reviews"), Some(Feature::Market));
         assert_eq!(route_feature("/api/sellers/abc/rating"), Some(Feature::Market));
-        assert_eq!(route_feature("/api/trade/orders"), Some(Feature::Market));
         assert_eq!(route_feature("/api/messages"), Some(Feature::Chat));
         // The front door (2026-11-02). Seen red 2026-11-02 with its three rows taken out of
         // ROUTE_FEATURES: "left: None / right: Some(Chat)".
@@ -675,7 +668,6 @@ mod tests {
     fn ws_message_types_map_to_the_feature_that_owns_them() {
         assert_eq!(ws_message_feature("game_join"), Some(Feature::Game));
         assert_eq!(ws_message_feature("game_position_update"), Some(Feature::Game));
-        assert_eq!(ws_message_feature("trade_request"), Some(Feature::Game));
         assert_eq!(ws_message_feature("task_create"), Some(Feature::Tasks));
         assert_eq!(ws_message_feature("voice_call"), Some(Feature::Voice));
         assert_eq!(ws_message_feature("webrtc_signal"), Some(Feature::Voice));
@@ -2830,11 +2822,12 @@ mod tests {
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let stock = state.game_world.read().await.entities[&store_id].components["meals"].as_f64().unwrap();
 
-        // A meal: served, a "used" line at a Basic Ration's 10 CR, the stock not drawn on.
+        // A meal: served, a "used" line of a Basic Ration's weight, the stock not drawn on.
         send_json(&mut sock, serde_json::json!({ "type": "game_interact", "entity_id": store_id, "action": "take_meal" })).await;
         let r = next_game_of(&mut sock, &["game_interact_result"]).await.expect("an answer to take_meal");
         assert_eq!(r["success"], true, "{r}");
-        assert_eq!((r["supply"].as_str(), r["ledger"]["value"].as_f64()), (Some("unlimited"), Some(10.0)), "{r}");
+        assert_eq!((r["supply"].as_str(), r["ledger"]["measure"].as_str()), (Some("unlimited"), Some("kg")), "{r}");
+        let meal = r["ledger"]["counts"].as_f64().unwrap();
         assert_eq!(state.game_world.read().await.entities[&store_id].components["meals"].as_f64(), Some(stock), "an unlimited fleet's stock is not drawn on");
 
         // A give: two loaves of bread, a "contributed" line, and the ledger after it.
@@ -2842,13 +2835,13 @@ mod tests {
         send_json(&mut sock, give.clone()).await;
         let g = next_game_of(&mut sock, &["game_fleet_give_result"]).await.expect("no answer to game_fleet_give");
         assert_eq!((g["success"].as_bool(), g["already"].as_bool(), g["quantity"].as_f64()), (Some(true), Some(false), Some(2.0)), "{g}");
-        let bread = g["value"].as_f64().unwrap();
+        let bread = g["counts"].as_f64().unwrap();
         // Sent again (as a game does when the answer was lost): the same line. (After the
         // 200 ms a player waits between gives, the interaction rate limit.)
         after_the_limit();
         send_json(&mut sock, give).await;
         let again = next_game_of(&mut sock, &["game_fleet_give_result"]).await.expect("an answer to the repeated give");
-        assert_eq!((again["already"].as_bool(), &again["value"]), (Some(true), &g["value"]), "{again}");
+        assert_eq!((again["already"].as_bool(), &again["counts"]), (Some(true), &g["counts"]), "{again}");
         assert!(again.get("entry_id").is_none(), "no shared row number in the answer: {again}");
 
         // Two gives 0 ms apart (a double click): the second is turned away by the rate limit
@@ -2872,15 +2865,16 @@ mod tests {
         send_json(&mut sock, serde_json::json!({ "type": "game_fleet_ledger_request" })).await;
         let l = next_game_of(&mut sock, &["game_fleet_ledger"]).await.expect("a ledger");
         let given = bread * 1.5;
-        assert_eq!((l["used_value"].as_f64(), l["contributed_value"].as_f64()), (Some(10.0), Some(given)), "{l}");
-        assert_eq!(l["balance"].as_f64(), Some(given - 10.0), "{l}");
-        assert_eq!(l["standing"], if given > 10.0 { "black" } else { "red" }, "{l}");
+        let b = &l["balances"][0];
+        assert_eq!(b["used"].as_f64(), Some(meal), "{l}");
+        assert!((b["contributed"].as_f64().unwrap() - given).abs() < 1e-6, "{l}");
+        assert_eq!(b["standing"], if given > meal { "black" } else { "red" }, "{l}");
         assert_eq!(l["recent"].as_array().map(|a| a.len()), Some(3), "three lines: {l}");
 
         // Someone else asking, naming the first player's key, gets their own empty ledger.
         send_json(&mut other, serde_json::json!({ "type": "game_fleet_ledger_request", "public_key": key })).await;
         let o = next_game_of(&mut other, &["game_fleet_ledger"]).await.expect("their own ledger");
-        assert_eq!((o["recent"].as_array().map(|a| a.len()), o["used_value"].as_f64()), (Some(0), Some(0.0)), "only their own: {o}");
+        assert_eq!((o["recent"].as_array().map(|a| a.len()), o["balances"][0]["used"].as_f64()), (Some(0), Some(0.0)), "only their own: {o}");
         // The fleet's totals: not for them, for the admin.
         send_json(&mut other, serde_json::json!({ "type": "game_fleet_totals_request" })).await;
         let refused = next_game_of(&mut other, &["game_fleet_totals", "game_admin_error"]).await.expect("an answer");
@@ -2890,7 +2884,7 @@ mod tests {
         // One player has a ledger, under the three others a sum needs to hide anyone in it:
         // the totals are held back, no sums.
         assert_eq!((t["type"].as_str(), t["players"].as_i64(), t["withheld"].as_bool()), (Some("game_fleet_totals"), Some(1), Some(true)), "{t}");
-        assert!(t.get("used_value").is_none(), "{t}");
+        assert!(t.get("balances").is_none(), "{t}");
 
         // The admin switches to the stocked mode: the running world and the saved setting
         // change; the ledger does not.
@@ -2898,7 +2892,7 @@ mod tests {
         let switched = wait_until(|| async { state.game_world.read().await.fleet_supply == FleetSupply::Stocked }).await;
         assert!(switched, "the running world's stores switched to stocked");
         assert_eq!(state.db.get_server_settings().unwrap().fleet_supply_mode, "stocked", "and it is saved");
-        assert_eq!(state.db.fleet_ledger_of(&key, 50).unwrap().2.len(), 3, "the ledger is untouched");
+        assert_eq!(state.db.fleet_ledger_of(&key, 50).unwrap().1.len(), 3, "the ledger is untouched");
 
         sock.close(None).await.ok();
         other.close(None).await.ok();
@@ -4412,7 +4406,7 @@ mod tests {
         let first = next_frame_with(&mut sock, settings_frame).await.expect("the settings arrive after identify");
         assert_eq!(
             first,
-            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } }),
+            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } }),
             "the safe defaults, every kind filled in"
         );
         send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;

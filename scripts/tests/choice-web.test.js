@@ -176,10 +176,10 @@ const CTL_UNFOLLOW = "[[hum:unfollow]]";
 const CTL_FRIEND_CERT = "[[hum:friend-cert]]";
 const MY_KYBER = "my-kyber";
 const kyberOf = (k) => "kyber-" + k.slice(0, 4);
-const DEFAULT_MAY = "invite,message,trade,voice_message";
-const WITH_CALL = "call,invite,message,trade,voice_message";
-const NO_TRADE = "invite,message,voice_message";
-const NO_TICKS = { message: false, call: false, trade: false };
+const DEFAULT_MAY = "give,invite,message,voice_message";
+const WITH_CALL = "call,give,invite,message,voice_message";
+const NO_GIVE = "invite,message,voice_message";
+const NO_TICKS = { message: false, call: false, give: false };
 
 // Wait until the page is idle, and let WebCrypto finish its calls in no particular order.
 //
@@ -482,10 +482,10 @@ async function reconnect(dev, mailbox = []) {
 
 test("10n: the note's bytes and its reading, against the spec's test vector", () => {
   assert.equal(fp.CTL_CHOICE, "[[hum:choice:v1]]");
-  const vector = "[[hum:choice:v1]]ab12/invite,message,trade,voice_message";
-  assert.equal(fp.choiceNoteText("ab12", "invite,message,trade,voice_message"), vector, "the spec's vector, byte for byte");
-  assert.equal(fp.choiceNoteText("ab12", ["voice_message", "trade", "message", "invite"]), vector, "from the words in any order");
-  assert.deepEqual(fp.choiceNoteParse(vector), { key: "ab12", may: "invite,message,trade,voice_message" }, "and read back");
+  const vector = "[[hum:choice:v1]]ab12/give,invite,message,voice_message";
+  assert.equal(fp.choiceNoteText("ab12", "give,invite,message,voice_message"), vector, "the spec's vector, byte for byte");
+  assert.equal(fp.choiceNoteText("ab12", ["voice_message", "give", "message", "invite"]), vector, "from the words in any order");
+  assert.deepEqual(fp.choiceNoteParse(vector), { key: "ab12", may: "give,invite,message,voice_message" }, "and read back");
   assert.equal(fp.choiceNoteText("ab12", ["invite"]), "[[hum:choice:v1]]ab12/invite", "invite alone when nothing is ticked");
   for (const bad of [
     "[[hum:choice:v1]]ab12/",
@@ -504,15 +504,15 @@ test("10n: the note's bytes and its reading, against the spec's test vector", ()
   assert.equal(fp.choiceNoteText("ab12", ["teleport"]), null, "a word outside the pass's five, no note");
   // Only a note from me, to me, about someone else counts.
   const inner = (from, to, text) => ({ from, to, text });
-  assert.deepEqual(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ANN, NO_TRADE)), ME), { key: ANN, may: NO_TRADE });
-  assert.equal(fp.choiceNoteFromSelf(inner(ANN, ME, fp.choiceNoteText(BEN, NO_TRADE)), ME), null, "from anyone else");
-  assert.equal(fp.choiceNoteFromSelf(inner(ME, ANN, fp.choiceNoteText(BEN, NO_TRADE)), ME), null, "to anyone else");
-  assert.equal(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ME, NO_TRADE)), ME), null, "about myself");
+  assert.deepEqual(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ANN, NO_GIVE)), ME), { key: ANN, may: NO_GIVE });
+  assert.equal(fp.choiceNoteFromSelf(inner(ANN, ME, fp.choiceNoteText(BEN, NO_GIVE)), ME), null, "from anyone else");
+  assert.equal(fp.choiceNoteFromSelf(inner(ME, ANN, fp.choiceNoteText(BEN, NO_GIVE)), ME), null, "to anyone else");
+  assert.equal(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ME, NO_GIVE)), ME), null, "about myself");
   // Which choice wins.
   assert.equal(fp.choiceWins("invite", 2, { may: WITH_CALL, at: 1 }), true, "the newer");
   assert.equal(fp.choiceWins(WITH_CALL, 1, { may: "invite", at: 2 }), false, "not the older");
-  assert.equal(fp.choiceWins(NO_TRADE, 5, { may: WITH_CALL, at: 5 }), true, "at an equal time, the larger text");
-  assert.equal(fp.choiceWins(WITH_CALL, 5, { may: NO_TRADE, at: 5 }), false);
+  assert.equal(fp.choiceWins(NO_GIVE, 5, { may: WITH_CALL, at: 5 }), true, "at an equal time, the larger text");
+  assert.equal(fp.choiceWins(WITH_CALL, 5, { may: NO_GIVE, at: 5 }), false);
   assert.equal(fp.choiceWins("invite", 5, { may: "", at: 5 }), true, "a cleared choice is the smallest");
   // The desktop app's marker, once its half has landed (built from the same spec in parallel).
   const rust = fs.readFileSync(path.join(ROOT, "src", "net", "dm_pq.rs"), "utf8");
@@ -566,14 +566,14 @@ test("10n N2: a note from my other device is applied once; the newest wins, at a
 
   const n1 = choiceNote(ANN, WITH_CALL, 2000);
   await live(b, [n1]);
-  assert.deepEqual(ticks(), { message: true, call: true, trade: true }, "a note from my other device becomes my choice");
+  assert.deepEqual(ticks(), { message: true, call: true, give: true }, "a note from my other device becomes my choice");
   await live(b, [choiceNote(ANN, "invite", 1000)]);
-  assert.deepEqual(ticks(), { message: true, call: true, trade: true }, "an older one changes nothing");
-  await live(b, [choiceNote(ANN, NO_TRADE, 2000)]);
-  assert.deepEqual(ticks(), { message: true, call: false, trade: false }, "at an equal time the larger may text wins");
+  assert.deepEqual(ticks(), { message: true, call: true, give: true }, "an older one changes nothing");
+  await live(b, [choiceNote(ANN, NO_GIVE, 2000)]);
+  assert.deepEqual(ticks(), { message: true, call: false, give: false }, "at an equal time the larger may text wins");
   await live(b, [choiceNote(ANN, WITH_CALL, 2000)]);
-  assert.deepEqual(ticks(), { message: true, call: false, trade: false }, "whichever order the two arrive in");
-  assert.equal(b.store.choiceMay(ANN), NO_TRADE);
+  assert.deepEqual(ticks(), { message: true, call: false, give: false }, "whichever order the two arrive in");
+  assert.equal(b.store.choiceMay(ANN), NO_GIVE);
 
   // Applied once: a note delivered again does not clear a mark set since (N6 clears it the first time).
   b.store.recordPassSent(BEN, "33".repeat(16), DEFAULT_MAY);
@@ -720,12 +720,12 @@ test("10n N6: a choice note clears the mark; a marked friend's ticks are empty; 
   const row = (k) => b.fn("safetyModel")().chosen.find((c) => c.key === k);
   assert.deepEqual(row(BEN).ticks, NO_TICKS, "a marked friend's ticks are drawn empty");
   assert.equal(row(BEN).updating, true, "and he is drawn as updating his pass");
-  await live(b, [choiceNote(BEN, NO_TRADE, 7000)]);
+  await live(b, [choiceNote(BEN, NO_GIVE, 7000)]);
   assert.equal(b.store.passChangedOnOtherDevice(BEN), false, "my other device's choice note clears the mark");
-  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, trade: false }, "and his ticks are that choice");
+  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, give: false }, "and his ticks are that choice");
   await memberList(b);
   const [toBen] = passesTo(b, BEN);
-  assert.ok(toBen && passOf(toBen).may === NO_TRADE, "and the sweep may give him a pass carrying it");
+  assert.ok(toBen && passOf(toBen).may === NO_GIVE, "and the sweep may give him a pass carrying it");
 
   // Cy: followed but not following me back, with a choice, and marked: not listed.
   b.store.setFollowing(CY, true);
@@ -745,12 +745,12 @@ test("10n N7: on connect nothing is swept until the mailbox was read, so my note
   const a = await loadDevice();
   const b = await loadDevice();
   for (const d of [a, b]) befriend(d, BEN);
-  // Device A gives Ben a pass without Trade and says so; device B, offline, has heard nothing.
+  // Device A gives Ben a pass without Give and says so; device B, offline, has heard nothing.
   b.sock.readyState = 3;
   a.sock.sent.length = 0;
   await memberList(a);
   await answer(a, passesTo(a, BEN)[0]);
-  assert.equal(await a.fn("setFriendTick")(BEN, "trade", false), true);
+  assert.equal(await a.fn("setFriendTick")(BEN, "give", false), true);
   await settle();
   await answer(a, passesTo(a, BEN)[1]);
   const mailbox = toMe(a);
@@ -760,7 +760,7 @@ test("10n N7: on connect nothing is swept until the mailbox was read, so my note
   const early = await reconnect(b, mailbox);
   assert.deepEqual(early, [], "nothing is sent before the mailbox was read: no note, no withdrawal, no pass");
   assert.deepEqual(passesTo(b, BEN), [], "and after it nothing is owed: B heard the choice and the pass carrying it");
-  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, trade: false }, "B's ticks are A's choice");
+  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, give: false }, "B's ticks are A's choice");
 });
 
 // ── N9 ─────────────────────────────────────────────────────────────────
@@ -879,7 +879,7 @@ test("10n sequence: an older echo read after a newer one", async () => {
   // B reads them newest first: the newer note, the older note, the newer echo, the older echo.
   await live(b, [n2, n1, echo(q2), echo(q1)]);
   assert.equal(b.store.choiceMay(ANN), DEFAULT_MAY, "the older note does not bring Call back");
-  assert.deepEqual(b.fn("friendTicks")(ANN), { message: true, call: false, trade: true }, "B's ticks are the newest choice");
+  assert.deepEqual(b.fn("friendTicks")(ANN), { message: true, call: false, give: true }, "B's ticks are the newest choice");
   assert.ok((b.store.certsSent[ANN] || []).some((p) => p.serial === passOf(q2).serial), "the newer pass stands");
   assert.ok(!(b.store.certsSent[ANN] || []).some((p) => p.serial === passOf(q1).serial), "the older echo, allowing calls, never stands");
   assert.ok(revokes(b).includes(passOf(q1).serial), "and is withdrawn at once");
@@ -904,14 +904,14 @@ test("10n sequence: a tick on a marked friend gives exactly what is ticked, and 
   assert.equal(await b.fn("setFriendTick")(BEN, "message", true), true, "a tick on him is taken");
   await settle();
   assert.equal(b.store.passChangedOnOtherDevice(BEN), false, "and clears the mark");
-  assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the choice is exactly what is ticked: Message, not the defaults' Trade");
+  assert.equal(b.store.choiceMay(BEN), NO_GIVE, "the choice is exactly what is ticked: Message, not the defaults' Give");
   const [toBen] = passesTo(b, BEN);
-  assert.ok(toBen && passOf(toBen).may === NO_TRADE, "the pass carries it");
+  assert.ok(toBen && passOf(toBen).may === NO_GIVE, "the pass carries it");
   // A hears it from B's note, and its own passes follow.
   a.sock.sent.length = 0;
   await live(a, notesOf(b));
-  assert.equal(a.store.choiceMay(BEN), NO_TRADE, "my other device takes the same choice");
-  assert.ok(revokes(a).includes(P), "and withdraws its pass allowing trade");
+  assert.equal(a.store.choiceMay(BEN), NO_GIVE, "my other device takes the same choice");
+  assert.ok(revokes(a).includes(P), "and withdraws its pass allowing give");
 });
 
 // ── 10o: the parity review of 10n ────────────────────────────────────────
@@ -926,7 +926,7 @@ test("10o O1: a device counts only its own mailbox pages; another device's last 
   const mailbox = [
     row(selfEnvelope(ANN, "one", undefined, 1001)),
     row(selfEnvelope(ANN, "two", undefined, 1002)),
-    row(choiceNote(BEN, NO_TRADE, 1003)),
+    row(choiceNote(BEN, NO_GIVE, 1003)),
   ];
   const hw = b.store.highWater;
   // Both pages of mine connect; each asks for the mailbox with its own ref.
@@ -975,12 +975,12 @@ test("10o O1: a device counts only its own mailbox pages; another device's last 
 
   // My own last page.
   await serveFetch(b, mailbox, 2);
-  assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the row past the page boundary is read: my choice for Ben");
+  assert.equal(b.store.choiceMay(BEN), NO_GIVE, "the row past the page boundary is read: my choice for Ben");
   assert.equal(b.store.conversation(CY).length, 1, "the live DM fetched again is kept once");
   assert.equal(b.store.highWater, liveRow.id, "my read position is the last row now");
   assert.equal(unread(), false, "my own last page: the mailbox is read");
   const [toBen] = passesTo(b, BEN);
-  assert.ok(toBen && passOf(toBen).may === NO_TRADE, "only now the sweep runs, and gives Ben a pass carrying my choice");
+  assert.ok(toBen && passOf(toBen).may === NO_GIVE, "only now the sweep runs, and gives Ben a pass carrying my choice");
 });
 
 test("10o O1: a live DM during a fetch of more than one page makes it skip no row", async () => {
@@ -990,7 +990,7 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
   const mailbox = [
     row(selfEnvelope(ANN, "one", undefined, 2001)),
     row(selfEnvelope(ANN, "two", undefined, 2002)),
-    row(choiceNote(BEN, NO_TRADE, 2003)),
+    row(choiceNote(BEN, NO_GIVE, 2003)),
   ];
   await reconnectStart(b);
   // A live DM arrives after my fetch went and before its first page; its row lies past the
@@ -1001,7 +1001,7 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
   await settle();
   await serveFetch(b, mailbox, 2);
   if (b.fn("dmMailboxUnread")) await serveFetch(b, mailbox, 2);
-  assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the choice note before the live DM is read, not skipped");
+  assert.equal(b.store.choiceMay(BEN), NO_GIVE, "the choice note before the live DM is read, not skipped");
   assert.equal(b.store.conversation(ANN).length, 2);
   assert.equal(b.store.conversation(CY).length, 1);
 });
@@ -1246,13 +1246,13 @@ test("10o O7: a choice note about someone I blocked is not recorded as seen; aft
   befriend(b, CY);
   await b.fn("blockKey")(CY);
   await settle();
-  const note = choiceNote(CY, NO_TRADE, Date.now() + 1000);
+  const note = choiceNote(CY, NO_GIVE, Date.now() + 1000);
   await live(b, [note]);
   assert.equal(b.store.choiceOf(CY), null, "set up: ignored while Cy is blocked");
   await b.fn("unblockKey")(CY);
   await settle();
   await live(b, [note]);
-  assert.equal(b.store.choiceMay(CY), NO_TRADE, "the same note delivered again after Unblock applies");
+  assert.equal(b.store.choiceMay(CY), NO_GIVE, "the same note delivered again after Unblock applies");
 });
 
 test("10o O7: the echo of my own contact request does not bring the follow back while its pass is being withdrawn", async () => {

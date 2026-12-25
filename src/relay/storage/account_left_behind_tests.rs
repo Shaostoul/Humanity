@@ -1,6 +1,6 @@
 // Child of account.rs (#[path]). BUG-279 (2026-11-07): erasing an account left the person's data
 // in a score of tables (pinned copies, task comments, the settings sync and computer details,
-// signed objects and P2P groups, votes, bug reports and their votes, reputation, trades, guilds,
+// signed objects and P2P groups, votes, bug reports and their votes, reputation, guilds,
 // streams, assets, skills, link and invite codes, legacy peer rows), and "Export my data" missed the
 // settings sync and the computer details.
 //
@@ -70,9 +70,6 @@ fn seed(db: &Storage, key: &str, name: &str, other: &str) {
         x("INSERT INTO reputation_events (public_key, event_type, points, created_at, source_key) VALUES (?1, 'help', 5, 1, ?2)", &[&key, &other]);
         x("INSERT INTO reputation_events (public_key, event_type, points, created_at, source_key) VALUES (?1, 'help', 5, 1, ?2)", &[&other, &key]);
         x("INSERT INTO bug_reports (title, description, reporter_key, reporter_name, browser_info, page_url, created_at, updated_at) VALUES ('t', 'd', ?1, ?2, 'UA', '/p', 1, 1)", &[&key, &name]);
-        x("INSERT INTO trades (id, initiator_key, recipient_key, created_at) VALUES (?1, ?2, ?3, 1)", &[&format!("trade-{key}"), &key, &other]);
-        x("INSERT INTO trade_orders (seller_key, item_type, quantity, remaining_qty, price_per_unit, created_at) VALUES (?1, 'wood', 1, 1, 1.0, 1)", &[&key]);
-        x("INSERT INTO trade_history (order_id, buyer_key, seller_key, item_type, quantity, price_per_unit, total_price, timestamp) VALUES (1, ?1, ?2, 'wood', 1, 1.0, 1.0, 1)", &[&key, &other]);
         x("INSERT INTO streams (streamer_key, started_at) VALUES (?1, 1)", &[&key]);
         x("INSERT INTO stream_chat (stream_id, content, from_name, timestamp) VALUES (last_insert_rowid(), 'hi', ?1, 1)", &[&name]);
         x("INSERT INTO assets (id, owner_key, filename, file_type, category, url) VALUES (?1, ?2, 'f', 'model', 'c', '/u')", &[&format!("asset-{key}"), &key]);
@@ -113,7 +110,7 @@ fn an_erase_leaves_nothing_of_the_person_and_the_export_holds_what_it_missed() {
     seed(&db, BEA, "Bea", ANN);
 
     let export = db.export_account(ANN, "Ann");
-    for label in ["settings_sync", "computer_details", "task_comments", "signed_objects", "groups_started", "votes", "trades", "skills"] {
+    for label in ["settings_sync", "computer_details", "task_comments", "signed_objects", "groups_started", "votes", "skills"] {
         assert!(export[label].as_array().is_some_and(|a| !a.is_empty()), "the export holds {label}: {}", export[label]);
     }
 
@@ -142,9 +139,6 @@ fn an_erase_leaves_nothing_of_the_person_and_the_export_holds_what_it_missed() {
         ("SELECT COUNT(*) FROM reputation_events WHERE public_key = ?1 OR source_key = ?1", ANN),
         ("SELECT COUNT(*) FROM bug_reports WHERE reporter_key = ?1 OR reporter_name = 'Ann'", ANN),
         ("SELECT COUNT(*) FROM bug_votes WHERE voter_key = ?1", ANN),
-        ("SELECT COUNT(*) FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1", ANN),
-        ("SELECT COUNT(*) FROM trade_orders WHERE seller_key = ?1", ANN),
-        ("SELECT COUNT(*) FROM trade_history WHERE buyer_key = ?1 OR seller_key = ?1", ANN),
         ("SELECT COUNT(*) FROM streams WHERE streamer_key = ?1", ANN),
         ("SELECT COUNT(*) FROM stream_chat WHERE from_name = 'Ann' AND ?1 = ?1", ANN),
         ("SELECT COUNT(*) FROM assets WHERE owner_key = ?1", ANN),
@@ -163,7 +157,7 @@ fn an_erase_leaves_nothing_of_the_person_and_the_export_holds_what_it_missed() {
     }
     // Kept on purpose: a vote on a closed decision, the proposal objects, and other people's things
     // with Ann's name taken out (the pin Ann made of Bea's words, the bug report for the admins,
-    // the other side of the trade, the room Ann made).
+    // the room Ann made).
     assert_eq!(count(&db, "SELECT COUNT(*) FROM votes WHERE voter_did = ?1 AND proposal_object_id = 'closed-a1a1a1a1'", &d), 1, "a vote on a closed decision stays");
     assert_eq!(count(&db, "SELECT COUNT(*) FROM pinned_messages WHERE from_key = ?1 AND pinned_by = ''", BEA), 2, "Bea's words stay pinned, without who pinned them");
     assert_eq!(count(&db, "SELECT COUNT(*) FROM bug_reports WHERE title = ?1 AND reporter_key = '' AND browser_info = ''", "t"), 1, "the report stays for the admins, unnamed");

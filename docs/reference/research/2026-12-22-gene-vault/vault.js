@@ -153,7 +153,7 @@ for (const [n, k, ring] of [['MIDDLE in a ring', kit.middle, true], ['MIDDLE in 
   }
 const V = vault(kit.middle, 2, true), RING_T = 0.89e9 / 2;
 console.log(`  one middle vault is ${f2(100 * V.total / RING_T)}% of a ring's 0.445 Gt; alone it pulls the ring's balance point ${f1(100 * V.total * 2290 / RING_T)} cm off the axle, so two go on opposite sides`);
-console.log(`  it stands on a hull sized for 4.27 t/m2, so it loads its own patch ${f0(V.total / V.out ** 2 / 4.27)} times what that hull carries: it needs a frame of its own, or a place near the axle where it weighs nothing`);
+console.log(`  it stands on a hull sized for 4.27 t/m2, so it loads its own patch ${f0(V.total / V.out ** 2 / 4.27)} times what that hull carries: it stands on the ring's own frame, with thicker hull round it (2026-12-23-ring-frame)`);
 const DISC = vault(kit.middle, 2, false), all = 4 * V.total + DISC.total;
 console.log(`  five full copies (two in each of two rings, one in the disc): ${f0(all)} t, ${f2(100 * all / 0.89e9)}% of the 0.89 Gt ship; at the 2.0 kWh a kg the fleet sums use for steel, ${f2(all * 1000 * 2 / 1e9)} TWh`);
 console.log(`  between the stars: 2 mSv becomes ${f1(2 * 1.67)} to ${f1(2 * 3.3)} at most (the extra rays are the slow ones a thick shield stops best)`);

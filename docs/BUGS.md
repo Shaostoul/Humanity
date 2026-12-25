@@ -3575,7 +3575,7 @@ that lasts 4 s, which the old single retry after 2 s could not survive.
 ## BUG-143: 140 of the vendor's 300 trade goods are not items, so the shop silently never offers them (FIXED v0.1453.0, found 2026-10-04)
 
 **Seen:** the fact check of the Stone, Clay and Earth guide noticed `clay_0` in
-`data/trade_goods.ron` with no such item in `data/items.csv` (which calls it
+`data/trade_goods.ron` (removed) with no such item in `data/items.csv` (which calls it
 `clay_raw_0`). A count over both files: 140 of the 300 trade-good ids are not
 items, among them dirt, bamboo, sulfur, cotton, flax, hemp, lumber, brick, tin
 ingots, cotton cloth, nails and steel pipe.
@@ -3668,7 +3668,7 @@ it does (buy logs, saw planks, build a bow; buy copper ore, smelt, make servo
 motors, build a light mech that sold for 4000 from 1317 of goods).
 
 **Fix:** test `no_recipe_resells_for_more_than_its_inputs_cost`
-(`crates/humanity-systems/src/economy/mod.rs`) works out every item's cheapest cost, buying
+(`crates/humanity-systems/src/economy/mod.rs` (removed)) works out every item's cheapest cost, buying
 it or crafting it from cheaper inputs with byproducts credited, through the
 runtime's own loaders and the vendor's own price functions, and names every
 recipe whose outputs sell for more; it also fails on a cycle of recipes that
@@ -3706,7 +3706,7 @@ price), not in lowering every price below 0.4x its parts.
 
 **Fix:** the trading post pays a better grade its multiple of the standard
 price only up to a ceiling set by what the good's parts cost there
-(`crates/humanity-systems/src/economy/parts.rs`). At a grade whose multiple is m it pays
+(`crates/humanity-systems/src/economy/parts.rs` (removed)). At a grade whose multiple is m it pays
 the smaller of m times the standard price and the parts' price less the
 standard good's shortfall divided by m. Made from parts bought at the post,
 a standard good comes back (parts minus standard) short of what the parts
@@ -3744,7 +3744,7 @@ curve could sit on top of it later. The economy has no realism modes to
 pair it with; Creative and Dev crafting take no inputs, so selling what
 they make stays free money by those modes' design, as before.
 
-**Tests** (in `crates/humanity-systems/src/economy/parts.rs` unless named):
+**Tests** (in `crates/humanity-systems/src/economy/parts.rs` (removed) unless named):
 - `no_grade_sells_back_for_more_than_its_parts_cost`: for all 350 recipes
   whose inputs the post sells or can be made from them (78 of them make a
   graded good it buys) and every grade, ungraded and the six of
@@ -8635,7 +8635,7 @@ he noticed the "2+ hour task".
 - **Symptom**: `web/pages/market-app.js` opened its own socket and sent `identify` with the old `humanity_key` (or, with none, a made-up `viewer_...` key) and never answered the relay's identify challenge. The relay binds a socket only after that proof (Inc3b), so it dropped every frame the page sent (`listing_browse`, `listing_create`, `review_create`, ...), closed the socket after 30 seconds, and the page reconnected every 3 seconds for ever: the Classifieds never loaded and nothing a visitor posted arrived. The Trade page had the same flaw until 2026-10-10 and was fixed alone.
 - **Cause**: the Market's socket code predated the identify proof and was never moved to the signed sign-in that the Trade, Tasks, Files and Organisations pages use.
 - **Fix**: the merged Market signs in once, through `/shared/relay-session.js` (`marketConnect`), with the identity Chat keeps in the browser (`getPqIdentity`); listings and trades ride that one socket; with no identity the page opens no socket and says to open Chat first, with Try again.
-- **Held by**: `scripts/tests/trading-web.test.js` (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
+- **Held by**: `scripts/tests/trading-web.test.js` (removed) (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
 
 ## BUG-412: the screens rig's inventory click no longer opens or closes the container (FIXED 2026-11-29, found 2026-11-27)
 
@@ -8715,7 +8715,7 @@ he noticed the "2+ hour task".
 **Found by** the glossary pass (2026-11-28), writing the Sell Order entry from the code.
 - **Cause**: the relay's fill (`storage/trading.rs` `fill_trade_order`) only records the sale: the order's count goes down and a history row is written; no items and no money move (the server holds no one's). The website's Market answered a fill with "Bought." (`market.orders.bought`) and the Buy button's hint said it "Buys".
 - **Fix**: the page says the sale is recorded, that nothing has changed hands, and how to get the items, a trade with the seller (`market.orders.sale_recorded`, the old key removed; `buy_hint` says it records). The desktop has no flow that buys from sell orders.
-- **Held by**, seen red first: `scripts/tests/trading-web.test.js` "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
+- **Held by**, seen red first: `scripts/tests/trading-web.test.js` (removed) "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
 
 ## BUG-422: glossary marks in hover hints never showed, and the glossary check could not see them (FIXED 2026-11-28, found 2026-11-28)
 
@@ -9519,9 +9519,9 @@ he noticed the "2+ hour task".
 ## BUG-518: four signed routes carried the key and signature in the address, which nginx refuses as too long (FIXED 2026-12-11, found 2026-12-11)
 
 - **Found**: by the fact-checker of `docs/design/relay-request-checks.md` during the 2026-12-11 docs audit, then one read-only probe of the live site: `GET https://united-humanity.us/api/vault/sync` with a full-length key and signature answered **414 URI Too Long**, while the same request with a short key reached the relay (400). Not reported by a person.
-- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/trading.js` about line 709: cancelling a sell order). On the live site those website actions cannot work.
-- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/trading.js` `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
-- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/trading-web.test.js`) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
+- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/trading.js` (removed) about line 709: cancelling a sell order). On the live site those website actions cannot work.
+- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/trading.js` (removed) `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
+- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/trading-web.test.js` (removed)) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
 
 ## BUG-519: a Settings row's long label pushed its control sideways instead of wrapping (FIXED 2026-12-12, found 2026-12-12)
 
@@ -10218,9 +10218,9 @@ he noticed the "2+ hour task".
 
 ## BUG-599: the website's "Your trades" said "Loading your trades..." for good for someone with no trades (FIXED 2026-12-21, found 2026-12-20, GitHub #54)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #54): signed in with a display name, the Market's "Your trades" kept saying "Loading your trades..." after a reload and 15 seconds, with no console or network error.
-- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/trading.js` `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
-- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/trading.rs` `tick`).
-- **Held by**: `scripts/tests/trading-web.test.js`, "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
+- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/trading.js` (removed) `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
+- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/trading.rs` (removed) `tick`).
+- **Held by**: `scripts/tests/trading-web.test.js` (removed), "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
 
 ## BUG-600: the Market Directory counted offerings the list never shows, and its empty list told visitors an admin's command line (FIXED 2026-12-21, found 2026-12-20, GitHub #53)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #53): the directory said "1 offering from 2 providers" beside "No offerings here yet. Publish yours with scripts/import-offerings.mjs (docs/admin/market-importer.md)".
@@ -10613,7 +10613,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
 - **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
-- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron`'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
+- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron` (removed)'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
 - **Test**: `a_masterwork_still_fetches_more_than_a_standard_good` (at least 75 goods pay for skill, the hammer and the processor by name), `no_grade_sells_back_for_more_than_its_parts_cost` (no round of buying, making and selling is free money, the work counted), `the_grade_rule_on_hand_numbers`.
 
 ## BUG-644: on a slow connection the website's How-to page showed the names of its words ("title", "line", "loading") until they came (FIXED 2026-12-22, found 2026-12-22)
@@ -10737,7 +10737,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   - Five sentences in the app sent people to Settings, Security to unlock. The app has no such section there: it is Settings, Account. (The website has one, and its words keep it.)
   - `scripts/humanity-smoke-check.sh` looked for the relay's code where it was before v0.90, so that step could only fail. It could not have been passing since.
   - About 90 lines of comments in `src/gui/mod.rs` described fields that had moved away. The two findings among them (why clouds scatter light many times, and by how much) are beside their fields in `src/gui/areas/world_dev.rs`; the rest is gone.
-- **Held by**: `scripts/tests/trading-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
+- **Held by**: `scripts/tests/trading-web.test.js` (removed) ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
 
 ## BUG-659: the desktop app did not connect again to someone in a voice room after the connection was lost (FIXED 2026-12-22)
 
@@ -11832,3 +11832,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
+  other never arrived.
+- **What a person met**: each followed the other, each was told that a contact request had gone, and each found the other's under
+  Requests. Until one of them pressed Accept a message was refused, with "Not sent: this person takes messages only from people they
+  chose."
+- **Cause**: the desktop app takes a request from somebody I follow as their answer (`Arrival::Completes`); the website never asked
+  whether I follow them (`ingestContactRequest` in `web/chat/chat-privacy.js`, since 2026-10-09). The other way round, neither app
+  took Follow or Add on somebody whose request was already listed as the Accept it is, so their pass stayed in the list unused.
+- **Fix**: both, in both apps, and whoever was left like this is settled on their next connection. A request from somebody my pass is
+  held back from, by the protected setup or because my other device withdrew it, is still listed, so nobody ends up half a friend. A
+  pass is its giver's follow too: whoever is settled this way may never have got the follow notice itself, and was told they had not been
+  followed back. A block is never got round.
+- **Held by**: six tests in `scripts/tests/reach-web.test.js` (from "a contact request from somebody I follow makes us friends, with
+  nothing to accept"; each rule taken out and its test seen red),
+  `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
+  sealed and signed by each, in `contact-request-pair-v1.json`.

@@ -1550,7 +1550,7 @@ pub enum RelayMessage {
     ReachSettings { #[serde(skip)] to: String, settings: crate::relay::handlers::reach::ReachSettings },
 
     /// Server -> a sender refused by "who can reach me": `to` is the person they tried to reach,
-    /// `kind` "message" or "trade"; the same for everyone refused. `sender` routes it, unsent.
+    /// `kind` "message"; the same for everyone refused. `sender` routes it, unsent.
     /// `request` is true (and only then sent) when what was refused was a contact request, which
     /// only "Nobody" refuses: the sender already knows they asked, so it tells them nothing new,
     /// and lets their app say the person is not taking requests instead of offering one again.
@@ -2489,117 +2489,6 @@ pub enum RelayMessage {
         urls: Vec<StreamExternalUrl>,
     },
 
-    // ── Peer-to-Peer Trading ──
-
-    /// Client requests a trade with another user.
-    #[serde(rename = "trade_request")]
-    TradeRequest {
-        target_key: String,
-        #[serde(default)]
-        message: String,
-        /// The target's friendship pass for the sender, when the sender holds
-        /// one: the same v2 JSON `dm_put` carries. With a valid one
-        /// the request is unlimited; without it, it spends a knock and its note
-        /// is cut short (`handle_trade_request`, 2026-10-09). Optional so that
-        /// clients which do not send it yet keep working. The relay reads this
-        /// frame as raw JSON (`handle_trade_request`), so this variant only
-        /// documents the wire shape.
-        #[serde(default)]
-        friend_cert: Option<String>,
-    },
-
-    /// Client responds to a trade request (accept/reject).
-    #[serde(rename = "trade_response")]
-    TradeResponse {
-        trade_id: String,
-        accepted: bool,
-    },
-
-    /// Client updates items on their side of a trade.
-    #[serde(rename = "trade_update_items")]
-    TradeUpdateItems {
-        trade_id: String,
-        items: Vec<TradeItem>,
-    },
-
-    /// Client confirms a trade (both must confirm to complete).
-    #[serde(rename = "trade_confirm")]
-    TradeConfirm {
-        trade_id: String,
-        /// `TradeDataPayload::offers` as the person was shown it.
-        seen: String,
-    },
-
-    /// Client cancels a trade.
-    #[serde(rename = "trade_cancel")]
-    TradeCancel {
-        trade_id: String,
-    },
-
-    /// Server sends trade data to both parties.
-    #[serde(rename = "trade_data")]
-    TradeData {
-        trade: TradeDataPayload,
-    },
-
-    /// Server notifies that a trade was completed.
-    #[serde(rename = "trade_complete")]
-    TradeComplete {
-        trade_id: String,
-    },
-
-    /// Client requests list of their trades.
-    #[serde(rename = "trade_list_request")]
-    TradeListRequest {},
-
-    /// Server responds with trade list.
-    #[serde(rename = "trade_list")]
-    TradeList {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        target: Option<String>,
-        trades: Vec<TradeDataPayload>,
-    },
-}
-
-/// One line of a trade offer: an item of items.csv (handlers/trade_offers.rs holds it to that).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TradeItem {
-    pub item_type: String,
-    pub name: String,
-    #[serde(default)]
-    pub quantity: u32,
-    #[serde(default)]
-    pub description: String,
-    /// The item's id in items.csv, which is what a finished trade moves between backpacks
-    /// (2026-09-29). An offer without one is refused (handlers/trade_offers.rs).
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub reference_id: Option<String>,
-    /// Wear and grade of the offered stack, carried so a worn tool arrives
-    /// worn (2026-09-29), and shown to the other person before they confirm.
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub wear: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub quality: Option<u8>,
-}
-
-/// Trade data sent to clients.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TradeDataPayload {
-    pub id: String,
-    pub initiator_key: String,
-    pub recipient_key: String,
-    pub status: String,
-    pub initiator_items: Vec<TradeItem>,
-    pub recipient_items: Vec<TradeItem>,
-    /// A number for the two offers as they stand; a confirmation says it back (2026-12-23).
-    pub offers: String,
-    pub initiator_confirmed: bool,
-    pub recipient_confirmed: bool,
-    pub created_at: i64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub completed_at: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
 }
 
 fn default_stream_source() -> String { "humanity".to_string() }
@@ -4072,31 +3961,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             Some(kind @ ("held_list" | "held_act")) => { crate::relay::handlers::held::handle(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
                             Some(kind @ ("owner_claim" | "owner_change_begin" | "owner_change_finish" | "owner_change_cancel" | "owner_change_accept" | "owner_change_decline")) => {
                                 crate::relay::handlers::owner::handle(&state_clone, &my_key_for_recv, kind, &raw, &mut owner_claim_misses).await;
-                                continue;
-                            }
-                            // ── Trade messages ──
-                            Some("trade_request") => {
-                                handle_trade_request(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_response") => {
-                                handle_trade_response(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_update_items") => {
-                                handle_trade_update_items(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_confirm") => {
-                                handle_trade_confirm(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_cancel") => {
-                                handle_trade_cancel(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_list_request") => {
-                                handle_trade_list_request(&state_clone, &my_key_for_recv).await;
                                 continue;
                             }
                             // ── Game state messages ──

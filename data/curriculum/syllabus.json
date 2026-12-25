@@ -4028,8 +4028,7 @@
         "trading"
       ],
       "data": [
-        "data/trade_goods.ron",
-        "data/manufacturing.ron"
+          "data/manufacturing.ron"
       ],
       "sources": [
         "nist",

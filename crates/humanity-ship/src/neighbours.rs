@@ -1117,8 +1117,8 @@ mod tests {
                 assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
             }
             // Its hedge or wall along the garden's back, 34 m, which it shares with the plot behind (x = 34, its first
-            // 34 m; x = 0, its last 34 m, under a home turned half round): a hedge leaf by leaf, a wall as its core and
-            // runs for its stones to be laid along, its own or the plot's behind.
+            // 34 m; x = 0, its last 34 m, under a home turned half round): a hedge leaf by leaf, a wall as its core; and
+            // runs for what is laid along either near the eye, its own or the plot's behind.
             if let Some(shape) = finishing.fence(&finish) {
                 let look = finishing.look(finish.fence.as_ref().expect("a shape is a fence's")).as_group();
                 let body = &n.design.body;
@@ -1131,8 +1131,8 @@ mod tests {
                     (a.max(b).min(from + 34.0) - a.min(b).max(from)).max(0.0)
                 };
                 let laid: f32 = view.meshes.fences.iter().map(|f| &f.run).filter(on_it).map(over).sum();
-                let stones = shape.stones.is_some();
-                assert!(if stones { points >= 8 && laid > 33.0 } else { points > 10_000 }, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones along", n.plot.id, shape.id);
+                let least = if shape.stones.is_some() { 8 } else { 10_000 };
+                assert!(points >= least && laid > 33.0, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones or leaves along", n.plot.id, shape.id);
                 thick += 1;
             }
             worn.insert(format!("{finish:?}"));
