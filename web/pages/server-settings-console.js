@@ -325,15 +325,22 @@
     run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
   }
 
-  // ── Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19; the desktop's
-  // twin is src/gui/pages/server_settings/homes.rs, the same field) ──
+  // ── Homes: open or not, the map of them, and how long one is kept (2026-12-24, docs/design/ship-homes-and-logistics.md
+  // questions 19 and 20; the desktop's twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
 
   function renderHomes(view) {
     const box = document.getElementById('homes-view');
     if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderHomes(r.data); };
+    const switches = ['open', 'map'].map(function (name) {
+      const on = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'homes_admin.' + name + '_hint');
+      on.checked = view.rules[name] === true;
+      on.addEventListener('change', function () { run('homes.set', { [name]: on.checked }, 'homes-status', drawn); });
+      return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('homes_admin.' + name) })]);
+    });
     const boxes = { away_days: floodBox(view.rules.away_days, 'homes_admin.away_days_hint') };
-    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', function (r) { renderHomes(r.data); }); });
-    box.replaceChildren(el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]));
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', drawn); });
+    box.replaceChildren(...switches, small(t('homes_admin.away_rule')), el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]));
   }
 
   function loadHomes() {

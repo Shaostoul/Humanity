@@ -1,4 +1,5 @@
-// THE HOMES ON THIS SERVER'S SHIP: how long one is kept for somebody who stays away.
+// THE HOMES ON THIS SERVER'S SHIP: whether people may have one yet, whether the map of them is shown, and how long one
+// is kept for somebody who stays away.
 //
 // Nobody loses a home while any is free. Only when somebody asks for a home and every home is taken does the server
 // look for one whose key (the account it belongs to) has not signed in here for longer than this, and gives them the
@@ -6,9 +7,14 @@
 // get a home again, with their things in it, when they come back and one can be had.
 //
 // Read by the server (src/relay/handlers/homes_away.rs) each time somebody asks for a home, no restart needed. Also in
-// Server Settings > Homes of people who stay away: a number changed there is kept in the server's database and wins over this file
-// until it is set back. The operator's decision of 2026-12-24: docs/design/ship-homes-and-logistics.md, question 19.
+// Server Settings > Homes on the ship: what is changed there is kept in the server's database and wins over this file
+// until it is set back. The operator's decisions of 2026-12-24: docs/design/ship-homes-and-logistics.md, questions 19 and 20.
 (
+    // Whether people may choose a home. While this is false nobody is given one, whether they choose it, move house or join
+    // the world: whoever joins is a guest and can take a bunk in the barracks. Whoever has a home already keeps it.
+    open: false,
+    // Whether people can see which homes are taken and which are free, in the app and on the website. Never who lives where.
+    map: false,
     // How many days a home is kept for somebody who does not sign in, once the ship is full. Any signed sign-in to
     // this server counts: the game, the chat in the app, on the website or on a phone. 0: for good.
     away_days: 30,
