@@ -322,6 +322,8 @@ pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_RE
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
+/// The folding board at the gate of an open house (src/engine/home_sign.rs, 2026-12-25).
+pub const SHIP_OPEN_HOUSE_SIGN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/open_house_sign.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
 
@@ -784,6 +786,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
+        "ship/open_house_sign.ron" => Some(SHIP_OPEN_HOUSE_SIGN_RON),
         "ship/homes.ron" => Some(SHIP_HOMES_RON),
         "ship/stores.ron" => Some(SHIP_SHELVES_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
@@ -1483,6 +1486,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/homes.ron",
     "ship/stores.ron",
     "ship/tram_stop.ron",
+    "ship/open_house_sign.ron",
     "lighting/near_shade.ron",
     "weather/ground_cover.ron",
     "water/sea_waves.ron",

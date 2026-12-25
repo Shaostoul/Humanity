@@ -14,7 +14,7 @@
 //! WHO MAY BUILD WHERE (the operator, 2026-10-03 and 2026-10-05). The relay decides; the game
 //! asks the same questions first only so a player is told before anything is spent.
 //! - On your own plot you build, and you may take down anything that stands on it.
-//! - On someone else's plot, only with a household permit its holder signed for you on that
+//! - On someone else's plot, only with a household permit to build its holder signed for you on that
 //!   server (`relay::core::pq_crypto::verify_plot_permit`, at most [`PERMIT_MAX_DAYS`] days,
 //!   and the holder can take it back sooner), and you take down only what you put up there.
 //! - In the ship's shared spaces, only people the server gave the `can_edit_ship` rank.
@@ -290,6 +290,7 @@ fn why_clause(why: Why) -> String {
         Why::PermitBad => words::t("building.why.permit_bad").into(),
         Why::PermitTooLong => words::tf("building.why.permit_too_long", &[("days", &PERMIT_MAX_DAYS)]),
         Why::PermitWithdrawn => words::t("building.why.permit_withdrawn").into(),
+        Why::PermitOnlyToComeIn => words::t("building.why.permit_only_to_come_in").into(),
         Why::ShipRank => words::t("building.why.ship_rank").into(),
         Why::Unknown => disagree().into(),
     }
@@ -1252,7 +1253,7 @@ mod tests {
         assert_eq!(keys(&serde_json::to_value(&mine).unwrap()), sorted(&with_mine), "the builder's own copy says mine");
         assert_eq!(mine.marker("plot:r0-30-0"), SharedPiece { piece_id: 42, frame: "plot:r0-30-0".into(), mine: true });
 
-        let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"r0-38-0","grantee":"did:hum:abc","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
+        let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"r0-38-0","grantee":"did:hum:abc","may":"build","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
         let p: Permit = serde_json::from_str(permit).expect("the plan's permit parses");
         assert_eq!(keys(&serde_json::to_value(&p).unwrap()), sorted(&["issuer", "aud", "plot", "grantee", "serial", "expiry", "sig"]));
         // (json text, the variant's type constant, the fields it writes back with)
@@ -1372,12 +1373,13 @@ mod tests {
             aud: "relay.example".into(),
             plot: "r0-32-0".into(),
             grantee: "did:hum:abc".into(),
+            may: humanity_core::build_permission::PermitMay::ComeIn,
             serial: "00112233445566778899aabbccddeeff".into(),
             expiry: 1_767_225_600,
             sig: "c2ln".into(),
         };
         let check = ToRelay::PermitCheck { req_id: 4, permit };
-        let check_text = r#"{"type":"game_permit_check","req_id":4,"permit":{"issuer":"aabb","aud":"relay.example","plot":"r0-32-0","grantee":"did:hum:abc","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}}"#;
+        let check_text = r#"{"type":"game_permit_check","req_id":4,"permit":{"issuer":"aabb","aud":"relay.example","plot":"r0-32-0","grantee":"did:hum:abc","may":"come_in","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}}"#;
         assert_eq!(serde_json::to_string(&check).unwrap(), check_text, "the check, exactly");
         assert_eq!(serde_json::from_str::<ToRelay>(check_text).unwrap(), check, "and back");
         assert_eq!(serde_json::to_value(&check).unwrap()["type"], msg::PERMIT_CHECK);

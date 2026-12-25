@@ -7107,13 +7107,14 @@ mod household_ipc_tests {
             aud: "household-probe.example".into(),
             plot: "r0-32-0".into(),
             grantee: crate::relay::storage::plot_owner_id(&me),
+            may: humanity_core::build_permission::PermitMay::ComeIn,
             serial: serial.clone(),
             expiry: now + 86_400,
             sig: "c2ln".into(),
         };
         let held = HeldPermit { from: ada.clone(), permit, at: 5 };
         store.keep_permit(held.clone());
-        let given = GivenPermit { to: bo.clone(), plot: "r0-30-0".into(), serial: "0b".repeat(16), expiry: now + 86_400, at: now * 1000, state: GivenState::Taken };
+        let given = GivenPermit { to: bo.clone(), plot: "r0-30-0".into(), may: humanity_core::build_permission::PermitMay::Build, serial: "0b".repeat(16), expiry: now + 86_400, at: now * 1000, state: GivenState::Taken };
         store.record_given(given.clone(), now);
         gs.chat.dm_store = Some(store);
         gs.homes.household = Household { my_plot: Some("r0-30-0".into()), usable: p1.clone(), walkable: p1.clone(), lit: Some("r0-32-0".into()), ..Default::default() };
@@ -7126,8 +7127,8 @@ mod household_ipc_tests {
         assert_eq!(
             keys,
             [
-                "checks_waiting", "friends", "given", "held", "line", "lit", "me", "me_did", "mouths", "my_plot", "open_lights", "open_plots",
-                "sending", "server", "usable", "walkable", "withdrawals_waiting"
+                "building", "checks_waiting", "friends", "friends_homes", "given", "guests", "held", "line", "lit", "me", "me_did", "mouths", "my_plot", "near",
+                "open_homes", "open_lights", "open_plots", "sending", "server", "usable", "walkable", "withdrawals_waiting"
             ]
         );
         assert_eq!((v["me"].as_str(), v["me_did"].as_str()), (Some(me.as_str()), Some(crate::relay::storage::plot_owner_id(&me).as_str())));
@@ -7136,10 +7137,11 @@ mod household_ipc_tests {
         assert_eq!((v["given"][0]["plot"].as_str(), v["given"][0]["state"].as_str()), (Some("r0-30-0"), Some("taken")));
         assert_eq!(v["given"][0]["expiry"], given.expiry);
         assert_eq!(v["friends"][0]["key"], bo.as_str());
-        assert_eq!(v["friends"][0]["permit"]["state"], "stands");
+        assert_eq!((v["friends"][0]["permit"]["state"].as_str(), v["friends"][0]["permit"]["may"].as_str()), (Some("stands"), Some("build")));
         assert_eq!((v["held"][0]["from"].as_str(), v["held"][0]["plot"].as_str()), (Some(ada.as_str()), Some("r0-32-0")));
         assert_eq!((v["held"][0]["verdict"].as_str(), v["held"][0]["serial"].as_str()), (Some("works"), Some(serial.as_str())));
         assert!(v["held"][0]["why"].is_null());
+        assert_eq!((v["held"][0]["may"].as_str(), &v["building"]), (Some("come_in"), &serde_json::json!([])), "Ada lets me in, and not build");
         for field in ["usable", "walkable", "open_plots"] {
             assert_eq!(v[field], serde_json::json!(["r0-32-0"]), "{field}");
         }

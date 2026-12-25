@@ -80,7 +80,7 @@ pub use humanity_ship::build_frames::plot_frame_id;
 use humanity_ship::build_frames::{BuildFrame, BuildFrames, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, Action, FromRelay, Ranks, Reason, Refusal, ToRelay};
-use humanity_core::build_permission::{Permit, Why};
+use humanity_core::build_permission::{Permit, PermitMay, Why};
 use humanity_systems::construction::placement::quarter_turn;
 use humanity_systems::construction::BlueprintRegistry;
 use glam::{Quat, Vec3};
@@ -345,7 +345,7 @@ pub fn ranks_of(state: &Arc<RelayState>, key: &str) -> Ranks {
 
 /// May `who` build in `frame`?
 /// - a plot: its holder, without a word (their entity's plot, no database read); anyone else
-///   only with a permit for it ([`permit_lets_in`]); else `not_your_plot`, or `guest` for someone
+///   only with a permit to build there ([`permit_lets_build`]); else `not_your_plot`, or `guest` for someone
 ///   with no plot of their own;
 /// - a shared space: only with the `can_edit_ship` rank, else `ship_rank`.
 pub fn may_build(
@@ -365,7 +365,7 @@ pub fn may_build(
                 return Ok(());
             }
             match permit {
-                Some(p) => permit_lets_in(db, world_id, plot, who, p, now_s),
+                Some(p) => permit_lets_build(db, world_id, plot, who, p, now_s),
                 None if who.home_plot.is_none() => Err(Refusal::not_allowed(Why::Guest)),
                 None => Err(Refusal::not_allowed(Why::NotYourPlot)),
             }
@@ -376,7 +376,7 @@ pub fn may_build(
 /// May `who` take `piece` (standing in `frame`) down?
 /// - the server's admins and its owner: anything (`take_down_any`);
 /// - a plot's holder: anything on their plot, whoever built it;
-/// - someone with a permit for the plot: only what they put up there, else `not_your_piece`;
+/// - someone with a permit to build on the plot: only what they put up there, else `not_your_piece`;
 /// - anyone else on a plot: `not_your_plot`;
 /// - a shared space: anyone with the `can_edit_ship` rank, else `ship_rank`.
 #[allow(clippy::too_many_arguments)]
@@ -401,7 +401,7 @@ pub fn may_remove(
                 return Ok(());
             }
             let Some(p) = permit else { return Err(Refusal::not_allowed(Why::NotYourPlot)) };
-            permit_lets_in(db, world_id, plot, who, p, now_s)?;
+            permit_lets_build(db, world_id, plot, who, p, now_s)?;
             if piece.owner_did == who.did {
                 Ok(())
             } else {
@@ -411,7 +411,14 @@ pub fn may_remove(
     }
 }
 
-/// Does `p` let `who` onto `plot`? Its `aud` must be one of this relay's own names that `who` may
+/// Does `p` let `who` build on `plot`? It must let them in ([`permit_lets_in`]), and be a permit to build
+/// (`PermitMay::Build`, one of its signed words): one to come in is `permit_only_to_come_in`.
+fn permit_lets_build(db: &Storage, world_id: &str, plot: &str, who: &Asker, p: &Permit, now_s: u64) -> Result<(), Refusal> {
+    permit_lets_in(db, world_id, plot, who, p, now_s)?;
+    if p.may == PermitMay::Build { Ok(()) } else { Err(Refusal::not_allowed(Why::PermitOnlyToComeIn)) }
+}
+
+/// Does `p` let `who` onto `plot`, to come in at least? Its `aud` must be one of this relay's own names that `who` may
 /// use (audience.rs `OwnNames::admit_pass`), so a permit given at another server address does not
 /// check out (`permit_bad`), and its signature must be its issuer's over the words this relay
 /// rebuilds from that audience and its OWN facts (this plot, the sender's own id), so a permit for
@@ -423,7 +430,7 @@ pub fn may_remove(
 /// for a permit that is not the asker's own.
 fn permit_lets_in(db: &Storage, world_id: &str, plot: &str, who: &Asker, p: &Permit, now_s: u64) -> Result<(), Refusal> {
     let Some(aud) = who.names.admit_pass(&p.aud, who.peer) else { return Err(Refusal::not_allowed(Why::PermitBad)) };
-    verify_plot_permit(&p.issuer, &aud, plot, &who.did, &p.serial, p.expiry, &p.sig, now_s).map_err(|e| {
+    verify_plot_permit(&p.issuer, &aud, plot, &who.did, p.may.as_str(), &p.serial, p.expiry, &p.sig, now_s).map_err(|e| {
         Refusal::not_allowed(match e {
             PlotPermitError::Expired => Why::PermitExpired,
             PlotPermitError::TooLong => Why::PermitTooLong,
@@ -1108,20 +1115,9 @@ async fn pieces_request(state: &Arc<RelayState>, key: &str, raw: &serde_json::Va
 }
 
 /// One player may ask for a list once a `shared::PIECES_REQUEST_INTERVAL_MS`, whichever frame: the
-/// perception limit's map and clock (msg_handlers.rs `perception_rate_allows`, whose 200 ms is
-/// too short for a whole list), in a bucket of its own.
+/// 200 ms every other question waits is too short for a whole list.
 fn pieces_request_allowed(state: &RelayState, key: &str) -> bool {
-    let now = state.perception_now();
-    let bucket = format!("{key}|pieces");
-    let mut map = match state.last_perception_times.lock() {
-        Ok(m) => m,
-        Err(p) => p.into_inner(),
-    };
-    let allowed = map.get(&bucket).is_none_or(|last| now.duration_since(*last).as_millis() as u64 >= shared::PIECES_REQUEST_INTERVAL_MS);
-    if allowed {
-        map.insert(bucket, now);
-    }
-    allowed
+    super::msg_handlers::ask_allowed(state, key, "pieces", shared::PIECES_REQUEST_INTERVAL_MS)
 }
 
 // ── Does my permit work? (ship homes 5b) ──────────────────────────────────
@@ -1132,8 +1128,8 @@ fn pieces_request_allowed(state: &RelayState, key: &str) -> bool {
 /// - the plot must be one of this ship's plots, else `permit_bad` (a build there would be
 ///   refused `bad_frame`; to the asker it is a permit that does not check out);
 /// - the asker's own plot works without a word, whatever the permit says;
-/// - anything else is [`permit_lets_in`], exactly as a build on that plot with that permit is
-///   judged: its audience one of the relay's own names, and the signature over that audience and
+/// - anything else is [`permit_lets_in`], as a build on that plot with that permit is judged, except
+///   that a permit only to come in is as good here as one to build (the game reads which it holds): its audience one of the relay's own names, and the signature over that audience and
 ///   the relay's OWN facts (this plot, the asker's own id) first, so a permit given at another
 ///   server address or not made out to the asker is `permit_bad` before the withdrawal
 ///   list or the plot's holder is read, and nothing is learned about anyone else's permit or
@@ -1176,7 +1172,8 @@ pub fn permit_status(req_id: u32, plot: &str, verdict: &Result<(), Refusal>) -> 
 /// 4. to 6. [`judge_permit_check`]; its `storage_error` is `again`.
 ///
 /// The answer ([`permit_status`]) goes to the asker alone, about their own permit only; nobody
-/// else is sent anything, and nothing is stored. The log line names the plot and the verdict,
+/// else is sent anything, and nothing is stored: the relay only keeps in mind that they may step
+/// into that home ([`let_in_or_out`]). The log line names the plot and the verdict,
 /// never a key: `Game: permit for {plot} checked (ok)` or `Game: permit for {plot} checked
 /// (not_allowed/{why})`; a check not judged goes to a debug line.
 async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Value) {
@@ -1216,7 +1213,26 @@ async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Valu
     let (_, _, now_s) = now();
     let verdict = judge_permit_check(&world.pieces, &state.db, &world.ship_plots.ship_id, &who, &p, now_s);
     drop(world);
+    let_in_or_out(state, key, &p, &verdict).await;
     say(&p.plot, verdict);
+}
+
+/// The speed check lets a person into the home their permit just worked for, before their game is told so and
+/// opens the door; one that works no more gives them a while to leave (home_doors.rs). An `again` says nothing. Nor does a
+/// permit for the asker's own home, which works unread ([`judge_permit_check`]): kept, it would let them back in once
+/// somebody else lives there, whoever it says it is from.
+async fn let_in_or_out(state: &Arc<RelayState>, key: &str, p: &Permit, verdict: &Result<(), Refusal>) {
+    let mut world = state.game_world.write().await;
+    let Some(player_id) = world.find_player_entity(key) else { return };
+    if super::home_knocks::home_of(&world, key) == Some(p.plot.as_str()) {
+        return;
+    }
+    let now_s = super::move_check::relay_now_s();
+    match verdict {
+        Ok(()) => world.home_doors.lets_in(player_id, p, now_s),
+        Err(r) if r.reason == Reason::NotAllowed => world.home_doors.stopped(player_id, p, now_s),
+        Err(_) => {}
+    }
 }
 
 #[cfg(test)]

@@ -12,10 +12,12 @@ use crate::engine::household::{friends, now_s, Standing};
 use crate::gui::GuiState;
 use crate::net::household::{self as hh, GivenPermit, HeldPermit, Verdict};
 use crate::relay::storage::plot_owner_id;
+use humanity_core::build_permission::PermitMay;
 
 /// THE OPEN PLOTS NOW (plan 3.7; [`apply_open`]'s core, pure on its parts). Sets `household.usable`
-/// from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
-/// `ship`), then `walkable` = usable, plus the plot the player stands in or in the corridor of
+/// (and `building`, those of them that may be built on) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
+/// `ship`), then `walkable` = usable, plus the nearest home open to friends, to everybody or to me after a knock ([`near_open`]), plus the
+/// plot the player stands in or in the corridor of
 /// (`standing`, ship metres; None while not aboard) when it was walkable already, and `lit` = that
 /// plot when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
 /// by pressing into its corridor; a game restarted inside one is put at its own door on arrival
@@ -28,25 +30,57 @@ pub(crate) fn open_for(
     now_s: u64,
 ) -> humanity_ship::ship_structure::OpenPlots {
     // Nothing held: nothing usable, and no set of the ship's plots built every frame for it.
-    household.usable = if held.is_empty() {
-        BTreeSet::new()
+    (household.usable, household.building) = if held.is_empty() {
+        Default::default()
     } else {
         let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
-        household.usable_plots(held, |p| neighbours.contains(p), now_s)
+        let may = |may: PermitMay| household.usable_plots(held, may, |p| neighbours.contains(p), now_s);
+        (may(PermitMay::ComeIn), may(PermitMay::Build))
     };
+    // Once a second is soon enough for a walk, and there may be 16,600 homes to look through.
+    if standing.is_none() || household.near_looked_s != now_s {
+        household.let_in_until.retain(|_, until| *until > now_s);
+        household.near = standing.and_then(|p| near_open(household, ship, (p.x, p.z)));
+        household.near_looked_s = now_s;
+    }
     // Where the player stands matters only when something is or was open.
-    let here: Option<String> = if household.usable.is_empty() && household.walkable.is_empty() {
+    let here: Option<String> = if household.usable.is_empty() && household.near.is_none() && household.walkable.is_empty() {
         None
     } else {
         standing.and_then(|p| crate::engine::home_plot::plot_ground_of(ship, p)).map(|p| p.id.clone())
     };
     let mut walkable = household.usable.clone();
+    walkable.extend(household.near.clone());
     if let Some(h) = here.as_ref().filter(|h| household.walkable.contains(*h)) {
         walkable.insert(h.clone());
     }
     household.lit = here.filter(|h| walkable.contains(h));
     household.walkable = walkable;
     humanity_ship::ship_structure::OpenPlots { plots: household.walkable.clone(), lit: household.lit.clone() }
+}
+
+/// How near a home open to friends, to everybody or after a knock has to be before it opens, metres: well before anybody is at its gate.
+const NEAR_M: f32 = 30.0;
+/// The one that is open stays so until another is nearer by this much, or it is this much farther than [`NEAR_M`]
+/// away, metres: walking along the middle of a street must not open two in turn.
+const KEEP_M: f32 = 8.0;
+
+/// The nearest home that friends or everybody may come into, or whose person let me in, for somebody at `at` (ship metres, x and z). One at a time
+/// opens, however many there are: a home that is open is built in full, with its inside (`ShipStructure::open`), and
+/// there may be thousands of them. Those of the permits I hold are open wherever I am, as before.
+fn near_open(household: &hh::Household, ship: &humanity_ship::ship_structure::ShipStructure, at: (f32, f32)) -> Option<String> {
+    if household.open_homes.is_empty() && household.friends_homes.is_empty() && household.let_in_until.is_empty() {
+        return None;
+    }
+    let far = |p: &humanity_ship::ship_structure::Plot| {
+        let kept = if household.near.as_deref() == Some(p.id.as_str()) { KEEP_M } else { 0.0 };
+        ship.off_plot(p, at).sqrt() - kept
+    };
+    let let_in = |id: &String| household.open_homes.contains(id) || household.friends_homes.values().any(|h| h == id) || household.let_in_until.contains_key(id);
+    let open = |id: &String| let_in(id) && !household.shown_out.contains(id);
+    // How far first: it costs less than whether one is open, and hardly any is near.
+    let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, p)| *d < NEAR_M && household.my_plot.as_ref() != Some(&p.id) && open(&p.id));
+    near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, p)| p.id.clone())
 }
 
 /// Make `ship.open` `want`; true when it changed. Compared with the LIVE ship each frame, so a ship
@@ -87,7 +121,9 @@ pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
 /// The probe's `household` (engine/ipc.rs's recorder, done JSON; scripts/verify-copresence.js
 /// --household reads it).
 pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_json::Value {
-    probe_core(&state.gui_state, &state.door_panels)
+    let mut v = probe_core(&state.gui_state, &state.door_panels);
+    v["signs"] = crate::engine::home_sign::near_you(state).into();
+    v
 }
 
 /// [`probe_json`] on its parts: `doors` are the door panels with their open fractions
@@ -98,12 +134,15 @@ pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_jso
 /// - `given` and `held`: every permit given and held on this server, `given` with its state as the
 ///   card reads it, `held` with what the relay said this session (`verdict`: works, checking,
 ///   later, refused, or null; `why` for refused);
-/// - `usable`, `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
+/// - `open_homes`, `friends_homes` (whose, and where), `near` (the one of them that is open for this player) and `guests`
+///   (who may come into my own home, as the server says);
+/// - `usable`, `building` (those of them that may be built on), `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
 ///   many lights the lit open plot adds);
 /// - `mouths`: each neighbour plot's corridor door mouths, both ends (none where its front walk is a
 ///   path over open ground), with `others_only` (true:
 ///   shut to this player) and `open` (the doors' largest open fraction);
-/// - `checks_waiting`, `sending`, `withdrawals_waiting` and `line`.
+/// - `checks_waiting`, `sending`, `withdrawals_waiting` and `line`;
+/// - `signs` ([`probe_json`] alone): how many boards stand at the gates of open houses near you.
 pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::PanelPlacement, f32)]) -> serde_json::Value {
     use serde_json::json;
     let store = gs.chat.dm_store.as_ref();
@@ -149,6 +188,7 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
                     json!({
                         "from": h.from,
                         "plot": h.permit.plot,
+                        "may": h.permit.may,
                         "serial": h.permit.serial,
                         "expiry": h.permit.expiry,
                         "at": h.at,
@@ -168,7 +208,12 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
         "friends": friend_rows,
         "given": given,
         "held": held,
+        "open_homes": household.open_homes,
+        "friends_homes": household.friends_homes,
+        "near": household.near,
+        "guests": gs.homes.home_answer.as_ref().and_then(|a| a.guests),
         "usable": household.usable,
+        "building": household.building,
         "walkable": household.walkable,
         "lit": household.lit,
         "open_plots": ship.map(|s| s.open.plots.clone()).unwrap_or_default(),
@@ -187,7 +232,7 @@ fn standing_json(s: &Standing) -> serde_json::Value {
     match s {
         Standing::None => json!({ "state": "none" }),
         Standing::Sending { expiry } => json!({ "state": "sending", "expiry": expiry }),
-        Standing::Stands { expiry, days } => json!({ "state": "stands", "expiry": expiry, "days": days }),
+        Standing::Stands { may, expiry, days } => json!({ "state": "stands", "may": may, "expiry": expiry, "days": days }),
         Standing::Unconfirmed { expiry } => json!({ "state": "unconfirmed", "expiry": expiry }),
         Standing::Refused { reason } => json!({ "state": "refused", "reason": reason }),
         Standing::RanOut { expiry } => json!({ "state": "ran_out", "expiry": expiry }),

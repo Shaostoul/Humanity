@@ -180,6 +180,8 @@ impl Storage {
                 "UPDATE game_plots SET plot_id = ?3, assigned_at = ?4 WHERE world_id = ?1 AND owner_did = ?2",
                 params![world, owner, to, now_ms],
             )?;
+            // Their door stays open to whom it was (home_guests.rs).
+            tx.execute("UPDATE game_home_guests SET plot_id = ?3 WHERE world_id = ?1 AND owner_did = ?2", params![world, owner, to])?;
             // What is packed there for somebody who lived on it before (homes_away.rs) is theirs, and stays.
             let pieces: Vec<StoredPiece> = read_pieces(&tx, "world_id = ?1 AND frame = ?2 AND packed_for IS NULL", params![world, frame_of(&from)])?.iter().map(&stands).collect();
             stand_at(&tx, &pieces)?;

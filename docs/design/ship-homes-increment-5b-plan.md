@@ -2,6 +2,10 @@
 
 Date: 2026-10-12. Read against main at 401d21114 (v0.1487.1). Sources: docs/design/ship-homes-increment-5-plan.md (section 4 "3B", section 6 question 3, "Decisions taken (2026-10-05)" item 3), docs/design/ship-homes-and-logistics.md (sections 2, 4 and 7, increments 2 to 5), docs/design/shared-building.md (as built), CLAUDE.md, docs/PRIORITIES.md, and the code cited below. Every line number was read today. Nothing was edited or booted.
 
+**Since 2026-12-25 a permit also says what it allows**, to come in or to come in and build (permit v4), and the card
+gives the first unless "May build here too" is ticked: docs/design/who-may-come-in.md, rung 1. The words quoted below
+are those of 2026-10-12; the ones in force are `household.*` in data/i18n/en.json.
+
 ## 0. In short
 
 - **Increment 5 is built and released (v0.1464.0).** The relay already checks household permits on `game_build` / `game_unbuild` (src/relay/handlers/shared_build.rs:396-409). The game neither mints nor sends one: both its requests go out with `permit: None` (src/engine/shared_build.rs:1061, :1084).

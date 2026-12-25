@@ -2302,7 +2302,7 @@ impl ShipStructure {
 
     /// How far `at`, a spot on the floor (x, z), is from a plot's own ground, squared, round the ring whichever way is
     /// the shorter: nothing on it.
-    fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
+    pub fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
         let past = |lo: f32, size: f32, v: f32| (lo - v).max(v - lo - size).max(0.0);
         let round = self.floor.map_or(0.0, |f| f.round_m() as f32);
         let x = past(p.origin.0, p.size.0, at.0);

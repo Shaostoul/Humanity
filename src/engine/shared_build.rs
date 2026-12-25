@@ -156,7 +156,7 @@ pub(crate) fn kept_with_your_permit() -> &'static str {
 /// `shared::kept_by_the_server`.
 pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Household) -> &'static str {
     match parse_frame_id(frame) {
-        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => kept_with_your_permit(),
+        Some((FrameKind::Plot, plot)) if household.building.contains(plot) => kept_with_your_permit(),
         _ => shared::kept_by_the_server(),
     }
 }
@@ -278,11 +278,11 @@ pub(crate) fn will_be_shared(gui: &GuiState, data: &DataStore, ranks: Ranks, bp:
 /// THE TAKE-DOWN GATE (F on a piece the server keeps): whether the relay would let this player take
 /// `kept` down, the relay's `may_remove` mirrored: the server's admins and its owner anything
 /// anywhere (`take_down_any`); a plot's holder anything on their own plot; the holder of a household
-/// permit the relay said works this session (`usable`, ship homes 5b) only the pieces they put up
-/// on that plot (`kept.mine`), anything else there being someone else's piece; the ship's shared
+/// permit to build that the relay said works this session (`building`, ship homes 5b) only the pieces they
+/// put up on that plot (`kept.mine`), anything else there being someone else's piece; one to come in, nothing; the ship's shared
 /// spaces only with the `can_edit_ship` rank; anyone else nothing, as someone else's plot. Err is
 /// the `why` its words come from. Pure.
-pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, ranks: Ranks, usable: &BTreeSet<String>) -> Result<(), Why> {
+pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, ranks: Ranks, household: &crate::net::household::Household) -> Result<(), Why> {
     if ranks.take_down_any {
         return Ok(());
     }
@@ -291,13 +291,14 @@ pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, r
         Some((FrameKind::Zone, _)) if ranks.can_edit_ship => Ok(()),
         Some((FrameKind::Zone, _)) => Err(Why::ShipRank),
         Some((FrameKind::Plot, plot)) if own == Some(plot) => Ok(()),
-        Some((FrameKind::Plot, plot)) if usable.contains(plot) => {
+        Some((FrameKind::Plot, plot)) if household.building.contains(plot) => {
             if kept.mine {
                 Ok(())
             } else {
                 Err(Why::NotYourPiece)
             }
         }
+        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => Err(Why::PermitOnlyToComeIn),
         _ => Err(Why::NotYourPlot),
     }
 }
@@ -1082,6 +1083,7 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     // The household permits held, asked about (ship homes 5b): their own pace, one check at a
     // time, beside the builds (the relay counts them apart).
     crate::engine::household::tick(cx.gui, cx.sb.now, &mut cx.sb.permit_check_sent, &mut cx.sb.outbox);
+    crate::engine::household::ask_friends(cx.gui, cx.sb.now, &mut cx.sb.outbox);
 }
 
 /// A build or take-down sent to this session's server with no answer after

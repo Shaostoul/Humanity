@@ -2,7 +2,7 @@
 //! a plot's owner (`relay::storage::plot_owner_id`).
 
 use crate::net::household::*;
-use humanity_core::build_permission::Permit;
+use humanity_core::build_permission::{Permit, PermitMay};
 use crate::net::dm_pq::CTL_PERMIT;
 use crate::net::household::tests::DAY;
 use crate::net::household::tests::NOW;
@@ -24,11 +24,11 @@ fn did(n: u8) -> String {
     plot_owner_id(&key(n))
 }
 
-/// The permit `giver` mints at the server its app opened as `aud` for `grantee` on `plot`,
+/// The permit to build that `giver` mints at the server its app opened as `aud` for `grantee` on `plot`,
 /// running out at `expiry`, minted at `minted`, named `serial`.
 fn permit_on(aud: &str, giver: u8, plot: &str, grantee: u8, serial: &str, expiry: u64, minted: u64) -> Permit {
-    let sig = build_plot_permit(&[giver; 32], aud, plot, &did(grantee), serial, expiry, minted).expect("minted");
-    Permit { issuer: key(giver), aud: aud.into(), plot: plot.into(), grantee: did(grantee), serial: serial.into(), expiry, sig }
+    let sig = build_plot_permit(&[giver; 32], aud, plot, &did(grantee), "build", serial, expiry, minted).expect("minted");
+    Permit { issuer: key(giver), aud: aud.into(), plot: plot.into(), grantee: did(grantee), may: PermitMay::Build, serial: serial.into(), expiry, sig }
 }
 
 /// [`permit_on`] this server, minted now, named [`SERIAL`].
@@ -43,6 +43,7 @@ fn unsigned(from: &str, plot: &str, serial: &str, expiry: u64, at: u64) -> HeldP
         aud: SERVER.into(),
         plot: plot.into(),
         grantee: "did:hum:me".into(),
+        may: PermitMay::Build,
         serial: serial.into(),
         expiry,
         sig: "c2ln".into(),
@@ -64,7 +65,7 @@ fn the_permit_note_round_trips_and_a_bad_one_is_still_a_note() {
     let p = permit(1, "r0-32-0", 2, NOW + 30 * DAY);
     let text = note_text(&p);
     assert!(text.starts_with("[[hum:permit:v1]]{\"issuer\":\""), "the marker, then the permit's JSON: {:?}", humanity_core::text::prefix(&text, 40));
-    let order: Vec<usize> = ["\"issuer\":", "\"aud\":", "\"plot\":", "\"grantee\":", "\"serial\":", "\"expiry\":", "\"sig\":"]
+    let order: Vec<usize> = ["\"issuer\":", "\"aud\":", "\"plot\":", "\"grantee\":", "\"may\":", "\"serial\":", "\"expiry\":", "\"sig\":"]
         .iter()
         .map(|k| text.find(k).unwrap_or_else(|| panic!("{k} in the note")))
         .collect();
@@ -124,8 +125,12 @@ fn a_permit_is_kept_only_from_its_giver_for_me_on_this_server() {
         let mut p = good.clone();
         p.expiry = NOW + 92 * DAY;
         let signer = DilithiumKeypair::from_seed(&derive_dilithium_seed(&[1; 32]));
-        p.sig = B64.encode(signer.sign(plot_permit_preimage(SERVER, "r0-32-0", &me, SERIAL, p.expiry).as_bytes()));
+        p.sig = B64.encode(signer.sign(plot_permit_preimage(SERVER, "r0-32-0", &me, "build", SERIAL, p.expiry).as_bytes()));
         p
+    };
+    let to_come_in = {
+        let sig = build_plot_permit(&[1; 32], SERVER, "r0-32-0", &me, "come_in", SERIAL, NOW + DAY, NOW).expect("minted");
+        Permit { may: PermitMay::ComeIn, expiry: NOW + DAY, sig, ..good.clone() }
     };
     let rows: Vec<(&str, Permit, &str, Result<(), Arrival>)> = vec![
         ("Ada's permit, from Ada", good.clone(), ada, Ok(())),
@@ -133,6 +138,8 @@ fn a_permit_is_kept_only_from_its_giver_for_me_on_this_server() {
         ("a permit Ada gave Cy", permit(1, "r0-32-0", 3, NOW + DAY), ada, Err(Arrival::NotForMe)),
         ("a permit that ran out", permit_on(SERVER, 1, "r0-32-0", 2, SERIAL, NOW - DAY, NOW - 10 * DAY), ada, Err(Arrival::RanOut)),
         ("a permit signed for 92 days", too_long, ada, Err(Arrival::TooLong)),
+        ("a permit to build made out of one to come in", Permit { may: PermitMay::Build, ..to_come_in.clone() }, ada, Err(Arrival::DoesNotCheckOut)),
+        ("a permit to come in", to_come_in, ada, Ok(())),
         ("a permit whose signature is not one", Permit { sig: "bm90LWEtc2ln".into(), ..good.clone() }, ada, Err(Arrival::DoesNotCheckOut)),
         (
             "a permit whose serial is not the one signed",
@@ -201,7 +208,8 @@ fn ended_permits_leave_both_lists_after_the_kept_days() {
 /// WHAT THIS SESSION MAY USE (plan sections 3.2 and 3.7). Of the permits held, only one the
 /// relay said works, for a plot of this ship that is not my own, and not run out, is usable:
 /// here r0-32-0. Not r0-38-0 (still being checked), r0-28-0 (refused), r0-40-0 (ran out since the check), r0-30-0 (my
-/// own plot) or p99 (not on this ship). And a given permit sent before a restart, whose send
+/// own plot) or p99 (not on this ship). r0-46-0, whose permit is to come in, is one to walk into and not one to
+/// build on. And a given permit sent before a restart, whose send
 /// is no longer in memory, reads as unconfirmed; one still on its way reads as on its way.
 /// Seen red 2026-10-12 with the verdict filter removed from `usable_plots`: left `{"p1",
 /// "p3", "p4", "p6"}`, right `{"p1"}`.
@@ -216,16 +224,18 @@ fn only_a_working_permit_for_a_plot_of_this_ship_is_usable() {
         ("r0-30-0", NOW + DAY, Some(Verdict::Works)),
         ("p99", NOW + DAY, Some(Verdict::Works)),
         ("r0-24-0", NOW + DAY, None),
+        ("r0-46-0", NOW + DAY, Some(Verdict::Works)),
     ];
-    let held: Vec<HeldPermit> = rows.iter().map(|(plot, expiry, _)| unsigned("ada", plot, SERIAL, *expiry, 1)).collect();
+    let mut held: Vec<HeldPermit> = rows.iter().map(|(plot, expiry, _)| unsigned("ada", plot, SERIAL, *expiry, 1)).collect();
+    held.last_mut().expect("r0-46-0's").permit.may = PermitMay::ComeIn;
     for (h, (_, _, v)) in held.iter().zip(rows.iter()) {
         if let Some(v) = v {
             hh.verdicts.insert(PermitKey::of(h), Judged { verdict: *v, at: 0.0 });
         }
     }
     let on_ship = |p: &str| p != "p99";
-    let usable = hh.usable_plots(&held, on_ship, NOW);
-    assert_eq!(usable, BTreeSet::from(["r0-32-0".to_string()]));
+    assert_eq!(hh.usable_plots(&held, PermitMay::ComeIn, on_ship, NOW), BTreeSet::from(["r0-32-0", "r0-46-0"].map(String::from)), "to walk into");
+    assert_eq!(hh.usable_plots(&held, PermitMay::Build, on_ship, NOW), BTreeSet::from(["r0-32-0".to_string()]), "to build on");
 
     let gone = given("bo", "r0-30-0", SERIAL, NOW + DAY, GivenState::OnItsWay { reference: "before-restart".into() });
     assert_eq!(hh.given_state(&gone), GivenState::Unconfirmed, "its send is not in memory any more");

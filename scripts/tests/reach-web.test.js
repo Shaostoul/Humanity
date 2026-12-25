@@ -1906,8 +1906,8 @@ test("10m R3: a pass of mine still on its way goes too when my other device with
 /** A permit note's text, the shape the desktop app sends (crates/humanity-systems/src/construction/shared.rs Permit). */
 function permitNoteText(marker, issuer, plot, serial) {
   return marker + JSON.stringify({
-    issuer, server: SERVER, plot, grantee: "did:hum:7Wq2nXhVbA1kPz9cR3tYfE", serial,
-    expiry: 1767225600, sig: b64(`hum/permit/v2\n${SERVER}\n${plot}`),
+    issuer, aud: "relay.example", plot, grantee: "did:hum:7Wq2nXhVbA1kPz9cR3tYfE", may: "build", serial,
+    expiry: 1767225600, sig: b64(`hum/permit/v4\nrelay.example\n${plot}`),
   });
 }
 

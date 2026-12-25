@@ -277,6 +277,9 @@ homes around you are drawn again when you save either one:
   how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth
   stones, or `round_mm` to 30 for river stones. Save it while the game runs and the walls near you are
   laid again.
+- `data/ship/open_house_sign.ron` says what the folding board at the gate of an open house looks like: its size, its colours,
+  how far it stands from the gate, and how many of them are drawn. It changes only what you see. Its words are
+  `home_door.sign_title` and `home_door.sign_line` in `data/i18n/en.json`. Save it while the game runs and the boards change.
 
 `data/ship/lawns.ron` says what grows on the ground, in the gardens, the parks and the town centre. Save it while the
 game runs and the grass near you grows again.

@@ -154,6 +154,8 @@ pub struct HomesArea {
     /// Household permits this session (ship homes 5b, net/household.rs): my plot, the server's
     /// word on each permit I hold, the plots open to me, permits on their way. Never saved.
     pub household: crate::net::household::Household,
+    /// Who is at my door, and the gate I stand at (gui/home_door.rs). Never saved.
+    pub door: crate::gui::home_door::HomeDoor,
     /// Where the dead player may wake and which they chose (gui/wake_view.rs, engine/wake.rs).
     pub wake: crate::gui::wake_view::WakeView,
 }
@@ -210,6 +212,7 @@ impl Default for HomesArea {
             walk_pace_speeds: vec![("realistic".into(), 1.4, 4.0), ("brisk".into(), 2.0, 6.0), ("simplified".into(), 5.0, 9.5)],
             fleet: Default::default(),
             household: Default::default(),
+            door: Default::default(),
             wake: Default::default(),
         }
     }
