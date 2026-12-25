@@ -157,7 +157,7 @@ fn reach_far_plane(state: &mut EngineState, (lo, hi): humanity_ship::ship_space:
 
 /// The ring's own light this frame, which every screenshot's done file carries (`ring_light`): the ship's
 /// hour, the light in lux, how far up the street lamps are and which side of the glass the eye is on. A rig's
-/// `ring_clock` holds inside and outside to one clock by it (scripts/lib/ring-clock-check.js, BUG-NEW-3).
+/// `ring_clock` holds inside and outside to one clock by it (scripts/lib/ring-clock-check.js, BUG-782).
 pub(crate) fn ring_json(state: &EngineState) -> serde_json::Value {
     state.zone_view.ring_now.map_or(serde_json::Value::Null, |(inside, hour, light)| {
         serde_json::json!({ "inside": inside, "hour": hour, "lux": light.lux, "street_lamps": state.zone_view.lamps_lit })
@@ -490,7 +490,7 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     world.rings.iter().any(|r| r.hides(eye, to, half))
 }
 
-/// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-NEW-3)
+/// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
 /// in the world ship's ring the camera is inside, or in
 /// the nearest one when it is outside them all; None far from them, and while the zone view has no ship or no sunline, when the Sun
 /// lights everything as before.

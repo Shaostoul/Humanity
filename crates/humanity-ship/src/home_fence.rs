@@ -19,7 +19,7 @@
 //! covered the same way, leaf by leaf (hedge_leaves.rs). Far (`near` false): either one's
 //! outline in a few faces.
 //!
-//! WHERE THE NEXT HOME'S HOUSE STANDS ON THE LINE there is none (BUG-NEW-21): a house and its warm glass
+//! WHERE THE NEXT HOME'S HOUSE STANDS ON THE LINE there is none (BUG-788): a house and its warm glass
 //! stand with their backs on their plot's edge, and the fence of the home behind runs on past them. Boards 6 cm thick
 //! are hidden in such a wall; a hedge or a stone wall would stand a quarter of a metre deep in the room behind it, so it
 //! ends where that wall begins (`Lines`).

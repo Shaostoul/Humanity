@@ -192,20 +192,13 @@ fn bodies<'a>(ship: &'a ShipStructure, entered: &'a Option<Entered>) -> impl Ite
 /// side no wall stands on, from the floor to the ceiling. The walk that finds the rooms takes such a hall and its garden for one
 /// room under the open air; its own box is the smaller, so whatever stands in the hall picks the hall. The openings' rooms are
 /// places in the list beside them.
-/// The player's half of a room shared with the home behind is none: its open side is the line between the two homes, and past it
-/// is the other half (`with_its_turned_half`). Taken for a hall it was the smaller box, so the windows went to it, and the other
-/// half was black by day (2026-12-25).
 pub fn hall_boxes(ship: Option<&ShipStructure>) -> (Vec<RoomBox>, Vec<RoomOpening>) {
     let (mut halls, mut ways) = (Vec::new(), Vec::new());
     let Some(ship) = ship else { return (halls, ways) };
     let entered = neighbour_rooms::entered(ship);
-    let shared = joined::own_ground(ship);
     for (body, o) in bodies(ship, &entered) {
         for mut hall in body.open_halls() {
             hall.room.center += o;
-            if shared.is_some_and(|g| joined::on_ground(g, (hall.room.center.x, hall.room.center.z))) {
-                continue;
-            }
             let b = room_box_in(body, o, &hall.room);
             let segs = walls_of(body, o, b.min.y, b.max.y);
             for (side, from, to) in hall.open {
@@ -754,6 +747,7 @@ mod tests {
 
     /// A ROOM TWO HOMES SHARE IS LIT AS ONE (docs/design/joined-homes.md, rung 2), whichever of the two is the player's: one box
     /// of light from house to house over the line at x 34, with each half's windows, and no room of the home behind's in it.
+    ///
     /// Seen red 2026-12-25 with the player's half taken for a hall open to a garden: "r0-32-0: what stands at [29.5, 1.7, 27.5] is lit by another room".
     #[test]
     fn a_shared_room_is_one_box_of_light() {
@@ -977,7 +971,7 @@ mod tests {
         assert!(windows >= 12, "{windows} windows and doors");
     }
 
-    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-NEW-6): the town hall's two roofs, 48 and 55 m along the
+    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-785): the town hall's two roofs, 48 and 55 m along the
     /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
     /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
     /// it and not the roof. They and the station's roofs on the square lie in one plane, so they are one layer to walk.

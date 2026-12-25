@@ -18092,7 +18092,7 @@ window.HOS_I18N_EN = {
         "name": "Real materials"
       },
       "real_or_game": {
-        "line": "Your real home and your home in the game, side by side.",
+        "line": "Your real life and the game, each in a place of its own.",
         "name": "Real or game"
       },
       "real_places": {

@@ -159,14 +159,11 @@ automating the real thing.
   and a nitrogen loop, pests with integrated pest management, per-crop nutrient
   removal, soil pH, pollination, weeds, humidity and fungal disease, and plants drawn
   at their real spacing, from cited extension and USDA sources (v0.1350 to v0.1378).
-- `[building]` <!-- ship_air weather --> Ship life support: air handlers return the water the crops breathe out
-  to the tanks, carbon dioxide and oxygen are a mass balance with a scrubber modelled
-  on the ISS's, the mushroom tents' own carbon dioxide counts, and there are two modes
-  (Station-supplied and Realistic). The energy meter is honest (solar and wind counted
-  at the home's real site, the generator shown apart as a backstop) and batteries carry
-  the night. Not closed yet: neither home's energy budget balances in either mode and
-  neither grows all its food; how to close them is the operator's call (v0.1377 to
-  v0.1384).
+- `[building]` <!-- ship_air weather --> Each ring of the ship keeps its own air. The plants make
+  oxygen, people and animals breathe it, and machines clean out the rest, as on a real space station.
+  Water is caught and used again. The ship helps your home along, so stuffy air is only a warning.
+  Choose Realistic in Settings and it makes you tired, and your power has to come from your own panels
+  and batteries. Still to do: a home cannot yet grow all the food its people eat.
 - `[done]` <!-- time_away moon --> Beds, chests and time away: a built bed sleeps the night, a built chest
   holds items across restarts, and the Barn's automated machines, the mining drone and
   livestock catch up by the time you were away, in single player; the multiplayer
@@ -174,10 +171,10 @@ automating the real thing.
 - `[done]` <!-- body_heat heart --> Body heat: the Gagge two-node heat balance (body heat, clothing, wind,
   humidity, wet clothes, sweating and shivering), in a Forgiving default mode and a
   Realistic one. Rest is a short nap; only a bed restores energy (v0.1388).
-- `[building]` <!-- library_guides journal --> The Library curriculum: plain-language guides to real skills, tied to
-  their sources. The newest, Growing Mushrooms and Testing and Correcting Soil, were
-  also checked claim by claim by an independent pass; more are being written. About
-  90 of 143 topics still have no guide.
+- `[building]` <!-- library_guides journal --> The Library teaches real skills in plain words: clean
+  water, growing and keeping food, first aid, power, repairs and more. Each guide says where its facts
+  come from. Nearly every topic we planned has something to read by now. Still to do: the last few,
+  mostly about finding wild food, and a second careful check of most of the others.
 - `[planned]` <!-- first_day steps --> First Playable arc: persistence depth, a 3D vitals HUD, walk-up
   stations, death and respawn, and a guided first day.
 - `[future]` <!-- real_home home --> Real-hardware control layer: bind a home to real monitoring and
@@ -264,12 +261,14 @@ of your identity, and your identity is portable across all of them.
   holds only what anyone may see: a field you keep for friends is left blank. A linked
   server that was down catches up when its link returns, and going unlisted or erasing
   your own account takes your profile off them (BUG-191, fixed 2026-10-12) (v0.1490.0).
-- `[building]` <!-- same_website website --> Web-to-native parity: rebuilding the web chat view to mirror the native
-  app one-to-one (Track W).
-- `[building]` <!-- linked_servers federation --> Federation activation: the admin panel to add, trust, pause and remove peer
-  servers is built (desktop and website), and a second operator-run relay, public.guide,
-  federates with united-humanity.us both ways (checked by hand on 2026-10-24). Next: vetted
-  third-party peers.
+- `[building]` <!-- same_website website --> The website does much of what the app does, and it looks
+  and works the same way, so you only learn it once. The menus and most of the pages match by now. Still
+  to do: some small things in Chat. The game itself runs only in the app.
+- `[building]` <!-- linked_servers federation --> Anyone can run a server of their own, and servers can
+  be linked, so that people on both talk in the same room. Two are linked today, united-humanity.us and
+  public.guide, and we run both. Whoever runs a server can add another, trust it, pause it or remove it
+  with a few presses. Still to do: links with servers that other people run, once we have a careful way
+  to check them.
 - `[planned]` <!-- groups_alone network --> Peer-to-peer groups Phases 3 to 5: relay-independent transport (a group
   survives even if its home relay dies) and serverless discovery.
 - `[planned]` <!-- everyone globe --> Everyone on Earth (`docs/design/eight-billion.md`, 2026-10-11): every feature
@@ -282,9 +281,10 @@ of your identity, and your identity is portable across all of them.
   that interoperate with the web client for live two-way audio, with RNNoise noise
   suppression and selectable transmit modes (open mic, push-to-talk, voice-activated,
   push-to-mute).
-- `[next]` <!-- better_voice speaker --> Native voice polish: per-peer volume and mute controls, web transmit-mode UI
-  parity, an in-process WebRTC test harness for CI, and graceful relay restart so
-  deploys do not drop active calls.
+- `[next]` <!-- better_voice speaker --> Step into a voice room and talk with whoever is there. You can
+  mute yourself, or speak only while you hold a key. On the website you can also turn one person up or
+  down, or mute only them. A call between two people carries on when the server restarts. Still to do:
+  choosing how loud each person is in the app too.
 - `[planned]` <!-- app_video video --> Native streaming and video: the screen-share and video transport native
   still lacks (web users have video today).
 - `[future]` <!-- live_shows film --> Regular self-hosted livestreaming from the relay via the Studio (OBS-like)
@@ -365,12 +365,10 @@ constitution rather than a promise.
   naming items you carry and a finished trade moving them (v0.1433.0, but the
   desktop app only received trade updates from v0.1437.0, BUG-113). Escrow
   waits on server-held inventories.
-- `[building]` <!-- vehicles car --> Vehicle pipeline (economy Phase 2, staged): kits deploy into real
-  vehicles (Stage 1, v0.677), the ship's printer at the dock makes whole vehicles
-  from their materials and parks them by your home (Stage 2, v0.679; at the dock
-  since 2026-12-22), and a summoned vehicle
-  DRIVES ITSELF to you (Stage 3 first slice, v0.680, with live production status in
-  v0.681). Remaining: follow-cam, take-over driving, and the buy-side order flow.
+- `[building]` <!-- vehicles car --> The big printer at the ship's dock makes whole vehicles out of real
+  amounts of metal, rubber and glass: cars, trucks, tractors, boats, even a small plane. A finished one
+  parks by your home. Press Summon and it drives to you by itself, and you can ride along with the
+  camera. Still to do: sitting at the wheel and driving it yourself.
 - `[future]` <!-- learning_paths steps --> Learning paths: complete a module, get peer-endorsed, unlock the next.
 - `[future]` <!-- hours watch --> Time-Bank: log and exchange hours of help as the on-ramp economy before
   anyone has money, so the poorest can participate from day one with skills and time.
@@ -387,13 +385,10 @@ constitution rather than a promise.
 A 3D educational world where you learn real survival and production skills by doing.
 The game teaches the homestead; the homestead is real.
 
-- `[building]` <!-- screens monitor --> In-world screens: native app pages, live feeds, video and the readable
-  web drawn on displays placed in the 3D world and driven by look-and-click; the
-  screens den they populate (the great room's east end); the websites database with
-  an embed-legality field per site. All six rungs are merged (v0.1313 to v0.1325), including the video player with
-  a seek bar, and the embed-legality placement gate (2026-09-25). The screens den
-  now holds the 30 fps cap with its walls live (the old 9 fps predates the shader
-  split). What remains: playback synchronised between players, and subtitles.
+- `[building]` <!-- screens monitor --> A screen on a wall of your home can show any page of the app,
+  and it works: look at a button and click. It can also play a video, show somebody's live picture, or
+  look through one of the ship's cameras. Still to do: one video that plays at the same moment for
+  everyone in the room, and subtitles.
 - `[done]` <!-- engine cube --> Engine: a wgpu PBR renderer, an ECS, and 40-plus game systems wired in.
 - `[done]` <!-- worlds globe --> World: icosphere planets with level-of-detail, voxel asteroids, and a
   ship-at-origin starting world.
@@ -431,33 +426,18 @@ The game teaches the homestead; the homestead is real.
   node instead of a generic anchor (grid S1). Coupled water/air/power consequence
   chains are live (cut the power, the cistern drains and the air scrubbers stop).
   Design in `docs/design/utility-wiring.md`.
-- `[building]` <!-- mothership rocket --> Mothership superstructure (v0.629 to v0.637, M1 + M2 shipped): the
-  homestead-to-fleet scale-up. ZONES (M1): a labelled bounded volume, the macro
-  analogue of a room, data-driven zone types, full gizmo interactivity (click / drag /
-  duplicate). RAIL (M2/M2b): a multi-stop rail node graph mirroring the road graph,
-  with animated rail cars so a line reads as living transit, not static topology. Grid
-  S2: per-utility usage meters + a home self-sufficiency fraction. M2c (v0.638.0)
-  populated the zones: residential slots clone the working home design, and every other
-  zone type gets a data-driven interior filler instead of an empty wireframe. Paused
-  awaiting the operator's steer on M1's editor architecture, M3 (the civic mall) and
-  grid S3 (multi-home substations). **Priority order confirmed: the player's own home
-  first**, because it has to work before anything mirrors from it, then mothership
-  population. Known gap: it draws through the same merged-vertex path as every other
-  homestead feature, which is fine at placeholder density and will need real instancing
-  before it scales. Design in `docs/design/mothership-superstructure.md`.
-- `[next]` <!-- together users --> Multiplayer co-presence + the character / server model: two players in one
-  world on the VPS; self-custodial local characters vs server-authoritative ones (open
-  vs closed Battle.net); the Play launcher with character select, homes, and a default.
+- `[building]` <!-- mothership rocket --> You live aboard a ship more than five kilometres long. Two
+  great rings turn, and that holds you to the floor as the Earth does. There is room for more than
+  30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
+  come back. Still to do: more places to visit, and a way across to the other ring.
+- `[next]` <!-- together users --> Play on a server and you meet the other people who are there. You see
+  them walk about with their names over their heads, and it is the same time of day for everyone. Still
+  to do: trying it with many people at once, and mending what we find.
 - `[planned]` <!-- walk_up person --> First Playable: walk-up stations, a 3D vitals HUD, and a guided first
   day (shared with the survival theme above).
-- `[next]` <!-- real_or_game door --> Real/fake multi-save model + real-life-first boot (revised 2026-06-30, was
-  a blanket "sim opt-out toggle," rejected as confusing). Every save's houses and
-  characters carry a real or fake flag; real ones map to actual life (the operator's
-  real house, car, furniture, clothing, entered as data), fake ones are today's sim
-  sandbox. Default app state is real-life; the sim/game world loads only for a
-  fake-flagged save or an explicit Settings opt-in, not unconditionally on boot like
-  today's early-dev Esc-from-chat shortcut. Detailed scope in `docs/PRIORITIES.md`
-  TIER 2 item 9.
+- `[done]` <!-- real_or_game door --> The app keeps your real life and the game apart. Life and Stuff
+  are about your real days and the things you own; the game waits behind Play, and nothing you do there
+  touches the rest.
 - `[future]` <!-- one_crew heart --> Generation-Ship co-op: a shared life-support habitat where selfishness
   literally collapses the colony, the first mission-shaped multiplayer scenario.
 - `[future]` <!-- sage info --> AI Mentor "Sage": a first-class NPC citizen with its own identity and a
@@ -522,10 +502,12 @@ This layer is not optional.
 - `[done]` <!-- languages translate --> Localization in 5 languages (English, Spanish, French, Japanese, Chinese).
 - `[done]` <!-- big_picture clipboard --> The Mission Dashboard: makes "what I am doing" and "what we are doing
   together" instantly clear to anyone.
-- `[building]` <!-- start_guides journal --> Three-audience onboarding: clear, separate getting-started guides for
-  standard users, server admins, and AI agents (this refactor).
-- `[building]` <!-- hints info --> A tooltip on every interactive element, in plain language: the controls of 22
-  pages have one so far (v0.1544.0), and a check fails when a page gains a control without one.
+- `[building]` <!-- start_guides journal --> There are three guides for getting started: one for
+  everybody, one for people who want to run a server for their community, and one for AIs that take
+  part. Pick yours and start at the top.
+- `[building]` <!-- hints info --> Rest the mouse on something you can press and a short line says what
+  it does. Most of the app has these lines now, and no new button is added without one. Still to do: the
+  last few hundred.
 - `[done]` <!-- first_minutes play --> A "first 5 minutes" guided tour for brand-new users (v0.1544.0), in the desktop app
   and on the website: the recovery phrase written on paper, a first message, the first steps in
   the world, then where help lives. It can be skipped or picked up again later.
@@ -561,14 +543,10 @@ Every operator gets the same sovereignty tools, not just the original.
   (v0.470).
 - `[done]` <!-- parts_checked search --> First dependency security audit (`cargo audit` on the cadence): three TLS
   certificate-validation advisories patched via a rustls-webpki upgrade (v0.470).
-- `[building]` <!-- run_from_app ops --> In-app ops console: bring every admin action into the app (the GUI-first
-  mandate), paying down the CLI-only debt. Concrete driving case (2026-06-30): the
-  operator should be able to edit what a hosted website shows from the HumanityOS exe
-  on their own PC, authenticated by their existing admin-tiered Dilithium identity, no
-  SSH required, and no one without that admin role should be able to. The native
-  Server Settings service-control bridge already does this for relay ops; the web
-  admin surface is still read-only (`web/pages/server-settings.html`/`server-settings-app.js` has a single
-  GET, no mutating calls) and is the next parity gap to close.
+- `[building]` <!-- run_from_app ops --> Running a server should not take a computer expert. Its owner
+  can look after members, answer reports, link other servers and make backups in the app, by pressing
+  buttons, and can do many of these things on the website too. Still to do: about twenty jobs that still
+  have to be typed as commands. The app lists them, so nobody has to guess.
 - `[future]` <!-- many_sites website --> Multi-site hosting from one relay: united-humanity.us is the first
   HumanityOS-branded site; the operator may stand up additional branded sites
   (candidates floated 2026-06-30: public.guide, shaostoul.com, project.universe,

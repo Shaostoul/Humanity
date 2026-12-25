@@ -298,7 +298,7 @@ mod tests {
         assert!((snow / 20_000.0).log2().abs() < 0.4, "an even view of 20,000 nits reads {snow}");
     }
 
-    /// A DARK ROOF OVER A SUNLIT STREET DOES NOT OPEN THE EYE FOR IT (BUG-NEW-5): the light part of the view counts for the light it
+    /// A DARK ROOF OVER A SUNLIT STREET DOES NOT OPEN THE EYE FOR IT (BUG-784): the light part of the view counts for the light it
     /// sends, so half a view of roof lifts the slabs under it a fifth less than it did. A view as bright all over reads as
     /// before, and so does the same dark and bright in a room or at night.
     #[test]

@@ -872,7 +872,7 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
             }
         }
     }
-    // The streets, the front walks and the paths of the shared places, which no plan lays (BUG-NEW-4).
+    // The streets, the front walks and the paths of the shared places, which no plan lays (BUG-783).
     let (plain, bands) = (humanity_ship::paved_ways::street_look(), streets.map(Streets::looks).unwrap_or_default());
     for w in humanity_ship::paved_ways::paved_ways(ship, &view, streets) {
         if let Some(look) = w.look.map_or(plain, |l| bands.get(l).copied()) {

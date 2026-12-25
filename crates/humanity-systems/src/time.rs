@@ -1017,7 +1017,7 @@ mod one_clock_tests {
         assert_eq!(short.season, Season::Autumn);
     }
 
-    /// THE SHIP KEEPS ITS OWN HOUR (BUG-NEW-3, 2026-12-24): over Silverdale its noon is 20:10 and its midnight
+    /// THE SHIP KEEPS ITS OWN HOUR (BUG-782, 2026-12-24): over Silverdale its noon is 20:10 and its midnight
     /// 8:10 by the clock of longitude 0, whoever looks; on a longer day its dial still has noon at 12. Seen
     /// red with that clock's own hour, which the ring's daylight went by for whoever stood outside.
     #[test]
