@@ -6411,7 +6411,9 @@ fn snapshot_home_show() {
         ctx.root_ui(|root| {
             egui::CentralPanel::default().show(root, |ui| {
                 crate::gui::home_look::draw_card(ui, theme, state);
-                let copy = crate::engine::home_look::example(std::path::Path::new("data")).expect("the example can be shown");
+                let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead");
+                let home = humanity_systems::persistence::SavedHome { design, machines: Default::default() };
+                let copy = humanity_systems::home_copy::HomeCopy::of(humanity_core::i18n::t("home_look.example_name"), "homestead", &home, &[]).expect("a copy");
                 let save = humanity_systems::persistence::WorldSave::new_offline(String::new(), String::new());
                 let back = Back { slot: Default::default(), save, at: Default::default(), pairing: String::new(), solo: true };
                 state.homes.look.now = Some(Looking { copy, n: 1, back });

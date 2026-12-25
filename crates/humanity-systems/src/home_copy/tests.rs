@@ -143,7 +143,16 @@ fn places(v: &Value, at: &str, kind: &str, into: &mut BTreeMap<String, String>) 
 /// from the home as it is written, so a field a home gains later is tried too, without anybody thinking of it.
 #[test]
 fn no_text_of_a_home_reaches_the_copy_unless_the_game_gave_it() {
-    let (home, _) = lived_in();
+    let (mut home, _) = lived_in();
+    // A few of each kind of thing, the marked ones among them: a text has the same places in a small home.
+    let (body, m) = (&mut home.design.body, &mut home.machines);
+    body.walls.retain(|w| !w.openings.is_empty() || w.finish.left.skirting.is_some());
+    body.walls.truncate(3);
+    body.floors.truncate(3);
+    body.lights.truncate(3);
+    body.zones.truncate(3);
+    m.instances.truncate(3);
+    m.connections.drain(..m.connections.len() - 2);
     let whole = serde_json::to_value(&home).unwrap();
     let mut at = BTreeMap::new();
     places(&whole, "", "", &mut at);
