@@ -42,8 +42,8 @@ pub(crate) fn pack_normal(n: Vec3) -> f32 {
 }
 
 /// The way a corner looks, whether its mesh has been told of its edges (`mark`) or not. Twin of `corner_of`.
-/// Only the app cuts a told mesh (`by_plate`), so the server's build is without it.
-#[cfg(any(feature = "native", test))]
+/// Only the app cuts a told mesh (`by_plate`), so the server's build is without it, and without the tests below, which read by it.
+#[cfg(feature = "native")]
 pub(crate) fn direction(v: &Vertex) -> Vec3 {
     let n = v.normal[0];
     if n < 1.5 {
@@ -221,6 +221,6 @@ pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
     (out, turned)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "soft_edges_tests.rs"]
 mod tests;
