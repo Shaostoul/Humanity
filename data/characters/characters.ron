@@ -104,7 +104,7 @@
                 "hands": Skin,
             },
             // What a player wears when their look does not say (2026-11-09, the look): by body, the
-            // hair, brows and lashes (garments.ron ids), the ages of their photographed skin
+            // hair, brows and lashes (garments.ron ids; hair by its hair.ron id too), the ages of their photographed skin
             // (skins.ron: light or dark follows their skin colour) and each outfit slot's cosmetic
             // (cosmetics.csv ids), each list's item picked by a stable hash of who they are.
             dress: {
@@ -192,14 +192,14 @@
             // The crew's working clothes: overalls and work shoes for everyone, their own hair.
             dress: {
                 "female": (
-                    hair: ["ponytail01", "bob02", "braid01", "short03", "afro01"],
+                    hair: ["ponytail01", "bob02", "braid01", "short03", "hair_afro", "hair_ringlets", "hair_short_coils", "hair_side_part"],
                     brows: ["eyebrow001", "eyebrow005", "eyebrow007", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
                     skin: ["young", "young", "middle", "middle", "old"],
                     outfit: { "chest": ["mh_male_worksuit01", "mh_female_sportsuit01"], "feet": ["mh_shoes02", "mh_shoes05"] },
                 ),
                 "male": (
-                    hair: ["short02", "short01", "short04", "afro01"],
+                    hair: ["short02", "short01", "short04", "hair_afro", "hair_short_coils", "hair_side_part"],
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
                     skin: ["young", "young", "middle", "middle", "old"],
@@ -265,14 +265,14 @@
             // No overalls: the chest shows its own colour.
             dress: {
                 "female": (
-                    hair: ["ponytail01", "bob02", "braid01", "short03", "afro01"],
+                    hair: ["ponytail01", "bob02", "braid01", "short03", "hair_afro", "hair_ringlets", "hair_short_coils", "hair_side_part"],
                     brows: ["eyebrow001", "eyebrow005", "eyebrow007", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
                     skin: ["young", "young", "middle", "middle", "old"],
                     outfit: { "feet": ["mh_shoes02", "mh_shoes05"] },
                 ),
                 "male": (
-                    hair: ["short02", "short01", "short04", "afro01"],
+                    hair: ["short02", "short01", "short04", "hair_afro", "hair_short_coils", "hair_side_part"],
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
                     skin: ["young", "young", "middle", "middle", "old"],
@@ -337,7 +337,7 @@
             },
             dress: {
                 "female": (
-                    hair: ["bob01", "long01", "ponytail01", "bob02", "braid01", "afro01", "short03"],
+                    hair: ["bob01", "long01", "ponytail01", "bob02", "braid01", "short03", "hair_afro", "hair_bob", "hair_fringe", "hair_long_straight", "hair_ringlets", "hair_short_coils", "hair_wavy"],
                     brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow006", "eyebrow007", "eyebrow010"],
                     lashes: ["eyelashes01", "eyelashes02"],
                     skin: ["young", "young", "middle", "middle", "old"],
@@ -347,7 +347,7 @@
                     },
                 ),
                 "male": (
-                    hair: ["short01", "short02", "short03", "short04", "afro01"],
+                    hair: ["short01", "short02", "short03", "short04", "hair_afro", "hair_ringlets", "hair_short_coils", "hair_side_part", "hair_wavy"],
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow011", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
                     skin: ["young", "young", "middle", "middle", "old"],

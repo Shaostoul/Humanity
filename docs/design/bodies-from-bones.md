@@ -219,7 +219,9 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   from straight to tight coils (how wide a curl winds, how far it goes in one turn, whether it falls or stands, how it
   frizzes), and the styles. A style is its length on top, at the sides and at the nape, how curly it is, and where it has
   them, a parting, a fringe, a level cut or a cut to a ball. Eight so far: long and straight, long waves, ringlets, afro,
-  short coils, short with a side parting, a bob, a fringe. MakeHuman's ten models stay beside them.
+  short coils, short with a side parting, a bob, a fringe. MakeHuman's ten models stay beside them. The crew and the
+  people of a town wear both, picked by who they are and never by their skin (`dress` in `characters.ron`, since
+  2026-12-25; before that nobody but the starting faces had grown hair).
 - **How it grows** (`hair.rs`): some 700 roots are spread evenly over the scalp inside the hairline. From each a line grows in
   short steps: out of the skin, the way the style combs it, bending down as fast as its curl lets it. It lies on whatever is
   under it, the head, a collar or a shoulder (which it slides off), so it fits every head, body and shirt. A strip of the
