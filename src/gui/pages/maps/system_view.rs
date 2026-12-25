@@ -498,14 +498,14 @@ pub(super) fn draw_system_view(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
     if state.tools.maps.diagram {
         labels::paint_with_halo(&paint, theme, rect.center_top() + Vec2::new(-150.0, 70.0), t("maps.diagram.banner").to_string(), 13.0, theme.warning());
     }
+    let under = super::follow_row::draw(ui, theme, state, rect);
     if stats.belt_points > 0 {
         let credit = t("maps.belts_credit");
-        paint.text(Pos2::new(rect.right() - 8.0, rect.top() + 66.0), Align2::RIGHT_TOP, credit, egui::FontId::proportional(9.5), theme.text_muted());
+        paint.text(Pos2::new(under.right() - 8.0, under.top() + 66.0), Align2::RIGHT_TOP, credit, egui::FontId::proportional(9.5), theme.text_muted());
     }
-    overlays::draw_layer_bar(ui, theme, state, rect, band);
-    super::ship_view::draw_picker(ui, theme, state, rect);
-    super::search::draw_panel(ui, theme, state, rect);
-    controls::draw_follow_row(ui, theme, state, rect);
+    let bar = overlays::draw_layer_bar(ui, theme, state, under, band);
+    super::ship_view::draw_picker(ui, theme, state, under);
+    super::search::draw_panel(ui, theme, state, under, bar);
     stats.ms = started.elapsed().as_secs_f32() * 1000.0;
     state.tools.maps.symbology = stats;
     controls::advance(state);

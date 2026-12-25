@@ -237,6 +237,7 @@ pub struct Theme {
     /// the press has landed, before anything happens.
     #[serde(default = "default_pressed_fill")]
     pub pressed_fill: C,
+    pub badge_owner: C,
     pub badge_admin: C,
     pub badge_mod: C,
     pub badge_verified: C,
@@ -951,6 +952,7 @@ impl Theme {
     // Badge palette accessors. The badge_* tokens were previously only reachable
     // through `Theme::c32(&theme.badge_x)`; these give call sites the same shape
     // as every other token so a role badge never needs a literal.
+    pub fn badge_owner(&self) -> Color32 { Self::c32(&self.badge_owner) }
     pub fn badge_admin(&self) -> Color32 { Self::c32(&self.badge_admin) }
     pub fn badge_mod(&self) -> Color32 { Self::c32(&self.badge_mod) }
     pub fn badge_verified(&self) -> Color32 { Self::c32(&self.badge_verified) }
@@ -1425,6 +1427,7 @@ pub(crate) fn default_theme() -> Theme {
         hover_outline: default_hover_outline(),
         hover_glow_color: default_hover_glow_color(),
         pressed_fill: default_pressed_fill(),
+        badge_owner: (0.43, 0.353, 0.9, 1.0),
         badge_admin: (0.9, 0.5, 0.13, 1.0),
         badge_mod: (0.15, 0.68, 0.38, 1.0),
         badge_verified: (0.2, 0.58, 0.85, 1.0),

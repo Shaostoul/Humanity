@@ -53,6 +53,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // Labels project where the scene pass draws the home (v0.911: the ghost-markers half of the
     // vanishing-home bug).
     state.gui_state.world.home_frame = state.home_frame();
+    // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
+    crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until

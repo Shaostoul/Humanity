@@ -2253,7 +2253,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // Col 1 — swatch + label.
                 ui.horizontal(|ui| {
                     let (sw, _) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
-                    ui.painter().rect_filled(sw, 3.0, parse_role_color_ss(&draft.color, theme));
+                    ui.painter().rect_filled(sw, 3.0, widgets::role_badge::color(&draft.color).unwrap_or(theme.text_muted()));
                     ui.add_space(theme.spacing_xs);
                     if is_built_in {
                         ui.label(
@@ -2678,19 +2678,6 @@ fn send_role_upsert(state: &GuiState, role: &crate::relay::storage::RoleDef) {
             client.send(&role_limits::upsert_frame(role).to_string());
         }
     }
-}
-
-/// Local hex→Color32 for the roles editor swatch (server_settings.rs has
-/// no access to chat.rs::parse_role_color). #RRGGBB, theme fallback.
-fn parse_role_color_ss(hex: &str, theme: &Theme) -> Color32 {
-    let h = hex.trim().trim_start_matches('#');
-    // Six hex digits, read whole: the colour comes from the server, and cutting other text two
-    // bytes at a time could fall inside a character and panic (BUG-340).
-    if h.len() == 6 && h.bytes().all(|c| c.is_ascii_hexdigit()) {
-        let [_, r, g, b] = u32::from_str_radix(h, 16).unwrap_or(0).to_be_bytes();
-        return Color32::from_rgb(r, g, b); // theme-exempt: data-driven role color
-    }
-    theme.text_muted()
 }
 
 /// Compact int input with min/max bounds. Used for char-limit + upload-MB rows.

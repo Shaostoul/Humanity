@@ -1107,6 +1107,36 @@ mod tests {
     type TestSocket =
         tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
 
+    /// A QUICK RECONNECT STAYS ON THE LIST (BUG-765, 2026-12-25). A page is loaded again: its old socket
+    /// closes, and the new one signs in while the old one's teardown is under way. The new one stays on
+    /// the list of who is here.
+    ///
+    /// The test holds that moment open: `peers` until the old socket has left the live set, then every
+    /// connection the database is read through, where the teardown reads the person's role, while it
+    /// puts the new socket on the list as a sign-in does.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list() {
+        use futures::StreamExt;
+        const NEWER: u64 = 9_000_000;
+        let (state, port) = spawn_relay("quick_reconnect", Features::default()).await;
+        let (mut old, key) = bind_socket(&state, port, [58u8; 32], Some("Reloads"), 1).await;
+        // Its sign-in is over once nothing more is said to it.
+        while tokio::time::timeout(std::time::Duration::from_millis(300), old.next()).await.is_ok_and(|m| m.is_some()) {}
+
+        let list = state.peers.write().await;
+        drop(old);
+        assert!(wait_until(|| async { !state.live_conns.read().await.sockets.contains_key(&key) }).await, "test setup: the old socket left");
+        let reads: Vec<_> = (0..state.db.read_pool.max_size()).map(|_| state.db.read_pool.get().expect("a connection to read through")).collect();
+        drop(list);
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let back = crate::relay::relay::Peer { public_key_hex: key.clone(), display_name: Some("Reloads".into()), upload_token: None, conn_id: NEWER };
+        state.peers.write().await.insert(key.clone(), back);
+        drop(reads);
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let on_the_list = state.peers.read().await.get(&key).map(|p| p.conn_id);
+        assert_eq!(on_the_list, Some(NEWER), "back, and taken off the list by the old socket's teardown");
+    }
+
     /// The id of the identity's one live socket (call it while only one is open).
     async fn only_conn(state: &std::sync::Arc<crate::relay::relay::RelayState>, key: &str) -> u64 {
         let live = state.live_conns.read().await;

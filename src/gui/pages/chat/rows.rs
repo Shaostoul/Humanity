@@ -378,7 +378,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
             // overlaps the pill (operator-reported bug).
             // Reactions of people we blocked are not counted or shown (step C).
             let reactions = crate::engine::block::visible_reactions(state, &msg.reactions);
-            let pill_width = compute_pill_width(ui.ctx(), theme, &msg.timestamp, &reactions);
+            let mark_room = outbox::mark_room(theme, msg, &state.profile.profile_public_key);
+            let pill_width = mark_room + compute_pill_width(ui.ctx(), theme, &msg.timestamp, &reactions);
 
             // The @mentions of people here, highlighted and opening their profile (operator
             // request 2026-05-15), read as every part of the app and the server reads them (core
@@ -427,6 +428,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, activ
                 }
             }
             pill_rect_for_msg = row_resp.pill_rect;
+            if pill_rect_for_msg != egui::Rect::NOTHING {
+                pill_rect_for_msg.min.x += mark_room; // the sent mark stands in front of the time
+            }
             if let Some(ref a) = row_resp.deferred_avatar {
                 deferred_avatars.push(a.clone());
             }
