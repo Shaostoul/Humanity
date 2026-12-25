@@ -121,6 +121,8 @@ pub struct RingShade {
     /// Mean radiance (irradiance over pi) from overhead and from the ground.
     pub from_above: [f32; 3],
     pub from_below: [f32; 3],
+    /// How much of `from_above` the roof's own panes send, a sky by day (data/ship/sunline.ron `sky`).
+    pub panes: [f32; 3],
     /// The deck's radius from the axis, and the two ends of the rings along the axis from the point
     /// nearest the camera (`RingPlace::ends_m`), metres.
     pub floor_radius_m: f32,
@@ -136,10 +138,13 @@ pub struct RingShade {
 
 impl RingShade {
     /// `CameraUniforms::ring_shade`: from above, with the deck's radius (0 while there is none);
-    /// from below; the ring's ends, and the strip's share along the ship and half width.
+    /// from below, with the panes' part of the first, 8 bits a colour in one whole number; the ring's ends, and the strip's
+    /// share along the ship and half width.
     pub fn rows(&self) -> [[f32; 4]; 3] {
         let (a, b) = (self.from_above, self.from_below);
-        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], 0.0], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m]]
+        let part = |i: usize| (self.panes[i] / a[i].max(1.0e-20) * 255.0).round().clamp(0.0, 255.0);
+        let panes = part(0) * 65536.0 + part(1) * 256.0 + part(2);
+        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], panes], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m]]
     }
 
     /// The point of the deck under `eye`, `up` its up.
