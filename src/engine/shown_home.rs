@@ -17,11 +17,13 @@ use std::time::{Duration, Instant};
 use glam::{Quat, Vec3};
 use humanity_ship::crowd_nav::Footprint;
 use humanity_ship::shown_home::{Shown, ShownHome};
-use humanity_systems::home_copy::HomeCopy;
+use humanity_systems::grow_machines::GrowMedium;
+use humanity_systems::home_copy::{HomeCopy, ShownCrop};
 
-use crate::engine::home_meshes::{machine_body_mesh, new_slot, park_slot, Slot};
+use crate::engine::home_meshes::{grow_spot, machine_body_mesh, new_slot, park_slot, plot_m2, Slot};
 use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
-use crate::engine::state::EngineState;
+use crate::engine::state::{EngineState, GrowSpot};
+use crate::gui::TowerConfig;
 use crate::net::open_rooms::{fetch, To};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::RenderObject;
@@ -56,7 +58,7 @@ enum Stage {
     Coming(Receiver<Result<HomeCopy, String>>),
     /// Read, and waiting for the last one to be gone.
     Here(Box<HomeCopy>),
-    Reading(Arc<ShownHome>, Receiver<Models>),
+    Reading(Arc<ShownHome>, Vec<ShownCrop>, Receiver<Models>),
     /// On the graphics card, or on its way there (`Made`).
     Making,
     /// There is none to show; asked for again then.
@@ -67,7 +69,8 @@ enum Stage {
 struct Made {
     home: Arc<ShownHome>,
     models: Models,
-    towers: Vec<crate::gui::TowerConfig>,
+    towers: Vec<TowerConfig>,
+    grown: Arc<Vec<Grown>>,
     /// The bodies made so far, each piece like another drawn with the same ones.
     bodies: HashMap<String, Vec<Body>>,
     solid: Vec<RenderObject>,
@@ -75,6 +78,14 @@ struct Made {
     /// How many of its pieces are made, and how many slots they took.
     pieces: usize,
     slots: usize,
+}
+
+/// A grow machine of a home shown, by an id no machine of one's own has, and what grows in it.
+pub(crate) struct Grown {
+    pub(crate) spot: GrowSpot,
+    pub(crate) crops: Vec<ShownCrop>,
+    /// The floor of one of its plots, m2; None for a tower's cups.
+    pub(crate) plot_m2: Option<f32>,
 }
 
 #[derive(Clone, Copy)]
@@ -149,21 +160,22 @@ pub(crate) fn step(state: &mut EngineState) {
             }
             Err(TryRecvError::Disconnected) => Stage::None(now + ASK_AGAIN),
         },
-        Stage::Here(copy) if state.shown_homes.made.is_none() => match place(state, &near.plot, *copy) {
+        Stage::Here(copy) if state.shown_homes.made.is_none() => match place(state, &near.plot, &copy) {
             Some(home) => {
                 let from = read(state, &home);
-                Stage::Reading(home, from)
+                Stage::Reading(home, copy.crops, from)
             }
             None => Stage::None(now + ASK_AGAIN),
         },
-        Stage::Reading(home, from) => match from.try_recv() {
-            Err(TryRecvError::Empty) => Stage::Reading(home, from),
+        Stage::Reading(home, crops, from) => match from.try_recv() {
+            Err(TryRecvError::Empty) => Stage::Reading(home, crops, from),
             Err(TryRecvError::Disconnected) => Stage::None(now + ASK_AGAIN),
             Ok(models) => {
                 keep_materials(state, &models, divisor(state));
                 let towers = crate::gui::load_tower_configs(state.asset_manager.data_dir());
+                let grown = Arc::new(growing(&home, crops, &state.gui_state.homes.grow_media, &towers));
                 let (bodies, solid, clear) = Default::default();
-                state.shown_homes.made = Some(Made { home, models, towers, bodies, solid, clear, pieces: 0, slots: 0 });
+                state.shown_homes.made = Some(Made { home, models, towers, grown, bodies, solid, clear, pieces: 0, slots: 0 });
                 Stage::Making
             }
         },
@@ -190,11 +202,31 @@ fn ask(state: &EngineState, to: &To) -> Stage {
 }
 
 /// Where everything of the copy stands on its plot.
-fn place(state: &EngineState, plot: &str, copy: HomeCopy) -> Option<Arc<ShownHome>> {
+fn place(state: &EngineState, plot: &str, copy: &HomeCopy) -> Option<Arc<ShownHome>> {
     let gui = &state.gui_state;
     let (ship, mine) = (gui.build.ship_structure.as_ref()?, gui.homes.home_machines.as_ref()?);
     let home = copy.home();
     ShownHome::on(ship, plot, &home.design, home.machines, mine).map(Arc::new)
+}
+
+/// What grows in `home`, by the machine it grows in; a plant whose machine did not come along is left out.
+fn growing(home: &ShownHome, crops: Vec<ShownCrop>, media: &[GrowMedium], towers: &[TowerConfig]) -> Vec<Grown> {
+    let mut out: Vec<Grown> = Vec::new();
+    for crop in crops {
+        // One sown by its tower's design grows in the first tower of it.
+        let design = format!("aeroponic_tower_{}", crop.at);
+        let of = |is: &dyn Fn(&Shown) -> bool| home.furniture.iter().find(|f| is(f));
+        let Some(f) = of(&|f| f.placed.id == crop.at).or_else(|| of(&|f| f.kind == design)) else { continue };
+        let id = format!("shown{}:{}", home.n, f.placed.id);
+        let at = out.iter().position(|g| g.spot.id == id).unwrap_or_else(|| {
+            let spot = grow_spot(&f.placed, &f.kind, &id, towers);
+            let medium = media.iter().find(|m| m.matches(&f.kind)).filter(|_| spot.helix.is_none());
+            out.push(Grown { plot_m2: medium.map(|m| plot_m2(spot.size, m)), spot, crops: Vec::new() });
+            out.len() - 1
+        });
+        out[at].crops.push(crop);
+    }
+    out
 }
 
 /// What Furniture detail divides a model's pictures by; 0: everything is drawn as plain boxes.
@@ -302,6 +334,16 @@ fn standing(state: &EngineState) -> Option<&Made> {
     state.shown_homes.made.as_ref().filter(|m| m.home.n == shown.n)
 }
 
+/// Which home stands as its owner built it, as a number no other in this run has.
+pub(crate) fn number(state: &EngineState) -> Option<u64> {
+    standing(state).map(|m| m.home.n)
+}
+
+/// What grows in it, for the plants' own drawing (home_meshes.rs `plan_plant_groups`).
+pub(crate) fn grown(state: &EngineState) -> Arc<Vec<Grown>> {
+    standing(state).map(|m| m.grown.clone()).unwrap_or_default()
+}
+
 /// Its furniture into this frame's draw lists, in ship metres (engine/frame_floor.rs lays it on the ring's floor).
 pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
     if let Some(made) = standing(state) {
@@ -339,5 +381,44 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
     match standing(state) {
         Some(made) => serde_json::json!({ "plot": made.home.plot, "pieces": made.home.furniture.len(), "walls": made.home.design.body.walls.len() }),
         None => serde_json::Value::Null,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use humanity_ship::machines::MachineHome;
+    use humanity_ship::ship_structure::ShipStructure;
+
+    /// WHAT ITS OWNER GROWS STANDS IN THEIR HOME: every plant of the example home, whose beds and towers are all planted, finds the machine it
+    /// grows in where the copy stands on somebody's plot, by an id that no machine of the visitor's own has; a plant whose machine
+    /// did not come along, as one in a closed room does not, is left out; and one sown by its tower's design is in a tower of it.
+    #[test]
+    fn a_shown_home_s_plants_stand_in_its_machines() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("the shipped ship assembles");
+        let mine = MachineHome::load(&data.join("machines/home.ron")).expect("the household's machines");
+        let copy = crate::engine::home_look::example(&data).expect("the example home");
+        let home = copy.home();
+        let home = ShownHome::on(&ship, "r0-32-0", &home.design, home.machines, &mine).expect("it fits");
+        let (media, towers) = (humanity_systems::grow_machines::load_grow_media(&data), crate::gui::load_tower_configs(&data));
+
+        let grown = growing(&home, copy.crops.clone(), &media, &towers);
+        assert!(copy.crops.len() > 100, "the example grows {} plants", copy.crops.len());
+        assert_eq!(grown.iter().map(|g| g.crops.len()).sum::<usize>(), copy.crops.len(), "each in its machine");
+        let plot = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the plot");
+        for g in &grown {
+            assert!(mine.all_instances().iter().all(|i| i.id != g.spot.id), "{} is a machine of the visitor's", g.spot.id);
+            let off = ship.off_plot(plot, (g.spot.pos.x, g.spot.pos.z));
+            assert_eq!(off, 0.0, "{} stands off its plot", g.spot.id);
+            assert!(g.plot_m2.is_some() != g.spot.helix.is_some(), "{}: cups, or plots with a floor", g.spot.id);
+        }
+        assert!(grown.iter().any(|g| g.spot.helix.is_some()) && grown.iter().any(|g| g.plot_m2.is_some()), "towers and beds");
+
+        let lost = ShownCrop { at: "gone_1".into(), ..copy.crops[0].clone() };
+        assert!(growing(&home, vec![lost], &media, &towers).is_empty());
+        let tower = home.furniture.iter().find_map(|f| f.kind.strip_prefix("aeroponic_tower_")).expect("a tower");
+        let by_design = growing(&home, vec![ShownCrop { at: tower.into(), ..copy.crops[0].clone() }], &media, &towers);
+        assert!(by_design.len() == 1 && by_design[0].spot.ty.ends_with(tower));
     }
 }

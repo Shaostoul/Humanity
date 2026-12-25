@@ -23,7 +23,7 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 8.
 - **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 645, ship 83, terrain 7.
-- **May be used by** (the plan): relay, gui, engine, base, app, big-part. **Used today by:** engine 886, gui 275, relay 48, net 1.
+- **May be used by** (the plan): relay, gui, engine, base, app, big-part. **Used today by:** engine 891, gui 275, relay 48, net 1.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,190 tests, and this runs exactly them, checked against every test's name:
 
@@ -39,10 +39,10 @@ just test-lib --crate humanity-systems
 | `inventory::placed::PlacedItem` | 26 | engine 18, gui 8 |
 | `persistence::live_save::active_home` | 19 | engine 14, gui 5 |
 | `construction` | 13 | engine 13 |
+| `grow_machines::GrowMedium` | 13 | engine 10, gui 3 |
 | `inventory::Inventory` | 12 | engine 12 |
 | `persistence::saves_dir` | 12 | engine 7, gui 4, relay 1 |
 | `construction::BlueprintRegistry` | 11 | engine 10, relay 1 |
-| `grow_machines::GrowMedium` | 10 | engine 7, gui 3 |
 | `inventory::containers::Container` | 10 | engine 10 |
 | `persistence::live_save::active_home_machines_path` | 10 | engine 10 |
 | `persistence::slot_path` | 10 | engine 9, gui 1 |
@@ -51,7 +51,7 @@ just test-lib --crate humanity-systems
 | `livestock::CreatureRegistry` | 9 | engine 7, gui 1, relay 1 |
 | `time::GameTime` | 9 | engine 9 |
 
-And 572 more items, 1,004 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
+And 573 more items, 1,006 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
 <!-- end generated -->
 
 ## Rules

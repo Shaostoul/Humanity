@@ -30,7 +30,7 @@ shared ship's rules are the same on both sides.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-ship/src/levels.rs` 204 of 200.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 16, `test-support` 7.
 - **May use** (the plan): core. **Uses today** (references in non-test code): core 148.
-- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 627, gui 258, systems 83, relay 82.
+- **May be used by** (the plan): systems, relay, gui, engine, base, app, big-part. **Used today by:** engine 629, gui 258, systems 83, relay 82.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 764 tests, and this runs exactly them, checked against every test's name:
 
@@ -46,8 +46,8 @@ just test-lib --crate humanity-ship
 | `ship_structure::ShipStructure` | 37 | engine 25, systems 5, gui 4, relay 3 |
 | `machines::MachineHome` | 29 | engine 21, gui 4, systems 3, relay 1 |
 | `ship_structure` | 22 | engine 18, relay 2, gui 1, systems 1 |
+| `machines::PlacedMachine` | 17 | engine 17 |
 | `lock_types::LockState` | 16 | engine 9, gui 7 |
-| `machines::PlacedMachine` | 16 | engine 16 |
 | `ship_structure::Plot` | 15 | engine 11, gui 4 |
 | `machines::ConduitEnd` | 13 | gui 9, engine 4 |
 | `door_panels::PanelPlacement` | 12 | engine 11, systems 1 |
@@ -58,7 +58,7 @@ just test-lib --crate humanity-ship
 | `structure::structure_type` | 11 | engine 6, gui 4, relay 1 |
 | `wall_collision::WallSegment` | 11 | engine 11 |
 
-And 380 more items, 783 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
+And 380 more items, 784 references (`node scripts/crate-cards.js --interface humanity-ship` lists them all).
 <!-- end generated -->
 
 ## Rules

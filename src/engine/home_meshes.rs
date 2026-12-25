@@ -1300,19 +1300,27 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
     // (grid across the footprint at top_y). Type looked up by instance id
     // (placements carry no catalog key).
     state.grow_positions.clear();
-    for p in placements {
-        if let Some(ty) = type_by_id.get(&p.id) {
-            state.grow_positions.push(GrowSpot {
-                ty: ty.clone(),
-                id: p.id.clone(),
-                pos: Vec3::new(p.pos.0, p.pos.1, p.pos.2),
-                yaw: p.rotation,
-                top_y: p.top_y,
-                size: p.size,
-                helix: crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty),
-            });
-        }
+    let typed = placements.iter().filter_map(|p| Some((p, type_by_id.get(&p.id)?)));
+    state.grow_positions.extend(typed.map(|(p, ty)| grow_spot(p, ty, &p.id, &tower_designs)));
+}
+
+/// Where the plants of machine `p`, a `ty` of the catalog, stand; known as `id`.
+pub(crate) fn grow_spot(p: &humanity_ship::machines::PlacedMachine, ty: &str, id: &str, towers: &[crate::gui::TowerConfig]) -> GrowSpot {
+    GrowSpot {
+        ty: ty.to_string(),
+        id: id.to_string(),
+        pos: p.pos.into(),
+        yaw: p.rotation,
+        top_y: p.top_y,
+        size: p.size,
+        helix: crate::engine::grow_tower::Helix::of_machine(towers, ty),
     }
+}
+
+/// The floor one plot of a grow machine of `size` has, m2: a share of its own, or all of it where its plots stand on shelves.
+pub(crate) fn plot_m2(size: (f32, f32, f32), medium: &humanity_systems::grow_machines::GrowMedium) -> f32 {
+    let footprint = (size.0 * size.2).max(0.0);
+    if medium.stacked { footprint } else { footprint / medium.plots.max(1) as f32 }
 }
 
 /// Publish the home's grow machines for the farming system (2026-09-26),
@@ -1359,9 +1367,8 @@ pub(crate) fn publish_grow_plots(state: &mut EngineState) {
             enclosure: medium.enclosure.clone(),
         });
         if tower_cfg.is_none() {
-            let n = medium.plots.max(1);
-            let per_plot = if medium.stacked { footprint } else { footprint / n as f32 };
-            instances.entry(g.ty.clone()).or_default().push((g.id.clone(), n));
+            let per_plot = plot_m2(g.size, medium);
+            instances.entry(g.ty.clone()).or_default().push((g.id.clone(), medium.plots.max(1)));
             plot_area.insert(g.id.clone(), per_plot);
             plot_area.entry(g.ty.clone()).or_insert(per_plot);
         }
@@ -1472,6 +1479,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
         ((c.health / 10.0) as u32).hash(&mut h);
     }
     state.grow_positions.len().hash(&mut h);
+    crate::engine::shown_home::number(state).hash(&mut h);
     // The plots' planned gardens are planned with the rest: a ship loaded after the first plan, a
     // bed placed in the own garden, a plot dealt another garden, and the showcase switch that turns
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
@@ -1607,6 +1615,8 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     // plot of it holds, counted exactly as the farm counts them (the plot
     // areas `publish_grow_plots` put in the DataStore).
     let t0 = std::time::Instant::now();
+    // And what grows in the open home near you, as its owner's app sent it.
+    let theirs = crate::engine::shown_home::grown(state);
     let (stage_map, plot_plant_count) = {
         let plant_reg = state
             .data_store
@@ -1614,6 +1624,12 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
         let plot_areas = state.data_store.get::<HashMap<String, f32>>(units::PLOT_AREA_KEY);
         let mut stages: HashMap<String, Vec<String>> = HashMap::new();
         let mut counts: HashMap<(String, String), u32> = HashMap::new();
+        let names = |def: Option<&humanity_systems::farming::PlantDef>| -> Vec<String> {
+            match def {
+                Some(d) => d.stages().iter().map(|s| s.to_string()).collect(),
+                None => humanity_core::ecs::components::DEFAULT_GROWTH_STAGES.iter().map(|s| s.to_string()).collect(),
+            }
+        };
         for c in state
             .game_world
             .world
@@ -1622,21 +1638,18 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
         {
             let def = plant_reg.and_then(|r| r.get(&c.crop_def_id));
             if !stages.contains_key(&c.crop_def_id) {
-                let names: Vec<String> = def
-                    .map(|d| d.stages().iter().map(|s| s.to_string()).collect())
-                    .unwrap_or_else(|| {
-                        humanity_core::ecs::components::DEFAULT_GROWTH_STAGES
-                            .iter()
-                            .map(|s| s.to_string())
-                            .collect()
-                    });
-                stages.insert(c.crop_def_id.clone(), names);
+                stages.insert(c.crop_def_id.clone(), names(def));
             }
             if let Some(tid) = &c.tower_id {
                 counts.entry((c.crop_def_id.clone(), tid.clone())).or_insert_with(|| {
                     def.map_or(1, |d| units::plants_in_plot(d, units::plot_area(plot_areas, Some(tid))))
                 });
             }
+        }
+        for (g, c) in theirs.iter().flat_map(|g| g.crops.iter().map(move |c| (g, c))) {
+            let def = plant_reg.and_then(|r| r.get(&c.crop));
+            stages.entry(c.crop.clone()).or_insert_with(|| names(def));
+            counts.entry((c.crop.clone(), g.spot.id.clone())).or_insert_with(|| def.map_or(1, |d| units::plants_in_plot(d, g.plot_m2)));
         }
         (stages, counts)
     };
@@ -1661,6 +1674,10 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     {
         let (Some(tid), Some(slot)) = (c.tower_id.clone(), c.tower_slot) else { continue };
         by_tower.entry(tid).or_default().push((c.crop_def_id.clone(), c.growth_stage.clone(), slot, c.health));
+    }
+    for g in theirs.iter() {
+        // Watered and healthy, as a copy of a home is shown.
+        by_tower.insert(g.spot.id.clone(), g.crops.iter().map(|c| (c.crop.clone(), c.stage.clone(), c.slot, 100.0)).collect());
     }
     for crops in by_tower.values_mut() {
         crops.sort_by(|x, y| x.2.cmp(&y.2).then_with(|| x.0.cmp(&y.0)));
@@ -1706,7 +1723,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
                 Some(g) => (Some(cfg), g.pos, None),
                 None => continue,
             }
-        } else if let Some(g) = state.grow_positions.iter().find(|g| g.id == *cfg_id).cloned() {
+        } else if let Some(g) = state.grow_positions.iter().chain(theirs.iter().map(|g| &g.spot)).find(|g| g.id == *cfg_id).cloned() {
             if let Some(cfg_key) = g.ty.strip_prefix("aeroponic_tower_") {
                 match tower_cfgs.iter().find(|t| t.id == cfg_key) {
                     Some(cfg) => (Some(cfg), g.pos, None),

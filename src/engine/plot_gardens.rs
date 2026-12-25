@@ -298,11 +298,24 @@ pub fn own_unworked<'a>(ship: &'a ShipStructure, garden_zone: &str, grow: &[(Str
     let zone = home.body.zones.iter().find(|z| z.id == garden_zone)?;
     let lo = Vec3::from(home.origin) + Vec3::from(zone.origin);
     let hi = lo + Vec3::new(zone.size.0, zone.size.1, zone.size.2);
-    let gardened = grow.iter().any(|(ty, p)| {
+    (!gardened(lo, hi, grow.iter().map(|(ty, p)| (ty.as_str(), *p)), media)).then_some(plot)
+}
+
+/// Whether a soil bed stands between `lo` and `hi`, among the grow machines `grow`, each by its type and where it is.
+fn gardened<'a>(lo: Vec3, hi: Vec3, mut grow: impl Iterator<Item = (&'a str, Vec3)>, media: &[humanity_systems::grow_machines::GrowMedium]) -> bool {
+    grow.any(|(ty, p)| {
         let soil = media.iter().find(|m| m.matches(ty)).is_some_and(|m| m.soil);
         soil && p.x >= lo.x && p.x <= hi.x && p.z >= lo.z && p.z <= hi.z
-    });
-    (!gardened).then_some(plot)
+    })
+}
+
+/// Whether whoever built the home shown on `plot` (engine/shown_home.rs) gardens the room `zone` of it.
+fn theirs_gardened(ship: &ShipStructure, plot: &Plot, zone: &str, data_dir: &std::path::Path) -> bool {
+    let Some(shown) = humanity_ship::shown_home::ShownHome::at(ship, &plot.id) else { return false };
+    let Some(room) = shown.design.body.zones.iter().find(|z| z.id == zone) else { return false };
+    let lo = Vec3::from(plot.origin) + Vec3::from(room.origin);
+    let grow = shown.furniture.iter().map(|f| (f.kind.as_str(), Vec3::from(f.placed.pos)));
+    gardened(lo, lo + Vec3::from(room.size), grow, &humanity_systems::grow_machines::load_grow_media(data_dir))
 }
 
 /// The own plot the game draws a planned garden on this frame (`own_unworked` on the game's own
@@ -340,6 +353,7 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
             plans = plans_of(None);
         }
         let drawn = plans.iter().enumerate().filter(|(k, (_, plan))| !own || *k == 0 || !plan.grows());
+        let drawn = drawn.filter(|(k, (_, plan))| *k != 0 || !theirs_gardened(ship, p, &plan.zone, data_dir));
         let here: Vec<(Garden, Vec3)> = drawn.filter_map(|(_, (id, plan))| Some((id.clone(), room_corner(&rooms, &plan.zone)?))).collect();
         if !here.is_empty() {
             out.insert(p.id.clone(), here);
