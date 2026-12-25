@@ -258,7 +258,7 @@ mod tests {
 
     /// BY DAY THE ROOF IS A SKY, and the floor has no more light for it (2026-12-25): a share of the day's light comes from the panes,
     /// cooler than what comes straight down; in the evening and at night there is none, and its share never jumps.
-    /// Seen red 2026-12-25 with the panes left milky all night.
+    /// Seen red 2026-12-25 with the panes left milky all night: "clear at 19.5", left [19.4, 8.0, 1.9].
     #[test]
     fn sunline_the_panes_are_a_sky_by_day_and_clear_at_night() {
         let s = shipped();

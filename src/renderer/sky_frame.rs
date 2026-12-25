@@ -184,6 +184,7 @@ mod tests {
 
     /// By day a ring's roof is a bright sky with no star in it, and none is drawn; as the panes clear the stars come out one kind after
     /// another, the brightest first, and at night they are all there.
+    /// Seen red 2026-12-25 with the air left as Earth's: "at night: SkyFades { glow: 1.0, figures: 1.0, halos: 1.0, air: 1.0 }".
     #[test]
     fn under_shining_panes_there_are_no_stars() {
         assert!(under_panes(3000.0).gone(), "at noon");
