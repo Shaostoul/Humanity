@@ -252,6 +252,12 @@ fn street_lamps_posts_are_right_side_out() {
             assert!(face.dot(normal) > 0.0, "{name}: a triangle at {} is inside out", at[0]);
         }
     }
+    // What an eye or a wet street mirrors of it is a square as large as the light is.
+    let (v, i) = &light;
+    let corner = |k: &u32| Vec3::from(v[*k as usize].position);
+    let area: f32 = i.chunks_exact(3).map(|t| 0.5 * (corner(&t[1]) - corner(&t[0])).cross(corner(&t[2]) - corner(&t[0])).length()).sum();
+    let square = (2.0 * lamps.post.light_half_m()).powi(2);
+    assert!((square - area).abs() < 0.05 * area, "a square of {square} m2 for a light of {area}");
     let top = |v: &[Vertex]| v.iter().map(|v| v.position[1]).fold(f32::MIN, f32::max);
     assert!((top(&solid.0) - lamps.post.height_m - lamps.post.shade_m.1).abs() < 1e-4);
     assert!(top(&light.0) < lamps.post.height_m && light.0.iter().all(|v| v.normal[1] < 0.0), "the light looks down from under the shade");
