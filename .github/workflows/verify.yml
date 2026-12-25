@@ -256,7 +256,8 @@ jobs:
   native-tests-linux:
     name: native lib tests (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # 51 to over 60 minutes on 2026-12-25, by how fast a machine GitHub hands out: at 60 a slow one was stopped with no test failing.
+    timeout-minutes: 90
     concurrency:
       group: native-tests-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
