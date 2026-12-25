@@ -382,7 +382,8 @@ compares an id never meets a translation. Choosing another language reads the re
 person's language; a name that comes from another player (a trade) is shown by its id, in the
 reader's own words. On the website a page that reads one asks `i18n.texts` for it. The same English
 name in two files (an item and the recipe that makes it) is translated once: `batch` hands it out
-once and gives the others the same words.
+once and gives the others the same words, unless a language already translated has a different word in
+each place (walnut the nut, walnut the wood): then each is asked for.
 
 Every other list with words in it goes the same way: gear, components, materials, the chemistry
 tables, wounds and treatments, garden pests, machines, building pieces, rooms, the crew, the maps'

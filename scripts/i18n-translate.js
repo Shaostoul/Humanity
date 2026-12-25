@@ -352,24 +352,32 @@ function followMoves(en, lang) {
  * The game's lists say many names twice: an item, the recipe that makes it, the plant it comes
  * from. One English name takes one translation: give each untranslated line of a list the words
  * another line with the same English has, and return the lines still to do, each English once.
+ *
+ * One English name can be two things: walnut the nut and walnut the wood, a furnace that heats a
+ * home and one that melts ore. `others` (the languages already translated) say where: when one of
+ * them has a different word in each place, the line is asked for. Spanish got the nut for the wood
+ * on 2026-12-25; the Chinese had told the two apart.
  */
-function sameEnglish(keys, en, lang) {
+function sameEnglish(keys, en, lang, others = []) {
+  const oneThing = (a, b) => others.every((o) => !o.words.has(a) || !o.words.has(b) || o.words.get(a) === o.words.get(b));
+  const find = (map, key) => (map.get(en.get(key)) || []).find((k) => oneThing(k, key));
+  const add = (map, key) => map.set(en.get(key), [...(map.get(en.get(key)) || []), key]);
   const known = new Map();
-  for (const [key, words] of lang.words) {
-    if (isList(groupOf(key)) && state(key, en, lang) === 'current' && !known.has(en.get(key))) known.set(en.get(key), words);
+  for (const key of lang.words.keys()) {
+    if (isList(groupOf(key)) && state(key, en, lang) === 'current') add(known, key);
   }
-  const seen = new Set();
+  const asked = new Map();
   const filled = [];
   const left = keys.filter((key) => {
     if (!isList(groupOf(key))) return true;
-    const english = en.get(key);
-    if (known.has(english)) {
-      lang.words.set(key, known.get(english));
-      lang.made.set(key, fingerprint(english));
+    const from = find(known, key);
+    if (from) {
+      lang.words.set(key, lang.words.get(from));
+      lang.made.set(key, fingerprint(en.get(key)));
       filled.push(key);
       return false;
     }
-    return !seen.has(english) && seen.add(english);
+    return !find(asked, key) && add(asked, key);
   });
   return { left, filled };
 }
@@ -680,7 +688,7 @@ function main() {
       ? [...en.keys()].filter((k) => !lang.words.has(k) || state(k, en, lang) === 'outdated')
       : (o.careful ? carefulKeys(en) : [...en.keys()]).filter((k) => lang.words.has(k) && state(k, en, lang) !== 'outdated');
     if (texts && cmd === 'batch') {
-      const same = sameEnglish(wanted, en, lang);
+      const same = sameEnglish(wanted, en, lang, codes().filter((c) => c !== code).map(loadOne));
       wanted = same.left;
       if (same.filled.length) {
         save();

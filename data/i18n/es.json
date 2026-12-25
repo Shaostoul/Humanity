@@ -4967,6 +4967,28 @@
     "send_original_hint": "Envía la imagen en su tamaño completo en lugar del tamaño para teléfono. Sus datos ocultos, como dónde se tomó, se envían o se quedan según lo que elegiste para este archivo. Usa más datos, tanto para ti como para todas las personas que la abran.",
     "why": "Las imágenes se envían con {{long}} píxeles como máximo en su lado más largo, nítidas en la pantalla de cualquier teléfono, así que usan menos datos para ti y para todas las personas que las abran."
   },
+  "bad_air": {
+    "air_headache": {
+      "off": "Se te quitó el dolor de cabeza del aire viciado.",
+      "on": "El aire ha tenido demasiado dióxido de carbono durante horas y te ha dado dolor de cabeza. Se quita poco a poco con aire bueno.",
+      "warn": "El aire de aquí ha tenido suficiente dióxido de carbono, durante el tiempo suficiente, para dar dolor de cabeza a la gente. Con este ajuste todavía no te hace daño."
+    },
+    "air_tiredness": {
+      "off": "Ya no sientes cansancio por el aire viciado.",
+      "on": "El aire tiene tanto dióxido de carbono que te cansa: tu energía se agota una cuarta parte más rápido hasta que hayas pasado horas con aire bueno.",
+      "warn": "El aire de aquí tiene suficiente dióxido de carbono para que la gente se canse y se sienta mal. Con este ajuste todavía no te hace daño."
+    },
+    "short_of_breath": {
+      "off": "Recuperaste el aliento.",
+      "on": "Este aire tiene demasiado poco oxígeno para trabajar duro, y te falta el aliento. Caminas más despacio hasta que llegues a un aire mejor.",
+      "warn": "Este aire tiene demasiado poco oxígeno para que la gente trabaje duro. Con este ajuste todavía no te hace daño."
+    },
+    "thin_air": {
+      "off": "Vuelves a tener la mente clara.",
+      "on": "Hay tan poco oxígeno aquí que se te acelera el corazón y cuesta pensar con claridad. Ve a donde haya mejor aire.",
+      "warn": "Hay tan poco oxígeno aquí que la gente no puede pensar con claridad. Con este ajuste todavía no te hace daño. Ve a donde haya mejor aire."
+    }
+  },
   "away": {
     "animals": {
       "one": "{{n}} animal volvió a tener algo que recoger",
@@ -5736,6 +5758,17 @@
     "col_recipes": "Recetas",
     "part_colony": "El laboratorio de la colonia",
     "part_home": "Tu taller"
+  },
+  "wounds": {
+    "bitten": "Tienes una mordedura. {{wounds}}",
+    "cut": "Tienes una herida. {{wounds}}",
+    "fall_first": "unos {{m}} m causa {{injury}}",
+    "fall_kills": "y de unos {{m}} m mata aunque tengas la salud completa",
+    "fall_next": "de unos {{m}} m, {{injury}}",
+    "gone_bad": "Se te infectó una herida: {{name}}. {{now}}",
+    "hint": "Lesiones: una mordedura sangra durante aproximadamente {{bleed}} a menos que una Venda o un Botiquín la detenga, y una quemadura tarda días o semanas en curarse según su profundidad. Una herida que se deja sin limpiar y sin cubrir puede infectarse, y los Antibióticos ponen fin a una herida infectada. Un cuerpo alimentado, hidratado y sin heridas recupera salud por sí solo, a {{asleep}} veces esa velocidad mientras duerme, y no mientras sangra, tiene una infección o una enfermedad. Realista: de casi sin vida a la salud completa en unos {{days}} días. Indulgente: unos {{easy_days}} días, y, comparadas con Realista, las heridas duran el {{course}} % del tiempo, hacen el {{harm}} % del daño y se infectan con el {{bad}} % de la frecuencia.",
+    "hint_falls": "Las caídas lastiman según la velocidad con que llegas al suelo, así que una caída es más suave donde la gravedad es más débil: con la gravedad de la Tierra, una caída de {{drops}}. Un hueso roto o un esguince te hace caminar más despacio mientras se cura. Indulgente calcula cada caída al {{speed}} % de su velocidad, como si fuera desde el {{height}} % de la altura.",
+    "hint_no_data": "No hay datos de heridas cargados, así que nada deja heridas y nada se cura solo."
   },
   "your_home": {
     "air_in_band": "dentro de lo normal",
@@ -7206,10 +7239,10 @@
     "altitude": "Alt: {{height}}  Marcha: x{{gear}}",
     "angle": "{{n}} grados",
     "bare_hands": "Manos vacías",
-    "battery": "Batería: {{percent}}%  {{kwh}} kWh  ~{{hours}} h de autonomía",
+    "battery": "Batería: {{percent}} %  {{kwh}} kWh  ~{{hours}} h de autonomía",
     "card_close": "[E] cerrar",
     "cause": {
-      "acceleration": "aplastamiento por aceleración",
+      "acceleration": "aplastamiento por la aceleración",
       "blood_loss": "pérdida de sangre",
       "burns": "quemaduras",
       "combat": "muerte en combate",
@@ -7221,15 +7254,15 @@
       "illness": "una enfermedad",
       "infected_wound": "una herida infectada",
       "injuries": "lesiones",
-      "killed_by": "te mató {{name}}",
+      "killed_by": "ataque mortal: {{name}}",
       "starvation": "inanición",
-      "struck_down_by": "{{name}} acabó contigo",
+      "struck_down_by": "golpe mortal de {{name}}",
       "suffocation": "asfixia"
     },
-    "chat_connected": "{{channel}} - conectado",
-    "chat_empty": "Aún no hay mensajes: saluda (Enter abre el chat).",
+    "chat_connected": "{{channel}} - en línea",
+    "chat_empty": "Todavía no hay mensajes: saluda (Enter abre el chat).",
     "chat_offline": "{{channel}} - sin conexión",
-    "chat_sign_in": "Inicia sesión (Configuración > Cuenta > Desbloquear llave) para entrar al chat.",
+    "chat_sign_in": "Inicia sesión (Configuración > Cuenta > Desbloquear llave) para unirte al chat.",
     "clock": "Día {{day}} {{time}} {{season}}",
     "compass": {
       "e": "E",
@@ -7243,67 +7276,67 @@
     },
     "corridor_between": "Pasillo entre {{a}} y {{b}}",
     "counter_fill": "Llenar tus botellas",
-    "counter_fill_hint": "Llena todas las botellas y bidones de agua vacíos que llevas.",
-    "counter_meal_here": "Comidas gratis para la tripulación, del almacén de la nave: una por horario de comida; se cuentan en esta computadora.",
-    "counter_meal_hint": "Come una comida gratis de tripulación ahora; una por horario de comida.",
-    "counter_meal_shared": "Comidas gratis de tripulación, una por horario de comida; cada una queda como línea en tu libro de cuentas de la flota (Avatar > La flota).",
+    "counter_fill_hint": "Llena todas las botellas de agua y todos los bidones vacíos que lleves.",
+    "counter_meal_here": "Comidas gratis para la tripulación, del almacén de la nave, una por horario de comida, contadas en esta computadora.",
+    "counter_meal_hint": "Come ahora una comida gratis de la tripulación; una por horario de comida.",
+    "counter_meal_shared": "Comidas gratis para la tripulación, una por horario de comida; cada una es una línea en tu libro de cuentas de la flota (Avatar > La flota).",
     "counter_water": "Agua potable de la nave, gratis.",
-    "death_asleep": "Estás durmiendo en la [[línea vital|lifeline]] y una [[cámara de reaparición|respawner]] cultiva un cuerpo nuevo para ti. Conservas todo lo que sabes.",
-    "death_body_remembers": "El cuerpo recuerda: mantente con comida, agua y calor, y respirando.",
+    "death_asleep": "Duermes en la [[línea vital|lifeline]], y una [[cámara de reaparición|respawner]] te está formando un cuerpo nuevo. Conservas todo lo que sabes.",
+    "death_body_remembers": "El cuerpo recuerda: aliméntate, hidrátate, mantén el calor y sigue respirando.",
     "death_cause": "Causa: {{cause}}",
-    "death_left": "Despiertas en la cámara de reaparición. Todo lo de tu mochila, {{items}}, se queda en tu paquete. Lo que llevas puesto y lo equipado sigue contigo.",
-    "death_nothing_carried": "Despiertas en la cámara de reaparición. Tu mochila estaba vacía, así que no quedó nada donde caíste. Lo que llevas puesto y lo equipado sigue contigo.",
-    "death_nothing_lost": "Despiertas en la cámara de reaparición. No se perdió nada, pero el cuerpo recuerda: mantente con comida, agua y calor, y respirando.",
-    "death_pack_air": "Moriste en el aire, así que cayó al suelo debajo de ti, {{distance}} más abajo, {{place}}.",
-    "death_pack_fell": "Está donde caíste, {{place}}.",
-    "death_pack_no_ground": "No había suelo caminable cerca de donde moriste, así que está en el piso más cercano de la nave, a {{distance}}, {{place}}.",
-    "death_pack_space": "Moriste en el espacio abierto, donde nadie puede caminar, así que está en el piso caminable más cercano, a {{distance}}, {{place}}.",
-    "death_pack_water": "Moriste en aguas profundas, así que está en la tierra seca más cercana, a {{distance}}, {{place}}.",
-    "death_take_back": "Está marcado en tu pantalla. Camina hasta él y presiona {{key}} para recuperar lo que quepa. Se queda {{time}} de juego y luego desaparece.",
+    "death_left": "Despiertas en la cámara de reaparición. Todo lo que hay en tu mochila, {{items}}, se queda atrás en tu bolsa. Lo que llevas puesto y lo que tienes equipado se queda contigo.",
+    "death_nothing_carried": "Despiertas en la cámara de reaparición. Tu mochila estaba vacía, así que no quedó nada donde caíste. Lo que llevas puesto y lo que tienes equipado se queda contigo.",
+    "death_nothing_lost": "Despiertas en la cámara de reaparición. No se perdió nada, pero el cuerpo recuerda: aliméntate, hidrátate, mantén el calor y sigue respirando.",
+    "death_pack_air": "Moriste por encima del suelo, así que la bolsa cayó al suelo que había debajo de ti, {{distance}} más abajo, {{place}}.",
+    "death_pack_fell": "La bolsa está donde caíste, {{place}}.",
+    "death_pack_no_ground": "No había suelo por el que pudieras caminar cerca de donde moriste, así que la bolsa está en el piso más cercano de la nave, a {{distance}}, {{place}}.",
+    "death_pack_space": "Moriste en el espacio abierto, donde nadie puede caminar, así que la bolsa está en el piso más cercano por el que puedes caminar, a {{distance}}, {{place}}.",
+    "death_pack_water": "Moriste en aguas profundas, así que la bolsa está en la tierra seca más cercana, a {{distance}}, {{place}}.",
+    "death_take_back": "Está marcada en tu pantalla. Camina hasta ella y presiona {{key}} para recuperar lo que quepa. Se queda durante {{time}} de juego y después desaparece.",
     "death_title": "Tu cuerpo murió. Tú no.",
-    "door_close": "[E] cerrar puerta",
-    "door_open": "[E] abrir puerta",
-    "door_unlock": "[E] quitar seguro de la puerta",
-    "drive_vehicle": "[E] conducir {{vehicle}}",
+    "door_close": "[E] cerrar la puerta",
+    "door_open": "[E] abrir la puerta",
+    "door_unlock": "[E] quitar el seguro de la puerta",
+    "drive_vehicle": "[E] conducir: {{vehicle}}",
     "event_near": "¡{{event}} cerca!",
-    "exit_vehicle": "[E] salir del vehículo",
-    "lift_down": "{{key}} bajar un piso",
+    "exit_vehicle": "[E] bajar del vehículo",
+    "lift_down": "{{key}} baja un piso",
     "lift_stops": "Paradas: {{places}}",
-    "lift_up": "{{key}} subir un piso",
+    "lift_up": "{{key}} sube un piso",
     "loot_lost": "(mochila llena: se perdió parte del botín)",
     "mode_combat": "COMBATE",
     "mode_creative": "CREATIVO",
     "mode_dev": "DESARROLLO",
-    "move_away": "- fuera de casa",
+    "move_away": "- lejos de casa",
     "move_f9_fly": "[F9 para volar]",
     "move_fly": "VUELO",
-    "move_fly_off": "(modo vuelo desactivado)",
-    "move_ftl": "FTL - la nave vuela",
+    "move_fly_off": "(modo de vuelo desactivado)",
+    "move_ftl": "FTL - nave en vuelo",
     "move_gravity": "- con gravedad [F9 para flotar]",
     "move_hover": "- flotando, sin gravedad [F9 para caminar]",
     "move_walk": "A PIE",
-    "not_in_shared_world": "No estás en el mundo compartido",
+    "not_in_shared_world": "Fuera del mundo compartido",
     "nothing_in_reach": "Nada al alcance",
     "opening_locked": "{{door}} [con seguro]",
     "others_here": "{{n}} aquí: {{names}}",
-    "others_none": "aún no hay nadie más",
-    "pack_all_back": "Recuperaste todo lo de tu paquete: {{items}}.",
+    "others_none": "todavía no hay nadie más aquí",
+    "pack_all_back": "Recuperaste todo lo que había en tu bolsa: {{items}}.",
     "pack_gone": {
-      "one": "Tu paquete {{place}} desapareció: estuvo ahí {{time}} de juego. Se perdió {{n}} objeto.",
-      "other": "Tu paquete {{place}} desapareció: estuvo ahí {{time}} de juego. Se perdieron {{n}} objetos."
+      "one": "Tu bolsa {{place}} desapareció: estuvo ahí durante {{time}} de juego. Se perdió {{n}} objeto que tenía dentro.",
+      "other": "Tu bolsa {{place}} desapareció: estuvo ahí durante {{time}} de juego. Se perdieron los {{n}} objetos que tenía dentro."
     },
-    "pack_marker": "Tu paquete",
-    "pack_marker_n": "Tu paquete {{n}}",
+    "pack_marker": "Tu bolsa",
+    "pack_marker_n": "Tu bolsa {{n}}",
     "pack_no_room": {
-      "one": "No hay espacio en tu mochila: {{n}} objeto sigue en tu paquete.",
-      "other": "No hay espacio en tu mochila: los {{n}} objetos siguen en tu paquete."
+      "one": "Tu mochila no tiene espacio: {{n}} objeto sigue en tu bolsa.",
+      "other": "Tu mochila no tiene espacio: los {{n}} objetos siguen en tu bolsa."
     },
     "pack_some_back": {
-      "one": "Recuperaste {{items}}. {{n}} objeto sigue en tu paquete: no cabe en tu mochila.",
-      "other": "Recuperaste {{items}}. {{n}} objetos siguen en tu paquete: no caben en tu mochila."
+      "one": "Recuperaste {{items}}. {{n}} objeto sigue en tu bolsa: tu mochila no tiene espacio para él.",
+      "other": "Recuperaste {{items}}. {{n}} objetos siguen en tu bolsa: tu mochila no tiene espacio para ellos."
     },
-    "pack_soon": "Tu paquete {{place}} desaparecerá en {{time}} de juego. Contiene {{items}}.",
-    "pack_take_back": "[{{key}}] Recuperar tu paquete ({{items}})",
+    "pack_soon": "Tu bolsa {{place}} desaparecerá en {{time}} de juego. Contiene {{items}}.",
+    "pack_take_back": "[{{key}}] Recuperar tu bolsa ({{items}})",
     "path_between": "Sendero entre {{a}} y {{b}}",
     "place_aboard": "a bordo de la nave",
     "place_body": "en {{body}}",
@@ -7311,8 +7344,8 @@
     "place_room": "en {{room}}",
     "planet_resources": "Recursos: {{resources}}",
     "planet_status": "Estado: {{status}}",
-    "power": "Electricidad: genera {{made}}W  usa {{used}}W  neto {{net}}W",
-    "power_reactor": "Electricidad: genera {{made}}W  usa {{used}}W  neto {{net}}W  reactor {{reactor}}W",
+    "power": "Electricidad: gen. {{made}} W  uso {{used}} W  neto {{net}} W",
+    "power_reactor": "Electricidad: gen. {{made}} W  uso {{used}} W  neto {{net}} W  reactor {{reactor}} W",
     "room_here": "Aquí: {{actions}}",
     "season": {
       "autumn": "Otoño",
@@ -7322,26 +7355,27 @@
     },
     "shared_world": "Mundo compartido",
     "shared_world_at": "Mundo compartido · {{server}}",
-    "shelter_roof_and_wind": "A cubierto de la lluvia y el viento",
-    "shelter_roof_only": "A cubierto de la lluvia; entra el {{percent}}% del viento",
+    "shelter_roof_and_wind": "Al abrigo de la lluvia y del viento",
+    "shelter_roof_only": "Al abrigo de la lluvia; entra el {{percent}} % del viento",
     "take_cover": "{{event}} - ¡PONTE A CUBIERTO!",
     "talk_to": "[E] Hablar con {{name}}",
-    "use_door": "[E] abrir o cerrar la puerta de {{name}}",
-    "use_fuel": "[E] poner combustible en {{name}}",
-    "use_open": "[E] abrir {{name}}",
-    "use_sleep": "[E] dormir en {{name}}",
-    "vessel_broken": "ROTO (derramado)",
+    "use_door": "[E] abrir o cerrar la puerta: {{name}}",
+    "use_fuel": "[E] poner combustible: {{name}}",
+    "use_open": "[E] abrir: {{name}}",
+    "use_sleep": "[E] dormir aquí: {{name}}",
+    "vessel_broken": "ROTO (se derramó)",
     "vessel_clean": "Limpiar",
+    "vessel_clean_hint": "Limpia los residuos (usa agua de los tanques de la casa) para que pueda contener otra cosa. Un historial tóxico se queda.",
     "vessel_cleaned": "Se limpió con {{litres}} L de agua.",
     "vessel_empty": "vacío",
     "vessel_holds": "Contiene: {{item}} {{n}}",
     "vessel_no_water": "Los tanques de agua están vacíos: no hay con qué limpiar.",
-    "vessel_residue": "Vacío, con restos de {{item}}: límpialo antes de meter otra cosa.",
+    "vessel_residue": "Vacío, con residuos de {{item}}: límpialo antes de que contenga otra cosa.",
     "vessel_store": "Guardar {{item}} {{n}}",
-    "vessel_store_hint": "Vierte esto de tu mochila en el recipiente (lo que quepa).",
+    "vessel_store_hint": "Vierte esto de tu mochila en el recipiente (tanto como quepa).",
     "vessel_take": "Tomar",
-    "vessel_take_hint": "Pasa a tu mochila lo que quepa (según el volumen libre).",
-    "vessel_was_toxic": "Contuvo {{item}}: nunca más para comida ni agua potable.",
+    "vessel_take_hint": "Pasa a tu mochila tanto como quepa (lo limita el volumen libre de tu mochila).",
+    "vessel_was_toxic": "Contuvo {{item}}: nunca más para alimentos ni agua potable.",
     "vessel_washed": "Se lavó con {{litres}} L de agua y tu {{soap}}.",
     "vital": {
       "air": "Aire",
@@ -7355,14 +7389,14 @@
       "wound": "Herida"
     },
     "wake_at": "Despertar en {{place}}",
-    "wake_at_hint": "Despiertas con un cuerpo nuevo en esta cámara de reaparición, justo frente a su puerta.",
+    "wake_at_hint": "Despierta en un cuerpo nuevo en esta cámara de reaparición, de pie justo afuera de su puerta.",
     "wake_change": "Para cambiar tu lugar habitual, acércate a una cámara de reaparición y presiona {{key}}.",
-    "wake_chosen": "Después de morir despertarás aquí, en {{place}}.",
-    "wake_here_prompt": "[E] despertar en {{name}} tras morir",
+    "wake_chosen": "Después de una muerte despertarás aquí, en {{place}}.",
+    "wake_here_prompt": "[E] despertar aquí después de una muerte: {{name}}",
     "wake_home": "la cámara de reaparición de tu casa",
-    "wake_not_yours": "Esta cámara de reaparición es de las casas de su manzana. Puedes despertar en tu propia cámara o en Servicios Generales.",
+    "wake_not_yours": "Esta cámara de reaparición pertenece a las casas de su manzana. Puedes despertar en tu propia cámara de reaparición o en Servicios generales.",
     "wake_up": "Despertar",
-    "wake_up_hint": "Despiertas con un cuerpo nuevo en tu puerta principal. Esta casa no tiene su propia cámara de reaparición.",
+    "wake_up_hint": "Despierta en un cuerpo nuevo en la puerta de entrada de tu casa. Esta casa no tiene cámara de reaparición propia.",
     "wake_usual": "tu lugar habitual",
     "wake_where": "Dónde despertar"
   },
@@ -8163,6 +8197,25 @@
     "restore": "Restaurar mi identidad",
     "restore_hint": "Vuelve a poner en este dispositivo la identidad guardada y pide su frase de contraseña para desbloquearla.",
     "title": "Tu identidad se conservó"
+  },
+  "illness": {
+    "already": "Ya tienes una enfermedad, así que esto no la hace empezar de nuevo.",
+    "botulism": {
+      "again": "Ya tienes Botulismo, así que esto no lo hace empezar de nuevo.",
+      "course_forgiving": "Te debilita y te quita salud durante aproximadamente {{time}} en el juego, pero con este ajuste no te matará. Una enfermería (Servicios generales tiene una) lo trata de inmediato.",
+      "course_realistic": "Sin tratamiento te matará: te quita salud hora tras hora y no te curas mientras dura. Ve a una enfermería (Servicios generales tiene una) y recibe tratamiento ahí. En el juego dura aproximadamente {{time}}.",
+      "helps": "En la vida real ve de inmediato a una sala de emergencias (urgencias): el botulismo es una emergencia médica, que se trata en un hospital con antitoxina, y esta funciona mejor si se da pronto (CDC). En el juego lo trata una enfermería: ponte de pie en una y elige Recibir tratamiento.",
+      "hud": "lo trata una enfermería",
+      "onset": "Comiste de un frasco cuya conserva no se hizo de forma segura y ahora tienes Botulismo: una toxina que paraliza y causa debilidad, visión doble, párpados caídos y dificultad para tragar y respirar.",
+      "passed": "El Botulismo pasó. En la vida real la recuperación es lenta y el cansancio puede durar años (CDC)."
+    },
+    "for_name": "Para {{name}}: {{help}}",
+    "hint": "Enfermedad por comida echada a perder o cruda ({{name}}). Los vómitos y la diarrea te quitan agua hasta que la enfermedad pasa por su cuenta: si bebes mientras dura, no te hace daño; si no bebes, te deshidratas. Realista: dura aproximadamente {{long}} y quita {{litres}} L de agua al día además de los {{daily}} L que un cuerpo necesita de todos modos. Indulgente: aproximadamente {{short}} y {{few_litres}} L al día. La solución de rehidratación oral (suero oral) es lo que más repone; los antibióticos no ayudan contra esta enfermedad.",
+    "hint_no_data": "No hay datos de enfermedades cargados, así que las enfermedades no quitan agua en ninguno de los dos modos.",
+    "now_passes_in": "Ahora pasa por su cuenta en aproximadamente {{time}}.",
+    "passes_in": "Pasa por su cuenta en aproximadamente {{time}}.",
+    "still_passes_in": "Todavía pasa por su cuenta en aproximadamente {{time}}.",
+    "within_the_hour": "Pasa por su cuenta antes de una hora."
   },
   "image_viewer": {
     "another_website": "otro sitio web",
@@ -14761,6 +14814,28 @@
       "send_original_hint": "5eec0b",
       "why": "388ffc"
     },
+    "bad_air": {
+      "air_headache": {
+        "off": "d874b7",
+        "on": "7f92b5",
+        "warn": "a21353"
+      },
+      "air_tiredness": {
+        "off": "716f1b",
+        "on": "c08f67",
+        "warn": "6b125e"
+      },
+      "short_of_breath": {
+        "off": "d5223b",
+        "on": "8377dc",
+        "warn": "eafe2a"
+      },
+      "thin_air": {
+        "off": "705b9b",
+        "on": "144ce0",
+        "warn": "63fa29"
+      }
+    },
     "away": {
       "animals": {
         "one": "6c4d21",
@@ -15530,6 +15605,17 @@
       "col_recipes": "a5038a",
       "part_colony": "55e859",
       "part_home": "044f77"
+    },
+    "wounds": {
+      "bitten": "504998",
+      "cut": "4aedb2",
+      "fall_first": "2de8ff",
+      "fall_kills": "539640",
+      "fall_next": "692002",
+      "gone_bad": "3dd70d",
+      "hint": "c0b647",
+      "hint_falls": "12de8c",
+      "hint_no_data": "8c7708"
     },
     "your_home": {
       "air_in_band": "ccb5f6",
@@ -17126,6 +17212,7 @@
       "use_sleep": "440143",
       "vessel_broken": "c6b451",
       "vessel_clean": "a56c26",
+      "vessel_clean_hint": "66b355",
       "vessel_cleaned": "0c411a",
       "vessel_empty": "a7bef6",
       "vessel_holds": "d09034",
@@ -17957,6 +18044,25 @@
       "restore": "9ecdb1",
       "restore_hint": "4a6062",
       "title": "0e8476"
+    },
+    "illness": {
+      "already": "d4de62",
+      "botulism": {
+        "again": "9b1fd5",
+        "course_forgiving": "66b025",
+        "course_realistic": "25a992",
+        "helps": "ec2195",
+        "hud": "eb7e5b",
+        "onset": "8b288e",
+        "passed": "bbcb54"
+      },
+      "for_name": "b2c2fb",
+      "hint": "cf7707",
+      "hint_no_data": "3a6307",
+      "now_passes_in": "7976e6",
+      "passes_in": "bcd7e4",
+      "still_passes_in": "1ba9b4",
+      "within_the_hour": "ac360a"
     },
     "image_viewer": {
       "another_website": "2c7b9b",
