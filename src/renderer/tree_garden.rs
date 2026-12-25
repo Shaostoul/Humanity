@@ -35,7 +35,9 @@ const ONE_IN: usize = 4;
 /// Wood thinner than this across its half is left out of a plain tree, metres: two pixels wide 14 m off, and hung with
 /// leaves.
 const THIN_M: f32 = 0.01;
-/// The same for a bush close by.
+/// A fruit no thicker than this across its half is a dot on a plain tree, two pixels wide or three: an olive, a berry.
+const SMALL_M: f32 = 0.0125;
+/// The thinnest wood of a bush close by.
 const THIN_IN_A_BUSH_M: f32 = 0.005;
 /// A leaf is a triangle seen from both sides (`blade`): so many vertices.
 const LEAF_VERTICES: usize = 6;
@@ -168,9 +170,20 @@ fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], co
         let colour = wilted(mix3(def.fruit_color_unripe, def.fruit_color_ripe, own), wilt);
         match detail {
             Detail::Full => b.fruit_sphere(at, r, 1.0, colour),
+            Detail::Plain if r < SMALL_M => four_sides(b, at, r, colour),
             Detail::Plain => eight_sides(b, at, r, colour),
         }
     }
+}
+
+/// A small fruit seen from far off: four triangles, about as large as it is round.
+fn four_sides(b: &mut PlantMeshBuilder, at: [f32; 3], r: f32, colour: [f32; 3]) {
+    b.set_organ(Organ::Fruit);
+    let p = [[1.0, 1.0, 1.0], [1.0, -1.0, -1.0], [-1.0, 1.0, -1.0], [-1.0, -1.0, 1.0]].map(|v| add(at, v, r * 0.75));
+    for [i, j, k] in [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]] {
+        b.tri(p[i], p[j], p[k], colour);
+    }
+    b.set_organ(Organ::Stem);
 }
 
 /// A fruit seen from far off: a sphere of eight triangles.

@@ -40,7 +40,7 @@
             tall_cm: (4, 9),
             lean: 0.6,
             tints: [(1.0, 1.0, 1.0), (0.86, 0.96, 0.84), (1.12, 1.06, 0.9), (0.94, 1.04, 0.8)],
-            dry: (tint: (2.5, 0.83, 1.85), share: (-0.3, 0.25)),
+            dry: Some((tint: (2.5, 0.83, 1.85), share: (-0.3, 0.25))),
             blades: [
                 (to_m: 4, per_m2: 2800, wide_mm: 9, bent: true, between: Some(0.4)),
                 (to_m: 9, per_m2: 1100, wide_mm: 13, bent: false, between: Some(0.65)),
@@ -60,7 +60,7 @@
             tall_cm: (24, 52),
             lean: 0.7,
             tints: [(1.0, 1.0, 1.0), (0.84, 0.96, 0.8), (1.16, 1.08, 0.86), (0.94, 1.04, 0.78)],
-            dry: (tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35)),
+            dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35))),
             clumps: 1,
             blades: [
                 (to_m: 5, per_m2: 1500, wide_mm: 9, bent: true, between: Some(0.35)),
