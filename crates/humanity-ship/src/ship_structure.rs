@@ -84,7 +84,7 @@ pub const CORRIDOR_WALL_THICKNESS: f32 = 0.15;
 /// Tiny vertical clearance so a tube's floor/lid never sit COPLANAR with a zone's floor/ceiling
 /// where the tube overlaps the zone footprint (coplanar quads z-fight). 1 cm: imperceptible, and
 /// collision is a 2D XZ push-out so it changes nothing gameplay-side.
-const CORRIDOR_SURFACE_EPS: f32 = 0.01;
+pub(crate) const CORRIDOR_SURFACE_EPS: f32 = 0.01;
 /// Minimum run length (metres): the clear gap between the two zone boxes must be at least this,
 /// or the "corridor" is really a doorway between touching (or overlapping) boxes.
 const CORRIDOR_MIN_RUN: f32 = 0.25;
@@ -200,6 +200,15 @@ pub struct OpenGround {
 }
 
 impl CorridorGeom {
+    /// What its floor covers, world metres: its low and high corner (x, z).
+    pub fn footprint(&self) -> ((f32, f32), (f32, f32)) {
+        let hw = self.width * 0.5;
+        match self.axis {
+            CorridorAxis::X => ((self.start, self.lat - hw), (self.end, self.lat + hw)),
+            CorridorAxis::Z => ((self.lat - hw, self.start), (self.lat + hw, self.end)),
+        }
+    }
+
     /// How far it reaches across its run, world metres (low, high): its tube's sides, or all of the
     /// open ground it crosses.
     pub fn sides(&self) -> (f32, f32) {
@@ -2898,12 +2907,9 @@ impl ShipMeshes {
 pub(crate) fn push_corridor_tube(out: &mut HomesteadMeshes, g: &CorridorGeom, mat: u32) {
     let col = HomeStructure::material_color(mat);
     let hw = g.width * 0.5;
-    let len = g.end - g.start;
-    // Min corner + span of the tube footprint, axis-dependent.
-    let (fx, fz, sx, sz) = match g.axis {
-        CorridorAxis::X => (g.start, g.lat - hw, len, g.width),
-        CorridorAxis::Z => (g.lat - hw, g.start, g.width, len),
-    };
+    // Min corner + span of the tube footprint.
+    let ((fx, fz), (x1, z1)) = g.footprint();
+    let (sx, sz) = (x1 - fx, z1 - fz);
     // Floor slab: lifted 1 cm (CORRIDOR_SURFACE_EPS) so it never sits coplanar with a zone
     // floor where the tube overlaps the box footprint (coplanar quads z-fight).
     let (fv, fi) = floor_quad(Vec3::new(fx, g.floor_y + CORRIDOR_SURFACE_EPS, fz), Vec3::new(sx, 0.0, sz));
