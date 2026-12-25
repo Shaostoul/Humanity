@@ -52,7 +52,7 @@ pub enum Thing {
 
 /// The person's own designs, beside their config.json: a folder laid out as data/ is, so a file from it can be copied there.
 pub fn designs_dir() -> PathBuf {
-    crate::base::config_dir().join("designs")
+    crate::config::AppConfig::config_path().with_file_name("designs")
 }
 
 impl Thing {
