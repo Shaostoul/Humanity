@@ -142,10 +142,10 @@ pub mod ship_looks;
 pub mod ship_model;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
-/// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
-pub mod barracks;
 /// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
 pub mod pasture_fence;
+/// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
+pub mod barracks;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;

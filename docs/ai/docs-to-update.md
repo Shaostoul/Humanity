@@ -107,11 +107,10 @@ donations, tips and the server's books are unchanged. Play has no Market page ei
 - `data/i18n/zh/`: the ship's stores (`ship_stores.*`), "who may hold something out to me" (it was "who may trade with
   me"), the fleet ledger's words, the engagement mode "Stores", the guides above.
 
-### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
+### 2026-12-23, a map of the ship's homes on Your home, which shows now (docs/FEATURES.md, "Where you live: a map of the ship's homes")
 
-The code for the map is in the app and on the website's `/your-home`, and it stays out of sight until a server or
-the ship says where the homes are (Homesteads' next landing). Write nothing about it until then. When it shows, a
-person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
+The page Your home, in the app and on the website (`/your-home`), has a map of the ship's homes, in a person's own world
+and on a server that says where they are. A person picks their home on it (by the map, by street and house number, or from a list), presses Live here, and can
 move once a minute; with no home free it offers a bunk in the barracks, then a place on the emergency transport list
 for the next mothership, where the server has those. It never says who lives in a home. On the website it needs no
 app, only the key Chat makes in the browser; anybody can look at the map without one, with how many homes, bunks and

@@ -59,6 +59,7 @@
     // Accessibility
     'reduce-motion': false,
     'no-rgb': false,
+    'press-once': false,
     'high-contrast': false,
     'focus-ring': false,
     'aria-enhanced': false,

@@ -497,8 +497,30 @@ pub fn hold_step(ui: &Ui, id: egui::Id, holding: bool, hold_seconds: f32) -> (f3
     if fired {
         progress = 0.0;
     }
-    ui.ctx().data_mut(|d| d.insert_temp(id, progress));
+    ui.ctx().data_mut(|d| {
+        d.insert_temp(id, progress);
+        if fired {
+            d.remove::<u64>(id.with(PRESS_ONCE));
+        }
+    });
     (progress, fired)
+}
+
+const PRESS_ONCE: &str = "hos_press_once";
+
+fn press_once_of(d: &egui::util::IdTypeMap) -> bool {
+    d.get_temp(egui::Id::unique(PRESS_ONCE)).unwrap_or(false)
+}
+
+/// Settings' "Press once instead of holding", told to the context once a frame (gui/dispatch.rs): one press
+/// starts every hold control in the app and a second stops it, for anyone who finds holding hard.
+pub fn set_press_once(ctx: &egui::Context, on: bool) {
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(PRESS_ONCE), on));
+}
+
+/// A hold control's tooltip: its own words, and with "Press once instead of holding" how it works now.
+pub fn hold_tooltip(ctx: &egui::Context, words: &str) -> String {
+    if ctx.data(press_once_of) { format!("{words}\n{}", humanity_core::i18n::t("settings.press_once_tip")) } else { words.to_string() }
 }
 
 /// Whether a press that began on this control is still held, for every hold control. egui turns
@@ -507,7 +529,22 @@ pub fn hold_step(ui: &Ui, id: egui::Id, holding: bool, hold_seconds: f32) -> (f3
 /// every 3-second hold reset at about a quarter (operator, 2026-12-01: the recovery phrase's
 /// show button "gets about the quarter of the way done and then stops"). So the hold remembers,
 /// under `id`, that it began here, and lasts while the primary pointer (the finger) stays down.
+/// With "Press once instead of holding" (`set_press_once`) a press, by mouse, finger or the Enter key, starts
+/// it, and it goes on by itself until it is full or pressed again.
 pub fn held_on(ui: &Ui, id: egui::Id, resp: &egui::Response) -> bool {
+    if ui.ctx().data(press_once_of) {
+        // Kept as the pass it last went on in: a control that was away for a pass (its page shut) has stopped.
+        let (key, pass) = (id.with(PRESS_ONCE), ui.ctx().cumulative_pass_nr());
+        let on = ui.ctx().data(|d| d.get_temp::<u64>(key)).is_some_and(|last| last + 1 == pass) != resp.clicked();
+        ui.ctx().data_mut(|d| {
+            if on {
+                d.insert_temp(key, pass);
+            } else {
+                d.remove::<u64>(key);
+            }
+        });
+        return on;
+    }
     let key = id.with("hold_began_here");
     let down = ui.input(|i| i.pointer.primary_down());
     let began_before = ui.ctx().data(|d| d.get_temp::<bool>(key).unwrap_or(false));
@@ -569,6 +606,7 @@ pub fn hold_to_confirm_at(
     if resp.hovered() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
     }
+    let tooltip = hold_tooltip(ui.ctx(), tooltip);
     resp.on_hover_text(tooltip);
     fired
 }
@@ -2271,3 +2309,7 @@ mod slider_snap_tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "hold_tests.rs"]
+mod hold_tests;

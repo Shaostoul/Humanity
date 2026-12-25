@@ -263,6 +263,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Tasks + projects.
     ("/api/tasks", Feature::Tasks),
     ("/api/projects", Feature::Tasks),
+    // ── The game world: which homes of the ship are free (home_plots.rs `get_ship_homes`).
+    ("/api/ship", Feature::Game),
     // ── Voice.
     ("/api/turn-credentials", Feature::Voice),
     // ── Live video (both the status endpoint and the binary WS fanout).
@@ -532,6 +534,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
 #[cfg(test)]
 mod tests {
     use super::*;
+    use humanity_ship::home_cells::plain_address;
 
     #[test]
     fn a_feature_the_settings_do_not_name_is_on_but_for_payments() {
@@ -612,6 +615,7 @@ mod tests {
         assert_eq!(route_feature("/api/release-signature"), Some(Feature::Chat));
         assert_eq!(route_feature("/api/tasks/7/comments"), Some(Feature::Tasks));
         assert_eq!(route_feature("/api/projects"), Some(Feature::Tasks));
+        assert_eq!(route_feature("/api/ship/homes"), Some(Feature::Game));
         assert_eq!(route_feature("/api/upload"), Some(Feature::Uploads));
         assert_eq!(route_feature("/api/uploads/delete"), Some(Feature::Uploads));
         // The Media page (2026-10-11). Seen red 2026-10-11 with its row taken out of
@@ -2417,7 +2421,7 @@ mod tests {
         send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": released })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
         assert_eq!(r["type"], "game_admin_notice", "{r}");
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released plot {released}")), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released the home at {}", plain_address(&released))), "{r}");
         let (mut next, _) = bind_socket_from(&state, port, [172u8; 32], Some("PlotsNextIn"), 1, Some("10.13.1.3")).await;
         let got = welcome_plot(&welcome_after_join(&mut next, "PlotsNextIn").await);
         assert_eq!(got.as_deref(), Some(released.as_str()), "the next household gets the plot the admin released");
@@ -3422,14 +3426,14 @@ mod tests {
         send_json(&mut admin, release.clone()).await;
         let r = next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await.expect("an answer");
         assert_eq!(r["type"], "game_admin_notice", "{r}");
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released plot {}", ids[0])), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released the home at {}", plain_address(&ids[0]))), "{r}");
         // The freed plot goes to the next player, not the second plot.
         let got = welcome_plot(&welcome_after_join(&mut next, "PlotNext").await);
         assert_eq!(got.as_deref(), Some(ids[0].as_str()), "the next player gets the released plot");
         // Releasing someone who holds none says so.
         send_json(&mut admin, release).await;
         let r = next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await.expect("an answer");
-        assert!(r["message"].as_str().unwrap_or("").contains("holds no plot"), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains("has no home"), "{r}");
 
         for mut s in [admin, holder, nobody, next] {
             s.close(None).await.ok();
@@ -3469,19 +3473,19 @@ mod tests {
             assert!(r["message"].as_str().unwrap_or("").contains("in the world"), "{r}");
         }
 
-        // Out of the world: released by the plot's id alone, and the next player gets it.
+        // Out of the world: released by its address alone, and the next player gets it.
         send_json(&mut holder, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&holder_key).is_none() }).await);
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": ids[0] })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": plain_address(&ids[0]).to_lowercase() })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
         assert_eq!(r["type"], "game_admin_notice", "{r}");
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released plot {}", ids[0])), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released the home at {}", plain_address(&ids[0]))), "{r}");
         let got = welcome_plot(&welcome_after_join(&mut next, "PlotIdNext").await);
-        assert_eq!(got.as_deref(), Some(ids[0].as_str()), "the next player gets the plot released by its id");
+        assert_eq!(got.as_deref(), Some(ids[0].as_str()), "the next player gets the plot released by its address");
         // A plot nobody holds says so.
         send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": ids[1] })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Nobody holds plot {}", ids[1])), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Nobody lives at {}", plain_address(&ids[1]))), "{r}");
 
         for mut s in [admin, holder, next] {
             s.close(None).await.ok();
@@ -5095,7 +5099,7 @@ mod tests {
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
         send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-32-0" })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released plot r0-32-0")), "{notice}");
+        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released the home at 1 Street 17")), "{notice}");
         later(&clock);
         send_json(&mut bo, permit_check_msg(4, &from_ann)).await;
         let gone = permit_status_of(&mut bo, 4).await;
@@ -5906,7 +5910,7 @@ mod tests {
         let left = rows_in(&state, second_frame.as_str());
         assert!(left.is_empty(), "the release takes {second}'s pieces down / left: {left:?} / right: []");
         let said = notice["message"].as_str().unwrap_or("");
-        assert!(said.contains(&format!("Released plot {second}")) && said.contains("The 2 pieces built on it came down with it."), "{notice}");
+        assert!(said.contains(&format!("Released the home at {}", plain_address(&second))) && said.contains("The 2 pieces built on it came down with it."), "{notice}");
         let (_, p2, _) = whole_list(&mut cy, second_frame.as_str()).await;
         assert!(p2.is_empty(), "Cy, with {second} in view, is sent its empty list: {p2:?}");
 

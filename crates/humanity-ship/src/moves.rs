@@ -28,6 +28,7 @@ pub const FAR_FROM_HELD_M: f32 = 90.0;
 pub struct SharedWorldRules {
     pub moving: MovingRules,
     pub delivery: DeliveryRules,
+    pub homes: HomeRules,
 }
 
 /// How fast a person may go (data/ship/shared_world.ron `moving`).
@@ -70,6 +71,15 @@ pub struct Pace {
     pub within_m: f32,
     /// The least time between two rows about one of them, seconds; 0: every move they make.
     pub every_s: f32,
+}
+
+/// Moving house, and who is told what of it (data/ship/shared_world.ron `homes`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HomeRules {
+    pub move_wait_s: f32,
+    /// How often everyone is told anew which homes are lived in, seconds: all changes together, so nobody can
+    /// tell who moved in where by watching for the moment.
+    pub shown_every_s: f32,
 }
 
 impl SharedWorldRules {
@@ -128,6 +138,8 @@ impl SharedWorldRules {
             ("slack_m", m.slack_m),
             ("correction_gap_s", m.correction_gap_s),
             ("correction_resend_s", m.correction_resend_s),
+            ("move_wait_s", self.homes.move_wait_s),
+            ("shown_every_s", self.homes.shown_every_s),
         ];
         for (name, v) in not_negative {
             if !(v.is_finite() && v >= 0.0) {

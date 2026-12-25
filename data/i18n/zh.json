@@ -1406,7 +1406,7 @@
       "fleet_stocked": "有限（写实：储备可能会空）",
       "fleet_title": "舰队供应",
       "fleet_unlimited": "无限（永远不会用完）",
-      "homes_intro": "每位加入的玩家都会分到飞船上的一个地块来安家，离开后仍然保留。要收回一个地块（有人不再回来，而飞船已经满了），请输入地块编号（例如 r0-32-0）或拥有它的玩家的公钥。只有对方不在世界里时才能收回；对方自己的家和存档不受影响，回来时会得到一个空闲的地块，或者一个访客位置。",
+      "homes_intro": "每位加入的玩家都会在飞船上分到一个家，离开后仍然保留。要收回一个家（有人不再回来，而飞船已经满了），请输入它的地址（第 17 街 3 号写作 3 Street 17）或住在那里的玩家的公钥。只有对方不在世界里时才能收回；对方自己的家和存档不受影响，回来时会得到另一个空闲的家，或者一个访客位置。",
       "homes_title": "飞船上的家",
       "key_placeholder": "玩家的公钥（十六进制）",
       "list_asked": "已请求最新的游戏封禁名单。",
@@ -1414,7 +1414,7 @@
       "no_chat_title": "游戏封禁不影响聊天",
       "no_reason": "（未说明原因）",
       "pick_speed": "请先选择一个速度。",
-      "plot_placeholder": "地块编号（r0-32-0）或玩家的公钥（十六进制）",
+      "plot_placeholder": "地址（3 Street 17）或玩家的公钥（十六进制）",
       "reason_placeholder": "原因（管理员可见，选填）",
       "release": "收回地块",
       "release_asked_player": "已请服务器收回 {{key}} 的地块。",
@@ -3588,6 +3588,9 @@
       "simplified": "“简化”只显示一条主色的色环，说明它属于哪一类：{{groups}}。",
       "unmarked": "这套标准没有为{{what}}规定颜色，所以这些线路没有标记。"
     },
+    "press_once": "按一次代替按住",
+    "press_once_hint": "适合觉得按住按键或按钮很吃力的人：按一次就开始原本要按住的操作，完成之前再按一次就停止。",
+    "press_once_tip": "按一次开始，再按一次停止。",
     "privacy": "隐私",
     "language_hint": "应用文字所用的语言。翻译仍在编写中：某种语言还没有的文字，会显示为英文。",
     "language_by_ai": "这些文字由 AI 翻译，还没有母语者从头到尾核对过。哪一句读着不对，请在“问题反馈”页面告诉我们：写下你看到的文字和更好的说法。",
@@ -13156,6 +13159,7 @@
     "heading": "你住在哪里",
     "refused_not_a_home": "那里还不能安家。",
     "refused_not_offered": "这艘飞船不提供这种家。",
+    "refused_not_open": "这个服务器的住家还没有开放。开放之前，谁都不能选住家或搬家。",
     "refused_taken": "现在已经有人住在那里了。",
     "refused_too_soon": {
       "one": "{{n}} 秒后可以再次搬家。",
@@ -13163,7 +13167,7 @@
     },
     "row_default": "{{name}}（大多数人从这里开始）",
     "takes_effect": "下次进入世界时生效。",
-    "elsewhere": "你在这台电脑上自己的家保持不变。想住到别处，请在“化身”页面的“选择角色和去处”下，从某个服务器的卡片上选一个家。搬家功能会在以后的更新中加入。",
+    "elsewhere": "你在这台电脑上的家保持不变。要把它搬到船上的另一个地址，请打开“你的家”页面。要住到某个服务器上，请在“化身”页面的“选择角色和去处”下，在该服务器的卡片上选择住处。",
     "no_home_here": "你在这个服务器上还没有家。",
     "server_note": "在服务器上你从头开始：只有名字和外貌会跟你一起过去。你在那里的家保存在这台电脑上。",
     "asking": "正在向服务器询问你住在哪里……",
@@ -16012,9 +16016,14 @@
   "homes_admin": {
     "away_days": "住家保留的天数",
     "away_days_hint": "一个人可以离开多少天，超过之后其住家才可能分给别人。登录这个服务器就算回来过：在游戏里、在应用的聊天里或在网站上都算。0 表示永久保留每个住家。",
-    "intro": "只要这个服务器的飞船上还有空的住家，就没有人会失去住家。全部住满之后，如果有人申请住家，就把离开最久的那个人的住家分给申请的人，前提是离开的时间超过了这个天数。离开的人建造的东西会为其保留；等这个人回来，有住家可分时，会再得到一个。",
-    "loading": "正在询问服务器住家保留多久……",
-    "title": "久未回来的人的住家"
+    "away_rule": "只要这个服务器的飞船上还有空的住家，就没有人会失去住家。全部住满之后，如果有人申请住家，就把离开最久的那个人的住家分给申请的人，前提是离开的时间超过了这个天数。那个人建造的东西会为其保留，等回来时有住家可分，就能重新得到一个住家，东西也在里面。",
+    "intro": "这个服务器的飞船上，大家能不能有住家，以及能看到住家的哪些情况。",
+    "loading": "正在向服务器询问住家的情况……",
+    "map": "显示住家地图",
+    "map_hint": "大家能不能在应用里和网站上看到哪些住家空着、哪些有人住。地图从不说明谁住在哪里。",
+    "open": "住家已开放",
+    "open_hint": "关闭时，这里不会分给任何人住家：不能选、不能搬家，加入世界时也不会分到。已经有住家的人照样保留。加入的人是访客，可以在营房里要一个床位。",
+    "title": "飞船上的住家：是否开放，保留多久"
   },
   "host_node": {
     "add_to_my_servers": "添加到我的服务器",
@@ -16104,6 +16113,7 @@
     "checking": "正在向服务器核对……",
     "days_left": "（还剩 {{days}}）",
     "give_again": "再次发放",
+    "give_again_after_move": "你搬家了，这些朋友需要新的许可才能进门：{{names}}。请在“家”页面的“家庭”一栏重新给予。",
     "give_new": "发放新的许可",
     "give_offline": "连接到服务器，才能发放家庭许可。",
     "give_permit": "发放许可",
@@ -18917,6 +18927,7 @@
     "erased": "你已离开共享世界：你在这个服务器上的账号已清除，所以你在那里的人物和地块都没有了。想回来，请打开“聊天”并点“连接”，这会把你重新注册为一个新账号，并给你一个空闲的地块；如果飞船已满，则给你一个访客位置。",
     "guest_arrival": "这个服务器没有空闲的地块给你安家，所以你目前是它飞船上的访客。你不能建造，但飞船的公用空间对你开放。",
     "guest_arrival_full": "这个服务器没有空闲的地块给你安家：它的飞船上没有空闲的 {{home}}，所以你目前是访客。你不能建造，但飞船的公用空间对你开放。",
+    "guest_arrival_not_open": "这个服务器的住家还没有开放，所以你目前是它飞船上的访客。你不能建造，但飞船的公用空间对你开放。",
     "guest_free": "{{homes}} 还有空位：请到“化身”页面的“选择角色和去处”，在这个服务器的卡片上选一个。",
     "guest_kinds": "{{home}}",
     "guest_no_editor": "你是这艘飞船上的访客，没有自己的地块，所以你的家不在船上，无法建造；等你离开共享世界，或者服务器给你一个地块，它就会回来。",
@@ -20818,6 +20829,10 @@
       "sword_hit": "工具或武器击中",
       "sword_swing": "挥空"
     }
+  },
+  "move_home": {
+    "done": "你现在住在{{address}}。家里的一切都跟着你搬过来了。",
+    "failed": "你的家没能搬到{{address}}，仍在原来的位置。"
   },
   "music": {
     "arc": {
@@ -23898,7 +23913,7 @@
     "banned_count": "{{n}} 人被游戏封禁",
     "banned_none": "没有人被游戏封禁，记录干干净净。",
     "banned_title": "被游戏封禁的玩家",
-    "homes_intro": "每位加入的玩家都会分到飞船上的一个地块来安家，离开后仍然保留。要收回一个地块（有人不再回来，而飞船已经满了），请输入地块编号（例如 r0-32-0）或拥有它的玩家的公钥。只有对方不在世界里时才能收回；对方自己的家和存档不受影响，回来时会得到一个空闲的地块，或者一个访客位置。",
+    "homes_intro": "每位加入的玩家都会在飞船上分到一个家，离开后仍然保留。要收回一个家（有人不再回来，而飞船已经满了），请输入它的地址（第 17 街 3 号写作 3 Street 17）或住在那里的玩家的公钥。只有对方不在世界里时才能收回；对方自己的家和存档不受影响，回来时会得到另一个空闲的家，或者一个访客位置。",
     "homes_title": "飞船上的家",
     "key_placeholder": "玩家的公钥（十六进制）",
     "list_asked": "已请求最新的游戏封禁名单。",
@@ -23906,7 +23921,7 @@
     "no_chat_title": "游戏封禁不影响聊天",
     "no_reason": "（未说明原因）",
     "plot_or_key": "地块或公钥",
-    "plot_placeholder": "地块编号（r0-32-0）或玩家的公钥（十六进制）",
+    "plot_placeholder": "地址（3 Street 17）或玩家的公钥（十六进制）",
     "reason": "原因",
     "reason_placeholder": "原因（管理员可见，选填）",
     "refresh_hint": "重新从服务器获取游戏封禁名单。",
@@ -28138,7 +28153,7 @@
         "fleet_stocked": "f170c5",
         "fleet_title": "b739df",
         "fleet_unlimited": "6e6d29",
-        "homes_intro": "d3f9ab",
+        "homes_intro": "736bcd",
         "homes_title": "2323bd",
         "key_placeholder": "746db1",
         "list_asked": "6b795b",
@@ -28146,7 +28161,7 @@
         "no_chat_title": "e54dde",
         "no_reason": "6c6574",
         "pick_speed": "1565e3",
-        "plot_placeholder": "b27ca8",
+        "plot_placeholder": "2828e3",
         "reason_placeholder": "29969c",
         "release": "5497a4",
         "release_asked_player": "540ff1",
@@ -30320,6 +30335,9 @@
         "simplified": "df3e81",
         "unmarked": "3355be"
       },
+      "press_once": "5082b9",
+      "press_once_hint": "e33bf6",
+      "press_once_tip": "a98506",
       "privacy": "fa870c",
       "language_hint": "17a6e3",
       "language_by_ai": "df181d",
@@ -39888,6 +39906,7 @@
       "heading": "2402a9",
       "refused_not_a_home": "3d0ad4",
       "refused_not_offered": "d35463",
+      "refused_not_open": "9ae128",
       "refused_taken": "95f88e",
       "refused_too_soon": {
         "one": "06e259",
@@ -39895,7 +39914,7 @@
       },
       "row_default": "c76baa",
       "takes_effect": "2638b8",
-      "elsewhere": "522e8b",
+      "elsewhere": "051254",
       "no_home_here": "168317",
       "server_note": "83106f",
       "asking": "c309cc",
@@ -42744,9 +42763,14 @@
     "homes_admin": {
       "away_days": "a89531",
       "away_days_hint": "06b28a",
-      "intro": "d47fda",
-      "loading": "1b4815",
-      "title": "5bd2f7"
+      "away_rule": "d47fda",
+      "intro": "3c08a6",
+      "loading": "1350b8",
+      "map": "3f0093",
+      "map_hint": "d9a23d",
+      "open": "815aee",
+      "open_hint": "4be8bc",
+      "title": "846d39"
     },
     "host_node": {
       "add_to_my_servers": "8f6bef",
@@ -42836,6 +42860,7 @@
       "checking": "9ad70b",
       "days_left": "6c950d",
       "give_again": "520df9",
+      "give_again_after_move": "47f4c5",
       "give_new": "aec4f0",
       "give_offline": "03c4fb",
       "give_permit": "4c1bda",
@@ -45649,6 +45674,7 @@
       "erased": "b2f66c",
       "guest_arrival": "7dfbe6",
       "guest_arrival_full": "c87a9a",
+      "guest_arrival_not_open": "33b08f",
       "guest_free": "16a09a",
       "guest_kinds": "21cf04",
       "guest_no_editor": "aa3332",
@@ -47550,6 +47576,10 @@
         "sword_hit": "2ae881",
         "sword_swing": "12c419"
       }
+    },
+    "move_home": {
+      "done": "67332f",
+      "failed": "7b5289"
     },
     "music": {
       "arc": {
@@ -50630,7 +50660,7 @@
       "banned_count": "2be040",
       "banned_none": "086e0b",
       "banned_title": "dceb47",
-      "homes_intro": "d3f9ab",
+      "homes_intro": "736bcd",
       "homes_title": "2323bd",
       "key_placeholder": "746db1",
       "list_asked": "6b795b",
@@ -50638,7 +50668,7 @@
       "no_chat_title": "e54dde",
       "no_reason": "6c6574",
       "plot_or_key": "11f5d5",
-      "plot_placeholder": "b27ca8",
+      "plot_placeholder": "2828e3",
       "reason": "314178",
       "reason_placeholder": "9bcff3",
       "refresh_hint": "767189",

@@ -1,6 +1,6 @@
-//! Server Settings > ADMIN > Homes of people who stay away (2026-12-24, question 19 of
-//! docs/design/ship-homes-and-logistics.md): how many days a home is kept for somebody who does not sign in, once the
-//! ship is full. Runs the registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page
+//! Server Settings > ADMIN > Homes: open or not, and how long one is kept (2026-12-24, questions 19 and 20 of
+//! docs/design/ship-homes-and-logistics.md): whether people may have a home yet, whether the map of homes is shown, and
+//! how many days a home is kept for somebody who does not sign in, once the ship is full. Runs the registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page
 //! has the same panel (web/pages/server-settings-console.js). A box left empty keeps the server's number.
 
 use egui::RichText;
@@ -16,6 +16,9 @@ use crate::gui::GuiState;
 /// The numbers, as (the rule's name in data/server/homes.ron, label key, hint key).
 pub(crate) const NUMBERS: [(&str, &str, &str); 1] = [("away_days", "homes_admin.away_days", "homes_admin.away_days_hint")];
 
+/// The switches, as (the rule's name, label key, hint key). Each is saved as it is turned.
+pub(crate) const SWITCHES: [(&str, &str, &str); 2] = [("open", "homes_admin.open", "homes_admin.open_hint"), ("map", "homes_admin.map", "homes_admin.map_hint")];
+
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("homes_admin.title"));
     widgets::body_hint(ui, theme, t("homes_admin.intro"));
@@ -30,6 +33,16 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     let mut to_run: Option<(&'static str, Value)> = None;
     if let Some(view) = state.servers.admin_console.homes.clone() {
+        for (name, label, hint) in SWITCHES {
+            let was = view["rules"][name] == true;
+            let mut on = was;
+            widgets::with_hint(ui, hint, |ui| widgets::toggle(ui, theme, t(label), &mut on));
+            if on != was {
+                to_run = Some(("homes.set", json!({ name: on })));
+            }
+        }
+        ui.add_space(theme.spacing_xs);
+        widgets::body_hint(ui, theme, t("homes_admin.away_rule"));
         let drafts = &mut state.servers.admin_console.homes_drafts;
         egui::Grid::new("homes_numbers").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
             for (name, label, hint) in NUMBERS {
@@ -62,9 +75,13 @@ mod tests {
     fn the_panel_sends_what_the_registry_takes() {
         let reg: crate::relay::admin::Registry = serde_json::from_str(crate::relay::admin::REGISTRY_JSON).unwrap();
         let takes: Vec<String> = reg.actions.iter().find(|a| a.id == "homes.set").unwrap().inputs.iter().map(|i| i.name.clone()).collect();
-        let sends: Vec<&str> = NUMBERS.iter().map(|(f, _, _)| *f).collect();
+        let mut sends: Vec<&str> = SWITCHES.iter().chain(&NUMBERS).map(|(f, _, _)| *f).collect();
         assert_eq!(takes, sends);
-        let rules = json!(crate::relay::handlers::homes_away::Rules { away_days: 30 });
-        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), sends);
+        assert_eq!(SWITCHES.map(|(f, _, _)| f), crate::relay::admin::homes::SWITCHES);
+        let rules = json!(crate::relay::handlers::homes_away::Rules { open: false, map: false, away_days: 30 });
+        let mut holds: Vec<&str> = rules.as_object().unwrap().keys().map(String::as_str).collect();
+        sends.sort_unstable();
+        holds.sort_unstable();
+        assert_eq!(holds, sends);
     }
 }
