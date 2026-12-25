@@ -7127,7 +7127,7 @@ mod household_ipc_tests {
         assert_eq!(
             keys,
             [
-                "building", "checks_waiting", "friends", "friends_homes", "given", "guests", "held", "line", "lit", "me", "me_did", "mouths", "my_plot", "near",
+                "building", "checks_waiting", "friends", "friends_homes", "given", "guests", "held", "line", "lit", "living", "me", "me_did", "mouths", "my_plot", "near",
                 "open_homes", "open_lights", "open_plots", "sending", "server", "usable", "walkable", "withdrawals_waiting"
             ]
         );

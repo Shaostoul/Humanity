@@ -739,6 +739,8 @@ fn a_home_i_share_is_woken_at_and_left_again() {
     crate::config::keep_saves_off_disk();
     let (ctx, theme) = ctx_and_theme();
     let (mut gs, sent) = on_p2(&[239; 32], "me-key", "shared");
+    // The server knows who I am by now: only then is it asked for anything of mine.
+    gs.chat.ws_identified = true;
     named(&mut gs, "k-ada", "Ada");
     held_to(PermitMay::Live, &mut gs, "k-ada", "r0-32-0", now_s() + 29 * DAY, Some(Verdict::Works));
     gs.build.ship_structure = Some(ship(&["r0-30-0", "r0-32-0"]));
