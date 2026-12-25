@@ -156,13 +156,15 @@ impl Thumbs {
     }
 }
 
-/// The preview of the picture at `path`, about `px` pixels across: its texture and its size once
-/// read, None while it is read (asked for here) or when it cannot be.
-pub fn get(ctx: &Context, path: &Path, px: f32) -> Option<(TextureId, Vec2)> {
+/// The preview of the picture at `path`, drawn about `across` points wide: its texture and its size
+/// in pixels once read, None while it is read (asked for here) or when it cannot be. Points, as the
+/// page measures: at 200% a point is two of the screen's pixels each way, and it is read that much
+/// larger (2026-12-25: the Apps page's pictures were read for 100% and stretched).
+pub fn get(ctx: &Context, path: &Path, across: f32) -> Option<(TextureId, Vec2)> {
     THUMBS.with(|t| {
         let mut t = t.borrow_mut();
         t.take_finished(ctx);
-        let key = (path.to_path_buf(), size_for(px));
+        let key = key_of(ctx, path, across);
         let frame = t.frame;
         let found = match t.slots.get_mut(&key) {
             Some(Slot::Ready { tex, size, used }) => {
@@ -188,9 +190,21 @@ pub fn get(ctx: &Context, path: &Path, px: f32) -> Option<(TextureId, Vec2)> {
     })
 }
 
+/// What a preview drawn `across` points wide is kept under.
+fn key_of(ctx: &Context, path: &Path, across: f32) -> Key {
+    (path.to_path_buf(), size_for(across * ctx.pixels_per_point()))
+}
+
 /// Whether the picture at `path` could not be read for a preview (drawn as its type instead).
-pub fn failed(path: &Path, px: f32) -> bool {
-    THUMBS.with(|t| matches!(t.borrow().slots.get(&(path.to_path_buf(), size_for(px))), Some(Slot::Failed)))
+pub fn failed(ctx: &Context, path: &Path, across: f32) -> bool {
+    THUMBS.with(|t| matches!(t.borrow().slots.get(&key_of(ctx, path, across)), Some(Slot::Failed)))
+}
+
+/// Start with none kept: a drawing in a window of its own (ui_snapshots.rs) cannot show the textures
+/// of the window drawn before it on the same thread.
+#[cfg(test)]
+pub(crate) fn forget_all() {
+    THUMBS.with(|t| *t.borrow_mut() = Thumbs::default());
 }
 
 /// Whether a picture asked for on this thread is still waiting or being read. A test that measures
@@ -231,7 +245,7 @@ mod tests {
                 got = get(ctx, &png, 100.0);
                 let _ = get(ctx, &bad, 100.0);
             });
-            if got.is_some() && failed(&bad, 100.0) {
+            if got.is_some() && failed(&ctx, &bad, 100.0) {
                 break;
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
@@ -239,9 +253,30 @@ mod tests {
         let (_, size) = got.expect("the picture is read");
         assert!(size.x <= 128.0 && size.y <= 128.0, "no larger than asked: {size:?}");
         assert!((size.x / size.y - 2.0).abs() < 0.05, "its shape kept: {size:?}");
-        assert!(failed(&bad, 100.0), "a file that is not a picture fails, and is drawn as its type");
+        assert!(failed(&ctx, &bad, 100.0), "a file that is not a picture fails, and is drawn as its type");
         assert!(is_picture("A.JPG") && !is_picture("clip.mp4") && !is_picture("model.glb"));
         assert_eq!((size_for(90.0), size_for(600.0), size_for(5000.0)), (128, 1024, 2048));
+    }
+
+    /// AT 200% A PICTURE IS READ TWICE AS LARGE (2026-12-25): the same 100 points across are 200 of the
+    /// screen's pixels, so it comes 256 pixels wide where it came 128, and is not stretched.
+    #[test]
+    fn a_picture_is_read_for_the_screens_own_pixels() {
+        let png = humanity_core::test_temp::dir("thumbs_200").join("wide.png");
+        image::RgbaImage::from_pixel(400, 200, image::Rgba([90, 90, 160, 255])).save(&png).unwrap();
+        for (scale, wide) in [(1.0, 128.0), (2.0, 256.0)] {
+            let ctx = crate::gui::headless::context();
+            ctx.set_pixels_per_point(scale);
+            let mut got = None;
+            for _ in 0..400 {
+                let _ = ctx.run_pass(egui::RawInput::default(), |ctx| got = get(ctx, &png, 100.0).filter(|_| ctx.pixels_per_point() == scale));
+                if got.is_some() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            assert_eq!(got.expect("the picture is read").1.x, wide, "{scale} pixels a point");
+        }
     }
 
     /// A VIDEO IS PREVIEWED BY ONE OF ITS FRAMES (2026-10-18, where Windows decodes it): the MP4

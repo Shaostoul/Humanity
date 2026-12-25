@@ -511,6 +511,7 @@ pub(crate) fn render_page_png_checked(
 
         // ── egui frame ──
         let ctx = painting_ctx();
+        crate::gui::widgets::thumbnails::forget_all();
         let mut theme = load_theme();
         theme.apply_to_egui(&ctx);
         // A snapshot is a still of the SETTLED page. egui fades every Window and
@@ -3371,6 +3372,9 @@ fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view:
     state.prefs.settings.apps_view = view;
     apps::read_now(state);
     let mut wanted = Vec::new();
+    for p in state.tools.apps.own_tools.iter().filter_map(|t| t.picture_path()) {
+        wanted.extend([256.0, 512.0, 1024.0].map(|across| (p.clone(), across)));
+    }
     for g in &state.tools.apps.games.all {
         let art = &g.details.art;
         for p in [&art.cover, &art.hero, &art.logo].into_iter().flatten() {
@@ -3385,7 +3389,7 @@ fn apps_fill(ctx: &egui::Context, state: &mut GuiState, fx: &AppsSnapshot, view:
         }
     }
     for _ in 0..300 {
-        let ready = wanted.iter().filter(|(p, px)| thumbnails::get(ctx, p, *px).is_some() || thumbnails::failed(p, *px)).count();
+        let ready = wanted.iter().filter(|(p, px)| thumbnails::get(ctx, p, *px).is_some() || thumbnails::failed(ctx, p, *px)).count();
         if ready == wanted.len() {
             break;
         }

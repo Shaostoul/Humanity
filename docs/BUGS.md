@@ -11907,3 +11907,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   and the page's test answers with a list of its own.
 - **Fix**: the list says the heading.
 - **Held by**: `relay::chat_access::tests::a_visitor_reads_an_anyone_channel_since_it_opened_without_keys`, which asks a running relay.
+
+## BUG-NEW-3: at 200% the Apps page's pictures were read at half their size and stretched (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: looking at the page drawn at 2560 x 1440 with everything twice the size.
+- **Cause**: `src/gui/widgets/thumbnails.rs` reads a picture for a number of pixels, and the page gave it points, which are two
+  pixels each at 200%. Only the file picker counted the pixels itself.
+- **Fix**: the loader is told points and works out the pixels, for every page alike.
+- **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
