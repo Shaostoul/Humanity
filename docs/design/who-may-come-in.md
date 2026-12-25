@@ -114,7 +114,7 @@ its plants, without the closed rooms; the animals are still to come.
 - **It is built from a list of what may go in**, never by taking things out of a save, so a thing added to the save later stays out by itself.
   Not in it: your name, your key, your home's number, what is in your cupboards, what your screens show, words you typed on a sign, your
   health, your skills, your backpack.
-- **A shut room is not in it at all.** Its door is there, and behind the door there is nothing to find.
+- **A closed room is not in it at all.** Its door is there, and behind the door there is nothing to find.
 - **An open house comes first.** Everybody may see it, so its parcel needs no key: the smallest thing that is worth having, and what home
   number 1 needs. Friends' homes follow, sealed.
 - **For friends it is sealed.** The server keeps a parcel it cannot open, and the key comes with the permit. Take a permit back and the next
@@ -186,17 +186,18 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
      own rules and keeps what it read, written anew (`src/relay/home_copies.rs`, `game_home_copies`); it goes when the home is shut or let go,
      by a trigger on the table of homes, so that no way of losing a home can leave it behind. Anybody signed in may ask for it by plot, and
      the answer names nobody. By web request: the game's line takes 128 KB a message, and a full home may be more.
-   - **The walls.** `neighbours.rs` draws every neighbour from its kind's shipped design (`home_variety::design_of`). For the one plot whose copy is
-     here it takes the copy's design, if that fits the plot, and the colliders, doors and placed lights follow, for they are read from the
-     same view. The copy joins what the view is made again for (`NeighbourKey`).
-   - **The things in it** are a second list of machines beside your own: drawn, walked against, sat on, and never given to the world's systems
+   - **The walls** (written the same day, not on main). `neighbours.rs` draws every neighbour from its kind's shipped design (`home_variety::design_of`). For the one plot whose copy is
+     here (`ShipStructure::shown`) it takes the copy's design, if that fits the plot (`crates/humanity-ship/src/shown_home.rs`), and the colliders and placed lights follow, for they are read from the
+     same view. Its own doors join the end of the ship's list of doors, so no other door changes its place in it.
+   - **The things in it** (written the same day, not on main) are a second list of machines beside your own (`src/engine/shown_home.rs`): drawn, walked against, and never given to the world's systems
      (no `spawn_home_machine_entity`), so nothing in them runs, holds or gives, by how it is built and not by a rule. Its plants
-     are drawn as yours are, from the copy, and grow no further.
-   - **At the gate**: asked for within 30 m, read and built off the frame's thread, handed to the card a few pieces a frame. Until it is there the
-     home stands as it does today.
+     are drawn as yours are, from the copy, and grow no further. Sitting on its chairs and switching its lamps are still to come.
+   - **At the gate** (written the same day, not on main): asked for within 30 m, read on a thread, its furniture handed to the card for 2 ms a frame, and its walls made with the homes round you on
+     their thread. All of it is put in place in one frame; until then the plain home stands. It stays until you are 90 m away or come near another.
+     To see it without a server: the showcase's `{"shown_home":"r0-34-0"}` puts your own home, but for its closed rooms, on that plot.
 
    Proof: a home with a marker word in every private place, copied, and the bytes searched for
-   the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
+   the markers; a closed room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
    street and through every room but the shut ones, with the frame rate read outside, at the gate and inside.
 4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign at the gate and your own count of visitors
    (both written the same day), and the mark on the map.
