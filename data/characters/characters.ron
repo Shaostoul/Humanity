@@ -92,7 +92,8 @@
     wearers: {
         "player": (
             bodies: ["female", "male"],
-            skin: (0.80, 0.62, 0.50),
+            // The mean of European cheeks as measured (see `complexions` below).
+            skin: (0.418, 0.244, 0.183),
             hair: (0.22, 0.15, 0.10),
             eyes: (0.30, 0.45, 0.55),
             clothes: {
@@ -131,7 +132,7 @@
         ),
         "crew": (
             bodies: ["female", "male"],
-            skin: (0.66, 0.48, 0.36),
+            skin: (0.358, 0.200, 0.140),
             hair: (0.10, 0.08, 0.07),
             eyes: (0.25, 0.18, 0.12),
             clothes: {
@@ -159,26 +160,31 @@
             // Their skin, hair and eyes (linear, 0 to 1), when no look says: from the list of the ancestry
             // above that counts most in them, by a stable hash of who they are. `skin`, `hair` and `eyes`
             // above are for a stand-in with a shape of its own.
+            // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
+            // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The four
+            // African ones, L* 27 to 46, are ours: no table of them was found. Skin reflects far less than it seems
+            // to: the colours before these went up to L* 84, and people looked like chalk.
             complexions: {
                 "african": [
-                    (skin: (0.044, 0.016, 0.010), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
-                    (skin: (0.078, 0.028, 0.016), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.147, 0.054, 0.030), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.227, 0.093, 0.051), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.082, 0.043, 0.033), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.127, 0.063, 0.043), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.183, 0.089, 0.057), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.256, 0.129, 0.081), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
                 ],
                 "asian": [
-                    (skin: (0.565, 0.323, 0.195), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.485, 0.254, 0.138), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
-                    (skin: (0.680, 0.423, 0.270), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
-                    (skin: (0.392, 0.195, 0.098), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.362, 0.200, 0.133), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
+                    (skin: (0.482, 0.310, 0.229), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
+                    (skin: (0.292, 0.150, 0.093), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
                 ],
                 "european": [
-                    (skin: (0.694, 0.407, 0.287), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
-                    (skin: (0.768, 0.497, 0.371), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
-                    (skin: (0.610, 0.332, 0.216), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
-                    (skin: (0.716, 0.434, 0.314), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
-                    (skin: (0.527, 0.262, 0.150), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.745, 0.462, 0.342), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
+                    (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
+                    (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
+                    (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.581, 0.405, 0.328), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
                 ],
             },
             // The crew's working clothes: overalls and work shoes for everyone, their own hair.
@@ -203,7 +209,7 @@
         // other, in a bright yellow-green top, so nobody takes them for the real thing.
         "raider": (
             bodies: ["female", "male"],
-            skin: (0.66, 0.48, 0.36),
+            skin: (0.358, 0.200, 0.140),
             hair: (0.10, 0.08, 0.07),
             eyes: (0.25, 0.18, 0.12),
             clothes: {
@@ -225,26 +231,31 @@
             // Their skin, hair and eyes (linear, 0 to 1), when no look says: from the list of the ancestry
             // above that counts most in them, by a stable hash of who they are. `skin`, `hair` and `eyes`
             // above are for a stand-in with a shape of its own.
+            // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
+            // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The four
+            // African ones, L* 27 to 46, are ours: no table of them was found. Skin reflects far less than it seems
+            // to: the colours before these went up to L* 84, and people looked like chalk.
             complexions: {
                 "african": [
-                    (skin: (0.044, 0.016, 0.010), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
-                    (skin: (0.078, 0.028, 0.016), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.147, 0.054, 0.030), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.227, 0.093, 0.051), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.082, 0.043, 0.033), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.127, 0.063, 0.043), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.183, 0.089, 0.057), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.256, 0.129, 0.081), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
                 ],
                 "asian": [
-                    (skin: (0.565, 0.323, 0.195), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.485, 0.254, 0.138), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
-                    (skin: (0.680, 0.423, 0.270), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
-                    (skin: (0.392, 0.195, 0.098), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.362, 0.200, 0.133), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
+                    (skin: (0.482, 0.310, 0.229), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
+                    (skin: (0.292, 0.150, 0.093), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
                 ],
                 "european": [
-                    (skin: (0.694, 0.407, 0.287), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
-                    (skin: (0.768, 0.497, 0.371), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
-                    (skin: (0.610, 0.332, 0.216), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
-                    (skin: (0.716, 0.434, 0.314), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
-                    (skin: (0.527, 0.262, 0.150), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.745, 0.462, 0.342), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
+                    (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
+                    (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
+                    (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.581, 0.405, 0.328), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
                 ],
             },
             // No overalls: the chest shows its own colour.
@@ -269,7 +280,7 @@
         // players nor crew): the crew's variety of shapes, everyday clothes.
         "other": (
             bodies: ["female", "male"],
-            skin: (0.66, 0.48, 0.36),
+            skin: (0.358, 0.200, 0.140),
             hair: (0.12, 0.09, 0.07),
             eyes: (0.25, 0.18, 0.12),
             clothes: {
@@ -291,26 +302,31 @@
             // Their skin, hair and eyes (linear, 0 to 1), when no look says: from the list of the ancestry
             // above that counts most in them, by a stable hash of who they are. `skin`, `hair` and `eyes`
             // above are for a stand-in with a shape of its own.
+            // THE SKINS ARE MEASURED ONES, as far as we could read them (2026-12-24): L*a*b* of cheeks, European
+            // 59.6 11.8 14.6 (their lightness from 29 to 73), Chinese 58.9 11.4 14.2 (from 43), Thai 60.7 10.5 17.2
+            // (Xiao et al. 2017, Skin Research and Technology, table 2), lighter ones paler and less red. The four
+            // African ones, L* 27 to 46, are ours: no table of them was found. Skin reflects far less than it seems
+            // to: the colours before these went up to L* 84, and people looked like chalk.
             complexions: {
                 "african": [
-                    (skin: (0.044, 0.016, 0.010), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
-                    (skin: (0.078, 0.028, 0.016), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
-                    (skin: (0.147, 0.054, 0.030), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.227, 0.093, 0.051), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
+                    (skin: (0.082, 0.043, 0.033), hair: (0.005, 0.003, 0.003), eyes: (0.012, 0.006, 0.004)),
+                    (skin: (0.127, 0.063, 0.043), hair: (0.006, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.183, 0.089, 0.057), hair: (0.005, 0.003, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.256, 0.129, 0.081), hair: (0.009, 0.006, 0.004), eyes: (0.027, 0.012, 0.006)),
                 ],
                 "asian": [
-                    (skin: (0.565, 0.323, 0.195), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.485, 0.254, 0.138), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
-                    (skin: (0.680, 0.423, 0.270), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
-                    (skin: (0.392, 0.195, 0.098), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
+                    (skin: (0.419, 0.250, 0.181), hair: (0.005, 0.004, 0.003), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.362, 0.200, 0.133), hair: (0.006, 0.004, 0.004), eyes: (0.014, 0.007, 0.004)),
+                    (skin: (0.482, 0.310, 0.229), hair: (0.010, 0.007, 0.006), eyes: (0.030, 0.013, 0.006)),
+                    (skin: (0.292, 0.150, 0.093), hair: (0.005, 0.004, 0.003), eyes: (0.018, 0.008, 0.004)),
                 ],
                 "european": [
-                    (skin: (0.694, 0.407, 0.287), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
-                    (skin: (0.768, 0.497, 0.371), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
-                    (skin: (0.610, 0.332, 0.216), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
-                    (skin: (0.716, 0.434, 0.314), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
-                    (skin: (0.527, 0.262, 0.150), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
-                    (skin: (0.745, 0.462, 0.342), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
+                    (skin: (0.431, 0.247, 0.184), hair: (0.068, 0.033, 0.016), eyes: (0.114, 0.195, 0.238)),
+                    (skin: (0.542, 0.360, 0.285), hair: (0.381, 0.202, 0.072), eyes: (0.159, 0.270, 0.352)),
+                    (skin: (0.368, 0.197, 0.136), hair: (0.012, 0.007, 0.005), eyes: (0.044, 0.019, 0.008)),
+                    (skin: (0.493, 0.306, 0.236), hair: (0.195, 0.093, 0.037), eyes: (0.133, 0.168, 0.091)),
+                    (skin: (0.310, 0.155, 0.098), hair: (0.012, 0.007, 0.005), eyes: (0.023, 0.010, 0.005)),
+                    (skin: (0.581, 0.405, 0.328), hair: (0.102, 0.030, 0.009), eyes: (0.102, 0.175, 0.216)),
                 ],
             },
             dress: {

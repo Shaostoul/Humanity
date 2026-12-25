@@ -32,7 +32,9 @@ make sure you inform the duet to update docs as you develop them."
 In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
 chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
 own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
-the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Out of date:
+the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
+are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
+nobody is seen through at a collar or a sleeve. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.

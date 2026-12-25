@@ -6668,6 +6668,8 @@ the clothes and in the colours of the person's own, so nobody is ever drawn bare
 the hollows as cloth does. Its bare hands and, without shoes, bare feet with toes are the person's skin. Chest and body-shape
 sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/characters/suit/`; made by `scripts/gen-suit.js`
 (`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
+**People stand at ease (2026-12-24)**: an animation's row in `data/characters/clips.ron` can say how far apart the feet stand,
+how far out they turn, how bent the knees are, and whose fingers its own open toward (`feet`, `hands`; `ease.rs` in the same crate).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
   `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),

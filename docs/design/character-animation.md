@@ -479,7 +479,9 @@ garments' mean colours. Decided by measurement (2026-11-09); MakeHuman's proxy m
     crew's ranges of shape and height);
   - `skeletons/*.ron`, `role_maps/*.ron`, `joint_maps/*.ron`;
   - `bodies/*.ron`: a body's mesh, its skeleton, and which shape targets the look drives;
-  - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`;
+  - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`, and
+    since 2026-12-24 how a body stands in it (`feet`) and whose fingers its own open toward (`hands`),
+    applied once at load (`ease.rs`): the library's idle and walk are a fighter's;
   - `locomotion.ron`: the state machine;
   - `interactions.ron` and `grips.ron`: the anchors and the hands;
   - `details.ron`, `garments.ron` and `garment_packs.ron`: written by

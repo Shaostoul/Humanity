@@ -37,6 +37,7 @@
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
 pub mod clip;
+pub mod ease;
 pub mod feet;
 pub mod gesture;
 pub mod graph;

@@ -64,6 +64,24 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
 Limits: middle bodies (15 m and further) keep flat colours; the eyes, teeth and tongue are still the simple ones, though
 MakeHuman has photographed ones beside the skins.
 
+## What was missing most (ranked 2026-12-24)
+
+Forty-eight pictures of the people as they were (close, 2 m, 10 m and 17 m; noon, morning, lamplight), judged against real
+people. Skin matters most, and its colour more than its detail; then hair, eyes and cloth; muscles come last. In order of
+what one notices:
+
+| What was wrong | Where from | Now |
+|---|---|---|
+| Skin like chalk | Every skin colour in `characters.ron` was lighter than any measured skin: up to L* 84, where a survey of 960 people has European cheeks at 59.6 on the average and 73 at the most | Colours from that survey |
+| The street seen through collars, sleeves and hems | Skin and suit were left out under clothes right up to the opening | Both are drawn for 5 cm inside every opening, 3 to 15 mm under the cloth: the see-through area falls from 3 to 50 square centimetres an outfit to about 1 to 9 |
+| A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
+| Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | It fades in as the surface turns to the light |
+| A fighter's stance with fists | The free animation library is made for a fighter | `clips.ron` stands people at ease (`feet`) and opens their hands (`hands`) |
+| Eyes without a glint, hair that shines only in sunlight, no pores up close, one far-off colour for a whole outfit, painted folds | Shading and textures | Next, in this order |
+
+The measured colours are those of Xiao and others (sources below). It has no African faces, and we found no table of
+them that we could read: the four darkest skins, L* 27 to 46, are our own estimate.
+
 ## A person's muscles (rung 1, built 2026-12-24)
 
 - **The recipe** is `data/characters/recipes/person.ron`: thirteen muscle groups, eleven of them with a left and a right.
@@ -129,7 +147,7 @@ Checked against the code 2026-12-24:
 ## Rungs
 
 0. **Say what is weak, first.** Pictures from close, 2 m and 10 m, by day and by lamplight, and the missing cues ranked.
-   Photographed skin is built. The pictures and the ranking are not done yet.
+   Done: the ranking and what is fixed of it are above.
 1. **The recipe and the muscles of a person.** Built, above.
 2. **Muscles that work.** The arms of a strong person also have to hang farther out: today they press into the chest's side.
    Muscles shorten and bulge as the joint bends (a corrective for each muscle from the joint's
@@ -159,6 +177,10 @@ Checked against the code 2026-12-24:
 
 ## Sources
 
+- Xiao and others, Characterising the variations in ethnic skin colours: a new calibrated data base for human skin (Skin
+  Research and Technology, 2017), table 2: https://eprints.whiterose.ac.uk/id/eprint/100718/
+- McIlroy and Maki, Preferred placement of the feet during quiet stance (Clinical Biomechanics, 1997; its abstract):
+  17 cm between the heels, 14 degrees between the feet
 - Chris Hecker, My Liner Notes for Spore: https://www.chrishecker.com/My_Liner_Notes_for_Spore
 - Hecker and others, Real-time Motion Retargeting to Highly Varied User-Created Morphologies (SIGGRAPH 2008):
   https://chrishecker.com/Real-time_Motion_Retargeting_to_Highly_Varied_User-Created_Morphologies

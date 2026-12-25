@@ -731,6 +731,130 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
     assert!(red_total > 400, "the red arm (covers off) should show skin through the clothes, found {red_total}");
 }
 
+/// How much of a person one sees straight through, in square centimetres: where, seen from twelve sides, the
+/// only surface met is one turned away (the inside of a sleeve, a collar, a body with its front left out).
+fn seen_through(tris: &[[Vec3; 3]]) -> f32 {
+    const STEP: f32 = 0.004;
+    const ACROSS: usize = 540;
+    let views = (0..8).map(|k| (k as f32 * std::f32::consts::FRAC_PI_4, 0.0_f32)).chain((0..4).map(|k| (k as f32 * std::f32::consts::FRAC_PI_2 + 0.4, 0.6)));
+    let mut open = 0usize;
+    for (yaw, pitch) in views {
+        // 0 nothing, 1 only surfaces turned away, 2 one that faces us.
+        let mut seen = vec![0u8; ACROSS * ACROSS];
+        let turn = Quat::from_rotation_x(pitch) * Quat::from_rotation_y(-yaw);
+        for t in tris {
+            let [a, b, c] = t.map(|p| {
+                let q = turn * (p - Vec3::Y * 0.9);
+                (q.x / STEP + ACROSS as f32 * 0.5, q.y / STEP + ACROSS as f32 * 0.5)
+            });
+            let area = (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0);
+            if area.abs() < 1e-6 {
+                continue;
+            }
+            let face = if area > 0.0 { 2 } else { 1 };
+            let span = |x: f32, y: f32, z: f32| (x.min(y).min(z).ceil().max(0.0) as usize, x.max(y).max(z).floor().clamp(-1.0, ACROSS as f32 - 1.0) as isize);
+            let ((x0, x1), (y0, y1)) = (span(a.0, b.0, c.0), span(a.1, b.1, c.1));
+            for y in y0 as isize..=y1 {
+                for x in x0 as isize..=x1 {
+                    let (px, py) = (x as f32 - a.0, y as f32 - a.1);
+                    let v = (px * (c.1 - a.1) - py * (c.0 - a.0)) / area;
+                    let w = ((b.0 - a.0) * py - (b.1 - a.1) * px) / area;
+                    if v >= 0.0 && w >= 0.0 && v + w <= 1.0 {
+                        let s = &mut seen[y as usize * ACROSS + x as usize];
+                        *s = (*s).max(face);
+                    }
+                }
+            }
+        }
+        open += seen.iter().filter(|s| **s == 1).count();
+    }
+    open as f32 * STEP * STEP * 1e4 / 12.0
+}
+
+/// NOBODY IS SEEN THROUGH AT A COLLAR, A SLEEVE OR A HEM (2026-12-24): each everyday outfit and shoes, over the
+/// space suit, on its body as made. The skin and the suit are left out under clothes, and were left out right up
+/// to every opening: the first close pictures of people showed the street through their collars. The red arm
+/// leaves out what lies within 5 cm of an opening again.
+#[test]
+fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let outfits: Vec<String> = look.garments.iter().filter(|g| g.def.kind == GarmentKind::Clothes && g.def.id != "skinsuit").map(|g| g.def.id.clone()).collect();
+    assert!(outfits.len() >= 10, "{outfits:?}");
+    let (mut all, mut red) = (0.0, 0.0);
+    let mut fails = Vec::new();
+    for id in &outfits {
+        let bi = body_index(&lib, if id.starts_with("female") { "female" } else { "male" });
+        let worn = garments(&lib, &["skinsuit", id, "shoes01"]);
+        let m = build(&lib, bi, &Default::default(), &worn, true, true);
+        let tris = |only: &dyn Fn(&Part, &[Vec3; 3]) -> bool| -> Vec<[Vec3; 3]> {
+            m.parts.iter().zip(&m.model.primitives).flat_map(|(part, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).filter(move |t| only(part, t)).collect::<Vec<_>>()).collect()
+        };
+        let cloth = |part: &Part| matches!(part, Part::Garment(g) if *g != look.suit.1);
+        // The clothes' free edges, as drawn (their corners welded by place).
+        let mut edges: std::collections::HashMap<[[i32; 3]; 2], u32> = std::collections::HashMap::new();
+        let key = |v: Vec3| (v * 1e5).round().as_ivec3().to_array();
+        for t in tris(&|part, _| cloth(part)) {
+            for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+                let mut e = [key(a), key(b)];
+                e.sort();
+                *edges.entry(e).or_default() += 1;
+            }
+        }
+        let hems: Vec<Vec3> = edges.into_iter().filter(|(e, n)| *n == 1 && e[0] != e[1]).map(|(e, _)| Vec3::new(e[0][0] as f32, e[0][1] as f32, e[0][2] as f32) * 1e-5).collect();
+        let now = seen_through(&tris(&|_, _| true));
+        // Left out again: what is inside the clothes there, which is lower than the hem of a collar and
+        // higher than the hem of a sleeve or a leg, so all of it near a hem.
+        let was = seen_through(&tris(&|part, t| cloth(part) || !t.iter().any(|v| hems.iter().any(|h| h.distance_squared(*v) < 0.05 * 0.05))));
+        if debug() {
+            eprintln!("{id}: seen through {now:.1} cm2, {was:.1} with 5 cm left out at the openings");
+        }
+        if now > 12.0 {
+            fails.push(format!("{id}: {now:.1} cm2"));
+        }
+        all += now;
+        red += was;
+    }
+    let n = outfits.len() as f32;
+    assert!(fails.is_empty() && all / n < 5.0, "seen through people: {fails:?}, {:.1} cm2 an outfit", all / n);
+    assert!(red / n > 15.0, "the red arm shows only {:.1} cm2 an outfit", red / n);
+}
+
+/// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;
+/// under any worn hair it lies on the scalp, where the first close pictures had it standing through the crown as
+/// a flat bald patch. The red arm is the same head without hair.
+#[test]
+fn the_painted_hair_lies_flat_under_worn_hair() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let scalp = look.shared.region("scalp").unwrap();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let base = b.base.as_ref().unwrap();
+        // The furthest any drawn vertex of the scalp stands off its own place on the base mesh.
+        let off = |worn: &[usize]| -> f32 {
+            let m = build(&lib, bi, &Default::default(), worn, true, true);
+            let (mut g0, mut far) = (0usize, 0.0_f32);
+            for (pi, p) in b.model.primitives.iter().enumerate() {
+                if let Some(at) = m.parts.iter().position(|x| *x == Part::Region(b.primitive_regions[pi])) {
+                    for (i, v) in m.model.primitives[at].vertices.iter().enumerate() {
+                        if let Some(vi) = base.sole(g0 + i).filter(|&vi| look.shared.regions[vi as usize] == scalp) {
+                            far = far.max(Vec3::from(v.position).distance(Vec3::from(base.positions[vi as usize])));
+                        }
+                    }
+                }
+                g0 += p.vertices.len();
+            }
+            far
+        };
+        assert!(off(&[look.suit.1]) > 0.005, "{choice}: the painted hair is {:.4} m off a bare head", off(&[look.suit.1]));
+        for (g, gar) in look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == GarmentKind::Hair) {
+            assert!(off(&[look.suit.1, g]) < 0.0005, "{choice} in {}: the painted hair stands {:.4} m off the scalp", gar.def.id, off(&[look.suit.1, g]));
+        }
+    }
+}
+
 /// EVERYBODY WEARS THE SPACE SUIT, ALWAYS (2026-12-24, docs/design/bodies-from-bones.md, the suit; the operator:
 /// everybody wears it as the lowest layer): every kind of person on either body, wearing their kind's own
 /// clothes or none at all, is dressed in it first; and in nothing but it, at the biggest and the smallest

@@ -394,6 +394,12 @@ pub struct ClipDef {
     pub speed_mps: f32,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Its feet stood otherwise than the file has them (`ease::ease_feet`).
+    #[serde(default)]
+    pub feet: Option<crate::ease::StandDef>,
+    /// Its fingers opened toward another clip's (`ease::ease_hands`).
+    #[serde(default)]
+    pub hands: Option<crate::ease::HandsDef>,
     #[serde(default)]
     pub credit: Option<String>,
 }
@@ -703,9 +709,20 @@ impl CharacterLibrary {
                 // Which feet are planted in each frame, read from the clip on this body (rung 2a).
                 // A clip tagged "air" (the jump's air loop) plants no foot.
                 if let Some(f) = &feet {
+                    if let Some(want) = &cd.feet {
+                        crate::ease::ease_feet(&mut clip, &skeleton, f, want);
+                    }
                     crate::feet::label_contacts(&mut clip, &skeleton, f, &characters.feet, cd.tags.iter().any(|t| t == "air"));
                 }
                 clips.insert(&cd.id, clip);
+            }
+            for cd in &clip_defs {
+                let Some(want) = &cd.hands else { continue };
+                let (Some(at), Some(like)) = (clips.index(&cd.id), clips.index(&want.like)) else {
+                    return Err(format!("data/characters/clips.ron: clip {} opens its hands like {}, which is not a clip", cd.id, want.like));
+                };
+                let like = clips.get(like).clone();
+                crate::ease::ease_hands(&mut clips.clips[at], &like, &skeleton, &humanoid, want.by);
             }
             // Its base file, checked against the mesh it maps and the shared base mesh (the look).
             let base = match (&def.base, look_ref) {

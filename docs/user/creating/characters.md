@@ -175,7 +175,9 @@ lives") and the "Built" sections after it:
   look editor. The notes at its top explain every number. A muscle you add needs its words,
   `characters.muscle_<id>` and `characters.muscle_<id>_hint`, in `i18n/en.json`. In a shared world others see only
   the muscles the game came with. More: [Bodies from bones and muscles](../../design/bodies-from-bones.md).
-- `clips.ron`, `locomotion.ron`, `interactions.ron`, `grips.ron`: the animations, how walking blends
+- `clips.ron`: the animations. A row can also change how people stand in one (`feet`: how far apart, how far turned
+  out, how bent the knees) and open its fingers toward another's (`hands`).
+- `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
