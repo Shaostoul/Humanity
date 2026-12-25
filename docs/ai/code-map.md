@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2570 Rust files (1,152,705 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,869 lines) under `web/`.
+2570 Rust files (1,152,763 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,870 lines) under `web/`.
 
 ## Folders
 
@@ -517,7 +517,7 @@
 
 - `fittings.rs` (503): WHAT STANDS ON THE DISC'S BACK (2026-12-24; the fleet study docs/reference/research/2026-12-23-mothership-family, "What stands on our disc and spine"): the piers where ships berth, the tanks, the e... Main items: Fitting, Place, Form, Quad.
 - `mast.rs` (415): THE BOW MAST (master plan 1.26, 2026-12-23; gen_rules.ron's `mast`): what an order whose head is `Head::Mast` carries on the end of its spine, ahead of its first ring's open end. Main items: MastRules, MirrorRules, PoleRules, DomeRules.
-- `mod.rs` (1233): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+44 more).
+- `mod.rs` (1239): The SHIP GENERATOR: every size of colony ship from one short order (docs/design/ship-generator.md). Main items: RingSize, Vaults, VaultsRun, Front, Roof, RingShape, Shield, Parking (+44 more).
 - `parts.rs` (560): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M, LEVEL_M.
 - `shafts.rs` (165): SHAFTS THROUGH A RING'S DECK (2026-12-22, docs/design/ship-geometry.md section 3): where a ring's deck stands open because something goes down through it: the home's lift to its pod, and a public s... Main items: TallWall, tall_walls, closed_off.
 - `shell.rs` (3104): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, Ground, ShellSurface, Shell (+2 more).
@@ -1606,7 +1606,7 @@
 - `directions.rs` (169): DIRECTIONS ABOARD (Maps increment 4; docs/design/maps-zoom-to-anything.md, "Increment 4: finding your way aboard"): the way to a find over the ship's ways (`humanity_ship::route`) and the words a p... Main items: distance_words, walk_words, leg_words, directions, way_from, refresh_ways, ARRIVED.
 - `galaxy_view.rs` (380): The Maps page's Galaxy view: the real HYG catalog (`data/stars-map.bin`) drawn top-down around Sol at light-year scale, with the curated nearby list as the fallback when the catalog file is missing.
 - `labels.rs` (155): Names on the Solar System view (Maps increment 2, docs/design/maps-zoom-to-anything.md 5.5): every body's name goes through the map label placer (`widgets/label_placer.rs`, already used by the Gala... Main items: LabelOffer, priority, offered, place_and_paint, paint_with_halo.
-- `lineup_view.rs` (877): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
+- `lineup_view.rs` (880): The Maps page's COMPARE SHIPS view: every order in data/ship/orders/ side by side, cut in half along its spin axis and painted flat in its parts' zone colours (docs/design/ship-generator.md, sectio... Main items: LineupState, tab, draw_lineup_view.
 - `mod.rs` (343): The Maps page: one page, four views (Planet, Solar System, Galaxy, Night Sky), drawn by `draw` from `GuiState.tools.maps` (`gui/state_types/maps.rs`). Main items: MapView, draw.
 - `night_sky.rs` (257): The Maps page's Night Sky view: the celestial sphere from Earth on an RA/Dec grid, the bright-star catalog and the constellation figures (their myths, seasons and key stars on hover).
 - `numbers.rs` (43): How the Maps page writes its numbers and names: distances in km, thousands with commas, a body's name with its first letter capitalised.
@@ -2128,7 +2128,7 @@
 - `channels.rs` (84): The registry's channel access actions (2026-11-02, docs/design/chat-access.md): `channels.list` (every channel with who can read it, who can post and its longest line), `channels.access` (set who c... Main items: view, list, access, length.
 - `federation.rs` (339): The Federation panel's actions (2026-10-22; docs/design/in-app-ops.md, "Federation peers", and docs/design/federation-activation.md Phase 1). Main items: view, list, add, add_key, trust, pause, resume, recheck (+4 more).
 - `flood.rs` (116): The registry's flood defense actions (2026-11-27, docs/design/flood-defense.md, section 7): `flood.status` (the settings and what the server sees now), `flood.attack` (the switch), `flood.limits` (... Main items: show, attack, limits, allowance.
-- `homes.rs` (111): The registry's actions for the homes of people who stay away and the homes held for somebody (2026-12-24, handlers/homes_away.rs): `homes.status`, `homes.set` and `homes.hold`. Main items: status, set, hold.
+- `homes.rs` (110): The registry's actions for the homes of people who stay away and the homes held for somebody (2026-12-24, handlers/homes_away.rs): `homes.status`, `homes.set` and `homes.hold`. Main items: status, set, hold.
 - `members.rs` (97): The member moderation actions (kick, mute, unmute, ban, unban, mod, unmod) through the action registry (2026-10-22). Main items: is_refusal, log_moderation, moderate.
 - `mod.rs` (676): The admin action registry, and the two endpoints an app or an AI uses it through (2026-10-22; docs/design/in-app-ops.md, "North star: the admin action registry"). Main items: Registry, Reserved, Category, ActionDef, InputDef, Caller, Inputs, Ran (+22 more).
 - `operator.rs` (101): `operator.set`: the server's OWNER says who runs it (2026-11-30; storage/server_operator.rs says why, src/relay/server_operator.rs serves it). Main items: set.
@@ -2181,7 +2181,7 @@
 - `held_restore.rs` (159): Restore, the handler (2026-11-20, docs/design/hide-and-keep.md rung 5). Main items: PieceQuery, piece_in, api_restore_piece, finish_in, api_restore_finish, KEY_HEADER.
 - `held.rs` (750): Hide and keep, the decision (2026-11-20, docs/design/hide-and-keep.md). Main items: Cut, GrantQuery, hide_and_keep_in, held_summary, held_kept_words, stopped_hide_words, partial_hide_words, action_of (+21 more).
 - `home_plots.rs` (1137): Homes on the ship, the relay's side of the plot rules that are not the claim itself (increment 1b of docs/design/ship-homes-and-logistics.md; the claim and the spawn are game_state.rs `assign_home`... Main items: ErasedFromWorld, HomeAsk, LivedIn, RingAsked, refused_join, leave_world_for_erase, give_up_plot_if_asked, handle_game_admin (+5 more).
-- `homes_away.rs` (283): A FULL SHIP AND THE HOMES OF PEOPLE WHO STAY AWAY (2026-12-24, question 19 of docs/design/ship-homes-and-logistics.md). Main items: Rules, HeldFor, holder_here, days_pass, run, held, held_for_others, homes_for (+5 more).
+- `homes_away.rs` (287): A FULL SHIP AND THE HOMES OF PEOPLE WHO STAY AWAY (2026-12-24, question 19 of docs/design/ship-homes-and-logistics.md). Main items: Rules, HeldFor, holder_here, days_pass, run, held, held_for_others, homes_for (+5 more).
 - `key_cards.rs` (215): Key cards on the relay (2026-10-22, docs/design/key-cards.md; the card itself is core/key_card.rs, what is kept storage/key_cards.rs). Main items: SharedCards, checks_out, keep_from_sign_in, keep_from_link, gossip_text, gossip_card, queue_own_cards, cards_for (+3 more).
 - `live_conns.rs` (622): One person, several sockets (2026-10-02, BUG-112). Main items: LiveConns, SeatsLeft, note_signed_in, release_closed, forget_upload_token, peer_list_for, take_game_seat, release_game_seat (+11 more).
 - `market_access.rs` (60): Whose offers this server's market shows and takes: nobody's who is banned or muted here, for as long as that lasts (operator, 2026-12-22; docs/design/market-directory.md, "Who is kept out"). Main items: refusal, object_refusal, hides, BANNED, MUTED.
@@ -2250,7 +2250,7 @@
 - `held_restore.rs` (245): Restore, the storage half (2026-11-20, docs/design/hide-and-keep.md rung 5). Main items: Piece, PieceRefused, Restored, incoming_name, restored_name, package_dir, open_plan, expected (+2 more).
 - `held_runs.rs` (108): Hide and keep runs in progress (round 10, after its critic, 2026-11-28): the durable mark that a run of a report's hide began and has not yet left true words or a decision behind. Main items: HideRun.
 - `held.rs` (1112): Hide and keep, the storage half (2026-11-20, docs/design/hide-and-keep.md; the law it answers to is docs/reference/findings/2026-11-20-csam-reporting.md). Main items: HeldRow, Keeper, Hashing, OwnerCard, HiddenPost, HideError, legal_hold_refusal, part_file (+14 more).
-- `homes_away.rs` (130): The homes of people who stay away (2026-12-24, question 19 of docs/design/ship-homes-and-logistics.md). Main items: LetGo.
+- `homes_away.rs` (155): The homes of people who stay away (2026-12-24, question 19 of docs/design/ship-homes-and-logistics.md). Main items: LetGo.
 - `issuer_trust.rs` (346): Per-observer per-issuer trust scoring (Phase 3 PR 2). Main items: IssuerTrustRow, NEUTRAL_TRUST, MAX_DELTA.
 - `key_cards.rs` (163): Key cards kept on this server (2026-10-22, docs/design/key-cards.md, `core::key_card`): one row per person, the card their own app signed. Main items: CATCH_UP_CARDS_MAX.
 - `key_rotation.rs` (56): Storage methods for the inert `key_rotations` table, which nothing calls any more: the key-rotation route and its handler were deleted in Inc5b (v0.265.0).
@@ -2653,7 +2653,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26822): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26823): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

@@ -939,7 +939,7 @@ fn plot_middle(size: (f32, f32, f32)) -> (f32, f32) {
 /// showing it under the HUD while it holds (the third review of 1b: a 12 s notice that named
 /// no remedy). It says what to do about it.
 pub const OTHER_SHIP_SENTENCE: &str =
-    "Not joining the shared world: this server has a different ship from yours, and positions only agree when everyone has the same ship, so update whichever of the app and the server is older and reconnect.";
+    "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes on here; if yours is the newest, it is the server that still has to be updated.";
 
 /// The sentence a player reads when the server they joined has no ship at all: its ship file
 /// did not load and neither did the copy built into it (`game_join_denied`, reason

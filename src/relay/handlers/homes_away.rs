@@ -11,7 +11,8 @@
 //! - What stood on the plot is packed for them, whoever built it, and put back when they have a home of that kind again
 //!   ([`settle`]); what does not fit there stays packed until it does. An admin's release and an erased account take it down for good, as before.
 //! - A home whose plot left the ship, since its files changed and a park stands there now, say, goes the same way when its
-//!   holder next asks ([`left_the_ship`]): what stood on it is packed, and put back on the home they get instead.
+//!   holder next asks ([`left_the_ship`]): what stood on it is packed, and put back on the home they get instead. So does a home on
+//!   another ship this server had before.
 //! - Whoever comes back is told in one sentence ([`HomeWent`], in the welcome and in `game_home`); their own game
 //!   says it in their language. Each server judges for itself: no other server is asked or told.
 //!
@@ -175,13 +176,16 @@ pub fn make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
     }
 }
 
-/// The plot the person with `key` holds is none of this ship's any more: it is given back, everything that stood on it is
-/// packed for them, and `went` says so until they have a home again.
+/// A plot the person with `key` holds is none of this ship's, for its files changed or this server had another ship then: it is given back,
+/// everything that stood on it is packed for them, and `went` says so until they have a home again.
 fn left_the_ship(db: &Storage, ship: &ShipPlots, key: &str) -> Result<(), rusqlite::Error> {
     let owner = plot_owner_id(key);
-    let Some(plot) = db.held_by(&ship.ship_id, &owner)?.filter(|p| ship.plot(p).is_none()) else { return Ok(()) };
-    if let Some(packed) = db.let_home_go(&ship.ship_id, &plot, &shared_build::plot_frame_id(&plot), &owner, "", 0, i64::MAX)? {
-        tracing::info!("Game: plot {plot} is not of this ship any more: its holder gets another home, {packed} piece(s) packed");
+    for (was, plot) in db.homes_of(&owner)? {
+        if was == ship.ship_id && ship.plot(&plot).is_some() {
+            continue;
+        }
+        let packed = db.home_left_behind(&was, &ship.ship_id, &plot, &shared_build::plot_frame_id(&plot), &owner)?;
+        tracing::info!("Game: plot {plot} of {was} is not of this ship: its holder gets another home, {packed} piece(s) packed");
     }
     Ok(())
 }

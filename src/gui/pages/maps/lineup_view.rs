@@ -227,6 +227,7 @@ fn refusal_words(r: &Refusal, data: &GenData) -> String {
         Refusal::NoRadiusHoldsHomes { homes, max_radius_m } => {
             tf("ship_gen.refusals.no_radius", &[("max", &format!("{:.0}", max_radius_m / 1000.0)), ("homes", &commas(*homes as f64))])
         }
+        Refusal::TooManyRowPairs { asked, fit } => tf("ship_gen.refusals.too_many_row_pairs", &[("asked", &commas(*asked as f64)), ("fit", &commas(*fit as f64))]),
         Refusal::NoEndCapsToBerthIn => t("ship_gen.refusals.no_end_caps").to_string(),
         Refusal::MastNeedsASpine { from_radius_m } => tf("ship_gen.refusals.mast_needs_a_spine", &[("radius", &length_words(*from_radius_m))]),
         Refusal::RoofRibsTooThin { diameter_m, mpa, working_mpa, needs_m } => tf(
@@ -739,7 +740,9 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
             });
             ui.horizontal(|ui| {
                 ui.label(t("ship_gen.lineup.row_pairs"));
-                let mut pairs = edit.row_pairs.map_or(fit, |n| n.min(fit));
+                // A smaller radius holds fewer: the order follows, as what shows here.
+                edit.row_pairs = edit.row_pairs.filter(|n| *n < fit);
+                let mut pairs = edit.row_pairs.unwrap_or(fit);
                 if ui.add(egui::DragValue::new(&mut pairs).range(1..=fit).speed(0.1)).hint("ship_gen.lineup.row_pairs_hint").changed() {
                     edit.row_pairs = (pairs < fit).then_some(pairs);
                 }

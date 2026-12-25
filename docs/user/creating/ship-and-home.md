@@ -369,9 +369,9 @@ different. How the ship is drawn (`looks.ron`, `streets.ron`, `street_lamps.ron`
 A server's ship is the server's. When you play in a shared world:
 
 - **The ship must match.** If your ship file differs from the server's, the game does not join and
-  says: "Not joining the shared world: this server has a different ship from yours, and positions
-  only agree when everyone has the same ship, so update whichever of the app and the server is older
-  and reconnect." If the server runs the app's own ship and yours came from your data folder, the
+  says: "Not joining the shared world yet: this server's ship is not the one your version of
+  HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes
+  on here; if yours is the newest, it is the server that still has to be updated." If the server runs the app's own ship and yours came from your data folder, the
   message says so instead and names your file: move that file aside (or use **Use the game's copy**,
   below) and reconnect.
 - **The ship cannot be edited there.** Even in the Dev mode, the build editor leaves the ship alone

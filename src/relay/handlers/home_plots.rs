@@ -927,7 +927,7 @@ mod tests {
         let long_ago = |key: &str| state.db.with_conn(|c| c.execute("UPDATE game_plots SET assigned_at = 0 WHERE owner_did = ?1", [plot_owner_id(key)])).unwrap();
         let lives = |key: &str| state.db.held_by(&ship, &plot_owner_id(key)).unwrap();
         // Across the street, where a home stands turned half round, and all that is built on it with it.
-        let turns = humanity_ship::half_turn::turns;
+        let turns = |plot: &str| humanity_ship::home_cells::PlotKey::of(plot).is_some_and(|k| k.home_turned());
         let across = homes[7..].iter().find(|p| turns(p) != turns(&homes[0])).expect("a home on the other side of its street").clone();
 
         // Cy has no home here: the one Cy names is Cy's, and a wait begins; Dee, asking for the same one, has none still.

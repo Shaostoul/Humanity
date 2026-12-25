@@ -132,8 +132,8 @@ async fn whoever_comes_back_finds_their_things() {
 
 /// A HOME WHOSE PLOT LEFT THE SHIP COSTS NOBODY THEIR THINGS (2026-12-24: the ring of 64 cross paths has parks where six homes
 /// stood). Its holder has another home at the next join, with what stood on the old one, a friend's piece too and turned
-/// round with the home, and is told once. The day they were last here is no matter, nor what the old plot was called; and a
-/// piece past the new plot's edge is kept for them, told, and stands nowhere.
+/// round with the home, and is told once. The day they were last here is no matter, nor what the old plot was called, nor whether it
+/// was on a ship of another name this server had before; and a piece past the new plot's edge is kept for them, told, and stands nowhere.
 #[tokio::test]
 async fn a_plot_that_left_the_ship_gives_its_things_to_the_next_home() {
     let state = Arc::new(RelayState::new(Storage::open_temp("homes_away_h_left")));
@@ -141,13 +141,18 @@ async fn a_plot_that_left_the_ship_gives_its_things_to_the_next_home() {
     let ship = world.ship_plots.ship_id.clone();
     // Two rows a ship without these plots kept: an odd one, whose home stood turned half round, and an even one.
     // And one named as plots were before the ring had a grid, 55 m wide where a home's plot is 34 m now.
-    for (key, old, at, past) in [("ab000001", "r0-935-0", [6.0_f32, 20.0], None), ("ab000002", "r0-934-0", [6.0, 20.0], None), ("ab000003", "p3", [6.0, 20.0], Some(48.0))] {
+    for (key, was, old, at, past) in [
+        ("ab000001", ship.as_str(), "r0-935-0", [6.0_f32, 20.0], None),
+        ("ab000002", ship.as_str(), "r0-934-0", [6.0, 20.0], None),
+        ("ab000003", ship.as_str(), "p3", [6.0, 20.0], Some(48.0)),
+        ("ab000004", "mothership-1", "p4", [6.0, 20.0], Some(48.0)),
+    ] {
         assert!(world.ship_plots.plot(old).is_none());
         let owner = plot_owner_id(key);
-        state.db.claim_plot(&ship, &owner, &[old], &[old]).unwrap();
+        state.db.claim_plot(was, &owner, &[old], &[old]).unwrap();
         let put = |owner_did: String, x: f32| {
             let piece = NewPiece {
-                world_id: ship.clone(), frame: shared_build::plot_frame_id(old), blueprint_id: "wood_foundation".into(), position: [x, 0.0, at[1]], rotation: [0.0, 0.0, 0.0, 1.0],
+                world_id: was.to_string(), frame: shared_build::plot_frame_id(old), blueprint_id: "wood_foundation".into(), position: [x, 0.0, at[1]], rotation: [0.0, 0.0, 0.0, 1.0],
                 scale: [4.0, 0.2, 4.0], owner_did, placed_at_ms: 1,
             };
             state.db.insert_world_piece(&piece).unwrap()

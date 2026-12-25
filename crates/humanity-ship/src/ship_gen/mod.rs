@@ -1058,6 +1058,8 @@ pub enum Refusal {
     HullCannotHoldItself { material: String, own_mpa: f64, working_mpa: f64, widest_m: f64 },
     /// No radius up to the rules' widest holds the order's homes on the grid.
     NoRadiusHoldsHomes { homes: u64, max_radius_m: f64 },
+    /// The order asks for more pairs of rows than a ring of this radius holds and still spins steadily; it is made with `fit`.
+    TooManyRowPairs { asked: u64, fit: u64 },
     /// The craft are to berth in the end caps, but a band has none.
     NoEndCapsToBerthIn,
     /// The mast stands on the spine, and this ship has none: one needs a disc at the stern and rings
@@ -1124,6 +1126,10 @@ pub fn generate(order_id: &str, order: &Order, rules: &GenRules, bow: &BowProgra
             }
         },
     };
+    let fit = sizing::row_pairs_that_fit(rules, radius).max(1);
+    if let Some(asked) = order.size.row_pairs().filter(|n| *n > fit) {
+        refusals.push(Refusal::TooManyRowPairs { asked, fit });
+    }
     let figures = sizing::figures(order, rules, bow, radius, &mut refusals);
     let (rings, parts) = parts::build(order, rules, &figures, radius);
     let mut plan = ShipPlan {

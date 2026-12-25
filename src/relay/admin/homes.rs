@@ -10,7 +10,6 @@ use super::{Caller, Inputs, Ran, Refusal};
 use crate::relay::handlers::homes_away::{HeldFor, Rules};
 use crate::relay::owner_rules::OwnerRules;
 use crate::relay::relay::RelayState;
-use crate::relay::storage::plot_owner_id;
 
 /// `homes.status`
 pub async fn status(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {

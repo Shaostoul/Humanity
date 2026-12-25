@@ -645,6 +645,22 @@ fn ship_gen_refuses_steel_at_the_million_size_with_its_reason() {
     assert!(plan(&d, "colony_1m").refusals.is_empty());
 }
 
+/// More pairs of rows than a ring of its radius spins steadily with are refused with both numbers, and the ship is drawn with the most it can
+/// have; the steel ship's own 36 are within it.
+#[test]
+fn ship_gen_refuses_more_rows_than_spin_steadily() {
+    let d = data();
+    let (id, order) = d.orders.iter().find(|(id, _)| id == "steel_ship").expect("the steel ship's order");
+    let RingSize::RadiusAndRows { radius_m, row_pairs } = order.size else { panic!("the steel ship says its radius and rows") };
+    let fit = sizing::row_pairs_that_fit(&d.rules, radius_m);
+    assert!(row_pairs <= fit, "{row_pairs} pairs, and {fit} spin steadily");
+    let with = |row_pairs: u64| generate(id, &Order { size: RingSize::RadiusAndRows { radius_m, row_pairs }, ..order.clone() }, &d.rules, &d.bow);
+    let (most, over) = (with(fit), with(fit + 3));
+    assert!(most.refusals.is_empty(), "{:?}", most.refusals);
+    assert_eq!(over.refusals, [Refusal::TooManyRowPairs { asked: fit + 3, fit }]);
+    assert_eq!(over.rings[0].grid.length_m, most.rings[0].grid.length_m, "it is drawn with the most");
+}
+
 #[test]
 fn ship_gen_rib_and_stringer_spacing_at_drum_1() {
     // ship-generator.md 4.2: a hoop rib every 48 m along the ring (two 21 m rows and a 6 m path)

@@ -19106,7 +19106,7 @@
     "guest_no_editor": "You are a guest on this ship, with no plot of your own, so your home is not aboard to build on; it comes back when you step out of the shared world or the server gives you a plot.",
     "moved_back": "The server put you back where it last saw you: that move was faster than anyone can go aboard.",
     "no_ship": "Not joining the shared world: this server's ship did not load, so there is nowhere aboard to stand; its operator can see why in the server's log, and reconnecting after a fix joins it.",
-    "other_ship": "Not joining the shared world: this server has a different ship from yours, and positions only agree when everyone has the same ship, so update whichever of the app and the server is older and reconnect.",
+    "other_ship": "Not joining the shared world yet: this server's ship is not the one your version of HumanityOS has, so look for a newer version in Settings, under Updates, while your own world goes on here; if yours is the newest, it is the server that still has to be updated.",
     "own_ship": "Not joining the shared world: your own ship did not load, so there is nowhere aboard for you to stand; restart the app, and if it happens again the reason is in logs/game.log.",
     "plot_without_id": "Not joining the shared world: this server's welcome gave a plot with no id, as a server of another version can, so update whichever of the app and the server is older and reconnect."
   },
@@ -19389,6 +19389,7 @@
       "no_end_caps": "This ship's craft are meant to park in its end caps, but a ring with a glass roof has no end caps.",
       "no_radius": "No ring up to {{max}} km in radius holds {{homes}} homes.",
       "roof_ribs_too_thin": "The roof's ribs, {{across}} cm across, would each carry {{mpa}} MPa with the air in, more than the {{working}} MPa their steel can safely work at. They need to be at least {{needs}} cm across.",
+      "too_many_row_pairs": "This ship asks for {{asked}} pairs of rows of homes, and a ring of this radius spins steadily with {{fit}} at most. It is drawn with {{fit}}: ask for fewer pairs, or for a wider ring.",
       "unknown_material": "This ship asks for a hull material, {{id}}, that the rules file does not list."
     },
     "sections": {
