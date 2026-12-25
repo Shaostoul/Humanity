@@ -9,7 +9,7 @@
 //! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
 //! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece. The trees of the
 //! gardens near enough go with the near gardens' far trees, a picture each (`Grove`,
-//! plot_gardens.rs `standing_trees`, renderer/plant_impostors.rs); of the few nearest
+//! plot_gardens.rs `draw_impostors`, renderer/plant_impostors.rs); of the few nearest
 //! (`COPY_PLANTS_M`), every plant stands itself, the far level's meshes laid on the home's own ground.
 //!
 //! THE STREETS' LAMP POSTS near you ride the same list (rung 3g, 2026-12-23; `Posts`,

@@ -72,7 +72,8 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use glam::{Quat, Vec3};
+use glam::{Mat3, Quat, Vec3};
+use humanity_core::cores;
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
 use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
@@ -90,9 +91,10 @@ use crate::engine::grow_tower::Helix;
 use crate::engine::home_meshes::picture_of;
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
+use crate::engine::plot_copies::Grove;
 use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
-use crate::renderer::plant_impostors::{PartColour, PicturePart};
+use crate::renderer::plant_impostors::{ImpostorInstance, PartColour, PicturePart};
 use crate::renderer::tree_mesh::{self, garden_tree_stage};
 use crate::renderer::RenderObject;
 
@@ -1038,7 +1040,7 @@ pub struct Pictured {
 /// once, fading only as the last level drawn dissolves to nothing; they wait, as the plants do,
 /// until a mesh level of the design's garden is built (in the pictures' band, its far one).
 /// `slots(key)` is the plant pass's meshes of a key (mesh, material). Returns the plots drawn at
-/// the picture level, for their impostors (`impostor_instances`).
+/// the picture level, for their impostors (`draw_impostors`).
 pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, pictures: bool, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) -> Vec<Pictured> {
     let mut pictured = Vec::new();
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
@@ -1082,7 +1084,7 @@ pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a
 /// The gardens to draw this frame (`home_meshes::push_home_plants`): their ground, one draw a look
 /// at every distance (`ground_meshes`, its vertices already in the home frame), and their plants
 /// (the plant pass's meshes of `GROUP_PREFIX` keys) and beds at every planted plot near the eye;
-/// the plots drawn at the picture level are kept for this frame's impostors (`impostor_instances`).
+/// the plots drawn at the picture level are kept for this frame's impostors (`draw_impostors`).
 pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     let soil = PLACED_SOIL.with(|s| s.borrow().mesh.filter(|_| !s.borrow().beds.is_empty() || !s.borrow().towers.is_empty())).zip(PLANTED.with(|p| p.borrow().soil));
     out.extend(soil.map(|(mesh, material)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material }));
@@ -1162,7 +1164,7 @@ fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'
 }
 
 thread_local! {
-    /// This frame's plots at the picture level (`push_draws`), for `impostor_instances`.
+    /// This frame's plots at the picture level (`push_draws`), for `draw_impostors`.
     static PICTURED: std::cell::RefCell<Vec<Pictured>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
@@ -1305,33 +1307,38 @@ struct Pictures {
 }
 
 thread_local! {
-    /// The far gardens' pictures (`prepare_pictures`), for `impostor_instances`.
+    /// The far gardens' pictures (`prepare_pictures`), for `draw_impostors`.
     static PICTURES: std::cell::RefCell<Pictures> = std::cell::RefCell::new(Pictures::default());
 }
 
-/// The pictures to draw this frame (frame_world_passes, after the scene pass): every lone plant of
+/// Fewer far trees than this are written by one core: waking another costs more than it saves.
+const TREES_WORTH_SHARING: usize = 4000;
+
+/// Draw this frame's pictures onto `view` (frame_world_passes, after the scene pass): every lone plant of
 /// every plot at the picture level (`push_draws`), in render space, its picture's layer and frame
 /// (`PlantImpostors::picture`), standing and turned as its far mesh is (`Stand`), fading with its
-/// plot. A plant whose picture is not baked yet is left out until it is.
-pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::plant_impostors::ImpostorInstance> {
+/// plot; then the trees of the homes on the ship's far plots, from as many cores as there are, straight into the card's buffer
+/// (renderer/rows.rs). A plant whose picture is not baked yet is left out until it is.
+pub(crate) fn draw_impostors(state: &EngineState, view: &wgpu::TextureView) {
     let r = &gpu_ref!(state).renderer;
     if r.plant_impostors.off || r.room_gi.neighbours_off {
-        return Vec::new();
+        return;
     }
     let frame = state.home_frame();
-    let mut out = Vec::new();
     PICTURES.with(|pictures| {
         let pictures = pictures.borrow();
+        let picture = |layer| r.plant_impostors.picture(layer);
+        let mut near = Vec::new();
         PICTURED.with(|pictured| {
             for p in pictured.borrow().iter() {
                 let turn = frame.turn_at(p.origin.z);
                 let up = turn * Vec3::Y;
                 for s in pictures.set.stands.get(&p.garden).into_iter().flatten() {
-                    let Some(pf) = r.plant_impostors.picture(s.layer) else { continue };
+                    let Some(pf) = picture(s.layer) else { continue };
                     // A stage model is scaled `tall` up only (`bake_copy`); the picture, a sphere, takes it whole.
                     let centre = frame.to_render(p.origin + p.turn * (s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0))));
                     let fwd = turn * (p.turn * (s.turn * Vec3::Z));
-                    out.push(crate::renderer::plant_impostors::ImpostorInstance {
+                    near.push(ImpostorInstance {
                         centre_radius: [centre.x, centre.y, centre.z, pf.radius * s.tall],
                         up_fade: [up.x, up.y, up.z, p.fade],
                         fwd_layer: [fwd.x, fwd.y, fwd.z, s.layer as f32],
@@ -1339,39 +1346,57 @@ pub(crate) fn impostor_instances(state: &EngineState) -> Vec<crate::renderer::pl
                 }
             }
         });
-        standing_trees(&state.zone_view.far.copies, &pictures.set, &|layer| r.plant_impostors.picture(layer), &mut out);
+        let copies = &state.zone_view.far.copies;
+        let kinds = trees_of_homes(copies, &pictures.set, &picture);
+        let homes: Vec<(&Grove, f32, &[Tree])> = copies.groves.iter().filter_map(|g| Some((g, g.trees?, kinds.get(&g.picture)?.as_slice()))).collect();
+        let sizes: Vec<usize> = homes.iter().map(|h| h.2.len()).collect();
+        let pieces = if sizes.iter().sum::<usize>() < TREES_WORTH_SHARING { 1 } else { 2 * cores::hands() };
+        let at = cores::cuts(&sizes, pieces);
+        // The near ones are the first piece.
+        let mut cuts = vec![0, near.len()];
+        for w in at.windows(2) {
+            cuts.push(cuts[cuts.len() - 1] + sizes[w[0]..w[1]].iter().sum::<usize>());
+        }
+        r.render_impostors_onto(
+            &cuts,
+            &|k, rows| match k {
+                0 => near.iter().for_each(|i| rows.push(*i)),
+                _ => homes[at[k - 1]..at[k]].iter().for_each(|&(g, fade, trees)| stand_trees(g, fade, trees, |i| rows.push(i))),
+            },
+            view,
+        );
     });
-    out
 }
+
+/// One tree on its home's ground: its picture's middle, its forward, its radius and its layer. Its up is its home's.
+type Tree = (Vec3, Vec3, f32, f32);
 
 /// The trees of the homes that stand on the ship's far plots, past the nearest, whose plants stand
 /// themselves (`COPY_PLANTS_M`; engine/plot_copies.rs `Grove`), each its
-/// garden's as `impostor_instances` stands a near plot's. A home's trees are worked out once a frame, then moved to each
-/// home of its picture.
-fn standing_trees(copies: &crate::engine::plot_copies::PlotCopies, set: &PictureSet, picture: &dyn Fn(usize) -> Option<crate::renderer::plant_impostors::PictureFrame>, out: &mut Vec<crate::renderer::plant_impostors::ImpostorInstance>) {
-    let Some(site) = copies.site else { return };
-    /// One tree on its home's ground: the picture's middle, its up and its forward, its radius and its
-    /// layer.
-    type Tree = (Vec3, Vec3, Vec3, f32, f32);
-    let trees = |gardens: &[(Garden, Vec3)]| -> Vec<Tree> {
-        gardens.iter().flat_map(|(garden, corner)| set.stands.get(garden).into_iter().flatten().map(move |s| (s, *corner))).filter_map(|(s, corner)| {
-            let pf = picture(s.layer)?;
-            let at = corner + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0));
-            Some((site.spot(at), Vec3::Y, s.turn * Vec3::Z, pf.radius * s.tall, s.layer as f32))
-        }).collect()
-    };
+/// garden's as `draw_impostors` stands a near plot's: worked out once a frame for each picture a home in view has, then stood
+/// with each home (`stand_trees`).
+fn trees_of_homes(copies: &crate::engine::plot_copies::PlotCopies, set: &PictureSet, picture: &dyn Fn(usize) -> Option<crate::renderer::plant_impostors::PictureFrame>) -> BTreeMap<usize, Vec<Tree>> {
     let mut made: BTreeMap<usize, Vec<Tree>> = BTreeMap::new();
-    for g in &copies.groves {
-        let Some(fade) = g.trees else { continue };
+    let Some(site) = copies.site else { return made };
+    for g in copies.groves.iter().filter(|g| g.trees.is_some()) {
         let Some(gardens) = copies.gardens.get(g.picture) else { continue };
-        for &(at, up, fwd, radius, layer) in made.entry(g.picture).or_insert_with(|| trees(gardens)).iter() {
-            let (c, up, fwd) = (g.foot + g.turn * at, g.turn * up, g.turn * fwd);
-            out.push(crate::renderer::plant_impostors::ImpostorInstance {
-                centre_radius: [c.x, c.y, c.z, radius],
-                up_fade: [up.x, up.y, up.z, fade],
-                fwd_layer: [fwd.x, fwd.y, fwd.z, layer],
-            });
-        }
+        made.entry(g.picture).or_insert_with(|| {
+            gardens.iter().flat_map(|(garden, corner)| set.stands.get(garden).into_iter().flatten().map(move |s| (s, *corner))).filter_map(|(s, corner)| {
+                let pf = picture(s.layer)?;
+                let at = corner + s.spot + s.turn * (pf.centre * Vec3::new(1.0, s.tall, 1.0));
+                Some((site.spot(at), s.turn * Vec3::Z, pf.radius * s.tall, s.layer as f32))
+            }).collect()
+        });
+    }
+    made
+}
+
+/// One home's trees where it stands. Its turn is made a matrix once: two products a tree instead of two turns, and their up is one.
+fn stand_trees(g: &Grove, fade: f32, trees: &[Tree], mut put: impl FnMut(ImpostorInstance)) {
+    let turn = Mat3::from_quat(g.turn);
+    let up = turn.y_axis.extend(fade).to_array();
+    for &(at, fwd, radius, layer) in trees {
+        put(ImpostorInstance { centre_radius: (g.foot + turn * at).extend(radius).to_array(), up_fade: up, fwd_layer: (turn * fwd).extend(layer).to_array() });
     }
 }
 
@@ -1468,6 +1493,24 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
 
 #[cfg(test)]
 mod tests {
+    /// A far home's trees stand where its home does: each turned and moved with it, upright on its floor, in the size, the dissolve
+    /// and the picture of its own.
+    #[test]
+    fn a_far_homes_trees_stand_with_it() {
+        let turn = Quat::from_xyzw(0.3, -0.5, 0.2, 0.7).normalize();
+        let g = Grove { picture: 2, foot: Vec3::new(1200.0, -340.0, 77.0), turn, plants: None, trees: Some(0.4) };
+        let trees = [(Vec3::new(3.0, 2.0, -9.0), Vec3::Z, 2.5, 7.0), (Vec3::new(-14.0, 5.0, 21.0), Vec3::new(0.6, 0.0, 0.8), 4.0, 1.0)];
+        let mut stood = Vec::new();
+        stand_trees(&g, 0.4, &trees, |i| stood.push(i));
+        assert_eq!(stood.len(), 2);
+        let near = |a: [f32; 4], b: Vec3, w: f32| Vec3::new(a[0], a[1], a[2]).distance(b) < 1.0e-3 && a[3] == w;
+        for (i, &(at, fwd, radius, layer)) in stood.iter().zip(&trees) {
+            assert!(near(i.centre_radius, g.foot + turn * at, radius), "{i:?}");
+            assert!(near(i.up_fade, turn * Vec3::Y, 0.4), "{i:?}");
+            assert!(near(i.fwd_layer, turn * fwd, layer), "{i:?}");
+        }
+    }
+
     use super::*;
     use humanity_ship::ship_structure::HomeDesign;
 

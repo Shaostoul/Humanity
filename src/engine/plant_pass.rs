@@ -537,7 +537,7 @@ fn stand_tree(packed: &mut PlantMeshBuilder, planet: &mut Vec<PlanetTree>, tree:
 
 /// The seed of slot `slot` of job `job_key`: every plant of that plot draws from it (its spots,
 /// `plot_plants`; each spot's shape or turn, `spot_seed`). The far gardens' pictures read it too
-/// (`plot_gardens::impostor_instances`), so a picture of a stage model stands where, turned as, its
+/// (`plot_gardens::draw_impostors`), so a picture of a stage model stands where, turned as, its
 /// far mesh stood.
 pub(crate) fn slot_seed(job_key: &str, slot: u32) -> u64 {
     use std::hash::{Hash, Hasher};
