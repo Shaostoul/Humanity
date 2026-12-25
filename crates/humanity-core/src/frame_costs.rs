@@ -599,6 +599,23 @@ pub fn set_vram_keyed(bucket: &'static str, key: u64, bytes: u64) {
     set_vram(bucket, total);
 }
 
+/// COUNTS beside the milliseconds: how many of something the last frame did (`draw.scene_sent`, the things the scene pass
+/// sent, renderer/in_view.rs), so that a cost can be read against what caused it. A store of its own: a count is no cost, is
+/// not averaged, and has no row in a pie.
+static COUNTS: Mutex<std::collections::BTreeMap<&'static str, u64>> = Mutex::new(std::collections::BTreeMap::new());
+
+/// Set one of the last frame's counts.
+pub fn set_count(id: &'static str, n: u64) {
+    if let Ok(mut c) = COUNTS.lock() {
+        c.insert(id, n);
+    }
+}
+
+/// One of the last frame's counts, None while nothing has counted it.
+pub fn count(id: &str) -> Option<u64> {
+    COUNTS.lock().ok().and_then(|c| c.get(id).copied())
+}
+
 /// Set a RAM bucket, in bytes.
 pub fn set_ram(id: &'static str, bytes: u64) {
     if let Ok(mut s) = store().lock() {
@@ -766,6 +783,8 @@ pub fn snapshot_json() -> serde_json::Value {
         "cpu_ms": col(&s.cpu),
         "vram_bytes": col(&s.vram),
         "ram_bytes": col(&s.ram),
+        // How many of something the last frame did, beside what it cost (`set_count`).
+        "counts": COUNTS.lock().map(|c| serde_json::json!(*c)).unwrap_or_default(),
         // Passes refused a timestamp slot in the last world frame (0 = every
         // pass was timed). Non-zero means the `gpu_ms` column is missing
         // passes and MAX_TIMED_PASSES needs raising.

@@ -835,6 +835,11 @@ impl Renderer {
         }
     }
 
+    /// Whether `draw_skinned_middle` has any body to draw now.
+    pub(super) fn has_skinned_middle(&self) -> bool {
+        self.skinning.as_ref().is_some_and(|sk| !sk.middle.is_empty() || (self.mirror_view_active() && !sk.mirror_twins.is_empty()))
+    }
+
     /// Draw the queued middle bodies into a scene pass whose group 0 is already bound. Called by
     /// `render_scene_onto` after the opaque list.
     pub(super) fn draw_skinned_middle(&self, pass: &mut wgpu::RenderPass<'_>) {

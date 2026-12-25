@@ -64,8 +64,10 @@ fn remember_main_window(window: &winit::window::Window) {
 }
 
 /// The app's event loop, with the proxy [`wake`] uses and, on Windows, the hook that tells another
-/// program's close request from a person's (`note_message`).
+/// program's close request from a person's (`note_message`). The first thing an app with a window does, so the helper threads
+/// are made here, before anything else asks for a pool (humanity_core::cores).
 pub(crate) fn event_loop() -> EventLoop<()> {
+    start_helpers();
     #[allow(unused_mut)]
     let mut builder = EventLoop::builder();
     #[cfg(windows)]
@@ -79,11 +81,17 @@ pub(crate) fn event_loop() -> EventLoop<()> {
     event_loop
 }
 
+/// Make the helper threads a frame's work is shared with, as many as this computer's cores allow.
+fn start_helpers() {
+    humanity_core::cores::start(crate::ai::hardware::physical_cores().map(|n| n as usize));
+}
+
 /// The phone's [`event_loop`] (Android rung A1): winit builds it on the activity android_main was
 /// handed (src/android.rs), with the same wake-up proxy. No close hook on a phone.
 #[cfg(target_os = "android")]
 pub(crate) fn event_loop_android(app: winit::platform::android::activity::AndroidApp) -> EventLoop<()> {
     use winit::platform::android::EventLoopBuilderExtAndroid;
+    start_helpers();
     let mut builder = EventLoop::builder();
     builder.with_android_app(app);
     let event_loop = builder.build().expect("Failed to create event loop");
