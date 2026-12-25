@@ -219,6 +219,10 @@ exposure: how much light is multiplied by before the tone curve (`exposure.rs`, 
    the view: the scene target's alpha says how much of a pixel is something other than stars. Over that comes
    `scatter`, 8 parts in 100 of all the light in view, which spreads inside the eye: beside lit windows an eye
    cannot open for the dark. Without it a house front at midnight looked like day between its windows.
+   By day out of doors (`own.dark.by_day`) all the light in view, shared out over it, decides where that is more (`by_light`,
+   2026-12-24, BUG-NEW-5). The middle is an average in stops, so the ship's dark roof filling half the view opened the eye
+   by a third to two thirds of a stop, and the street under it came out near white. A forest, a hut, a garden and the sea read as before:
+   there the two agree.
 3. **Showing.** `shown` in `data/lighting/exposure.ron` says how bright a view of that many nits is shown. A
    night is shown darker than a day: eyes that adapted fully would make every place look the same.
 4. **Walking there**, in 0.6 seconds toward bright and 3 toward dark; at once after a jump, with "Eyes get
@@ -244,14 +248,25 @@ is unchanged and a lamp glows. Last, the Sun's glare is added and the one tone c
 One exposure cannot show a midnight street and the room behind a window in it: the room is two hundred times brighter, so it was a white
 hole. An eye there sees the lamp, the furniture and who is home, because the few cells that look at the window close down
 by themselves (that is what `sunlit` above already did for the Sun's light on things). So the present pass holds back what is more than `own.beyond`
-(8.0) times as bright as what the eye is used to, and leaves `own.keeps` (0.25) of every doubling past that
+times as bright as what the eye is used to (8; in a street under its lamps 4.5, or the brown wood in a lit room is shown so bright that it is pink), and leaves `own.keeps` (0.1) of every doubling past that
 (`eye_own.rs`, `own_share`). By day nothing on the ground is that bright. An HDR display shows a
 lit window really brighter than the street, so there only half as much is held back.
 
-It goes by the pixel alone. The usual way in games, a blurred picture of the brightness that each part is corrected by ("local
-exposure"), keeps more of the fine contrast inside the window and costs a grid and a blur, but puts a dark or a bright rim round a window's edge
-wherever the blur is wrong. If rooms seen from outside look flat, that is the next step. Both numbers are
-estimates, set by eye on pictures of ten places (street, house front, square, ring, kitchen and noon). Showcase `{"eye_own":"0"}` shows bright things as a camera does.
+How far it closes down goes by the bright things round a spot, not by the spot alone: twelve looks over a disc a twentieth of the
+picture's height wide, in doublings, at what is itself bright. What is up to three times brighter or darker than that keeps all of
+its difference, so the chair stays dark in front of the lamp. This is what games call local exposure, without its fault: a blurred
+picture of the brightness puts a dark or a bright rim round a window's edge, and here the dark wall beside the window does not
+count, and nothing dimmer than a third of where it begins is touched. It costs nothing for the pixels that are not bright. (Until 2026-12-24 it went by
+the pixel alone, which left a quarter of the contrast too: seen from the street, rooms were flat bright panels.) Showcase
+`{"eye_own":"0"}` shows bright things as a camera does.
+
+**And what is much darker, by day** (2026-12-24). At noon on the town square the roof's dark steel gets five to nine hundredths of the
+light the ground does. That is right, but a screen shows it as black, where a person there sees ribs and bolts: the cells that look at the
+roof have opened. So by day what is under `own.dark.below` (0.25) times what the eye is used to is lifted by half of what it lacks
+(`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
+beam puts no rim on it and a rib stays darker than its plate. It begins where the eye is used to 300 nits and is in full from 1,500
+(`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
+first half on.
 
 ### 2.9 What an eye takes for white
 

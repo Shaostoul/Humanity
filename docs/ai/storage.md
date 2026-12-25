@@ -82,7 +82,7 @@ game_plots     (world_id, plot_id, owner_did, assigned_at, last_here_day (alter)
 world_pieces   (piece_id, world_id, frame, blueprint_id, pos_x.., rot_x.., scale_x.., owner_did, placed_at, state_json, packed_for (alter))
                -- what is built on the ship (storage/world_pieces.rs). packed_for: whose home it stood on when that home went to
                -- somebody else; such a row stands nowhere: a query for what STANDS says packed_for IS NULL
-homes_let_go   (world_id, owner_did, kind, days)  -- whose home went while they were away, until they have one again; WITHOUT ROWID; exported and erased
+homes_let_go   (world_id, owner_did, kind, days)  -- whose home went while they were away (or whose plot left the ship: kind "", days 0), until they have one again; WITHOUT ROWID; exported and erased
 held_items     (id, package, report_id, author_key, stamp, channel, file_count, parts, sealed_bytes, sealed_to, card_at,
                 name_hashes, held_by, held_at, delete_after, legal_hold_until, exported_count)
                -- hide and keep (2026-11-20, storage/held.rs): one row per hidden post, its sealed package in data/held/<package>/;

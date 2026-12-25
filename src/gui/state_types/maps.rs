@@ -33,7 +33,7 @@ use crate::gui::pages::maps::{MapCamera, MapView, StationRow, UpcomingSkyEvent};
 #[derive(Debug, Clone, PartialEq)]
 pub struct MapSelf {
     /// The ship you live on: its station id (`data/stations/<id>.ron`) and
-    /// its name ("UHS Mothership").
+    /// its name ("UHS Kintsugi").
     pub ship_id: String,
     pub ship_name: String,
     /// The body it orbits ("earth") and that body's gravitational

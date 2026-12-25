@@ -19,7 +19,7 @@
 .home-map-better { margin: var(--space-xs) 0 0; color: var(--map-home-free); font-size: var(--text-lg); font-weight: 600; }
 .home-map-better:empty, .home-map-place .game-note:empty { display: none; }
 .home-map-place .game-note { margin: var(--space-xs) 0 0; max-width: 75ch; }
-.home-map-place .home-map-steps, .home-map-place .home-map-nokey { margin-top: var(--space-sm); }
+.home-map-place .home-map-steps, .home-map-place .home-map-nokey, .home-map-place > .hos-button, .home-map-fields + .hos-button { margin-top: var(--space-sm); }
 .home-map-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; }
 .home-map-sign { min-width: 2.4em; font-weight: 700; }
 .home-map-totals { display: flex; flex-wrap: wrap; gap: 0 var(--space-lg); margin: 0 0 0 auto; padding: 0; list-style: none; color: var(--text-secondary); }
@@ -31,7 +31,7 @@
 .home-map-card { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-md) var(--space-lg); min-width: 0; box-sizing: border-box; }
 .home-map-address { margin: 0; font-size: var(--text-3xl); color: var(--text); }
 .home-map-state { margin: var(--space-xs) 0 0; font-size: var(--text-lg); font-weight: 600; color: var(--map-home-free); }
-.home-map-state[data-state="taken"] { color: var(--map-home-taken); }
+.home-map-state[data-state="taken"], .home-map-state[data-state="prize"], .home-map-state[data-state="never"] { color: var(--map-home-taken); }
 .home-map-state[data-state="mine"] { color: var(--map-home-yours); }
 .home-map-state[data-state="shut"] { color: var(--text-secondary); }
 .home-map-line { margin: var(--space-xs) 0 var(--space-md); color: var(--text-secondary); }
@@ -60,6 +60,7 @@
 .home-map-key li { display: flex; align-items: center; gap: var(--space-sm); color: var(--text); }
 .home-map-key li::before { content: ''; flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 50%; background: var(--key, var(--map-home-free)); }
 .home-map-key .key-taken::before { --key: var(--map-home-taken); width: 11px; height: 11px; margin: 0 2.5px; border-radius: 0; }
+.home-map-key .key-prize::before { --key: var(--map-home-taken); width: 10px; height: 10px; margin: 0 3px; border-radius: 0; transform: rotate(45deg); }
 .home-map-key .key-mine::before { background: var(--map-label); outline: 2px solid var(--map-home-yours); outline-offset: 3px; }
 .home-map-key .key-park::before { --key: var(--map-home-park); width: 11px; height: 11px; margin: 0 2.5px; }
 .home-map-key .key-commons::before { --key: var(--map-home-shared); width: 11px; height: 11px; margin: 0 2.5px; }

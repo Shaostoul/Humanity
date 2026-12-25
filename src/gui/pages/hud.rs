@@ -2871,13 +2871,13 @@ mod marker_and_mode_tests {
         shapes
     }
 
-    /// Track the UHS Mothership at `pos` (render space, metres), as lib.rs
+    /// Track the UHS Kintsugi at `pos` (render space, metres), as lib.rs
     /// does from the station's orbit each frame.
     fn track(state: &mut GuiState, pos: Vec3) {
-        state.world.target_markers = vec![("UHS Mothership".to_string(), pos, pos.length() as f64)];
+        state.world.target_markers = vec![("UHS Kintsugi".to_string(), pos, pos.length() as f64)];
     }
 
-    /// BUG-148: the tracked UHS Mothership, 36,000 km straight ahead of a
+    /// BUG-148: the tracked UHS Kintsugi, 36,000 km straight ahead of a
     /// player standing on the ground, draws its ring and its label with the
     /// distance, at the middle of the screen. The marker was projected
     /// through the camera's depth range, whose far plane is the Render
@@ -2891,9 +2891,9 @@ mod marker_and_mode_tests {
         let cam = ground_camera();
         let mut state = GuiState::default();
         track(&mut state, cam.forward() * 3.6e7);
-        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Mothership")
+        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Kintsugi")
             .expect("the tracked station draws its label: none was drawn");
-        assert_eq!(found.text, "UHS Mothership · 36,000 km", "the label says how far it is");
+        assert_eq!(found.text, "UHS Kintsugi · 36,000 km", "the label says how far it is");
         // The label sits just right of the ring, which is at the screen's
         // middle because the station is dead ahead.
         let mid = SCREEN * 0.5;
@@ -3014,7 +3014,7 @@ mod marker_and_mode_tests {
         let mut state = GuiState::default();
         let behind_right = (-cam.forward() * 3.0 + cam.right()).normalize();
         track(&mut state, behind_right * 3.6e7);
-        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Mothership")
+        let found = find_text_in_shapes(&hud_shapes(&state, &cam), "UHS Kintsugi")
             .expect("a station behind the player still draws its marker: none was drawn");
         let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, SCREEN);
         assert!(screen.contains_rect(found.rect), "the label is on screen: {:?}", found.rect);

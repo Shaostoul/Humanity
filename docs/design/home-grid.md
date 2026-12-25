@@ -91,9 +91,9 @@ gameplay." Asked which house goes with it, he chose "34 x 55 house (Recommended)
 along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quarter, fills its 21 m
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
-backs 19 m. The steel ship has 252 plots round each ring and 36 row pairs: 17,055 plots for homes a
-ring. The herds' pasture has 478 of them since 2026-12-23 ([ship-animals.md](ship-animals.md)), so 16,577 homes a
-ring and 33,154 on the ship (section 8).
+backs 19 m. The steel ship has 256 plots round each ring (252 until 2026-12-23) and 36 row pairs: 17,326 plots for homes a
+ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), the eight town centres 92, and three rows kept free for
+a race track, a sea and a stream 744 (2026-12-24), so 16,005 homes a ring and 32,010 on the ship (section 8).
 
 ## 0. In short
 
@@ -116,8 +116,8 @@ ring and 33,154 on the ship (section 8).
   the person's own data at home (section 6).
 - **The underside is 13 m clear** (section 7), the tallest a store can be with sprinklers at the
   ceiling alone; its floor is 18 m below topside, at 1.008 g on the steel ship.
-- **The grid** (section 8): a ring unrolls to a flat sheet, 14,363 m round by 2,670 m along, so plots
-  tile it exactly: 17,055 plots for homes a ring and 1,089 shared cells, 496 of the two now the herds' pasture.
+- **The grid** (section 8): a ring unrolls to a flat sheet, 14,592 m round by 2,670 m along, so plots
+  tile it exactly: 17,326 plots for homes a ring and 1,106 shared cells, 504 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
 - **Eight towns a ring** (section 11), each with a centre on the middle street: a square, a town hall,
@@ -137,10 +137,10 @@ Settled the same day by this lane (one concept, one word):
 
 | Word | What it is | Radius on the steel ship | Gravity |
 |---|---|---|---|
-| **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,286 m | 1.000 g |
-| **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,286 to 2,291 m | |
-| **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,304 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
-| **the floor zone** | the 2 m double bottom over the hull, with tanks (5 m if master plan question 43 is a yes) | 2,304 to 2,306 m | |
+| **topside** | the ring's floor and everything standing on it under the band roof: homes, gardens, paths, parks, commons, the town centre | the floor at 2,322 m | 1.000 g |
+| **the deck** | the 5 m structure under topside: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses carrying every main line | 2,322 to 2,327 m | |
+| **underside** | the 13 m clear level under the deck: home pods, yards, hangars and their halls, freight lanes, the trams' lines and stations, the ring's air and water plants | its floor at 2,340 m, 18 m below topside | 1.002 g at its ceiling, 1.008 g at its floor (derived: radius over 2,286) |
+| **the floor zone** | the 2 m double bottom over the hull, with tanks (5 m if master plan question 43 is a yes) | 2,340 to 2,342 m | |
 
 **Why these two.** They are the operator's own "top side" and "bottom side", each made one word, and
 a matched pair. "Underside" was already the word most used for the bottom side (61 documents, 44
@@ -417,8 +417,8 @@ the 5 m deck and the 2 m floor zone are judgement, `gen_rules.ron`'s `stack`):
 
 ```
  radius    what                                                gravity
- 2,286     topside: grass, homes, greenhouses, paths           1.000 g
- 2,286-91  the deck, 5 m: 1.2 m of soil and drainage, the deck
+ 2,322     topside: grass, homes, greenhouses, paths           1.000 g
+ 2,322-27  the deck, 5 m: 1.2 m of soil and drainage, the deck
            plate, 3.5 m of trusses with every main line in them
  2,291     the underside's ceiling                             1.002 g
  2,291-304 the underside, 13 m clear
@@ -453,7 +453,7 @@ grass or eating the underside's height.
 
 **Spin does not carry the steel ship's deck by itself.** On Drum 1 a deck spinning with the drum
 could carry its load in pure tension with about 4.3 cm of steel plate (derived in the scan). Tension
-grows with the radius: at 2,286 m it would take about 35 cm (derived: 31 kN/m2 x 2,286 m at 200
+grows with the radius: at 2,322 m it would take about 36 cm (derived: 31 kN/m2 x 2,322 m at 200
 MPa), so the deck stands on its columns and the hull carries it, as master plan 1.14's hull does
 (the floor and the roof, 4.27 t/m2).
 
@@ -462,44 +462,43 @@ MPa), so the deck stands on its columns and the hull carries it, as master plan 
 ## 8. The grid over the ring
 
 **A ring unrolls flat.** A cylinder is the one curved surface that lays out on a flat sheet without
-stretching. A steel ship ring's floor is a sheet 14,363.4 m round by 2,670 m along (master plan
+stretching. A steel ship ring's floor is a sheet 14,592.1 m round by 2,670 m along (master plan
 1.14), so a square grid of plots covers it with every cell the same size and every corner a right
 angle. A sphere cannot do that, which is why the planet is an icosahedron of triangles; the ring
 needs none. The ring's ends are its edge walls, not part of the grid; the spoke lifts stand on the
 hub end's (section 12.7).
 
 **The circle must close.** Going round the ring, the cells and paths must add up to exactly
-14,363.4 m. 252 cells of 55 m take 13,860 m; the 503.4 m left is shared among the 63 cross paths,
-7.99 m each, wider than the 6 m minimum (`RingGrid`, derived).
+14,592.1 m. 256 cells of 55 m take 14,080 m; the 512.1 m left is shared among the 64 cross paths,
+8.00 m each, wider than the 6 m minimum (`RingGrid`, derived).
 
-**The ring gets 64 cross paths, so it divides by eight** (decided 2026-12-23, not built: the generator still makes 63).
+**The ring gets 64 cross paths, so it divides by eight** (decided 2026-12-23, built 2026-12-24).
 The operator, choosing eight town centres a ring (11.5): "Let's do 8. That way the drum divides evenly easily." 63 divides by 3, 7 and 9;
 64 divides by 2, 4, 8, 16 and 32, so whatever stands on one side of a ring can have its twin exactly opposite.
 
-| | Until now | Decided |
+| | Before | Now |
 |---|---|---|
 | Cross paths, and plots round | 63, 252 | 64, 256 |
 | Round the ring | 14,363 m | 14,592 m |
 | The floor's radius | 2,286 m | 2,322.4 m, 1.6% more |
 | A block, a cross path, a plot | 228 m, 8 m, 34 x 55 m | the same |
 | Along the ship | 2,670 m, 36 row pairs | the same |
-| Homes a ring | 16,577 | 16,841, by a trial of the generator |
+| Homes a ring | 16,577 | 16,005, with the eight centres and the three rows kept for the race track, the sea and the stream taken out |
 
-Every sum on this page and its neighbours that names 252 plots, 14,363 m or 16,577 homes is for the 63 the generator still makes. They change
-with it, by about 1.6%.
+A sum on this page or its neighbours that names 252 plots, 14,363 m or 16,577 homes is for the 63 it had before; it changes by about 1.6%.
 
-**The curve is small at a home's size** (derived, the sag of a chord on a 2,286 m radius):
+**The curve is small at a home's size** (derived, the sag of a chord on a 2,322 m radius):
 
 | Across | The floor sags below a straight line by |
 |---|---|
-| the 8 m house | 3.5 mm |
+| the 8 m house | 3.4 mm |
 | a plot's 34 m along | none: along the axis the floor is straight |
-| a plot's 55 m round | 165 mm |
-| a block, 228 m round | 2.84 m |
+| a plot's 55 m round | 163 mm |
+| a block, 228 m round | 2.80 m |
 
 So the house is built flat and sits on the curve like any building on gentle ground; the plot's
 ground follows the curve; the deck under it is rolled like the hull. Each plot stands level at the
-highest point under it (`ring_plots.rs`: 76 cm over the lowest point at column 0's far edge).
+highest point under it (`ring_plots.rs`: 75 cm over the lowest point at column 0's far edge).
 
 **How many homes a ring holds** (derived, `gen_rules.ron`'s grid). Plots stand back to back in
 pairs with a 6 m street between each pair, and in blocks of four round the ring with a cross path
@@ -507,13 +506,15 @@ between blocks:
 
 | | Round | Along | Cells |
 |---|---|---|---|
-| A ring | 252 (63 blocks of 4) | 72 rows (36 pairs) | 18,144 |
-| Shared, 6% (`shared_fraction`) | | | 1,089 |
-| Plots for homes | | | 17,055 |
-| The herds' pasture, the last row pair (2026-12-23) | 252 | 2 rows | 496: 478 homes' plots, 12 parks, 6 commons |
-| **Homes** | | | **16,577 a ring, 33,154 the ship** |
+| A ring | 256 (64 blocks of 4) | 72 rows (36 pairs) | 18,432 |
+| Shared, 6% (`shared_fraction`) | | | 1,106 |
+| Plots for homes | | | 17,326 |
+| The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 485 homes' plots, 19 parks and commons (484 and 20 once the three rows below are kept free, whose shared cells go to the other rows) |
+| Eight town centres (2026-12-24, section 11.2) | every 32nd column | 12 rows each | 96: 92 homes' plots, 4 shared cells |
+| Three rows kept free (2026-12-24): a race track, a sea, a stream (`kept_rows` in `data/ship/gen_rules.ron`) | 256 | 3 rows | 747: 744 homes' plots, 3 parks and commons |
+| **Homes** | | | **16,005 a ring, 32,010 the ship** |
 
-That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
+That is 2,434 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
 218 stairs, 109 ramps and 109 shafts a ring, spread evenly over the grid (`RingGrid::cell_kind`;
 section 10.1). Today the Maps page draws them all. In the world, the homes stand in column 0 only
@@ -573,19 +574,19 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
-| Homes | 16,577 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
-| The herds' pasture | the last pair of rows, 496 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
-| Parks | about 436 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Four stand in the world today, across Main Street from the homes | spread evenly, about one per 39 homes |
-| Neighbourhood commons | about 218 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 78 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
-| Stair cells | about 218 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 210 of them over the tram stops (section 12.6), the rest spread evenly |
-| Ramp cells | about 109 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
-| Shaft cells | about 109 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
-| The eight town centres | 40 cells and the middle street between them | six of 142 x 55 m and two of 142 x 110 m: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
-| Paths | the rest | streets 6 m round the ring between pairs; cross paths about 8 m along it between blocks; Main Street, the cross path at column 0 | section 9 |
+| Homes | 16,005 plots, 87% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair and the three kept free, in pairs back to back |
+| The herds' pasture | the last pair of rows, 504 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
+| Parks | about 442 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Three stand in the world today, across Main Street from the homes | spread evenly, about one per 38 homes |
+| Neighbourhood commons | about 221 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 76 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
+| Stair cells | about 221 cells (weight 2) | one plot: a protected public stair and two lifts down to the underside (section 12.3) | 160 of them over the tram stops (section 12.6), the rest spread evenly |
+| Ramp cells | about 111 cells (weight 1) | one plot: a helix ramp 33 m across to the underside, for carts, small vehicles and animals (section 12.3) | spread evenly |
+| Shaft cells | about 111 cells (weight 1) | one plot: the ring's air intakes and returns, a small park over them | spread evenly |
+| The eight town centres | 96 cells, 12 each, and the middle street between them | the plan needs 4 plots at six of them and 8 at two: what each holds is in section 11.5 | the ring's middle, on Main Street and every 1,824 m round from there |
+| Paths | the rest | streets 6 m round the ring between pairs; cross paths along it between blocks, 11.5 m at the eight town centres and 7.5 m elsewhere (`data/ship/streets.ron`); Main Street, the cross path at column 0 | section 9 |
 
 The shared cells' counts are the generator's (`gen_rules.ron`'s `shared_fraction` 0.06 and the
 `shared_cells` weights 2:4:2:1:1, spread evenly by `RingGrid::cell_kind`), worked for the steel ship
-(derived: 18,144 cells, 6% shared).
+(derived: 18,432 cells, 6% shared).
 
 ### 10.2 Underside: where the work is
 
@@ -597,9 +598,9 @@ sound).
 | Home pods | under each plot's back, the lift landing inside | 8 x 8 x 3 m (data/ship/home_pod.ron) |
 | Yards | in the works strip under each pair's backs, between one pair of pods and the next round the floor | 47 m round by 19 m along, the two back-to-back homes' loading yard (9.5 m along under each), opening onto the hangar halls on both sides |
 | Hangars and hangar halls | under every street, 55 m along the axis | each pair of facing homes' 55 x 55 m hangar, open to the hall round the ring (master plan 3.22.16) |
-| Freight lanes along | under the 42 cross paths that carry no tram | 8 m, the ring's length, crossing each hangar band on the level |
+| Freight lanes along | under the 48 cross paths that carry no tram | 7.5 m, the ring's length, crossing each hangar band on the level |
 | Freight round the ring | in the hangar halls, with the taxiing craft, on signals | two pods back to back take 16 m of the works strip's 19, so no lane runs round the ring in a strip |
-| The trams | the round line in a 14 m strip of the middle hangar band; 21 along lines under every third cross path, their stops in the works strips | section 12.6 |
+| The trams | the round line in a 14 m strip of the middle hangar band; 16 along lines under every fourth cross path, their stops in the works strips | section 12.6 |
 | The ring's air and water plants, batteries | under the shaft cells and the town centre (this page's proposal; where exactly is the generator's) | master plan 3.18.8 sizes them for a ring of 496 homes (about 2,000 m2 of water plant, 500 of air plant); a steel ship ring has 34 times the homes, about 69,000 and 17,000 m2 (derived), together less than half the 204,000 m2 under its 109 shaft cells |
 | Refuges, for a storm or lost air | under every home, in the yard against its pod's aft wall, one door from the lift's landing | 3.5 x 2.6 m, 2.75 m tall inside, 25 m3, steel (built 2026-12-22, data/ship/home_pod.ron) |
 | Feet of the stairs, lifts and ramps | under their cells | section 12 |
@@ -623,9 +624,9 @@ town hall." Sized by the [town centre scan](../reference/research/2026-12-20-tow
 
 ### 11.1 Two tiers, because nobody walks to one centre
 
-A ring of 16,577 people over 38.4 km2 is a small town spread thin: 2,313 m2 of floor a person. From
-one centre at its middle the farthest home is 7,182 m round and 1,335 m along, 8.5 km by the paths
-and 101 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
+(Written for one centre a ring; section 11.2 has the eight decided since.) A ring of 16,005 people over 39.0 km2 is a small town spread thin: 2,434 m2 of floor a person. From
+one centre at its middle the farthest home is 7,296 m round and 1,335 m along, 8.6 km by the paths
+and 102 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
 (the scan, section 7, derived). So the ring has two tiers:
 
 | Tier | Serves | Where | Holds | How far |
@@ -642,7 +643,32 @@ square about 420 m a side, so no home is more than about 420 m by the paths from
 (derived). The master plan's 167-person neighbourhood node (3.5) comes back as these cells, with no
 new kind of place. The Commons and the South Commons stay as two of them, the larger (section 11.6).
 
-### 11.2 Where the town centre stands, and why
+### 11.2 Where the town centres stand, and why
+
+**Eight round a ring, evenly spaced (decided 2026-12-23, built 2026-12-24).** The operator: "If it's a real problem we could
+put 8 on one ring, 16 for a two ring ship. Spaced evenly.", then "Let's do 8. That way the drum divides evenly easily." So a
+centre stands past every eighth cross path, 1,824 m from the next, in the first column past it: Main Street's, then the ones past
+Avenues 15, 31, 47, 63, 48, 32 and 16. Every home is then within 912 m of a centre's path round the ring, where one centre left
+the far side 7,296 m. Each is a village of about 2,100 homes ("copies now and variety later").
+
+- **How many is data:** `centres` in `data/ship/shared_places.ron` (`round_a_ring: 8`). A ring whose cross paths 8 does not
+  divide has the largest number under it that does, and a ring under 2,302 m in radius has none.
+- **The ring keeps their cells** (`CellKind::Centre`), 12 a centre and 96 a ring, whether they stand yet or not, so no home is ever given an
+  address a centre will want. They took 92 homes' plots, a stair, a ramp, an air shaft and a park.
+- **All eight hold the same places for now**, the file's: the two Commons, the town square and hall, the mall, the two greens with
+  their stops, their gardens and their machines. A place in a further centre is named by its avenue ("The mall, Avenue 15"), and
+  its id ends in it (`mall-avenue-15`, `ring_plots::centre_of`). What points at something of its own centre points there in each:
+  a screen shows its own square's camera, on a cable of its own, and a tram calls at its own stops.
+- **A place can name the centres that have it** (`centres: [1, 5]` in its row: Main Street's and the one opposite). In the others its
+  cells are the ring's again, homes and all, no machine of it stands there and no tram calls. Main Street's has every place.
+- **One stands once its column can be lived in** (`columns` in `data/ship/homes.ron`), so with 48 columns
+  open there is one: the next stand 32 columns round. Until then its cells are a picture seen from across the ring and bare ground from beside them.
+- **Each feeds its own people:** its counters have food stores of their own on the server (`mess-hall-stores-avenue-15`), with
+  its own farms filling them.
+- **Main Street's is the first:** a guest arrives there, the crew work there, the attackers come in there, and the first quest
+  asks for its places alone.
+
+What the page said of the one centre holds for each:
 
 - **At the ring's middle along the axis**, on the middle street, Street 19: the farthest home is then
   1,335 m along from it instead of 2,670 m.
@@ -658,9 +684,9 @@ new kind of place. The Commons and the South Commons stay as two of them, the la
   (derived).
 - **Built one cell round at a time** (corrected 2026-12-22; this page first called each block one
   place four cells round). A shared place has one flat floor, and the ring's curves up under it. A
-  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.76,
-  2.84, 6.24 and 10.97 m over the ring's lowest point (the generator's own rule, from the 2,286 m
-  radius): 2.08 m from the first to the second. So each cell round is a place of its own at its
+  cell's floor stands at the path's height at its far edge, so the four cells round stand 0.75,
+  2.80, 6.15 and 10.80 m over the ring's lowest point (the generator's own rule, from the 2,322 m
+  radius): 2.05 m from the first to the second. So each cell round is a place of its own at its
   own level, joined to the next by steps and a ramp, and column 0, the cell on Main Street, comes
   first. A pair holds one place today (`ring_plots.rs`); the ship generator's lane takes on several
   to a pair, each at its own column and height, with the stretch of street between them.
@@ -920,8 +946,8 @@ S38, kept below).
 
 ### 12.1 The spin decides which way is fast
 
-A ring at 1 g turns its floor at 149.6 m/s (derived: 2 pi x 2,286 m / 96 s; the master plan's
-"151 m/s" is the hull's). Anything moving round the floor adds to that speed or takes from it, and
+A ring at 1 g turns its floor at 150.9 m/s (derived: the square root of 9.81 m/s2 x 2,322 m; 149.6 on the
+2,286 m floor this section was worked out for, before 2026-12-23). Anything moving round the floor adds to that speed or takes from it, and
 its weight goes as the square, (149.6 + v)^2 / 149.6^2 (the scan, 1.2). Moving along the axis
 changes nothing: it feels no Coriolis force at all (the scan, 1.3).
 
@@ -943,21 +969,47 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
 ### 12.2 On foot and by bicycle, topside
 
 - **Streets** round the ring between row pairs, 6 m (the generator's `path_min_m`); **cross paths**
-  along it between blocks, 7.99 m. A 6 m street carries 14,400 people an hour two ways at the
-  station planners' comfortable density, a cross path 19,200: even a whole ring walking at once
+  along it between blocks, 64 of them, 11.5 m at a town centre and 7.5 m elsewhere. A 6 m street carries 14,400 people an hour two ways at the
+  station planners' comfortable density, and the narrowest cross path more: even a whole ring walking at once
   would not fill them (Network Rail, S26).
 - **Who shares a street.** A 6 m street holds one car-width lane and a 1.8 m footway, or two narrow
   cart lanes and no footway (the scan, section 2, from S18 and S19). So topside's carts are narrow,
-  about 1.2 m (judgement), two passing in the street's middle 2.4 m with a 1.8 m footway each side,
-  and the one emergency vehicle takes the middle; anything car-sized moves on the underside.
-  Section 8's "two carts pass and a small emergency vehicle" holds only with carts that narrow.
+  about 1.2 m (judgement), and the one emergency vehicle takes the middle; anything car-sized moves on
+  the underside. Section 8's "two carts pass and a small emergency vehicle" holds only with carts that
+  narrow.
+- **What lies across a street** (built 2026-12-24, not seen in the game yet; the bands are
+  `data/ship/streets.ron`, a text file anybody can change). The operator: "the sidewalks would look one
+  way and then the roads that vehicles can travel on look another with clear markings like the side
+  lines and center line."
+
+  | Street | Its bands, from edge to edge |
+  |---|---|
+  | The eight with a town centre, Main Street among them, 11.5 m | sidewalk 2 m, planted strip 0.85 m, curb 0.15 m, road 5.5 m (two lanes), curb, planted strip, sidewalk 2 m |
+  | The other 56 along the ring, 7.5 m | sidewalk 1.5 m, planted strip 0.35 m, curb 0.15 m, road 3.5 m (two narrow lanes), curb, planted strip, sidewalk 1.5 m |
+  | A street round the ring, 6 m | grass 1 m, one shared lane 4 m, grass 1 m |
+
+  - **A sidewalk on both sides**, because the parks' and commons' gates open onto a path from the homes'
+    side and the town centres' doors from the other. A sidewalk on one side alone would leave the gates of
+    56 of the 64 paths opening onto the road.
+  - **Two widths of path.** The ring's 64 paths along it had 8.00 m each, 512 m of its round. The eight with a town
+    centre take 11.5 m, where the most people walk (`path_m` of the `centres` in `data/ship/shared_places.ron`), and the
+    other 56 share what is left, 7.5 m each. No home is lost by it.
+  - **The planted strips** hold flowers, the glowing plants and the lamps (`openings_m` in the same file): they stand open for at
+    least 4.5 m at every crossing, before every gate of a park or commons and before the town centres' doors, so that two
+    wheelchairs can pass one another there and nobody walks round a bed.
+  - **Everything is flush**, with no kerb to trip on or to lift a wheelchair over; the look alone tells a
+    sidewalk (warm sand slabs) from a road (middle gray). The curbs are pale stone. The
+    lines and arrows on a road are painted on it and are no band (the Orchestrator, 2026-12-24): Visual effects draws them.
+  - **A round street's lane is shared**, walkers and carts, so nothing divides it. Where it meets a path
+    along the ring the path goes on over it, its sidewalks with it.
+  - **The lamps stand in the planted strips**, 18.5 m apart, and in the grass of a round street.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
   a street round the ring is as level as a path along it; only the flat-built houses and plots sit
   on the curve (section 8). The ADA's 915 mm clear width and its passing spaces every 61 m are far
   exceeded (S1).
 - **How far on foot.** Planning walks at 1.2 m/s for mixed groups (the scan's judgement on S26's
-  0.6 to 2.0 m/s): a ring's length along the axis is 37 minutes, halfway round 100, a whole lap 3 h
-  19 min. Nobody walks round the ring; the trams do that (12.6).
+  0.6 to 2.0 m/s): a ring's length along the axis is 37 minutes, halfway round 101, a whole lap 3 h
+  23 min. Nobody walks round the ring; the trams do that (12.6).
 - **Main Street**, the cross path at the floor's lowest point, the ring's whole length, is its one
   named way along: the town centre stands on it (section 11) and an along line runs under it (12.6).
 - **Fences and walls topside**: a garden is open to its street and to Main Street, the plot's line a
@@ -1012,8 +1064,8 @@ cross only the ways that run along the axis, so:
 - a horizontal-exit door every 40 m along each wall, so no point of a hangar band is more than
   27.5 m from a wall and 20 m along it from a door (derived), well inside 122 m; a horizontal exit
   counts as an exit, never the only one (IBC 1025, S3);
-- the openings in each 14,363 m wall: 359 doors, 21 tram crossings and 42 freight lanes, about 900 m
-  in all against the 3,590 m allowed (derived; with 64 cross paths, 16 crossings and 48 lanes in 14,592 m, about 920 of 3,648), each crossing closed by a fire shutter;
+- the openings in each 14,592 m wall: 365 doors, 16 tram crossings and 48 freight lanes, about 920 m
+  in all against the 3,648 m allowed (derived), each crossing closed by a fire shutter;
 - **inside a hangar band**, smoke and fire curtains across it every block (228 m), dropping round
   the taxiway when the alarm sounds: the aircraft-hangar standard (NFPA 409) governs a hall of
   craft and was not read (a later scan).
@@ -1049,13 +1101,13 @@ crosses the whole 14.4 km at 7 m/s:
 
 | | The along lines | The round line |
 |---|---|---|
-| How many | 16 a ring (decided 2026-12-23 with the 64 cross paths; the generator still makes 21) | 1 a ring |
+| How many | 16 a ring (21, 684 m apart, until 2026-12-23) | 1 a ring |
 | Route | along the axis the ring's whole 2,670 m, under every fourth cross path (912 m apart round the ring), Main Street's first; every second line runs under a town centre | round the ring, 14,592 m a loop, in a 14 m strip of the middle hangar band (under Street 19) given over to it |
 | Stops | in the works strips, at pairs 0 and +1 and every fourth pair outward: 10 a line, 160 a ring, a stair cell over each | at each along line, 16, 912 m apart, one under each of the eight town centres |
 | The car | a short low-floor car of two modules, about 18 m, so a stop fits the works strip's 19 m (judgement: the Avenio is four modules of about 9 m, each on its own bogie, S28), about 116 riders at 4 a m2 (derived); driverless, every 3 minutes | a four-module low-floor tram like the Avenio: 35 m, 2.55 m wide, 232 riders with 64 seats, a 350 mm floor (S28), every 5 minutes, express cars stopping at every second station, the eight town centres |
 | Speed | 12 m/s between stops, the car's 1.2 m/s2 to start and stop (S28): the ring's length in about 9 minutes with stops (derived) | cruise 7 m/s, never above 10: halfway round, 7.3 km, in 22 minutes stopping everywhere, 20 by express (derived) |
 
-- **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,286 m
+- **Gauge** 1,435 mm, the standard (S27). The track round the ring is a vertical curve of 2,340 m
   radius, far gentler than mainline rail's 900 m minimum hollow (S27); the junctions between the
   round line and an along line need curves of 25 m or more (S28). Power by battery or from the
   ground, with no wire under the deck (the scan, 9.6, judgement), in a 4.5 m clear tram way.
@@ -1116,7 +1168,7 @@ crosses the whole 14.4 km at 7 m/s:
   platforms), so its berths are 41 m along instead of 55: two F-22s nose to tail still fit (18.9 m
   each, master plan 1.12).
 - **Freight** moves by truck, tow tractor and automated cart round the ring in the hangar halls and
-  along the axis in the lanes under the other 42 cross paths. A haul truck as wide as a Liebherr T
+  along the axis in the lanes under the other 48 cross paths. A haul truck as wide as a Liebherr T
   284 (9.68 m) needs 19.4 m for one lane by MSHA's rule (S24 and S25): the biggest trucks run one
   way at a time, on the lanes' signals.
 - **Capacity is not the limit.** An along line at 3 minutes carries about 2,300 an hour each way,
@@ -1199,7 +1251,7 @@ around them, never a road. The roads are on the underside, where the freight alr
 | Road | Where | Lanes | Speed | Carries |
 |---|---|---|---|---|
 | **Hall roads**, round the ring | along the edge of every hangar hall, beside the craft's taxiway, 37 a ring | two of 3.66 m (TxDOT's industrial street), 7.3 m in all: the 7.0 m a walking mech takes fits, closing the road to others while it passes | 25 km/h (7 m/s), the spin's limit (12.1) | cars, trucks, carts, mechs walking, craft under tow |
-| **Lanes along the axis** | under the 42 cross paths without a tram, the ring's whole 2,670 m (12.6) | one lane one way, 3.66 m, beside a 4 m footway, in the 7.99 m under the cross path; the direction alternates lane by lane | 40 km/h (TxDOT designs urban local streets for 25 to 30 mph; stopping takes 47 m at 25 mph) | everything; a mech takes the whole 7.99 m, footway included, one at a time (judgement) |
+| **Lanes along the axis** | under the 48 cross paths without a tram, the ring's whole 2,670 m (12.6) | one lane one way, 3.66 m, beside a 3.8 m footway, in the 7.5 m under the cross path; the direction alternates lane by lane | 40 km/h (TxDOT designs urban local streets for 25 to 30 mph; stopping takes 47 m at 25 mph) | everything; a mech takes the whole 7.5 m, footway included, one at a time (judgement) |
 | **Works-strip yards** | the 47 x 19 m yards between pods (10.2) | none: a yard | walking pace | a pod's deliveries, a parked car |
 
 **Grades and clearances.** The underside's floor is level, so its roads have no grade. Where a
@@ -1790,8 +1842,8 @@ Each in its own lane's files, sent through the orchestrator (2026-12-20):
     centre's first cell on 2026-12-22 (rung 6; one place on pair 0, so the generator changed
     nothing). The mall's first cell took pair +1 the same day (p1 stayed, the other homes moved out by
     the generator's own rule). Still asked: a second cell round on a pair that has one;
-  - tram stops (section 12.6): a stair cell over each of the 210 stops (in the works strips beside
-    every third cross path (every fourth once the ring has 64, 12.6), at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
+  - tram stops (section 12.6): a stair cell over each of the 160 stops (in the works strips beside
+    every fourth cross path, at pairs 0 and +1 and every fourth pair outward) instead of evenly spread
     (built 2026-12-22, `RingGrid::stop_cells`: the last plot before the path, on the pair's fore
     row);
     a 14 m strip of the middle hangar band (under Street 19) for the round line, its berths 41 m

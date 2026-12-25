@@ -25,7 +25,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     if !showroom {
         if state.vehicle_meshes.is_none() {
             let gpu = gpu!(state);
-            let unit_box = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+            let unit_box = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
             let gpu = gpu!(state);
             let wheel = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, 1.0, 14));
             state.vehicle_meshes = Some([unit_box, wheel]);
@@ -222,31 +222,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // anchor is stored in the body's UNROTATED local
         // frame, so its lat/lon IS the geographic
         // coordinate.
-        let local_hour = {
-            let a = state.frame_lock_anchor;
-            if a.length_squared() > 1.0 {
-                let d = a.normalize();
-                let (_, lon) =
-                    humanity_terrain::planet_heightmap::dir_to_latlon_deg(
-                        glam::Vec3::new(d.x as f32, d.y as f32, d.z as f32),
-                    );
-                Some(humanity_systems::time::local_hour(
-                    gt.hour as f64, lon as f64, gt.hours_per_day,
-                ) as f32)
-            } else if state.aboard_station
-                && state.data_store.get::<f64>(humanity_systems::time::HOME_LONGITUDE_KEY).is_some()
-            {
-                // Aboard the home: the deck's own time, the
-                // clock its panels and crops follow (BUG-090).
-                Some(humanity_systems::time::local_hour(
-                    gt.hour as f64,
-                    humanity_systems::time::home_longitude_deg(&state.data_store),
-                    gt.hours_per_day,
-                ) as f32)
-            } else {
-                None
-            }
-        };
+        let local_hour = clock_longitude(state.frame_lock_anchor, &state.data_store)
+            .map(|lon| humanity_systems::time::local_hour(gt.hour as f64, lon, gt.hours_per_day) as f32);
         // On a 24-hour dial, so the sun is up 6 to 18 of any day length.
         let wall = local_hour.unwrap_or(gt.hour) * 24.0 / gt.hours_per_day.max(1) as f32;
         state.gui_state.world.game_time = Some(GuiGameTime {
@@ -455,4 +432,38 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
     }
 
+}
+
+/// Whose noon the clock on the screen goes by, as a longitude: the ground a person stands on (`anchor`, in the
+/// body's own frame), else the home's, aboard it (the clock its panels and crops follow, BUG-090) and adrift outside it
+/// alike (BUG-NEW-3: outside, it was longitude 0's). None while no home hangs anywhere.
+fn clock_longitude(anchor: glam::DVec3, data: &humanity_core::hot_reload::data_store::DataStore) -> Option<f64> {
+    if anchor.length_squared() > 1.0 {
+        let (_, lon) = humanity_terrain::planet_heightmap::dir_to_latlon_deg(anchor.normalize().as_vec3());
+        return Some(f64::from(lon));
+    }
+    data.get::<f64>(humanity_systems::time::HOME_LONGITUDE_KEY).copied()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use humanity_systems::time::{local_hour, ship_hour, GameTime, HOME_LONGITUDE_KEY};
+
+    /// ONE CLOCK FOR THE SHIP, INSIDE AND OUT (BUG-NEW-3): off every planet's ground the clock on the screen
+    /// reads what the ring's daylight goes by; on the ground it is the ground's own.
+    #[test]
+    fn off_the_ground_the_clock_is_the_ships() {
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        assert_eq!(clock_longitude(glam::DVec3::ZERO, &data), None);
+        data.insert(HOME_LONGITUDE_KEY, -122.5_f64);
+        for hour in [2.0f32, 8.15, 14.5, 17.0, 20.15] {
+            data.insert("game_time", std::sync::Mutex::new(GameTime { hour, ..Default::default() }));
+            let lon = clock_longitude(glam::DVec3::ZERO, &data).expect("the home's");
+            assert!((local_hour(f64::from(hour), lon, 24) as f32 - ship_hour(&data)).abs() < 1e-3, "at {hour}");
+        }
+        // Standing on the Earth at 90 degrees east (east is toward -z).
+        let there = clock_longitude(glam::DVec3::new(0.0, 0.0, -6.371e6), &data).unwrap();
+        assert!((there - 90.0).abs() < 0.01, "{there}");
+    }
 }

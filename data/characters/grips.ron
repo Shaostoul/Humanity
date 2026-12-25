@@ -6,7 +6,9 @@
 // metacarpal, proximal and distal; each other finger's proximal, intermediate and distal), from the
 // body's rest pose (MakeHuman's hand rests open and flat). A finger a grip does not name keeps the
 // clip's own pose, so grips blend PER FINGER: a pinch closes the thumb and the index and leaves the
-// other three as the clip has them. A held thing, an interaction's contact (a ladder rung, a work
+// other three as the clip has them. `together` lays the fingers side by side, from 0 (spread, as the
+// hand was made) to 1 (all pointing the same way), and `thumb_in_deg` turns the thumb in beside the
+// palm. A held thing, an interaction's contact (a ladder rung, a work
 // surface, a door handle) or an equipped item (data/equipment.csv's `grip`) names one; a new grip is
 // a new row.
 //
@@ -15,8 +17,8 @@
 // 95 and the last about 40 to 50 (more for the little finger, which wraps tighter); a pinch meets the
 // thumb's tip and the index's. Rung 3's captured data brings its own hands.
 [
-    // Hanging at the side: a little closed, the way a relaxed hand rests.
-    (id: "relaxed", fingers: {
+    // Hanging at the side: a little closed, the fingers side by side, the way a relaxed hand rests.
+    (id: "relaxed", together: 0.75, thumb_in_deg: 32.0, fingers: {
         "thumb": (8.0, 10.0, 6.0),
         "index": (12.0, 18.0, 10.0),
         "middle": (16.0, 22.0, 12.0),

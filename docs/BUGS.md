@@ -11659,7 +11659,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `renderer/ring_shade_tests.rs`, the shader's own functions run on the graphics card from inside, just outside and
   7.8 km off: seen red with every place given the camera's light.
 - **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
-  (docs/design/ship-generator.md section 9, rung 3f).
+  (docs/design/ship-generator.md section 9, rung 3g).
 
 ## BUG-727: gaps in the sea where its patches meet (FIXED 2026-12-23, found 2026-12-23)
 
@@ -11864,6 +11864,97 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-NEW-7: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
+- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
+  along still counted toward its number, so it could finish with places never seen.
+- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
+- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
+
+## BUG-NEW: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
+and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
+
+**Cause:** the hall has no wall over 6.8 m of its south side. `HomeStructure::detect_rooms` walks from a spot until it meets walls, so
+it took hall and court for one room, over half of it without a roof. Such a room is under the open air to the room light: no probe
+light of its own is asked, and the ring's light is counted by the open air within 4 m of a spot, which deep in a hall is none.
+
+**Fix:** `crates/humanity-ship/src/open_halls.rs` finds a hall by its roof, and `engine::room_gi::hall_boxes` gives the room light a
+closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
+`a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
+`a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
+
+## BUG-NEW-2: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
+ribs, a black shape.
+
+**Cause:** two things. The square's garden plan said it "stays paved" and laid nothing, so what was seen was the bare steel of the deck, which sends
+back 0.55 of the light where the streets' concrete sends back 0.37. And one exposure and one curve for the whole picture showed the roof's
+steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
+
+**Fix:** the plan lays the square in the streets' slabs (`floor` in `data/homes/gardens/town_square.ron`; what a plan lays now stands open where
+the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
+`data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
+`by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
+
+## BUG-NEW-3: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
+noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
+
+**Cause:** the ring's light was read at the hour of the clock on the screen. That clock is the home's only while the player is aboard;
+outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale. Two views photographed just this and passed: nothing
+but an eye judged them, and the eye that did passed them too.
+
+**Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
+and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
+Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
+
+## BUG-NEW-4: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon every street near by, the front walks and the paths of the Commons were one even white with no joint, stain or grain
+on it (231, 231, 235 out of 255, the same to within one step from two meters to forty), beside a stone wall and a lawn that looked right in
+the same light. Far along the ring the same streets had their slabs.
+
+**Cause:** nothing was laid on them. A zone's floor is drawn in its shell's material, and a street has no file that says another, so it was
+the deck's bare steel, which sends back 0.55 of the light where the streets' slabs send back 0.37. Only the picture of the far floor, and what
+goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-NEW-2) and was mended on its own.
+
+**Fix:** what people walk on out of doors is laid in one look: every street, the front walks, and what no room of an open shared place
+covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
+zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
+`nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
+
+## BUG-NEW-5: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
+floor or a garden looked right.
+
+**Cause:** the eye goes by the middle of the picture in stops. Half a view of dark roof pulls that middle down although it sends an eye next to
+nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 nits where the light in view, shared out over it, was 1,563 and
+1,840, so the ground was shown 1.4 and 1.6 times as bright as that light asks for.
+
+**Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
+`exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
+
+## BUG-NEW-6: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
+stood over them. Found by Homesteads.
+
+**Cause:** a ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than the eye's is drawn
+turned with it. The solid floors and roofs the light is tested against (`OccluderSlab`) were only moved, not turned. From the cross street the town
+hall's roof leans 0.8 degrees, two thirds of a metre over its length, so one side of it lay under the level plane that stood for it and was taken
+for the room below. Rooms were wrong the same way at night: at the other end their lamps lay over that plane, so they did not light their own floor.
+
+**Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
+`85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
 
 ## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
 
@@ -12200,6 +12291,105 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
   by its name's colour, and shared rooms by the row's sign.
 - **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
+
+## BUG-NEW-10: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
+outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.
+
+**Cause:** whose air a person breathes is asked of the ship's rooms, streets and plots (`AirSpaces`), and the paving past the last open
+home is none of them. Found by the garden's test once it stood at the last of the open columns, with 48 of them open: "no air at (-3.50, 55.40)".
+
+**Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
+`each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
+
+## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
+no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
+
+**Cause:** the far homes are copies of a few meshes, and each corner of their walls carries what the home's lamps send it, in nits, in its
+texture coordinates. The shader read every solid copy's coordinates that way. The wall's stones and the fences are copies too, and theirs are
+metres, each stone's from a corner of its own up to 90 m in: as many nits of light that is not there, where a lit window sends about as much. By
+day the ring's light drowned it.
+
+**Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
+Test: `only_a_far_homes_corners_are_read_as_light`.
+
+## BUG-NEW-15: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** the glass over a greenhouse's end wall has one small pane, down by the eaves, that is drawn flat black. Seen from the street in front of
+home number 1 and in every picture with a greenhouse's end in it.
+
+**Cause:** the pane in a gable's tip is a triangle, made as a four-cornered pane with two corners in one place. Its direction was worked out from its
+first three corners, and in one of the two tips those hold the doubled corner: no direction, so no light.
+
+**Fix:** the direction comes from the pane's two diagonals, as the house's own gables have it (`across`, crates/humanity-ship/src/greenhouse.rs).
+Test: `every_pane_of_a_greenhouse_looks_somewhere`. Not seen in the game yet.
+
+## BUG-NEW-16: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** with Surface relief on Full, the wall's thickness round a window is bright outside and dark inside, and where the two meet the
+line is torn, like ripped paper. With the relief off the same line is straight.
+
+**Cause:** a spot's room is looked up half a metre out along its normal, and since the fine detail came that normal is the one the bumps lean. Half a
+metre out, a lean of a few degrees moves the asked place some centimetres, so the spots near the middle of the wall fell by chance into
+the room or out of doors.
+
+**Fix:** the room is asked along the surface's own flat side, and only the light is read along the leaning one (`room_gi_irradiance`,
+85-room-gi.wgsl). Checked in the running game with the shader exchanged live: the same window, torn before and straight after. Test:
+`the_room_gi_sample_is_guarded_by_its_switch_in_the_tail`.
+
+## BUG-NEW-14: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
+pages drawn all along, at 20 to 180 ms a frame where other starts have 13, so the PC was too busy to finish the shaders in time.
+
+**Cause:** the world is built on a thread of its own while the pages are shown. When that thread died, the log said "the world is built when it is
+next needed", but Play had long asked and nothing began it again: the page stayed with its progress card.
+
+**Fix:** a frame that finds the world neither built nor being built, with Play waiting, builds it itself (`build_here`,
+src/engine/world_prep.rs). The rig waits ten minutes instead of three while the game runs, and keeps the logs of a start that failed
+(scripts/probe-sweep.js). Test: `a_world_nobody_builds_is_built_for_whoever_waits`.
+
+## BUG-NEW-13: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
+ones are dark frames with a lit window or two. Seen from a home's garden, from Main Street and from over the roof.
+
+**Cause:** a pane inside a room mirrors that room, and since 2026-12-23 carries the room's number to the fragment in
+`inst_data.y`. A far home is drawn as a copy of its model, and a copy carries its shade there, about 1: so the glass of thousands of homes mirrored
+room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment knows it is no copy, and the fragment never looked.
+
+**Fix:** it looks (80-fragment-shared.wgsl). What is left at night is each far home's own light: its lit windows, and its lamps seen
+through clear glass. Test: `copies_shade_is_no_rooms_number`. Seen right in the game on 25 December, from a home's
+garden, from Main Street and from over the roof.
+
+## BUG-NEW-12: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
+the pale bands, so the roof has a visible line round the ring. Thin rows of black dots cross the glass further off.
+
+**Cause:** three, all where the glass paints the arches too far off to be drawn (`ship_frame_at`, 90-fragment-main.wgsl). The way across
+them was worked out for a screen whose y runs up, and dpdy's runs down, so it was backward on every pane turned to the eye: each
+painted arch lay in front of its real one. A painted arch was lit as a round bar, bright on top, where an arch is a box 3 m deep whose side is
+nearly all you see of it from far along, and the ring's light comes from straight over it. And on the strip that hangs from a patch's
+edge that way was 0 / 0.
+
+**Fix:** `ship_pane_across` (turned the right way, and a way of its own for those strips), and an arch is lit by the two faces you see
+of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
+`roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Seen right in the game on 25 December: the arches run on dark all the way round.
+
+## BUG-NEW-11: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by
+nothing they could see. Only where the open homes end at a cross path, as they do with 48 columns of them open and not with the first two.
+
+**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-NEW-10's paving). The streets come to the
+last cross path from the homes' side alone, so its other long side stayed shut, 2.6 km of it.
+
+**Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
+`a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
 
 ## BUG-NEW-21: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
 

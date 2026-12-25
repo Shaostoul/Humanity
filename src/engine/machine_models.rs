@@ -68,6 +68,46 @@ pub(crate) fn part_mesh(device: &wgpu::Device, cpu: &GltfCpuMesh, part: &ReadPar
     build(device, &cpu.vertices[first as usize..=last as usize], &own)
 }
 
+/// What two bodies have alike when one upload does for both. A length is its bits, so no two that differ at all count as one.
+#[derive(PartialEq, Eq, Hash)]
+enum BodyKey<'a> {
+    /// A model file, fitted to a height and a turn.
+    Model(&'a str, [u32; 2]),
+    /// A body made here for a machine of this type: its shape and its size.
+    Made(&'a str, &'a str, [u32; 3]),
+}
+
+/// THE BODIES ONE BUILD UPLOADS (2026-12-24): a body that stands in many places is uploaded once, and each machine gets a mesh on
+/// the same buffers (`Mesh::clone`) in the slot of its own, which it may replace without touching the others. Eight town centres
+/// hold the same eight hundred pieces, and uploading each of them eight times kept the whole ring from opening for minutes and
+/// took 400 MB of video memory a centre. Made for one build and dropped with it.
+#[derive(Default)]
+pub(crate) struct Bodies<'a> {
+    made: HashMap<BodyKey<'a>, Vec<Mesh>>,
+    /// What the models' meshes take on the card.
+    pub model_bytes: u64,
+}
+
+impl<'a> Bodies<'a> {
+    /// The meshes of `model`, the file `path`, one a part, fitted to `height` metres after a turn of `yaw_deg`.
+    pub fn of_model(&mut self, device: &wgpu::Device, path: &'a str, model: &ReadModel, height: f32, yaw_deg: f32) -> &[Mesh] {
+        let bytes = &mut self.model_bytes;
+        self.made.entry(BodyKey::Model(path, [height, yaw_deg].map(f32::to_bits))).or_insert_with(|| {
+            let mut cpu = model.mesh.clone();
+            cpu.fit_for_machine(height, yaw_deg);
+            let parts: Vec<Mesh> = model.parts.iter().map(|part| part_mesh(device, &cpu, part)).collect();
+            *bytes += parts.iter().map(|m| m.vertex_buffer.size() + m.index_buffer.size()).sum::<u64>();
+            parts
+        })
+    }
+
+    /// The body `make` makes for a machine of type `ty`, of this shape and size.
+    pub fn of_shape(&mut self, ty: &'a str, shape: &'a str, size: (f32, f32, f32), make: impl FnOnce() -> Mesh) -> Mesh {
+        let key = BodyKey::Made(ty, shape, [size.0, size.1, size.2].map(f32::to_bits));
+        self.made.entry(key).or_insert_with(|| vec![make()])[0].clone()
+    }
+}
+
 /// The material a model's instances share: its slot, the Furniture detail divisor it was drawn at and
 /// what its pictures take in video memory.
 #[derive(Debug, Clone, Copy)]
@@ -136,5 +176,39 @@ mod tests {
         let Some(ModelLook::Surfaced { base: simple, .. }) = look(&half, washer) else { panic!("still its own") };
         assert_eq!((whole.w / 2, whole.h / 2), (simple.w, simple.h), "Simple halves a model's pictures");
         assert_eq!((part_key(bed, 0), part_key(bed, 2)), (bed.to_string(), format!("{bed}#2")));
+    }
+
+    /// A BODY THAT STANDS IN MANY PLACES IS ON THE CARD ONCE: the same model at the same height and turn, and the same shape
+    /// at the same size, are the same buffers and count once; another height, turn, size or type of machine is a body of its own.
+    #[test]
+    fn a_body_that_stands_in_many_places_is_uploaded_once() {
+        let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("machine bodies test")) else { return };
+        let washer = "assets/models/machines/washer/washer.glb";
+        let read = read_models(&assets(), &HashSet::from([washer]), &HashSet::new(), 0);
+        let model = read[washer].as_ref().expect("the washer reads");
+        let mut bodies = Bodies::default();
+        let one = bodies.of_model(&gpu.device, washer, model, 0.85, 0.0).to_vec();
+        let once = bodies.model_bytes;
+        assert!(once > 0 && one.len() == model.parts.len());
+        for _ in 0..7 {
+            let next = bodies.of_model(&gpu.device, washer, model, 0.85, 0.0);
+            assert!(next.iter().zip(&one).all(|(a, b)| a.vertex_buffer == b.vertex_buffer && a.index_buffer == b.index_buffer));
+        }
+        assert_eq!(bodies.model_bytes, once, "eight washers are uploaded once");
+        for (height, yaw) in [(0.9, 0.0), (0.85, 90.0)] {
+            assert!(bodies.of_model(&gpu.device, washer, model, height, yaw)[0].vertex_buffer != one[0].vertex_buffer);
+        }
+        let made = std::cell::Cell::new(0);
+        let mut of = |ty: &'static str, size| {
+            bodies.of_shape(ty, "box", size, || {
+                made.set(made.get() + 1);
+                Mesh::cylinder(&gpu.device, 0.5, 1.0, 8)
+            })
+        };
+        let (a, b) = (of("chest", (1.0, 1.0, 1.0)), of("chest", (1.0, 1.0, 1.0)));
+        assert!(a.vertex_buffer == b.vertex_buffer && made.get() == 1);
+        of("chest", (1.0, 1.0, 1.5));
+        of("rack", (1.0, 1.0, 1.0));
+        assert_eq!(made.get(), 3, "another size and another type of machine are bodies of their own");
     }
 }

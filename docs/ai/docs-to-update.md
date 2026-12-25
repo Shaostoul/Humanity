@@ -168,8 +168,9 @@ In the look editor, Skin's age gives a face the lines, freckles, stubble and lip
 chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
 own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
 the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
-are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
-nobody is seen through at a collar or a sleeve. Eight hairstyles are grown from a recipe, from long and straight to an afro,
+are those of measured skin (they were far too light), and nobody is seen through at a collar or a sleeve. People stand at
+ease, each in a way of their own: arms folded, a hand on the hip, hands behind the back, looking around, talking with small
+gestures (`data/characters/standing.ron`, a text file anybody can change). Eight hairstyles are grown from a recipe, from long and straight to an afro,
 and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. The look editor
 opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
 their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
@@ -178,6 +179,37 @@ people of a town wear the grown hair too. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.
+
+### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
+
+What a person sees: Main Street and every other path along the ring have a sandy sidewalk and a planted strip on both sides and a gray road of two lanes between
+them, 11.5 m wide in all at the eight town centres and 7.5 m elsewhere; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
+never send you back. What lies across a street is a text file, `data/ship/streets.ron`. Updated in the commits: home-grid.md, crowd-navigation.md,
+ship-generator.md, FEATURES.md and the guide ship-and-home.md. Out of date: nothing known.
+
+### 2026-12-24, the ship is the UHS Kintsugi everywhere (data/stations/home.ron)
+
+What a person sees: the marker, the maps and the website call the ship "UHS Kintsugi", the placeholder until a vote, where they said "UHS
+Mothership". "The mothership" is still the word for the kind of ship. The name is one line, `name` in `data/stations/home.ron`, with the
+website's copy in `data/fleet.json`. Out of date: the outreach notes that name the ship; pictures of the maps with the old name.
+
+### 2026-12-24, what stands on the back of the ship's disc (ship-generator.md section 3)
+
+What a person sees: from behind, the ship ends in a disc 60 m deep with its docks (eight piers, 16 berths, 16 cranes), eight tanks of
+water and eight of liquid air, engines, cooling blades, a repair bay, homes, dishes, rails, hatches and painted numbers, where it was a
+bare circle. Compare ships names each of them. The ship is 6,770 m long from the mast's tip to the blades' (6,275 before). Updated in the
+commit: ship-generator.md, FEATURES.md. The master plan's length is the fleet design's own to update. Nothing known out of date.
+
+### 2026-12-24, a park in every column, and eight town centres round a ring (ship-generator.md 11.3)
+
+What a person sees: the ring is 36 m wider across (2,322 m from its axis to the floor) and has 64 cross paths, so its trams, stops and
+town centres are evenly spaced, eight centres round. The ring keeps the cells of all eight, and each stands, with the same places as Main Street's and named by its
+avenue ("The mall, Avenue 15"), once its column is open; with two columns open that is Main Street's alone. A ring holds 16,005 homes, the ship 32,010:
+three rows a ring are kept free for a race track, a sea and a stream, and are meadow until those are built. Main Street has three parks on its
+far side. Every park and commons in a column that is open can be walked into, from Main Street or an avenue where it stands beside
+one and from its own street where it does not, and Find names it by its address: "Park, 3 Street 13". Updated in the commits: ship-generator.md, home-grid.md,
+the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
+design's own to update. Nothing known out of date.
 
 ### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
 
@@ -202,6 +234,14 @@ opens it again, and each page remembers the choice. A phone still has it in the 
 see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
 website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
 are solid until a picture is chosen.
+
+### 2026-12-24, stones, boards and doors look worn, not cut, and the town square has a floor (surface-relief.md, lighting.md 2.8b, room-gi.md)
+
+What a person sees: hard edges of stones, bricks, boards, doors, machines and trams are a little rounded and catch the light, and stone,
+brick, plaster, concrete, soil and rust keep their grain however close one stands. It belongs to the setting "Surface relief", whose words say
+so already; "Simplified" is without. A lit window seen from the street at night shows the room behind it. By day one can see into the dark under a
+roof from a sunlit square. The town square is paved like the streets; the Commons' mess hall is light by day.
+Out of date: the pictures of the town square and of a dry-stone wall in any guide, once new ones are taken.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
@@ -593,12 +633,24 @@ refused past five. When every home on the ship is taken, the home of whoever sta
 to the next person who asks; where the owner allows it, somebody in the shared world can bring a friend ahead of the
 line (a button on the friend's card). The things on such a home are kept and put up again on the next home of theirs. For whoever runs
 a server, three new parts of Server Settings in both apps and two new numbers: Line for the shared world, Traffic this month (the host's
-allowance has to be typed in), Homes of people who stay away, and the new accounts an hour under Flood defense; System health there says how far behind the
+allowance has to be typed in), Homes on the ship, and the new accounts an hour under Flood defense; System health there says how far behind the
 slowest connection is. Data files:
 `data/server/world_line.ron`, `traffic.ron` and `homes.ron`. Updated in the commits: flood-defense.md,
 ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEATURES.md, the retention document.
 Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
-say that there is a line, nor that a home can go to somebody else after a month away.
+say that there is a line, nor that a home can go to somebody else after a month away. The homes' numbers and holds have the entry
+below.
+
+### 2026-12-25, home numbers, homes held for somebody, and homes not open yet (ship-homes-and-logistics.md questions 19 and 20)
+
+What a person sees: every home has a number on its ring, 1 the nearest to the first town hall, on the map of homes (type a number and
+it shows that home, with the nearest free number beside one that is taken) and on a board by its front walk. A new server gives nobody
+a home until its owner opens them (Server Settings, Homes on the ship); people are guests until then. The owner can hold a home for one
+person, who may move there at any time, and keep numbers aside as gifts and prizes, which the map says; before homes are open,
+"Let every home go" (All actions) frees those given out so far, with what stood on them kept. The first time homes are open their
+numbers are written down and never change again. Data files: `data/server/homes.ron`, `data/ship/house_sign.ron`. Updated in the
+commits: ship-homes-and-logistics.md, FEATURES.md, ship-and-home.md. Out of date: the server guides and the play guides say none of
+this; `data/help/topics.json` has no line on choosing a home by its number.
 
 ### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
 

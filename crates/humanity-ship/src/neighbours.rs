@@ -38,7 +38,7 @@
 //! A plot this game holds a working household permit for is OPEN (`ShipStructure::open`, set by
 //! engine/household.rs), and for this player alone its neighbour stops being render only: the
 //! walking path adds the hole its corridor makes in the shared zone and its walls as its holder
-//! walks them (`zone_cuts_of`, `segments_of`, read by wall_collision.rs), its corridor doors open
+//! walks them (`walked_onto`, read by wall_collision.rs, as every park's are), its corridor doors open
 //! for this player too (`mouths_by_plot`, door_panels.rs), and while this player stands there its
 //! design's own placed lights come on (`design_lights_of`, engine/home_meshes.rs `home_lights`),
 //! charged to nobody's meter. These are queries on the view already made, so opening or closing a plot that
@@ -99,7 +99,7 @@ pub struct NeighbourView {
 /// What says which plots stand (`ShipStructure::standing_neighbours`): how many, round where, and the open ones.
 #[derive(Clone, PartialEq)]
 struct Asked {
-    stand: Option<usize>,
+    stand: Option<crate::home_cells::Stand>,
     around: Option<(f32, f32)>,
     open: BTreeSet<String>,
 }
@@ -311,17 +311,40 @@ impl MadeView {
 /// the log line. `level`: the ship level each home is cut away at (`neighbour_view_at`); `glass`:
 /// their glass drawn as glass (`GLASS_DRAWN`).
 fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> NeighbourView {
-    let mut neighbours = Vec::new();
-    let mut zone_cuts = Vec::new();
-    let standing = ship.standing_neighbours();
     let dir = humanity_core::storage::data_dir();
-    let mut looks = crate::home_variety::looks_of_plots(&dir, &ship.id, standing.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
+    let standing = ship.standing_neighbours();
+    let mut looks = looks_of(&dir, &ship.id, &standing);
     // A home that is shown wears what its owner chose, and not what its plot was dealt.
     if let Some(shown) = &ship.shown {
         looks.remove(&shown.plot);
     }
+    let (neighbours, zone_cuts) = on_plots(&ship.into(), standing, &looks);
+    let finishing = Finishing::of_picks(&dir, looks);
+    let lines = Lines::of(ship);
+    let walled: Vec<Vec<Stretch>> = neighbours.iter().map(|n: &Neighbour| lines.taken(n.plot.origin, &n.design.body)).collect();
+    let (meshes, shells_baked) = bake(&neighbours, &walled, level, glass, finishing.as_ref());
+    NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
+}
+
+/// The plots this player walks onto besides their own (`ShipStructure::plots_walked_onto`), with nothing drawn: what stands on
+/// each and the hole its way in makes. All of them, however many stand as themselves: a park a thousand metres off has its
+/// walls and its open side from the start, and on a server, where nobody stands anywhere (wall_collision.rs).
+pub fn walked_onto(at: &crate::zone_finder::Zones) -> NeighbourView {
+    let open = at.ship.plots_walked_onto();
+    let plots: Vec<&Plot> = if open.is_empty() { Vec::new() } else { at.ship.neighbour_plots().filter(|p| open.contains(&p.id)).collect() };
+    let looks = looks_of(&humanity_core::storage::data_dir(), &at.ship.id, &plots);
+    let (neighbours, zone_cuts) = on_plots(at, plots, &looks);
+    NeighbourView { neighbours, zone_cuts, meshes: empty_meshes(), shells_baked: 0 }
+}
+
+/// What stands on each of `plots` in the shipped design it is dealt, the holes their ways in make in the shared zones
+/// (`NeighbourView::zone_cuts`). `looks`: what each plot was dealt.
+fn on_plots(at: &crate::zone_finder::Zones, plots: Vec<&Plot>, looks: &Looks) -> (Vec<Neighbour>, Vec<(usize, ShellCut, usize)>) {
+    let ship = at.ship;
+    let mut neighbours = Vec::new();
+    let mut zone_cuts = Vec::new();
     let joined = crate::joined::behind(ship);
-    for plot in standing {
+    for plot in plots {
         // The home that shares a room with the player's own is its kind's first house with the other half on it.
         let shares = joined.as_ref().filter(|j| j.plot == plot.id);
         let look = looks.get(&plot.id).filter(|_| shares.is_none());
@@ -332,9 +355,9 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
             log::warn!("Neighbours: plot {} is not drawn: {e}", plot.id);
             continue;
         }
-        // Its way in runs from its own house, which `plot_door_tube` turns itself: turned again it is as its file has it.
+        // Its way in runs from its own house, which `plot_door_tube_by` turns itself: turned again it is as its file has it.
         let own = shown.map(|s| s.design.on(plot).into_owned());
-        let tube = ship.plot_door_tube(plot, Some(own.as_ref().unwrap_or(design))).ok();
+        let tube = ship.plot_door_tube_by(at, plot, Some(own.as_ref().unwrap_or(design))).ok();
         if let Some(g) = &tube {
             let z = &ship.zones[g.to_zone_idx];
             let cut = end_mouth_cut(z.origin_vec(), z.body.width, z.body.depth, z.body.height, g, g.end_to, g.end_from);
@@ -349,18 +372,21 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
         };
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
-    let finishing = Finishing::of_picks(&dir, looks);
-    let lines = Lines::of(ship);
-    let walled: Vec<Vec<Stretch>> = neighbours.iter().map(|n: &Neighbour| lines.taken(n.plot.origin, &n.design.body)).collect();
-    let (meshes, shells_baked) = bake(&neighbours, &walled, level, glass, finishing.as_ref());
-    NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
+    (neighbours, zone_cuts)
+}
+
+/// What each plot was dealt, by its id.
+type Looks = std::collections::BTreeMap<String, crate::home_variety::PlotLook>;
+
+fn looks_of(dir: &std::path::Path, ship_id: &str, plots: &[&Plot]) -> Looks {
+    crate::home_variety::looks_of_plots(dir, ship_id, plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())))
 }
 
 /// Every other home of `ship`, those drawn as copies too, with its design as it stands on its plot: turned half round in
 /// an odd row, with the other half of the room it shares with the player's own, or as its owner built it where it is shown.
 pub(crate) fn designs_as_they_stand(ship: &ShipStructure) -> Vec<(&Plot, &HomeDesign)> {
     let plots: Vec<&Plot> = ship.neighbour_plots().collect();
-    let looks = crate::home_variety::looks_of_plots(&humanity_core::storage::data_dir(), &ship.id, plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
+    let looks = looks_of(&humanity_core::storage::data_dir(), &ship.id, &plots);
     let joined = crate::joined::behind(ship);
     let stands = |plot: &Plot| match (joined.as_ref().filter(|j| j.plot == plot.id), ShownHome::at(ship, &plot.id)) {
         (Some(j), _) => Some(if plot.half_turn() { j.turned } else { j.design }),
@@ -558,16 +584,6 @@ impl NeighbourView {
         self.neighbours.iter().find(|n| n.plot.id == plot)
     }
 
-    /// The holes the corridors of the neighbours on `plots` make in zone `zi`'s shell. For the
-    /// OPEN plots (ship homes 5b) this is the walking twin of the hole `zone_cuts` cuts for the
-    /// eye, so the permit holder walks from the street or the Commons into that corridor.
-    pub fn zone_cuts_of<'a>(&'a self, zi: usize, plots: &'a BTreeSet<String>) -> impl Iterator<Item = ShellCut> + 'a {
-        self.zone_cuts
-            .iter()
-            .filter(move |(z, _, ni)| *z == zi && plots.contains(&self.neighbours[*ni].plot.id))
-            .map(|(_, c, _)| *c)
-    }
-
     /// The design's own placed lights of the neighbour on `plot`, and the plot's origin they are
     /// offset by (a design's lights are in its own local metres); None when no neighbour is drawn
     /// there. For the open plot this player stands in (ship homes 5b, `OpenPlots::lit`): those
@@ -624,25 +640,13 @@ impl NeighbourView {
 
     /// The walls the neighbours make: each one's walls with its door open, at its plot (its windows
     /// open too when `sight`), and its corridor's two side walls. For the HUD's sight check
-    /// (`wall_collision::ship_sight_segments`) and the rig's walls (`everyones_walls`); never a
-    /// walking collider of this game, but for an open plot's (`segments_of`).
+    /// (`wall_collision::ship_sight_segments`) and the rig's walls (`everyones_walls`); a walking collider
+    /// of this game for those of `walked_onto` alone, as whoever may walk there meets them (ship homes 5b): the
+    /// home's walls with its door open, its windows solid and its interior doorways open.
     pub fn segments(&self, sight: bool) -> Vec<crate::wall_collision::WallSegment> {
-        self.segments_where(sight, |_| true)
-    }
-
-    /// `segments` for the neighbours on `plots` only. With `sight` false these are an OPEN plot's
-    /// walls as its holder walks them (ship homes 5b): the home's walls with its door open, its
-    /// windows solid and its interior doorways open, and its corridor's two side walls. The
-    /// walking path adds them for the plots this game may walk into (wall_collision.rs).
-    pub fn segments_of(&self, plots: &BTreeSet<String>, sight: bool) -> Vec<crate::wall_collision::WallSegment> {
-        self.segments_where(sight, |n| plots.contains(&n.plot.id))
-    }
-
-    /// `segments` for the neighbours `keep` keeps.
-    fn segments_where(&self, sight: bool, keep: impl Fn(&Neighbour) -> bool) -> Vec<crate::wall_collision::WallSegment> {
         use crate::wall_collision::{corridor_side_walls, sight_segments_with_shell_cuts, wall_segments_with_shell_cuts};
         let mut out = Vec::new();
-        for n in self.neighbours.iter().filter(|n| keep(n)) {
+        for n in &self.neighbours {
             // Its door, and where the room it shares with the player's own home goes on past the line.
             let cuts: Vec<ShellCut> = own_cut(n).into_iter().chain(crate::joined::line_cut(&n.design.body)).collect();
             let origin = glam::Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
@@ -720,36 +724,42 @@ mod tests {
         }
     }
 
-    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Homes::stand`): of the ship's 112, the twelve nearest to
-    /// where you are, every park and commons, and an open plot however far; the rest are copies. Nobody having said
+    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Homes::stand`): of the ship's 106, the twelve nearest to
+    /// where you are, the few nearest parks and commons, and an open plot however far; the rest are copies. Nobody having said
     /// where you are, that is your own plot. Down the ring they are the twelve there, with your own home, and not
     /// one of those round it.
     #[test]
     fn which_homes_stand_whole() {
         let stands = |ship: &ShipStructure| -> BTreeSet<String> { ship.standing_neighbours().iter().map(|p| p.id.clone()).collect() };
         let homes = |set: &BTreeSet<String>| set.iter().filter(|id| crate::home_cells::PlotKey::of(id).is_some()).count();
-        let (mut ship, end) = (on("r0-32-0"), on("r0-0-0"));
+        let (mut ship, end) = (on("r0-32-0"), on("r0-4-0"));
         let (at_middle, at_end) = (stands(&ship), stands(&end));
         assert_eq!((homes(&at_middle), homes(&at_end)), (12, 12), "{at_middle:?} and {at_end:?}");
         assert!(at_middle.contains("r0-31-0") && at_middle.contains("r0-33-0") && at_middle.contains("r0-32-1"), "across the street, back to back and across Main Street: {at_middle:?}");
-        assert!(at_end.contains("r0-1-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
+        assert!(at_end.contains("r0-5-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
+        // Of the parks and commons as many as the file says, the nearest too.
+        let few = ship.stand.expect("the shipped ship says how many").shared;
+        let all: BTreeSet<&str> = ship.plots.iter().map(|p| p.id.as_str()).filter(|id| crate::ring_plots::shared_cell_plot(id).is_some()).collect();
         for set in [&at_middle, &at_end] {
-            let parks = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_some());
-            assert!(parks.into_iter().all(|p| set.contains(&p.id)), "every park stands: {set:?}");
+            assert_eq!(set.iter().filter(|id| all.contains(id.as_str())).count(), few.min(all.len()), "{set:?}");
         }
+        ship.stand = ship.stand.map(|s| crate::home_cells::Stand { shared: 1, ..s });
+        let one: Vec<String> = stands(&ship).into_iter().filter(|id| all.contains(id.as_str())).collect();
+        assert_eq!(one, ["park-r0-31-1"], "with one to stand, the nearest");
+        ship.stand = ship.stand.map(|s| crate::home_cells::Stand { shared: few, ..s });
         // On the ring's end's own plot: the same twelve but for that plot itself, which is a neighbour's here.
         ship.around = Some(end.stands_round());
         let there = stands(&ship);
         assert_eq!(homes(&there), 12);
-        assert!(there.contains("r0-0-0") && !there.contains("r0-31-0"), "{there:?}");
+        assert!(there.contains("r0-4-0") && !there.contains("r0-31-0"), "{there:?}");
         assert_eq!(at_end.difference(&there).count(), 1, "one gave its place: {there:?}");
         // The whole way round is no way at all.
         let round = ship.floor.expect("the ring's floor").round_m() as f32;
         ship.around = ship.around.map(|(x, z)| (x, z - round));
         assert_eq!(stands(&ship), there);
         ship.around = None;
-        ship.open.plots.insert("r0-0-0".into());
-        assert_eq!(stands(&ship).difference(&at_middle).collect::<Vec<_>>(), ["r0-0-0"], "a home you may walk into stands");
+        ship.open.plots.insert("r0-4-0".into());
+        assert_eq!(stands(&ship).difference(&at_middle).collect::<Vec<_>>(), ["r0-4-0"], "a home you may walk into stands");
     }
 
     /// AS YOU WALK the homes round you are baked again only when others stand, and one made on another thread is taken as
@@ -781,8 +791,8 @@ mod tests {
     /// street's mesh has an opening there and its collision does not (the wall still stops anyone
     /// walking into a neighbour's corridor). On the generated ring (2026-12-18) every plot has a
     /// street of its own, so each neighbour opens one hole in one street; along First Street from
-    /// 2026-10-04 every neighbour opened its west wall. The parks across Main Street (2026-12-20,
-    /// ring_plots.rs) each open one in Main Street. Seen red 2026-10-04 with the
+    /// 2026-10-04 every neighbour opened its west wall. A park or a commons (2026-12-20,
+    /// ring_plots.rs) opens one in the way it is open on. Seen red 2026-10-04 with the
     /// neighbour cuts left out of `generate_meshes`: "First Street has no hole where p2's corridor
     /// arrives: 0 cuts".
     #[test]
@@ -801,13 +811,16 @@ mod tests {
             // This plot's own hole: the whole of its 34 m side, open to the street since 2026-12-22
             // (`ship_structure::OpenGround`; the 2 m of its front walk's door until then). A home's
             // is in its street's aft wall (edge 1, winding +z along x = width), or turned half round in the fore
-            // one (edge 3, winding -z along x = 0); a park's or a commons' in Main Street's near wall (edge 0, winding +x
+            // one (edge 3, winding -z along x = 0); a park's or a commons' on its street the same, the whole 55 m of it; and one on
+            // Main Street or on an avenue in that one's near wall (edge 0, winding +x
             // along z = 0), going on over the verge to a street that ends beside it.
             let mine: Vec<ShellCut> = view.zone_cuts.iter().filter(|(z, _, ni)| *z == street && view.neighbours[*ni].plot.id == p.id).map(|(_, c, _)| *c).collect();
             assert_eq!(mine.len(), 1, "{}'s corridor opens one hole in its street: {mine:?}", p.id);
             let c = mine[0];
             let o = ship.zones[street].origin;
-            let (edge, at, width) = if crate::ring_plots::shared_cell_plot(&p.id).is_some() {
+            let shared = crate::ring_plots::shared_cell_plot(&p.id).is_some();
+            let long = if shared { p.size.2 } else { 34.0 };
+            let (edge, at, width) = if p.door.zone == crate::ring_plots::SPINE_ID || crate::ring_plots::avenue_number(&p.door.zone).is_some() {
                 use crate::ring_plots::{STREET_PURPOSE, VERGE_M};
                 let near = |a: f32, b: f32| (a - b).abs() < 1e-3;
                 let verge = |x: f32| {
@@ -819,9 +832,9 @@ mod tests {
             } else if p.half_turn() {
                 // Beside a cross path its street runs on over the verge to it, and so does the open ground.
                 let verge = o.2 + ship.zones[street].body.depth - (p.origin.2 + p.size.2);
-                (3, 0.0, 34.0 + verge)
+                (3, 0.0, long + verge)
             } else {
-                (1, p.origin.2 - o.2, 34.0)
+                (1, p.origin.2 - o.2, long)
             };
             assert_eq!(c.edge, edge, "{}'s hole is in the wall its front walk meets: {c:?}", p.id);
             assert!((c.at - at).abs() < 1e-3 && (c.width - width).abs() < 1e-3, "{}: {} m wide, edge-local at {}, not {width} at {at}", p.id, c.width, c.at);
@@ -967,20 +980,23 @@ mod tests {
         let view = neighbour_view(&ship);
         let p1_street = ship.plots.iter().find(|p| p.id == "r0-32-0").map(|p| p.door.zone.clone()).expect("r0-32-0");
         let street = ship.zone_index(&p1_street).expect("r0-32-0's street");
-        assert_eq!(view.zone_cuts_of(street, &p1).count(), 1, "r0-32-0's corridor cuts its street's wall once");
-        assert_eq!(view.zone_cuts_of(street, &BTreeSet::new()).count(), 0);
-        assert!(!view.segments_of(&p1, false).is_empty() && view.segments_of(&BTreeSet::new(), false).is_empty());
+        let shut = walked_onto(&(&ship).into());
+        ship.open = OpenPlots { plots: p1.clone(), lit: None };
+        let open = walked_onto(&(&ship).into());
+        ship.open = OpenPlots::default();
+        assert_eq!((open.zone_cuts(street).count(), shut.zone_cuts(street).count()), (1, 0), "r0-32-0's corridor cuts its street's wall once, open");
+        assert!(open.on_plot("r0-32-0").is_some() && shut.on_plot("r0-32-0").is_none() && open.segments(false).len() > shut.segments(false).len());
         assert_eq!(view.mouths_by_plot(&ship).iter().filter(|(p, _)| *p == "r0-32-0").count(), 0, "r0-32-0's front walk is a path over open ground, with no doors");
         let (lights, origin) = view.design_lights_of("r0-32-0").expect("r0-32-0 is drawn as a neighbour's");
         assert!(!lights.is_empty() && origin == glam::Vec3::ZERO, "r0-32-0's design lights at r0-32-0's corner");
         assert!(view.design_lights_of("r0-30-0").is_none(), "the home's own plot is no neighbour's");
         assert_eq!(views_made() - before, 0);
         // A home too far to stand here (a copy) must be built before anyone walks into it: one view.
-        assert!(view.on_plot("r0-0-0").is_none(), "the ring's last home stands from its middle");
-        ship.open.plots.insert("r0-0-0".into());
+        assert!(view.on_plot("r0-4-0").is_none(), "the ring's last home stands from its middle");
+        ship.open.plots.insert("r0-4-0".into());
         rebuild(&ship);
         assert_eq!(views_made() - before, 1, "opening a home that was a copy builds it");
-        assert!(neighbour_view(&ship).on_plot("r0-0-0").is_some());
+        assert!(neighbour_view(&ship).on_plot("r0-4-0").is_some());
     }
 
     /// Each shipped design is parsed once per process (finding 6): `built_in_ref` hands back the
@@ -1031,7 +1047,7 @@ mod tests {
     fn neighbour_rebuild_timing() {
         let mut ship = on("r0-32-0");
         for n in [12, 20, 54] {
-            ship.stand = Some(n);
+            ship.stand = Some(crate::home_cells::Stand { homes: n, shared: 6 });
             let t = std::time::Instant::now();
             let view = make_view(&ship, None, true);
             let ms = t.elapsed().as_secs_f64() * 1000.0;

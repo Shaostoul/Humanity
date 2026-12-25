@@ -59,6 +59,20 @@ struct SheetOut {
     @location(3) @interpolate(flat) view: u32,
 };
 
+// A corner's direction: a mesh with soft edges packs it in one number, with how far its edges are in the other two
+// (pbr/00-bindings-vertex.wgsl `corner_of`; renderer/soft_edges_tests.rs holds the two alike).
+fn way_told(n: vec3<f32>) -> vec3<f32> {
+    if (n.x < 1.5) {
+        return n;
+    }
+    let p = u32(n.x - 2.0);
+    let o = vec2<f32>(f32(p >> 12u), f32(p & 4095u)) / 4094.0 * 2.0 - 1.0;
+    let z = 1.0 - abs(o.x) - abs(o.y);
+    let t = max(-z, 0.0);
+    let way = normalize(vec3<f32>(o - select(vec2<f32>(-t), vec2<f32>(t), o >= vec2<f32>(0.0)), z));
+    return way;
+}
+
 @vertex
 fn vs_transmit(v: SheetIn) -> SheetOut {
     // The view's index rides in the first column's w, as on the fast caster path.
@@ -68,7 +82,7 @@ fn vs_transmit(v: SheetIn) -> SheetOut {
     var o: SheetOut;
     o.clip = views[k].view_proj * vec4<f32>(world.xyz, 1.0);
     o.world = world.xyz;
-    o.normal = (model * vec4<f32>(v.normal, 0.0)).xyz;
+    o.normal = (model * vec4<f32>(way_told(v.normal), 0.0)).xyz;
     o.part = v.part;
     o.view = k;
     return o;

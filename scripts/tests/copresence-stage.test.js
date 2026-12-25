@@ -1,7 +1,7 @@
 // Where the co-presence rig stands (scripts/lib/copresence-stage.js), on the ship the game ships and on
 // stages spoiled on purpose. Pure node, no game, no relay: runs in `just rig-tests`.
 //
-// The ship here is fixtures/door-points-r0-32-0.json: what the running game reports of it from the first home
+// The ship here is fixtures/door-points-r0-33-0.json: what the running game reports of it from the first home
 // plot, written by the game's own code (crates/humanity-ship door_points::write_the_rigs_fixture) and held
 // to it by a Rust test (the_rigs_fixture_is_what_the_game_reports). The homes, the furniture, the crew and
 // their chores are the tree's own files. So when a home, a wall, a bed or a square changes and takes the
@@ -19,10 +19,12 @@ const CS = require("../lib/copresence-stage.js");
 const J = require("../lib/copresence-judge.js");
 
 const REPO = path.resolve(__dirname, "..", "..");
-const RING = require("./fixtures/door-points-r0-32-0.json");
-// The homes in the order the relay hands them out, which is the report's; the parks and commons after them are nobody's.
+const RING = require("./fixtures/door-points-r0-33-0.json");
+// The homes; the parks and commons after them are nobody's. The relay gives out the nearest to the town hall first: the game's own, then
+// the one back to back with it.
 const HOMES = RING.places.filter((p) => /^plot:r\d+-\d+-\d+$/.test(p.id)).map((p) => p.id);
-const [FIRST, SECOND] = HOMES;
+const FIRST = RING.places.find((p) => p.kind === "plot" && p.own).id;
+const SECOND = HOMES.find((id) => id !== FIRST);
 const TREE = CS.readTree(REPO);
 /** The rig's own line: 6 m in front of the camera, 4 m each way, at walking pace; the walk it is judged
  *  on in one recording. */
@@ -100,7 +102,10 @@ test("the walk: what stands on the stage moves it, and a plot with no room left 
   const wall = plan(walled(RING, [[x, z - 1, x, z + 1]]));
   assert.ok(!wall.error && nearestWall(wall.cam, wall.plan, walled(RING, [[x, z - 1, x, z + 1]])) >= CS.STAGE_CLEAR_M - 1e-6, "a wall across the stage moves it");
   // A bench: a piece of furniture, which no wall of the report shows.
-  const bench = { ...TREE.home.pieces[0], centre: [x, z], half: [1.5, 0.4], quat: undefined };
+  // In the home's own metres, and home number 1 stands turned half round, so measured back from the far corner.
+  const { max } = RING.places.find((p) => p.own);
+  const bench = { ...TREE.home.pieces[0], centre: [max[0] - x, max[2] - z], half: [1.5, 0.4], quat: undefined };
+  assert.deepEqual(CS.homeOnPlot([bench], RING.places.find((p) => p.own))[0].centre, [x, z]);
   const moved = plan(RING, { ...TREE.home, pieces: [...TREE.home.pieces, bench] });
   assert.ok(!moved.error, moved.error);
   assert.notDeepEqual([moved.cam, moved.yaw], [was.cam, was.yaw], "a bench along the line moves the stage");
@@ -111,6 +116,21 @@ test("the walk: what stands on the stage moves it, and a plot with no room left 
   // Everything planted: nobody walks through the beds.
   assert.match(plan(RING, { ...TREE.home, planted: TREE.home.rooms.map((r) => r.id) }).error, /without plants/);
   assert.match(CS.homeStage(seenFrom("none"), TREE.home, LINE).error, /no plot of its own/);
+});
+
+test("a home of an odd row stands turned half round, its rooms and furniture with it", () => {
+  const plot = (id) => RING.places.find((p) => p.id === `plot:${id}`);
+  const [as, turned] = [plot("r0-32-0"), plot("r0-33-0")];
+  const piece = { centre: [3, 5], half: [1, 0.5], y0: 0, y1: 1 };
+  assert.deepEqual([as, turned].map((p) => CS.homeOnPlot([piece], p)[0].centre), [[3, 5], [65, 50]]);
+  const room = { origin: [2, 0, 4], size: [10, 3, 20] };
+  assert.deepEqual(CS.roomOnPlot(room, as), { min: [2, 0, 4], max: [12, 3, 24] });
+  assert.deepEqual(CS.roomOnPlot(room, turned), { min: [56, 0, 31], max: [66, 3, 51] });
+  // The front doors as the game reports them agree: the design's door, turned with its home.
+  for (const p of RING.places.filter((q) => q.kind === "plot" && q.door)) {
+    const door = CS.homeOnPlot([{ ...piece, centre: p.door_local }], p)[0].centre;
+    assert.ok(Math.hypot(door[0] - p.door[0], door[1] - p.door[2]) < 0.05, `${p.id}: ${door} and ${p.door}`);
+  }
 });
 
 test("the walk: a spot named by hand is judged, not trusted", () => {
@@ -171,19 +191,23 @@ for (const [order, game, walker] of [["game-first", FIRST, SECOND], ["walker-fir
     assert.ok(inside(crew.cam, CS.crewPlace(report, TREE.crew)), "the crew look stands in the place the crew work in");
     assert.ok(crew.who >= 4, `${crew.who} of the crew work in view of it`);
     assert.equal(J.routeWalls([meet.cam, ...crew.waypoints], walls), null, "the way there crosses no wall");
-    // Where the crew are looked for after the game came back, the relay tells of some of them by name, never of nobody. At
-    // the first home that is its door; the second stands 307 m from where they work, past the relay's view, so the game
-    // walks towards them first.
+    // Where the crew are looked for after the game came back, the relay tells of some of them by name, never of nobody. Both
+    // homes handed out first are near enough to see them from the door. (Until the ring had 64 blocks, 2026-12-24, the second
+    // stood 307 m from where they work.) With a view too short for that the game walks towards them first.
     const sites = CS.crewSites(report, TREE.crew, TREE.shared);
-    const watch = CS.crewWatch(on.route, step, crew.cam, sites, VIEW_M);
-    assert.equal(watch.error, undefined, watch.error);
-    const told = CS.crewInView(sites, watch.at, VIEW_M);
-    assert.ok(told.length >= 3, `where it looks for them the game is told of ${told.length} of the crew: ${told.join(", ")}`);
-    assert.equal(watch.points.length > 0, game === SECOND, "only the second home is too far to see them from");
-    for (const way of [[step, ...watch.points], [watch.at, ...watch.back]]) {
-      assert.ok(J.routeWalls(way, walls) === null && J.bodyFits(way, walls), "the way there and back crosses no wall and a body fits");
+    const reach = (p) => sites.filter((c) => c.sites.length).map((c) => Math.max(...c.sites.map((s) => Math.hypot(s[0] - p[0], s[1] - p[1], s[2] - p[2])))).sort((a, b) => a - b)[2];
+    assert.ok(reach(crew.cam) < reach(step), "three of them work nearer the crew look than the door");
+    for (const [viewM, walks] of [[VIEW_M, false], [(reach(crew.cam) + reach(step)) / 2, true]]) {
+      const watch = CS.crewWatch(on.route, step, crew.cam, sites, viewM);
+      assert.equal(watch.error, undefined, watch.error);
+      const told = CS.crewInView(sites, watch.at, viewM);
+      assert.ok(told.length >= 3, `where it looks for them the game is told of ${told.length} of the crew: ${told.join(", ")}`);
+      assert.equal(watch.points.length > 0, walks, `with a view of ${viewM.toFixed(0)} m, three of them being within ${reach(step).toFixed(0)} m of the door`);
+      for (const way of [[step, ...watch.points], [watch.at, ...watch.back]]) {
+        assert.ok(J.routeWalls(way, walls) === null && J.bodyFits(way, walls), "the way there and back crosses no wall and a body fits");
+      }
+      assert.deepEqual(watch.back[watch.back.length - 1] || step, step, "and it ends where it began");
     }
-    assert.deepEqual(watch.back[watch.back.length - 1] || step, step, "and it ends where it began");
   });
 }
 

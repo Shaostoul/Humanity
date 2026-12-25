@@ -1,6 +1,6 @@
 //! THE FAR HOMES (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): every
 //! plot of the world ship too far away to be drawn as itself shows its home and garden from straight
-//! above, on the ring's floor. A steel ship's ring has 18,144 cells and stands about a dozen homes;
+//! above, on the ring's floor. A steel ship's ring has 18,432 cells and stands about a dozen homes;
 //! until this rung the rest of it was grass.
 //!
 //! WHAT RUNS WHERE. A worker thread reads the ship's files, works out which model home every cell is
@@ -8,16 +8,17 @@
 //! out of the same parts the near plots are drawn from: the design's shell as a neighbour's, its
 //! garden plan's ground, beds and plants (`plot_gardens`, `plant_pass::build_group`). The frame that
 //! finds it done uploads the pictures and binds each ring floor's table; until then the floor is
-//! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
+//! grass. The worker shares the pictures out among up to six threads (`side_by_side`): one alone took 29 to 39 s. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
-//! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, sixteen
-//! since 2026-12-23 (the homestead's fourteen models, the park and the commons), about 67 MB; under 0.15 ms a frame of
-//! shading; nothing sent, saved or kept across runs.
+//! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, twenty-eight
+//! since 2026-12-24 (the homestead's fourteen models, the park, the commons, and a town centre's six places, two cells each),
+//! about 118 MB; under 0.15 ms a frame of shading; nothing sent, saved or kept across runs.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
@@ -29,9 +30,10 @@ use humanity_ship::home_structure::{glass_roof_glazing, HomeStructure, ShellBake
 use humanity_ship::home_variety::{design_of, models, Finishing, PlotFinish, Recipe, RoofShape, FINISHES_FILE, GARDEN_CHOICE};
 use humanity_ship::plot_bake::{bake, srgb_to_linear, Ground, Lamp, Level, Paint, Sheet};
 use humanity_ship::plot_floor::{Deal, Picture, PlotFloor};
+use humanity_ship::streets::Streets;
 use humanity_ship::ring_ground::{self, GroundWindow, Place, RingGround, Seen};
-use humanity_ship::ring_plots;
-use humanity_ship::ship_gen::{self, CellKind, GenData};
+use humanity_ship::ring_plots::{self, SharedPlaces};
+use humanity_ship::ship_gen::{self, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
 use humanity_ship::window_flowers::FlowerRow;
@@ -45,6 +47,7 @@ use crate::engine::state::EngineState;
 use crate::engine::zone_view::ZoneViewState;
 use crate::renderer::plot_pictures::{PictureLevel, PlotPictures};
 use crate::renderer::ring_shade::GroundSquares;
+use crate::renderer::world_build::build_thread;
 
 /// How often, at most, the pictures are drawn again: after a file they come from changes, and all
 /// the time with reuse switched off (a bake takes a worker a few seconds).
@@ -52,8 +55,6 @@ const AGAIN: Duration = Duration::from_secs(10);
 
 /// The look of the bare ground inside a cell, which is the ring floor's own (looks.ron).
 const GRASS: &str = "soil_on_steel_deck";
-/// The look of the streets between the cells, the one the promenade has (looks.ron).
-const PAVING: &str = "paving";
 /// How much of a mottled look its second colour covers, seen from far away.
 const SECOND_SHARE: f32 = 0.3;
 /// How rough a wall or a roof, a glass pane and a leaf are from above.
@@ -208,7 +209,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             state.zone_view.far.copies.take(&mut gpu!(state).renderer, b.copies);
             let far = &mut state.zone_view.far;
             let names: Vec<String> = b.names.iter().map(|(kind, model)| format!("{kind}/{}", model.map_or("bare".to_string(), |m| m.to_string()))).collect();
-            log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
+            log::info!("the far homes: {} pictures from above in {:.0} ms beside the frame ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
             far.grounds = b.grounds;
             far.made += 1;
@@ -252,6 +253,26 @@ fn start(inputs: Inputs) -> Option<mpsc::Receiver<Result<Baked, String>>> {
     }
 }
 
+/// `each` of `list`, in its order, by up to six threads that leave the frame a core of its own (`build_thread`). Six, as
+/// for the models (machine_models.rs): a picture needs some 60 MB while it is drawn, the shapes of its plants not counted.
+fn side_by_side<T: Sync, R: Send>(list: &[T], each: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let (next, out) = (AtomicUsize::new(0), Mutex::new(Vec::with_capacity(list.len())));
+    let work = || {
+        build_thread();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = list.get(i) else { break };
+            let made = each(item);
+            out.lock().unwrap_or_else(|e| e.into_inner()).push((i, made));
+        }
+    };
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(1, 6).min(list.len());
+    std::thread::scope(|s| (0..threads).for_each(|_| drop(s.spawn(&work))));
+    let mut out = out.into_inner().unwrap_or_else(|e| e.into_inner());
+    out.sort_by_key(|(i, _)| *i);
+    out.into_iter().map(|(_, made)| made).collect()
+}
+
 /// Every ring's table and every picture they name.
 fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let start = Instant::now();
@@ -259,24 +280,25 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let drums = Drums::load(dir)?;
     let data = GenData::load(dir)?;
     let looks = ShipLooks::load(dir)?;
+    let streets = Streets::load(dir)?;
     let order = &data.orders.iter().find(|(id, _)| *id == drums.world_ship).ok_or_else(|| format!("no order {}", drums.world_ship))?.1;
     let plan = ship_gen::generate(&drums.world_ship, order, &data.rules, &data.bow);
     let ship = ring_plots::world_ship(dir)?;
     let designs = ring_plots::cell_designs(&data.rules);
+    let shared = SharedPlaces::load(dir)?;
     let mut names: Vec<Picture> = Vec::new();
     let mut floors = Vec::new();
     for (i, ring) in plan.rings.iter().enumerate() {
-        // The shared places and the parks stand on the first ring alone.
-        let drawn = if i == 0 { ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around) } else { BTreeSet::new() };
         let deal = Deal {
             rules: &data.rules,
             ship: &plan.order_id,
             ring: i as u64,
             designs: &designs,
-            drawn: &drawn,
+            places: &shared.pictures(),
             models: &|kind| Recipe::load(dir, kind).map(|r| r.models),
             far: drums.far_plots,
-            paving: looks.of(PAVING),
+            streets: &streets,
+            looks: &looks,
         };
         floors.push(PlotFloor::new(&ring.grid, ring.x0, &deal, &mut names));
     }
@@ -284,7 +306,14 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
     // Each picture is one of its kind's model homes, whole: the home that stands there itself near you.
     let finishing = finishing_of(dir, &plan.order_id, &names);
-    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs)).collect();
+    let (pictures, copies): (Vec<Vec<Level>>, _) = std::thread::scope(|s| {
+        let copies = s.spawn(|| {
+            build_thread();
+            plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media)
+        });
+        let pictures = side_by_side(&names, |p| picture(p, &shared, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs));
+        (pictures, copies.join().unwrap_or_else(|died| std::panic::resume_unwind(died)))
+    });
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
     let grounds = plan
@@ -293,38 +322,26 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
         .zip(&floors)
         .enumerate()
         .map(|(i, (ring, floor))| {
-            // The places stand on the first ring alone, as above.
-            let (drawn, places) = if i == 0 {
-                let kind = |row: u64, col: u64| match ring.grid.cell_kind(&data.rules, row, col) {
-                    CellKind::Home => Some(ring_plots::PLOT_KIND.to_string()),
-                    CellKind::Shared(k) => designs.get(k)?.as_ref().map(|d| d.kind.clone()),
-                    CellKind::Grass(_) => None,
-                };
-                let drawn = ring_plots::shared_cells(&ship, &data.rules, ring.grid.cells_around);
-                (ring_ground::stand_ins(&drawn, &names, &kind), places(&ship, finishing.as_ref(), ring.x0, bare))
-            } else {
-                Default::default()
-            };
+            // The places stand on the first ring alone.
+            let places = if i == 0 { places(&ship, finishing.as_ref(), ring.x0, bare) } else { Vec::new() };
             RingGround {
                 mean: over_all(floor, &pictures, bare.0),
                 bare: bare.0,
-                paving: look_colour(&looks, PAVING).0,
+                streets: streets.looks().iter().map(|l| look_colour(&looks, l).0).collect(),
                 floor: floor.clone(),
                 x0: ring.x0,
                 round_m: std::f64::consts::TAU * ring.radius_m,
                 pictures: seen.clone(),
-                drawn,
                 places,
             }
         })
         .collect();
-    let copies = plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media);
     Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
-/// The places that stand as themselves (streets, halls, the square) as the light in the shade sees them
+/// The places that stand as themselves (halls, the square) as the light in the shade sees them
 /// from above: `x0` is the ring's fore end in the plan. The home
-/// pods and the trams' halls and platforms lie under the deck.
+/// pods and the trams' halls and platforms lie under the deck, and a street is in the floor's own table (`PlotFloor::street`).
 fn places(ship: &ShipStructure, finishing: Option<&Finishing>, x0: f64, bare: ([f32; 3], f32)) -> Vec<Place> {
     let Some(floor) = ship.floor else { return Vec::new() };
     let of = |z: &ShipZone| {
@@ -336,7 +353,7 @@ fn places(ship: &ShipStructure, finishing: Option<&Finishing>, x0: f64, bare: ([
         let at = [floor.round_at(f64::from(z.origin.2) + deep / 2.0) - deep / 2.0, f64::from(z.origin.0) + floor.origin_x - x0];
         Some(Place { at, size: [deep, wide], seen })
     };
-    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id)).filter_map(of).collect()
+    ship.zones.iter().filter(|z| !z.is_home_pod() && !ship.is_tram_stop(&z.id) && z.purpose != ring_plots::STREET_PURPOSE).filter_map(of).collect()
 }
 
 /// What a floor reflects over all, linear: each cell its picture's smallest copy (one texel, the square
@@ -489,21 +506,27 @@ pub(crate) fn shell_sheets<'a>(shell: &'a ShellBake, over: &'a [ShellGroup], wor
 /// One picture's home from straight above: its house's shell as a neighbour's is
 /// drawn, its glass kept, in the walls, roof and paint it wears, then its garden's ground, beds and plants
 /// and its other rooms' (`GardenPlan::for_plot`), lit by the house's own lamps, all in the house's own
-/// metres.
-fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
+/// metres. A town centre's place (`shared`) the same way, each picture the half of it on its cell.
+fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, ground: Ground, px: u32, looks: &ShipLooks, inputs: &Inputs) -> Vec<Level> {
     let dir = &inputs.data_dir;
     let floor = look_colour(looks, GRASS);
-    let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
-    let worn = &Worn::of(finishing, p);
+    let (body, worn, plans, cell) = if let Some(place) = shared.of_picture(&p.0) {
+        let body = &place.zone.body;
+        let half = p.1.unwrap_or_default() as f32 * ground.along_m;
+        (body, Worn::of_body(finishing, body), GardenPlan::for_place(dir, &place.zone.id).into_iter().collect(), Vec3::new(-half, 0.0, 0.0))
+    } else {
+        let Some((design_id, design)) = house(finishing, p) else { return bake(&[], &[], ground, floor, px) };
+        (&design.body, Worn::of(finishing, p), GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p)), Vec3::ZERO)
+    };
+    let worn = &worn;
     let flat = |rgb: [f32; 3], rough: f32| Paint::Flat { rgb, rough };
-    let shell = design.body.bake_shell(&[], true);
-    let over = worn.over(&design.body);
+    let shell = body.bake_shell(&[], true);
+    let over = worn.over(body);
     let mut sheets = shell_sheets(&shell, &over, worn);
 
     // The garden: its ground, a mesh a look; its beds; its plants, as many as the near garden's.
-    let plans = GardenPlan::for_plot(dir, &p.0, design_id, garden(finishing, p));
     let mut soil: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
-    for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&design.body.zones)) {
+    for (area, y) in plans.iter().flat_map(|(_, p)| p.ground_on(&body.zones)) {
         let (x0, z0, x1, z1) = area.rect();
         plot_gardens::lay_ground(soil.entry(area.look.clone()).or_default(), Vec3::new(x0, y, z0), Vec3::new(x1, y, z1));
     }
@@ -532,7 +555,7 @@ fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, 
     let grown: Vec<_> = plans
         .iter()
         .filter_map(|(id, plan)| {
-            let at = plot_gardens::room_corner(&design.body.zones, &plan.zone)?;
+            let at = plot_gardens::room_corner(&body.zones, &plan.zone)?;
             let beds: Vec<Bed> = plot_gardens::plan_beds(dir, id, &inputs.media);
             let mut timber = plot_gardens::bed_boxes(&beds);
             timber.extend(plot_gardens::row_boxes(dir, id).0);
@@ -558,12 +581,13 @@ fn picture(p: &Picture, finishing: Option<&Finishing>, ground: Ground, px: u32, 
             sheets.push(Sheet { vertices: &m.vertices, indices: &m.indices, paint, at });
         }
     }
-    bake(&sheets, &lamps(design), ground, floor, px)
+    sheets.iter_mut().for_each(|s| s.at += cell);
+    bake(&sheets, &lamps(body, cell), ground, floor, px)
 }
 
-/// The lamps a design places, as the near homes' are lit.
-pub(crate) fn lamps(design: &HomeDesign) -> Vec<Lamp> {
-    crate::engine::home_meshes::placed_room_lights(&design.body.lights, Vec3::ZERO).iter().map(lamp).collect()
+/// The lamps a body standing at `at` places, as the near homes' are lit.
+pub(crate) fn lamps(body: &HomeStructure, at: Vec3) -> Vec<Lamp> {
+    crate::engine::home_meshes::placed_room_lights(&body.lights, at).iter().map(lamp).collect()
 }
 
 /// A lamp the near homes are lit by, as the bake reads it (`RoomLight`'s own sentinels: under -1.5 a
@@ -595,6 +619,20 @@ mod tests {
             media: humanity_systems::grow_machines::load_grow_media(&dir),
             data_dir: dir,
         }
+    }
+
+    /// Several threads make the pictures, and each stands where its name does: a picture out of its place would put
+    /// one home's garden on another's plot.
+    #[test]
+    fn far_plots_side_by_side_keeps_the_order() {
+        let list: Vec<u64> = (0..200).collect();
+        // The first ones take longest, so they are done last.
+        let twice = side_by_side(&list, |n| {
+            std::thread::sleep(Duration::from_micros(200u64.saturating_sub(*n) * 5));
+            n * 2
+        });
+        assert_eq!(twice, list.iter().map(|n| n * 2).collect::<Vec<_>>());
+        assert!(side_by_side(&[] as &[u64], |n| *n).is_empty(), "nothing to do is done at once");
     }
 
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
@@ -657,6 +695,17 @@ mod tests {
                 assert!(pale(p) < 0.03, "{kind}/{plan:?}: {:.1}% of its plot reads as pale slab", pale(p) * 100.0);
             }
         }
+        // A town centre's places, each in two halves, and none of them bare ground: the greens are lawn with a stop's glass on it.
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let bare = from_afar(ShipLooks::load(&data_dir()).expect("looks.ron").of(GRASS)).0.map(|c| (c.sqrt() * 255.0) as u8);
+        let mut halves = 0;
+        for ((kind, _), p) in b.names.iter().zip(&b.pictures).filter(|(n, _)| shared.of_picture(&n.0).is_some()) {
+            halves += 1;
+            let other = p[0].colour.chunks_exact(4).filter(|c| (0..3).any(|k| c[k].abs_diff(bare[k]) > 6)).count() as f64 / (p[0].px * p[0].px) as f64;
+            eprintln!("{kind}: {:.0}% of it is bare ground", (1.0 - other) * 100.0);
+            assert!(other > 0.1, "{kind}: {:.0}% of it is bare ground", (1.0 - other) * 100.0);
+        }
+        assert_eq!(halves, 2 * shared.places.len());
         let models = Recipe::load(&data_dir(), ring_plots::PLOT_KIND).expect("the homestead's recipe").models;
         assert_eq!(homes.len(), models, "a picture of each model home");
         // And its houses are not one house copied: the pictures share out the kind's five.
@@ -670,28 +719,29 @@ mod tests {
         }
     }
 
-    /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship the middle of every street
-    /// and of Main Street is paving, over twice as light as the floor on average (its streets are in that) and no greener
-    /// than it is red; a garden beside it is not; and a spot far round the ring has a colour too.
+    /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship every street has its bands' own colours, none
+    /// greener than it is red, and Main Street's sidewalks send up well over half as much again as the floor does on average; a garden
+    /// beside one is not so; and a spot far round the ring has a colour too.
     fn check_ground(g: &RingGround) {
-        assert!(g.places.len() >= 12, "{} places stand as themselves", g.places.len());
+        assert!(g.places.len() >= 5, "{} places stand as themselves", g.places.len());
         let ratio = |c: [f32; 3]| [0, 1, 2].map(|k| c[k] / g.mean[k]);
+        let ship = ring_plots::world_ship(&data_dir()).expect("the world ship reads");
+        let floor = ship.floor.expect("the ship has its floor");
         let mut streets = 0;
-        for p in &g.places {
-            // A street is a strip: far longer one way than the other.
-            let (long, short) = (p.size[0].max(p.size[1]), p.size[0].min(p.size[1]));
-            if long < 3.0 * short {
-                continue;
-            }
+        for z in ship.zones.iter().filter(|z| z.purpose == ring_plots::STREET_PURPOSE) {
             streets += 1;
-            let mid = [p.at[0] + p.size[0] / 2.0, p.at[1] + p.size[1] / 2.0];
-            let c = g.colour(mid[0], mid[1]);
-            assert!(ratio(c)[1] > 2.0 && (c[1] / c[0] - 1.0).abs() < 0.15, "the street at {mid:?} m sends up {c:?}, {:?} of the floor's average", ratio(c));
+            let (x, across) = (f64::from(z.origin.0 + z.body.width / 2.0) + floor.origin_x - g.x0, f64::from(z.origin.2 + z.body.depth / 2.0));
+            let c = g.colour(floor.round_at(across), x);
+            assert!((c[1] / c[0] - 1.0).abs() < 0.15, "the middle of {} sends up {c:?}, {:?} of the floor's average", z.id, ratio(c));
         }
         assert!(streets >= 12, "{streets} streets");
+        // Half a metre in from Main Street's edge, away from the lowest point, where the way round starts again.
+        let walk = g.colour(floor.round_at(-11.0), 400.0);
+        // Over twice, until the lawns got the lighter green of real grass (2026-12-25): 1.94 since.
+        assert!(ratio(walk)[1] > 1.6, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
         let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();
         assert!(all.iter().any(|c| c[1] > c[0] * 1.1), "gardens on the far side");
-        eprintln!("{} places, {streets} of them streets, paving {:?} of the average", g.places.len(), ratio(g.colour(g.places[0].at[0] + 1.0, g.places[0].at[1] + 1.0)));
+        eprintln!("{} places, {streets} streets, a sidewalk {:?} of the average", g.places.len(), ratio(walk));
     }
 
     /// THE SHADER READS THE SQUARES AS THEY ARE LAID OUT: as many a side.

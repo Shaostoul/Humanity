@@ -75,12 +75,14 @@ use std::sync::Arc;
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_SHARE, NEAR_M, PICTURE_M};
-use humanity_ship::home_structure::{Zone, SLAB_DRAW_LIFT_M};
+use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
+use humanity_ship::ring_plots::centre_of;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
 use humanity_ship::shown_home::House;
+use humanity_ship::streets::Streets;
 use humanity_ship::zone_finder::Zones;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
@@ -360,9 +362,11 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
         }
     }
     for (id, plan) in GardenPlan::load_all(data_dir) {
-        let Some(place) = ship.zones.iter().find(|z| plan.place.as_ref() == Some(&z.id)) else { continue };
-        let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
-        out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id, at)]);
+        // In every town centre that stands.
+        for place in ship.zones.iter().filter(|z| plan.place.as_deref() == Some(centre_of(&z.id).0)) {
+            let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
+            out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id.clone(), at)]);
+        }
     }
     out
 }
@@ -682,7 +686,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
                 continue;
             }
             let (v, i) = box_mesh(&boxes);
-            let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &v, &i);
+            let mesh = crate::renderer::mesh::Mesh::soft_edged(&gpu!(state).renderer.device, &v, &i);
             slots.push(match have.next() {
                 Some((mi, ma)) => {
                     gpu!(state).renderer.replace_mesh(mi, mesh);
@@ -743,7 +747,7 @@ pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
 /// material id): each neighbour's plans (`plot_plans`, by plot id) on the design drawn there, each
 /// shared place's on its own rooms, and the own plot's plan on the
 /// player's own design, so an area over a room they built is left out (`GardenPlan::ground_on`),
-/// whether or not they garden it: soil is soil. Each area is one quad `SLAB_DRAW_LIFT_M` over its
+/// whether or not they garden it: soil is soil; and the ways between them (`paved_ways`). Each area is one quad `SLAB_DRAW_LIFT_M` over its
 /// zone's floor (the house's rule for a surface laid over a floor), or over its own height there (a
 /// planter's soil), its uv its ship metres, so the
 /// look's patches run on from plot to plot instead of repeating at each.
@@ -753,17 +757,28 @@ pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
 /// pavement there. Its budget: four vertices an area and at most a dozen areas a homestead, so a ring of a
 /// hundred plots is 4,800 vertices in one mesh a look, one draw a look; built when the plots or the
 /// own home's zones change (`prepare_planted`), never in the frame's own work.
-pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
+pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans, streets: Option<&Streets>) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
     let plans_of = |site: &str| plot_plans.get(site).into_iter().flatten().filter_map(|(id, _)| plans.iter().find(|(pid, _)| pid == id)).map(|(_, p)| p);
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let home = own_rooms(ship).map(|(p, z)| Site { origin: z.origin.into(), ..Site::of_plot(p, &z.body.zones) });
     let mut out: BTreeMap<String, (Vec<Vertex>, Vec<u32>)> = BTreeMap::new();
     for site in sites(ship, &view, plot_plans).chain(home) {
         let rooms = site.rooms();
+        // A place's floor stands open for a station's stair and lifts, and so does what lies on it.
+        let zones: Zones = ship.into();
+        let holes = site.id.strip_prefix(PLACE).and_then(|p| zones.index_of(p)).map_or_else(Vec::new, |zi| humanity_ship::lifts::floor_openings(zones, zi));
         for (g, floor) in plans_of(site.id).flat_map(|plan| plan.ground_on(&rooms)) {
-            let (x0, z0, x1, z1) = g.rect();
-            let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
-            lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
+            for (x0, z0, x1, z1) in rect_without(g.rect(), if g.height == 0.0 { &holes } else { &[] }) {
+                let (a, b) = (site.at(Vec3::new(x0, floor, z0)), site.at(Vec3::new(x1, floor, z1)));
+                lay_ground(out.entry(g.look.clone()).or_default(), a.min(b), a.max(b));
+            }
+        }
+    }
+    // The streets, the front walks and the paths of the shared places, which no plan lays (BUG-NEW-4).
+    let (plain, bands) = (humanity_ship::paved_ways::street_look(), streets.map(Streets::looks).unwrap_or_default());
+    for w in humanity_ship::paved_ways::paved_ways(ship, &view, streets) {
+        if let Some(look) = w.look.map_or(plain, |l| bands.get(l).copied()) {
+            lay_ground(out.entry(look.to_string()).or_default(), w.lo, w.hi);
         }
     }
     out
@@ -854,10 +869,13 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
     let plans = plot_plans(ship, data_dir);
     let own_plan = ship.home_plot().and_then(|p| plans.get(&p.id)?.first());
     let own_zone = own_plan.and_then(|(own, _)| all.iter().find(|(id, _)| id == own)).map(|(_, plan)| plan.zone.clone());
+    let streets = Streets::load(data_dir).map_err(|e| log::warn!("the ring's streets are laid in one look: {e}")).ok();
     let made = |(look, (v, i)): (String, (Vec<Vertex>, Vec<u32>))| {
+        // Its hard edges are told before it is cut (`make_shell`).
+        let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
-    let (ground, looks) = (ground_meshes(ship, &all, &plans), ShipLooks::load(data_dir));
+    let (ground, looks) = (ground_meshes(ship, &all, &plans, streets.as_ref()), ShipLooks::load(data_dir));
     WorkedOut {
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
@@ -1991,11 +2009,14 @@ mod tests {
         for o in offered {
             assert!(homesteads.iter().any(|p| dealt(p).as_ref() == Some(&o.pick)), "no homestead of the ship's has the {}", o.pick);
         }
-        for p in ship.plots.iter().filter(|p| p.kind != "homestead") {
+        let mut parks = 0;
+        for p in ship.standing_plots().into_iter().filter(|p| p.kind != "homestead") {
             if let Some((default, _)) = GardenPlan::for_design(&data(), &p.kind) {
                 assert_eq!(garden_of(&p.id), Some(&default), "{} ({}) keeps its default plan", p.id, p.kind);
+                parks += 1;
             }
         }
+        assert!(parks > 0, "a park or a commons stands near the home");
         // Each offered garden's near level stands as mesh 100 + its place in the offer.
         let at_offer = |plan: &str| offered.iter().position(|o| o.pick == plan);
         let slots = |k: &str| offered.iter().position(|o| k == key(&o.pick, false)).map(|i| vec![(100 + i, 1)]);
@@ -2102,7 +2123,7 @@ mod tests {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let trees = plan_beds(&data(), &garden, &media);
         assert!(trees.len() >= 6, "the square's trees: {trees:?}");
-        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans).remove("flower_bed").expect("the planters' beds").0;
+        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans, None).remove("flower_bed").expect("the planters' beds").0;
         for t in &trees {
             assert!(t.pos.y > 0.2, "the {:?} at {:?} stands on its planter's soil, not on the paving", t.crop, t.pos);
             let at = corner + t.pos;
@@ -2163,8 +2184,8 @@ mod tests {
     /// EVERY PLANTED PLOT STANDS ON ITS GROUND (2026-12-20). With the home on r0-32-0, every homestead
     /// that stands, the neighbours' and r0-32-0's own, has its plan's ground: its garden's 34 x 34 m
     /// and its open grass and its hens' run, wherever its house lays them out, covered whole, whatever looks its plan names (soil, a
-    /// lawn, straw), a centimetre over its floor, its uv its ship metres; every vertex of the ground lies inside some plot, or in
-    /// the town centre's square. A
+    /// lawn, straw), a centimetre over its floor, its uv its ship metres; every vertex of the ground lies inside some plot or some
+    /// planted room of a shared place, or is a paved way's (`paved_ways`). A
     /// room built where the own garden was (the own design's garden zone no longer a garden) takes
     /// the own plot's garden ground away and leaves the neighbours theirs.
     ///
@@ -2174,9 +2195,10 @@ mod tests {
         let mut ship = ship_on_p1();
         let plans = GardenPlan::load_all(&data());
         let dealt = plot_plans(&ship, &data());
+        let streets = Streets::load(&data()).expect("streets.ron");
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
             let mut out = Vec::new();
-            for (vs, is) in ground_meshes(ship, &plans, &dealt).values() {
+            for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).values() {
                 assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
                 out.extend(vs.chunks(4).map(|q| {
                     for v in q {
@@ -2221,7 +2243,21 @@ mod tests {
         });
         let boxes: Vec<_> = ship.plots.iter().map(|p| (p.origin.0, p.origin.2, p.size.0, p.size.2)).chain(rooms).collect();
         let on_a_site = |x: f32, z: f32| boxes.iter().any(|b| x >= b.0 - 1e-3 && x <= b.0 + b.2 + 1e-3 && z >= b.1 - 1e-3 && z <= b.1 + b.3 + 1e-3);
-        for q in &all {
+        // The square is paved, but for the station's stair and lifts, where its floor stands open.
+        let zones: Zones = (&ship).into();
+        let zi = zones.index_of("town-centre").expect("the town centre");
+        let o = ship.zones[zi].origin;
+        let square = ship.zones[zi].body.zones.iter().find(|z| z.id == "town-square").expect("the square");
+        let (x0, z0) = (o.0 + square.origin.0, o.2 + square.origin.2);
+        let inside = |q: &&(f32, f32, f32, f32, f32)| q.0 >= x0 - 1e-3 && q.2 <= x0 + square.size.0 + 1e-3 && q.1 >= z0 - 1e-3 && q.3 <= z0 + square.size.2 + 1e-3 && (q.4 - o.1 - SLAB_DRAW_LIFT_M).abs() < 1e-3;
+        let paved: f32 = all.iter().filter(inside).map(|q| (q.2 - q.0) * (q.3 - q.1)).sum();
+        let holes = humanity_ship::lifts::floor_openings(zones, zi);
+        let open: f32 = holes.iter().map(|h| (h.2 - h.0) * (h.3 - h.1)).sum();
+        assert!(open > 4.0 && (paved + open - square.size.0 * square.size.2).abs() < 0.1, "{paved} m2 are paved and {open} open of {}", square.size.0 * square.size.2);
+        let ways = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&streets));
+        let of_a_way = |q: &(f32, f32, f32, f32, f32)| ways.iter().any(|humanity_ship::paved_ways::Paved { lo, hi, .. }| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));
+        assert_eq!(all.iter().filter(|q| of_a_way(q)).count(), ways.len(), "every way is paved, once");
+        for q in all.iter().filter(|q| !of_a_way(q)) {
             assert!(on_a_site(q.0, q.1) && on_a_site(q.2, q.3), "ground off every plot and every shared place's green: {q:?}");
         }
         // A room where the own garden was: its ground goes, the neighbours' stays.

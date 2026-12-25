@@ -147,15 +147,19 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// data/ship/streets.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
+pub mod streets;
 /// The whole generated ship as one small model file, for its spec sheet's picture
 /// (docs/design/spec-sheets.md, rung 1).
 pub mod ship_model;
+/// data/ship/house_sign.ron: the house number by every gate (docs/design/ship-homes-and-logistics.md question 19).
+pub mod house_sign;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
-/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
-pub mod pasture_fence;
 /// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
 pub mod barracks;
+/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
+pub mod pasture_fence;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;
@@ -167,6 +171,8 @@ pub mod ship_lamps;
 pub mod ring_shade;
 /// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
 pub mod roof_lines;
+/// The roofed halls that stand open to a garden on one side, found by their roofs (the room light asks).
+pub mod open_halls;
 pub mod ring_ground;
 /// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
 /// docs/design/ship-generator.md section 11).
@@ -177,6 +183,8 @@ pub mod ring_plots;
 /// A home and its garden drawn once from straight above, for the ring's far floor (ship generator
 /// rung 3b).
 pub mod plot_bake;
+/// The streets, front walks and paths people walk out of doors, and the look they are laid in.
+pub mod paved_ways;
 /// Which home's picture stands on each cell of the ring's far floor (ship generator rung 3b).
 pub mod plot_floor;
 /// The homes that stand on the plots past the drawn dozen: their pieces, bent to the ring's floor, and

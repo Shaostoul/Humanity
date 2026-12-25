@@ -3,6 +3,7 @@
   "_perf_note": "perf_floor_fps is an advisory lower bound at this vantage on the dev machine (RTX 4070). The perf sweep flags a stop below it; it is a smoke threshold, not a hard gate.",
   "_clock_note": "READ THIS BEFORE PICKING A `time`. The showcase `time` field is a GLOBAL clock, not the local solar hour at the vantage (src/engine/ipc.rs:200-205 feeds it straight into the world clock). The local solar hour is roughly `time + lon/15`. So time 12.0 is local noon only near lon 0; at lon 138.8 (the Fuji vantages) time 12.0 is about 21:15 LOCAL and the frame comes back as a night scene. Pick `time = desired_local_hour - lon/15`, wrapped into 0..24. This trap cost `ground-storm-inslab` its whole purpose from v0.1070 to v0.1073: it was installed as the permanent BUG-049 daylight gate and was silently rendering at night, so every cloud LIGHTING change was being judged in the dark.",
   "_profile_note": "FAR-RUNG CELLS (docs/design/cloud-far-rung.md, the cloud profile, perf increment 4). Showcase `cloud_profile` takes 0 (off, the bit-identical A/B twin), 1 (auto), hard (knob 8), ref (knob 9, the slow reference bake, settle 30 s) or L0..L5 (that level forced on every sample); an unknown value is logged as a warning and leaves the knob at 0, so grep game.log for `cloud_profile: unknown value` after a sweep. `dump_cloud_profile: true` makes probe-sweep.js dump every slice of the profile atlas after the capture(s) into <out>/<id>-profile/ (debug/cloud_profile_*.png moved there, plus dump.json) for scripts/cloud-profile-compare.js. Every far-rung cell pins the cache/eco/res keys explicitly because showcase pins are STICKY across cells. The nadir level in a cell's _note is computed as floor(log2((alt - 6 km) * pix_ang_march) + 2) with pix_ang_march = (1387 / 693) / floor(1387 / cloud_res). `cloud_top_bound` (0 | 1, D3 2026-09-06) is the built-body top-bound dev bit (flags-pad bit 12), independent of `cloud_profile`; every far-rung cell pins it 0 and only the prof-vert-*-fix cells set it 1. The prof-vert-*-ref cells pin cloud_uniform_step 1 / cloud_step_m 60 and every other cell pins them 0 for the same stickiness reason.",
+  "_ring_clock_note": "ring_clock (2026-12-24) names the ship's own hour (noon at 12, a 24-hour dial) and the side of the glass; the place fails unless the ring was lit at that hour, by day by its sunline and by night by its street lamps (scripts/lib/ring-clock-check.js).",
   "_off_probe_note": "off_probe (2026-12-23) photographs a place again with one feature of the light off (<id>-off.png) and fails the place when less than min_frac of the picture got lighter or darker, as that feature must make it (scripts/lib/off-check.js).",
   "_dither_note": "HDR scene target increment 4 (2026-09-27, docs/design/hdr-scene-target.md) put ONE triangular dither of about one code in the present pass, before the 8-bit write. Metrics that read pixel-to-pixel differences would read that grain instead of the scene, so the vantages of the high-frequency gates (glint-autocorr.mjs, blackline-census.mjs, speckle-census.js, cloud-speckle-census.js, cloud-grain-metric.js, terminator-grain.js) pin {\"present_dither\":\"0\"}; the rigs reset it to on for every cell that does not pin it. Mean-based metrics (aurora-gate.js, night-side-mean.js, measure-sky.mjs, cloud-brightness.js) are unmoved by it and do not pin it. aurora-comb.js is left dithered on purpose: its baselines were taken with the aurora's own dither of the same size, so an undithered aurora would move its baseline instead. Checked 2026-09-28 in one boot, the aurora's own dither against the present dither: comb 8.5 against 8.7 % at aurora-limb-1200, 4.8 against 4.8 at aurora-polar-1500, 2.9 against 2.9 at aurora-over-land.",
   "_sky_date_note": "A VIEW OF THE GROUND ON ANOTHER WORLD NAMES ITS DAY. Every body but Earth is placed and turned by the real date, so a fixed place on the Moon has two weeks of day and two of night, and `time` (Earth's own turn) does not reach it: moon-surface-200m came back black for half of each month until 2026-12-22. Showcase `sky_date` takes `YYYY-MM-DD` (the sky as it stands at midnight UTC of that day, held still) or `auto` (the real date); the rigs release it between vantages. A lib test, `a_view_of_another_worlds_ground_is_taken_by_day`, holds every vantage with a body, a lat and a lon to a day when the Sun is up there.",
@@ -964,6 +965,7 @@
         "cloud_cover": "0.35",
         "weather": "clear"
       },
+      "ring_clock": { "hour": 12, "inside": true },
       "settle_s": 10
     },
     {
@@ -1403,6 +1405,7 @@
         "weather": "clear",
         "hud": "0"
       },
+      "ring_clock": { "hour": 0, "inside": true },
       "settle_s": 10,
       "off_probe": {
         "off": {
@@ -1432,6 +1435,7 @@
         "weather": "clear",
         "hud": "0"
       },
+      "ring_clock": { "hour": 1.0167, "inside": false },
       "settle_s": 12
     },
     {
@@ -1454,6 +1458,7 @@
         "weather": "clear",
         "hud": "0"
       },
+      "ring_clock": { "hour": 12, "inside": false },
       "settle_s": 12
     },
     {
@@ -17523,8 +17528,8 @@
     },
     {
       "id": "maps-follow-home",
-      "desc": "Aboard the UHS Mothership at local noon, then the Maps page opened the way the game opens it: following you.",
-      "expect": "The ship's hull fills the middle of the map, lit from above, with Earth's day side behind and below it; the label UHS Mothership, your home, 35,870 km up; the ship's orbit line through it; Following you at the top left. Earth faces the ship with its EQUATOR: open Pacific under the ship with the noon sun glint, Mexico and Baja California at one side of the disc and Colombia and Ecuador further round, never the Arctic ice cap in the middle (BUG-211). The planets' orbit rings run parallel to the ship's own orbit line (the game has no axial tilt, so the ecliptic is the equator's plane).",
+      "desc": "Aboard the UHS Kintsugi at local noon, then the Maps page opened the way the game opens it: following you.",
+      "expect": "The ship's hull fills the middle of the map, lit from above, with Earth's day side behind and below it; the label UHS Kintsugi, your home, 35,870 km up; the ship's orbit line through it; Following you at the top left. Earth faces the ship with its EQUATOR: open Pacific under the ship with the noon sun glint, Mexico and Baja California at one side of the disc and Colombia and Ecuador further round, never the Arctic ice cap in the middle (BUG-211). The planets' orbit rings run parallel to the ship's own orbit line (the game has no axial tilt, so the ecliptic is the equator's plane).",
       "regressions": [
         "Earth seen from the ship shows its equator under the ship, never its north pole (BUG-211)",
         "aboard, the planets' orbit rings lie in the ship's orbital plane, not across it (BUG-211)"
@@ -17708,7 +17713,7 @@
     },
     {
       "id": "maps-system-overview",
-      "desc": "Aboard the UHS Mothership, the Maps page opened on the solar-system overview: the camera 11 AU above the Sun, tilted 15 degrees off straight down.",
+      "desc": "Aboard the UHS Kintsugi, the Maps page opened on the solar-system overview: the camera 11 AU above the Sun, tilted 15 degrees off straight down.",
       "expect": "The real star sky and the Milky Way behind (the world layer, star sky only); the Sun's glare at the centre; every planet a small phase-lit disc of its real colour with its orbit fading behind it; the main belt, the Hildas and Jupiter's two trojan swarms as dust; the planets named, no two names overlapping; the layer switches at the top right.",
       "_why": "Maps increment 2 (docs/design/maps-zoom-to-anything.md, 2026-10-21), \"a solar system that looks real\". Operator 2026-10-20: \"I don't know exactly how we should improve the solar system appearance but, we need to figure something out. It just looks like a bunch of lines with a few colored dots for planets/moons/asteroids.\" The map_overview check judges what the page drew (debug/map_done.json) and cpu.maps_symbology (under 1 ms) from the costs captured with the picture.",
       "camera": {
@@ -17740,7 +17745,7 @@
     },
     {
       "id": "maps-near-space",
-      "desc": "Aboard the UHS Mothership, the Maps page following you, zoomed out to 400,000 km: near space.",
+      "desc": "Aboard the UHS Kintsugi, the Maps page following you, zoomed out to 400,000 km: near space.",
       "expect": "The real Earth from the world layer (its day side, clouds and night side, not a flat disc), the Moon a small phase-lit icon or globe on its orbit trail, the ship an orange icon on its synchronous ring with its name, the real star sky behind. No icon painted over the real Earth's globe.",
       "_why": "Maps increment 2 (2026-10-21) takes the whole world layer out from the ship band (60 km) to the edge of near space (2 million km), as increment 1 left for it, with the icons handing off to the real globes over about 6 px. This is the vantage that shows the hand-off on rendered pixels.",
       "camera": {

@@ -10,8 +10,8 @@
 //! makes the next dozen ready: their view (crates/humanity-ship/src/neighbours.rs), their meshes on the graphics card, plate
 //! by plate, the walls that hide what is behind them, and their gardens' ground. The frame that finds it done puts all of it
 //! in place at once: new meshes in the slots the old ones had. Your own home, its machines and the ship itself are not
-//! touched, and no wall you walk against changes, for a neighbour's home stops nobody unless it is open to you (neighbours.rs,
-//! "render only").
+//! touched, and no wall you walk against changes: a neighbour's home stops nobody unless it is open to you (neighbours.rs,
+//! "render only"), and every park's walls are there wherever you are (`neighbours::walked_onto`).
 //! A home looks the same as its copy and as itself (`home_variety::model_of`), so what you see change is its inside.
 //!
 //! THE SHIP MAY CHANGE MEANWHILE: a wall you build, a plot opened to you. Then what the thread made is thrown away

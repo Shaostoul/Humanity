@@ -1592,6 +1592,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(id) = grab("move_into") {
         state.gui_state.homes.move_into = Some(id);
     }
+    // {"move_house":"r0-33-0"} (2026-12-25): moving house to that address, as a press on the map of homes asks for
+    // it (engine/home_address.rs, its one way in). Permanent dev tooling.
+    if let Some(plot) = grab("move_house") {
+        state.gui_state.homes.move_house = Some(plot);
+    }
     // {"shared_room":"build"} or "down" (2026-12-25): the Home page's room shared with the home behind, built or taken
     // down (engine/shared_room.rs), as its buttons ask for it. Permanent dev tooling.
     if let Some(what) = grab("shared_room") {
@@ -2419,6 +2424,24 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: surface_relief -> {t}");
     }
+    // {"soft_edges":"0"}, {"fine_detail":"0"}, {"lived_in":"0"} or "1": without it or with it, whatever the level; "auto" is
+    // the level's own.
+    if let Some(t) = grab("soft_edges") {
+        gpu!(state).renderer.surface_relief.no_edges = t == "0";
+        log::info!("Showcase: soft_edges -> {t}");
+    }
+    if let Some(t) = grab("fine_detail") {
+        gpu!(state).renderer.surface_relief.no_detail = t == "0";
+        log::info!("Showcase: fine_detail -> {t}");
+    }
+    if let Some(t) = grab("lived_in") {
+        gpu!(state).renderer.surface_relief.lived = match t.as_str() {
+            "0" => Some(false),
+            "1" => Some(true),
+            _ => None,
+        };
+        log::info!("Showcase: lived_in -> {t}");
+    }
     // {"room_things":"0"}: the bounced light sees bare rooms, as before 2026-12-23 (the red twin); "1" or "auto" puts
     // furniture and people back in it (renderer/room_blocks.rs).
     if let Some(t) = grab("room_things") {
@@ -2730,10 +2753,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.eyes.white_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
         log::info!("Showcase: eye_white -> {:?} (None: what Settings says)", gpu!(state).renderer.eyes.white_pin);
     }
-    // {"eye_own":"0"}: a thing much brighter than the rest is shown as a camera does, "1": the eye closes down on it by itself
-    // (renderer/eye_own.rs), which is what "auto" does.
+    // {"eye_own":"0"}: a thing much brighter or darker than the rest is shown as a camera does, "1": the eye closes down on it, or
+    // opens for it, by itself (renderer/eye_own.rs), which is what "auto" does; "bright": only the first.
     if let Some(t) = grab("eye_own") {
-        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some(false), "1" => Some(true), _ => None };
+        gpu!(state).renderer.eyes.own_pin = match t.trim() { "0" => Some([false; 2]), "1" => Some([true; 2]), "bright" => Some([true, false]), _ => None };
         log::info!("Showcase: eye_own -> {:?} (None: on)", gpu!(state).renderer.eyes.own_pin);
     }
     // {"night_sight":"0"}: colours stay however dark it is, "1": they fade (renderer/eye_night.rs), whatever
@@ -3207,6 +3230,8 @@ pub(crate) fn execute_screenshot_capture(
         obj.insert("aboard_station".to_string(), serde_json::json!(state.aboard_station));
         // The tree card stage at this frame (BUG-301): probe-sweep's `min_tree_cards` gate reads it.
         obj.insert("tree_cards".to_string(), crate::engine::tree_card_stage::done_json());
+        // The ring's own hour and light at this frame (BUG-NEW-3): probe-sweep's `ring_clock` gate reads it.
+        obj.insert("ring_light".to_string(), crate::engine::zone_view::ring_json(state));
         if let Some(settled) = settled {
             obj.insert("settled".to_string(), serde_json::json!(settled));
         }
