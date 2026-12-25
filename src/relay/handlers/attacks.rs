@@ -209,7 +209,7 @@ impl ShipAttacks {
             tracing::error!("Attacks: how attackers walk was not read, so they walk as people do: {e}");
             CrowdParams::default()
         });
-        let machines = MachineHome::load_file(&data_dir.join("machines").join("ship.ron"));
+        let machines = MachineHome::load_ship(data_dir);
         let ground = ShipGround::of(ship, machines.as_ref(), places.values().map(|p| p.y), walk);
         let (walls, furniture, doors) = ground.counts();
         tracing::info!("Attacks: the ship has {walls} walls, {furniture} pieces of furniture and {doors} doors in their way");
@@ -232,7 +232,7 @@ impl ShipAttacks {
             clock_s: 1.0,
             steps: 0,
             judge: Judge::default(),
-            folk: People { round_m: ship.round_m(), ..People::default() },
+            folk: People::on(ship.round_m()),
             rules: load_data_or_embedded(data_dir, people_blows::FILE, Rules::from_ron).unwrap_or_else(|e| {
                 tracing::error!("Attacks: the rules for people's blows on each other were not read, so the shipped ones hold: {e}");
                 Rules::default()

@@ -39,7 +39,7 @@
 //! starts cannot leave a store in a wall or a crew walk headed onto a plot.
 
 use super::game_state::{DoorDef, GameEntity, GameWorld, QuestProgress, RoomInfo, ShipRoom};
-use humanity_ship::ring_plots::STREET_PURPOSE;
+use humanity_ship::ring_plots::{centre_of, STREET_PURPOSE};
 use humanity_ship::room_types::whole_room;
 use humanity_ship::ship_structure::{PlotArrival, ShipStructure};
 use humanity_ship::zone_finder::Near;
@@ -147,9 +147,11 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     // The labelled volumes inside each zone's body: rooms of their own, after every zone.
     for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
         for v in z.body.zones.iter().filter(|v| !v.label.trim().is_empty()) {
+            // One in a further town centre is told from Main Street's as its place is.
+            let (centre, at) = (centre_of(&z.id).1, z.label.split_once(", ").map(|(_, at)| at).unwrap_or_default());
             let room = ShipRoom {
-                id: v.id.clone(),
-                name: v.label.clone(),
+                id: format!("{}{centre}", v.id),
+                name: if centre.is_empty() { v.label.clone() } else { format!("{}, {at}", v.label) },
                 room_type: v.type_id.clone(),
                 position: [z.origin.0 + v.origin.0, z.origin.1 + v.origin.1, z.origin.2 + v.origin.2],
                 size: [v.size.0, v.size.1, v.size.2],
@@ -162,7 +164,7 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
             let (cz, cv) = (centre_xz(&rooms[zi]), centre_xz(&room));
             let mut room = room;
             room.doors.push(DoorDef { connects_to: z.id.clone(), direction: compass(cz.0 - cv.0, cz.1 - cv.1).to_string() });
-            rooms[zi].doors.push(DoorDef { connects_to: v.id.clone(), direction: compass(cv.0 - cz.0, cv.1 - cz.1).to_string() });
+            rooms[zi].doors.push(DoorDef { connects_to: room.id.clone(), direction: compass(cv.0 - cz.0, cv.1 - cz.1).to_string() });
             rooms.push(room);
         }
     }
@@ -198,10 +200,16 @@ impl RoomFinder {
 /// no place, as the characters' map already had it) and its streets, which are the ways to the places
 /// (2026-12-23: a street for every pair of the ring's rows is 35 of them, over a kilometre each way).
 /// A room in several parts is one place, its first
-/// part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
+/// part, and standing in any of them finds it (2026-12-23, `quest_step_at`). And of the ring's town centres it asks for Main
+/// Street's alone: the others hold the same places.
 pub fn is_quest_place(room: &ShipRoom) -> bool {
     let way = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE].contains(&room.room_type.as_str());
-    !way && whole_room(&room.id) == room.id
+    !way && whole_room(&room.id) == room.id && beside_main_street(room)
+}
+
+/// Whether `room` is none of a further town centre's (`ring_plots::centre_of`).
+pub fn beside_main_street(room: &ShipRoom) -> bool {
+    centre_of(&room.id).1.is_empty()
 }
 
 /// True when `p` lies inside `room`'s box (its faces included).
@@ -247,13 +255,13 @@ impl GameWorld {
         self.room_finder.by_id.get(id).map(|&i| &self.rooms[i])
     }
 
-    /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place of the ship, and the stretches of
-    /// street in their view. All the streets of a full ring would be two megabytes for every person who joins.
+    /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place beside Main Street, and the stretches of
+    /// street and the further town centre's places in their view. All the streets of a full ring would be two megabytes for every person who joins.
     pub fn rooms_told(&self, at: [f32; 3]) -> Vec<&ShipRoom> {
         let m = self.rules.delivery.in_view_m;
         let near: std::collections::HashSet<usize> =
             humanity_core::round_the_ring::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
-        self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
+        self.rooms.iter().enumerate().filter(|(i, r)| (r.room_type != STREET_PURPOSE && beside_main_street(r)) || near.contains(i)).map(|(_, r)| r).collect()
     }
 
     /// The room a point is in: the SMALLEST room whose box holds it, so a point in the mess
@@ -344,11 +352,11 @@ impl GameWorld {
     /// handle_game_position_update for every accepted move.
     pub fn quest_step_at(&mut self, player_id: u64, position: [f32; 3]) -> (Option<QuestProgress>, Option<(String, String)>) {
         if let Some(room) = self.room_for_position(position) {
-            // A passage (purpose "corridor") is a way through, no place to visit or be greeted in.
-            if room.room_type == humanity_ship::ship_structure::PASSAGE_PURPOSE {
+            let id = whole_room(&room.id);
+            // A way through, or a further town centre's, is no place the quest asks for (`is_quest_place`).
+            if !self.quest_places().any(|r| r.id == id) {
                 return (None, None);
             }
-            let id = whole_room(&room.id);
             let progress = self.record_room_visit(player_id, id);
             let greeting = if progress.is_some() { self.pick_room_greeting(id) } else { None };
             return (progress, greeting);
@@ -1395,8 +1403,11 @@ mod tests {
         let want: std::collections::BTreeSet<&str> = world.rooms.iter().filter(|r| !ways.contains(&r.room_type.as_str())).map(|r| whole_room(&r.id)).collect();
         assert_eq!(places.len(), places.iter().collect::<std::collections::BTreeSet<_>>().len(), "each once");
         assert_eq!(places.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), want, "every room but the ways is a place, once");
-        let (got, greeting) = world.quest_step_at(id, room_point(&passages[0], None));
-        assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", passages[0].id);
+        let street = world.rooms.iter().find(|r| r.room_type == STREET_PURPOSE).expect("a street").clone();
+        for way in [&passages[0], &street] {
+            let (got, greeting) = world.quest_step_at(id, room_point(way, None));
+            assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", way.id);
+        }
     }
 
     /// A player with no place named arrives in the Commons (the guest spot), which counts as

@@ -156,10 +156,10 @@ pub struct Thing {
     pub at: Vec3,
 }
 
-/// The ship's machines alone (`SHIP_MACHINES_FILE`), for a person aboard with no household of their
+/// The ship's machines alone (`MachineHome::load_ship`), for a person aboard with no household of their
 /// own there. Empty when the file does not load.
 pub fn ship_things(data_dir: &Path, ship: &ShipStructure) -> (Vec<Thing>, Vec<Footprint>) {
-    MachineHome::load_file(&data_dir.join(SHIP_MACHINES_FILE)).map(|home| things_of(&home, ship)).unwrap_or_default()
+    MachineHome::load_ship(data_dir).map(|home| things_of(&home, ship)).unwrap_or_default()
 }
 
 /// The machines of `home`, a household's layout with the ship's merged into it

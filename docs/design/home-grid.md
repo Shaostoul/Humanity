@@ -92,8 +92,8 @@ along the axis and 55 m round the ring; the 21 x 34 m cell below, turned a quart
 strip, and the 34 x 34 m square beside it is the garden. A row pair is 74 m along the axis (two
 34 m rows back to back and a 6 m street), and under it the hangar is 55 m and the strip under the
 backs 19 m. The steel ship has 256 plots round each ring (252 until 2026-12-23) and 36 row pairs: 17,326 plots for homes a
-ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), so 16,841 homes a
-ring and 33,682 on the ship (section 8).
+ring. The herds' pasture has 485 of them ([ship-animals.md](ship-animals.md)), and the eight town centres 91, so 16,750 homes a
+ring and 33,500 on the ship (section 8).
 
 ## 0. In short
 
@@ -120,7 +120,7 @@ ring and 33,682 on the ship (section 8).
   tile it exactly: 17,326 plots for homes a ring and 1,106 shared cells, 504 of the two now the herds' pasture.
 - **What goes where** (section 10): homes, gardens, parks and commons topside; pods, yards, hangars,
   freight and trams underneath.
-- **A town centre for each ring** (section 11): the town square, the town hall, the market hall, the
+- **Eight town centres round each ring** (section 11): the town square, the town hall, the market hall, the
   clinic, the library and General Services, at the ring's middle on Main Street, with a
   neighbourhood commons within 5 minutes of every home.
 - **The ways round the ship** (section 12): on foot and by bicycle topside; the home's lift, public
@@ -495,7 +495,8 @@ between blocks:
 | Shared, 6% (`shared_fraction`) | | | 1,106 |
 | Plots for homes | | | 17,326 |
 | The herds' pasture, the last row pair (2026-12-23) | 256 | 2 rows | 504: 485 homes' plots, 19 parks and commons |
-| **Homes** | | | **16,841 a ring, 33,682 the ship** |
+| Eight town centres (2026-12-24, section 11.2) | every 32nd column | 12 rows each | 96: 91 homes' plots, 5 shared cells |
+| **Homes** | | | **16,750 a ring, 33,500 the ship** |
 
 That is 2,313 m2 of floor a home, shared places and the pasture included. The shared cells take turns by the
 generator's weights (commons 2, park 4, stair 2, ramp 1, shaft 1), about 218 commons, 436 parks,
@@ -557,7 +558,7 @@ never a lorry or a craft (section 8's "paths, not streets for lorries"); everyth
 
 | What | Share of a ring | Each | Where |
 |---|---|---|---|
-| Homes | 16,841 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
+| Homes | 16,750 plots, 91% of cells | 34 x 55 m (1,870 m2): the house, its lift, four glass houses, the coop and grass, the 34 x 34 m garden | every row but the last pair, in pairs back to back |
 | The herds' pasture | the last pair of rows, 504 cells | 68 m deep and right round the ring, fenced, the stairs, ramps and shafts in it kept | at the disc's end ([ship-animals.md](ship-animals.md)) |
 | Parks | about 442 cells (weight 4 of the 6% shared) | one plot: lawn, trees, a pond, play; designed 2026-12-20 as `data/homes/shipped/park.ron` (a community orchard round an open lawn, two blocks of allotment beds, low walls; the pond and play equipment wait for a water surface and a play machine). Three stand in the world today, across Main Street from the homes | spread evenly, about one per 38 homes |
 | Neighbourhood commons | about 221 cells (weight 2) | one plot: the mess hall, laundry, parcel lockers, a first-aid room, a tool shed, the notice board; designed 2026-12-20 as `data/homes/shipped/commons.ron` (a 23 x 12 m hall facing Main Street, its mess hall 156 m2 for 78 seated at the IBC's 1.39 m2 a person, on a green of fruit trees and kitchen beds). None stands in the world yet: no commons cell falls beside the drawn homes on the steel ship | spread evenly, about one per 76 homes, each within 420 m (5 minutes) of every home it serves (section 11.2) |
@@ -599,7 +600,7 @@ sound).
   the shared cells are spread evenly round it, and only the town centre's block, at Main Street,
   differs.
 
-## 11. The gathering places: a town centre a ring, and a commons in every neighbourhood
+## 11. The gathering places: eight town centres a ring, and a commons in every neighbourhood
 
 The operator, 2026-12-20: "We also need to come up with a centralized gathering zone like a mall and
 town hall." Sized by the [town centre scan](../reference/research/2026-12-20-town-centre-sizing/README.md)
@@ -607,7 +608,7 @@ town hall." Sized by the [town centre scan](../reference/research/2026-12-20-tow
 
 ### 11.1 Two tiers, because nobody walks to one centre
 
-A ring of 16,841 people over 39.0 km2 is a small town spread thin: 2,313 m2 of floor a person. From
+(Written for one centre a ring; section 11.2 has the eight decided since.) A ring of 16,750 people over 39.0 km2 is a small town spread thin: 2,325 m2 of floor a person. From
 one centre at its middle the farthest home is 7,296 m round and 1,335 m along, 8.6 km by the paths
 and 102 minutes on foot, and only about 8% of homes lie within the planning rules' 15-minute walk
 (the scan, section 7, derived). So the ring has two tiers:
@@ -626,7 +627,27 @@ square about 420 m a side, so no home is more than about 420 m by the paths from
 (derived). The master plan's 167-person neighbourhood node (3.5) comes back as these cells, with no
 new kind of place. The Commons and the South Commons stay as two of them, the larger (section 11.6).
 
-### 11.2 Where the town centre stands, and why
+### 11.2 Where the town centres stand, and why
+
+**Eight round a ring, evenly spaced (decided 2026-12-23, built 2026-12-24).** The operator: "If it's a real problem we could
+put 8 on one ring, 16 for a two ring ship. Spaced evenly.", then "Let's do 8. That way the drum divides evenly easily." So a
+centre stands past every eighth cross path, 1,824 m from the next, in the first column past it: Main Street's, then the ones past
+Avenues 15, 31, 47, 63, 48, 32 and 16. Every home is then within 912 m of a centre's path round the ring, where one centre left
+the far side 7,296 m. Each is a village of about 2,100 homes ("copies now and variety later").
+
+- **How many is data:** `centres` in `data/ship/shared_places.ron` (`round_a_ring: 8`). A ring whose cross paths 8 does not
+  divide has the largest number under it that does, and a ring under 2,302 m in radius has none.
+- **The ring keeps their cells** (`CellKind::Centre`), 12 a centre and 96 a ring, whether they stand yet or not, so no home is ever given an
+  address a centre will want. They took 91 homes' plots, two stairs, a ramp, an air shaft and a park.
+- **All eight hold the same places for now**, the file's: the two Commons, the town square and hall, the mall, the two greens with
+  their stops, their gardens and their machines. A place in a further centre is named by its avenue ("The mall, Avenue 15"), and
+  its id ends in it (`mall-avenue-15`, `ring_plots::centre_of`).
+- **One stands once its column can be lived in** (`columns` in `data/ship/homes.ron`), so with the two columns beside Main Street
+  open there is one.
+- **Main Street's is the first:** a guest arrives there, the crew work there, the attackers come in there, and the first quest
+  asks for its places alone.
+
+What the page said of the one centre holds for each:
 
 - **At the ring's middle along the axis**, on the middle street, Street 19: the farthest home is then
   1,335 m along from it instead of 2,670 m.
@@ -697,17 +718,17 @@ and 1.63 in England and Wales, brackets the 2.3 m2 the space program already tak
 ### 11.4 The ship's own gathering
 
 The rings turn opposite ways with the 80 m between them open, so a shared centre could be reached
-only through the still hub (section 12.7): one centre a ring (the scan's point 9). Each ring's town
-hall seats its own ring's meetings; the ship's council meets in one of them with the other joined by
+only through the still hub (section 12.7): each ring has its own (the scan's point 9). Each ring's town
+hall on Main Street seats its own ring's meetings; the ship's council meets in one of them with the other joined by
 screen ([in-world-screens.md](in-world-screens.md)), taking turns. For both rings together the
 programme roughly doubles and is still one community centre.
 
-### 11.5 Later: schools, and a second centre
+### 11.5 Later: schools, and centres that differ
 
 - **Schools.** The ship starts with one adult a home. Families and children come with joined plots
   (section 13.4); the scan notes Building Bulletin 103's school areas (S29) for then.
-- **A second centre** half a ring round would halve the far side's trip (section 12.8). It waits
-  until play shows the trip is too long (one working before many).
+- **Centres that differ:** Main Street's and the one half a ring round large, the other six small, each village with a name and a
+  look its own people vote on.
 
 ### 11.6 The two Commons, rebuilt (2026-12-23)
 
@@ -973,7 +994,8 @@ At 1.2 m/s on foot, each wait half the headway, all derived:
 | **Home to its hangar** | the lift to the pod, through its roller door, across the yard and into the hangar band beside it: 1 to 2 minutes | the same |
 | **Home to the other ring** | from beside the hub-end stop to its twin on the other ring: about 32 minutes (two spoke lifts at 5 m/s, the edge wall lifts and the transfer car take 23 of them) | from one ring's disc end, far round, to the other's: about 70 minutes |
 
-**The far side is a long trip from its town centre.** The town centre scan accepted 20 to 25
+**The far side is a long trip from Main Street.** (Since 2026-12-23 there are eight centres, so the weekly trip is to one within
+912 m round the ring; what follows is why one was too few.) The town centre scan accepted 20 to 25
 minutes for a weekly trip; the far side's 37 is longer because the round line cannot go faster than
 the spin allows. Three ways to shorten it, open question 12: a second town centre half a ring round
 (the far side's trip falls to about 27 minutes), the round line at its 10 m/s ceiling (about 5
@@ -1536,7 +1558,7 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
    lands. Built that way 2026-12-18.
 8. **Trams under the floor or on it?** *Recommended: under* (section 12.6): topside stays quiet and
    step-free, and an avenue of tram lines topside does not close round the ring.
-9. **One town centre a ring, at its middle on Main Street?** *Recommended: yes* (section 11.2), with
+9. **One town centre a ring, at its middle on Main Street?** **Answered 2026-12-23: eight**, evenly spaced (section 11.2), with
    a neighbourhood commons within 5 minutes of every home.
 10. **Does a new owner keep the house the seed made?** *Recommended: yes*, as moving into a real
     house does; they change it from there (section 13.2).
@@ -1544,7 +1566,7 @@ Each has a recommendation; the work goes ahead on the recommendation until he sa
     standard with a fire main in each trunk, they put every point of the underside within about
     55 m of one; standing alone, the shafts would number about 5,300 a ring. *Recommended: yes*,
     checked in a fire engineering pass (section 12.5).
-12. **How short must the far side's trip to the town centre be?** About 37 minutes from the
+12. **How short must the far side's trip to the town centre be?** **Answered 2026-12-23 by the eight centres** (question 9). About 37 minutes from the
     farthest home, 22 on average. A second centre half a ring round makes it about 27; the round
     line at its 10 m/s ceiling saves about 5. *Recommended: neither yet*; one centre, then
     measure in play (section 12.8).

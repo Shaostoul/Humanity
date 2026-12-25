@@ -1001,11 +1001,11 @@ impl ShipPlots {
     }
 
     /// Read the ship's own respawners (`wake`) from its machine rows, data/machines/ship.ron
-    /// under `data_dir`, disk first, else the copy built into the exe (`MachineHome::load_file`),
+    /// under `data_dir`, disk first, else the copy built into the exe (`MachineHome::load_ship`),
     /// so a throwaway relay has the same respawners. A ship file whose rows do not load keeps
     /// none (a waking player then arrives at their door, a guest in the Commons, as before).
     pub fn read_wake(&mut self, ship: &ShipStructure, data_dir: &Path) {
-        if let Some(rows) = crate::machines::MachineHome::load_file(&data_dir.join("machines").join("ship.ron")) {
+        if let Some(rows) = crate::machines::MachineHome::load_ship(data_dir) {
             self.wake = crate::respawners::ship_wake(ship, &rows);
         }
     }

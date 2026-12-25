@@ -313,6 +313,38 @@ pub struct SharedCell {
     pub design: Option<String>,
 }
 
+/// A ring's town centres (home-grid.md section 11; eight, the operator, 2026-12-23): as many as stand evenly round it, each in the first
+/// column past a cross path and all of the same places on the same row pairs. Their cells hold no home (`CellKind::Centre`). Read from
+/// data/ship/shared_places.ron, whose places crates/humanity-ship/src/ring_plots.rs stands.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TownCentres {
+    /// The smallest ring that has them, metres in radius.
+    pub from_radius_m: f64,
+    /// How many: a ring whose cross paths this does not divide takes the largest number under it that does.
+    pub round_a_ring: u64,
+    /// The row pair of each of a centre's places, in the file's order, counted from the pair nearest halfway along the ring.
+    #[serde(skip)]
+    pub row_pairs: Vec<i64>,
+}
+
+impl TownCentres {
+    /// The cells the file's places take, whatever else it says of each.
+    pub fn from_ron(text: &str) -> Result<TownCentres, String> {
+        #[derive(Deserialize)]
+        struct Place {
+            pair: i64,
+        }
+        #[derive(Deserialize)]
+        struct File {
+            centres: TownCentres,
+            places: Vec<Place>,
+        }
+        let file: File = ron::from_str(text).map_err(|e| e.to_string())?;
+        Ok(TownCentres { row_pairs: file.places.iter().map(|p| p.pair).collect(), ..file.centres })
+    }
+}
+
 /// Whole pairs of a ring's rows given to grass for its herds: the ground half of a section of
 /// data/ship/animal_sections.ron (its herds are crates/humanity-systems/src/ship_herds.rs's).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -594,6 +626,9 @@ pub struct GenRules {
     /// reads.
     #[serde(skip)]
     pub sections: Vec<GrassSection>,
+    /// The ring's town centres, data/ship/shared_places.ron's, which `GenData::load` reads.
+    #[serde(skip)]
+    pub centres: TownCentres,
 }
 
 impl GenRules {
@@ -1057,6 +1092,8 @@ impl GenData {
         };
         let mut rules = GenRules::from_ron(&read(RULES_FILE)?).map_err(|e| format!("data/{RULES_FILE}: {e}"))?;
         rules.sections = GrassSection::from_ron(&read(SECTIONS_FILE)?, &rules.shared_cells).map_err(|e| format!("data/{SECTIONS_FILE}: {e}"))?;
+        let places = crate::ring_plots::SHARED_PLACES_FILE;
+        rules.centres = TownCentres::from_ron(&read(places)?).map_err(|e| format!("data/{places}: {e}"))?;
         let kinds = ZoneKinds::from_ron(&read(ZONE_KINDS_FILE)?).map_err(|e| format!("data/{ZONE_KINDS_FILE}: {e}"))?;
         let bow = BowProgram::from_toml(&read(SPACE_PROGRAM_FILE)?).map_err(|e| format!("data/{SPACE_PROGRAM_FILE}: {e}"))?;
         let orders = load_orders(data_dir)?;

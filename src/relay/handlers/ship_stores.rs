@@ -272,6 +272,8 @@ impl GameWorld {
 
     /// The store entity in `place` (the first, by id), else any store aboard.
     pub fn store_for_place(&self, place: &str) -> Option<u64> {
+        // A further town centre's counters serve what Main Street's do.
+        let place = humanity_ship::ring_plots::centre_of(place).0;
         let mut stores: Vec<(u64, bool)> = self
             .entities
             .iter()

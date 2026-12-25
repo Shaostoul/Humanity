@@ -154,7 +154,7 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     assert_eq!(steel.length_m, 2670.0);
     assert_eq!(steel.pair_pitch_m, 74.0);
     assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (64, 256, 36));
-    assert_eq!((steel.homes, steel.grass), (16_841, 504));
+    assert_eq!((steel.homes, steel.shared, steel.grass, steel.centre), (16_750, 1_082, 504, 96));
     assert_eq!(steel.margin_m, 0.0, "the ring is its whole row pairs and a path, no floor left at its ends");
     // 1.2 radii is 2,786.9 m, room for a 37th pair, which the order leaves out. An order for more rows than spin steadily gets
     // those that do.
@@ -212,8 +212,8 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
 
 #[test]
 fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
-    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s (33,682 and 97 s since 2026-12-23, with the pasture belts and
-    // 64 blocks round), the rings bare (1.11) so
+    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s (33,500 and 97 s since 2026-12-24, with the pasture belts,
+    // 64 blocks round and eight town centres), the rings bare (1.11) so
     // no water rides them; 2 x 2,670 m and the 80 m between them (the bearing gaps and the hub),
     // 5,420 m without the discs. The hull: the floor and the roof, 41.9 kPa, and, as glass-roof.js
     // case 10 counts them, the air's push across the 68 m from the roof's ties to the hull, 3.0 kPa,
@@ -227,7 +227,7 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     let p = plan(&d, "steel_ship");
     let f = &p.figures;
     assert!(p.refusals.is_empty(), "the steel ship is refused: {:?}", p.refusals);
-    assert_eq!(f.homes, 33_682);
+    assert_eq!(f.homes, 33_500);
     assert_eq!((60.0 / f.spin_rpm).round(), 97.0);
     let spins = [p.rings[0].spin_rad_s, p.rings[1].spin_rad_s];
     assert!((std::f64::consts::TAU / spins[0] - f.turn_s).abs() < 1e-9 && spins[1] == -spins[0], "the pair turns opposite ways, the first towards the way its columns are counted: {spins:?}");
@@ -842,8 +842,11 @@ fn ship_gen_shared_cells_number_exactly_what_the_grid_keeps() {
 /// under the section's radius has none, and two sections lie side by side from the disc's end.
 #[test]
 fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
-    let d = data();
+    let mut d = data();
     let g = plan(&d, "steel_ship").rings[0].grid.clone();
+    // The town centres' cells are nobody's here, as if none stood.
+    d.rules.centres = Default::default();
+    let g = RingGrid::new(&d.rules, g.radius_m, g.length_m);
     let mut without = d.rules.clone();
     without.sections.clear();
     let before = RingGrid::new(&without, g.radius_m, g.length_m);
@@ -856,6 +859,7 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
             CellKind::Home => homes += 1,
             CellKind::Shared(_) => shared += 1,
             CellKind::Grass(_) => grass += 1,
+            CellKind::Centre(_) => panic!("{cell:?} is a town centre's"),
         }
         let stays = cell.0 < 70 || was.shared().is_some_and(keeps);
         assert_eq!(now, if stays { was } else { CellKind::Grass(0) }, "{cell:?} was {was:?}");
@@ -903,13 +907,16 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
         assert_eq!((col / 4 + 1) % 4, 0, "column {col} is in the block before a line's path");
         assert!(col % 4 >= 2, "column {col} is one of the two plots nearest the path");
     }
-    // Without the stops: the even spread.
-    let mut even = d.rules.clone();
+    // Without the stops: the even spread, before any town centre takes its cells.
+    let mut rules = d.rules.clone();
+    rules.centres = Default::default();
+    let g = &RingGrid::new(&rules, g.radius_m, g.length_m);
+    let mut even = rules.clone();
     even.shared_cells[stair].at_tram_stops = false;
     let (mut now, mut before) = (vec![0u64; d.rules.shared_cells.len()], vec![0u64; d.rules.shared_cells.len()]);
     for row in 0..g.rows {
         for col in 0..g.cells_around {
-            let (a, b) = (g.cell_kind(&d.rules, row, col), g.cell_kind(&even, row, col));
+            let (a, b) = (g.cell_kind(&rules, row, col), g.cell_kind(&even, row, col));
             if let Some(k) = a.shared() { now[k] += 1; }
             if let Some(k) = b.shared() { before[k] += 1; }
             if a != b {

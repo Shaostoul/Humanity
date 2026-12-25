@@ -11818,3 +11818,11 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: a name two places share says where each stands ("First-aid room, The Commons"), and a station's pair of lifts,
   2.5 m apart, is listed once (`startNames` in `web/shared/ship-find.js`).
 - **Held by**: `scripts/tests/ship-find-web.test.js`, "no two places to start from read the same".
+
+## BUG-748: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
+- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
+  along still counted toward its number, so it could finish with places never seen.
+- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
+- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.

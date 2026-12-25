@@ -643,7 +643,6 @@ mod tests {
                 ship: &plan.order_id,
                 ring: 0,
                 designs: &cell_designs(&d.rules),
-                drawn: &BTreeSet::new(),
                 models: &|k| Recipe::load(&dir, k).map(|r| r.models),
                 far: drums.far_plots,
                 paving: &paving,

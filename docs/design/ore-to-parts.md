@@ -268,7 +268,7 @@ source beside the game's**, so the card can show both. All proposed:
   its own gifts so far. **A home can give it metal** from home storage, which counts
   toward the ring for good: a hauler share of metallic rock is 9.9 t, about 2 square metres of hull. When a ring is
   whole the next begins. No ring is added to the ship a person walks in yet: that is the ship generator's.
-- **People and ship on the same rules:** the 33,682 homes of the steel ship, each with its refinery
+- **People and ship on the same rules:** the 33,500 homes of the steel ship, each with its refinery
   running, work through 2.9 Mt of rock a year, a little more than one sector's 2.6 Mt.
 - **No printer between the home's and the dock's.** The plan had a workshop printer in every district. Left out
   2026-12-22: everything of one material that a recipe asks for fits the home's own printers, and what does not is a

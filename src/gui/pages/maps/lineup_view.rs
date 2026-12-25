@@ -41,8 +41,8 @@ const MIN_PX: f32 = 2.0;
 const ICON_PX: f32 = 4.0;
 /// The most copies of one repeated part a frame paints; past it the part is a detail too fine.
 const MAX_REPEATS: u64 = 20_000;
-/// The zone kind (data/ship/zone_kinds.ron) the herds' grass is coloured as: the parks' and commons'.
-const GRASS_ZONE: &str = "open_land";
+/// The zone kind (data/ship/zone_kinds.ron) the herds' grass and the town centres are coloured as: the parks' and commons'.
+const OPEN_LAND: &str = "open_land";
 /// The width of the figures' column beside each ship in Each fitted.
 const FIGURES_W: f32 = 340.0;
 /// How often the order files' stamps are checked while reuse is on.
@@ -369,7 +369,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     let k = match holds {
                         CellKind::Home => kind,
                         CellKind::Shared(s) => rules.shared_cells.get(s).map_or(kind, |s| s.zone.as_str()),
-                        CellKind::Grass(_) => GRASS_ZONE,
+                        CellKind::Grass(_) | CellKind::Centre(_) => OPEN_LAND,
                     };
                     layers[1].push(CutRect { x0: a, x1: a + along, r0: r_in, r1: r_out, kind: k, part: i, shell: false, cell: Some(holds) });
                 }
@@ -691,8 +691,10 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
     let Some(p) = plan.parts.get(part) else { return String::new() };
     let shared = cell.and_then(CellKind::shared).and_then(|s| data.rules.shared_cells.get(s));
     let grass = cell.and_then(CellKind::grass).and_then(|s| data.rules.sections.get(s));
+    let centre = matches!(cell, Some(CellKind::Centre(_)));
     let (name, kind) = match (grass, shared) {
-        (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), GRASS_ZONE),
+        _ if centre => (t("ship_gen.centre").to_string(), OPEN_LAND),
+        (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), OPEN_LAND),
         (_, Some(c)) => (t_dyn(&format!("ship_gen.shared.{}", c.id)), c.zone.as_str()),
         (None, None) => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),
     };
