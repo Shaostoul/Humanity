@@ -33,6 +33,8 @@ pub struct Look {
     /// the middle of what lies between decides. Leaves out a black sky and the Sun's disc.
     pub from: f32,
     pub to: f32,
+    /// How far, by day, the light in view decides rather than that middle, 0 to 1 (`own.dark.by_day` says when it is day).
+    pub by_light: f32,
     /// How much the picture's edge counts beside its middle, 0 to 1.
     pub edge: f32,
     /// How much empty sky (space, or a night sky with its stars) counts beside something seen, 0 to 1.
@@ -70,8 +72,8 @@ impl Look {
         if !(0.0..=1.0).contains(&l.edge) || !(l.to_bright_s >= 0.0) || !(l.to_dark_s >= 0.0) {
             return Err("edge is 0 to 1, and the seconds are not negative".into());
         }
-        if !(0.0..=1.0).contains(&l.scatter) {
-            return Err("scatter is 0 to 1".into());
+        if !(0.0..=1.0).contains(&l.scatter) || !(0.0..=1.0).contains(&l.by_light) {
+            return Err("scatter and by_light are 0 to 1".into());
         }
         if !(0.0..=1.0).contains(&l.empty_sky) || !(l.sunlit > 0.0) || !(l.aurora >= 0.0 && l.aurora.is_finite()) {
             return Err("empty_sky is 0 to 1, sunlit is above 0, and aurora is not negative".into());
@@ -138,8 +140,9 @@ pub fn bin_of(nits: f32) -> usize {
 const THE_SUN: f32 = 1.0e7;
 
 /// How bright the picture is, in nits: the average, in stops, of what lies between the `from` and
-/// `to` shares of the histogram, and over it what all the light in view spreads inside the eye. None for an
-/// empty one. Nothing counts as darker than the darkest place the file names: past that the eye is wide open.
+/// `to` shares of the histogram, and over it what all the light in view spreads inside the eye. By day it is
+/// all that light shared out over the view, where that is more: half a view of dark roof does not halve the
+/// light the other half throws into an eye. None for an empty one. Nothing counts as darker than the darkest place the file names: past that the eye is wide open.
 /// `counts` is the bins and, last, what they would add up to with every part of the picture counted.
 pub fn meter(counts: &[u32], look: &Look) -> Option<f32> {
     let (&whole, counts) = counts.split_last()?;
@@ -161,8 +164,12 @@ pub fn meter(counts: &[u32], look: &Look) -> Option<f32> {
             light += f64::from(c) * f64::from(nits);
         }
     }
-    let spread = (light / f64::from(whole).max(total)) as f32 * look.scatter;
-    (weight > 0.0).then(|| ((sum / weight) as f32).exp2() + spread)
+    let all = (light / f64::from(whole).max(total)) as f32;
+    (weight > 0.0).then(|| {
+        let middle = ((sum / weight) as f32).exp2();
+        let day = look.by_light * look.own.dark.day(middle);
+        middle * (all / middle).max(1.0).powf(day) + all * look.scatter
+    })
 }
 
 #[cfg(test)]
@@ -275,6 +282,38 @@ mod tests {
         assert!((lamps / room).log2() < 0.15, "a lamp in a room takes the eye from {room} to {lamps} nits");
         let snow = view(20_000.0, 20_000.0, 0.5);
         assert!((snow / 20_000.0).log2().abs() < 0.4, "an even view of 20,000 nits reads {snow}");
+    }
+
+    /// A DARK ROOF OVER A SUNLIT STREET DOES NOT OPEN THE EYE FOR IT (BUG-784): the light part of the view counts for the light it
+    /// sends, so half a view of roof lifts the slabs under it a fifth less than it did. A view as bright all over reads as
+    /// before, and so does the same dark and bright in a room or at night.
+    #[test]
+    fn a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it() {
+        let l = look();
+        let plain = Look { by_light: 0.0, ..l.clone() };
+        // The ring at noon, 32,000 lux: what each part of the view sends back, and its share of the view.
+        let nits = |reflects: f32| reflects * 32_000.0 / std::f32::consts::PI;
+        let view = |parts: &[(f32, f32)], look: &Look| {
+            let mut h = vec![0u32; BINS + 1];
+            h[BINS] = 1_000_000;
+            for &(n, share) in parts {
+                h[bin_of(n)] += (1.0e6 * share) as u32;
+            }
+            meter(&h, look).unwrap()
+        };
+        let shown = |reflects: f32, read: f32, l: &Look| nits(reflects) / LUX_PER_UNIT * l.exposure_for(read);
+        let under_a_roof = [(nits(0.012), 0.5), (nits(0.1), 0.2), (nits(0.37), 0.3)];
+        let (now, before) = (view(&under_a_roof, &l), view(&under_a_roof, &plain));
+        let (now, before) = (shown(0.37, now, &l), shown(0.37, before, &plain));
+        assert!((0.62..0.70).contains(&before) && (0.48..0.56).contains(&now), "the slabs are shown at {now}, {before} before");
+        for (what, parts) in [
+            ("a desert", [(16_000.0, 0.5), (14_000.0, 0.3), (12_000.0, 0.2)]),
+            ("a room with one bright lamp", [(4.0, 0.5), (40.0, 0.45), (900.0, 0.05)]),
+            ("a street under its lamps", [(0.01, 0.6), (1.0, 0.35), (60.0, 0.05)]),
+        ] {
+            let (now, before) = (view(&parts, &l), view(&parts, &plain));
+            assert!((now / before - 1.0).abs() < 0.03, "{what} reads {now} nits, {before} before");
+        }
     }
 
     /// Nine tenths of the way in the time the file says, faster toward bright, however the time is
