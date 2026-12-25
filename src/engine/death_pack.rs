@@ -234,7 +234,7 @@ pub(crate) fn room_words(name: &str) -> String {
 }
 
 /// A body's name ("Earth"), from the solar system's data; its id when it has none.
-fn body_name(id: &str) -> String {
+pub(crate) fn body_name(id: &str) -> String {
     humanity_core::cosmos::find_body(id).map_or_else(|| id.to_string(), |b| b.shown.clone())
 }
 
