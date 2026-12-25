@@ -318,6 +318,7 @@ test('BUG-672: a history that did not come, or came without some amounts, can be
   const said = [{ error: 'solana_unreachable', message: 'slow' }, { result: [row(true), row(false)] }, { result: [row(true)] }];
   const at = await open(H.solana({ history: () => said.shift() }).server);
   const shows = () => [at.el('tx-again').style.display === '', at.el('tx-again-why').textContent, at.el('tx-loading').style.display];
+  await until(() => at.el('tx-again-why').textContent, 'the word about the history'); // it can come after the balances
   assert.deepStrictEqual(shows(), [true, 'wallet.tx_load_failed', 'none']);
   await at.page.loadTransactions();
   assert.deepStrictEqual(shows(), [true, 'wallet.tx_some_unread', 'none']);
