@@ -200,7 +200,7 @@ and text size keep a row in Settings too, because a person who needs them looks 
 | Part | What a person can change |
 |---|---|
 | Ready-made themes | Pick one, save your own, undo, go back to the start, share one as a file |
-| Colours | The colours Appearance has today, with a warning when words become hard to read |
+| Colours | The colours Appearance has today, with a warning when words become hard to read. Since 2026-12-25 also how strong and how light the colours of people's names and pictures are (chat-layout.md, "Each person's own color"); a name is made lighter or darker by itself until it reads |
 | **Icons** | Every icon shown, with a search. Line thickness, size, colour, sharp or round ends, filled or outlined; a border with its width, colour and hard or fading edge; glow; shadow; how it changes when pointed at or chosen. For all icons, or for one |
 | Text | Font, size, weight, space between letters and lines, border, shadow |
 | Lines and borders | Thickness, colour, roundness, fade, glow, dashes |
