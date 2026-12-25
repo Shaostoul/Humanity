@@ -52,6 +52,9 @@ fn a_place_fills_the_cells_it_takes() {
 /// A HALL'S OUTSIDE WALLS WEAR ITS FINISH (2026-12-25): each wall of a place that parts a roofed room from the open air,
 /// but a glass one, is marked `part: Walls`, so its outside takes the place's `walls` and its doors and windows get their
 /// frames; no wall between two rooms is, which would paint a room.
+///
+/// Seen red 2026-12-25 with one wall of the town hall left unmarked: "town-centre: (0.0, 0.1) to (34.0, 0.1), 68 of 68 half
+/// metres look outside, part Fixed".
 #[test]
 fn a_halls_outside_walls_wear_its_finish() {
     let (mut marked, mut wrong) = (0, Vec::new());

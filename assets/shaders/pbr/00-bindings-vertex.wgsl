@@ -1547,7 +1547,6 @@ fn sea_cell_m(own_m: f32, mark: f32) -> f32 {
 // last frame's (camera.taa.w) for the motion target. Reads vs_model()/vs_rot(), so it is called
 // from vs_main only.
 fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, wind_class: f32, t: f32) -> vec3<f32> {
-    if (is_lawn()) { return lawn_sway(vpos, t); }
     // ── PER-MESH HEIGHT NORMALISATION (v0.1089) ──────────────────────
     // Everything below is written in METRES, and the cantilever profile
     // `hn` divides by a 12 m reference. Object-space height is metres for
@@ -1756,6 +1755,13 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
 }
 
+// Where the wind has a vertex at clock `t`: a lawn's patch by its own rule, every other plant by `wind_displace`, which the
+// shadows' sway shader has word for word (shadow_atlas_sway.wgsl; a lawn's blades cast none).
+fn blown(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, wind_class: f32, t: f32) -> vec3<f32> {
+    if (is_lawn()) { return lawn_sway(vpos, t); }
+    return wind_displace(vpos, vuv_x, grass_phase, is_grass, wind_class, t);
+}
+
 // A lake's sheet: of the sea's type, flat, and no part of the ball of the sea (93-lakes.wgsl).
 fn is_lake() -> bool {
     return material.params.w > 0.5;
@@ -1926,10 +1932,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         wind_class = clamp(material.params.w, 0.0, 2.0); // type 19: opt-in
     }
     if (wind_class >= 0.5) {
-        let wind_pos = wind_displace(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
+        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
         // TAA: the same sway at last frame's clock, for the motion target (renderer/taa.rs).
         if (camera.taa.z > 0.5) {
-            prev_local = wind_displace(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
+            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
         } else {
             prev_local = wind_pos;
         }

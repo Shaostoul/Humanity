@@ -88,7 +88,7 @@
             fruit_kind: "sphere", fruit_size: 0.08, fruit_count: 4,
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
             show_roots: false,
-            crown: Some((leaf: (0.1, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
+            crown: Some((leaf: (0.11, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
         ),
         // Orange: rounder evergreen crown, orange spheres.
         "orange": (
@@ -100,7 +100,7 @@
             fruit_kind: "sphere", fruit_size: 0.075, fruit_count: 5,
             fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.95, 0.55, 0.1),
             show_roots: false,
-            crown: Some((leaf: (0.09, 0.6), leaves: 2800, blossom: 0.4, fruit: 24)),
+            crown: Some((leaf: (0.1, 0.6), leaves: 2800, blossom: 0.4, fruit: 24)),
         ),
         // Lemon: like orange but lighter foliage and yellow fruit.
         "lemon": (
@@ -125,7 +125,7 @@
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
             show_roots: false,
-            crown: Some((leaf: (0.09, 0.42), leaves: 3600, blossom: 0.4, fruit: 40)),
+            crown: Some((leaf: (0.105, 0.5), leaves: 3600, blossom: 0.4, fruit: 40)),
         ),
         // Cherry blossom: a flowering cherry of a small garden, wider than it is tall, in flower whenever it is grown: it
         // is planted for its blossom and bears nothing to pick. The sizes and the colours are judgement.
@@ -138,7 +138,7 @@
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
             show_roots: false,
-            crown: Some((leaf: (0.105, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
+            crown: Some((leaf: (0.12, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
         // of its crown). The sizes are a garden's, the colours judgement.
@@ -201,7 +201,7 @@
             fruit_kind: "sphere", fruit_size: 0.018, fruit_count: 12,
             fruit_color_unripe: (0.25, 0.42, 0.14), fruit_color_ripe: (0.62, 0.07, 0.07),
             show_roots: false,
-            crown: Some((leaf: (0.15, 0.42), leaves: 2000, blossom: 0.35, fruit: 48, bush: Some(0.08))),
+            crown: Some((leaf: (0.17, 0.48), leaves: 2000, blossom: 0.35, fruit: 48, bush: Some(0.08))),
         ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
         // square's fig (docs/design/minimum-home.md, section 11). It "grows to

@@ -94,7 +94,10 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
         leaves = fewer_larger(&leaves);
     }
 
-    // As wide as the recipe says: the crown's own reach, both ways across, drawn out or in to it.
+    // As tall as the recipe says: its top twigs and their leaves grow past the trunk's end. And as wide: the crown's own reach,
+    // both ways across, drawn out or in to it.
+    let top = wood.vertices.iter().chain(&leaves.vertices).fold(0.1f32, |top, v| top.max(v.position[1]));
+    let tall = (h / top).clamp(0.5, 1.5);
     let across = |axis: usize| {
         let (lo, hi) = leaves.vertices.iter().fold((0.0f32, 0.0f32), |(lo, hi), v| (lo.min(v.position[axis]), hi.max(v.position[axis])));
         hi - lo
@@ -107,6 +110,7 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
             let mut v = *v;
             v.position[0] *= widen;
             v.position[2] *= widen;
+            v.position[1] *= tall;
             if crown.bush.is_some() {
                 v.position[1] = v.position[1].max(0.0);
             }
@@ -118,7 +122,7 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
     if t >= def.fruit_at && def.fruit_kind != "none" {
         let ripe = ((t - def.fruit_at) / (1.0 - def.fruit_at).max(0.05)).clamp(0.0, 1.0);
         let count = (crown.fruit as f32 * g * g).round() as usize;
-        hang_fruit(&mut out, def, &twigs, count, ripe, wilt, h * 0.05, widen, seed, detail);
+        hang_fruit(&mut out, def, &twigs, count, ripe, wilt, h * 0.05, (widen, tall), seed, detail);
     }
     out
 }
@@ -140,9 +144,9 @@ fn fewer_larger(leaves: &PlantMeshBuilder) -> PlantMeshBuilder {
 }
 
 /// `count` fruits at the crown's outside, each under the end of a twig and `past` metres out from it, where they are
-/// seen.
+/// seen. `drawn`: how much the crown is drawn out across and up.
 #[allow(clippy::too_many_arguments)]
-fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], count: usize, ripe: f32, wilt: f32, past: f32, widen: f32, seed: u32, detail: Detail) {
+fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], count: usize, ripe: f32, wilt: f32, past: f32, drawn: (f32, f32), seed: u32, detail: Detail) {
     let tips: Vec<&Twig> = twigs.iter().filter(|t| t.tip).collect();
     if tips.is_empty() {
         return;
@@ -156,7 +160,7 @@ fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], co
         let own = (ripe + rng.range(-0.25, 0.15)).clamp(0.0, 1.0);
         let r = def.fruit_size * 0.5 * (0.6 + 0.4 * own);
         let at = add(end, [out[0], out[1] * 0.4, out[2]], past * rng.range(0.8, 1.6));
-        let at = [at[0] * widen, (at[1] - r).max(r), at[2] * widen];
+        let at = [at[0] * drawn.0, (at[1] * drawn.1 - r).max(r), at[2] * drawn.0];
         let colour = wilted(mix3(def.fruit_color_unripe, def.fruit_color_ripe, own), wilt);
         match detail {
             Detail::Full => b.fruit_sphere(at, r, 1.0, colour),
@@ -248,7 +252,7 @@ mod tests {
             for (what, b) in [("near", &full), ("far off", &plain)] {
                 let (lo, hi) = bounds(b);
                 let wide = (hi[0] - lo[0] + hi[2] - lo[2]) * 0.5;
-                good &= lo[1] > -0.12 && lo[1] < 0.05 && (hi[1] / def.height_m - 1.0).abs() < 0.25 && (wide / def.spread_m - 1.0).abs() < 0.2;
+                good &= lo[1] > -0.12 && lo[1] < 0.05 && (hi[1] / def.height_m - 1.0).abs() < 0.1 && (wide / def.spread_m - 1.0).abs() < 0.2;
                 sizes += &format!(" {what} from {:.2} to {:.2} m tall (of {}), {wide:.2} m wide (of {}), {} triangles;", lo[1], hi[1], def.height_m, def.spread_m, tris(b));
             }
             let crown_of = |b: &PlantMeshBuilder| covered(b, def.spread_m, def.height_m * 0.45, def.height_m * 0.85);
