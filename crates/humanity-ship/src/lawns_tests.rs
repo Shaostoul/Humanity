@@ -47,6 +47,35 @@ fn every_green_ground_has_its_grass() {
     }
 }
 
+/// THE EARTH HAS GRASS (the operator), AND SO HAS A HOME: in every garden a homestead may have, tall along the far edge and the
+/// street's, and mown round the front door and along the walk to it; and so on the open grass by its fence and in its middle.
+#[test]
+fn a_homes_grass_is_mown_near_the_house_and_tall_at_the_edge() {
+    let design = crate::ship_structure::HomeDesign::built_in("homestead").expect("the shipped homestead");
+    let plans = GardenPlan::load_all(&data());
+    let mut gardens = 0;
+    for (id, plan) in &plans {
+        let (tall, mown): (&[(f32, f32)], &[(f32, f32)]) = match plan.zone.as_str() {
+            "room-garden" if plan.place.is_none() => (&[(9.0, 0.4), (25.0, 0.4), (0.4, 12.0), (0.4, 22.0)], &[(31.5, 33.5), (24.0, 33.0), (10.0, 31.8)]),
+            "room-grass" => (&[(0.4, 36.0), (0.4, 45.0)], &[(6.5, 40.0), (12.5, 54.0)]),
+            _ => continue,
+        };
+        gardens += 1;
+        let ground = plan.ground_on(&design.body.zones);
+        let look = |at: (f32, f32)| {
+            let of = |g: &&(crate::gardens::GroundArea, f32)| { let (x0, z0, x1, z1) = g.0.rect(); (x0..x1).contains(&at.0) && (z0..z1).contains(&at.1) };
+            ground.iter().find(of).map(|g| g.0.look.as_str())
+        };
+        for at in tall {
+            assert_eq!(look(*at), Some("meadow"), "{id} at {at:?}");
+        }
+        for at in mown {
+            assert_eq!(look(*at), Some("mown_lawn"), "{id} at {at:?}");
+        }
+    }
+    assert!(gardens >= 5, "only {gardens} gardens of a homestead's were looked at");
+}
+
 /// As the settings are shipped.
 const AS_IT_SAYS: Making = Making { blades: 1.0, wide: 1.0, bent: true };
 
@@ -82,6 +111,26 @@ fn a_patch_is_blades_that_stand() {
         }
         let blades = |variant: u32| lawn.patch(0, EVEN, variant, &AS_IT_SAYS).0.iter().map(|v| v.position).collect::<Vec<_>>();
         assert_ne!(blades(0), blades(1), "every patch is the same one");
+    }
+}
+
+/// THE GROUND BETWEEN THE BLADES IS AS DARK AS THE FILE SAYS, once the engine has multiplied it by `LIGHTER` and `lightest` as it does
+/// the whole patch; and beside its own it carries the next distance's and the one before's, or the ground's own where there is none.
+#[test]
+fn the_ground_between_the_blades_is_as_dark_as_it_says() {
+    for lawn in &lawns().lawns {
+        for (row, of) in lawn.blades.iter().enumerate() {
+            let Some(own) = of.between else { continue };
+            let next = lawn.blades.get(row + 1).and_then(|b| b.between).unwrap_or(1.0);
+            let before = if row == 0 { own } else { lawn.blades[row - 1].between.unwrap_or(1.0) };
+            let (vs, _) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
+            let whole = vs[0].uv[0] as u32;
+            assert_eq!(whole & LEAF as u32, 0, "{} row {row} begins with a blade", lawn.look);
+            let is = [(whole >> 8 & 255) as f32 / 255.0, (whole & 255) as f32 / 255.0, vs[0].uv[1]].map(|v| v * LIGHTER * lawn.lightest());
+            for (is, says) in is.into_iter().zip([own, next, before]) {
+                assert!((is - says).abs() < 0.01, "{} row {row}: {is}, not {says}", lawn.look);
+            }
+        }
     }
 }
 

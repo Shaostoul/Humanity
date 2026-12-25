@@ -20,7 +20,7 @@
 //     per_m2   how many blades to a square metre, with Grass: ground cover at 1 and Grass: blade detail at 0.6
 //     wide_mm  how wide one is at its foot. Farther off there are fewer, and wider
 //     bent     true: it bends halfway up, three triangles; false: one triangle
-//     between  how dark the ground between them is, 0 black to 1; left out, the ground's own shows
+//     between  how dark the ground between them is: 0 black, 1 the ground's own, as where it is left out
 //   flowers    which grow in it, by their id below:
 //     per_m2   how many to a square metre on average, in drifts `drift_m` metres wide, so that what flowers
 //              changes every few steps
@@ -42,8 +42,8 @@
             tints: [(1.0, 1.0, 1.0), (0.86, 0.96, 0.84), (1.12, 1.06, 0.9), (0.94, 1.04, 0.8)],
             dry: Some((tint: (2.5, 0.83, 1.85), share: (-0.3, 0.25))),
             blades: [
-                (to_m: 3, per_m2: 2800, wide_mm: 9, bent: true, between: Some(0.4)),
-                (to_m: 9, per_m2: 1100, wide_mm: 13, bent: false, between: Some(0.65)),
+                (to_m: 3, per_m2: 2800, wide_mm: 9, bent: true, between: Some(0.75)),
+                (to_m: 9, per_m2: 1100, wide_mm: 13, bent: false, between: Some(0.9)),
                 (to_m: 24, per_m2: 220, wide_mm: 26, bent: false),
                 (to_m: 60, per_m2: 32, wide_mm: 64, bent: false),
                 (to_m: 250, per_m2: 9, wide_mm: 140, bent: false),
@@ -63,8 +63,8 @@
             dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35))),
             clumps: 1,
             blades: [
-                (to_m: 4.5, per_m2: 1500, wide_mm: 9, bent: true, between: Some(0.35)),
-                (to_m: 10, per_m2: 700, wide_mm: 16, bent: false, between: Some(0.6)),
+                (to_m: 4.5, per_m2: 1500, wide_mm: 9, bent: true, between: Some(0.45)),
+                (to_m: 10, per_m2: 700, wide_mm: 16, bent: false, between: Some(0.65)),
                 (to_m: 26, per_m2: 160, wide_mm: 36, bent: false),
                 (to_m: 60, per_m2: 28, wide_mm: 80, bent: false),
                 (to_m: 250, per_m2: 8, wide_mm: 160, bent: false),
@@ -82,8 +82,8 @@
             lean: 0.9,
             tints: [(1.0, 1.0, 1.0), (0.8, 1.1, 0.9), (1.1, 1.2, 0.9), (0.7, 0.9, 0.8)],
             blades: [
-                (to_m: 5, per_m2: 600, wide_mm: 18, bent: true, between: Some(0.5)),
-                (to_m: 11, per_m2: 200, wide_mm: 30, bent: false, between: Some(0.7)),
+                (to_m: 5, per_m2: 600, wide_mm: 18, bent: true, between: Some(0.6)),
+                (to_m: 11, per_m2: 200, wide_mm: 30, bent: false, between: Some(0.8)),
                 (to_m: 26, per_m2: 60, wide_mm: 54, bent: false),
                 (to_m: 250, per_m2: 14, wide_mm: 120, bent: false),
             ],
