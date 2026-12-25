@@ -219,6 +219,10 @@ exposure: how much light is multiplied by before the tone curve (`exposure.rs`, 
    the view: the scene target's alpha says how much of a pixel is something other than stars. Over that comes
    `scatter`, 8 parts in 100 of all the light in view, which spreads inside the eye: beside lit windows an eye
    cannot open for the dark. Without it a house front at midnight looked like day between its windows.
+   By day out of doors (`own.dark.by_day`) all the light in view, shared out over it, decides where that is more (`by_light`,
+   2026-12-24, BUG-NEW-5). The middle is an average in stops, so the ship's dark roof filling half the view opened the eye
+   by a third to two thirds of a stop, and the street under it came out near white. A forest, a hut, a garden and the sea read as before:
+   there the two agree.
 3. **Showing.** `shown` in `data/lighting/exposure.ron` says how bright a view of that many nits is shown. A
    night is shown darker than a day: eyes that adapted fully would make every place look the same.
 4. **Walking there**, in 0.6 seconds toward bright and 3 toward dark; at once after a jump, with "Eyes get
