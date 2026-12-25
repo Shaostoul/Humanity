@@ -721,9 +721,9 @@ pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
     // It alone is placed: this is asked every frame, and a ship has hundreds of machines and, with every column of homes
     // open, 9,000 rooms.
     let rooms = &gui.world.room_bounds;
-    let placed = match &gui.build.ship_structure {
+    let placed = match gui.build.ship_zones() {
         _ if rooms.is_empty() => None,
-        Some(ship) => home.place(&hangar, None, Some(&ship.machine_zone(&hangar.zone)?)),
+        Some(by) => home.place(&hangar, None, Some(&by.ship.machine_zone_by(&by, &hangar.zone)?)),
         None => {
             let rb = rooms.iter().find(|rb| rb.id == hangar.room)?;
             let (mid, floor_y, ceiling_y) = ((rb.min + rb.max) * 0.5, rb.min.y, rb.max.y);

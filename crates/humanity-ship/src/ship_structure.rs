@@ -2125,7 +2125,12 @@ impl ShipStructure {
     /// shows a machine by its `to_ship` and writes one back by its `offset_of`. None on a ship with no
     /// zone.
     pub fn machine_zone(&self, zone_id: &str) -> Option<crate::machines::ZoneRect> {
-        let named = |id: &str| self.zones.iter().find(|z| z.id == id).map(|z| self.zone_rect(z));
+        self.machine_zone_by(&self.into(), zone_id)
+    }
+
+    /// `machine_zone` asked through `by`, which has the zones by their ids: what a frame asks (engine/home_meshes.rs).
+    pub fn machine_zone_by(&self, by: &crate::zone_finder::Zones, zone_id: &str) -> Option<crate::machines::ZoneRect> {
+        let named = |id: &str| by.index_of(id).map(|zi| self.zone_rect(&self.zones[zi]));
         named(zone_id)
             .or_else(|| self.pod_rect().filter(|p| p.id == zone_id))
             .or_else(|| named("home"))

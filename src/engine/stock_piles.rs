@@ -615,50 +615,39 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
     // with it, with the level as a lit band that grows from its left end:
     // blue for water, amber for what a vessel holds. As long as the machine
     // is wide (at least 1 m).
-    let heights: std::collections::HashMap<String, (f32, f32, bool)> = state
-        .gui_state
-        .homes.home_machines
-        .as_ref()
-        .map(|h| {
-            h.all_instances()
-                .into_iter()
-                .filter_map(|i| {
-                    // size is (w, h, d) for a box, (radius, h, _) for a
-                    // cylinder, (radius, _, _) for a sphere.
-                    h.catalog.get(&i.machine).map(|d| {
-                        let hw = match d.shape.as_str() {
-                            "cylinder" => (d.size.1, d.size.0 * 2.0),
-                            "sphere" => (d.size.0 * 2.0, d.size.0 * 2.0),
-                            _ => (d.size.1, d.size.0),
-                        };
-                        (i.id, (hw.0, hw.1, d.level_gauge))
-                    })
-                })
-                .collect()
+    // Only what holds something is asked for its size, by its kind: a ship has thousands of machines.
+    use humanity_core::ecs::components::MachineType;
+    let catalog = state.gui_state.homes.home_machines.as_ref().map(|h| &h.catalog);
+    // How high, how wide, and whether it has a gauge.
+    let size_of = |kind: Option<&MachineType>| {
+        // size is (w, h, d) for a box, (radius, h, _) for a cylinder, (radius, _, _) for a sphere.
+        kind.and_then(|k| catalog?.get(&k.0)).map_or((2.0, 1.0, false), |d| match d.shape.as_str() {
+            "cylinder" => (d.size.1, d.size.0 * 2.0, d.level_gauge),
+            "sphere" => (d.size.0 * 2.0, d.size.0 * 2.0, d.level_gauge),
+            _ => (d.size.1, d.size.0, d.level_gauge),
         })
-        .unwrap_or_default();
-    let gauges: Vec<(String, humanity_core::ecs::components::Transform, f32, bool)> = {
+    };
+    let gauges: Vec<((f32, f32, bool), humanity_core::ecs::components::Transform, f32, bool)> = {
         use humanity_core::ecs::components::{MachineInstanceId, Transform, WaterTank};
         use humanity_systems::inventory::containers::Container;
         let w = &state.game_world.world;
         let level = |have: f32, cap: f32| if cap > 0.0 { (have / cap).clamp(0.0, 1.0) } else { 0.0 };
-        let mut v: Vec<(String, Transform, f32, bool)> = w
-            .query::<(&WaterTank, &Transform, &MachineInstanceId)>()
+        let mut v: Vec<((f32, f32, bool), Transform, f32, bool)> = w
+            .query::<(&WaterTank, &Transform, &MachineInstanceId, Option<&MachineType>)>()
             .iter()
-            .map(|(t, tf, id)| (id.0.clone(), tf.clone(), level(t.liters, t.capacity_l), true))
+            .map(|(t, tf, _, kind)| (size_of(kind), tf.clone(), level(t.liters, t.capacity_l), true))
             .collect();
         // Bulk vessels only: machines marked level_gauge (the silo, the fuel
         // drums). Shelves, drawers and cabinets hold goods and get no gauge.
         v.extend(
-            w.query::<(&Container, &Transform, &MachineInstanceId)>()
+            w.query::<(&Container, &Transform, &MachineInstanceId, Option<&MachineType>)>()
                 .iter()
-                .filter(|(_, _, id)| heights.get(&id.0).map_or(false, |x| x.2))
-                .map(|(c, tf, id)| (id.0.clone(), tf.clone(), level(c.used_liters, c.capacity_liters), false)),
+                .map(|(c, tf, _, kind)| (size_of(kind), tf.clone(), level(c.used_liters, c.capacity_liters), false))
+                .filter(|((_, _, gauge), ..)| *gauge),
         );
         v
     };
-    for (id, tf, frac, is_water) in gauges {
-        let (h, w, _) = heights.get(&id).copied().unwrap_or((2.0, 1.0, false));
+    for ((h, w, _), tf, frac, is_water) in gauges {
         let len = w.max(1.0);
         let top = tf.position + Vec3::new(0.0, h + 0.3, 0.0);
         // Two crossed plates, so the level reads from any side (one plate is
