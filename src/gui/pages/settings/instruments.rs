@@ -98,7 +98,7 @@ pub(crate) fn draw_instruments(ui: &mut egui::Ui, theme: &Theme, hint: HintDispl
         }
         // What comes with the app: always there, nothing to download or remove.
         ui.add_space(theme.spacing_sm);
-        ui.label(RichText::new(t_dyn(&catalog.core.words)).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t_dyn(&catalog.core.words));
         holds(ui, theme, &catalog.core.instruments, &catalog.core.waves);
         muted(ui, theme, tf("instrument_packs.size", &[("mb", &mb(catalog.core.bytes))]));
         licence_line(ui, theme, t_marked("instrument_packs.licence.cc0"));
@@ -125,7 +125,7 @@ fn failure_words(f: &Failure) -> String {
 }
 
 fn draw_pack(ui: &mut egui::Ui, theme: &Theme, entry: &PackEntry, packs: &mut PacksUi) {
-    ui.label(RichText::new(t_dyn(&entry.words)).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t_dyn(&entry.words));
     if let Some(about) = &entry.about {
         muted(ui, theme, t_dyn(about));
     }

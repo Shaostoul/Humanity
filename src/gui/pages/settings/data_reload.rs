@@ -56,7 +56,7 @@ pub struct LastDataReload {
 /// The block, drawn inside Settings > Data's card, after the data folder's.
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
     ui.add_space(theme.spacing_lg);
-    ui.label(RichText::new(t("data_reload.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("data_reload.title"));
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("data_reload.desc"));
     let reload = &state.world_dev.data_reload;

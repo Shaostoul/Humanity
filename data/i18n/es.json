@@ -2543,7 +2543,9 @@
       "result_hint": "Va ahí. El ajuste queda marcado un momento, para que veas dónde está.",
       "words": {
         "brightness": "brillo, oscuro, más oscuro, claro, luz, gamma, exposición",
+        "crowd": "gente, multitud, personas, población, plaza",
         "developer": "depurar, modo desarrollador, herramientas de desarrollo, debug",
+        "edges": "AA, TAA, MSAA, bordes dentados, dientes de sierra, suavizado, parpadeo",
         "effects": "efectos de sonido, sonidos del juego",
         "field_of_view": "FOV, cámara, ancho, ángulo, zoom",
         "frame_rate": "FPS, cuadros por segundo, límite de cuadros, límite de FPS, fotogramas",
@@ -2578,8 +2580,10 @@
         "motion": "animación, movimiento, mareo, quieto",
         "mouse_flip": "ratón al revés, mouse al revés, invertir, invertido",
         "mouse_speed": "velocidad de la vista, velocidad de la cámara, velocidad al apuntar, velocidad del ratón, velocidad del mouse, sensibilidad",
+        "resolution": "resolución, borroso, nítido, escalado, rendimiento",
         "size": "escala, escala de la interfaz, zoom, letra, tamaño de letra, tamaño del texto, fuente, más grande, más pequeño, agrandar, lupa, DPI",
-        "vsync": "sincronización vertical, imagen cortada, tearing"
+        "vsync": "sincronización vertical, imagen cortada, tearing",
+        "window": "pantalla completa, en ventana, sin bordes, maximizada"
       }
     },
     "font_size": "Tamaño de todo",
@@ -12722,7 +12726,9 @@
         "result_hint": "849cd6",
         "words": {
           "brightness": "a8b7a3",
+          "crowd": "8afd24",
           "developer": "9903da",
+          "edges": "29767e",
           "effects": "3ead4b",
           "field_of_view": "f70ad4",
           "frame_rate": "eb693b",
@@ -12757,8 +12763,10 @@
           "motion": "60d6da",
           "mouse_flip": "eda04c",
           "mouse_speed": "408b2c",
+          "resolution": "e764e6",
           "size": "56f83e",
-          "vsync": "be957b"
+          "vsync": "be957b",
+          "window": "f16610"
         }
       },
       "font_size": "bfa2b8",

@@ -34,7 +34,7 @@ pub(crate) fn folder(chosen: &str) -> PathBuf {
 pub(super) fn draw_pictures(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     let small = |text: String| RichText::new(text).size(theme.font_size_small).color(theme.text_muted());
     let folder = folder(&state.prefs.settings.picture_folder);
-    ui.label(RichText::new(t("pictures.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("pictures.title"));
     ui.label(small(tf("pictures.key", &[("key", &state.prefs.keybinds.key_words(GameAction::Screenshot))])));
     if state.prefs.keybinds.is(GameAction::Screenshot, "F12") {
         ui.label(small(t("pictures.steam").to_string()));

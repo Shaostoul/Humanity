@@ -3729,7 +3729,9 @@ window.HOS_I18N_EN = {
       "result_hint": "Goes there. A setting is marked for a moment, so you see where it is.",
       "words": {
         "brightness": "dark, darker, bright, light, gamma, exposure",
+        "crowd": "crowd, people, population, town square",
         "developer": "debug, dev mode, developer tools",
+        "edges": "AA, TAA, MSAA, jagged edges, smooth edges, flicker",
         "effects": "sound effects, game sounds",
         "field_of_view": "FOV, camera, wide, zoom",
         "frame_rate": "FPS, frame rate, frames per second, frame limit, FPS cap",
@@ -3764,8 +3766,10 @@ window.HOS_I18N_EN = {
         "motion": "animation, movement, moving, motion sickness, dizzy, still",
         "mouse_flip": "mouse upside down, flip, inverted",
         "mouse_speed": "look speed, camera speed, aim speed, mouse speed",
+        "resolution": "resolution, blurry, sharp, upscaling, performance",
         "size": "scale, GUI scale, UI scale, interface scale, zoom, font, text size, bigger, larger, smaller, magnify, DPI",
-        "vsync": "vertical sync, screen tearing, tearing"
+        "vsync": "vertical sync, screen tearing, tearing",
+        "window": "full screen, windowed, borderless, maximized"
       }
     },
     "font_size": "Size of everything",

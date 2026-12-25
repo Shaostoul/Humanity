@@ -75,7 +75,7 @@ pub(super) fn row(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
         ui.label(RichText::new(text).color(colour).size(theme.font_size_small));
     };
     ui.add_space(theme.spacing_sm);
-    ui.label(RichText::new(t("settings.start_at_sign_in")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.start_at_sign_in"));
     if !autostart::supported() {
         widgets::setting_hint(ui, theme, hint, t("settings.start_at_sign_in_unsupported"));
         return;

@@ -34,7 +34,7 @@ pub fn day_in_real_time(hours: u32, speed: f32) -> String {
 
 /// Draw the Time section. Marks the settings dirty when anything changes.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: HintDisplay) {
-    ui.label(RichText::new(t("settings.time.title")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.time.title"));
     ui.add_space(theme.spacing_xs);
     widgets::setting_hint(ui, theme, hint, t("settings.time.speed_desc"));
     ui.horizontal_wrapped(|ui| {

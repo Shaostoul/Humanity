@@ -812,7 +812,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         // import. The old "ECDH public / Import JSON" panel was removed.
 
         // Account & recovery phrase
-        ui.label(RichText::new(t("settings.account.phrase_heading")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.phrase_heading"));
         ui.add_space(theme.spacing_xs);
 
         // What is on this device decides what this section offers (BUG-213). An identity that is
@@ -916,7 +916,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // OWN passphrase gate (the QR encodes your seed, so it must still be
             // gated). A phone scans it to bring this identity onto it.
             ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new(t("settings.account.link_heading")).color(theme.text_secondary()).strong());
+            crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.link_heading"));
             ui.add_space(theme.spacing_xs);
             // The phone app scans it on its first screen since 2026-12-08 (gui/scan/, gap C11 (c)).
             ui.label(RichText::new(humanity_core::i18n::t("settings.link_device_how")).color(theme.text_muted()).size(theme.font_size_small));
@@ -983,7 +983,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             // first run -- there was no in-app way to ROTATE, e.g. away from a
             // compromised/exposed key. Two-click confirm since it replaces the key.
             ui.add_space(theme.spacing_lg);
-            ui.label(RichText::new(t("settings.account.replace_heading")).color(theme.text_secondary()).strong());
+            crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.replace_heading"));
             ui.add_space(theme.spacing_xs);
             ui.label(RichText::new(t("settings.account.replace_note")).color(theme.text_muted()).size(theme.font_size_small));
             ui.add_space(theme.spacing_xs);
@@ -1009,7 +1009,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         ui.add_space(theme.spacing_lg);
 
         // ── Restore from Recovery Phrase ──
-        ui.label(RichText::new(t("settings.account.restore_heading")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.restore_heading"));
         ui.add_space(theme.spacing_xs);
         ui.label(RichText::new(t("settings.account.restore_note")).color(theme.text_muted()).size(theme.font_size_small));
         if on_device != IdentityOnDevice::None {
@@ -1087,7 +1087,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
 
     // Change Passphrase section
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.account.key_heading")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.key_heading"));
         ui.add_space(theme.spacing_xs);
 
         if !state.identity.encrypted_private_key.is_empty() && state.identity.identity_keys.is_some() {
@@ -1129,7 +1129,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
     // Three opt-in modes that coexist alongside the always-available
     // passphrase. UI mirrors the auto_unlock::AutoUnlockMode enum.
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.account.unlock_heading")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.unlock_heading"));
         ui.add_space(theme.spacing_xs);
         widgets::glossary_words(ui, theme, t_marked("settings.account.unlock_note"), theme.font_size_small, theme.text_muted());
         ui.add_space(theme.spacing_sm);
@@ -1253,7 +1253,7 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             /// The time first offered when the person picks "For a time I choose".
             const FIRST_MINUTES: u32 = 30;
             ui.add_space(theme.spacing_md);
-            ui.label(RichText::new(t("settings.account.keep_unlocked")).color(theme.text_secondary()).strong());
+            crate::gui::widgets::named_rows::heading(ui, theme, t("settings.account.keep_unlocked"));
             ui.add_space(theme.spacing_xs);
             widgets::glossary_words(ui, theme, t_marked("settings.account.keep_unlocked_note"), theme.font_size_small, theme.text_muted());
             ui.add_space(theme.spacing_sm);
@@ -1669,7 +1669,7 @@ pub(crate) fn draw_wallet_content(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.add_space(theme.spacing_md);
 
         // Network selector
-        ui.label(RichText::new(t("settings.wallet.network")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.wallet.network"));
         ui.add_space(theme.spacing_xs);
 
         // v0.980 (dead-fields audit): this selector used to edit a Settings
@@ -1999,7 +1999,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
     // Applies LIVE: the gates (construction scope, Dev page, creative flag,
     // fly/FTL) read the mode per frame, no world reload needed.
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.gameplay.play_mode")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.gameplay.play_mode"));
         widgets::setting_hint(ui, theme, hint, t("settings.gameplay.play_mode_desc"));
         for mode in crate::config::PlayMode::ALL {
             let selected = state.prefs.settings.play_mode == mode;
@@ -2036,7 +2036,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
     });
     ui.add_space(theme.spacing_md);
     widgets::card(ui, theme, |ui| {
-        ui.label(RichText::new(t("settings.gameplay.survival")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.gameplay.survival"));
         ui.add_space(theme.spacing_xs);
         // The settings with levels (2026-11-11): hostile wildlife, the vitals drain, body heat,
         // illness and injury, farm animals, the walking pace, animation, carrying weight, death and
@@ -2074,7 +2074,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // picking and ship life support, the rows of data/gameplay/levels.json's "garden" group
         // (settings_gameplay.rs), each level saying what it changes. They were hand-drawn
         // switches here until then (pollination and soil pH only Off / On).
-        ui.label(RichText::new(t("gameplay.garden_heading")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("gameplay.garden_heading"));
         super::settings_gameplay::draw_group(ui, theme, state, hint, "garden");
         ui.add_space(theme.spacing_lg);
         // Time (2026-09-27): the one game clock's three settings, in their
@@ -2108,7 +2108,7 @@ pub(crate) fn draw_gameplay_content(ui: &mut egui::Ui, theme: &Theme, state: &mu
         // Pipe markings (2026-10-04, engine::pipe_markers; the dual-mode house rule). The
         // colours are the ship's scheme, ISO 14726 (data/piping/marking_schemes.ron).
         ui.add_space(theme.spacing_lg);
-        ui.label(RichText::new(t("settings.gameplay.pipes")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.gameplay.pipes"));
         ui.add_space(theme.spacing_xs);
         // The explanation is built from the scheme's data (its name, the marker interval, the
         // colours), so it cannot drift from what the pipes show (2026-10-04 review).
@@ -2386,7 +2386,7 @@ fn draw_save_snapshots(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     use humanity_core::i18n::{t, tf};
     use crate::gui::widgets::with_hint;
     let hint = state.prefs.settings.hint_display;
-    ui.label(RichText::new(t("settings.data.snapshots")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("settings.data.snapshots"));
     ui.add_space(theme.spacing_xs);
     let desc = tf("settings.data.snapshots_desc", &[
         ("kept", &persistence::SNAPSHOTS_KEPT),
@@ -2586,7 +2586,7 @@ pub(crate) fn draw_data_content(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
         // follow-up): show the ACTIVE storage mode + every real path, each with
         // an Open button, so nobody needs a terminal (or a doc) to find their
         // saves, identity, or modding data.
-        ui.label(RichText::new(t("settings.data.storage")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("settings.data.storage"));
         ui.add_space(theme.spacing_xs);
         let (mode_name, mode_note) = match humanity_core::storage::mode() {
             humanity_core::storage::StorageMode::Portable => (t("settings.data.mode_portable"), t("settings.data.mode_portable_note")),

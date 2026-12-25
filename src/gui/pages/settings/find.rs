@@ -93,8 +93,9 @@ impl Finder {
         Self { typed: words.into(), other: read(), ..Default::default() }
     }
 
-    /// Everything the typed words mean, the best first: a name that starts with them, a name that
-    /// has them all, then other words for it. A section stands before a setting as good.
+    /// Everything the typed words mean, the best first: a name that starts with them or a setting people
+    /// call exactly that ("scale" is Size of everything before it is Render scale), a name that has them
+    /// all, then other words for it. A section stands before a setting as good.
     pub(crate) fn found(&self) -> Vec<Found> {
         let typed = self.typed.trim().to_lowercase();
         let words: Vec<&str> = typed.split_whitespace().collect();
@@ -106,7 +107,8 @@ impl Finder {
         let rank = |name: &str, other: &str, section: &str| {
             let (name, other, section) = (name.to_lowercase(), other.to_lowercase(), section.to_lowercase());
             let here = |w: &str| name.contains(w) || other.contains(w);
-            if name.starts_with(&typed) {
+            let called = !section.is_empty() && other.split(',').any(|w| w.trim() == typed);
+            if called || name.starts_with(&typed) {
                 Some(0)
             } else if words.iter().all(|w| name.contains(*w)) {
                 Some(1)

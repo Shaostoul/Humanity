@@ -220,7 +220,7 @@ fn warn(ui: &mut egui::Ui, theme: &Theme, text: impl Into<String>) {
 }
 
 fn group_label(ui: &mut egui::Ui, theme: &Theme, key: &str) {
-    ui.label(RichText::new(t_dyn(key)).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t_dyn(key));
 }
 
 /// Settings > Graphics > Light and sky > Bounced light detail (2026-10-20):
@@ -479,7 +479,7 @@ fn draw_ship_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
 /// under things and at their feet is worked out.
 fn draw_near_shade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
-    ui.label(RichText::new(t("graphics.near_shade")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.near_shade"));
     crate::gui::widgets::fitted_grid("near_shade_levels", 2, ui).show(ui, |ui| {
         for level in crate::renderer::near_shade::levels() {
             let sel = state.prefs.settings.near_shade == level.id;
@@ -499,7 +499,7 @@ fn draw_near_shade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint:
 /// stones, bark and joints are worked out.
 fn draw_surface_relief(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
-    ui.label(RichText::new(t("graphics.surface_relief")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.surface_relief"));
     crate::gui::widgets::fitted_grid("surface_relief_levels", 2, ui).show(ui, |ui| {
         for level in crate::renderer::surface_relief::levels() {
             let sel = state.prefs.settings.surface_relief == level.id;
@@ -603,7 +603,7 @@ fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
     use crate::renderer::camera_blur as blur;
     let mut changed = false;
     let mut choose = |ui: &mut egui::Ui, id: &str, name: &str, choices: &[&str], now: &mut String| {
-        ui.label(RichText::new(name).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, name);
         crate::gui::widgets::fitted_grid(id, 2, ui).show(ui, |ui| {
             for choice in choices {
                 let words = t_dyn(&format!("graphics.{id}_choice.{choice}"));
@@ -640,7 +640,7 @@ fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
 /// near the eye bends and mirrors what is there.
 fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
-    ui.label(RichText::new(t("graphics.clear_water")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.clear_water"));
     crate::gui::widgets::fitted_grid("clear_water_levels", 2, ui).show(ui, |ui| {
         for level in crate::renderer::clear_water::levels() {
             let sel = state.prefs.settings.clear_water == level.id;
@@ -660,7 +660,7 @@ fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
 /// that hold light are worked out, and how far off.
 fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
-    ui.label(RichText::new(t("graphics.lit_air")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.lit_air"));
     crate::gui::widgets::fitted_grid("lit_air_levels", 2, ui).show(ui, |ui| {
         for level in crate::renderer::lit_air::levels() {
             let sel = state.prefs.settings.lit_air == level.id;
@@ -685,7 +685,7 @@ fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: cr
 /// prints are drawn, and how far off.
 fn draw_surface_marks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
-    ui.label(RichText::new(t("graphics.surface_marks")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.surface_marks"));
     crate::gui::widgets::fitted_grid("surface_marks_levels", 2, ui).show(ui, |ui| {
         for level in crate::renderer::surface_marks::levels() {
             let sel = state.prefs.settings.surface_marks == level.id;
@@ -1141,7 +1141,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "bloom_strength");
-        ui.label(RichText::new(t("graphics.picture_look")).color(theme.text_secondary()).strong());
+        crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.picture_look"));
         draw_picture_look(ui, theme, state, Some(hint));
         draw_hdr_display(ui, theme, state, hint);
         draw_camera_blur(ui, theme, state, hint);

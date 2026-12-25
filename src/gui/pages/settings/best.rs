@@ -38,7 +38,7 @@ pub(super) fn draw_best(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, 
     }
     let small = |text: String| RichText::new(text).size(theme.font_size_small);
     let muted = |ui: &mut egui::Ui, text: String| ui.label(small(text).color(theme.text_muted()));
-    ui.label(RichText::new(t("graphics.best")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::named_rows::heading(ui, theme, t("graphics.best"));
     if state.prefs.settings.best.simple {
         muted(ui, t("graphics.best_simple").to_string());
         return;

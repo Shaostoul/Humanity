@@ -210,7 +210,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if let UpdateState::Available { ref release_notes, .. } = &state.updates.updater.state {
             if !release_notes.is_empty() {
                 ui.add_space(theme.spacing_md);
-                ui.label(RichText::new(t("app_update.notes")).color(theme.text_secondary()).strong());
+                crate::gui::widgets::named_rows::heading(ui, theme, t("app_update.notes"));
                 ui.add_space(theme.spacing_xs);
                 egui::Frame::NONE
                     .fill(theme.bg_sidebar_dark())
