@@ -8,6 +8,7 @@ use glam::{Quat, Vec3};
 use crate::engine::color::hsv_to_rgb;
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::home_spawn::spawn_home_machine_entity;
+use crate::engine::plot_gardens;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
@@ -695,7 +696,8 @@ pub(crate) fn machine_mesh(device: &wgpu::Device, shape: &str, size: (f32, f32, 
 /// inside a solid box; otherwise [`machine_mesh`]. `machine_type` is the
 /// catalog key (`mushroom_rack`). Both machine paths draw through this: the
 /// world load and the editor's rebuild. A grow `tower` is its column, reservoir and cups
-/// (`engine::grow_tower`, 2026-12-22).
+/// (`engine::grow_tower`, 2026-12-22). A bed, a tray or a field of soil is the boards round it, as in the gardens
+/// (`plot_gardens::bed_frame`, 2026-12-25), and wants their material (`boards_material`).
 pub(crate) fn machine_body_mesh(
     device: &wgpu::Device,
     grow_media: &[humanity_systems::grow_machines::GrowMedium],
@@ -709,12 +711,16 @@ pub(crate) fn machine_body_mesh(
         return Mesh::soft_edged(device, &v, &ix);
     }
     // The first medium that matches, the one the farm divides it by.
-    match grow_media.iter().find(|m| m.matches(machine_type)).filter(|m| m.stacked) {
-        Some(m) => {
+    match grow_media.iter().find(|m| m.matches(machine_type)) {
+        Some(m) if m.stacked => {
             let (v, ix) = crate::engine::plant_layout::shelf_rack_geometry(size, m.plots.max(1));
             Mesh::soft_edged(device, &v, &ix)
         }
-        None => machine_mesh(device, shape, size),
+        Some(m) if m.soil => {
+            let (v, ix) = plot_gardens::boards_mesh(&plot_gardens::bed_frame(Vec3::ZERO, 0.0, size));
+            Mesh::soft_edged(device, &v, &ix)
+        }
+        _ => machine_mesh(device, shape, size),
     }
 }
 
@@ -1207,9 +1213,13 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
                 let tower = crate::engine::grow_tower::Helix::of_machine(&tower_designs, ty);
                 bodies.of_shape(ty, &p.shape, p.size, || machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, ty, &p.shape, p.size))
             });
-        // The model's shared material, made above; none for a file with no picture, which draws in its
+        // The model's shared material, made above, or that of a bed's boards; none for a file with no picture, which draws in its
         // row's flat colour.
-        let textured_mat: Option<usize> = model_path.and_then(|m| state.machine_model_materials.get(m)).map(|k| k.slot);
+        let textured_mat: Option<usize> = match model_path {
+            Some(m) => state.machine_model_materials.get(m).map(|k| k.slot),
+            None if plot_gardens::is_boards(&state.gui_state.homes.grow_media, type_by_id.get(&p.id).map_or("", String::as_str)) => plot_gardens::boards_material(&mut gpu!(state).renderer),
+            None => None,
+        };
         // A model with a `physics.ron` beside it from NVIDIA SimReady (assets/model_physics.rs) says
         // on its walk-up card whose model it is: CC BY 4.0 asks for the credit "in any reasonable
         // manner", and the card is where the object is met. Its mass is NOT shown: NVIDIA's authored

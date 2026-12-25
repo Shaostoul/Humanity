@@ -1788,6 +1788,11 @@ Hence all the plants and art and animals."
   out. The showcase switch `lawns` "0" does too, to compare.
 - **Left**: a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
+- **A bed is boards round soil (2026-12-25).** Every raised bed was one plain block, olive in the light of the lawns. Near you it is now
+  two courses of rough larch 20 cm high nailed to a post in each corner, standing 3 cm over the soil, splashed and a little mossy at
+  the foot (`bed_boards` in `data/ship/looks.ron`; `bed_frame` and `boards_mesh` in `src/engine/plot_gardens.rs`). A garden's trained rows
+  hang on posts of the same wood, and the beds, trays and fields you place yourself are built so too. From far off a bed is still a box, in the
+  boards' colour. 96 triangles a bed, so 4,000 a garden, one draw as before.
 - **The crops in the beds have real leaves** (`crates/humanity-terrain/src/crop_mesh.rs`, `crops` in `data/plants_visual.ron`).
   The kitchen garden's beds were drawn with low-polygon models, a lettuce a metre across. Each of the 23 crops that the
   gardens are planned with is now built out of its parts, at a garden plant's own size: stems, vines over the soil,

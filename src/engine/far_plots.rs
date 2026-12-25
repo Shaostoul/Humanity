@@ -560,13 +560,14 @@ fn picture(p: &Picture, shared: &SharedPlaces, finishing: Option<&Finishing>, gr
             timber.extend(plot_gardens::row_boxes(dir, id).0);
             let job = plot_gardens::garden_job(id, &beds, &crop_of, &|m| plot_gardens::plots_in(&inputs.media, m), false);
             let built = job.map(|j| crate::engine::plant_pass::build_group(&j, &visuals, &mut lookup));
-            Some((at, plot_gardens::bed_colour(dir, &beds), plot_gardens::box_mesh(&timber), plot_gardens::bed_soil(&beds), built))
+            Some((at, plot_gardens::box_mesh(&timber), plot_gardens::bed_soil(&beds), built))
         })
         .collect();
     let (soil_rgb, soil_rough) = look_colour(looks, plot_gardens::BED_SOIL);
-    for (at, wood, timber, soil, built) in &grown {
+    let (wood_rgb, wood_rough) = look_colour(looks, plot_gardens::BED_BOARDS);
+    for (at, timber, soil, built) in &grown {
         let at = *at;
-        sheets.push(Sheet { vertices: &timber.0, indices: &timber.1, paint: flat(*wood, 0.9), at });
+        sheets.push(Sheet { vertices: &timber.0, indices: &timber.1, paint: flat(wood_rgb, wood_rough), at });
         sheets.push(Sheet { vertices: &soil.0, indices: &soil.1, paint: flat(soil_rgb, soil_rough), at });
         let Some(b) = built else { continue };
         for m in [&b.procedural, &b.rigid] {

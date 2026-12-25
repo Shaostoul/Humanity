@@ -551,8 +551,8 @@ pub fn bed_key(plan: &str) -> String {
 /// vertical, degrees, and its size along its own length, up and across, design metres.
 pub type TurnedBox = (Vec3, f32, (f32, f32, f32));
 
-/// The boxes of `beds`, each its machine's footprint and height. A lone plant stands in the ground
-/// and has none.
+/// The boxes of `beds` seen from far off, each its machine's footprint and height; near you each is its boards
+/// (`bed_frame`). A lone plant stands in the ground and has none.
 pub fn bed_boxes(beds: &[Bed]) -> Vec<TurnedBox> {
     beds.iter().filter(|b| b.machine.is_some()).map(|b| (b.pos, b.yaw_deg, b.size)).collect()
 }
@@ -568,8 +568,57 @@ pub fn row_boxes(data_dir: &std::path::Path, plan: &str) -> (Vec<TurnedBox>, Vec
 
 /// The look of the soil in a bed, a row of data/ship/looks.ron.
 pub(crate) const BED_SOIL: &str = "bed_soil";
+/// The look of the boards round a bed and of a trained row's posts, a row of data/ship/looks.ron.
+pub(crate) const BED_BOARDS: &str = "bed_boards";
 /// How thick the boards round a bed are, metres (a 38 mm plank, the common raised bed's).
 const BED_BOARD_M: f32 = 0.04;
+/// How high one of its boards is, metres: `BED_BOARDS`' own.
+const BED_COURSE_M: f32 = 0.2;
+/// How far the boards stand over the soil, metres: a bed is filled to a little under its rim.
+const BED_RIM_M: f32 = 0.03;
+/// The posts its boards are nailed to, inside its corners: how thick, and how far they stand over the boards, metres.
+const BED_POST_M: f32 = 0.07;
+const BED_POST_OVER_M: f32 = 0.02;
+
+/// What stands round the soil of a bed of `size` at `pos`: its two long sides, its two ends between them, and a post in
+/// each corner. No plain block (2026-12-25).
+pub fn bed_frame(pos: Vec3, yaw_deg: f32, size: (f32, f32, f32)) -> Vec<TurnedBox> {
+    let (w, h, d) = size;
+    let turn = Quat::from_rotation_y(yaw_deg.to_radians());
+    let at = |x: f32, z: f32| pos + turn * Vec3::new(x, 0.0, z);
+    let (high, t) = (h + BED_RIM_M, BED_BOARD_M);
+    let (side, end) = ((d - t) * 0.5, (w - t) * 0.5);
+    let post = (w * 0.5 - t - BED_POST_M * 0.5, d * 0.5 - t - BED_POST_M * 0.5);
+    let mut out = Vec::with_capacity(8);
+    for s in [-1.0f32, 1.0] {
+        out.push((at(0.0, s * side), yaw_deg, (w, high, t)));
+        out.push((at(s * end, 0.0), yaw_deg + 90.0, (d - 2.0 * t, high, t)));
+        out.extend([-1.0f32, 1.0].map(|e| (at(s * post.0, e * post.1), yaw_deg, (BED_POST_M, high + BED_POST_OVER_M, BED_POST_M))));
+    }
+    out
+}
+
+/// Pieces of wood as one mesh in the `BED_BOARDS` look: `box_mesh`, its uv metres of board, the first way along the
+/// grain, which runs along the longer side of each face. A face as high as a board or higher is a whole number of them, a
+/// narrower one the middle of one board, and each piece is of other boards than the next.
+pub fn boards_mesh(pieces: &[TurnedBox]) -> (Vec<Vertex>, Vec<u32>) {
+    let (mut vs, is) = box_mesh(pieces);
+    for (face, corners) in vs.chunks_exact_mut(4).enumerate() {
+        let p = [0, 1, 2, 3].map(|k| Vec3::from(corners[k].position));
+        let (a, b) = (p[1] - p[0], p[3] - p[0]);
+        let (long, short, swapped) = if a.length() >= b.length() { (a.length(), b.length(), false) } else { (b.length(), a.length(), true) };
+        let boards = (short / BED_COURSE_M).round();
+        let across = |v: f32| if boards >= 1.0 { v * boards * BED_COURSE_M } else { BED_COURSE_M * 0.5 + (v - 0.5) * short };
+        // Whole boards along and pairs of them up, so that the ends stay where they are (every other row is half a board on).
+        let piece = (face / 6) as f32;
+        let from = (0.2 + 3.0 * (piece % 7.0), 2.0 * BED_COURSE_M * (piece % 5.0));
+        for (k, (x, y)) in [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)].into_iter().enumerate() {
+            let (u, v) = if swapped { (y, x) } else { (x, y) };
+            corners[k].uv = [from.0 + u * long, from.1 + across(v)];
+        }
+    }
+    (vs, is)
+}
 
 /// The soil that fills `beds` (each a machine's; a lone plant has none), one quad a bed inside its
 /// boards, `SLAB_DRAW_LIFT_M` over its top, where its plants stand (`plant_layout::plot_rects`), its
@@ -639,7 +688,7 @@ thread_local! {
 fn placed_beds(placed: &[crate::engine::state::GrowSpot], media: &[humanity_systems::grow_machines::GrowMedium], cut: &crate::engine::editor::Cuts) -> Vec<Bed> {
     placed
         .iter()
-        .filter(|g| media.iter().find(|m| m.matches(&g.ty)).is_some_and(|m| m.soil) && !cut.hides(g.pos))
+        .filter(|g| is_boards(media, &g.ty) && !cut.hides(g.pos))
         .map(|g| Bed { machine: Some(g.ty.clone()), crop: None, pos: g.pos, yaw_deg: g.yaw, size: g.size, growth: None })
         .collect()
 }
@@ -689,6 +738,31 @@ fn prepare_placed_soil(state: &mut EngineState) {
     }
 }
 
+/// The material every bed's boards are drawn in (`BED_BOARDS`), a bed you place too, made at the first call; None when the
+/// looks do not read, and the bed keeps its row's flat colour.
+pub(crate) fn boards_material(renderer: &mut crate::renderer::Renderer) -> Option<usize> {
+    let have = PLANTED.with(|p| p.borrow().boards);
+    if have.is_some() {
+        return have;
+    }
+    match ShipLooks::load(&humanity_core::storage::data_dir()) {
+        Ok(looks) => {
+            let m = in_look(renderer, None, looks.of(BED_BOARDS));
+            PLANTED.with(|p| p.borrow_mut().boards = Some(m));
+            Some(m)
+        }
+        Err(e) => {
+            log::warn!("plot gardens: the beds' boards have no look: {e}");
+            None
+        }
+    }
+}
+
+/// Whether a machine of type `ty` is boards round soil.
+pub(crate) fn is_boards(media: &[humanity_systems::grow_machines::GrowMedium], ty: &str) -> bool {
+    media.iter().find(|m| m.matches(ty)).is_some_and(|m| m.soil)
+}
+
 /// Work out the plots' plans and ground (`prepare_planted`), then make (or, with the reuse switch
 /// off, make again) each planted garden's bed mesh and its material, once a frame before the plants
 /// are planned and drawn (`home_meshes::rebuild_plant_meshes`).
@@ -709,44 +783,31 @@ pub(crate) fn prepare(state: &mut EngineState) {
         }
         let beds = plan_beds(&data_dir, plan, &state.gui_state.homes.grow_media);
         let (posts, wires) = row_boxes(&data_dir, plan);
-        let mut timber = bed_boxes(&beds);
-        timber.extend(posts);
-        // The machine's own colour, as a bed you place is drawn (home_meshes, the machines), on the
-        // beds and the posts; the wires are bright steel.
-        let c = bed_colour(&data_dir, &beds);
-        let BedMeshes { boxes: have, soil } = have.unwrap_or_default();
-        let mut have = have.into_iter();
-        let mut slots = Vec::new();
-        for (boxes, rgb, metallic, roughness) in [(timber, c, 0.1, 0.7), (wires, WIRE_RGB, 0.8, 0.4)] {
-            if boxes.is_empty() {
-                continue;
-            }
-            let (v, i) = box_mesh(&boxes);
-            let mesh = crate::renderer::mesh::Mesh::soft_edged(&gpu!(state).renderer.device, &v, &i);
-            slots.push(match have.next() {
-                Some((mi, ma)) => {
-                    gpu!(state).renderer.replace_mesh(mi, mesh);
-                    gpu!(state).renderer.update_material_typed(ma, [rgb[0], rgb[1], rgb[2], 1.0], metallic, roughness, 0.0);
-                    (mi, ma)
+        let mut boards: Vec<TurnedBox> = beds.iter().filter(|b| b.machine.is_some()).flat_map(|b| bed_frame(b.pos, b.yaw_deg, b.size)).collect();
+        boards.extend(posts);
+        let have = have.unwrap_or_default();
+        let renderer = &mut gpu!(state).renderer;
+        boards_material(renderer);
+        let (soft, plain) = (crate::renderer::mesh::Mesh::soft_edged, crate::renderer::mesh::Mesh::from_vertices);
+        let mut lay = |(v, i): (Vec<Vertex>, Vec<u32>), make: fn(&wgpu::Device, &[Vertex], &[u32]) -> crate::renderer::mesh::Mesh, had: Option<usize>| {
+            (!i.is_empty()).then(|| {
+                let mesh = make(&renderer.device, &v, &i);
+                match had {
+                    Some(m) => {
+                        renderer.replace_mesh(m, mesh);
+                        m
+                    }
+                    None => renderer.add_mesh(mesh),
                 }
-                None => {
-                    let ma = gpu!(state).renderer.add_material_typed([rgb[0], rgb[1], rgb[2], 1.0], metallic, roughness, 0.0);
-                    (gpu!(state).renderer.add_mesh(mesh), ma)
-                }
-            });
-        }
-        let (v, i) = bed_soil(&beds);
-        let soil = (!i.is_empty()).then(|| {
-            let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &v, &i);
-            match soil {
-                Some(m) => {
-                    gpu!(state).renderer.replace_mesh(m, mesh);
-                    m
-                }
-                None => gpu!(state).renderer.add_mesh(mesh),
-            }
+            })
+        };
+        let boards = lay(boards_mesh(&boards), soft, have.boards);
+        let soil = lay(bed_soil(&beds), plain, have.soil);
+        let wires = lay(box_mesh(&wires), soft, have.wires.map(|w| w.0)).map(|mesh| {
+            let [r, g, b] = WIRE_RGB;
+            (mesh, have.wires.map_or_else(|| renderer.add_material_typed([r, g, b, 1.0], 0.8, 0.4, 0.0), |w| w.1))
         });
-        BEDS.with(|b| b.borrow_mut().insert(bk, BedMeshes { boxes: slots, soil }));
+        BEDS.with(|b| b.borrow_mut().insert(bk, BedMeshes { boards, wires, soil }));
     }
     let far = far_gardens(state);
     prepare_far(state, &far);
@@ -756,12 +817,13 @@ pub(crate) fn prepare(state: &mut EngineState) {
 /// Galvanized wire's grey.
 const WIRE_RGB: [f32; 3] = [0.62, 0.64, 0.66];
 
-/// What a garden's beds are drawn as: the meshes and materials of its timber and then its wires, none
-/// for a garden with neither, and the mesh of the soil in its beds, drawn in the `BED_SOIL` look's
-/// one material (`Planted::soil`).
+/// What a garden's beds are drawn as, each part None in a garden without it: the mesh of their boards and its trained rows'
+/// posts, in the `BED_BOARDS` look's one material (`Planted::boards`); the mesh and material of those rows' wires, bright
+/// steel; and the mesh of the soil in the beds, in the `BED_SOIL` look's (`Planted::soil`).
 #[derive(Debug, Clone, Default)]
 struct BedMeshes {
-    boxes: Vec<(usize, usize)>,
+    boards: Option<usize>,
+    wires: Option<(usize, usize)>,
     soil: Option<usize>,
 }
 
@@ -770,13 +832,9 @@ thread_local! {
     static BEDS: std::cell::RefCell<std::collections::HashMap<String, BedMeshes>> = std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
-/// The colour of the first bed's machine in the catalog, else a timber brown.
-pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
-    let defs = humanity_ship::machines::catalog::MachineCatalog::load(Some(&data_dir.join("machines"))).defs();
-    beds.iter()
-        .find_map(|b| defs.get(b.machine.as_ref()?))
-        .map(|d| [d.color.0, d.color.1, d.color.2])
-        .unwrap_or([0.55, 0.42, 0.25])
+/// The colour of a bed's boards from far off (`BED_BOARDS`), linear.
+pub(crate) fn boards_colour(data_dir: &std::path::Path) -> [f32; 3] {
+    ShipLooks::load(data_dir).map_or([0.33, 0.2, 0.11], |looks| crate::engine::far_plots::from_afar(looks.of(BED_BOARDS)).0)
 }
 
 /// THE GROUND of every planted plot in the home frame, one mesh a look (data/ship/looks.ron's
@@ -865,6 +923,8 @@ struct Planted {
     slots: BTreeMap<String, (usize, usize)>,
     /// The material the soil in the beds is drawn in (`BED_SOIL`), once the looks have read.
     soil: Option<usize>,
+    /// And the boards round them (`BED_BOARDS`, `boards_material`).
+    boards: Option<usize>,
     /// This frame's draws: each look with ground, its (mesh, material).
     drawn: Vec<(usize, usize)>,
 }
@@ -1028,6 +1088,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
             g.drawn.push((mesh, material));
         }
         g.soil = Some(in_look(renderer, g.soil, looks.of(BED_SOIL)));
+        g.boards = Some(in_look(renderer, g.boards, looks.of(BED_BOARDS)));
         g.built_from = Some(built_from);
     });
 }
@@ -1170,11 +1231,11 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
     });
     let eye = state.home_frame().to_home(state.camera.effective_position());
     let pass = &state.garden_draw.plants;
-    let soil_material = PLANTED.with(|p| p.borrow().soil);
+    let (soil_material, boards_material) = PLANTED.with(|p| (p.borrow().soil, p.borrow().boards));
     let slots = |k: &str| -> Option<Vec<(usize, usize)>> {
         if k.ends_with(":beds") {
-            let BedMeshes { boxes, soil } = BEDS.with(|b| b.borrow().get(k).cloned())?;
-            Some(boxes.into_iter().chain(soil.zip(soil_material)).collect())
+            let BedMeshes { boards, wires, soil } = BEDS.with(|b| b.borrow().get(k).cloned())?;
+            Some(boards.zip(boards_material).into_iter().chain(wires).chain(soil.zip(soil_material)).collect())
         } else {
             pass.slots_of(k)
         }
@@ -1595,7 +1656,50 @@ mod tests {
         assert!(plan_beds(&scratch, KITCHEN, &media).is_empty(), "with no plans, a kind has no garden");
     }
 
-    /// A BED IS A CLOSED BOX WITH SOIL IN IT (2026-12-22): every face of a bed is wound to face out,
+    /// A BED NEAR YOU IS BOARDS ROUND SOIL (2026-12-25), turned or not: no wider than its machine, open above, its soil a
+    /// little under its rim and reaching the boards on every side, a post in each corner; each face is wound to face out;
+    /// and the boards' look lies on it as wood does, the grain along the longer side, each face as many whole boards as fit.
+    #[test]
+    fn a_bed_near_you_is_boards_round_soil() {
+        for yaw in [0.0f32, 30.0, 90.0] {
+            let b = Bed { machine: Some("grow_bed".into()), crop: None, pos: Vec3::new(6.0, 0.5, 12.0), yaw_deg: yaw, size: (2.0, 0.4, 1.0), growth: None };
+            let back = Quat::from_rotation_y(-yaw.to_radians());
+            let own = |v: &Vertex| back * (Vec3::from(v.position) - b.pos);
+            let frame = bed_frame(b.pos, b.yaw_deg, b.size);
+            let (vs, is) = boards_mesh(&frame);
+            assert_eq!(is.len() / 3, 8 * 12, "four boards and four posts");
+            for t in is.chunks(3) {
+                let [p, q, r] = [t[0], t[1], t[2]].map(|k| Vec3::from(vs[k as usize].position));
+                assert!((q - p).cross(r - p).dot(Vec3::from(vs[t[0] as usize].normal)) > 0.0, "turned {yaw}: a face is wound away");
+            }
+            let (lo, hi) = vs.iter().map(own).fold((Vec3::MAX, Vec3::MIN), |(lo, hi), p| (lo.min(p), hi.max(p)));
+            assert!((lo - Vec3::new(-1.0, 0.0, -0.5)).length() < 1.0e-4 && (hi - Vec3::new(1.0, 0.45, 0.5)).length() < 1.0e-4, "turned {yaw}: from {lo} to {hi}");
+            // Nothing lies over the soil but the posts in its corners.
+            let (soil, _) = bed_soil(std::slice::from_ref(&b));
+            let edge = soil.iter().map(own).fold(Vec3::ZERO, |m, p| m.max(p.abs()));
+            assert!((edge - Vec3::new(0.96, 0.4 + SLAB_DRAW_LIFT_M, 0.46)).length() < 1.0e-4, "the soil reaches {edge}");
+            let over = |p: Vec3| p.x.abs() < 0.96 - BED_POST_M - 1.0e-4 && p.z.abs() < 0.46 - BED_POST_M - 1.0e-4;
+            assert!(!vs.iter().map(own).any(over), "turned {yaw}: wood stands in the middle of the soil");
+            for face in vs.chunks_exact(4) {
+                let p = [0, 1, 2, 3].map(|k| Vec3::from(face[k].position));
+                let uv = [0, 1, 2, 3].map(|k| glam::Vec2::from(face[k].uv));
+                let (lo, hi) = uv.iter().fold((uv[0], uv[0]), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
+                let sides = [(p[1] - p[0]).length(), (p[3] - p[0]).length()];
+                let (long, short) = (sides[0].max(sides[1]), sides[0].min(sides[1]));
+                assert!((hi.x - lo.x - long).abs() < 1.0e-3, "{long} m of grain and not {}", hi.x - lo.x);
+                let (first, last) = (lo.y / BED_COURSE_M, hi.y / BED_COURSE_M);
+                if short < BED_COURSE_M * 0.5 {
+                    assert!((hi.y - lo.y - short).abs() < 1.0e-3 && (first + 1.0e-3).floor() == (last - 1.0e-3).floor(), "a narrow piece of one board: {first} to {last}");
+                } else {
+                    assert!((first - first.round()).abs() < 1.0e-3 && (last - last.round()).abs() < 1.0e-3 && last - first > 0.99, "whole boards: {first} to {last}");
+                }
+            }
+        }
+        let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+        assert_eq!(looks.of(BED_BOARDS).size_m.1 as f32, BED_COURSE_M, "a board of the look is a board of the bed");
+    }
+
+    /// FROM FAR OFF A BED IS A CLOSED BOX WITH SOIL IN IT (2026-12-22): every face of a bed is wound to face out,
     /// so its lid is drawn; the soil lies inside its boards on every side, over the lid and no more
     /// than 2 cm over it, faces up, and covers most of the bed, a turned bed's too; and a lone plant
     /// brings neither.

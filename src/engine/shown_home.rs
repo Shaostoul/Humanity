@@ -26,6 +26,7 @@ use crate::engine::home_meshes::{grow_spot, machine_body_mesh, new_slot, park_sl
 use crate::engine::interact::{ObjectRef, Placed};
 use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
 use crate::engine::open_rooms::rooms_of;
+use crate::engine::plot_gardens;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::gui::TowerConfig;
 use crate::net::household::HeldPermit;
@@ -333,7 +334,9 @@ fn bodies(state: &mut EngineState, made: &mut Made, piece: &Shown) -> Vec<Body> 
         }
     } else {
         let tower = crate::engine::grow_tower::Helix::of_machine(&made.towers, &piece.kind);
-        out.push((machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, &piece.kind, &p.shape, p.size), None, false));
+        let mesh = machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, &piece.kind, &p.shape, p.size);
+        let boards = plot_gardens::is_boards(&state.gui_state.homes.grow_media, &piece.kind).then(|| plot_gardens::boards_material(&mut gpu!(state).renderer)).flatten();
+        out.push((mesh, boards, false));
     }
     let mut got = Vec::with_capacity(out.len());
     for (mesh, look, clear) in out {
