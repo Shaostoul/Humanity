@@ -193,6 +193,8 @@ pub(crate) fn systems_slice(parts: SimParts<'_>, clock: &FrameClock, site: &Fall
     // A death the tick recorded, and the packs Realistic deaths leave (before the
     // periodic save below, so no save holds a death with a full backpack).
     crate::engine::death_pack::after_tick(world, data, gui, world_loaded, world_dt, site);
+    // What was put down and has lain about too long comes home (2026-12-23).
+    crate::engine::giving::after_tick(world, data, gui, world_loaded, world_dt);
     // Backpack overflow from "Take to backpack" goes back to the
     // container it came from (2026-09-25; it used to vanish).
     let returned: Vec<(String, u32)> = data

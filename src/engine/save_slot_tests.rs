@@ -65,6 +65,8 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 /// The start asked for was the Cabin until the seed ship's cabins were deleted on 2026-12-18; since,
 /// a second kind of home made for the test (`second_kind`: a start with its own kit and no
 /// opening), because the shipped starts file has one start.
+///
+/// RED 2026-12-23 with a hammer crosses over.
 #[test]
 fn a_fresh_server_save_carries_only_the_look() {
     let data_dir = data_dir();
@@ -87,7 +89,11 @@ fn a_fresh_server_save_carries_only_the_look() {
     }
     world.get::<&mut Name>(player).unwrap().0 = "Ann".into();
     world.get::<&mut humanity_core::ecs::components::Appearance>(player).unwrap().height_scale = 1.2;
-    world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap().equipped.insert("chest".into(), "work_jacket".into());
+    {
+        let mut worn = world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap();
+        worn.put_on("chest", "work_jacket".into(), 0, 0);
+        worn.put_on("grip_r", "hammer_0".into(), 40, 2);
+    }
     world.get::<&mut Health>(player).unwrap().current = 20.0;
     world.spawn((CropInstance {
         crop_def_id: "tomato".into(),
@@ -142,6 +148,9 @@ fn a_fresh_server_save_carries_only_the_look() {
         .expect("a fresh save is made and taken up");
     take_up_after_home(&mut world, &data, &mut gui, &taken, &look);
     assert!(taken.fresh, "there was no save of this server yet");
+    let worn = world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap().equipped.clone();
+    assert_eq!(worn, std::collections::HashMap::from([("chest".to_string(), "work_jacket".to_string())]), "the look, and not the hammer in your hand at home");
+    assert_eq!((&taken.save.outfit.equipped, &gui.player.outfit.equipped), (&worn, &worn));
 
     let cabin = starts.get(kind).expect("the second kind's start");
     let kit = summed(&cabin.kit);
@@ -253,6 +262,8 @@ fn the_slot_follows_the_pairing_not_a_step_out() {
 /// it is taken up again, as at a launch: a fresh home of its start with the character from the file,
 /// never what the server's world held (a character-only apply would have left the server's
 /// backpack in your own home). The file keeps its progress.
+///
+/// RED 2026-12-23 with the save comes in bare hands.
 #[test]
 fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home() {
     let data_dir = data_dir();
@@ -261,7 +272,9 @@ fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home(
     saved.inventory = vec![("gold_beads_g".into(), 7)];
     saved.character_name = "Ann".into();
     saved.settled_gifts = vec!["t1".into()];
+    saved.outfit.put_on("grip_r", "hammer_0".into(), 40, 2);
     let applied = what_to_apply(&data_dir, &starts, &saved, true);
+    assert_eq!(applied.outfit, saved.outfit, "what they wear and hold there is theirs");
     assert_eq!(summed(&applied.inventory), summed(&starts.get("homestead").unwrap().kit), "the default home's kit");
     assert_eq!((applied.kind.as_str(), applied.character_name.as_str()), ("offline", "Ann"));
     assert_eq!(applied.settled_gifts, vec!["t1".to_string()], "no old gift settles twice");

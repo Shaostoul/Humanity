@@ -1570,15 +1570,21 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         ui.add_space(theme.spacing_xs);
         let name = if mount { humanity_core::i18n::t_dyn(&format!("characters.mount_{slot}")).to_string() } else { cap(slot) };
         ui.label(RichText::new(name).color(theme.text_secondary()));
+        // A thing is worn there, not a look: it stays on until it is taken off in the world.
+        if let Some(id) = current.as_deref().filter(|id| !humanity_core::cosmetics::is_look(id)) {
+            let name = state.prefs.item_registry.items.get(id).map_or(id, |d| d.name.as_str());
+            ui.label(RichText::new(tf("characters.wears_a_thing", &[("item", &name)])).color(theme.text_muted()));
+            continue;
+        }
         ui.horizontal_wrapped(|ui| {
             if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.take_off_hint").clicked() {
-                state.player.outfit.equipped.remove(slot);
+                state.player.outfit.take_off(slot);
                 state.player.outfit_dirty = true;
             }
             for (id, name) in &items {
                 let selected = current.as_deref() == Some(id.as_str());
                 if ui.selectable_label(selected, name).hint("characters.wear_hint").clicked() {
-                    state.player.outfit.equipped.insert(slot.to_string(), id.clone());
+                    state.player.outfit.put_on(slot, id.clone(), 0, 0);
                     state.player.outfit_dirty = true;
                 }
             }
