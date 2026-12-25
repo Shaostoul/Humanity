@@ -288,6 +288,12 @@ pub(crate) fn sweep_cleaned(state: &mut GuiState) {
     state.tools.files.last_sweep = Some(std::time::Instant::now());
     let in_use: Vec<std::path::PathBuf> = state.tools.files.uploads.iter().map(|e| e.record.path.clone()).chain(state.tools.files.unfinished.iter().map(|u| u.path.clone())).collect();
     crate::net::file_clean::sweep_cleaned(&crate::net::file_clean::cleaned_dir(), &in_use, 10 * minute);
+    // A copy of the home made ready to post, a day after: the server keeps an upload waiting to be published as long. One in the
+    // open form is not an upload yet.
+    if state.tools.files.form.is_none() {
+        let endings = [humanity_systems::home_copy::ENDING, "png"];
+        crate::net::file_clean::sweep_homes(&crate::net::file_clean::posted_homes_dir(), &endings, &in_use, 24 * 60 * minute);
+    }
 }
 
 /// One event from upload `local`'s worker.

@@ -55,7 +55,7 @@ pub(crate) fn poll(state: &mut EngineState) {
         state.gui_state.shell.pending_notices.push(i18n::tf("home_look.not_opened", &[("why", &why)]));
     }
     if ask == Some(Ask::Post) {
-        if let Err(why) = post(&mut state.gui_state, &humanity_core::storage::data_dir().join("shared_homes")) {
+        if let Err(why) = post(&mut state.gui_state, &crate::net::file_clean::posted_homes_dir()) {
             state.gui_state.shell.pending_notices.push(i18n::tf("home_look.not_posted", &[("why", &why)]));
         }
     }
