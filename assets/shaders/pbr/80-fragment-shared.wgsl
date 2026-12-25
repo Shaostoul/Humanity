@@ -517,6 +517,52 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
 }
 
+// ── THE STRIP OF LIGHT HAS A LENGTH (2026-12-24) ──
+// The key light above is the strip taken as the one point of the axis straight overhead, so a wall that faces
+// ALONG the ship got none of the ship's own day: its light was the floor's, green over gardens. A strip that
+// shines evenly all round lights such a wall from its whole length before it. What a surface gets of it over what
+// that one point gives (irradiance over pi; `key` is the light on the floor): each metre of the strip sends
+// sin(angle to it) toward you and falls with the square of the way, so with x the way along in distances from
+// the axis, (rise + ahead x) / (1 + x^2)^2 added up over the stretch in front of the surface, over the pi / 2 the
+// floor gets. A wall on the floor gets up to 1 / pi, 32%, of the floor's light (18% halfway along the two rings, whose
+// strip ends); the disc's face a third of the way out 95%.
+// Never less than the one point gives, so a day stays as bright beside a ring's end as in its middle.
+// camera.ring_shade row 2 = the strip's ends along the axis, how much of its light goes out this way (0 aims it all
+// at the floors), its half width (data/ship/sunline.ron). plant_impostor.wgsl has the same.
+fn ring_along(p: vec3<f32>, n: vec3<f32>, key: vec3<f32>) -> vec3<f32> {
+    let strip = camera.ring_shade[2];
+    let deck = camera.ring_shade[0].w;
+    if (deck < 1.0 || strip.z <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = max(length(up), 1.0e-3);
+    if (t < strip.x || t > strip.y || r > deck + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0)) {
+        return vec3<f32>(0.0);
+    }
+    let rise = dot(n, up) / r;
+    let ahead = dot(n, along);
+    // The stretch of it in front of the surface, in distances from the axis.
+    let off = max(r, strip.w);
+    var a = (strip.x - t) / off;
+    var b = (strip.y - t) / off;
+    if (ahead > 1.0e-4) {
+        a = max(a, -rise / ahead);
+    } else if (ahead < -1.0e-4) {
+        b = min(b, -rise / ahead);
+    }
+    if (b <= a) {
+        return vec3<f32>(0.0);
+    }
+    let wa = 1.0 / (1.0 + a * a);
+    let wb = 1.0 / (1.0 + b * b);
+    let all = 0.31831 * (rise * (b * wb + atan(b) - a * wa - atan(a)) + ahead * (wa - wb));
+    return key * (max(all - max(rise, 0.0), 0.0) * strip.z * min(deck / off, 100.0) / 3.14159265);
+}
+
 // What a coated surface shows of those two lights: a tenth to a thirtieth of them face on and far
 // more at a grazing angle, by the fitted curve for a rough coat (Karis, "Physically Based Shading on
 // Mobile", 2014). It is what gives a dark bronze column its shape in the shade: its paint sends back
@@ -818,6 +864,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
+    let bsun_open = g_key.rgb * sun_shown(g_key.w);
     // A face turned away from it gets none, whatever its shadow says, so it is not looked up there (but
     // for skin, which takes light in past the edge of its own shade: g_soft_low).
     let sun_lit = max(sun_ndl, g_soft_low);
@@ -1125,6 +1172,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         for (var k = 0u; k < 2u; k = k + 1u) {
             let n = to * 0.8165 + way * select(-0.57735, 0.57735, k == 0u);
             indirect = select(indirect, vec3<f32>(0.0), k == 0u) + ring_env(in.world_position, n, seen) * 0.5;
+            indirect = indirect + ring_along(in.world_position, n, bsun_open) * (seen.x * 0.5);
             gloss = gloss + ring_gloss(in.world_position, n, view_dir, f0, SHIP_BAR_ROUGH, seen) * 0.5;
         }
         indirect = max(indirect, floor_light);
@@ -1162,7 +1210,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }
             deck = seen;
-            room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
+            room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
             lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
@@ -1202,7 +1250,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // The bars over it, lit as paint is, but for the shadows on them.
         let bars = metallic;
         if (bars > 0.0) {
-            let falls = ring_env(in.world_position, normal, vec4<f32>(1.0)) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
+            let falls = ring_env(in.world_position, normal, vec4<f32>(1.0)) + ring_along(in.world_position, normal, bsun_open) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
             shown = mix(shown, s.albedo * falls, bars);
             stops = mix(stops, 1.0, bars);
         }

@@ -15,6 +15,14 @@
 //   night_h   evening turns to night: the 8-hour night, at most 1 lux in sleeping rooms (3.13)
 //   ramp_h    how long each change takes, centred on its hour
 //
+// THE STRIP ITSELF:
+//   along         how much of its light goes out along the ship, 0 to 1. A strip that shines evenly all round (1)
+//                 lights a wall facing the bow or the stern too: 18 to 32% of the floor's light down there, more
+//                 nearer the axis, so a street's cross fronts and the disc's face have the day's own white light.
+//                 0 aims all of it straight down at the floors, as master plan 3.22.9 draws it, and such a wall
+//                 has only what the floor sends back.
+//   strip_half_m  half the lit strip's width in metres: the beam round the spine, 300 m in radius (master plan 1.26)
+//
 // EACH LEVEL:
 //   colour    linear RGB, the brightest channel 1; each is a black body on the Planckian locus at
 //             the colour temperature named (CIE 1931 chromaticity, through the IEC 61966-2-1
@@ -39,6 +47,8 @@
     dusk_h: 19.0,
     night_h: 22.0,
     ramp_h: 0.5,
+    along: 1.0,
+    strip_half_m: 300.0,
     day: (colour: (1.0, 0.944, 0.992), lux: 32000.0),
     evening: (colour: (1.0, 0.415, 0.099), lux: 10.0),
     night: (colour: (1.0, 0.312, 0.033), lux: 0.25),
