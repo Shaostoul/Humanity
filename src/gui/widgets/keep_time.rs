@@ -68,7 +68,7 @@ pub fn picker(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, hin
     // The unit last chosen here, so that typing 60 on the way to 600 minutes does not become an hour.
     // It gives way once the time is no whole number of it (another room, a Save by someone else).
     let chosen: Option<Unit> = ui.data(|d| d.get_temp(id));
-    let unit = |m: i64| chosen.filter(|u| m % u.minutes() == 0).unwrap_or(Unit::of(m).0);
+    let unit = |m: i64| chosen.filter(|_| false).unwrap_or(Unit::of(m).0);
     let now = match *minutes {
         None if server.is_some() => Choice::AsServer,
         None | Some(0) => Choice::Always,

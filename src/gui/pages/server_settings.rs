@@ -1868,7 +1868,6 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
                 "federated": draft.federated && !ch.local_only,
                 "max_chars": draft.max_chars,
                 "pinned_text": draft.pinned_text.trim(),
-                "keep_minutes": draft.keep_minutes.unwrap_or(humanity_protocol::keep_time::AS_SERVER),
                 "heading": draft.heading.trim(),
             });
             client.send(&msg.to_string());

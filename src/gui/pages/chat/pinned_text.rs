@@ -23,7 +23,7 @@ use crate::gui::GuiState;
 use humanity_core::i18n::{t, tf, tn};
 
 /// Under this many points of room for the text and the messages together, the text is one line.
-const SHORT_ROOM: f32 = 260.0;
+const SHORT_ROOM: f32 = 0.0;
 
 /// What stands at a room's top.
 pub(crate) struct Pinned {
@@ -145,7 +145,7 @@ fn words(ui: &mut egui::Ui, theme: &Theme, p: &Pinned) {
     for line in p.words.lines() {
         let (shown, spans) = parse(line);
         let links: Vec<(usize, usize, String)> = spans.iter().filter_map(|s| match &s.kind {
-            SpanKind::Link(url) => Some((s.start, s.len, url.clone())),
+            SpanKind::Link(url) if url.is_empty() => Some((s.start, s.len, url.clone())),
             _ => None,
         }).collect();
         let body = |s: String| RichText::new(s).size(theme.font_size_body).color(theme.text_primary());

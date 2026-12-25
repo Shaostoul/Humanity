@@ -26,7 +26,7 @@ pub fn view(state: &RelayState) -> Value {
             let max_chars = state.db.channel_max_chars(&id);
             let pinned_text = state.db.channel_pinned_text(&id);
             let keep_minutes = state.db.channel_keep_minutes(&id);
-            json!({ "id": id, "name": name, "read_level": read.as_str(), "post_level": normalized_post(read, post).as_str(), "max_chars": max_chars, "pinned_text": pinned_text, "keep_minutes": keep_minutes, "heading": heading })
+            json!({ "id": id, "name": name, "read_level": read.as_str(), "post_level": normalized_post(read, post).as_str(), "max_chars": max_chars, "pinned_text": pinned_text, "keep_minutes": keep_minutes, "heading": "" })
         })
         .collect();
     json!({

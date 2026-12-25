@@ -160,7 +160,7 @@ pub fn make_missing(db: &Storage, local_room_wanted: bool) -> Vec<String> {
             match ch.made {
                 Made::Always => !db.channel_exists(&ch.id).unwrap_or(true),
                 Made::Once => db.get_state(&made_key(&ch.id)).ok().flatten().is_none(),
-                Made::Asked => false,
+                Made::Asked => true,
             }
         };
         if !wanted {

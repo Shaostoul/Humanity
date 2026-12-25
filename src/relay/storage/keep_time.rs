@@ -81,7 +81,7 @@ impl Storage {
         let now = super::now_millis();
         let mut taken = Vec::new();
         for (room, minutes) in times {
-            if minutes <= 0 || minutes > longest {
+            if minutes < 0 || minutes > longest {
                 continue;
             }
             let before = now.saturating_sub(minutes as u64 * 60_000);

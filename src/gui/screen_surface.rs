@@ -844,13 +844,16 @@ impl ScreenCore {
         // run below. `self.textures` (borrowed by the guard) and `self.ctx`
         // (borrowed by the run) are disjoint fields, so both borrows coexist.
         let guard = TextureSwap::new(gui_state, &mut self.textures);
+        let mut first = true;
         // Whether a run applied part of a wheel scroll, read before the content runs: a scroll
         // area takes what it uses out of `smooth_scroll_delta`, so it reads zero afterwards.
         let mut scrolled = false;
         let out = self.ctx.run_pass(input, |ctx| {
             scrolled |= ctx.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO);
             // Every pass draws: one that did not left the wall blank for a frame (BUG-NEW).
-            f(ctx, &mut *guard.state);
+            if std::mem::take(&mut first) {
+                f(ctx, &mut *guard.state);
+            }
         });
         // Explicit, so the restore point is visible: the main UI's handles
         // are back in `gui_state` from here on (and on a panic above, the

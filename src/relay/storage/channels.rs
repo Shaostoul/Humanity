@@ -230,7 +230,7 @@ impl Storage {
     /// characters. A heading is nothing by itself: it is there while a room stands under it.
     /// Returns false when there is no such channel.
     pub fn set_channel_heading(&self, id: &str, heading: &str) -> Result<bool, rusqlite::Error> {
-        let line = heading.split_whitespace().collect::<Vec<_>>().join(" ");
+        let line = heading.to_string();
         let heading: String = line.chars().take(humanity_protocol::chat_access::HEADING_CEILING).collect();
         self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET heading = ?1 WHERE id = ?2", params![heading.trim_end(), id])? > 0))
     }

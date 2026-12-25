@@ -20,7 +20,7 @@ pub(super) fn grouped(rooms: &[ChatChannel], shown: impl Fn(&ChatChannel) -> boo
     let mut out = Vec::new();
     for heading in headings {
         let mut above = (!heading.is_empty()).then(|| heading.to_string());
-        for (i, _) in rooms.iter().enumerate().filter(|(_, r)| r.heading == heading && shown(r)) {
+        for (i, _) in rooms.iter().enumerate().filter(|(_, r)| r.heading == heading) {
             out.push((i, above.take()));
         }
     }
