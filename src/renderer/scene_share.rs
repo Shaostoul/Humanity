@@ -1,7 +1,7 @@
 //! THE MAIN SCENE, HANDED TO THE GRAPHICS CARD FROM EVERY CORE (2026-12-25, docs/design/concurrency-roadmap.md).
 //!
-//! WHY. Every solid thing of the picture was handed over one after another by the main thread: 15.3 ms of the 60.8 the
-//! view from the garden balcony took (measured 2026-12-25), while the processor's other cores had nothing to do. In wgpu 30 a pass
+//! WHY. Every solid thing of the picture was handed over one after another by the main thread: 15.3 ms of each
+//! picture from the garden balcony (measured 2026-12-25), while the processor's other cores had nothing to do. In wgpu 30 a pass
 //! costs the processor twice: writing its calls down, and `CommandEncoder::finish`, which checks every one of them and
 //! writes the Direct3D list. Both need only what the pass itself uses, and an encoder may be used and finished on any thread.
 //!

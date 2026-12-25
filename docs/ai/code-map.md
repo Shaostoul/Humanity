@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2693 Rust files (1,189,371 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,961 lines) under `web/`.
+2695 Rust files (1,189,734 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,961 lines) under `web/`.
 
 ## Folders
 
@@ -18,6 +18,7 @@
 - `crates/humanity-core/src/` (63 files)
 - `crates/humanity-core/src/audio/` (10 files): Audio manager powered by kira.
 - `crates/humanity-core/src/ecs/` (4 files): ECS, thin wrapper around hecs::World with system scheduling.
+- `crates/humanity-core/src/frame_costs/` (2 files): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`).
 - `crates/humanity-core/src/hot_reload/` (3 files): Hot-reload coordinator, watches data files and reports which changed.
 - `crates/humanity-core/src/input/` (6 files): Input types shared across the engine.
 - `crates/humanity-core/src/mods/` (1 files): Mod support framework for HumanityOS
@@ -210,7 +211,7 @@
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
 - `embedded_data.rs` (1852): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+288 more).
 - `faces.rs` (416): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
-- `frame_costs.rs` (1457): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
+- `frame_costs.rs` (1513): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+39 more).
 - `hair_recipe.rs` (293): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Head, Ears, Reach, Curl, HairStyle, HairValues (+1 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (849): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, t_dyn, t_marked, t_marked_dyn, has, fill, tf (+10 more).
@@ -269,6 +270,11 @@
 - `cosmos.rs` (498): Cosmos position model, Phase 2 of the cosmos architecture (v0.202.0). Main items: VesselId, PocketId, ContainerRef, PositionInUniverse, VesselMeta, VesselRegistry, SystemPositions, world_position_ly (+4 more).
 - `mod.rs` (19): ECS, thin wrapper around hecs::World with system scheduling. Main items: GameWorld.
 - `systems.rs` (183): System runner, executes registered systems each frame. Main items: System, SystemRunner.
+
+## crates/humanity-core/src/frame_costs/
+
+- `held_up.rs` (97): WHO HELD A SLOW PICTURE UP (2026-12-25). Main items: Busy.
+- `usual.rs` (155): WHAT A PICTURE USUALLY COSTS (2026-12-25). Main items: PICTURES.
 
 ## crates/humanity-core/src/hot_reload/
 
@@ -2441,7 +2447,7 @@
 - `hashed_alpha.rs` (275): HASHED ALPHA under temporal anti-aliasing: rung 1b of the renderer roadmap (2026-11-13; the plan of record is docs/design/renderer-roadmap.md sections 3.3 and 12). Main items: ign, threshold, foliage_kept, hair_kept, fade_kept, card_far_coverage, is_hair_fringe, IGN (+4 more).
 - `hdr_display.rs` (538): HDR DISPLAY (2026-12-23; docs/design/hdr-display.md): on a display that can show more than white, the Sun, lamps and their shine on things are as bright as it can make them. Main items: Limits, Choice, Told, Aim, HdrDisplay, limits, reread, aim (+4 more).
 - `hologram.rs` (552): Solar system hologram, miniature display for room-scale rendering. Main items: BodyType, HologramBody, SolarSystemHologram, generate_hologram_from_cosmos, sphere_mesh, pin_marker_mesh, pin_marker_data, orbit_ring_mesh (+3 more).
-- `in_view.rs` (151): ONLY WHAT IS IN VIEW IS DRAWN (2026-12-25, docs/design/concurrency-roadmap.md). Main items: draws_unseen, set_draws_unseen, hold.
+- `in_view.rs` (155): ONLY WHAT IS IN VIEW IS DRAWN (2026-12-25, docs/design/concurrency-roadmap.md). Main items: draws_unseen, set_draws_unseen, hold.
 - `kept_lamps.rs` (292): A SMALL SHADOW MAP KEPT FOR EVERY NEAR LAMP (2026-12-23, docs/design/local-light-shadows.md rung 2): a lamp's light stops at walls, shut doors and furniture, however many lamps there are. Main items: Fresh, KeptLamps, slots_in, KIND_KEPT, FACE, LAMP_ROWS.
 - `key_lights.rs` (939): The engine's KEY lights, as testable math (extracted from `lib.rs`'s frame loop in v0.1104 alongside the indirect-light work; it is the same subject and it was the only untested part of it). Main items: LeadingMoon, Standing, BodyDraw, CameraAir, DiscCandidate, moon_phase_light, leading_moon, sky_body_sun (+22 more).
 - `lamp_slabs.rs` (157): WHICH LAMPS CAN REACH A PLACE (2026-12-22): the box round every lamp's reach (`light::reach_rows`) cut into `SLABS` slices along each of its three sides, and for each slice one bit a lamp, set when... Main items: keep_nearest, bits, SLABS, WORDS, MOST.
@@ -2477,7 +2483,7 @@
 - `room_openings.rs` (294): DAYLIGHT THROUGH WINDOWS AND DOORWAYS (2026-12-23, docs/design/room-gi.md "Windows and doorways"). Main items: Beyond, RoomOpening, Outside, opening_at, sun_by_opening, sun_flux, faces_with_openings, pack_openings (+1 more).
 - `room_probes_gpu.rs` (1781): ROOM GI, RUNG 1, the GPU half (docs/design/room-gi.md; the what and the why are in `room_probes.rs`, whose CPU twin this mirrors). Main items: RoomGi, PassWork, scratch_slots, MAX_UPDATES_PER_FRAME, MAX_SLAB_RUN_ROWS, UPDATE_REACH_M, UPDATE_SHADER.
 - `room_probes.rs` (3774): ROOM GI, RUNG 1: per-room irradiance probes (docs/design/room-gi.md). Main items: ProbeBudget, RoomBox, Lattice, AtlasLayout, Sun, OccluderSlab, RoomGrid, Resident (+111 more).
-- `rows.rs` (128): A BUFFER WRITTEN BY SEVERAL CORES AT ONCE (2026-12-25, docs/design/concurrency-roadmap.md step 3). Main items: Rows, write_pieces.
+- `rows.rs` (137): A BUFFER WRITTEN BY SEVERAL CORES AT ONCE (2026-12-25, docs/design/concurrency-roadmap.md step 3). Main items: Rows, write_pieces.
 - `scene_copy.rs` (121): THE COPY OF THE SCENE (2026-12-23): the light of everything that is not see-through, with how far ahead of the eye it is in alpha (metres), for what bends or mirrors it: a pass cannot read the pict... Main items: SceneCopy.
 - `scene_draw.rs` (525): The SCENE passes: the draw loops that put the near world (the ship, the home, props, vegetation, water, holograms) on a target, plus the two screen-space passes that finish that image.
 - `scene_share.rs` (367): THE MAIN SCENE, HANDED TO THE GRAPHICS CARD FROM EVERY CORE (2026-12-25, docs/design/concurrency-roadmap.md). Main items: hold_fault.
