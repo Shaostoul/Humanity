@@ -279,15 +279,15 @@ mod tests {
     fn the_tufts_are_kept_while_the_eye_stays_near() {
         let (plan, _, floor) = world_plan(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship generates");
         let grid = &plan.rings[0].grid;
-        let grass = shipped();
+        let grass = (&shipped(), the_openings());
         let x0 = floor.origin_x + floor.ends_x[0];
         let eye = |on: f64| floor.standing(x0 + 400.0 + on, 0.0).0;
         let mut kept = StreetGrass::default();
-        kept.place(&grass, &[(grid, &floor)], eye(0.0), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
+        kept.place(grass, &[(grid, &floor)], eye(0.0), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
         let first = kept.from;
-        let later = kept.place(&grass, &[(grid, &floor)], eye(1.5), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
+        let later = kept.place(grass, &[(grid, &floor)], eye(1.5), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
         assert_eq!(kept.from.is_some_and(|f| Some(f) == first), humanity_core::reuse::enabled());
-        let mut fresh = StreetGrass::default().place(&grass, &[(grid, &floor)], eye(1.5), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
+        let mut fresh = StreetGrass::default().place(grass, &[(grid, &floor)], eye(1.5), &Pose::NONE, ALL_ROUND, (1.0, 5.0), None);
         let mut later = later;
         let key = |g: &GrassInstance| (g.pos_fade[0].to_bits(), g.pos_fade[2].to_bits());
         later.sort_by_key(key);

@@ -122,13 +122,13 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("0.90), 0.04)", "0.90), 0.4)", "shares"),
         ("id: \"meadow\"", "id: \"aqua\"", "twice"),
         ("(0.80, 0.26, 0.17), (0.80, 0.52, 0.13) ]", "(0.80, 0.26, 0.17) ]", "by_day"),
-        ("middle_m: 7.0, wide_m: 2.0", "middle_m: 7.0, wide_m: 0.0", "wide_m"),
+        ("middle_m: 10.5, wide_m: 1.9", "middle_m: 10.5, wide_m: 0.0", "wide_m"),
         ("    towns: 8,", "    towns: 0,", "towns"),
         ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
         ("stones: \"ember\", pattern: Drifts, thick: (0.10, 0.92)", "stones: \"ember\", pattern: Drifts, thick: (0.95, 0.92)", "thick"),
-        ("street: Crossing, across: (0.0, 8.0)", "street: Crossing, across: (8.0, 1.0)", "across"),
-        ("gives_back: 60.0", "gives_back: 900.0", "gives_back"),
-        ("along: (-3.0, -0.6), bars: (0.96, 0.5)", "along: (-3.0, -0.6), bars: (0.96, 1.5)", "bars"),
+        ("street: Crossing, across: (6.0, 7.5)", "street: Crossing, across: (7.5, 6.0)", "across"),
+        ("across: (5.70, 5.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 60.0", "across: (5.70, 5.80), along: (6.25, -3.4), dashes: (4.5, 0.1), color: (0.70, 0.72, 0.70), hides: 1.0, rough: 0.25, gives_back: 900.0", "gives_back"),
+        ("across: (3.0, 8.5), along: (-3.0, -0.6), bars: (1.1, 0.56)", "across: (3.0, 8.5), along: (-3.0, -0.6), bars: (1.1, 1.5)", "bars"),
         ("across: (5.08, 5.92)", "across: (5.92, 5.08)", "grass: up to"),
         ("per_m2: 110.0", "per_m2: 0.0", "grass: per_m2"),
     ] {
@@ -768,23 +768,28 @@ fn snapshot_glow_stones() {
         save(name, &seen, &look, SIZE);
     };
     let draw = |name: &str, hour, lux, lamp, stands, turn, down| draw_of(&p, name, hour, lux, lamp, stands, turn, down);
-    let walking = [12.0, 5.6, 1.7];
+    // On the far sidewalk, where the lines lie too: by its inner edge, or in its middle.
+    let walking = [12.0, 9.2, 1.7];
     draw("glow_stones_dusk", day.dusk_h, 60.0, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_midnight", 0.0, 8.0, 0.0, walking, 0.0, 18.0);
     draw("glow_stones_noon", 12.0, day.day.lux, 0.0, walking, 0.0, 18.0);
-    draw("glow_stones_close", 21.0, 8.0, 0.0, [22.0, 7.0, 0.7], 0.0, 55.0);
-    draw("glow_stones_lines", 21.0, 8.0, 0.0, [-11.0, 7.0, 1.7], 0.0, 32.0);
-    draw("glow_stones_lines_by_day", 12.0, day.day.lux, 0.0, [-11.0, 7.0, 1.7], 0.0, 32.0);
-    draw("glow_stones_road_and_lamp", 0.0, 0.5, 1500.0, [-1.0, 3.0, 1.7], 0.0, 12.0);
+    draw("glow_stones_close", 21.0, 8.0, 0.0, [22.0, 10.5, 0.7], 0.0, 55.0);
+    draw("glow_stones_lines", 21.0, 8.0, 0.0, [-11.0, 10.5, 1.7], 0.0, 32.0);
+    draw("glow_stones_lines_by_day", 12.0, day.day.lux, 0.0, [-11.0, 10.5, 1.7], 0.0, 32.0);
+    draw("glow_stones_road_and_lamp", 0.0, 0.5, 1500.0, [-1.0, 7.1, 1.7], 0.0, 12.0);
+    // One of the other avenues, three blocks on, and a street round the ring.
+    let third = g.ways_round().path(3).0 - g.ways_round().path(0).0;
+    draw("glow_stones_avenue", 21.0, 8.0, 0.0, [12.0, third + 5.4, 1.7], 0.0, 24.0);
+    draw("glow_stones_round_street", 21.0, 8.0, 0.0, [3.0, 30.0, 1.7], 90.0, 24.0);
     draw("glow_stones_overhead", 0.0, 2.0, 0.0, walking, 70.0, -22.0);
-    draw("glow_stones_from_high_up", 0.0, 2.0, 0.0, [0.0, 4.0, 900.0], 60.0, 20.0);
+    draw("glow_stones_from_high_up", 0.0, 2.0, 0.0, [0.0, 5.75, 900.0], 60.0, 20.0);
     // Two other towns' patterns, as if the first town had been dealt them, and without the lines that cross them there.
     for (pattern, name) in [(Pattern::Sunflowers, "glow_stones_sunflowers"), (Pattern::Mandalas, "glow_stones_mandalas")] {
         let mut other = shipped();
         let at = other.deals.iter().position(|d| d.pattern == pattern).expect("a town is dealt it");
         other.deals.swap(0, at);
         other.ways = None;
-        draw_of(&other, name, 21.0, 8.0, 0.0, [20.0, 7.0, 1.7], 0.0, 48.0);
+        draw_of(&other, name, 21.0, 8.0, 0.0, [20.0, 10.5, 1.7], 0.0, 48.0);
     }
 }
 
