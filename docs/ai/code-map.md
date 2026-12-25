@@ -6,16 +6,16 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2618 Rust files (1,158,228 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,254 lines) under `web/`.
+2627 Rust files (1,163,606 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,358 lines) under `web/`.
 
 ## Folders
 
 - `crates/humanity-ai-engine/src/` (10 files)
 - `crates/humanity-ai-engine/src/llama/` (2 files): llama.cpp inside the engine: the brains' runtime (docs/design/embeddable-ai.md, 7.1; rung 2, 2026-11-09).
 - `crates/humanity-ai-protocol/src/` (2 files)
-- `crates/humanity-animation/src/` (18 files)
+- `crates/humanity-animation/src/` (22 files)
 - `crates/humanity-big-part/src/` (1 files)
-- `crates/humanity-core/src/` (57 files)
+- `crates/humanity-core/src/` (61 files)
 - `crates/humanity-core/src/audio/` (10 files): Audio manager powered by kira.
 - `crates/humanity-core/src/ecs/` (4 files): ECS, thin wrapper around hecs::World with system scheduling.
 - `crates/humanity-core/src/hot_reload/` (3 files): Hot-reload coordinator, watches data files and reports which changed.
@@ -92,6 +92,7 @@
 - `src/gui/pages/send_log/` (3 files): "Send my log" (2026-12-03): a person sends a cleaned copy of the app's own logs to someone who is helping them, from inside the app, on a...
 - `src/gui/pages/server_settings/` (21 files): Server and group settings page.
 - `src/gui/pages/settings/` (31 files): Settings panel with sidebar navigation and category content panels.
+- `src/gui/pages/showroom/` (1 files): Character showroom panel (v0.441/442).
 - `src/gui/pages/theme_page/` (17 files): THEME (docs/design/theme-page.md): how the whole app looks, in one place.
 - `src/gui/pages/your_home/` (4 files): YOUR HOME (companion play rung 1, 2026-11-28; the dashboard, 2026-12-18; docs/design/companion-play.md sections 7 and 11 and "The dashboa...
 - `src/gui/scan/` (4 files): SCAN A CODE (2026-12-08; docs/design/mobile-pilot.md, the village pilot's gaps C6 (b) and C11 (c)).
@@ -156,17 +157,21 @@
 ## crates/humanity-animation/src/
 
 - `clip.rs` (262): Clips: an imported animation sampled from its keys (`SourceClip`, on the rig it was made for) and a clip baked onto a body (`Clip`, uniform frames on the body's skeleton, what plays). Main items: SourceClip, Clip, ClipSet.
-- `feet.rs` (1251): FEET ON THE WORLD (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4, "Feet and hands on the world"). Main items: GroundHit, StepInfo, Ground, FootMode, FeetDef, Leg, FootRig, FootReport (+7 more).
+- `ease.rs` (153): A CLIP MADE EASIER, at load (2026-12-24, docs/design/character-animation.md section 9): the CC0 library our clips come from is made for a fighter, who stands with the feet half a metre apart, one o... Main items: StandDef, HandsDef, ease_feet, ease_hands.
+- `feet.rs` (1251): FEET ON THE WORLD (character animation rung 2a, 2026-11-09; docs/design/character-animation.md section 4, "Feet and hands on the world"). Main items: GroundHit, StepInfo, Ground, FootMode, FeetDef, Leg, FootRig, FootReport (+8 more).
 - `fixtures.rs` (124): Rigs built in code for the tests: a small T-pose humanoid, and a "foreign" rig with the same roles under other bone names, other proportions, an A-pose, every bone's local axes rolled a different w... Main items: humanoid, body_rig, foreign_rig, foreign_rest_rotation.
 - `gesture.rs` (225): GESTURES (how a hit feels, 2026-12-23; docs/design/alien-invasions.md section 14): a short clip laid over whatever the body is doing, such as a punch thrown while walking. Main items: Gestures, GestureDef, GestureClip, Part, Playing, lay_over.
 - `graph.rs` (452): The locomotion state machine with blend spaces (plan section 7's first column, rung 1, and the simplified mode for good: section 8.6). Main items: Param, Test, Condition, SampleDef, StrideDef, StateDef, TransitionDef, GraphDef (+5 more).
+- `hair.rs` (577): Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by `humanity_core::hair_recipe`). Main items: HairPoint, Hair, Wearer, Under, inside, grow, MOST.
 - `humanoid.rs` (144): The humanoid skeleton standard: the roles a humanoid body's joints can play, read from `data/characters/skeletons/humanoid.ron` (plan section 2.1). Main items: Tier, Standard, TwistDef, RoleDef, SocketDef, HumanoidDef.
 - `interact.rs` (1081): INTERACTIONS ANCHORED TO THINGS (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3, 4 "Hands" and "Look-at", and 17). Main items: AnchorKind, ContactPart, ContactDef, TargetPose, PhaseDef, AnchorDef, Anchors, GripDef (+32 more).
 - `joint_map.rs` (77): A joint map: one rig's joints read straight across onto another's, joint for joint (`data/characters/joint_maps/<from>_to_<to>.ron`). Main items: Source, JointPair, JointMapDef.
-- `lib.rs` (78): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
-- `library.rs` (1026): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, DressDef, DressChoice, CharactersDef, RegionDef, HeightDriver (+12 more).
-- `look.rs` (816): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, Garment, LookLibrary, PersonInputs, Part (+6 more).
+- `layers.rs` (592): The shapes of what a person wears in layers (docs/design/bodies-from-bones.md, "Layers"; `data/characters/layers.ron`, read by `humanity_core::worn_layers`). Main items: Net, Slab, plate_size, sided, plate, SUIT_DRAWN_M.
+- `lib.rs` (82): humanity-animation: one body and one animation system for the player, the other players and the crew (docs/design/character-animation.md; its card is docs/crates/humanity-animation.md). Main items: parse_ron.
+- `library.rs` (1127): The data files that make a character, read and tied together (plan section 9): Main items: Tint, Fallback, Wearer, Complexion, DressDef, DressChoice, CharactersDef, RegionDef (+13 more).
+- `look.rs` (1867): THE LOOK: each person's own shaped and dressed mesh (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: DetailsDef, DetailSliderDef, GarmentKind, GarmentDef, SkinDef, SuitDef, Garment, LookLibrary (+12 more).
 - `motion.rs` (77): Speed and turn rate read from where a body went (plan 8.5: "Speed and direction are not sent: they come from the interpolated positions, which feed the same locomotion solver the local player uses"). Main items: MotionTracker, wrap_angle.
+- `muscles.rs` (195): How a person's skin moves when a muscle grows or shrinks (docs/design/bodies-from-bones.md, rung 1), worked out once for each body when the library loads: for each value a look can carry (`BodyReci... Main items: MuscleMoves, muscle_moves.
 - `pose.rs` (153): Poses: a transform per joint, blended, carried up the hierarchy into model space, and written as the pose palette the GPU skins with (plan section 2.2). Main items: Trs, Pose, morph_rows, nlerp, blend_into, blend_toward, model_matrices, palette_rows (+5 more).
 - `retarget.rs` (173): Retargeting by role: a clip made on one rig, played on another body (plan section 2.1: "Every motion source is retargeted by role at load: rest poses aligned, the root's travel scaled by the ratio... Main items: retarget, rest_alignment, apply_twists, twist_about.
 - `role_map.rs` (48): A role map: one rig's bone names, each turned into a humanoid role (`data/characters/role_maps/<id>.ron`, plan section 2.1). Main items: RoleMap.
@@ -183,6 +188,7 @@
 - `amount.rs` (233): How much of an item there is, said the way a person says it. Main items: in_grams, mass_words, amount, badge_part, exact, badge, named, named (+6 more).
 - `atomic_write.rs` (82): Writing a file so a crash at any moment leaves either the whole old file or the whole new one: the bytes go to a temp file beside it (`<name>.tmp`), are flushed to the disk, and the temp file is re... Main items: staging_path, stage_write, write_atomic.
 - `auto_unlock.rs` (1023): Auto-unlock: let the user opt into silent startup without typing the full BIP39-derived passphrase every launch. Main items: AutoUnlockMode, KeychainSlot, SecretStore, ThisDevice, RememberError, StartUp, StartUpReport, KeyStoreKind (+17 more).
+- `body_recipe.rs` (151): A body as bones and muscles (docs/design/bodies-from-bones.md): the text file that says where each muscle lies on the bones and how the skin above it moves when it grows. Main items: BodyRecipe, MuscleDef, SkinMove, StrandDef, Place, SIDES.
 - `boot_timing.rs` (176): Boot-phase timing (2026-07-12 dev tooling). Main items: BootTimer.
 - `build_permission.rs` (194): Who may build where, as the wire says it: a household permit (`Permit`, a plot holder's signed leave for one person to build on their plot, on one server, until a date), the longest one may run (`P... Main items: PermitMay, HomeGuests, Permit, Why, PERMIT_MAX_DAYS.
 - `camera_angles.rs` (181): Which way a camera looks: the tangent frame on a planet's surface (up is the local radial, so the horizon is level wherever you stand), the forward a yaw and pitch give in it, and the yaw and pitch... Main items: tangent_basis, surface_forward, surface_look_angles, world_look_angles.
@@ -197,18 +203,20 @@
 - `det_math.rs` (296): DETERMINISTIC MATHS: the same bits on every computer (BUG-426, 2026-11-28). Main items: Float, exp, exp2, exp_m1, ln, ln_1p, log2, log10 (+19 more).
 - `dev_travel.rs` (368): Dev travel math (v0.791.x, Dev > Dev > Travel) - pure helpers for the teleport tool that lets the operator inspect any solar body up close. Main items: teleport_viewpoint, look_angles, look_dir, planet_spin_from_time, frame_lock_capture, frame_lock_ship_pos, format_multiplier, VIEW_DISTANCE_RADII.
 - `embedded_data.rs` (1845): Compile-time embedded data files for offline operation. Main items: UnusedFile, LoadReport, shipped_home_design, own_home_text, get_embedded, read_data_or_embedded, load_data_or_embedded, load_file_or_embedded (+286 more).
+- `faces.rs` (416): THE WALL OF FACES (docs/design/bodies-from-bones.md, "A wall of faces"): `data/characters/faces.ron`, the made-up people the Avatar page offers to start from, one or a few mixed like a family. Main items: Faces, Face, Take.
 - `frame_costs.rs` (1438): Live per-system resource measurement (resource budgets, increment 1 - MEASURE; see `docs/design/resource-budgets.md`). Main items: GpuTiming, Entry, Snapshot, Spike, StageTimer, gpu_id_has_cpu_twin, spikes, thread_times (+37 more).
+- `hair_recipe.rs` (293): Hair as a recipe (docs/design/bodies-from-bones.md, "Hair"): `data/characters/hair.ron`, whose head explains every number for whoever edits it. Main items: HairRecipe, Sheet, Head, Ears, Reach, Curl, HairStyle, HairValues (+1 more).
 - `i18n_texts.rs` (416): The longer texts in the person's language (2026-12-21, docs/design/words-i18n.md section 10): the dictionary, the help topics, the how-tos, the Library's documents, and any other words that live in... Main items: data, json, said, markdown.
 - `i18n.rs` (849): Every word a person reads in the app, by key, from `data/i18n/<language>.json` (the ELI5 mandate, docs/PRIORITIES.md TIER 3). Main items: fingerprint, t, t_dyn, t_marked, t_marked_dyn, has, fill, tf (+10 more).
-- `lib.rs` (164): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
+- `lib.rs` (168): humanity-core: the bottom of the stack, which every other crate of the workspace uses (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-core.md).
 - `lod_registry.rs` (89): Per-ITEM-TYPE LOD category registry (v0.971 generalization of the vegetation rung-2a registry): every kind of thing with detail stages - vegetation, creatures, water, planet terrain - gets a row in... Main items: LodCategory, categories, category.
-- `look_data.rs` (419): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, DETAIL_UNIT_M.
+- `look_data.rs` (537): THE LOOK'S DATA, read (character animation, "the look", 2026-11-09; docs/design/character-animation.md section 16). Main items: BaseShared, BodyBase, DetailTargets, Binding, GarmentData, Span, DETAIL_UNIT_M.
 - `merge_patch.rs` (138): JSON Merge Patch, RFC 7396 (https://www.rfc-editor.org/rfc/rfc7396): how one program tells another what changed in a JSON document without sending the whole of it. Main items: apply, diff.
 - `move_row.rs` (278): ONE PERSON'S MOVEMENT AS THE SERVER PASSES IT ON (2026-12-23, docs/design/flood-defense.md sections 14 and 16). Main items: MoveRow, Reader, same_but_time, message, KIND, MOST_AWAY_M.
 - `plain_words.rs` (494): Searching in plain words (docs/design/front-door.md, section 7.4; 2026-12-22): a person types what is wrong in their own words ("my basil is dying"), and the guides are written in one spelling. Main items: PlainWords, Groups, Doc, plain, holds, found, rank, best_passage.
 - `platform.rs` (92): What differs by platform: the Windows registry, the phone's device facts, key file and Java calls (the submodules below), and two WASM-only helpers. Main items: current_time_secs, load_asset_bytes_async.
 - `play_journal.rs` (477): The play journal (docs/design/play-journal.md, rung 1): what happened while the game ran, by kind, in small capped files a Claude session reads through the dev MCP (`dev_play_journal`, `dev_play_ma... Main items: MarkAsk, Seen, Now, dir_for, start, dir, record, event_line (+13 more).
-- `player_look.rs` (552): How another player looks, in a shared world (2026-09-29, Tier D). Main items: SliderBlock, DetailBlock, DetailSliderView, LookWear, LookIds, PlayerLook, clean_shape_id, clean_shape (+15 more).
+- `player_look.rs` (605): How another player looks, in a shared world (2026-09-29, Tier D). Main items: SliderBlock, DetailBlock, DetailSliderView, LookWear, LookIds, PlayerLook, clean_shape_id, clean_shape (+18 more).
 - `raw_frame.rs` (19): A frame of pixels read back from the GPU for the live stream. Main items: RawFrame.
 - `reactions.rs` (121): Reaction emoji palette registry: the data-driven source of truth for which emoji can be used as message reactions, loaded from `data/reactions.json` (compile-time embedded, mirroring the `lock_type... Main items: normalize, top, all, is_allowed.
 - `reuse.rs` (94): The one "turn off all reuse" switch (CLAUDE.md, the reuse rule, refined 2026-10-30). Main items: enabled, keeps, set_enabled.
@@ -234,6 +242,7 @@
 - `vertex.rs` (61): The one mesh vertex: position, normal and UV, the shape every CPU-side mesh builder writes (the ship's structure and hull, the terrain's patches and asteroids, the plant and tree generators, the as... Main items: Vertex, SkinnedVertex.
 - `weather_map.rs` (15): The live weather map's size (v0.874): an equirectangular grid of 1440 x 720 cells, a quarter of a degree each. Main items: WEATHER_MAP_W, WEATHER_MAP_H.
 - `words.rs` (222): The words a person reads, by key, for code both builds compile (2026-12-22). Main items: Segment, plain, segments, t_dyn, known, list_or, clauses, sentences (+5 more).
+- `worn_layers.rs` (270): What a person wears as a list of layers from the skin out (docs/design/bodies-from-bones.md, "Layers"): `data/characters/layers.ron`, whose head explains every number for whoever edits it. Main items: WornLayers, Fit, MaterialLook, Mount, WornLayer, Cut, Ply.
 - tests: `det_math_tests.rs`, `move_row_tests.rs`, `sealed_file_tests.rs`
 
 ## crates/humanity-core/src/audio/
@@ -249,7 +258,7 @@
 
 ## crates/humanity-core/src/ecs/
 
-- `components.rs` (1903): Core ECS components shared across all game systems. Main items: Transform, Velocity, PhysicsBody, Renderable, Name, Health, Vitals, EnvironmentContext (+101 more).
+- `components.rs` (1908): Core ECS components shared across all game systems. Main items: Transform, Velocity, PhysicsBody, Renderable, Name, Health, Vitals, EnvironmentContext (+101 more).
 - `cosmos.rs` (498): Cosmos position model, Phase 2 of the cosmos architecture (v0.202.0). Main items: VesselId, PocketId, ContainerRef, PositionInUniverse, VesselMeta, VesselRegistry, SystemPositions, world_position_ly (+4 more).
 - `mod.rs` (19): ECS, thin wrapper around hecs::World with system scheduling. Main items: GameWorld.
 - `systems.rs` (183): System runner, executes registered systems each frame. Main items: System, SystemRunner.
@@ -866,7 +875,7 @@
 - `account_erase.rs` (130): An erased account, the engine's side (BUG-135): what the app does when a server confirms it erased our account (the relay's `account_erased`, sent after the erase's receipt). Main items: on_active_server, erased_by_admin_hud, erase_refusal.
 - `air.rs` (235): WHAT IS IN THE AIR, this frame (2026-12-23, docs/design/lit-air.md): the dust of a lived-in room, the smoke over every burning fire. Main items: Air, show_smoke, run, FOLDER.
 - `anchor_probe.rs` (332): THE INTERACTION PROBE: how far the DRAWN body is from what it touches (character animation rung 2b, 2026-11-10; docs/design/character-animation.md section 17 and its proof). Main items: Measure, ProbeRow, AnchorProbe, key_name, skinned, skinned_drawn, seat_drop, hips_clearance (+9 more).
-- `animation.rs` (3160): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+37 more).
+- `animation.rs` (3319): CHARACTERS ON SCREEN (character animation rung 1, 2026-11-08; docs/design/character-animation.md). Main items: FigureKey, Person, ActIn, ShapeValues, CrowdMotion, CrowdFigure, CrowdAct, CrowdLook (+38 more).
 - `app_lifecycle.rs` (198): The app going to the background and coming back: Android's drawing surface taken away and given back (Android rung A1, 2026-11-14, docs/design/platforms.md). Main items: suspended, resumed, activity_ended, ended, run_then_code, skip_event, hold_hidden_while_away.
 - `attack_events.rs` (161): A server's word of the attack on its ship, into the game (alien invasions rung 5a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: Said, on_welcome, on_game_message, on_pictures, tell, forget, work_message.
 - `attack_guns.rs` (342): THE SHIP'S GUARD GUNS, ABOARD (alien invasions rung 4a, 2026-12-23; docs/design/alien-invasions.md, section 10). Main items: AtGun, GunLook, Aim, at_cabinet, can_aim, me, take, hands (+6 more).
@@ -997,11 +1006,11 @@
 - `interact.rs` (829): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7408): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
+- `ipc.rs` (7409): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
-- `lawns.rs` (531): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
+- `lawns.rs` (535): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
 - `look_textures.rs` (133): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
 - `looks.rs` (110): What is done to the finished picture this frame (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7): the look a person chose or an effect puts on it for a moment, what is warm for the heat... Main items: finish, dev_verb.
@@ -1190,7 +1199,7 @@
 - `calendar_mine.rs` (500): My own events on the Calendar (docs/design/organisations.md section 8c.6, rung 3a, 2026-12-10): the per-identity encrypted file that keeps them on this device, and the changes made here. Main items: Lists, Keep, Save, is_calendar_id, body_text, ready, path_in, sync_at (+7 more).
 - `calendar_month.rs` (165): The Calendar's month, worked out once a frame (organisations rung 3d, 2026-12-10, docs/design/organisations.md section 8c.10): every event of every calendar ticked to show (mine and each organisati... Main items: FrameZone, Source, DayItem, Month, grid_first, build, GRID_DAYS.
 - `calendar_orgs.rs` (241): Organisations' events in the one Calendar (organisations rung 3d, 2026-12-10, docs/design/organisations.md section 8c.10): which calendars the Calendar shows, the events of each, an organiser's cha... Main items: Cal, CardAnswers, calendars, sources, org_event, sign_event, card_answers, say_word (+7 more).
-- `characters.rs` (62): What the GUI knows about the characters (bodies and their animation), published by `engine::animation` and read by the character page and the Dev page. Main items: CharactersGui.
+- `characters.rs` (117): What the GUI knows about the characters (bodies and their animation), published by `engine::animation` and read by the character page and the Dev page. Main items: FacesWall, CharactersGui, shipped_faces.
 - `chat_box.rs` (476): THE CHAT BOX (docs/design/navigation-redesign.md 13.17, 2026-12-18): the chat in a box at the bottom right of every page but Chat, opened by the button where the notices bell was. Main items: ChatBox, read_kept, on_page, shows, place, rect, unread_count, open_or_close (+12 more).
 - `click_sound.rs` (37): The UI click sound's decision (v0.1112), moved verbatim out of `gui/mod.rs` on 2026-11-09 to keep that file under its line budget (tests/file_size_ratchet.rs); `gui/mod.rs` re-exports it, so `crate... Main items: ui_click_should_sound.
 - `connections.rs` (1859): The ACTIVE relay connection's life on the GUI side: parking it while another server is active, bringing a parked one back, closing it on purpose, and what an erased account does to it. Main items: EraseOutcome, Switched, connect_target, website_chat, erased_connect_note, erase_unfinished_note, erased_by_admin_note, unlock_to_switch (+6 more).
@@ -1203,7 +1212,7 @@
 - `font_size.rs` (340): The Font Size setting (Settings > Basics, and Theme > Text): ONE scale for the whole desktop app (BUG-225). Main items: checked, zoom_for, before_frame, setting_row, DEFAULT_PERCENT, MIN_PERCENT, MAX_PERCENT, KEY_STEP_PERCENT.
 - `furniture_detail.rs` (254): FURNITURE DETAIL (2026-11-09): Settings > Graphics > Furniture detail, and the hardware notice beside it (docs/design/simready-props.md, sections 9 and 10). Main items: DetailLevel, levels, is_level, level, texture_divisor, note_model_memory, measured_full_bytes, full_bytes (+7 more).
 - `gameplay_levels.rs` (347): THE GAMEPLAY SETTINGS' LEVELS (2026-11-11). Main items: Level, Setting, LevelsFile, file, setting, level_of, value_of, understood (+3 more).
-- `garment_textures.rs` (562): GARMENT TEXTURES (2026-11-10): Settings > Graphics > Garment textures, its levels, its plan of the garment texture pools, its optional packs and the hardware notices beside it (docs/design/characte... Main items: TextureLevel, GarmentArt, Source, LevelPlan, Plan, GarmentTexturesUi, MeshPlan, levels (+28 more).
+- `garment_textures.rs` (565): GARMENT TEXTURES (2026-11-10): Settings > Graphics > Garment textures, its levels, its plan of the garment texture pools, its optional packs and the hardware notices beside it (docs/design/characte... Main items: TextureLevel, GarmentArt, Source, LevelPlan, Plan, GarmentTexturesUi, MeshPlan, levels (+28 more).
 - `glossary.rs` (279): In-app glossary / dictionary (v0.195.0). Main items: GlossaryEntry, Glossary, install, glossary.
 - `graphics_presets.rs` (373): THE GRAPHICS PRESETS (data/gui/graphics_presets.json), and the one that stays chosen: EVERYTHING AT ITS BEST (2026-12-23; docs/design/graphics-settings.md, "Everything at its best"). Main items: GraphicsPreset, Level, Passed, Kept, listed, levels_of, own_memory, over (+7 more).
 - `headless.rs` (176): A context with no painter, for the tests that draw headless (2026-12-07, the egui 0.36 step). Main items: Yardstick, context, no_painter.
@@ -1241,7 +1250,7 @@
 - `text_input.rs` (568): THE PHONE'S KEYBOARD, TYPED THROUGH A REAL TEXT CONNECTION (2026-12-04, BUG-461; docs/design/platforms.md rung A1 "The keyboard", android/README.md "The Java in the APK"). Main items: KeyboardText, Report, Ask, Bridge, utf16_to_char, char_to_utf16, events_between, key_events (+5 more).
 - `texts.rs` (131): The longer texts the pages keep in memory, read again when the person chooses another language (2026-12-21, docs/design/words-i18n.md section 10): the help topics, the Library's documents and the c... Main items: follow_language.
 - `theme.rs` (1647): Theme system loaded from data/gui/theme.ron. Main items: Theme, translucent, unmultiplied, default_theme, LINE.
-- `ui_snapshots.rs` (9698): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
+- `ui_snapshots.rs` (9703): Headless UI snapshots (v0.495). Main items: snapshot_ctx, demo_state, render_page_png_pointer, render_page_png_covered, render_page_png, render_page_png_at, render_page_png_checked, shipped_garment_arts (+8 more).
 - `unread_files.rs` (214): A FILE OF THE DATA FOLDER THE GAME CANNOT READ, SAID ON THE SCREEN (BUG-673, 2026-12-22; docs/design/data-folder-updates.md section 6). Main items: Mark, Unread, mark, tell, fault, is_ron_position, names_something_unknown.
 - `visible_area.rs` (327): The part of the window a person can see (2026-11-22, the phone; android/README.md, "What the code does differently on a phone"). Main items: CoveredPx, Covered, covered_px, in_points, before_frame, apply, covered, keep_in_view (+8 more).
 - `wake_view.rs` (44): What the death screen shows of where you can wake, and what it asked for (docs/design/game-setting-and-intro.md 5.6, rung 2, 2026-11-21). Main items: WakeEntry, WakeView.
@@ -1374,7 +1383,7 @@
 - `hud.rs` (3224): In-game HUD: health bar, hotbar, crosshair, compass, FPS, weather, day/night. Main items: VitalRow, hotbar_top, death_screen_lines, draw_death_screen, draw, room_at, room_here, room_card_at (+20 more).
 - `humanity.rs` (137): Humanity: what the **H** button opens, the Humanity row's hub (2026-12-17). Main items: Card, Cards, Opens, opens, cards, draw.
 - `identity_lookup.rs` (237): LOOK SOMEONE UP, ON THE PEOPLE PAGE (BUG-435, 2026-12-17; the Identity page's until it moved into People on 2026-12-19, pages/people/look_up.rs): what the server you are on knows of a DID, asked in... Main items: Part, Resolution, Trust, AiStatus, Credential, Found, Lookup, Got (+8 more).
-- `inventory.rs` (3726): The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and 10): what you carry and wear and the fleet on the Avatar page (its layout file, `data/gui/avatar.ron`,... Main items: GardenActions, Acts, Trees, Side, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit (+16 more).
+- `inventory.rs` (3725): The inventory's sections (2026-12-19, docs/design/top-menu-and-game-pages.md sections 7, 8 and 10): what you carry and wear and the fleet on the Avatar page (its layout file, `data/gui/avatar.ron`,... Main items: GardenActions, Acts, Trees, Side, test_open_garden_edit, test_close_garden_edit, test_open_mining_edit, test_close_mining_edit (+16 more).
 - `keymap.rs` (489): Keymap reference overlay (v0.465). Main items: KeyBind, KeymapContext, live_keys, load_keymaps, current_context, binds_for, draw, draw_help_toggle (+2 more).
 - `laws.rs` (284): Laws page (v0.496): the rules that apply where you live, nested from Humanity down to your town. Main items: draw.
 - `library.rs` (1591): Library: the in-app home for everything you READ. Main items: Guide, show_doc, shown_doc, shown_place, show_place, show_curriculum, guides_for, draw (+1 more).
@@ -1421,7 +1430,7 @@
 - `settings_time.rs` (115): Settings > Gameplay > Time: the one game clock's three settings (2026-09-27, decision-briefs.md Brief 6, `systems::time`). Main items: day_in_real_time, draw.
 - `settings.rs` (3416): Settings panel with sidebar navigation and category content panels. Main items: IdentityOnDevice, section_name, draw, build_link_qr_texture, restore_from_phrase, recover_failed, identity_on_device, erase_memory_note (+25 more).
 - `ship_stores.rs` (188): THE SHIP'S STORES (docs/design/ship-stores.md): the window a home's stores hatch opens (its walk-up card, pages/hud.rs) and a crew member who hands things out (gui/talk/card.rs). Main items: Shelf, shelves, draw.
-- `showroom.rs` (1554): Character showroom panel (v0.441/442). Main items: Drawn, column_widths, drawn, stage_shift, shift_for, draw, load_homes, server_info_kept (+6 more).
+- `showroom.rs` (1620): Character showroom panel (v0.441/442). Main items: Drawn, column_widths, drawn, stage_shift, shift_for, draw, load_homes, server_info_kept (+6 more).
 - `studio_live.rs` (91): Go Live, on the Studio page's state: what a broadcast would send and where, and why there can be none. Main items: SENDS_TO.
 - `studio.rs` (1330): Broadcasting Studio page, simplified OBS-like streaming control UI. Main items: draw.
 - `stuff.rs` (393): Stuff (`GuiPage::Stuff`, 2026-12-10, docs/design/stuff.md rung 1): the things you own in real life, how many, and where each one is kept. Main items: draw, unsent, set_new_name_for_test, open_for_test.
@@ -1753,6 +1762,10 @@
 - `updates.rs` (322): Settings > Updates (moved out of settings.rs and put into words by key on 2026-11-27, when the phone app began updating itself; src/updater.rs, src/updater/phone.rs). Main items: draw_updates_content.
 - tests: `graphics_tests.rs`, `identity_tests.rs`, `instruments_tests.rs`, `recovery_tests.rs`, `sound_levels_tests.rs`, `storage_switch_tests.rs`
 
+## src/gui/pages/showroom/
+
+- `faces.rs` (269): THE WALL OF FACES ON THE AVATAR PAGE (2026-12-25, docs/design/bodies-from-bones.md, "A wall of faces"): made-up people from everywhere to start from (`data/characters/faces.ron`, `humanity_core::fa...
+
 ## src/gui/pages/theme_page/
 
 - `bench.rs` (284): The effects test bench, at the end of the Theme page's Buttons and sizes: the buttons, the switch, the press-and-hold gate, the pop-up notices and the moving edge, to try without doing anything (th...
@@ -1828,7 +1841,7 @@
 - `band_bar.rs` (66): A reading on its scale, with the band where it is good drawn under it (2026-12-18, Your home's dashboard, rung D9; docs/design/companion-play.md, "The dashboard"). Main items: place, inside, show.
 - `body_pill.rs` (505): Universal "world object label" widget, a single widget that morphs through three visual states tied to the same anchor: Main items: BodyPill, PlacedPill, PillsLayout, BodyCardData, BodyCardResponse, compute_pill_layout, paint_pill_backgrounds, paint_pill_overlays (+1 more).
 - `button.rs` (650): Universal button widget, single source of truth for every button in the app. Main items: ButtonVariant, ButtonSize, Button, btn_primary, btn_secondary, btn_danger, compact_button, TIP_ABOVE_LAST.
-- `cards.rs` (451): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
+- `cards.rs` (452): Cards that use the width (operator, 2026-10-30, of the Home page: "everything is left aligned. Main items: Grid, columns_for, detail_heading, status_badge, plain_badge, gauge, fold, fold_is_open (+6 more).
 - `chat_button.rs` (231): The chat button (2026-12-18, docs/design/navigation-redesign.md 13.17; the notice bell before it, notifications rung 2, 2026-10-31): a square button with the chat's icon and, when some notices are... Main items: Shown, count_text, chat_button, chat_button_on, paint_count, paint_pill, label_for, notices_label (+1 more).
 - `coin_facts.rs` (87): WHAT THE BLOCKCHAIN SAYS ABOUT A COIN, DRAWN (2026-12-22, docs/design/wallet.md, "Checking a coin"). Main items: coin_facts.
 - `cover_tile.rs` (185): A cover slot and the small pieces of a library shelf (2026-10-19, first used by the Games page; the Apps page's since, pages/apps.rs): Main items: fill_uv, paint_cover, paint_cover_without_letter, thin_bar, fixed_cell, choice_pills.
@@ -2387,7 +2400,7 @@
 - `lit_air.rs` (600): AIR THAT HOLDS LIGHT, the graphics half (2026-12-23, docs/design/lit-air.md): dust in a sunbeam, fog round a lamp, smoke over a fire (assets/shaders/lit_air.wgsl, lit_air_through.wgsl). Main items: AirLevel, Haze, Plume, AirNow, LitAir, parse_levels, levels, level (+3 more).
 - `local_shadows.rs` (2858): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
 - `material_bind_groups.rs` (252): GROUP 3 BIND GROUPS: the entry lists that hand the shader its albedo and the engine-global texture set, and the ONE place a binding may be added.
-- `materials.rs` (497): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, HAIR_CUTOFF.
+- `materials.rs` (498): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, HAIR_CUTOFF.
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
 - `mesh.rs` (1280): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (431): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
@@ -2433,7 +2446,7 @@
 - `sun_disc.rs` (633): THE SUN AS A BODY (2026-10-21): its disc at its true size, its photosphere, its brightness, and the glare a camera sees round it. Main items: aperture_from_setting_mm, angular_radius, disc_angular_radius, mesh_angular_radius, camera_pads, disc_energy_scale, limb_darkening, disc_mean_over_centre (+23 more).
 - `sun_glare.rs` (520): THE SUN'S GLARE, ON THE GPU (2026-10-21): how much of the disc each view can see, and the numbers the present pass adds the glare with. Main items: GlareParams, SunFrame, VisDisc, SunVisPass, with_glare, glare_for_view.
 - `sun_steps.rs` (57): THE SUN'S SHADOWS PAST THE NEAR VIEW (2026-12-23, docs/design/sun-cascades.md section 5). Main items: Step, steps, LEAST_TEXELS.
-- `surface_finishes.rs` (207): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Finish, Finishes, FinishTable, FILE.
+- `surface_finishes.rs` (230): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Finish, Finishes, FinishTable, FILE.
 - `surface_marks.rs` (263): MARKS ON SURFACES, the graphics half (2026-12-23, docs/design/surface-marks.md): stains, scorches, prints and scuffs, drawn onto whatever lies under them by the surface shader itself (assets/shader... Main items: Shape, MarkKind, Mark, MarksLevel, SurfaceMarks, levels, level, pack (+1 more).
 - `surface_relief.rs` (176): SURFACE RELIEF (2026-12-23, docs/design/surface-relief.md): stones, bark and the joints between bricks and boards are raised instead of painted on, and shade each other. Main items: Level, Kind, Relief, SurfaceRelief, levels, FILE, DEFAULT_LEVEL, GROUND_ROOM.
 - `surface.rs` (372): Surface + render-target LIFECYCLE: everything that creates, reconfigures, acquires or resizes the things a frame is drawn INTO. Main items: SurfaceError, next_texture, watch_device, gpu_lost, kept_instance, kept_adapter, vsync_present_mode, pending_mode_change.
@@ -2677,7 +2690,7 @@
 - `home-map.js` (543): THE MAP OF THE SHIP'S HOMES (2026-12-23): a ring of the ship laid flat, every plot on it free or taken, Main items: makePlan, plotOfId, address, plotAt, round, walkMetres, states, nextFree (+26 more).
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26905): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (27009): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `keep-time.js` (119): How long a room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9): the Main items: kept, unitOf, words, roomLine, shortens, picker.

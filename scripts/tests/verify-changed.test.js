@@ -48,13 +48,13 @@ const REPO = path.resolve(__dirname, "..", "..");
 /** The workspace as `cargo metadata --no-deps` described it on 2026-12-20, in its JSON shape, so
  *  membersFromMetadata (the code that reads the real graph) is what builds the fixture. */
 function fakeMetadata(root) {
-  const m = (name, dir, deps = [], dev = []) => ({
+  const m = (name, dir, deps = [], dev = [], kind = "lib") => ({
     id: `path+file:///${name}#0.1.0`,
     name,
     manifest_path: path.join(root, dir, "Cargo.toml"),
-    targets: [{ kind: ["lib"] }],
+    targets: [{ kind: [kind] }],
     dependencies: [
-      ...deps.map((d) => ({ name: d, path: path.join(root, "crates", d), kind: null })),
+      ...deps.map((d) => ({ name: d, path: d === "humanity-engine" ? root : path.join(root, "crates", d), kind: null })),
       ...dev.map((d) => ({ name: d, path: path.join(root, "crates", d), kind: "dev" })),
       { name: "serde", kind: null }, // a registry dependency: no path, not a member
     ],
@@ -71,8 +71,11 @@ function fakeMetadata(root) {
     m("humanity-systems", "crates/humanity-systems", ["humanity-core", "humanity-ship", "humanity-terrain"]),
     m("humanity-terrain", "crates/humanity-terrain", ["humanity-core"]),
     m("humanity-dm", "crates/humanity-dm"),
+    // The whole program as one file for Windows: it needs the engine and has no tests, and lib-tests.js
+    // refuses its name. Every change to the app failed here from 2026-12-24, when it came, to 12-25.
+    m("humanity-big-part", "crates/humanity-big-part", ["humanity-engine"], [], "cdylib"),
   ];
-  assert.strictEqual(packages.length, crates.length + 1);
+  assert.strictEqual(packages.length, crates.length + 2);
   return { packages, workspace_members: packages.map((p) => p.id) };
 }
 
@@ -278,6 +281,7 @@ function fixtureMetadata(root) {
     id: `path+file:///${name}#0.1.0`,
     name,
     manifest_path: path.join(root, dir, "Cargo.toml"),
+    targets: [{ kind: ["lib"] }],
     dependencies: deps.map((d) => ({ name: d, path: path.join(root, "crates", d), kind: null })),
   });
   const packages = [m("engine", ".", ["kitchen", "plumbing", "music"]), m("kitchen", "crates/kitchen"), m("plumbing", "crates/plumbing"), m("music", "crates/music"), m("pages", "crates/pages")];

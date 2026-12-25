@@ -22,13 +22,17 @@
 //! cells of half a metre, each its own copy. What is outside the view, and every lawn while you are under the floor,
 //! is left out.
 //!
-//! THE BUDGET, stated before it was built (2026-12-25) and not measured yet, at the 2.3 ns a triangle that the
+//! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
 //! all round: with the settings as shipped, 330,000 triangles in view at most, 0.8 ms a frame; at Ultra (80 m) 640,000,
 //! 1.5 ms; with three times the ground cover besides, the most the settings allow at that distance, 1,750,000, 4 ms.
 //! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 10 MB of
 //! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
+//!
+//! MEASURED the same day at Ultra's grass on an RTX 4070 at 2560 by 1387: 2.0 ms on a mown lawn of 68 m, and 10.2 ms in
+//! the Commons' meadow, over the budget. That is far more than its triangles; most likely its tall blades, one before
+//! another, are each lit before the next is drawn over them (not measured on its own yet).
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;

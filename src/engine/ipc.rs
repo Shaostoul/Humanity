@@ -1235,11 +1235,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     }
     // {"lineup":"body,ahead_m,gap_m|spec|spec|..."}: one stand-in per spec in a row across the view,
     // `ahead_m` in front of the feet under the camera, facing it at idle, each with `body` and the
-    // spec's slider values ("muscle=0,weight=1", or "-" for the body as made). It replaces the dev
+    // spec's slider values ("muscle=0,weight=1", "face=<id>" for somebody from the wall of faces, or "-" for
+    // the body as made). It replaces the dev
     // crowd ({"crowd":"0"} clears it).
     if let Some(spec) = grab("lineup") {
         let feet = state.camera.position - Vec3::new(0.0, state.controller.eye_height(), 0.0);
-        match crate::engine::animation::parse_lineup(&spec, feet, state.camera.forward_xz()) {
+        match crate::engine::animation::parse_lineup(&spec, state.gui_state.player.characters.faces.as_deref(), feet, state.camera.forward_xz()) {
             Some(mut c) => {
                 log::info!("Showcase: lineup -> {} people in a row", c.len());
                 let now = state.animation.clock();
@@ -1414,7 +1415,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
                             motion: crate::engine::animation::CrowdMotion::Turn { at: approach, rate: 0.0 },
                             phase: (facing / std::f32::consts::TAU).rem_euclid(1.0),
                             born: now,
-                            look: body.clone().map(|body| crate::engine::animation::CrowdLook { body, shape: Default::default(), detail: Default::default(), dress: Default::default() }),
+                            look: body.clone().map(|body| crate::engine::animation::CrowdLook { body, shape: Default::default(), detail: Default::default(), dress: Default::default(), colours: None }),
                             crouch: false,
                             act: Some(crate::engine::animation::CrowdAct { placed, hold_s }),
                         });
