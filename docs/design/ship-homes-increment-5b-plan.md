@@ -2,6 +2,10 @@
 
 Date: 2026-10-12. Read against main at 401d21114 (v0.1487.1). Sources: docs/design/ship-homes-increment-5-plan.md (section 4 "3B", section 6 question 3, "Decisions taken (2026-10-05)" item 3), docs/design/ship-homes-and-logistics.md (sections 2, 4 and 7, increments 2 to 5), docs/design/shared-building.md (as built), CLAUDE.md, docs/PRIORITIES.md, and the code cited below. Every line number was read today. Nothing was edited or booted.
 
+**Since 2026-12-25 a permit also says what it allows**, to come in or to come in and build (permit v4), and the card
+gives the first unless "Walk in and build" is picked: docs/design/who-may-come-in.md, rung 1. The words quoted below
+are those of 2026-10-12; the ones in force are `household.*` in data/i18n/en.json.
+
 ## 0. In short
 
 - **Increment 5 is built and released (v0.1464.0).** The relay already checks household permits on `game_build` / `game_unbuild` (src/relay/handlers/shared_build.rs:396-409). The game neither mints nor sends one: both its requests go out with `permit: None` (src/engine/shared_build.rs:1061, :1084).
@@ -52,7 +56,7 @@ Date: 2026-10-12. Read against main at 401d21114 (v0.1487.1). Sources: docs/desi
 - **Doors.** crates/humanity-ship/src/door_panels.rs: `PanelPlacement::others_only` :68-72; `ship_panel_placements` :81-102 appends the neighbour pairs last; `neighbour_panel_placements` :112-115; `door_actor_distance` :123-130 opens an `others_only` door for other players only.
 - **Hull.** It wraps every neighbour plot opaquely (crates/humanity-ship/src/hull.rs:331-348). Unchanged here.
 - **Rebuild sites.** Colliders and lights are rebuilt in src/engine/home_meshes.rs `rebuild_homestead` :206-300 (walls :240-243, sight :244-247, auto and placed lights :255-262), `rebuild_door_panels` :2095-2120 and `home_lights` :2145- (placed lights of every zone not put away). The world load does the same at src/engine/world_load.rs:156-163, :172-179.
-- **Guests.** A guest's home is put away and every plot is a neighbour's. `guest_stand` / `on_plot_ground` / `in_corridor` are at src/engine/home_plot.rs:394-425; `over_plot` is at :1141.
+- **Guests.** A guest's home is put away and every plot is a neighbour's. `guest_stand` / `plot_ground_of` / `in_corridor` are at src/engine/home_plot.rs:394-425; `over_plot` is at :1141.
 
 ### 1.2 What the relay tells a game about other plots, and what a game can know of another player's home
 - **The ship file.** It is identical on both sides: the welcome carries `ship` and a join with another hash is refused (src/relay/handlers/msg_handlers.rs:3281-3295). So every game knows every plot's id, kind, box and door corridor.

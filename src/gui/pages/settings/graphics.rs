@@ -1145,6 +1145,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "real_waves");
+        // Clear pipes and tanks (2026-12-24, engine/clear_vessels.rs): the home's tanks are built again with the other wall.
+        if widgets::toggle(ui, theme, t("graphics.clear_vessels"), &mut state.prefs.settings.clear_vessels) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "clear_vessels");
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;

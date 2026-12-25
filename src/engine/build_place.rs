@@ -662,7 +662,7 @@ pub(crate) fn take_down_entity_on(
     let Some(kept) = kept else { return Some(apply_take_down(world, data, e, name, materials)) };
     // A plot this game holds a working household permit for lets it take down its own pieces
     // there (ship homes 5b).
-    match shared_build::take_down_gate(&kept, gui.build.ship_structure.as_ref(), sb.ranks, &gui.homes.household.usable) {
+    match shared_build::take_down_gate(&kept, gui.build.ship_structure.as_ref(), sb.ranks, &gui.homes.household) {
         Err(why) => Some(contract::refusal_message(Action::Unbuild, name, Reason::NotAllowed, Some(why))),
         Ok(()) => {
             sb.ask_take_down(shared_build::Unbuild { piece_id: kept.piece_id, name: name.to_string(), materials: materials.to_vec() });

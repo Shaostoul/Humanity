@@ -2,6 +2,7 @@
 //! data/ship/shared_places.ron, whoever wrote it. What each holds of its own is with its subject: its
 //! furniture in furniture_fit_tests.rs, its lamps' light in lamps_tests.rs, its garden in gardens.rs.
 
+use crate::home_structure::{HomeStructure, ShellPart};
 use crate::ring_plots::SharedPlaces;
 
 fn places() -> SharedPlaces {
@@ -46,6 +47,42 @@ fn a_place_fills_the_cells_it_takes() {
         .map(|p| format!("{} is {} by {} m", p.zone.id, p.zone.body.width, p.zone.body.depth))
         .collect();
     assert!(short.is_empty(), "{} place(s) leave bare deck in their cells of 68 by 55 m: {}", short.len(), short.join(", "));
+}
+
+/// A HALL'S OUTSIDE WALLS WEAR ITS FINISH (2026-12-25): each wall of a place that parts a roofed room from the open air,
+/// but a glass one, is marked `part: Walls`, so its outside takes the place's `walls` and its doors and windows get their
+/// frames; no wall between two rooms is, which would paint a room.
+///
+/// Seen red 2026-12-25 with one wall of the town hall left unmarked: "town-centre: (0.0, 0.1) to (34.0, 0.1), 68 of 68 half
+/// metres look outside, part Fixed".
+#[test]
+fn a_halls_outside_walls_wear_its_finish() {
+    let (mut marked, mut wrong) = (0, Vec::new());
+    for p in &places().places {
+        let b = &p.zone.body;
+        let roofed = |x: f32, z: f32| b.floors.iter().any(|s| s.roof_eaves.is_some() && s.contains(x, z));
+        for w in &b.walls {
+            let way = glam::Vec2::new(w.b.0 - w.a.0, w.b.1 - w.a.1);
+            // A lamp post is a wall 10 cm long.
+            if way.length() < 1.0 || HomeStructure::material_color(w.exposed_material())[3] < 0.999 {
+                continue;
+            }
+            let (along, off) = (way.normalize(), w.resolved_thickness() * 0.5 + 0.3);
+            let steps = (way.length() / 0.5) as usize;
+            let outside = (0..steps)
+                .map(|i| glam::Vec2::new(w.a.0, w.a.1) + along * (0.25 + 0.5 * i as f32))
+                .filter(|m| roofed(m.x - along.y * off, m.y + along.x * off) != roofed(m.x + along.y * off, m.y - along.x * off))
+                .count();
+            let is = w.part == ShellPart::Walls;
+            marked += usize::from(is);
+            if is != (outside * 2 >= steps) {
+                wrong.push(format!("{}: {:?} to {:?}, {} of {steps} half metres look outside, part {:?}", p.zone.id, w.a, w.b, outside, w.part));
+            }
+        }
+        assert!(b.finishes.contains_key("walls") || !b.walls.iter().any(|w| w.part == ShellPart::Walls), "{} names no finish for its walls", p.zone.id);
+    }
+    assert!(marked > 20, "the halls have outside walls: {marked}");
+    assert!(wrong.is_empty(), "{} wall(s) marked wrongly:\n{}", wrong.len(), wrong.join("\n"));
 }
 
 /// A ROOM'S NAME COVERS MOST OF THE ROOM (2026-12-23). The game finds a place's rooms by its walls, and a

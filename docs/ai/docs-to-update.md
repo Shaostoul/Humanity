@@ -46,6 +46,35 @@ posted copy, somebody the owner has blocked too. Under the protected setup no co
 - `data/i18n/zh.json` has no words yet for `home_look.*` and `controls.action.go_back_home`, and `data/i18n/zh/keymaps.ron.json`
   none for the key list's new row, "Back to where you were, from a copy of a home you look around".
 
+### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
+
+What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,
+and the guides on first aid, safe water, rehydration and what is protected are in Spanish too. Each guide on first aid says at
+its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet. In the backpack a name is shown whole, on up to three lines.
+
+- Done in the same change: translations.md, words-i18n.md, FEATURES.md.
+- Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
+
+### 2026-12-25, emergency numbers for the Spanish-speaking countries (findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md)
+
+What a person sees: *First Aid Until Help Arrives* opens with a table that has Spain and 15 Spanish-speaking countries of the
+Americas beside the United States and East Asia, and the report window offers those countries when somebody is in danger.
+
+- Done in the same change: the guide, `data/safety/outside_help.json`, the finding, both translations.
+- Out of date: the eight guides in `docs/user/skills/` that say which places the table has ("Hong Kong, Macao, mainland China,
+  Singapore and Taiwan"): bleeding_and_wounds, fuels_and_their_hazards, helping_your_neighbours_after_a_disaster,
+  how_your_body_works, invasive_species, soap_lye_and_cleaning, when_food_or_water_makes_you_sick,
+  where_your_electrical_work_stops. Add "and most Spanish-speaking countries".
+
+### 2026-12-25, translating costs less, and the plan for a dictionary and a language game (words-i18n.md 11 and 12, languages.md)
+
+What a person sees: with Español chosen, the market, voting and organisations are in Spanish too. For people who translate:
+a new language begins with a starter set, and each batch comes with one page to read. Planned, not built: people translating
+the app on their phone, a language game, and a dictionary to download (docs/design/languages.md).
+
+- Done in the same change: translations.md, words-i18n.md, languages.md, FEATURES.md.
+- Out of date: nothing else known.
+
 ### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
 
 What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System
@@ -63,8 +92,6 @@ the same folder.
 
 - `data/how_to/humanityos/report_a_bug.json` says "take a screenshot" without saying how: in the desktop app it is F12.
 - The glossary's Screenshot entry (`data/glossary.json`) names the phone's and the computer's own ways only.
-- `data/i18n/zh/keymaps.ron.json` has no words yet for the key list's new row, "Take a picture of the screen (saved to
-  the folder in Settings > Graphics > Image)".
 
 ### 2026-12-25, HumanityOS speaks Spanish where somebody new starts (docs/user/creating/translations.md, front-door.md 7.4)
 
@@ -102,6 +129,22 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
+
+In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
+chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
+own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
+the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
+are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
+nobody is seen through at a collar or a sleeve. Eight hairstyles are grown from a recipe, from long and straight to an afro,
+and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. The look editor
+opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
+their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
+suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
+people of a town wear the grown hair too. Out of date:
+- `docs/user/getting-started.md`, where it lists what the look editor changes;
+- `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
+- `docs/STATUS.md`, the people's row.
 
 ### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
 

@@ -36,6 +36,7 @@ use std::path::Path;
 use crate::fibonacci::TrimGroup;
 use crate::home_cells::PlotKey;
 use crate::home_fence::FenceShape;
+use crate::window_flowers::FlowerRow;
 use crate::home_structure::{HomeStructure, ShellCut, ShellPart};
 use crate::ship_looks::ShipLooks;
 use serde::{Deserialize, Serialize};
@@ -252,6 +253,7 @@ pub const WALLS_CHOICE: &str = "walls";
 pub const ROOF_CHOICE: &str = "roof";
 pub const FENCE_CHOICE: &str = "fence";
 pub const TINT_CHOICE: &str = "tint";
+pub const FLOWERS_CHOICE: &str = "flowers";
 
 /// How one part of a home is drawn: a row of data/ship/looks.ron and, when it is painted, the paint
 /// that stands in for the row's own colour (sRGB, 0 to 255, as looks.ron writes them). The row's
@@ -263,7 +265,7 @@ pub struct Surface {
 }
 
 /// A plot's finish (`plot_finish`): how the parts of its home are drawn (`home_structure::ShellPart`),
-/// and the shape of its roof, one of `Finishes::roof_shapes`. None for a part nobody picked: it is
+/// the shape of its roof, one of `Finishes::roof_shapes`, and the flowers at its windows. None for a part nobody picked: it is
 /// drawn as the design is.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlotFinish {
@@ -276,13 +278,15 @@ pub struct PlotFinish {
     pub roof_shape: Option<String>,
     /// What stands on the plot's edges when it is no boards, one of `Finishes::fence_shapes`.
     pub fence_shape: Option<String>,
+    /// What grows at its windows and doors, one of `Finishes::flowers`.
+    pub flowers: Option<String>,
 }
 
 impl PlotFinish {
     /// How the plot draws `part` of its home; None for what it draws as its design does.
     pub fn surface(&self, part: ShellPart) -> Option<&Surface> {
         match part {
-            ShellPart::Fixed => None,
+            ShellPart::Fixed | ShellPart::Flowers => None,
             ShellPart::Walls => self.walls.as_ref(),
             ShellPart::Fence => self.fence.as_ref(),
             ShellPart::Screen => self.screen.as_ref(),
@@ -335,8 +339,8 @@ impl Finishing {
     }
 
     /// Everything over and round a design in its own finish that its walls are not: its roofs, the
-    /// frames of its outside doors and windows, and the hedge or wall on its plot's edges, less the
-    /// shell's `cuts`, each part in its look, in the design's metres. A part
+    /// frames of its outside doors and windows, the flowers beside them, and the hedge or wall on its plot's edges, less
+    /// the shell's `cuts`, each part in its look, in the design's metres. A part
     /// nobody picked is in its design's own colour (the gables' walls under a roof alone). With the
     /// walls (`HomeStructure::generate_meshes_open`) it is what a zone the player walks in wears.
     pub fn own_outside(&self, body: &HomeStructure, cuts: &[ShellCut]) -> Vec<TrimGroup> {
@@ -344,7 +348,8 @@ impl Finishing {
         let roofs = self.roof(&finish).map_or_else(Vec::new, |shape| body.bake_roof(shape));
         let frames = finish.trim.is_some().then(|| body.outside_frames()).unwrap_or_default();
         let fence = self.fence(&finish).map_or_else(Vec::new, |shape| body.bake_fence(shape, cuts, true));
-        roofs.into_iter().chain(frames).chain(fence).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
+        let flowers = self.flowers(&finish).map_or_else(Vec::new, |row| body.bake_flowers(row, true));
+        roofs.into_iter().chain(frames).chain(flowers).chain(fence).map(|g| TrimGroup { look: self.group_look(&finish, g.part, g.colour), verts: g.vertices, indices: g.indices }).collect()
     }
 
     /// The thick fences on `body`'s edges in `finish`, less its shell's `cuts`, in the design's metres
@@ -397,6 +402,11 @@ impl Finishing {
         self.finishes.fence_shape(finish.fence_shape.as_deref()?)
     }
 
+    /// What grows at the windows and doors of a house of this finish, if anything.
+    pub fn flowers(&self, finish: &PlotFinish) -> Option<&FlowerRow> {
+        self.finishes.flowers.iter().find(|r| Some(&r.id) == finish.flowers.as_ref()).filter(|r| !r.colours.is_empty())
+    }
+
     /// The look `surface` is drawn in: its row, in its paint.
     pub fn look(&self, surface: &Surface) -> crate::ship_looks::Look {
         let row = self.looks.of(&surface.look);
@@ -405,7 +415,7 @@ impl Finishing {
 }
 
 /// Counts the edits of the files a home is finished from (`FINISHES_FILE`, the recipes, looks.ron,
-/// greenhouses.ron, stones.ron)
+/// greenhouses.ron, stones.ron, lawns.ron)
 /// since the game started: what draws the homes makes them again when it moves.
 static EDITS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
@@ -416,7 +426,7 @@ pub fn finish_edits() -> u64 {
 
 /// Whether a save of `file` (a path under data/) changes how homes are finished; if so it is counted.
 pub fn note_edit(file: &str) -> bool {
-    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
+    let ours = [FINISHES_FILE, crate::ship_looks::LOOKS_FILE, crate::greenhouse::GREENHOUSES_FILE, crate::stones::STONES_FILE, crate::lawns::LAWNS_FILE].contains(&file) || file.strip_prefix(VARIETY_DIR).is_some_and(|f| f.starts_with('/'));
     if ours {
         EDITS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     }
@@ -493,6 +503,8 @@ pub struct Finishes {
     pub tints: Vec<Tint>,
     pub roof_shapes: Vec<RoofShape>,
     pub fence_shapes: Vec<FenceShape>,
+    /// What grows in the boxes under the windows and the tubs beside the doors.
+    pub flowers: Vec<FlowerRow>,
     /// The houses a person may move into, in words (`House`).
     pub houses: Vec<House>,
 }
@@ -524,6 +536,7 @@ impl Finishes {
             ("houses", f.houses.iter().map(|h| h.id.clone()).collect()),
             ("roof_shapes", f.roof_shapes.iter().map(|s| s.id.clone()).collect()),
             ("fence_shapes", f.fence_shapes.iter().map(|s| s.id.clone()).collect()),
+            ("flowers", f.flowers.iter().map(|r| r.id.clone()).collect()),
         ] {
             if names.is_empty() {
                 return Err(format!("{list} is empty"));
@@ -557,6 +570,9 @@ impl Finishes {
         }
         if let Some((id, wrong)) = f.fence_shapes.iter().find_map(|s| Some((&s.id, s.leaves.as_ref()?.wrong()?))) {
             return Err(format!("the leaves of the fence shape {id}: {wrong}"));
+        }
+        if let Some((id, wrong)) = f.flowers.iter().find_map(|r| Some((&r.id, r.wrong()?))) {
+            return Err(format!("the flowers {id}: {wrong}"));
         }
         for r in &f.walls {
             if let Some(t) = r.trim_tint.as_ref().filter(|t| f.tint(t).is_none()) {
@@ -604,7 +620,7 @@ pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
             rows.first()
         })
     }
-    if [WALLS_CHOICE, ROOF_CHOICE, FENCE_CHOICE, TINT_CHOICE].iter().all(|c| look.pick(c).is_none()) {
+    if [WALLS_CHOICE, ROOF_CHOICE, FENCE_CHOICE, TINT_CHOICE, FLOWERS_CHOICE].iter().all(|c| look.pick(c).is_none()) {
         return None;
     }
     let walls = row(&finishes.walls, WALLS_CHOICE, look);
@@ -623,6 +639,7 @@ pub fn plot_finish(look: &PlotLook, finishes: &Finishes) -> Option<PlotFinish> {
         trim: frames.map(|_| surface(&finishes.trim, frames)),
         roof_shape: roof.and_then(|r| r.shape.clone()),
         fence_shape: fence.and_then(|r| r.shape.clone()),
+        flowers: look.pick(FLOWERS_CHOICE).map(str::to_string),
     })
 }
 
@@ -676,7 +693,7 @@ mod tests {
 
     /// THE SHIPPED RECIPES PICK WHAT EXISTS (2026-12-20). Every recipe in data/homes/variety/ parses,
     /// is named after a shipped design kind, and every option of its design choice is a shipped design of
-    /// that kind, each of them picked, of its garden choice a garden plan that parses, of its walls, roof, fence and tint choices a row of data/homes/finishes.ron; what
+    /// that kind, each of them picked, of its garden choice a garden plan that parses, of its walls, roof, fence, tint and flowers choices a row of data/homes/finishes.ron; what
     /// an option never goes with is an option of an earlier choice; a choice with no option of
     /// positive weight is an error.
     #[test]
@@ -691,6 +708,7 @@ mod tests {
                 ROOF_CHOICE => f.roofs.iter().map(|r| r.id.as_str()).collect(),
                 FENCE_CHOICE => f.fences.iter().map(|r| r.id.as_str()).collect(),
                 TINT_CHOICE => f.tints.iter().map(|t| t.id.as_str()).collect(),
+                FLOWERS_CHOICE => f.flowers.iter().map(|r| r.id.as_str()).collect(),
                 GARDEN_CHOICE => plans.iter().map(String::as_str).collect(),
                 _ => return None,
             })
@@ -961,6 +979,9 @@ mod tests {
         // greenhouses' low walls beside it.
         assert!(all.1 > 50.0, "the outside is brick: {:.0} m2", all.1);
         assert!(all.2 > 5.0 && all.3 > 1.0 && all.4 > 40.0, "a wattle fence, sage frames, a shingle roof: {all:?}");
+        // Flowers at its windows change nothing of the house itself: its walls' areas are what they were.
+        let flowers = made(&[("flowers", "geraniums")]);
+        assert!((flowers.0 - plain.0).abs() < 0.1 && (flowers.1, flowers.2, flowers.4) == (0.0, 0.0, 0.0), "flowers alone: {flowers:?} of {plain:?}");
         let roof = made(&[("roof", "shingles")]);
         assert!((roof.0 - plain.0).abs() < 0.1 && roof.1 == 0.0 && roof.2 == 0.0 && roof.3 == 0.0 && roof.4 > 40.0, "a roof changes the roof alone: {roof:?}");
         let walls = made(&[("walls", "brick_slips")]);
@@ -985,6 +1006,7 @@ mod tests {
             ("trim_tint: Some(\"bone\")", "trim_tint: Some(\"ivory\")", "ivory"),
             ("(id: \"wattle\"", "(id: \"boards\"", "two rows named boards"),
             ("rise_m: 0.3", "rise_m: 0.05", "must rise more"),
+            ("head_cm: 8.0", "head_cm: 80.0", "1 to 15 cm wide"),
         ] {
             assert!(text.contains(from), "the file no longer has {from}");
             let e = Finishes::parse(&text.replacen(from, to, 1)).expect_err(says);

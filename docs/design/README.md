@@ -100,6 +100,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Lightning and thunder](lightning.md)
 - [The sea's waves](sea-waves.md)
 - [Water rendering: how the sea, lakes and the view underwater are drawn](water-rendering.md)
+- [Clear pipes and tanks: you see the liquids move](clear-pipes-and-tanks.md)
 - [Ground materials: what the planet's surface is made of up close](ground-materials.md)
 - [Procedural trees: how a species row becomes a 3D tree, a card and a far stand](procedural-trees.md)
 - [Plant impostors: a garden's trees seen from far off, as pictures lit live](plant-impostors.md)
@@ -151,6 +152,8 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Ship geometry: shapes as recipes, levels, real structure and real damage](ship-geometry.md)
 - [The home grid: one person, one plot, one lift](home-grid.md)
 - [The home showcase: a copy of a home that others can walk through](home-showcase.md)
+- [Joined homes: people who want to live together, with three layouts of a home for ten (plan, 2026-12-25)](joined-homes.md)
+- [Who may come into your home: permits, knocking, an open house (a plan)](who-may-come-in.md)
 - [Structural building pieces (stairs, ladders, elevators, teleporters, trains, roads)](structure-pieces.md)
 - [Utility grid hierarchy -- home -> substation -> generator -> fleet (vision, 2026-06-29)](grid-hierarchy.md)
 - [Habitat generation: spines and drums](habitat-generation.md)
@@ -248,6 +251,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 
 ## Characters, crowds and AI
 
+- [Bodies from bones and muscles: photographed skin, a slider for each muscle, creatures later](bodies-from-bones.md)
 - [Character animation: one body, from the player to a ship of crew](character-animation.md) (how each
   rung was built and measured: [the build record](../history/2026-11-character-animation.md))
 - [Play and Characters: the WHO/WHERE restructure](play-characters.md)
@@ -288,6 +292,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The GUI frame and page model: how the desktop app's pages are held, chosen and drawn](gui-architecture.md)
 - [HumanityOS UI System](ui-system.md)
 - [Words (i18n): every word a person reads, by key, from one file for both apps](words-i18n.md)
+- [Languages: translating the app together, a language game, and a dictionary (a plan)](languages.md)
 - [Typography: one typeface, and why the dyslexia font is not it](typography.md)
   (the rules, the numbers to hold to, what is still open, and how every writing system is drawn; the
   evaluations, their studies and the measurements: [the record](../history/2026-09-typography.md))

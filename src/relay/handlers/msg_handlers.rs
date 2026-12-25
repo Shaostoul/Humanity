@@ -2463,8 +2463,10 @@ pub async fn handle_game_join(
     // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
     // stays away goes to them, and whoever comes back finds their things again (homes_away.rs).
     super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
+    super::home_shared::lives_there(state, &world, my_key, &mut join_home); // or they stand in a home they share (2026-12-25)
     let home = world.assign_home(&state.db, my_key, &join_home);
     let went = super::homes_away::settle(state, &mut world, my_key, home.plot.as_ref().map(|p| p.id.as_str()));
+    super::home_guests::doors_changed(state, &mut world, None); // a home may just have changed hands
 
     // A join for an ALREADY-PRESENT player is a RESYNC, not an error (v0.779).
     // The native client re-sends game_join after a local menu round-trip (it
@@ -2518,6 +2520,7 @@ pub async fn handle_game_join(
     }
     // The plot their quest's "find your home" step reads (increment 3, ship_world.rs).
     world.set_home_plot(player_id, home.plot.as_ref());
+    super::home_shared::at_home_there(&mut world, player_id, &join_home);
 
     // Stamp the display name onto the player entity (v0.774) so the world
     // snapshot a LATER joiner receives carries real names for people already
@@ -2620,6 +2623,9 @@ pub async fn handle_game_join(
         "rules": super::gameplay_rules::welcome_field(state), // the gameplay rules everyone here plays by (2026-11-21)
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
+        "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
+        "lives_in": join_home.lives_in, // the home of a friend they live in and asked to stand in, their permit just read (home_shared.rs)
+        "shown_out": world.home_doors.known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });
     home.add_to_welcome(&mut welcome); // a guest: which kind was full, how many of each are free (increment 6, game_state.rs)
@@ -2814,6 +2820,22 @@ fn finite_numbers<const N: usize>(v: Option<&serde_json::Value>) -> Option<[f32;
     read?.try_into().ok()
 }
 
+/// The relay holds a player at a new place: work out who sees them now, and tell those.
+pub(super) fn tell_where(state: &Arc<RelayState>, world: &mut super::game_state::GameWorld, row: humanity_core::move_row::MoveRow) {
+    let player_id = row.player_id;
+    // Who sees them now, and who just came into or went out of their view (game_interest.rs).
+    let changes = world.rejudge_view(player_id);
+    let view_msgs = world.view_messages(&changes, None);
+    let round_m = world.round_m;
+    world.moves_out.note(row, round_m);
+    // Whoever just came into view is sent whole first, so their game draws them before the move:
+    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
+    // player's move could take this one out of a viewer's view in between, and this would reach
+    // them after their `game_out_of_view` and stand a figure there for good.
+    super::game_interest::send_each(state, view_msgs);
+    super::shared_build::on_move(state, world, player_id); // building pieces in frames that came into or left their view (increment 5)
+}
+
 /// Handle a position update from a game client.
 /// Validates the update, applies it server-side, and relays to other clients.
 pub async fn handle_game_position_update(
@@ -2836,14 +2858,30 @@ pub async fn handle_game_position_update(
     };
 
     // The speed check (ship homes increment 4, move_check.rs): a move faster than anyone can go
-    // is answered with a correction to where the relay holds them, never a freeze.
+    // is answered with a correction to where the relay holds them, never a freeze. So is a step into a home they
+    // were not let into (home_doors.rs).
+    world.reread_let_in(player_id, position, &state.db);
+    let was = world.entities.get(&player_id).map(|e| e.position);
     let (verdict, correction) = world.judge_move(player_id, position, raw);
     if verdict != super::move_check::Verdict::Accept {
+        // Stood on the street outside a home: whoever sees them sees that.
+        if let Some(at) = world.entities.get(&player_id).map(|e| e.position).filter(|at| Some(*at) != was) {
+            let row = humanity_core::move_row::MoveRow { player_id, position: at, rotation, velocity: [0.0; 3], timestamp, stance: Default::default(), doing: Default::default() };
+            tell_where(state, &mut world, row);
+        }
         drop(world);
         if let Some(c) = correction {
             // One line per correction sent, with its number, and " sent again" on a resend: the rig
             // counts the new ones against the corrections the game applied (copresence-judge.js
             // `relayCorrections`, the increment 4 review, R7).
+            use super::move_check::{NOT_LET_IN, SHOWN_OUT, VISIT_OVER};
+            if let Some(why) = [NOT_LET_IN, SHOWN_OUT, VISIT_OVER].into_iter().find(|why| c["reason"] == *why) {
+                // No more than that: who was at whose home, and was let in or was not, is nobody's business. An honest game
+                // makes such a step too, when a door shut to it a moment ago.
+                tracing::info!("Game: somebody stays outside a home ({why})");
+                send_game_private(state, my_key, &c).await;
+                return;
+            }
             // log-names-person: a correction refuses a move no honest client makes (an abuse signal an operator acts on), and the copresence rigs count each player's by this prefix (scripts/lib/copresence-judge.js relayCorrections).
             tracing::warn!("Game: corrected {}.. (correction {}{}, {}): {}", my_key.get(..16).unwrap_or(my_key), c["seq"], if verdict == super::move_check::Verdict::Resend { " sent again" } else { "" }, c["reason"].as_str().unwrap_or("?"), c["position"]);
             send_game_private(state, my_key, &c).await;
@@ -2851,9 +2889,6 @@ pub async fn handle_game_position_update(
         return;
     }
     world.update_position(player_id, position, rotation);
-    // Who sees them now, and who just came into or went out of their view (game_interest.rs).
-    let changes = world.rejudge_view(player_id);
-    let view_msgs = world.view_messages(&changes, None);
 
     // Quest progress on the explore_ship quest: a first visit to a room of the ship (with its
     // crew member's greeting), or, once every room is visited, stepping onto their own plot
@@ -2865,14 +2900,7 @@ pub async fn handle_game_position_update(
     // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
     use humanity_core::stance::{AnchorIds, Doing, Posture};
     let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
-    let round_m = world.round_m;
-    world.moves_out.note(humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing }, round_m);
-    // Whoever just came into view is sent whole first, so their game draws them before the move:
-    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
-    // player's move could take this one out of a viewer's view in between, and this would reach
-    // them after their `game_out_of_view` and stand a figure there for good.
-    super::game_interest::send_each(state, view_msgs);
-    super::shared_build::on_move(state, &mut world, player_id); // building pieces in frames that came into or left their view (increment 5)
+    tell_where(state, &mut world, humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing });
     drop(world);
 
     // If the position update advanced a quest, send a private update to the
@@ -3102,6 +3130,22 @@ pub(crate) fn check_perception_rate(state: &Arc<RelayState>, my_key: &str, actio
 /// `check_perception_rate` without the warning: for a caller that answers a refusal in its own
 /// words (a fleet give, whose answer must carry the give's id, handlers/fleet_ledger.rs).
 pub(crate) fn perception_rate_allows(state: &Arc<RelayState>, my_key: &str, action: &str) -> bool {
+    ask_allowed(state, my_key, action, PERCEPTION_MIN_INTERVAL_MS)
+}
+
+/// The longest that any of these waits, with plenty over: an older time of asking stops nobody.
+const ASKS_FORGOTTEN_AFTER: std::time::Duration = std::time::Duration::from_secs(60);
+
+/// Each time of asking has the whole key of whoever asked beside it, 4 KB of it, so none is kept for longer than it is
+/// needed (home_watch.rs calls this every other second).
+pub(crate) fn forget_old_asks(state: &RelayState) {
+    let now = state.perception_now();
+    let mut map = state.last_perception_times.lock().unwrap_or_else(|p| p.into_inner());
+    map.retain(|_, last| now.duration_since(*last) < ASKS_FORGOTTEN_AFTER);
+}
+
+/// Whether `my_key` may do `action` now: once every `every_ms`, each action in a bucket of its own. Yes starts the wait anew.
+pub(crate) fn ask_allowed(state: &RelayState, my_key: &str, action: &str, every_ms: u64) -> bool {
     let now = state.perception_now();
     let bucket = format!("{}|{}", my_key, action);
     let mut map = match state.last_perception_times.lock() {
@@ -3109,7 +3153,7 @@ pub(crate) fn perception_rate_allows(state: &Arc<RelayState>, my_key: &str, acti
         Err(p) => p.into_inner(),
     };
     let allowed = match map.get(&bucket) {
-        Some(last) => now.duration_since(*last).as_millis() as u64 >= PERCEPTION_MIN_INTERVAL_MS,
+        Some(last) => now.duration_since(*last).as_millis() as u64 >= every_ms,
         None => true,
     };
     if allowed {

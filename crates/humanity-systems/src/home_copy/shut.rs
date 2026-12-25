@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use glam::Vec3;
 use humanity_ship::home_structure::{InteriorWall, OpeningKind, Zone};
 use humanity_ship::house_move::{cells, local, room_at, room_of};
+use humanity_ship::joined::ROOM as SHARED_ROOM;
 use humanity_ship::machines::HouseholdMachines;
 use humanity_ship::ship_structure::{HomeDesign, HOME_ZONE_ID};
 
@@ -31,7 +32,8 @@ fn beside<'a>(design: &'a HomeDesign, wall: &InteriorWall, along: f32) -> [Optio
 }
 
 /// The rooms of a home that can be left out, one zone of each: those with a door and a roof, but for the one where visitors
-/// arrive. A garden has no door to close.
+/// arrive. A garden has no door to close, and a room shared with the home behind (humanity_ship::joined) is not one home's to
+/// close.
 pub fn rooms_to_shut(design: &HomeDesign) -> Vec<&Zone> {
     let body = &design.body;
     let (x, z) = body.spawn.unwrap_or(design.door);
@@ -51,7 +53,7 @@ pub fn rooms_to_shut(design: &HomeDesign) -> Vec<&Zone> {
         !body.open_roof || body.floors.iter().any(|f| f.top > y && over((f.a, f.b)))
     };
     let mut seen = BTreeSet::new();
-    body.zones.iter().filter(|z| Some(room_of(&z.id)) != arrive && with_a_door.contains(room_of(&z.id)) && roofed(z) && seen.insert(room_of(&z.id))).collect()
+    body.zones.iter().filter(|z| z.id != SHARED_ROOM && Some(room_of(&z.id)) != arrive && with_a_door.contains(room_of(&z.id)) && roofed(z) && seen.insert(room_of(&z.id))).collect()
 }
 
 /// The rooms of `design` its owner keeps closed to visitors, by id: as they chose for each (`chosen`: a room and whether it is

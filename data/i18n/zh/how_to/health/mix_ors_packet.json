@@ -1,7 +1,7 @@
 {
   "words": {
     "title": "用袋装口服补液盐冲调补液",
-    "summary": "把一袋口服补液盐冲成补液，补回因腹泻流失的水分和盐分，然后给病人喝。",
+    "summary": "把一袋口服补液盐冲成补液，补回因腹泻流失的水分和盐分，然后给病人喝。（由 AI 翻译，还没有懂中文的人核对过。）",
     "for": "任何正在照顾腹泻的孩子或成人，并且手里有袋装口服补液盐（ORS）的人。",
     "tools/0/note": "要干净，并且有刻度，能准确量出袋子上写明的水量。",
     "tools/1/note": "用来搅拌，也用来给婴儿喂补液。",
@@ -108,7 +108,7 @@
     "steps/keeps_24h/safety/full/0": "713ca7",
     "steps/give/text": "620c26",
     "steps/give/detail/0": "fb9de8",
-    "steps/give/detail/1": "f07397",
+    "steps/give/detail/1": "8f23c3",
     "steps/give/detail/2": "40ae1f",
     "steps/zinc/text": "3e651a",
     "steps/zinc/why/0": "3534e0",

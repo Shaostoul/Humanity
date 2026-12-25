@@ -239,6 +239,33 @@ fn a_bathroom_and_a_bedroom_are_closed_until_their_owner_opens_them() {
     assert_eq!(closed(&home, &[("room-wet", false)]), ["room-command"], "a bedroom built since");
 }
 
+/// A ROOM SHARED WITH THE HOME BEHIND (humanity_ship::joined) is never one of the rooms to close, not even by a choice kept from
+/// before. Left out all the same, it goes whole: its far half lies past the line between the two plots, where no zone of this
+/// home reaches, and what its owner put down there goes with the rest of it.
+#[test]
+fn a_shared_room_is_not_one_homes_to_close_and_left_out_it_goes_whole() {
+    use humanity_ship::joined::{build, Joined, ROOM};
+    let (mut home, crops) = homestead();
+    let before = home.machines.instances.len();
+    let rooms = |d: &HomeDesign| rooms_to_shut(d).iter().map(|z| z.id.clone()).collect::<Vec<_>>();
+    let own = rooms(&home.design);
+    let file = Joined::load(&data()).expect("data/homes/joined.ron reads");
+    build(&mut home.design, &mut home.machines, file.room_for(2).expect("a room for two")).expect("it fits the homestead");
+    assert!(home.design.body.zones.iter().any(|z| z.id == ROOM), "the shared room stands");
+    assert_eq!(rooms(&home.design), own, "the rooms to close are the home's own, as before");
+    assert!(!closed_rooms(&home.design, &BTreeSet::new(), &BTreeMap::from([(ROOM.to_string(), true)])).contains(ROOM));
+
+    // A piece put down past the line gets no room's name (engine/editor.rs `try_place_held_machine`).
+    let mut far = home.machines.instances.iter().find(|i| i.id == "shared_couch_2").expect("a couch on the far side").clone();
+    (far.id, far.room) = ("couch_77".into(), "home".into());
+    home.machines.instances.push(far);
+    let whole = HomeCopy::of("A home", "homestead", &home, &crops).expect("a home with a shared room can be copied");
+    assert_eq!(whole.machines.instances.len(), home.machines.instances.len());
+    let copy = HomeCopy::but_for(&BTreeSet::from([ROOM.to_string()]), "A home", "homestead", &home, &crops).unwrap();
+    assert_eq!(copy.machines.instances.len(), before, "something of the shared room stayed, or something else went");
+    assert!(!text(&copy).contains("couch_77"), "what stands past the line is told");
+}
+
 /// The first place of every kind of text in `v`: "/a/0/b" for "a/*/b".
 fn places(v: &Value, at: &str, kind: &str, into: &mut BTreeMap<String, String>) {
     match v {

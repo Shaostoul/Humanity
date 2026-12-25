@@ -84,21 +84,27 @@ fn named(gs: &mut GuiState, key: &str, name: &str) {
     gs.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: String::new() });
 }
 
-/// I gave `to` a permit for `plot`, named `serial`, given at `at_s` and running out at `expiry`,
+/// I gave `to` a permit to build on `plot`, named `serial`, given at `at_s` and running out at `expiry`,
 /// standing as `state`.
 fn gave(gs: &mut GuiState, to: &str, plot: &str, serial: &str, at_s: u64, expiry: u64, state: GivenState) {
-    let row = GivenPermit { to: to.into(), plot: plot.into(), serial: serial.into(), expiry, at: at_s * 1000, state };
+    let row = GivenPermit { to: to.into(), plot: plot.into(), may: PermitMay::Build, serial: serial.into(), expiry, at: at_s * 1000, state };
     store(gs).record_given(row, now_s());
 }
 
-/// `from` gave me a permit for `plot` running out at `expiry`; the server said `verdict` of it this
+/// `from` gave me a permit to build on `plot` running out at `expiry`; the server said `verdict` of it this
 /// session.
 fn held(gs: &mut GuiState, from: &str, plot: &str, expiry: u64, verdict: Option<Verdict>) {
+    held_to(PermitMay::Build, gs, from, plot, expiry, verdict);
+}
+
+/// [`held`], to do `may`.
+fn held_to(may: PermitMay, gs: &mut GuiState, from: &str, plot: &str, expiry: u64, verdict: Option<Verdict>) {
     let permit = Permit {
         issuer: from.into(),
         aud: SERVER.into(),
         plot: plot.into(),
         grantee: "did:hum:me".into(),
+        may,
         serial: SERIAL.into(),
         expiry,
         sig: "c2ln".into(),
@@ -136,6 +142,7 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     let now = now_s();
     let (bo, hal, ada, cal) = (now + 29 * DAY - 3_600, now - 2 * DAY, now + 29 * DAY - 3_600, now - DAY);
     for (key, name) in [
+        ("k-abe", "Abe"),
         ("k-bo", "Bo"),
         ("k-cy", "Cy"),
         ("k-di", "Di"),
@@ -152,6 +159,9 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     }
     friend(gs, "k-kim", "Kim", false);
     named(gs, "k-ned", "Ned");
+    // Abe: let in, and not to build.
+    let enter = GivenPermit { to: "k-abe".into(), plot: "r0-30-0".into(), may: PermitMay::ComeIn, serial: serial(12), expiry: bo, at: (now - DAY) * 1000, state: GivenState::Taken };
+    store(gs).record_given(enter, now);
     // Bo: the server took it, given a day ago for 30 days.
     gave(gs, "k-bo", "r0-30-0", &serial(1), now - DAY, bo, GivenState::Taken);
     // Cy: on its way this run.
@@ -186,6 +196,10 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     // Ned: blocked, which took back his permit.
     gave(gs, "k-ned", "r0-30-0", &serial(11), now - DAY, now + 20 * DAY, GivenState::Taken);
     store(gs).take_back_permits("k-ned", |_| false);
+    // Sue: she lives with me.
+    friend(gs, "k-sue", "Sue", true);
+    let live = GivenPermit { to: "k-sue".into(), plot: "r0-30-0".into(), may: PermitMay::Live, serial: serial(13), expiry: bo, at: (now - DAY) * 1000, state: GivenState::Taken };
+    store(gs).record_given(live, now);
     gs.chat.block_list.as_mut().expect("a block list").block("k-ned", "Ned", now);
 
     // Permits friends gave me, one for each thing the server can say.
@@ -193,6 +207,7 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
         named(gs, key, name);
     }
     held(gs, "k-ada", "r0-32-0", ada, Some(Verdict::Works));
+    held_to(PermitMay::ComeIn, gs, "k-ada", "r0-46-0", ada, Some(Verdict::Works));
     held(gs, "k-ada", "r0-38-0", ada, Some(Verdict::Checking));
     held(gs, "k-ben", "r0-28-0", ada, Some(Verdict::Refused(Why::PermitNotFromHolder)));
     held(gs, "k-ben", "r0-40-0", ada, Some(Verdict::Refused(Why::PermitBad)));
@@ -200,8 +215,18 @@ pub(crate) fn every_row(gs: &mut GuiState) -> (u64, u64, u64, u64) {
     held(gs, "k-cal", "r0-44-0", ada, Some(Verdict::Refused(Why::PermitWithdrawn)));
     held(gs, "k-cal", "r0-22-0", cal, Some(Verdict::Works));
     held(gs, "k-cal", "p99", ada, Some(Verdict::Works));
-    gs.build.ship_structure = Some(ship(&["r0-32-0", "r0-30-0", "r0-38-0", "r0-28-0", "r0-40-0", "r0-24-0", "r0-44-0", "r0-22-0", "r0-46-0", "r0-20-0", "r0-48-0", "r0-18-0"]));
+    held_to(PermitMay::Live, gs, "k-ben", "r0-52-0", ada, Some(Verdict::Works));
+    gs.build.ship_structure = Some(ship(&["r0-32-0", "r0-30-0", "r0-38-0", "r0-28-0", "r0-40-0", "r0-24-0", "r0-44-0", "r0-22-0", "r0-46-0", "r0-20-0", "r0-48-0", "r0-18-0", "r0-52-0"]));
+    // My own door, and the doors open without a permit.
+    gs.homes.home_answer = Some(open_to(HomeGuests::Friends));
+    gs.homes.household.friends_homes.insert("k-bo".into(), "r0-20-0".into());
+    gs.homes.household.open_homes = ["r0-48-0", "r0-18-0"].map(String::from).into();
     (bo, hal, ada, cal)
+}
+
+/// The server's answer to somebody whose home is open to `who`.
+fn open_to(who: HomeGuests) -> humanity_ship::starts::HomeAnswer {
+    humanity_ship::starts::HomeAnswer { guests: Some(who), ..Default::default() }
 }
 
 /// The snapshot's app (ui_snapshots.rs `snapshot_household`): [`every_row`], with a made-up
@@ -229,8 +254,13 @@ fn screen(w: f32, h: f32, events: Vec<egui::Event>) -> egui::RawInput {
 
 /// One frame of the card's body, uncapped, in a tall panel (so every row is on screen).
 fn body_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
+    body_after(ctx, theme, state, Vec::new())
+}
+
+/// [`body_frame`], with `events`.
+fn body_after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
     let lengths = hh::load_lengths(std::path::Path::new("data"));
-    ctx.run_pass(screen(1000.0, 4000.0, Vec::new()), |ctx| {
+    ctx.run_pass(screen(1000.0, 4000.0, events), |ctx| {
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_body(ui, theme, state, &lengths)));
     })
 }
@@ -264,14 +294,19 @@ fn missing(out: &egui::FullOutput, want: &[String]) -> Vec<String> {
 
 /// Click the text `label` on the Home page: the canonical three frames (move, press, release).
 fn click(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, label: &str) {
-    let out = home_frame(ctx, theme, state, Vec::new());
+    click_in(home_frame, ctx, theme, state, label);
+}
+
+/// [`click`], in what `frame` draws.
+fn click_in(frame: fn(&egui::Context, &Theme, &mut GuiState, Vec<egui::Event>) -> egui::FullOutput, ctx: &egui::Context, theme: &Theme, state: &mut GuiState, label: &str) {
+    let out = frame(ctx, theme, state, Vec::new());
     let found = find_text_in_shapes(&out.shapes, label).unwrap_or_else(|| panic!("{label:?} is drawn: {:?}", texts(&out)));
     assert_eq!(found.text, label, "{label:?} is drawn as itself");
     let pos = found.rect.center();
     let m = egui::Modifiers::default();
-    home_frame(ctx, theme, state, vec![egui::Event::PointerMoved(pos)]);
-    home_frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
-    home_frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
+    frame(ctx, theme, state, vec![egui::Event::PointerMoved(pos)]);
+    frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: true, modifiers: m }]);
+    frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
 }
 
 /// Everything sent since the last look.
@@ -321,10 +356,15 @@ fn the_household_card_in_words() {
     let date = hh::date_words;
     let out = body_frame(&ctx, &theme, &mut gs);
     let want: Vec<String> = [
-        "A household permit lets a friend build on your plot on this server, and walk into your home, until the date you choose. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.".to_string(),
+        "A household permit lets a friend walk into your home on this server until the date you choose, and build there or live there with you if you allow it. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.".to_string(),
         "Your plot".into(),
         "Your plot on this server: 1 Street 16.".into(),
-        format!("Can build on your plot until {} (29 days left).", date(bo)),
+        format!("Can walk into your home until {} (29 days left).", date(bo)),
+        format!("Can walk into your home and build on your plot until {} (29 days left).", date(bo)),
+        format!("Shares your home until {} (29 days left): can walk in, build on your plot and wake up here.", date(bo)),
+        "Walk in".into(),
+        "Walk in and build".into(),
+        "Live here with me".into(),
         "Renew for 30 days".into(),
         "Take back".into(),
         "Sending the permit...".into(),
@@ -343,10 +383,17 @@ fn the_household_card_in_words() {
         "90 days".into(),
         "Give a permit".into(),
         "For plot 1 Street 20, which is no longer yours here: it does not work any more.".into(),
-        "You blocked Ned: that takes back every permit you gave them, and none can be given until you unblock them. What Ned built stays; you can take it down.".into(),
-        "Plots you may build on".into(),
+        "You blocked Ned: that takes back every permit you gave them, and none can be given until you unblock them. What Ned built stays, or goes home with them if they lived with you; you can take it down.".into(),
+        "Homes you may walk into".into(),
+        "Bo lets friends in: 1 Street 11.".into(),
+        "Open to everybody: 1 Street 10, 1 Street 25.".into(),
+        "Your friends on this server, and anybody you sent a contact request, can walk in and look round. They can take, move and build nothing. They will know where you live.".into(),
+        "The server says it works: the door of plot 1 Street 24 opens for you, and you can walk in and look round.".into(),
         format!("Ada's plot 1 Street 17, until {} (29 days left).", date(ada)),
         "The server says it works: plot 1 Street 17's door opens for you, and you can build there and take down what you build.".into(),
+        "The server says it works: you share the home at 1 Street 27. Its door opens for you, and you can build there and take down what you build.".into(),
+        "Wake up here".into(),
+        "Take my things home".into(),
         "Checking it with the server...".into(),
         "It no longer works: Ben does not hold plot 1 Street 15 any more.".into(),
         "It does not check out. Ask Ben for a new one.".into(),
@@ -361,7 +408,8 @@ fn the_household_card_in_words() {
     assert!(gone.is_empty(), "the card in the shared world draws every row of 3.9; missing:\n{}", gone.join("\n"));
     let drawn = texts(&out);
     let count = |t: &str| drawn.iter().filter(|d| d.as_str() == t).count();
-    assert_eq!(count("Take back"), 3, "Take back beside each permit that might stand (Bo's, Cy's, Di's): {drawn:?}");
+    assert_eq!(count("Take back"), 5, "Take back beside each permit that might stand (Abe's, Bo's, Cy's, Di's, Sue's): {drawn:?}");
+    assert_eq!(count("Wake up here"), 1, "only where I may live: {drawn:?}");
     assert_eq!(count("Give a permit"), 5, "Lee and Max have none, Ed, Fay and Gil were refused; Kim cannot be sealed for: {drawn:?}");
 
     // Outside the shared world: nothing offered for giving, a standing permit can still be taken back.
@@ -425,6 +473,75 @@ fn the_household_card_in_words() {
     assert!(missing(&out, &["Unlock your identity to see your household permits.".into()]).is_empty(), "locked");
 }
 
+/// WHO MAY COME IN (docs/design/who-may-come-in.md, rung 2): the card says what the server says, sends a choice at
+/// once, and asks before it opens the home to everybody. In the protected setup it offers nothing.
+#[test]
+fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, sent) = on_p2(&[236; 32], "me-key", "who");
+    gs.chat.ws_identified = true;
+    let told = |sent: &Receiver<String>| frames(sent).into_iter().filter(|f| f["type"] == "game_home_guests").map(|f| f["who"].clone()).collect::<Vec<_>>();
+    assert_eq!(missing(&body_frame(&ctx, &theme, &mut gs), &["Who may come in".into()]).len(), 1, "nothing before the server says that I have a home");
+    assert!(frames(&sent).iter().any(|f| f["type"] == "game_home_request"), "which the card asks");
+
+    gs.homes.home_answer = Some(open_to(HomeGuests::Nobody));
+    let shut = "Your home is shut. Only friends you give a permit, and whoever you let in when they knock, can walk in. Anybody inside who has none gets a minute to leave.";
+    let gone = missing(&body_frame(&ctx, &theme, &mut gs), &["Who may come in".into(), "Nobody".into(), "Friends".into(), "Everybody".into(), shut.into()]);
+    assert!(gone.is_empty(), "missing: {gone:?}");
+
+    let question = "People will know that this is your home. Open it to everybody?";
+    click(&ctx, &theme, &mut gs, "Everybody");
+    assert!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &[question.into()]).is_empty(), "it asks");
+    click(&ctx, &theme, &mut gs, "Cancel");
+    click(&ctx, &theme, &mut gs, "Everybody");
+    assert!(told(&sent).is_empty(), "and has told the server nothing yet");
+    click(&ctx, &theme, &mut gs, "Open it");
+    assert_eq!(told(&sent), ["everybody"]);
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["Telling the server...".into(), shut.into()]).is_empty(), "shut until the server says otherwise");
+    gs.homes.home_answer = Some(open_to(HomeGuests::Everybody));
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["Everybody on this server can walk in and look round. They can take, move and build nothing. A sign stands at your gate, and people will know that this is your home.".into()]).is_empty());
+    assert_eq!(missing(&out, &["Telling the server...".into(), question.into()]).len(), 2, "answered");
+    click(&ctx, &theme, &mut gs, "Friends");
+    assert_eq!(told(&sent), ["friends"], "at once");
+
+    gs.chat.protected.setup.on = true;
+    click(&ctx, &theme, &mut gs, "Nobody");
+    assert_eq!(told(&sent), ["nobody"], "a home that is open can still be shut");
+    gs.homes.home_answer = Some(open_to(HomeGuests::Nobody));
+    assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["Who may come in".into()]).len(), 1, "and is not opened");
+    assert!(eh::let_in(&gs, HomeGuests::Friends).is_err());
+    tidy(&gs);
+}
+
+/// WHO IS IN MY HOME, and SHOW OUT: the card asks the server while it shows, names who is there, shows one of them out at a
+/// press, and offers to let that one come again. With nobody there it says nothing.
+#[test]
+fn whoever_is_in_my_home_can_be_shown_out_and_come_again() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, sent) = on_p2(&[235; 32], "me-key", "out");
+    gs.chat.ws_identified = true;
+    let told = |sent: &Receiver<String>| frames(sent).into_iter().filter(|f| f["type"] == "game_show_out").map(|f| (f["who"].clone(), f["out"].clone())).collect::<Vec<_>>();
+    assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["In your home now".into()]).len(), 1, "nobody is there");
+    assert_eq!(frames(&sent).iter().filter(|f| f["type"] == "game_in_my_home").count(), 1, "asked once");
+
+    eh::heard_in_my_home(&mut gs, &serde_json::json!({ "people": [{ "key": "k-zoe", "name": "Zoe" }, { "name": "no key" }] }));
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["In your home now".into(), "Zoe".into()]).is_empty(), "{:?}", texts(&out));
+    assert_eq!(missing(&out, &["no key".into()]).len(), 1);
+    click(&ctx, &theme, &mut gs, "Show out");
+    assert_eq!(told(&sent), [("k-zoe".into(), true.into())]);
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    assert!(missing(&out, &["Zoe was shown out.".into()]).is_empty(), "{:?}", texts(&out));
+    click(&ctx, &theme, &mut gs, "Let them come again");
+    assert_eq!(told(&sent), [("k-zoe".into(), false.into())]);
+    assert_eq!(missing(&home_frame(&ctx, &theme, &mut gs, Vec::new()), &["In your home now".into()]).len(), 1);
+    tidy(&gs);
+}
+
 /// NO SECURITY WORDS ON THE CARD (plan 3.9): in every state the card can be in, both questions
 /// open included, no word it draws is certificate, signature, key, token, revoke or verify (or a
 /// form of one).
@@ -437,7 +554,7 @@ fn no_security_words_on_the_card() {
     let (mut gs, _sent) = on_p2(&[233; 32], "me-key", "words-security");
     every_row(&mut gs);
     let mut all = texts(&body_frame(&ctx, &theme, &mut gs));
-    with_draft(|d| d.confirm = Some(Confirm::Give { key: "k-lee".into(), days: 30 }));
+    with_draft(|d| d.confirm = Some(Confirm::Give { key: "k-lee".into(), may: PermitMay::Build, days: 30 }));
     let asked = texts(&body_frame(&ctx, &theme, &mut gs));
     assert!(asked.iter().any(|t| t.starts_with("Give Lee a household permit")), "the give question is on the card");
     all.extend(asked);
@@ -445,7 +562,26 @@ fn no_security_words_on_the_card() {
     let asked = texts(&body_frame(&ctx, &theme, &mut gs));
     assert!(asked.iter().any(|t| t.starts_with("Take back Bo's household permit")), "the take-back question is on the card");
     all.extend(asked);
+    for (confirm, starts) in [
+        (Confirm::Give { key: "k-lee".into(), may: PermitMay::Live, days: 30 }, "Share your home at 1 Street 16 with Lee"),
+        (Confirm::TakeBack { key: "k-sue".into(), plot: "r0-30-0".into() }, "Stop sharing your home at 1 Street 16 with Sue?"),
+    ] {
+        with_draft(|d| d.confirm = Some(confirm));
+        let asked = texts(&body_frame(&ctx, &theme, &mut gs));
+        assert!(asked.iter().any(|t| t.starts_with(starts)), "{starts}: {asked:?}");
+        all.extend(asked);
+    }
     with_draft(|d| d.confirm = None);
+    gs.homes.wake.usual = Some("r0-52-0".into());
+    all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
+    gs.homes.door.inside = vec![("k-zoe".into(), "Zoe".into())];
+    gs.homes.door.shown_out = vec![("k-ned".into(), "Ned".into())];
+    gs.homes.door.visited = ["k-zoe".into(), "k-ned".into()].into();
+    let there = texts(&body_frame(&ctx, &theme, &mut gs));
+    for said in ["Ned was shown out.", "You have seen 2 visitors since you came aboard."] {
+        assert!(there.iter().any(|t| t == said), "{said}: {there:?}");
+    }
+    all.extend(there);
     gs.world_people.copresence_active = false;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));
     gs.world_people.copresence_active = true;
@@ -469,8 +605,9 @@ fn no_security_words_on_the_card() {
 
 /// GIVE ASKS FIRST, AND THE QUESTION'S GIVE SENDS EXACTLY ONE PERMIT (plan 3.9, through the Home
 /// page as the app draws it). Ada is on r0-30-0 with her friend Bo. A click on "Give a permit" sends
-/// nothing and asks "Give Bo a household permit for your plot p2 until <30 days from now>? ..."
-/// (the default length from the data file); its Give sends exactly one `dm_put`, to Bo, and the
+/// nothing and asks "Give Bo a household permit for your plot 1 Street 16 until <30 days from now>? ..."
+/// (the default length from the data file): to walk in, and, once "Walk in and build" is picked, to build as
+/// well. Its Give sends exactly one `dm_put`, to Bo, and the
 /// row then says the permit is on its way. Nothing more goes on later frames.
 /// Seen red 2026-10-12 with "Give a permit" giving at once (`Act::Give` instead of
 /// `Act::AskGive`): "a click on Give a permit only asks: it sent [Object {\"content\":
@@ -489,12 +626,18 @@ fn give_asks_first_and_the_confirm_gives() {
     let early = frames(&sent);
     assert!(early.is_empty(), "a click on Give a permit only asks: it sent {early:?}");
     let now = now_s();
-    let asked: Vec<String> = [now.saturating_sub(5), now + 5]
-        .iter()
-        .map(|t| format!("Give Bo a household permit for your plot 1 Street 16 until {}? Bo can build there and take down only what Bo builds. You can take down anything on your plot. You can take it back at any time.", hh::date_words(t + 30 * DAY)))
-        .collect();
-    let drawn = texts(&out);
-    assert!(asked.iter().any(|q| drawn.contains(q)), "the dated question is asked: {drawn:?}");
+    let asks = |out: &egui::FullOutput, of: &str| {
+        let asked = [now.saturating_sub(5), now + 5].map(|t| format!("Give Bo a household permit for your plot 1 Street 16 until {}? {of}", hh::date_words(t + 30 * DAY)));
+        let drawn = texts(out);
+        assert!(asked.iter().any(|q| drawn.contains(q)), "the dated question is asked: {drawn:?}");
+    };
+    asks(&out, "Bo can walk in and look round, and can build nothing there. You can take it back at any time.");
+    click(&ctx, &theme, &mut gs, "Cancel");
+    click(&ctx, &theme, &mut gs, "Walk in and build");
+    click(&ctx, &theme, &mut gs, "Give a permit");
+    let out = home_frame(&ctx, &theme, &mut gs, Vec::new());
+    asks(&out, "Bo can walk in, build there, and take down only what Bo builds. You can take down anything on your plot. You can take it back at any time.");
+    assert!(frames(&sent).is_empty(), "still only asking");
 
     click(&ctx, &theme, &mut gs, "Give");
     home_frame(&ctx, &theme, &mut gs, Vec::new());
@@ -502,6 +645,7 @@ fn give_asks_first_and_the_confirm_gives() {
     let sent_now = frames(&sent);
     assert_eq!(sent_now.len(), 1, "exactly one thing sent: {sent_now:?}");
     assert_eq!((sent_now[0]["type"].as_str(), sent_now[0]["to"].as_str()), (Some("dm_put"), Some(bo.as_str())), "a permit, to Bo");
+    assert_eq!(gs.chat.dm_store.as_ref().unwrap().permits_given()[0].may, PermitMay::Build, "what was picked is what goes");
     assert!(texts(&out).iter().any(|t| t == "Sending the permit..."), "the row says it is on its way");
     assert!(!texts(&out).iter().any(|t| t.starts_with("Give Bo a household permit")), "the question is closed");
     tidy(&gs);
@@ -554,6 +698,76 @@ fn take_back_asks_first() {
     assert_eq!(state(&gs), GivenState::TakenBack);
     assert!(texts(&out).iter().any(|t| t == "Taking it back..."), "the row says it is being taken back: {:?}", texts(&out));
     assert!(!texts(&out).iter().any(|t| t == question), "the question is closed");
+    tidy(&gs);
+}
+
+/// TO SHARE MY HOME ASKS FIRST, also with somebody I let in already: the question says until when, and its Give sends one
+/// permit. Once it stands, no press but Take back's ends it.
+#[test]
+fn sharing_my_home_asks_first() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let ((ada_seed, ada), (bo_seed, bo)) = (identity(240), identity(241));
+    let (mut gs, sent) = on_p2(ada_seed.secret(), &ada, "share-asks");
+    real_friend(&mut gs, bo_seed.secret(), &bo, "Bo", &ada);
+    let now = now_s();
+    let row = |may: PermitMay, n: u32| GivenPermit { to: bo.clone(), plot: "r0-30-0".into(), may, serial: serial(n), expiry: now + 29 * DAY, at: (now - DAY + n as u64) * 1000, state: GivenState::Taken };
+    store(&mut gs).record_given(row(PermitMay::ComeIn, 1), now);
+    let press = |gs: &mut GuiState, label: &str| click_in(body_after, &ctx, &theme, gs, label);
+    press(&mut gs, "Live here with me");
+    let asked = texts(&body_frame(&ctx, &theme, &mut gs));
+    let question = format!("Share your home at 1 Street 16 with Bo until {}?", hh::date_words(now + 29 * DAY));
+    assert!(frames(&sent).is_empty() && asked.iter().any(|t| t.starts_with(&question)), "{asked:?}");
+    press(&mut gs, "Give");
+    assert_eq!(frames(&sent).iter().filter(|m| m["type"] == "dm_put" && m["to"] == bo.as_str()).count(), 1, "one permit");
+    assert_eq!(store(&mut gs).permits_given().iter().map(|g| g.may).max(), Some(PermitMay::Live));
+    tidy(&gs);
+
+    let (mut gs, _sent) = on_p2(ada_seed.secret(), &ada, "share-stands");
+    real_friend(&mut gs, bo_seed.secret(), &bo, "Bo", &ada);
+    store(&mut gs).record_given(row(PermitMay::Live, 2), now);
+    let drawn = texts(&body_frame(&ctx, &theme, &mut gs));
+    assert!(drawn.iter().any(|t| t == "Take back") && !drawn.iter().any(|t| t == "Walk in"), "{drawn:?}");
+    tidy(&gs);
+}
+
+/// A HOME I SHARE, ON ITS ROW (joined-homes.md, section 5). Ada lets me live at hers. "Wake up here" makes it my usual
+/// place, for the engine to take, and the row then says so and offers my own home again; "Take my things home" asks the
+/// server for them with Ada's permit, and I wake at my own home again.
+#[test]
+fn a_home_i_share_is_woken_at_and_left_again() {
+    crate::config::keep_saves_off_disk();
+    let (ctx, theme) = ctx_and_theme();
+    let (mut gs, sent) = on_p2(&[239; 32], "me-key", "shared");
+    // The server knows who I am by now: only then is it asked for anything of mine.
+    gs.chat.ws_identified = true;
+    named(&mut gs, "k-ada", "Ada");
+    held_to(PermitMay::Live, &mut gs, "k-ada", "r0-32-0", now_s() + 29 * DAY, Some(Verdict::Works));
+    gs.build.ship_structure = Some(ship(&["r0-30-0", "r0-32-0"]));
+    let there = || Some("r0-32-0".to_string());
+    // As the engine does once a frame (engine/wake.rs `refresh_view`).
+    let taken = |gs: &mut GuiState| {
+        let place = gs.homes.wake.choose.take().expect("a place was chosen");
+        gs.homes.wake.usual = place.clone();
+        place
+    };
+    let press = |gs: &mut GuiState, label: &str| click_in(body_after, &ctx, &theme, gs, label);
+    // What is said to the server of that home: the card asks about my own as well, whenever it is open.
+    let wishes = || -> Vec<serde_json::Value> { frames(&sent).into_iter().filter(|m| m.to_string().contains("r0-32-0")).collect() };
+    press(&mut gs, "Wake up here");
+    assert_eq!(taken(&mut gs), there());
+    let said = texts(&body_frame(&ctx, &theme, &mut gs));
+    assert!(said.iter().any(|t| t == "You wake up here after a death, and come into the world here.") && !said.iter().any(|t| t == "Wake up here"), "{said:?}");
+    press(&mut gs, "Wake up at my own home");
+    assert_eq!(taken(&mut gs), None);
+    press(&mut gs, "Wake up here");
+    taken(&mut gs);
+    let told = wishes();
+    assert!(told.is_empty(), "where I wake is this device's to know: {told:?}");
+    press(&mut gs, "Take my things home");
+    assert_eq!(taken(&mut gs), None, "and I wake at my own home");
+    let asked = wishes();
+    assert_eq!((asked.len(), asked[0]["type"].as_str(), asked[0]["permit"]["plot"].as_str()), (1, Some("game_things_home"), Some("r0-32-0")), "{asked:?}");
     tidy(&gs);
 }
 

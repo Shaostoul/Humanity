@@ -186,6 +186,8 @@ pub struct SettingsState {
     pub open_sky: bool,
     /// Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs).
     pub surface_finishes: bool,
+    /// Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs).
+    pub clear_vessels: bool,
     pub local_shadows: String,
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
     /// Glow around bright lights (2026-12-22, renderer/bloom.rs), 0 (off) to 2.
@@ -458,6 +460,8 @@ pub struct SettingsState {
     /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
     /// (default false). AppConfig::press_once.
     pub press_once: bool,
+    /// Knocks at the door of my home are heard (default true). AppConfig::hear_knocks.
+    pub hear_knocks: bool,
     /// Crouch (2026-11-09): false holds the key (default), true toggles it. AppConfig::crouch_toggle.
     pub crouch_toggle: bool,
     /// Pipe markings (2026-10-04, engine::pipe_markers): false is Simplified (one band of the
@@ -570,7 +574,7 @@ impl Default for SettingsState {
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
             lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
-            sun_shadows: true, open_sky: true, surface_finishes: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
+            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
@@ -660,6 +664,7 @@ impl Default for SettingsState {
             vitals_drain: 1.0,
             fp_body: true, reduce_motion: false, camera_shake: 1.0,
             press_once: false,
+            hear_knocks: true,
             crouch_toggle: false,
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),

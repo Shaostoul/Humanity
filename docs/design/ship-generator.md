@@ -423,7 +423,7 @@ Settings, Graphics, "Ship look":
 - **Materials,** the default: each surface drawn as what it is made of, in sunlight and shadow.
   What a surface is made of is `data/ship/drums.ron`'s `materials`, by its part's role; how each
   material looks is `data/ship/looks.ron`, one row a material. The gardens on the plots use the same
-  rows: a garden plan's `ground` names the look it stands on (`soil_on_steel_deck` today), so a new
+  rows: a garden plan's `ground` names the look it stands on (`mown_lawn`, `meadow`, `flower_bed` or `soil_on_steel_deck` today), so a new
   row here is also a ground a garden can name ([home-grid.md](home-grid.md) section 15, rung 9). A row
   holds:
   - its pattern: plates in a running bond (a steel hull's strakes), a grid of panels (glass panes

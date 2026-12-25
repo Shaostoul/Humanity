@@ -156,7 +156,7 @@ pub(crate) fn kept_with_your_permit() -> &'static str {
 /// `shared::kept_by_the_server`.
 pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Household) -> &'static str {
     match parse_frame_id(frame) {
-        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => kept_with_your_permit(),
+        Some((FrameKind::Plot, plot)) if household.building.contains(plot) => kept_with_your_permit(),
         _ => shared::kept_by_the_server(),
     }
 }
@@ -278,11 +278,11 @@ pub(crate) fn will_be_shared(gui: &GuiState, data: &DataStore, ranks: Ranks, bp:
 /// THE TAKE-DOWN GATE (F on a piece the server keeps): whether the relay would let this player take
 /// `kept` down, the relay's `may_remove` mirrored: the server's admins and its owner anything
 /// anywhere (`take_down_any`); a plot's holder anything on their own plot; the holder of a household
-/// permit the relay said works this session (`usable`, ship homes 5b) only the pieces they put up
-/// on that plot (`kept.mine`), anything else there being someone else's piece; the ship's shared
+/// permit to build that the relay said works this session (`building`, ship homes 5b) only the pieces they
+/// put up on that plot (`kept.mine`), anything else there being someone else's piece; one to come in, nothing; the ship's shared
 /// spaces only with the `can_edit_ship` rank; anyone else nothing, as someone else's plot. Err is
 /// the `why` its words come from. Pure.
-pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, ranks: Ranks, usable: &BTreeSet<String>) -> Result<(), Why> {
+pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, ranks: Ranks, household: &crate::net::household::Household) -> Result<(), Why> {
     if ranks.take_down_any {
         return Ok(());
     }
@@ -291,13 +291,14 @@ pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, r
         Some((FrameKind::Zone, _)) if ranks.can_edit_ship => Ok(()),
         Some((FrameKind::Zone, _)) => Err(Why::ShipRank),
         Some((FrameKind::Plot, plot)) if own == Some(plot) => Ok(()),
-        Some((FrameKind::Plot, plot)) if usable.contains(plot) => {
+        Some((FrameKind::Plot, plot)) if household.building.contains(plot) => {
             if kept.mine {
                 Ok(())
             } else {
                 Err(Why::NotYourPiece)
             }
         }
+        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => Err(Why::PermitOnlyToComeIn),
         _ => Err(Why::NotYourPlot),
     }
 }
@@ -586,12 +587,18 @@ pub(crate) fn is_ours(ty: &str) -> bool {
 /// or logged when it cannot be read).
 pub(crate) fn on_message(cx: &mut Ctx, v: &serde_json::Value) -> bool {
     let ty = v.get("type").and_then(|t| t.as_str()).unwrap_or("");
-    if !is_ours(ty) {
+    let things_home = ty == humanity_ship::starts::THINGS_HOME;
+    if !things_home && !is_ours(ty) {
         return false;
     }
     if cx.gui.homes.look.away() {
         // A copy of a home stands in the world (engine/home_look.rs), and what this would give back would go with it. It is let
-        // go like an answer that was lost: the next session's lists settle what it was about.
+        // go like an answer that was lost: the next session's lists settle what it was about, and what the server packed it
+        // keeps until it is told that it was put away.
+        return true;
+    }
+    if things_home {
+        things_came_home(cx, v);
         return true;
     }
     match serde_json::from_value::<FromRelay>(v.clone()) {
@@ -860,6 +867,34 @@ fn give_back_taken_down(cx: &mut Ctx, u: &Unbuild) {
     cx.gui.shell.pending_notices.push(if got.is_empty() { i18n::tf("building.took_down", &[("name", &u.name)]) } else { i18n::tf("building.took_down_back", &[("name", &u.name), ("items", &got)]) });
 }
 
+/// What I built at a home I shared (engine/household.rs `bring_things_home`): the server has packed it, and what it was made
+/// of goes into the storage of my own home. It is told which I have put away; a piece this game cannot price stays
+/// packed there, and stands up on my own plot when I come back.
+fn things_came_home(cx: &mut Ctx, v: &serde_json::Value) {
+    let plot = humanity_ship::home_cells::address_words(v.get("plot").and_then(|p| p.as_str()).unwrap_or_default());
+    let registry = cx.data.get::<BlueprintRegistry>("blueprint_registry");
+    let (mut got, mut storage) = (Vec::new(), Vec::new());
+    for piece in v.get("pieces").and_then(|p| p.as_array()).into_iter().flatten() {
+        let blueprint = piece.get("blueprint_id").and_then(|b| b.as_str()).and_then(|id| registry?.get(id));
+        if let (Some(id), Some(b)) = (piece.get("piece_id").and_then(|i| i.as_u64()), blueprint) {
+            got.push(id);
+            storage.extend(humanity_systems::construction::fires::materials_back(b, None));
+        }
+    }
+    if got.is_empty() {
+        // Said only to somebody who pressed the button: the game asks by itself too, once a session.
+        let line = &mut cx.gui.homes.household.line;
+        if *line == i18n::tf("household.things_coming", &[("plot", &plot)]) {
+            *line = i18n::tf("household.nothing_there", &[("plot", &plot)]);
+        }
+        return;
+    }
+    let items = give_back(cx, &Spent { pack: Vec::new(), storage });
+    cx.gui.homes.household.line = i18n::tf("household.things_came", &[("plot", &plot), ("items", &items)]);
+    cx.gui.shell.pending_notices.push(cx.gui.homes.household.line.clone());
+    cx.sb.outbox.push(serde_json::json!({ "type": humanity_ship::starts::THINGS_HOME, "got": got }).to_string());
+}
+
 /// Someone else took piece `piece_id` down (a `game_unbuilt` carrying no req_id of ours): a
 /// take-down of ours of the same piece, waiting to go or waiting for its answer, was beaten to it.
 /// Nothing comes back (whoever took it down got its materials), the player is told once, in the
@@ -1091,6 +1126,8 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     // The household permits held, asked about (ship homes 5b): their own pace, one check at a
     // time, beside the builds (the relay counts them apart).
     crate::engine::household::tick(cx.gui, cx.sb.now, &mut cx.sb.permit_check_sent, &mut cx.sb.outbox);
+    crate::engine::household::ask_friends(cx.gui, cx.sb.now, &mut cx.sb.outbox);
+    crate::engine::household::bring_things_home(cx.gui, cx.sb.now, &mut cx.sb.outbox);
 }
 
 /// A build or take-down sent to this session's server with no answer after

@@ -58,7 +58,7 @@ fn plan(ship: &ShipStructure, to: &str, standing: Option<Vec3>) -> Result<Moving
     let ship = ship.ship_file().assemble(design, to)?;
     let stand_at = match (leaves, comes) {
         (_, true) => Some(door),
-        (true, false) => off_neighbours_ground(&ship, standing),
+        (true, false) => off_neighbours_ground(&ship, standing, None),
         _ => None,
     };
     Ok(Moving { ship, door, stand_at })

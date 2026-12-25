@@ -37,15 +37,19 @@
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
 pub mod clip;
+pub mod ease;
 pub mod feet;
 pub mod gesture;
 pub mod graph;
 pub mod humanoid;
 pub mod interact;
 pub mod joint_map;
+pub mod hair;
+pub mod layers;
 pub mod library;
 pub mod look;
 pub mod motion;
+pub mod muscles;
 pub mod pose;
 pub mod retarget;
 pub mod role_map;

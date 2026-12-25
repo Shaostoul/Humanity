@@ -9,7 +9,8 @@
 // plant is a row of data/plants.csv.
 //
 // WHY THESE. An avenue round each lawn with its middle left open to sit on, facing the stars ahead: olives,
-// figs and oranges, dry-ground trees that stay small.
+// figs and oranges, dry-ground trees that stay small; and along the walk across the green every other tree is a birch, tall
+// and light, to walk in the shade of (2026-12-25).
 // Each kind keeps to one or two growths, shared with the other gardens where they grow it too, so that from afar a few
 // pictures do for them all (docs/design/plant-impostors.md section 4).
 (
@@ -26,14 +27,14 @@
         (plant: "orange", at: (4.0, 12.5), growth: Some(0.9)),
         (plant: "olive", at: (30.0, 12.5), growth: Some(0.9)),
         (plant: "fig", at: (4.0, 20.5), growth: Some(0.9)),
-        (plant: "orange", at: (10.5, 20.5), growth: Some(0.85)),
+        (plant: "birch", at: (10.5, 20.5), growth: Some(0.95)),
         (plant: "olive", at: (17.0, 20.5), growth: Some(0.9)),
-        (plant: "fig", at: (23.5, 20.5), growth: Some(0.9)),
+        (plant: "birch", at: (23.5, 20.5), growth: Some(0.95)),
         (plant: "orange", at: (30.0, 20.5), growth: Some(0.85)),
         (plant: "olive", at: (4.0, 34.5), growth: Some(0.9)),
-        (plant: "fig", at: (10.5, 34.5), growth: Some(0.85)),
+        (plant: "birch", at: (10.5, 34.5), growth: Some(0.95)),
         (plant: "orange", at: (17.0, 34.5), growth: Some(0.85)),
-        (plant: "olive", at: (23.5, 34.5), growth: Some(0.9)),
+        (plant: "birch", at: (23.5, 34.5), growth: Some(0.95)),
         (plant: "fig", at: (30.0, 34.5), growth: Some(0.85)),
         (plant: "orange", at: (4.0, 42.5), growth: Some(0.9)),
         (plant: "olive", at: (30.0, 42.5), growth: Some(0.9)),
@@ -48,12 +49,12 @@
         (plant: "olive", at: (48.5, 12.5), growth: Some(0.9)),
         (plant: "fig", at: (61.5, 12.5), growth: Some(0.85)),
         (plant: "orange", at: (48.5, 20.5), growth: Some(0.85)),
-        (plant: "olive", at: (55.0, 20.5), growth: Some(0.9)),
+        (plant: "birch", at: (55.0, 20.5), growth: Some(0.95)),
         (plant: "fig", at: (61.5, 20.5), growth: Some(0.85)),
         (plant: "orange", at: (44.5, 34.5), growth: Some(0.9)),
-        (plant: "olive", at: (51.0, 34.5), growth: Some(0.9)),
+        (plant: "birch", at: (51.0, 34.5), growth: Some(0.95)),
         (plant: "fig", at: (57.5, 34.5), growth: Some(0.85)),
-        (plant: "orange", at: (64.0, 34.5), growth: Some(0.9)),
+        (plant: "birch", at: (64.0, 34.5), growth: Some(0.95)),
         (plant: "olive", at: (44.5, 42.5), growth: Some(0.9)),
         (plant: "fig", at: (64.0, 42.5), growth: Some(0.9)),
         (plant: "orange", at: (44.5, 51.0), growth: Some(0.85)),
@@ -61,11 +62,11 @@
         (plant: "fig", at: (57.5, 51.0), growth: Some(0.9)),
         (plant: "orange", at: (64.0, 51.0), growth: Some(0.85)),
     ],
-    // The four lawns, grass and soil in patches (data/ship/looks.ron).
+    // The four lawns, mown (data/ship/looks.ron; what grows on them is data/ship/lawns.ron).
     ground: [
-        (look: "soil_on_steel_deck", from: (0.6, 0.6), to: (32.6, 24.8)),
-        (look: "soil_on_steel_deck", from: (0.6, 30.2), to: (32.6, 54.4)),
-        (look: "soil_on_steel_deck", from: (45.0, 0.6), to: (67.4, 24.8)),
-        (look: "soil_on_steel_deck", from: (41.4, 30.2), to: (67.4, 54.4)),
+        (look: "mown_lawn", from: (0.6, 0.6), to: (32.6, 24.8)),
+        (look: "mown_lawn", from: (0.6, 30.2), to: (32.6, 54.4)),
+        (look: "mown_lawn", from: (45.0, 0.6), to: (67.4, 24.8)),
+        (look: "mown_lawn", from: (41.4, 30.2), to: (67.4, 54.4)),
     ],
 )

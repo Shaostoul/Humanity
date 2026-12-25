@@ -408,6 +408,8 @@ pub struct GameWorld {
     pub rules: humanity_ship::moves::SharedWorldRules,
     /// Each player's allowance and corrections, by entity id (move_check.rs). Never saved.
     pub moves: HashMap<u64, super::move_check::MoveState>,
+    /// Which homes each player was let into, by entity id (home_doors.rs). Never saved.
+    pub home_doors: super::home_doors::HomeDoors,
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
     pub transit: Vec<humanity_ship::transit::TransitLink>,
@@ -528,23 +530,31 @@ pub fn start_of_kind(starts: &humanity_ship::starts::Starts, kind: &str) -> Stri
 ///   `wake`       only on the join a RESPAWN causes (game-setting-and-intro.md 5.6, rung 2;
 ///                the game's engine/wake.rs `join_field`): the respawner to wake at, which
 ///                this relay checks and stands them at (`assign_home`, `wake_spawn`), and a
-///                new body in their fleet ledger (`fleet_ledger::record_body`).
+///                new body in their fleet ledger (`fleet_ledger::record_body`). Also on the join of somebody who
+///                lives in a friend's home and comes into the world (`JoinWake::rest`).
+///   `lives_in`   never read from the join: the home of somebody else they live in and asked to stand in, once this
+///                relay has found that their permit works (home_shared.rs `lives_there`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct JoinHome {
     pub ship_hash: Option<String>,
     pub door: Option<(f32, f32)>,
     pub start: Option<String>,
     pub wake: Option<JoinWake>,
+    pub lives_in: Option<String>,
 }
 
 /// Where a respawning player asks to wake (`JoinHome::wake`): `place` "home" with `at`, the
 /// floor outside their own home's pod in PLOT-LOCAL metres (so it holds on whichever plot this
 /// relay gives them, upstairs included); or the zone id of one of the ship's respawners
-/// (`ShipPlots::wake`, from data/machines/ship.ron), which this relay looks up itself.
-#[derive(Debug, Clone, PartialEq)]
+/// (`ShipPlots::wake`, from data/machines/ship.ron), which this relay looks up itself; or the plot of a home they
+/// share, with `at` in that home's metres and the household `permit` that says they live there (home_shared.rs).
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct JoinWake {
     pub place: String,
     pub at: Option<(f32, f32, f32)>,
+    pub permit: Option<humanity_core::build_permission::Permit>,
+    /// They come into the world where they live: nobody died, and no new body is written down.
+    pub rest: bool,
 }
 
 impl JoinWake {
@@ -569,7 +579,8 @@ impl JoinWake {
                 _ => return None,
             },
         };
-        Some(JoinWake { place: place.to_string(), at })
+        let permit = v.get("permit").and_then(|p| serde_json::from_value(p.clone()).ok());
+        Some(JoinWake { place: place.to_string(), at, permit, rest: v.get("rest").and_then(|r| r.as_bool()).unwrap_or(false) })
     }
 }
 
@@ -582,14 +593,15 @@ impl JoinWake {
 pub fn wake_spawn(sp: &humanity_ship::ship_structure::ShipPlots, w: &JoinWake, plot: Option<&humanity_ship::ship_structure::PlotArrival>) -> Option<glam::Vec3> {
     let Some(plot) = plot else { return sp.public_wake_eye() };
     if w.place == humanity_ship::respawners::HOME {
-        let (x, y, z) = w.at?;
-        let inside = (0.0..=plot.size.0).contains(&x) && (0.0..=plot.size.1).contains(&y) && (0.0..=plot.size.2).contains(&z);
-        if !inside {
-            return None;
-        }
-        return Some(plot.home_to_ship(glam::Vec3::new(x, y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, z)));
+        return in_home(plot, w.at?);
     }
     sp.wake_eye(&w.place, Some(&plot.id))
+}
+
+/// The eye of somebody who stands at `at` in the home on `plot`, the metres of that home's own file; None outside it.
+fn in_home(plot: &humanity_ship::ship_structure::PlotArrival, (x, y, z): (f32, f32, f32)) -> Option<glam::Vec3> {
+    let inside = (0.0..=plot.size.0).contains(&x) && (0.0..=plot.size.1).contains(&y) && (0.0..=plot.size.2).contains(&z);
+    inside.then(|| plot.home_to_ship(glam::Vec3::new(x, y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, z)))
 }
 
 /// Why a `game_join` is refused before anything is spawned (home_plots.rs `refused_join`).
@@ -646,7 +658,7 @@ impl JoinHome {
         });
         let start = raw.get("start").and_then(|v| v.as_str()).filter(|s| humanity_ship::starts::is_start_id(s)).map(str::to_string);
         let wake = raw.get("wake").and_then(JoinWake::from_value);
-        JoinHome { ship_hash, door, start, wake }
+        JoinHome { ship_hash, door, start, wake, lives_in: None }
     }
 }
 
@@ -682,6 +694,7 @@ impl GameWorld {
             ship_plots: Default::default(),
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
+            home_doors: Default::default(),
             transit: Vec::new(),
             round_m: None,
             tracks: Vec::new(),
@@ -768,6 +781,7 @@ impl GameWorld {
                         n => tracing::info!("Game: the {} start has {n} {} plot(s)", s.id, s.plot_kind),
                     }
                 }
+                self.home_doors = super::home_doors::HomeDoors::of(&p);
                 self.ship_plots = p;
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
@@ -1281,8 +1295,12 @@ impl GameWorld {
         let plot = held.and_then(|id| sp.plot(&id).cloned());
         // A respawn's join wakes them at the respawner they chose, when this relay agrees it is
         // theirs (game-setting-and-intro.md 5.6, rung 2), and writes the new body down.
-        let woke = join.wake.as_ref().and_then(|w| wake_spawn(sp, w, plot.as_ref()));
-        if join.wake.is_some() {
+        let shared = join.lives_in.as_ref().and_then(|id| sp.plot(id));
+        let woke = join.wake.as_ref().and_then(|w| match shared {
+            Some(theirs) => in_home(theirs, w.at?),
+            None => wake_spawn(sp, w, plot.as_ref()).filter(|_| !w.rest),
+        });
+        if join.wake.as_ref().is_some_and(|w| !w.rest) {
             super::fleet_ledger::record_body(self, db, owner_key);
         }
         let spawn = match (woke, &plot, sp.guest_spawn) {
@@ -1339,6 +1357,7 @@ impl GameWorld {
             // Their allowance and who saw them go with them (increment 4), and the frames they
             // had in view (increment 5).
             self.moves.remove(&id);
+            self.home_doors.forget(id);
             self.interest.forget(id);
             self.moves_out.forget(id);
             self.pieces.forget(id);
@@ -2114,8 +2133,8 @@ mod tests {
     #[test]
     fn a_joins_wake_is_read_strictly() {
         let w = |v: serde_json::Value| JoinHome::from_join(&serde_json::json!({ "wake": v })).wake;
-        assert_eq!(w(serde_json::json!({ "place": "home", "at": [1, 2.5, 3] })), Some(JoinWake { place: "home".into(), at: Some((1.0, 2.5, 3.0)) }));
-        assert_eq!(w(serde_json::json!({ "place": "town-centre" })), Some(JoinWake { place: "town-centre".into(), at: None }));
+        assert_eq!(w(serde_json::json!({ "place": "home", "at": [1, 2.5, 3] })), Some(JoinWake { place: "home".into(), at: Some((1.0, 2.5, 3.0)), ..Default::default() }));
+        assert_eq!(w(serde_json::json!({ "place": "town-centre" })), Some(JoinWake { place: "town-centre".into(), ..Default::default() }));
         for bad in [serde_json::json!({ "place": "Home" }), serde_json::json!({ "place": "" }), serde_json::json!({ "place": "home", "at": [1, 2] }), serde_json::json!({ "at": [1, 2, 3] }), serde_json::json!("home")] {
             assert_eq!(w(bad.clone()), None, "{bad}");
         }

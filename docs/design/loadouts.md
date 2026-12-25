@@ -9,7 +9,9 @@ data/characters/body_maps/ -->
 > only.** The body's regions and layers are rows in `data/characters/body_regions.csv` and
 > `data/characters/body_layers.csv` (schemas `schemas/body_region.toml` and
 > `schemas/body_layer.toml`), and `schemas/equipment_slot.toml` now describes the real slot file.
-> Nothing reads the new files yet. Companions: [progression-skills-gear.md](progression-skills-gear.md)
+> Nothing reads the new files yet. Since 2026-12-24 worn things are DRAWN as a list of layers with these layers'
+> names, `data/characters/layers.ron` ([bodies-from-bones.md](bodies-from-bones.md), "Layers"): the suit and six
+> armor plates on its mounts, looks only. The rungs below give them their protection and read the same rows. Companions: [progression-skills-gear.md](progression-skills-gear.md)
 > (gear in the design bible), [two-realities.md](two-realities.md), [character-animation.md](character-animation.md)
 > (the bodies, grips and sockets), and the item research of the same day,
 > [attachments.md](../reference/research/2026-12-08-items/attachments.md) and

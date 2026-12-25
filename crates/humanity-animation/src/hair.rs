@@ -1,0 +1,576 @@
+//! Hair grown from its recipe (docs/design/bodies-from-bones.md, "Hair"; `data/characters/hair.ron`, read by
+//! `humanity_core::hair_recipe`). Roots are strewn over the scalp inside the hairline. From each a guide line grows in
+//! steps: out of the skin, the way it is combed, bending down as fast as its curl lets it, lying on whatever is under
+//! it (the head, a collar, a shoulder it then slides off). A strip of the strands' picture follows each line, winding
+//! round it where the hair curls. So one description makes long straight hair and an afro, on every head and body, over
+//! whatever is worn.
+
+use glam::{IVec3, Vec3};
+use humanity_core::hair_recipe::{HairRecipe, HairStyle, HairValues, Head};
+
+/// The most points and triangles one head of hair has: a fuller one is drawn with fewer pieces to a curl.
+pub const MOST: (usize, usize) = (16_000, 14_600);
+
+/// Short strips along the hairline, so that it does not start all at once.
+const FINE: u32 = 110;
+/// The share of the strips that start on the parting itself.
+const ON_PART: f32 = 0.14;
+/// The fewest strips a parting takes to have hair all along both its sides.
+const PARTED: u32 = 64;
+/// How wide a strip is at its root beside its whole width, and one of the coat, which would show as a block at the
+/// hairline; how much narrower a loose one's tip is.
+const ROOT: f32 = 0.7;
+const COAT_ROOT: f32 = 0.35;
+const TIP: f32 = 0.45;
+
+/// A point of the hair: where, which way it faces (out of the head, as one head of hair), its place in the picture.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HairPoint {
+    pub at: Vec3,
+    pub out: Vec3,
+    pub uv: [f32; 2],
+}
+
+/// A head of hair. Each triangle is there once; it is seen from both sides.
+#[derive(Debug, Clone, Default)]
+pub struct Hair {
+    pub points: Vec<HairPoint>,
+    pub triangles: Vec<[u32; 3]>,
+}
+
+/// Whose head it grows on.
+pub struct Wearer<'a> {
+    /// The base mesh as made: the recipe's heights and angles are read on it.
+    pub raw: &'a [[f32; 3]],
+    /// The same vertices on this person.
+    pub at: &'a [Vec3],
+    /// The triangles hair may grow from: the scalp, the head and the neck.
+    pub scalp: &'a [[u32; 3]],
+    /// What the hair lies on: the skin and everything worn over it.
+    pub under: &'a Under,
+    /// The head joint, and this person's size beside the base body's.
+    pub head: Vec3,
+    pub scale: f32,
+}
+
+/// What hair lies on: points with their outward directions, sorted into the cells of a box.
+pub struct Under {
+    points: Vec<(Vec3, Vec3)>,
+    /// The box's low corner in cells, its size, and where each cell's points begin (the last: where they end).
+    low: IVec3,
+    size: IVec3,
+    begins: Vec<u32>,
+}
+
+impl Under {
+    const CELL: f32 = 0.02;
+
+    fn cell(p: Vec3) -> IVec3 {
+        (p / Self::CELL).floor().as_ivec3()
+    }
+
+    /// (Points further than 3 m from the middle are left out: nobody's head is there.)
+    pub fn new(mut points: Vec<(Vec3, Vec3)>) -> Self {
+        points.retain(|(p, _)| p.abs().max_element() < 3.0);
+        let low = points.iter().map(|(p, _)| Self::cell(*p)).reduce(IVec3::min).unwrap_or(IVec3::ZERO);
+        let size = points.iter().map(|(p, _)| Self::cell(*p)).reduce(IVec3::max).unwrap_or(IVec3::ZERO) - low + IVec3::ONE;
+        let at = |p: Vec3| {
+            let c = Self::cell(p) - low;
+            ((c.y * size.z + c.z) * size.x + c.x) as usize
+        };
+        points.sort_by_key(|(p, _)| at(*p));
+        let mut begins = vec![0u32; (size.x * size.y * size.z) as usize + 1];
+        points.iter().for_each(|(p, _)| begins[at(*p) + 1] += 1);
+        (1..begins.len()).for_each(|i| begins[i] += begins[i - 1]);
+        Under { points, low, size, begins }
+    }
+
+    /// How high `p` is over it and which way it faces there, by its four nearest points; None far from it.
+    pub fn below(&self, p: Vec3) -> Option<(f32, Vec3)> {
+        if !p.is_finite() {
+            return None;
+        }
+        let c = Self::cell(p) - self.low;
+        let mut near: Vec<(f32, u32)> = Vec::new();
+        for r in 1..=3i32 {
+            near.clear();
+            let (from, to) = ((c - r).max(IVec3::ZERO), (c + r).min(self.size - 1));
+            for y in from.y..=to.y {
+                for z in from.z..=to.z {
+                    if from.x > to.x {
+                        continue;
+                    }
+                    // A row of cells side by side is one run of points.
+                    let row = (y * self.size.z + z) * self.size.x;
+                    let run = self.begins[(row + from.x) as usize]..self.begins[(row + to.x) as usize + 1];
+                    near.extend(run.map(|i| (self.points[i as usize].0.distance_squared(p), i)));
+                }
+            }
+            if near.len() >= 4 {
+                break;
+            }
+        }
+        near.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        let (mut out, mut high, mut sum) = (Vec3::ZERO, 0.0, 0.0);
+        for &(d, i) in near.iter().take(4) {
+            let (q, n) = self.points[i as usize];
+            let w = 1.0 / (d + 1.0e-6);
+            out += n * w;
+            high += (p - q).dot(n) * w;
+            sum += w;
+        }
+        (sum > 0.0).then(|| (high / sum, out.normalize_or_zero()))
+    }
+}
+
+/// Numbers from 0 up to 1, the same on every computer (mulberry32).
+struct Dice(u32);
+
+impl Dice {
+    fn next(&mut self) -> f32 {
+        self.0 = self.0.wrapping_add(0x6D2B_79F5);
+        let s = self.0;
+        let mut t = (s ^ (s >> 15)).wrapping_mul(1 | s);
+        t = t.wrapping_add((t ^ (t >> 7)).wrapping_mul(61 | t)) ^ t;
+        ((t ^ (t >> 14)) >> 8) as f32 / 16_777_216.0
+    }
+
+    /// Any way, half as long as the widest.
+    fn way(&mut self) -> Vec3 {
+        Vec3::new(self.next() - 0.5, self.next() - 0.5, self.next() - 0.5)
+    }
+}
+
+fn smooth(x: f32) -> f32 {
+    let x = x.clamp(0.0, 1.0);
+    x * x * (3.0 - 2.0 * x)
+}
+
+/// How far inside the hairline a place on the base head is with these sliders, metres; below 0 is outside.
+pub fn inside(r: &HairRecipe, p: Vec3, v: &HairValues) -> f32 {
+    within(&r.head, p, raised(r, v))
+}
+
+/// How far the hairline is moved up over the forehead, metres.
+fn raised(r: &HairRecipe, v: &HairValues) -> f32 {
+    v.line * r.sliders.line_cm * 0.01
+}
+
+fn within(head: &Head, p: Vec3, up: f32) -> f32 {
+    let round = p.x.abs().atan2(p.z - head.axis_z).to_degrees();
+    let i = head.line.iter().skip(1).position(|&(a, _)| round <= a).unwrap_or(head.line.len() - 2);
+    let ((a0, y0), (a1, y1)) = (head.line[i], head.line[i + 1]);
+    p.y - (y0 + (y1 - y0) * smooth((round - a0) / (a1 - a0))) - up * (1.0 - smooth((round - 50.0) / 20.0))
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Hair,
+    Fine,
+    Coat,
+}
+
+/// Where a strip starts: on this person, on the base head, how far inside the hairline.
+struct Root {
+    at: Vec3,
+    raw: Vec3,
+    deep: f32,
+    kind: Kind,
+}
+
+/// The roots, each the farthest of a few tries from those there are.
+fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up: f32, dice: &mut Dice) -> Vec<Root> {
+    let raw = |v: u32| Vec3::from(who.raw[v as usize]);
+    let ears = &r.head.ears;
+    let at_ear = |p: Vec3| p.y < ears.below && p.x.abs() > ears.out && p.z > ears.from && p.z < ears.to;
+    let tris: Vec<[u32; 3]> = who.scalp.iter().filter(|t| t.iter().all(|&v| within(&r.head, raw(v), up) > -0.012 && !at_ear(raw(v)))).copied().collect();
+    let mut area = 0.0f32;
+    let upto: Vec<f32> = tris
+        .iter()
+        .map(|t| {
+            area += (raw(t[1]) - raw(t[0])).cross(raw(t[2]) - raw(t[0])).length() / 2.0;
+            area
+        })
+        .collect();
+    if tris.is_empty() {
+        return Vec::new();
+    }
+    let on_part = part.map_or(0, |_| ((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips));
+    let mut out: Vec<Root> = Vec::new();
+    for i in 0..style.strips + FINE + style.coat {
+        let kind = if i < style.strips { Kind::Hair } else if i < style.strips + FINE { Kind::Fine } else { Kind::Coat };
+        let parted = i < on_part;
+        let mut best: Option<(f32, Root)> = None;
+        // (Hardly a sixtieth of the scalp is on the parting: with fewer tries a third of its strips were never placed.)
+        let tries = if parted { 220 } else if kind == Kind::Fine { 70 } else { 8 };
+        for _ in 0..tries {
+            let want = dice.next() * area;
+            let t = tris[upto.partition_point(|&a| a < want).min(tris.len() - 1)];
+            let (mut x, mut y) = (dice.next(), dice.next());
+            if x + y > 1.0 {
+                (x, y) = (1.0 - x, 1.0 - y);
+            }
+            let on = |a: Vec3, b: Vec3, c: Vec3| a + (b - a) * x + (c - a) * y;
+            let p = on(raw(t[0]), raw(t[1]), raw(t[2]));
+            let deep = within(&r.head, p, up);
+            let fits = match kind {
+                Kind::Hair => deep >= 0.004,
+                Kind::Fine => (-0.002..=0.012).contains(&deep),
+                Kind::Coat => deep >= 0.016,
+            };
+            // (On the parting: from the hairline back over the top.)
+            let there = !parted || part.is_some_and(|x| (p.x - x).abs() <= 0.004 && p.z >= 0.03 && p.y >= r.head.crown - 0.087);
+            if !fits || !there {
+                continue;
+            }
+            let far = out.iter().filter(|o| (o.kind == Kind::Coat) == (kind == Kind::Coat)).map(|o| o.raw.distance_squared(p)).fold(f32::MAX, f32::min);
+            if best.as_ref().is_none_or(|b| far > b.0) {
+                let [a, b, c] = t.map(|v| who.at[v as usize]);
+                best = Some((far, Root { at: on(a, b, c), raw: p, deep, kind }));
+            }
+        }
+        out.extend(best.map(|b| b.1));
+    }
+    out
+}
+
+/// A strip before it is drawn: its line, and how it lies along it.
+struct Strip {
+    /// Place, outward direction and length so far.
+    line: Vec<(Vec3, Vec3, f32)>,
+    column: u32,
+    coil: f32,
+    turns: f32,
+    start: f32,
+    waves: bool,
+    /// How far it turns with its curl, and a lean of its own.
+    turn: f32,
+    lean: f32,
+    width: f32,
+    root: f32,
+    tip: f32,
+    pieces: usize,
+}
+
+/// Grow a style on a head.
+pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> Hair {
+    let reach = &r.sliders;
+    let at = style.curl + v.curl * reach.curl;
+    let k = r.curl(at);
+    let (size, cm) = (who.scale, 0.01 * who.scale);
+    let long = if v.length < 0.0 { reach.shorter.powf(-v.length) } else { reach.longer.powf(v.length) };
+    let full = reach.fuller.powf(v.volume);
+    let frizz = k.frizz * reach.frizzier.powf(v.frizz);
+    let up = raised(r, v);
+    let part = style.part_cm.map(|p| (p + v.part * reach.part_cm) * 0.01);
+    let mut dice = Dice(1_402_026_007);
+    let roots = roots(r, style, who, part, up, &mut dice);
+    let middle = who.head + Vec3::new(0.0, 0.06, 0.03) * size;
+    let level = style.level_m.map(|l| (l - v.length * 0.07) * size);
+
+    let mut strips: Vec<Strip> = Vec::with_capacity(roots.len());
+    for root in &roots {
+        let (coat, fine) = (root.kind == Kind::Coat, root.kind == Kind::Fine);
+        let Some((_, n)) = who.under.below(root.at) else { continue };
+        // How high on the head and how far to the front, 0 to 1.
+        let y = (root.raw.y - r.head.nape) / (r.head.crown - r.head.nape);
+        let z = (root.raw.z - r.head.back) / (r.head.front - r.head.back);
+        let top = smooth((y - 0.45) / 0.35);
+        let brow = if style.fringe_cm.is_some() { smooth((z - 0.70) / 0.06) * smooth((top - 0.5) / 0.2) * (1.0 - smooth((root.raw.x.abs() - 0.040) / 0.012)) } else { 0.0 };
+
+        // How long it is here.
+        let mut length = style.sides_cm + (style.top_cm - style.sides_cm) * top;
+        length += (style.nape_cm - length) * smooth((0.35 - y) / 0.3) * smooth((0.5 - z) / 0.3);
+        length += (style.fringe_cm.unwrap_or(0.0) - length) * brow;
+        length *= cm * long * (1.0 - 0.12 * dice.next());
+        let (coil, pitch) = (if coat { 0.0 } else { k.coil * 0.001 }, k.pitch * 0.001);
+        // (Hair wound up reaches less far than it is long.)
+        let wound = (1.0 + (std::f32::consts::TAU * coil / pitch).powi(2)).sqrt();
+        let stand = if coat { 0.0 } else { k.stand * (1.0 - brow) };
+        if let Some((radius, high, front)) = style.round_cm.filter(|_| !coat) {
+            let from = root.at - (middle + Vec3::new(0.0, high, front) * cm);
+            let (along, far) = (from.dot(n), radius * cm * long);
+            let to = -along + (along * along - from.length_squared() + far * far).max(0.0).sqrt();
+            length = to.max(0.01) * (1.0 - 0.22 * dice.next() * dice.next()) * wound;
+        }
+        length = match root.kind {
+            Kind::Coat => length.min(0.045 + 0.01 * dice.next()),
+            Kind::Fine => length.min(0.012 + 0.03 * dice.next()),
+            Kind::Hair => length * (0.55 + 0.45 * smooth(root.deep / 0.02)),
+        };
+
+        // Which way it is combed: back and out, from the parting to its sides, a fringe forward, flat sides down.
+        let flat = style.flat * (1.0 - top);
+        let mut comb = Vec3::new((root.at.x - middle.x) * 4.0, -0.35, -1.0);
+        if let Some(x) = part {
+            let off = root.raw.x - x;
+            comb = comb.lerp(Vec3::new(off.signum() * (1.1 - 0.4 * off.abs() / 0.07), -0.1, -0.55), smooth((z - 0.22) / 0.38));
+        }
+        comb = comb.lerp(Vec3::new((root.at.x - middle.x) * 6.0, -0.6, 1.0), brow);
+        comb = comb.lerp(Vec3::new((root.at.x - middle.x) * 3.0, -1.0, -0.35), flat);
+        comb = (comb - n * comb.dot(n)).normalize_or_zero();
+        // Along a parting it lies close to the head at first: standing off it at once it left a valley two centimetres
+        // wide that showed the bare scalp from in front (seen 2026-12-25).
+        let near = part.filter(|_| !coat).map_or(0.0, |x| (1.0 - stand) * (1.0 - smooth(((root.raw.x - x).abs() - 0.004) / 0.016)) * smooth((z - 0.22) / 0.38));
+        let lift = if coat { 0.0 } else { (stand + (1.0 - stand) * k.lift) * (1.0 - flat) * (1.0 - 0.8 * near) };
+        let rank = y.max(0.0).powf(1.2);
+        let over = if coat { 0.0015 } else { 0.003 + k.rise * 0.001 * full * (1.0 - flat) * (0.35 + 0.65 * rank) * (0.6 + 0.4 * dice.next()) };
+        let stray = if coat { 0.0 } else { frizz };
+        let mut d = (n * lift + comb * (1.0 - lift) + dice.way() * if coat { 0.1 } else { frizz }).normalize_or_zero();
+
+        // The line, in short steps over the head and long ones below it.
+        let goes = length / wound;
+        let mut p = root.at + n * (0.003 * near - 0.002);
+        let mut s = 0.0;
+        let mut line = vec![(p, n, 0.0f32)];
+        while s < goes - 1.0e-6 {
+            let step = (goes - s).min(if s < 0.12 { (goes / 4.0).clamp(0.012, 0.022) } else { 0.045 });
+            let fall = (1.0 - stand) * (step / k.soft).min(1.0) * (1.0 + 0.6 * s / goes);
+            d = (d + Vec3::NEG_Y * fall + dice.way() * (stray * step / 0.03)).normalize_or_zero();
+            let from = p;
+            let mut to = p + d * step;
+            s += step;
+            let mut out = line[line.len() - 1].1;
+            if let Some((high, faces)) = who.under.below(to) {
+                let want = (over * (s / (0.025 + 0.055 * near)).min(1.0)).max(over.min(0.003 * near));
+                if high < want {
+                    to += faces * (want - high);
+                }
+                out = out.lerp(faces, 0.6).normalize_or_zero();
+                // On a shoulder it slides to the front or to the back.
+                if high < want * 1.5 && to.y < who.head.y - 0.03 * size && faces.y > 0.25 {
+                    let to_front = if faces.z + (root.at.z - middle.z) * 3.0 < 0.0 { -1.0 } else { 1.0 };
+                    to += Vec3::new(-(to.x - middle.x).signum() * step * 0.35, 0.0, to_front * step * 0.7) * faces.y;
+                }
+                if high < 0.05 && stand < 0.5 {
+                    d = (to - from).normalize_or_zero();
+                }
+            }
+            // Cut straight across.
+            if let Some(l) = level.filter(|&l| brow == 0.0 && to.y < l) {
+                let t = ((from.y - l) / (from.y - to.y).max(1.0e-6)).min(1.0);
+                if t > 0.15 {
+                    line.push((from.lerp(to, t), out, s - step + step * t));
+                }
+                break;
+            }
+            p = to;
+            line.push((p, out, s));
+        }
+        if line.len() < 2 {
+            continue;
+        }
+
+        let turns = if coil > 0.0 { line[line.len() - 1].2 / pitch } else { 0.0 };
+        let waves = k.wave > 0.5;
+        // Neighbours wave together, or the waves would cancel out; coils each wind their own way.
+        let start = if coil == 0.0 {
+            0.0
+        } else if waves {
+            root.raw.dot(Vec3::new(22.0, 31.0, 17.0)) + (dice.next() - 0.5) * 0.9
+        } else {
+            dice.next() * std::f32::consts::TAU
+        };
+        let width = if coat { 0.034 } else { k.width * 0.001 * if fine { 0.6 } else { 1.0 } * (0.8 + 0.4 * dice.next()) };
+        let lean = (dice.next() - 0.5) * if coat { 0.2 } else if style.round_cm.is_some() { 2.5 } else { 0.5 };
+        let column = match root.kind {
+            Kind::Coat => k.coat,
+            Kind::Fine => k.fine,
+            Kind::Hair => k.columns[(dice.next() * k.columns.len() as f32) as usize % k.columns.len()],
+        };
+        let tip = TIP * if level.is_some() || at > 0.8 { 0.2 } else { 1.0 };
+        let pieces = (line.len() - 1).max((turns * k.per).ceil() as usize);
+        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: width * size, root: if coat { COAT_ROOT } else { ROOT }, tip, pieces });
+    }
+
+    // Too many pieces for a head: every strip takes fewer, but for its first two.
+    let first = |s: &Strip| s.pieces.min(2);
+    let (kept, more) = strips.iter().fold((0, 0), |(k, m), s| (k + first(s), m + s.pieces - first(s)));
+    let room = (MOST.0 / 2).saturating_sub(strips.len()).min(MOST.1 / 2).saturating_sub(kept);
+    let share = (room as f32 / more.max(1) as f32).min(1.0);
+    let mut hair = Hair::default();
+    for s in &strips {
+        let pieces = first(s) + ((s.pieces - first(s)) as f32 * share) as usize;
+        draw(s, pieces, r.sheet.columns, middle, &mut hair);
+    }
+    hair
+}
+
+/// Where the picture starts on a strip this long (metres). Its hairs come in over the first fortieth of it, so a short
+/// strip starts soft; on hair half a metre long that left a centimetre of bare scalp either side of a parting
+/// (seen 2026-12-25).
+fn picture_from(long: f32) -> f32 {
+    0.025 * (1.0 - (0.08 / long.max(0.08)))
+}
+
+/// A strip's points and triangles along its line.
+fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
+    let whole = s.line[s.line.len() - 1].2;
+    let from = picture_from(whole);
+    let mut j = 0;
+    // Each ring: its middle, which way is out there, and across.
+    let rings: Vec<(Vec3, Vec3, Vec3, f32, f32)> = (0..=pieces)
+        .map(|i| {
+            // Hair that winds is cut into even pieces; other hair where its line bends, which is most on the head.
+            let f = i as f32 / pieces as f32;
+            let f = if s.pieces + 1 > s.line.len() {
+                f
+            } else {
+                let node = f * (s.line.len() - 1) as f32;
+                let low = (node as usize).min(s.line.len() - 2);
+                (s.line[low].2 + (s.line[low + 1].2 - s.line[low].2) * (node - low as f32)) / whole.max(1.0e-6)
+            };
+            let want = f * whole;
+            while j + 2 < s.line.len() && s.line[j + 1].2 < want {
+                j += 1;
+            }
+            let ((a, ao, a_s), (b, bo, b_s)) = (s.line[j], s.line[j + 1]);
+            let t = ((want - a_s) / (b_s - a_s).max(1.0e-6)).clamp(0.0, 1.0);
+            let along = (b - a).normalize_or_zero();
+            let o = ao.lerp(bo, t);
+            let o = (o - along * o.dot(along)).normalize_or_zero();
+            let across = along.cross(o);
+            let turn = s.start + s.turns * f * std::f32::consts::TAU;
+            // The curl comes in over the first 3 cm; a wave goes side to side more than in and out.
+            let wide = s.coil * smooth(want / 0.03);
+            let mid = a.lerp(b, t) + o * (turn.cos() * wide * if s.waves { 0.35 } else { 1.0 }) + across * (turn.sin() * wide);
+            (mid, o, across, turn, f)
+        })
+        .collect();
+    let first = hair.points.len() as u32;
+    let u = [s.column as f32 + 0.02, s.column as f32 + 0.98].map(|u| u / columns as f32);
+    for (i, &(mid, o, across, turn, f)) in rings.iter().enumerate() {
+        let along = (rings[(i + 1).min(rings.len() - 1)].0 - rings[i.saturating_sub(1)].0).normalize_or_zero();
+        let mut w = along.cross(o).normalize_or_zero();
+        if s.coil > 0.0 && !s.waves {
+            let faces = o * turn.cos() + across * turn.sin();
+            w = w.lerp(along.cross(faces), s.turn).normalize_or_zero();
+        }
+        w = (w * s.lean.cos() + w.cross(along) * s.lean.sin()).normalize_or_zero();
+        let half = s.width * 0.5 * if i == 0 { s.root } else { 1.0 } * (1.0 - s.tip * smooth((f - 0.5) / 0.5));
+        for (side, u) in [(-1.0, u[0]), (1.0, u[1])] {
+            let at = mid + w * (half * side);
+            // Lit as one head of hair: mostly out of its middle, not each strip its own way.
+            let out = ((at - middle).normalize_or_zero() * 0.55 + o * 0.45).normalize_or(Vec3::Y);
+            hair.points.push(HairPoint { at, out, uv: [u, from + (1.0 - from) * f] });
+        }
+    }
+    for i in 0..pieces as u32 {
+        let a = first + i * 2;
+        hair.triangles.extend([[a, a + 2, a + 1], [a + 1, a + 2, a + 3]]);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn recipe() -> HairRecipe {
+        HairRecipe::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"))).unwrap()
+    }
+
+    /// A round head on a neck and shoulders, as the base mesh's numbers have them: points, triangles.
+    fn dummy() -> (Vec<[f32; 3]>, Vec<[u32; 3]>) {
+        let (rows, round) = (40u32, 48u32);
+        let at = |r: u32, i: u32| {
+            let up = r as f32 / (rows - 1) as f32;
+            let a = i as f32 / round as f32 * std::f32::consts::TAU;
+            // From 1.20 m on the chest to the crown: shoulders, neck, head.
+            let y = 1.20 + up * 0.467;
+            let wide = if y > 1.47 { 0.080 * (1.0 - ((y - 1.555) / 0.1125).powi(2)).max(0.0).sqrt().max(0.02) } else { 0.055 + 0.16 * smooth((1.47 - y) / 0.10) };
+            [a.sin() * wide, y, 0.045 + a.cos() * wide * if y > 1.47 { 1.1 } else { 0.6 }]
+        };
+        let points = (0..rows).flat_map(|r| (0..round).map(move |i| at(r, i))).collect();
+        let tris = (0..rows - 1).flat_map(|r| (0..round).map(move |i| (r * round + i, r * round + (i + 1) % round))).flat_map(|(a, b)| [[a, b, b + round], [a, b + round, a + round]]).collect();
+        (points, tris)
+    }
+
+    fn on_dummy(style: &str, v: &HairValues) -> (Hair, Under) {
+        let r = recipe();
+        let (raw, tris) = dummy();
+        let at: Vec<Vec3> = raw.iter().map(|&p| Vec3::from(p)).collect();
+        let mut n = vec![Vec3::ZERO; at.len()];
+        for t in &tris {
+            let f = (at[t[1] as usize] - at[t[0] as usize]).cross(at[t[2] as usize] - at[t[0] as usize]);
+            t.iter().for_each(|&k| n[k as usize] += f);
+        }
+        let under = Under::new(at.iter().zip(&n).map(|(&p, &n)| (p, n.normalize_or_zero())).collect());
+        let scalp: Vec<[u32; 3]> = tris.into_iter().filter(|t| raw[t[0] as usize][1] > 1.47).collect();
+        let style = r.styles.iter().find(|s| s.id == style).unwrap();
+        let hair = grow(&r, style, v, &Wearer { raw: &raw, at: &at, scalp: &scalp, under: &under, head: Vec3::new(0.0, 1.52, 0.03), scale: 1.0 });
+        (hair, under)
+    }
+
+    /// ONE RECIPE FROM LONG AND STRAIGHT TO AN AFRO (2026-12-25; the operator: "Like long straight vs afro bushing"):
+    /// straight hair hangs far below the chin and close to the head, an afro stands out round it and does not hang,
+    /// and none of either goes into the head or the shoulders. (On the round head the straight hair is 0.121 m out, the
+    /// afro 0.186 m, from 1.467 to 1.794 m.) Seen red 2026-12-25 with one mistake at a time: the straight hair not falling
+    /// 0.514 m out; the afro with its curls' own length not taken off 0.306 m, without its round shape 0.209 m, and not
+    /// standing up 1.774 m high.
+    #[test]
+    fn straight_hair_hangs_and_an_afro_stands_out() {
+        let far = |h: &Hair| h.points.iter().map(|p| p.at.x.abs()).fold(0.0, f32::max);
+        let low = |h: &Hair| h.points.iter().map(|p| p.at.y).fold(f32::MAX, f32::min);
+        let high = |h: &Hair| h.points.iter().map(|p| p.at.y).fold(f32::MIN, f32::max);
+        let (straight, under) = on_dummy("hair_long_straight", &Default::default());
+        let (afro, _) = on_dummy("hair_afro", &Default::default());
+        assert!(low(&straight) < 1.30 && far(&straight) < 0.16, "the long hair ends at {} m and is {} m out", low(&straight), far(&straight));
+        assert!(low(&afro) > 1.46 && high(&afro) > 1.78 && (0.16..0.20).contains(&far(&afro)), "the afro reaches from {} m up to {} and {} m out", low(&afro), high(&afro), far(&afro));
+        for (what, h) in [("straight", &straight), ("afro", &afro)] {
+            // (A strip of an afro leans its own way: its root's corners reach 14 mm in.)
+            let deep = h.points.iter().filter(|p| under.below(p.at).is_some_and(|(high, _)| high < -0.016)).count();
+            assert!(deep * 50 <= h.points.len(), "{what}: {deep} of {} points inside the head or the shoulders", h.points.len());
+        }
+    }
+
+    /// EVERY STYLE AT EVERY SLIDER'S ENDS IS WITHIN WHAT A HEAD OF HAIR MAY HAVE, whole and the same each time.
+    /// Seen red 2026-12-25 with the share of strips never under one: "hair_long_straight ... 21294 points, 20168
+    /// triangles".
+    #[test]
+    fn every_style_stays_within_its_most_and_is_the_same_each_time() {
+        let ends = |s: f32| [HairValues { length: s, ..Default::default() }, HairValues { curl: s, ..Default::default() }, HairValues { volume: s, frizz: s, part: s, line: s, ..Default::default() }];
+        for style in recipe().styles {
+            for v in [HairValues::default()].into_iter().chain(ends(-1.0)).chain(ends(1.0)) {
+                let (h, _) = on_dummy(&style.id, &v);
+                assert!(h.points.len() > 1000, "{} {v:?}: {} points", style.id, h.points.len());
+                assert!(h.points.len() <= MOST.0 && h.triangles.len() <= MOST.1, "{} {v:?}: {} points, {} triangles", style.id, h.points.len(), h.triangles.len());
+                for p in &h.points {
+                    assert!(p.at.is_finite() && p.out.is_normalized() && (0.0..=1.0).contains(&p.uv[0]) && (0.0..=1.0).contains(&p.uv[1]), "{} {v:?}: {p:?}", style.id);
+                }
+                assert!(h.triangles.iter().flatten().all(|&k| (k as usize) < h.points.len()));
+            }
+            let (a, b) = (on_dummy(&style.id, &Default::default()).0, on_dummy(&style.id, &Default::default()).0);
+            assert!(a.points == b.points, "{}: grown twice, two different heads of hair", style.id);
+        }
+    }
+
+    /// A PARTING HAS HAIR ALL ALONG BOTH ITS SIDES (2026-12-25): with a third of its strips never placed, and long
+    /// strips clear at their roots, a bald patch two centimetres wide stood over the forehead. The first points out of
+    /// the skin lie along the parting, on both sides, without a gap; and the picture starts sooner on a longer strip.
+    /// (Within 8 mm of it 49 points or more, 5.8 mm apart at most.) Seen red 2026-12-25 with eight tries for a place on
+    /// the parting for 220: "13 points along the parting, the widest gap 26.1 mm"; the same with no strips kept for it.
+    #[test]
+    fn a_parting_has_hair_all_along_both_its_sides() {
+        for style in ["hair_long_straight", "hair_bob", "hair_side_part"] {
+            let r = recipe();
+            let part = r.styles.iter().find(|s| s.id == style).and_then(|s| s.part_cm).expect("a parting") * 0.01;
+            let (h, _) = on_dummy(style, &Default::default());
+            for side in [-1.0f32, 1.0] {
+                let mut along: Vec<f32> = h.points.iter().filter(|p| (0.0..0.008).contains(&((p.at.x - part) * side)) && p.at.y > 1.61 && p.at.z > 0.045).map(|p| p.at.z).collect();
+                along.sort_by(f32::total_cmp);
+                let gap = along.windows(2).map(|w| w[1] - w[0]).fold(0.0, f32::max);
+                assert!(along.len() >= 40 && gap < 0.008, "{style}, side {side}: {} points along the parting, the widest gap {:.1} mm", along.len(), gap * 1000.0);
+            }
+        }
+        assert!(picture_from(0.05) == 0.0 && picture_from(0.5) > 0.02 && picture_from(3.0) < 0.025);
+    }
+
+    /// THE LENGTH SLIDER: longer hair reaches lower, shorter hair not as low.
+    /// Seen red 2026-12-25 with the slider left out: "ends at 1.1736734, 1.1736734 and 1.1736734 m".
+    #[test]
+    fn the_length_slider_lengthens_and_shortens() {
+        let low = |v: f32| on_dummy("hair_wavy", &HairValues { length: v, ..Default::default() }).0.points.iter().map(|p| p.at.y).fold(f32::MAX, f32::min);
+        let [short, usual, long] = [-1.0, 0.0, 1.0].map(low);
+        assert!(short > usual + 0.05 && long < usual - 0.05, "ends at {short}, {usual} and {long} m");
+    }
+}

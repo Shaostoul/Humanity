@@ -25,7 +25,7 @@ https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
 ## Sources
 
-- Detail targets: https://github.com/makehumancommunity/makehuman, commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` (2024-06-26), fetched 2026-11-09, approved by the operator ("Yes."); `MANIFEST.json` SHA-256 `fda5a3bde5ca7deb90a69559ac2bce3b9edb462820d2d5f69011c8d22bcd025b`, each target checked against its git blob SHA-1 there (589 targets read).
+- Detail targets: https://github.com/makehumancommunity/makehuman, commit `a8bc2d54ff0ac92e78ff71431b1023eda42bf482` (2024-06-26), fetched 2026-11-09, approved by the operator ("Yes."); `MANIFEST.json` SHA-256 `fda5a3bde5ca7deb90a69559ac2bce3b9edb462820d2d5f69011c8d22bcd025b`, each target checked against its git blob SHA-1 there (585 targets read).
 - The slider list: `modifiers/modeling_modifiers.json`, git blob `6cff6af98d4e7fa11b007b220d50dc1a627fc654` (the same commit).
 - Asset pack: `makehuman_system_assets_cc0.zip` from https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/, SHA-256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107`, fetched 2026-11-09, approved by the operator ("Let's do it."); each file read checked against the CRC-32 the zip records. The files read, with their SHA-256:
 
@@ -294,7 +294,7 @@ https://creativecommons.org/publicdomain/zero/1.0/legalcode
 
 ## What was made
 
-- `makehuman_details.bin`: 589 detail targets driven by 248 sliders (`data/characters/details.ron`).
+- `makehuman_details.bin`: 585 detail targets driven by 238 sliders (`data/characters/details.ron`).
 - 46 garments (`data/characters/garments.ron`): 12 clothes, 6 shoes, 2 hat, 10 hair, 12 brows, 4 lashes; 210 files, 264.8 MB in all.
 - Each garment's texture as the game draws it (`<id>.dds`, 90.7 MB for the 46): the colour (times its ambient occlusion map) beside the normal map, every level down to 4 texels a half, each half at most 1024 texels, BC7 (sRGB) by our own encoder (`scripts/lib/bc7.js`; the scan: `docs/reference/research/2026-11-10-bc7-encoders/`). The source PNGs beside them stay whole. Level 0 against the packed source, peak signal-to-noise ratio (dB; higher is closer, about 40 and over is hard to tell apart; a card's colour where its alpha is at least a half, where it shows):
 
@@ -408,8 +408,8 @@ Art sizes: 24 at 2048, 6 at 1024, 16 at 512. No colour map reaches 4096, so no 4
 `node scripts/gen-makehuman-look.js --check` compares the files with these when the sources are not
 on the machine.
 
-- `assets/models/characters/makehuman/makehuman_details.bin` `910f739bee99cbda4f9ad710d84cef16d4986dfd9befca50a6985490ac3dccf5`
-- `data/characters/details.ron` `83d262dd1962f6f1c517a179ea01ba155e03e807d536a36602d3b7d660644c1e`
+- `assets/models/characters/makehuman/makehuman_details.bin` `a5f0292cc72442bc5ea2d2d29739e763b71474d83b6033dbc62cd518ba947c3a`
+- `data/characters/details.ron` `4fa4a111f9216a58cb6679ea572622d669047713d1fbd990d596045f7e14805a`
 - `assets/models/characters/makehuman/garments/fedora01/fedora01.bin` `d2ecb554e91c76af6b6d8079a3a826c54843c535082c686f4998707cf5c409d8`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_diffuse.png` `5bd5e7dbf74f630327f8b3d45cd3e475e85088a8f9cf7f9719872a9fc0b0ae7f`
 - `assets/models/characters/makehuman/garments/fedora01/fedora_normal.png` `b0566987c8a0739e04ee15838d07660570c6d73623b4555fe5adcafb86e655f7`
@@ -620,4 +620,4 @@ on the machine.
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.png` `e08c934091e227b38239f993427062f9006c7cf8f2f62cbef10076bd345dcb4a`
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.thumb.png` `50eaa038e01c24849d17ff9b2d4e7011101c0cf23a4fc5a64763f9414ff06796`
 - `assets/models/characters/makehuman/garments/eyelashes04/eyelashes04.dds` `76f20a363db7b00c58d36913c50ff6275380749030f3f0c78a06b881b43a2cd6`
-- `data/characters/garments.ron` `4fe77b43a447a0cc755dc2ea34bc8e2fb207f165f6a83411af4d0c036ddad826`
+- `data/characters/garments.ron` `e1d8c0c3e877daf44fa347c7b6cd63d536e8b8274b1df9e699d1c3eb1724adb0`

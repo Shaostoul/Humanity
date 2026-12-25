@@ -17,6 +17,12 @@
  * Usage:
  *   node scripts/i18n-add.js fragment.json [more.json ...] [--replace]
  *   node scripts/i18n-add.js --json '{"calculator":{"title":"Calculator"}}'
+ *   node scripts/i18n-add.js fragment.json --replace --same-meaning
+ *
+ * --same-meaning: the English says the same as before in other words (shorter, a comma, a typo), so
+ * the translations of it still hold and are not made again: each one that was current stays current.
+ * Use it only when no fact, condition or warning came or went. It is refused for the lines where a
+ * mistake costs someone something (data/i18n/translating/careful.json): those are translated again.
  */
 'use strict';
 
@@ -24,7 +30,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
-const EN_PATH = path.join(ROOT, 'data', 'i18n', 'en.json');
+// HOS_I18N_DIR: another folder of language files, as in scripts/i18n-translate.js (the tests use it).
+const EN_PATH = path.join(process.env.HOS_I18N_DIR || path.join(ROOT, 'data', 'i18n'), 'en.json');
 const LOCK = EN_PATH + '.lock';
 
 function sleep(ms) {
@@ -99,7 +106,11 @@ function merge(base, frag, replace, prefix = '', out = { added: [], same: [], co
       if (base[k] === undefined) { insertKey(base, k, v); out.added.push(key); }
       else if (base[k] === v) out.same.push(key);
       else if (typeof base[k] === 'object') out.conflicts.push(key + ' (an object in en.json, a word in the fragment)');
-      else if (replace) { base[k] = v; out.added.push(key + ' (replaced)'); }
+      else if (replace) {
+        (out.changed = out.changed || []).push({ key, was: base[k], now: v });
+        base[k] = v;
+        out.added.push(key + ' (replaced)');
+      }
       else out.conflicts.push(key + ': en.json has ' + JSON.stringify(base[k]) + ', the fragment ' + JSON.stringify(v));
     } else {
       out.conflicts.push(key + ' (only words and objects belong in en.json)');
@@ -108,12 +119,35 @@ function merge(base, frag, replace, prefix = '', out = { added: [], same: [], co
   return out;
 }
 
+/**
+ * The English of `changed` ([{ key, was, now }]) says the same in other words: in every language, a
+ * translation made from the old words is marked as made from the new ones. Returns
+ * { kept, codes: the languages it touched, stale: [code + ' ' + key + why] }; a translation that no longer fits (the new English has
+ * another placeholder or mark) stays outdated, and one that was outdated before stays so too.
+ */
+function keepTranslations(changed, languages, tool, fingerprint) {
+  const res = { kept: 0, stale: [], codes: new Set() };
+  for (const [code, lang] of languages) {
+    for (const { key, was, now } of changed) {
+      if (!lang.words.has(key) || lang.made.get(key) !== fingerprint(was)) continue;
+      const why = tool.problems(now, lang.words.get(key), key);
+      if (why.length) { res.stale.push(code + ' ' + key + ': ' + why.join('; ')); continue; }
+      lang.made.set(key, fingerprint(now));
+      res.codes.add(code);
+      res.kept++;
+    }
+  }
+  return res;
+}
+
 function main() {
   const args = process.argv.slice(2);
   const replace = args.includes('--replace');
+  const sameMeaning = args.includes('--same-meaning');
+  if (sameMeaning && !replace) { console.error('--same-meaning goes with --replace: it is about words that were there before'); process.exit(2); }
   const frags = [];
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === '--replace') continue;
+    if (args[i] === '--replace' || args[i] === '--same-meaning') continue;
     if (args[i] === '--json') { frags.push(JSON.parse(args[++i])); continue; }
     frags.push(JSON.parse(fs.readFileSync(args[i], 'utf8')));
   }
@@ -126,18 +160,38 @@ function main() {
     const all = { added: [], same: [], conflicts: [] };
     for (const f of frags) merge(en, f, replace, '', all);
     if (all.conflicts.length) return all;
+    if (sameMeaning && all.changed) {
+      const tool = require('./i18n-translate.js');
+      const { fingerprint } = require('../web/shared/i18n.js');
+      // Careful by its old words or its new ones.
+      const careful = new Set([...tool.carefulKeys(new Map(all.changed.map((c) => [c.key, c.was]))), ...tool.carefulKeys(new Map(all.changed.map((c) => [c.key, c.now])))]);
+      if (careful.size) {
+        all.conflicts.push(...[...careful].map((k) => k + ' (danger, medicine, money, consent or keys: change it without --same-meaning, and it is translated again)'));
+        return all;
+      }
+      const languages = tool.codes().map((c) => [c, tool.load(c)]);
+      all.translations = keepTranslations(all.changed, languages, tool, fingerprint);
+      const words = tool.flatten(en);
+      for (const [c, lang] of languages) if (all.translations.codes.has(c)) fs.writeFileSync(path.join(path.dirname(EN_PATH), c + '.json'), tool.serialize(lang, words));
+    }
     fs.writeFileSync(EN_PATH, serialize(en));
     return all;
   });
   if (result.conflicts.length) {
-    console.error('NOT WRITTEN, these keys already hold other words:\n  ' + result.conflicts.join('\n  ') +
+    console.error('NOT WRITTEN, these keys already hold other words or need another way in:\n  ' + result.conflicts.join('\n  ') +
       '\nUse a new key, or --replace when the change is meant (then check every page using it).');
     process.exit(1);
   }
-  const gen = require('./gen-i18n.js');
-  fs.writeFileSync(gen.OUT_PATH, gen.build(fs.readFileSync(EN_PATH, 'utf8')));
+  if (!process.env.HOS_I18N_DIR) {
+    const gen = require('./gen-i18n.js');
+    fs.writeFileSync(gen.OUT_PATH, gen.build(fs.readFileSync(EN_PATH, 'utf8')));
+  }
   console.log('en.json: ' + result.added.length + ' added, ' + result.same.length + ' already there; web/shared/i18n-en.js regenerated');
+  if (result.translations) {
+    console.log(result.translations.kept + ' translation(s) kept: the English says the same');
+    for (const s of result.translations.stale) console.log('  to translate again: ' + s);
+  }
 }
 
 if (require.main === module) main();
-module.exports = { merge, insertKey, serialize };
+module.exports = { merge, insertKey, serialize, keepTranslations };

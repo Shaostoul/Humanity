@@ -30,7 +30,7 @@
       "who": "anyone, perhaps hurt, ill, frightened or in a hurry",
       "mood": "Calm and exact. The thing to do first, in words that cannot be read two ways, with every number, time and limit as the English has it. No comfort that is not in the English, and nothing softened.",
       "keys": ["safety", "outside_help", "report", "content_policy", "illness", "wounds", "medbay", "treatment", "bad_air", "preserving", "cooking", "chat.warnings", "chat.report_dialog", "chat.safety", "chat.blocking", "chat.key_change", "skills.electrical", "skills.fire_making", "skills.fire_performance", "skills.firefighting", "skills.first_aid", "skills.foraging", "skills.gunnery", "skills.hunting", "skills.marksmanship", "skills.medicine", "skills.mushroom_growing", "skills.preserving", "skills.radiation_safety", "skills.rescue", "skills.sanitation", "skills.swimming", "skills.water_purification", "skills.welding", "skills.climbing"],
-      "texts": ["safety", "medical", "how_to/food", "how_to/health", "how_to/household", "how_to/water", "library/content-policy.md", "library/absolute_prohibitions.md"],
+      "texts": ["safety", "medical", "how_to/food", "how_to/health", "how_to/household", "how_to/water", "library/content-policy.md", "library/absolute_prohibitions.md", "library/first_aid_until_help_arrives.md", "library/mental_health_under_strain.md"],
       "files": ["src/gui/pages/safety", "src/gui/pages/medbay.rs", "web/chat/chat-warnings.js", "web/chat/chat-reports.js", "web/shared/report.js", "web/shared/warnings.js"]
     },
     {

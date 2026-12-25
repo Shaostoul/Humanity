@@ -43,6 +43,8 @@ view), and a third, sparser mesh level (shimmer, and 1,500 vertices a plant at 1
   `build_group` given one plant at the origin, so its stage model where it has one (pictured as
   it is, unturned, with its material's texture or its base colour) and its recipe where it has
   none, from one fixed seed, moved back to the origin from the spot its one-metre plot gave it.
+  One of the planet's own trees (`planet_tree`, the blossoming cherry, 2026-12-25) is pictured from the tree itself: its
+  leaves and wood in packed colours and its twigs' pictures, dark as the crown is deep (`PartColour::Twig`).
   The beds' crops are not in this rung (section 5).
 - **The draw:** one quad a lone plant past the far level, out to `humanity_ship::gardens::PICTURE_M`, 600 m,
   standing where its far mesh stands and, for a stage model, turned and as tall as its far mesh
@@ -103,7 +105,7 @@ straight after the scene pass, so its cost has its own line (`gpu.impostors`, `c
 | Draws a frame | 1 | 1 |
 | GPU a frame | under 0.1 ms (each quad under 33 px tall); measured 0.012 to 0.029 ms (2026-12-22, RTX 4070, 2560 x 1440) | under 0.3 ms, measured as `gpu.impostors` before the ring grows |
 | CPU a frame | under 0.5 ms; measured 0.22 to 0.42 ms, worst frame 1.6 ms, beside other programs' compiles (2026-12-22): the plots in reach, their fades, a 48 byte instance each, and a pass and submit of its own | under 0.5 ms, or a compute cull |
-| Video memory | 2.8 MB a picture (two 512 px layers and their mips); at most 19 pictures (apple, orange and the berry bush, stage models, at two quartiles; the palm and the cactus at one; fig, lemon and banana, recipes, at three growths; the sunflower and the dandelion at one, the last four plants the wild garden's, 2026-12-22), about 53 MB; the test `the_far_gardens_want_few_pictures` holds it to 20 | the same: pictures are a model or a recipe at a growth, not a plot |
+| Video memory | 2.8 MB a picture (two 512 px layers and their mips); at most 21 pictures (2026-12-25: the eleven trees and bushes with full crowns at their last stage, the coffee and the lemon at the one before it too; the banana, a recipe, at four growths; the palm and the cactus, stage models, the sunflower and the dandelion at one), about 59 MB; the test `the_far_gardens_want_few_pictures` holds it to 21 | the same: pictures are a model or a recipe at a growth, not a plot |
 | The bake | about 1 ms of GPU a picture (64 views of one plant), one at a time after world entry, the readback never waited on; its mips a few ms of CPU on the frame it lands, inside `cpu.impostors` | the same |
 | Network | none: cosmetic, drawn on each computer from the plans it already has | none |
 

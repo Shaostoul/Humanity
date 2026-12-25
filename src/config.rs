@@ -780,6 +780,10 @@ pub struct AppConfig {
     /// false = each is its colour and gloss alone.
     #[serde(default = "default_true")]
     pub surface_finishes: bool,
+    /// Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs): true = you see the water in them (the default),
+    /// false = they have solid walls.
+    #[serde(default = "default_true")]
+    pub clear_vessels: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
@@ -1151,6 +1155,10 @@ pub struct AppConfig {
     /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
     #[serde(default)]
     pub press_once: bool,
+    /// Knocks at the door of my home are heard (2026-12-25, the Household card). On by default. Held in GuiState as
+    /// `settings.hear_knocks`.
+    #[serde(default = "default_true")]
+    pub hear_knocks: bool,
     /// Camera shake (2026-12-23): how much of a hit's movement of the picture is drawn, 0 to 1
     /// (engine/hit_feel.rs). An old settings file reads as all of it. Held in GuiState as
     /// `settings.camera_shake`.
@@ -1956,6 +1964,7 @@ impl AppConfig {
             sun_shadows: state.prefs.settings.sun_shadows,
             open_sky: state.prefs.settings.open_sky,
             surface_finishes: state.prefs.settings.surface_finishes,
+            clear_vessels: state.prefs.settings.clear_vessels,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
@@ -2047,6 +2056,7 @@ impl AppConfig {
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
             press_once: state.prefs.settings.press_once,
+            hear_knocks: state.prefs.settings.hear_knocks,
             camera_shake: state.prefs.settings.camera_shake,
             crouch_toggle: state.prefs.settings.crouch_toggle,
             pipe_marking_full: state.prefs.settings.pipe_marking_full,
@@ -2353,6 +2363,7 @@ impl AppConfig {
         state.prefs.settings.sun_shadows = self.sun_shadows;
         state.prefs.settings.open_sky = self.open_sky;
         state.prefs.settings.surface_finishes = self.surface_finishes;
+        state.prefs.settings.clear_vessels = self.clear_vessels;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
         state.prefs.settings.ship_detail = self.ship_detail.clamp(0.0, SHIP_DETAIL_MAX);
@@ -2493,6 +2504,7 @@ impl AppConfig {
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
         state.prefs.settings.press_once = self.press_once;
+        state.prefs.settings.hear_knocks = self.hear_knocks;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
         state.prefs.settings.crouch_toggle = self.crouch_toggle;
         state.prefs.settings.pipe_marking_full = self.pipe_marking_full;
@@ -3473,20 +3485,25 @@ mod play_mode_tests {
         state.prefs.settings.fp_body = false;
         state.prefs.settings.reduce_motion = true;
         state.prefs.settings.camera_shake = 0.25;
+        assert!(state.prefs.settings.hear_knocks, "and knocks are heard");
+        state.prefs.settings.hear_knocks = false;
         let json = serde_json::to_string(&AppConfig::from_gui_state(&state)).unwrap();
         let back: AppConfig = serde_json::from_str(&json).unwrap();
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
         assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
         assert_eq!(fresh.prefs.settings.camera_shake, 0.25, "so does Camera shake");
+        assert!(!fresh.prefs.settings.hear_knocks, "and knocks stay switched off");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
         old.as_object_mut().unwrap().remove("camera_shake");
+        old.as_object_mut().unwrap().remove("hear_knocks");
         let read: AppConfig = serde_json::from_value(old).expect("a settings file from before the switches reads");
         assert!(read.fp_body, "a settings file from before the switch shows the body");
         assert!(!read.reduce_motion);
         assert_eq!(read.camera_shake, 1.0, "and shakes the picture as a new one does");
+        assert!(read.hear_knocks, "and hears knocks");
     }
 
     /// The pipe-marking mode (2026-10-04) starts Simplified and a chosen Full survives a save

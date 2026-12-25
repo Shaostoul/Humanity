@@ -2741,7 +2741,7 @@
                     watts: 0.0,
                     flow_lpm: 98.0,
                     mbps: 0.0,
-                    anchor: (0.0, 0.0, 0.0),
+                    anchor: (0.0, 0.02, 0.0), // at its foot: the line comes up the shaft
                 ),
             ],
             storage: [
