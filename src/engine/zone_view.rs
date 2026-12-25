@@ -154,6 +154,15 @@ fn reach_far_plane(state: &mut EngineState, (lo, hi): humanity_ship::ship_space:
     state.camera.far = setting.max((reach * 1.01 + 100.0) as f32);
 }
 
+/// The ring's own light this frame, which every screenshot's done file carries (`ring_light`): the ship's
+/// hour, the light in lux, how far up the street lamps are and which side of the glass the eye is on. A rig's
+/// `ring_clock` holds inside and outside to one clock by it (scripts/lib/ring-clock-check.js, BUG-782).
+pub(crate) fn ring_json(state: &EngineState) -> serde_json::Value {
+    state.zone_view.ring_now.map_or(serde_json::Value::Null, |(inside, hour, light)| {
+        serde_json::json!({ "inside": inside, "hour": hour, "lux": light.lux, "street_lamps": state.zone_view.lamps_lit })
+    })
+}
+
 /// What the zone view did last frame, for the dev IPC's status (`zone_view`).
 pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
     let r = &state.zone_view.report;
@@ -209,6 +218,9 @@ pub struct ZoneViewState {
     /// The sunline's light this frame while the camera is inside a ring (set by
     /// engine/frame_sky_light.rs from `ring_light`), for the probe report; None under the Sun.
     pub(crate) sunline_now: Option<humanity_ship::sunline::Light>,
+    /// What lit the ring this frame, for the eye inside or outside it (`ring_json`): whether it is inside, the
+    /// hour and the light.
+    pub(crate) ring_now: Option<(bool, f32, humanity_ship::sunline::Light)>,
     /// Where the ship stands (`take_stands`): what this frame's sky and the bars' lamps are drawn for.
     pub(crate) stands: ShipStands,
     /// Earth's clouds are worked out behind the deck too, as before 2026-12-23 (the `behind_deck`
@@ -410,6 +422,8 @@ pub(crate) struct RingLight {
     /// Where the ship's own light is.
     pub place: RingPlace,
     pub light: humanity_ship::sunline::Light,
+    /// The ship's own hour it was read at, on a 24-hour dial.
+    pub hour: f32,
     /// Toward the axis from the camera, the render frame.
     pub up_at_camera: Vec3,
     /// The light in the shade on the deck at this hour (renderer/ring_shade.rs).
@@ -467,10 +481,12 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     world.rings.iter().any(|r| r.hides(eye, to, half))
 }
 
-/// The sunline's light at `hour` (a 24-hour dial) in the world ship's ring the camera is inside, or in
+/// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
+/// in the world ship's ring the camera is inside, or in
 /// the nearest one when it is outside them all; None far from them, and while the zone view has no ship or no sunline, when the Sun
 /// lights everything as before.
-pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
+pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
+    let hour = humanity_systems::time::ship_hour(&state.data_store);
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     let sunline = world.sunline.as_ref().ok()?;
     let stands = Stands::of(&state.home_frame(), world).render;
@@ -512,6 +528,7 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
         lamps,
         lamps_lit,
         inside,
+        hour,
         light,
         shade,
         at: (nth, round, eye.x - ring.x0),
