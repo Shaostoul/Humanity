@@ -9252,6 +9252,8 @@ fn corners_frame_on(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState
         state.profile.profile_public_key = "ab".repeat(32);
         state.go(crate::gui::GuiPage::Apps, crate::gui::How::Replace);
         state.go(page, crate::gui::How::Beside);
+        // The page's guide stands at its right edge, beside the corners' column.
+        state.shell.help_registry = crate::gui::widgets::help_modal::load_help_registry(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
         state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
         if let Some(r) = realm {
             crate::gui::pages::menu::corners::open_realm(state, r);
