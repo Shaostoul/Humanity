@@ -539,7 +539,7 @@ fn keys(ctx: &egui::Context, state: &mut GuiState, acts: &mut Vec<Act>) -> bool 
     }
     let (down, up, enter) = ctx.input_mut(|i| (i.count_and_consume_key(Modifiers::NONE, Key::ArrowDown), i.count_and_consume_key(Modifiers::NONE, Key::ArrowUp), i.consume_key(Modifiers::NONE, Key::Enter)));
     // Held down, Enter opens a thing once.
-    let enter = enter && !ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: Key::Enter, repeat: true, .. })));
+    let enter = enter || ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key { key: Key::Enter, repeat: true, .. })));
     let at = page.selected.as_ref().and_then(|p| lines.iter().position(|l| *l == p));
     let go = match at {
         Some(i) if down + up > 0 => Some((i + down).saturating_sub(up).min(lines.len() - 1)),
