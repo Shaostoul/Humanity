@@ -1004,6 +1004,8 @@ pub struct NetSyncSystem {
     pub(crate) moves: humanity_core::move_row::Reader,
     /// Our own newest update as it went out, but its time, and when (`worth_saying`).
     said: Option<(serde_json::Value, f64)>,
+    /// The figures of those who came in waking after a death, until the engine takes them (`take_woke`).
+    woke: Vec<hecs::Entity>,
 }
 
 /// How often our own place goes out again while nothing about it changes, seconds.
@@ -1021,7 +1023,14 @@ impl NetSyncSystem {
             gone: std::collections::HashSet::new(),
             moves: Default::default(),
             said: None,
+            woke: Vec::new(),
         }
+    }
+
+    /// Whose figures stand here since the last call because they woke after a death: engine/frame_copresence.rs plays the
+    /// burst of light on each.
+    pub(crate) fn take_woke(&mut self) -> Vec<hecs::Entity> {
+        std::mem::take(&mut self.woke)
     }
 
     /// Whether our own update `msg` is worth sending: it says something else than the one before, or that one is a
@@ -1094,7 +1103,7 @@ impl System for NetSyncSystem {
         "NetSync"
     }
 
-    fn tick(&mut self, world: &mut hecs::World, dt: f32, data: &DataStore) {
+    fn tick(&mut self, world: &mut hecs::World, dt: f32, _data: &DataStore) {
         // Advance the local sync clock first, on real time: every update
         // processed below counts as arriving at this moment.
         let step = self.clock_step.take().unwrap_or(dt);
@@ -1149,13 +1158,13 @@ impl System for NetSyncSystem {
                     // then bounced off this exists-check FOREVER. Found in the
                     // two-instance co-presence proof: the roster stayed on the
                     // placeholder instead of the game_join player_name.
-                    // Whoever sees them wake sees the burst of light, played on their figure (engine/effects.rs).
-                    let bursts = |e: hecs::Entity| if woke { humanity_systems::push_effect_event(data, vec!["wake".to_string()], Some(e.to_bits().get()), 0.0) };
                     let mut exists = false;
                     for (e, r, called) in world.query_mut::<(hecs::Entity, &mut RemotePlayer, &mut Name)>() {
                         if r.player_id == player_id {
                             exists = true;
-                            bursts(e);
+                            if woke {
+                                self.woke.push(e);
+                            }
                             if !name.is_empty() && r.name != name {
                                 r.name = name.clone();
                                 called.0 = name.clone();
@@ -1204,7 +1213,9 @@ impl System for NetSyncSystem {
                         OtherPerson(player_id.into()),
                         Name(name.clone()),
                     ));
-                    bursts(figure);
+                    if woke {
+                        self.woke.push(figure);
+                    }
                     log::info!("Player {} ({}) joined", name, player_id);
                 }
 
@@ -1619,24 +1630,21 @@ pub(crate) mod tests {
         assert_eq!(b, Some(Some(look)), "a fresh join spawns with its look");
     }
 
-    /// WHOEVER WAKES NEAR YOU BURSTS INTO LIGHT, ONCE, ON THEIR OWN FIGURE: the join of a respawn says "wake" of the
-    /// figure it stands there, one already drawn by an update that came first included; any other join says nothing.
+    /// WHOEVER WAKES NEAR YOU BURSTS INTO LIGHT, ONCE, ON THEIR OWN FIGURE: the join of a respawn names the figure it
+    /// stands there, one already drawn by an update that came first included; any other join names none.
     #[test]
     fn only_a_join_after_a_death_bursts_into_light() {
-        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
-        data.insert(humanity_systems::EFFECT_EVENTS_KEY, std::sync::Mutex::new(Vec::<humanity_systems::EffectEvent>::new()));
+        let data = humanity_core::hot_reload::data_store::DataStore::new();
         let (mut sys, mut world) = (NetSyncSystem::new(), hecs::World::new());
         let joined = |id: u32, woke: bool| NetMessage::PlayerJoined { player_id: id, name: "Ada".into(), position: [1.0, 1.7, 2.0], look: None, key: None, woke };
         let mut said = |messages: Vec<NetMessage>| {
             sys.queue_messages(messages);
             sys.tick(&mut world, 0.016, &data);
-            let of: Vec<(u32, u64)> = world.query_mut::<(hecs::Entity, &RemotePlayer)>().into_iter().map(|(e, r)| (r.player_id, e.to_bits().get())).collect();
-            humanity_systems::take_effect_events(&data).into_iter().map(|h| (h.what, of.iter().find(|(_, e)| Some(*e) == h.on).map(|(id, _)| *id))).collect::<Vec<_>>()
+            sys.take_woke().into_iter().map(|e| world.get::<&RemotePlayer>(e).map(|r| r.player_id).ok()).collect::<Vec<_>>()
         };
-        let wake = |id: u32| vec![(vec!["wake".to_string()], Some(id))];
         assert_eq!(said(vec![joined(5, false)]), vec![], "somebody who comes aboard");
-        assert_eq!(said(vec![joined(6, true)]), wake(6), "somebody who wakes");
-        assert_eq!(said(vec![joined(5, true)]), wake(5), "a figure that stands there already");
+        assert_eq!(said(vec![joined(6, true)]), vec![Some(6)], "somebody who wakes");
+        assert_eq!(said(vec![joined(5, true)]), vec![Some(5)], "a figure that stands there already");
         assert_eq!(said(vec![]), vec![], "once");
     }
 

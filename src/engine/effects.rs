@@ -485,6 +485,11 @@ pub(crate) fn on_you(state: &EngineState, what: &str) {
     humanity_systems::push_effect_event(&state.data_store, vec![what.to_string()], None, 0.0);
 }
 
+/// The same on somebody or something else.
+pub(crate) fn on_them(state: &EngineState, what: &str, e: hecs::Entity) {
+    humanity_systems::push_effect_event(&state.data_store, vec![what.to_string()], Some(e.to_bits().get()), 0.0);
+}
+
 /// An effect in its full size on the player, from its stand's panel: how it looks from inside. One that
 /// goes on ends after a while.
 pub(crate) fn try_on(state: &mut EngineState, effect: &str) {
