@@ -38,7 +38,8 @@ fn whole(name: &str, text: &str, surface: &str) -> Option<String> {
     })
 }
 
-/// Seen red 2026-12-25 with the fault of the day before put into bloom.wgsl, a `let` of a constant vector used twice.
+/// Seen red 2026-12-25 with the fault of the day before put into lit_air.wgsl, a `let` of a constant vector used more than once. Only a
+/// shader that reaches one of the switches can have it: naga leaves the others as they are.
 #[test]
 fn every_shader_the_game_builds_is_right_after_its_switches_are_filled_in() {
     let root = Path::new(env!("HUMANITY_REPO_ROOT"));

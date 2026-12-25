@@ -354,7 +354,7 @@ fn read_wgsl(source: &str) -> Result<(wgpu::naga::Module, wgpu::naga::valid::Mod
 
 /// Everything a graphics driver's side of wgpu asks of any shader before a pipeline, but for the entry points `known` to be right.
 /// Gives back the names of all it has.
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 pub(super) fn check_any(source: &str, known: &[String]) -> Result<Vec<String>, String> {
     let (module, info) = read_wgsl(source)?;
     check_switches_filled_in(&module, &info, known)?;
