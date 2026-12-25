@@ -589,6 +589,17 @@ the rooms change (128 KB, sent once), and on every frame with the reuse switch o
 The plot rows and the sorting by the eye's place, done every frame, went with it, so
 two boxes that overlap now pick the same way from everywhere.
 
+### A room on another plate of the ring (2026-12-25)
+
+A ring's floor is laid in flat plates, each turned a little to the next, and a room on another plate than
+the eye's is drawn turned with it. The table's boxes stay square to the axes and are only moved, which is a
+hand's breadth off at the ends of a room two plates on and over a metre at those of the mall's arcade from
+150 m. `renderer/room_turn.rs` works out each room's turn from two of its places each frame. Its lamps are
+asked, and sent to `cs_ambient`, as they hang in the room's own box, so its colour is the one you would see
+standing on its plate; a box whose ends pass the pick's reach (0.65 m) is made that much taller, so no floor
+or ceiling falls out of its room. All of it is processor work, a few turns a room; a pixel's cost is the same.
+Held by `a_room_on_another_plate_keeps_its_lamps_and_its_corners` on the shipped town centre and mall.
+
 ### Windows and doorways (2026-12-23)
 
 Until now only a glass roof let the day in: a room's four walls were whole to its own light, so a

@@ -58,6 +58,7 @@ use super::room_probes::{
     ResidencyStep, RoomBox, Sun, FACE_ROOMS, FACE_TILE, HEADER_BYTES, MAX_AMBIENT_ROOMS, MAX_SEEDS_PER_FRAME, NORMAL_BIAS_M,
     ROOM_BYTES, ROOM_UNLIT_SHIFT, SKY_LIGHT_UNITS, GI_SCALE, GROUND_ALBEDO, settled_hysteresis, RoomGrid, LISTED_AT, ROOMS_AT,
 };
+use super::room_turn::{lights_of_turned, RoomTurn};
 use super::{pipeline, Renderer};
 
 /// Probes the update refreshes per frame, at most.
@@ -956,14 +957,16 @@ impl Renderer {
 
     /// One frame of room GI, before the scene pass. `shift` says how far what is
     /// at a spot of the home frame is moved into render space (as the scene
-    /// objects and the lights are; a box stays square to the axes, which on a
-    /// far plate of the ring's floor is as near as a box can be), `eye` is the render camera, and `sky_up` is the local
+    /// objects and the lights are; a box stays square to the axes, and on a
+    /// far plate of the ring's floor its lamps are asked as they hang in it,
+    /// `room_turn`), `eye` is the render camera, and `sky_up` is the local
     /// up in the hull frame when this frame has a sky-view table (None aboard
     /// a station in orbit, where the glass lid looks out at space).
     pub fn update_room_gi(&mut self, shift: &dyn Fn(Vec3) -> Vec3, eye: Vec3, sky_up: Option<Vec3>) {
         let _cost = humanity_core::frame_costs::stage("cpu.room_probes");
         let gi = &mut self.room_gi;
-        let render_rooms: Vec<RoomBox> = gi.rooms.iter().map(|r| r.shifted(shift((r.min + r.max) * 0.5))).collect();
+        let turns: Vec<RoomTurn> = gi.rooms.iter().map(|r| RoomTurn::of(r, shift)).collect();
+        let render_rooms: Vec<RoomBox> = gi.rooms.iter().zip(&turns).map(|(r, t)| t.laid(r)).collect();
         let (gmin, gmax) = render_rooms.iter().fold((Vec3::splat(f32::MAX), Vec3::splat(f32::MIN)), |(a, b), r| {
             (a.min(r.min), b.max(r.max))
         });
@@ -1005,7 +1008,7 @@ impl Renderer {
         for (slot, &i) in order.iter().enumerate() {
             slot_of[i] = slot as u32;
         }
-        let owned = assign_lights(&render_rooms, &self.cur_lights);
+        let owned = lights_of_turned(&gi.rooms, &turns, &self.cur_lights);
         gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS);
         gi.eye_outside = cam_room.map_or(true, |i| render_rooms[i].open);
         gi.eye_lamps = match cam_room.filter(|_| !gi.eye_outside) {
@@ -1019,10 +1022,9 @@ impl Renderer {
                 (0..indoors.len()).filter(|&k| !indoors[k]).collect()
             }
         };
-        // The neighbours' lamps (2026-11-14), in render space, each to the room it stands in; they
+        // The neighbours' lamps (2026-11-14), each moved as the room it stands in is; they
         // go LAST in that room's run and their count into its flags, so cs_ambient adds their first
         // arrival (the fragment loop never lights them).
-        let render_unlit: Vec<RoomLight> = gi.unlit.iter().map(|l| light_shifted(l, shift(l.pos))).collect();
         let no_lamps: Vec<usize> = Vec::new();
         let own = gi.own_count;
         let unlit_of = |i: usize| -> &Vec<usize> { if i < own { &no_lamps } else { gi.unlit_owned.get(i - own).unwrap_or(&no_lamps) } };
@@ -1030,8 +1032,8 @@ impl Renderer {
         let mut table: Vec<GiRoomGpu> = Vec::with_capacity(render_rooms.len().max(1));
         for &i in &order {
             let first_light = packed_lights.len() as u32;
-            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&self.cur_lights[k])));
-            packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&render_unlit[k])));
+            packed_lights.extend(owned[i].iter().map(|&k| gpu_packed(&turns[i].own_light(&self.cur_lights[k]))));
+            packed_lights.extend(unlit_of(i).iter().map(|&k| gpu_packed(&light_shifted(&gi.unlit[k], turns[i].off))));
             let unlit = unlit_of(i).len() as u32;
             // Where only each room's box is traced DDGI's visibility test is an
             // identity, so no room asks for it unless what stands in the rooms is
@@ -1217,7 +1219,7 @@ impl Renderer {
             gi.dumped_at = Some(std::time::Instant::now());
             let sun = Sun { dir: sun_dir, color: sc, intensity: si };
             let lights: Vec<Vec<super::light::RoomLight>> =
-                owned.iter().map(|o| o.iter().map(|&k| self.cur_lights[k]).collect()).collect();
+                owned.iter().zip(&turns).map(|(o, t)| o.iter().map(|&k| t.own_light(&self.cur_lights[k])).collect()).collect();
             write_dev_drop(gi, &render_rooms, &lights, sun, eye, cam_room);
         }
         if gi.rebind {
