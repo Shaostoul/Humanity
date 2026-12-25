@@ -5251,7 +5251,8 @@ mod tests {
         let ship_only = MachineHome::load_file(&machines.join("ship.ron")).expect("parses");
         // The 11 Commons rows of increment 1a (its garden and market stalls), and since increment
         // 6 the mess halls' and the recreation room's furniture beside them, in the Commons and
-        // the South Commons. The connections are the 2 between the ship's own rows: the family
+        // the South Commons. The connections are those between the ship's own rows: the 2 to the
+        // nutrition towers, and since 2026-12-24 the 4 cables of the ship's cameras. The family
         // home's 3 power wires to the Commons were ship.ron's until increment 6 lane 1A and are
         // home.ron's now (`split_for_save`: a household's wire is the household's).
         let ship_ids: Vec<String> = ship_only.all_instances().into_iter().map(|i| i.id).collect();
@@ -5259,7 +5260,7 @@ mod tests {
             assert!(ship_ids.iter().any(|i| i == id), "{id} is in ship.ron");
         }
         assert!(ship_only.arrays.iter().any(|a| a.zone == "commons" && a.id_prefix == "ctower"), "the Commons' nutrition towers");
-        assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
+        assert_eq!(ship_only.connections.len(), 6, "the 6 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
         // The shared places are the file's own, and what lies under one (the station).

@@ -777,12 +777,13 @@
             zone: "commons",
         ),
         // THE CAMERAS' CABLES: the box on the town hall's wall under the square's screen, for the square's two
-        // cameras and the screen, and the one under the mess hall's camera (`connections` below).
+        // cameras and the screen, and the one under the mess hall's camera, over the heads of whoever sits there
+        // (`connections` below).
         (
             id: "cable_box_square",
             machine: "cable_box",
             room: "town-square",
-            offset: (34.12, 0.3, 48.6),
+            offset: (34.1, 0.3, 48.6),
             rotation: 270.0,
             zone: "town-centre",
         ),
@@ -790,7 +791,7 @@
             id: "cable_box_mess_hall",
             machine: "cable_box",
             room: "mess-hall",
-            offset: (12.0, 1.2, 0.33),
+            offset: (12.0, 2.05, 0.3),
             rotation: 0.0,
             zone: "commons",
         ),
