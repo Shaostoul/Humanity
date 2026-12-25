@@ -957,6 +957,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        3.22.9 draws it. Which it is, is the operator's to choose by the pictures. Test:
        `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
      - **Not yet:** the light through leaves; a room's windows still take the strip as the one point overhead.
+   - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
+     sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
+     own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the
+     bow's opening, lit where the way there stays clear of the floor and the disc at the stern, with an edge as
+     soft as the Sun is wide (0.00465 of the distance); under the roof, less by its glass and ribs. Things in
+     that patch need shadows from the Sun as well as from the deck's light: a second near view, drawn only while
+     the Sun comes in. Whether it shines by the ship's night too is the operator's to say.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

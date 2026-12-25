@@ -11659,7 +11659,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `renderer/ring_shade_tests.rs`, the shader's own functions run on the graphics card from inside, just outside and
   7.8 km off: seen red with every place given the camera's light.
 - **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
-  (docs/design/ship-generator.md section 9, rung 3f).
+  (docs/design/ship-generator.md section 9, rung 3g).
 
 ## BUG-727: gaps in the sea where its patches meet (FIXED 2026-12-23, found 2026-12-23)
 
