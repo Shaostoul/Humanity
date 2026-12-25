@@ -487,7 +487,7 @@ the plan above:
   are held while the privacy choice, the passphrase at start or the death screen is open
   (`layers::deciding`, read once a frame into `GuiState.shell.decision_open`), and the same words are
   never stacked twice.
-- The F12 debug console (`crates/humanity-core/src/debug.rs`) stays in egui's Foreground over
+- The debug console (F7) (`crates/humanity-core/src/debug.rs`) stays in egui's Foreground over
   everything, on purpose; the lint reads `src/` only.
 
 **The one close path.** Every popup says how it may be closed when it draws its shade

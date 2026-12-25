@@ -4,7 +4,7 @@
 first if you have not edited a game file before.
 
 Every key the HumanityOS desktop app reads (walking, jumping, opening the inventory, the developer
-tools on F2 to F12) can be changed, in the app or in a plain text file, and the change works at once,
+tools on F2 to F11) can be changed, in the app or in a plain text file, and the change works at once,
 even while the game runs. This guide shows three ways, from the easiest to the one that changes the
 game for everyone who plays from your game folder.
 
