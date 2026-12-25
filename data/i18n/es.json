@@ -5877,6 +5877,73 @@
     "mode_creative": "CREATIVO",
     "mode_dev": "DESARROLLO"
   },
+  "photo": {
+    "about": "{{move}} mueven la cámara, {{up}} y {{down}} la suben y la bajan, y con el botón derecho del mouse presionado la giras. La rueda cambia la lente. {{leave}} cierra.",
+    "add_person": "Agregar a alguien",
+    "add_person_hint": "Pone a alguien inventado donde estás mirando. Solo tú ves a esa persona, y desaparece cuando cierras el modo foto.",
+    "blur": "Desenfocar lo que no está enfocado",
+    "blur_hint": "Como hace una cámara, para que lo que fotografías resalte sobre lo que tiene detrás.",
+    "brightness": "Más claro o más oscuro",
+    "brightness_hint": "Cada paso duplica la luz, como cada punto de una cámara.",
+    "crew": "Con ropa de la tripulación",
+    "crew_hint": "Le pone la ropa de la tripulación de la nave.",
+    "f_number": "Apertura (f)",
+    "f_number_hint": "Un número menor abre más la lente y desenfoca más: 1.8 para una cara, 11 para que un paisaje se vea nítido.",
+    "focus_by_hand": "Enfocar a mano",
+    "focus_by_hand_hint": "Desactivado, la cámara enfoca lo que tocas con un clic. Activado, tú dices a qué distancia se ve nítido.",
+    "focus_click": "Haz clic en lo que quieres ver nítido.",
+    "focus_m": "Enfoque (metros)",
+    "focus_m_hint": "Lo que está a esta distancia de la cámara se ve nítido.",
+    "full": "En una foto caben {{most}} personas. Quita a alguien para agregar a otra.",
+    "hide_me": "Dejarme fuera de la foto",
+    "hide_me_hint": "Tu cuerpo no se dibuja mientras tomas fotos.",
+    "hold_still": "Detener el mundo",
+    "hold_still_hint": "Las personas, el agua, las plantas y el reloj se detienen hasta que cierras el modo foto, así nada se mueve mientras encuadras.",
+    "in_focus": "Enfocado: a {{metres}} m.",
+    "in_focus_far": "Enfocado: todo lo que está lejos.",
+    "lens": "Lente (mm)",
+    "lens_hint": "24 abarca mucho, 50 ve más o menos como tú, 135 acerca una cara lejana.",
+    "middle": "Poner donde miro",
+    "middle_hint": "Lleva a esa persona al centro de la foto, de cara a la cámara. Primero apunta la cámara a un lugar del suelo.",
+    "no_poses": "No se puede agregar a nadie: no se pudieron leer las poses de data/characters/poses.ron. El registro del juego dice por qué.",
+    "not_alone": "Hay otras personas en este mundo, así que sigue en marcha mientras lo fotografías.",
+    "not_saved": "La foto no se guardó: {{why}}",
+    "off": "Distancia (metros)",
+    "off_hint": "Desde la cámara. Queda de pie en el suelo que haya allí.",
+    "over_m": "Más arriba (metros)",
+    "over_m_hint": "Sobre el suelo de ese lugar, para subir a esa persona a un muro o ajustarla a un asiento.",
+    "person_hint": "Presiona para mover a esta persona o cambiar su pose.",
+    "pose": {
+      "carry_a_crate": "Cargar una caja",
+      "dance": "Bailar",
+      "handstand": "Pararse de manos",
+      "high_five": "Chocar los cinco (dos personas)",
+      "high_five_back": "Responder al choque de manos",
+      "show_muscles": "Mostrar los músculos",
+      "sit_on_a_bench": "Sentarse en un banco",
+      "sit_on_a_step": "Sentarse en un escalón",
+      "sleep_on_a_bench": "Dormir en un banco",
+      "wave": "Saludar con la mano"
+    },
+    "pose_hint": "Cómo está. Agrega tus propias poses en data/characters/poses.ron: un archivo de texto que puedes abrir en el Bloc de notas.",
+    "right": "A la derecha (metros)",
+    "right_hint": "Desde el centro de la foto. Por debajo de cero es a la izquierda.",
+    "saved": "Se guardó: {{path}}",
+    "show": "Mostrar en su carpeta",
+    "show_hint": "Abre la carpeta de esta computadora con la foto seleccionada.",
+    "somebody_else": "Otra persona",
+    "somebody_else_hint": "Otra persona inventada, en el mismo lugar y con la misma pose.",
+    "take": "Tomar la foto ({{key}})",
+    "take_away": "Quitar",
+    "take_away_hint": "Quita a esta persona de la foto.",
+    "take_hint": "Guarda lo que ves ahora, sin este panel, en la carpeta elegida en Configuración > Gráficos > Imagen.",
+    "tilt": "Inclinación (grados)",
+    "tilt_hint": "Inclina la cámara hacia un lado, y el horizonte con ella.",
+    "title": "Fotografiar",
+    "turned": "Giro (grados)",
+    "turned_hint": "Con 0 mira a la cámara. Con 180 ves su espalda.",
+    "two_people": "{{one}} y {{other}}"
+  },
   "phrase_cover": {
     "code_hidden": "Código oculto",
     "code_warning": "Muestra este código solo cuando nadie pueda ver tu pantalla ni grabarla: cualquiera que lo escanee, incluso desde una grabación, obtiene tu cuenta.",
@@ -7101,7 +7168,25 @@
   },
   "graphics": {
     "section_light": "Luz y cielo",
+    "pass": {
+      "animation": "calcular dónde está y en qué postura cada persona a la vista"
+    },
     "mirror_reflections": "Espejos y portales",
+    "townspeople": "Gente en la plaza",
+    "townspeople_choice": {
+      "busy": "Mucha",
+      "few": "Poca",
+      "life": "Como en la vida real",
+      "off": "Nadie"
+    },
+    "townspeople_hint": "Cuántas personas pasan el día en la plaza: de compras, comiendo, con sus amistades, de camino a otro lugar, y la tripulación que cuida el lugar. Quienes están en la misma nave con la misma opción ven a las mismas personas en los mismos lugares, y no se envía nada por internet: cada computadora lo calcula a partir del reloj. Solo cambia cuánta gente hay, nunca lo que puedes hacer.",
+    "townspeople_level_hint": "Muestra esta cantidad de gente desde ahora.",
+    "townspeople_says": {
+      "busy": "Unas 120 personas en el momento más concurrido de la tarde y unas pocas de noche: el triple de lo que mostraría un pueblo de este tamaño, para que la nave se sienta habitada. En ese momento ocupan unos 3 ms del procesador y 3.4 ms de la tarjeta gráfica en cada cuadro (un i7-8700K y una RTX 4070, en una ventana de 2560 puntos de ancho, con todo al máximo).",
+      "few": "Unas 20 personas en el momento más concurrido de la tarde y unas pocas de noche: la mitad de lo que mostraría un pueblo de este tamaño.",
+      "life": "Unas 40 personas en el momento más concurrido y unas pocas de noche: lo que se ve un día cualquiera en la plaza de un pueblo pequeño con 1900 habitantes alrededor. 50 personas a la vista ocupan cerca de 1 ms del procesador y medio milisegundo de la tarjeta gráfica en cada cuadro (un i7-8700K y una RTX 4070).",
+      "off": "Una plaza vacía, para una computadora que no da más, o para una foto sin gente. No cuesta nada."
+    },
     "outlines": "Marcar lo que puedes usar",
     "effects": "Efectos",
     "effects_choice": {
@@ -7512,6 +7597,18 @@
       "pixels": "Puntos cuadrados grandes, como en un juego antiguo.",
       "plain": "El mundo como lo dibuja el juego, sin cambiar nada.",
       "sketch": "Líneas y trazos de lápiz sobre papel."
+    }
+  },
+  "town_life": {
+    "doing": {
+      "eat": "Buscando algo de comer",
+      "friends": "Con sus amistades",
+      "garden": "Regando las plantas",
+      "lamps": "Revisando las lámparas",
+      "rest": "Descansando",
+      "shop": "De compras",
+      "sweep": "Barriendo la plaza",
+      "way": "De camino a otro lugar"
     }
   },
   "made_from": {
@@ -13387,6 +13484,73 @@
       "mode_creative": "712623",
       "mode_dev": "0f1886"
     },
+    "photo": {
+      "about": "939097",
+      "add_person": "1b0ea8",
+      "add_person_hint": "ad08d3",
+      "blur": "472b93",
+      "blur_hint": "ca0f86",
+      "brightness": "d76377",
+      "brightness_hint": "c30521",
+      "crew": "0c497e",
+      "crew_hint": "eab620",
+      "f_number": "ae8585",
+      "f_number_hint": "9a3e9a",
+      "focus_by_hand": "57b9ef",
+      "focus_by_hand_hint": "ed5443",
+      "focus_click": "70e631",
+      "focus_m": "9b3c9f",
+      "focus_m_hint": "378bec",
+      "full": "cb1efa",
+      "hide_me": "357d3c",
+      "hide_me_hint": "283265",
+      "hold_still": "3e1b8b",
+      "hold_still_hint": "834848",
+      "in_focus": "186b58",
+      "in_focus_far": "630fd4",
+      "lens": "43bc30",
+      "lens_hint": "9c1717",
+      "middle": "6ec993",
+      "middle_hint": "069529",
+      "no_poses": "a9c37d",
+      "not_alone": "87eb73",
+      "not_saved": "8e5fe7",
+      "off": "8b1922",
+      "off_hint": "d31525",
+      "over_m": "e2fac0",
+      "over_m_hint": "091cc2",
+      "person_hint": "737487",
+      "pose": {
+        "carry_a_crate": "f9050a",
+        "dance": "042fc5",
+        "handstand": "906c56",
+        "high_five": "89ce9a",
+        "high_five_back": "1a1395",
+        "show_muscles": "7b5d05",
+        "sit_on_a_bench": "ece289",
+        "sit_on_a_step": "ef5910",
+        "sleep_on_a_bench": "bb8ba8",
+        "wave": "ae5c39"
+      },
+      "pose_hint": "33227c",
+      "right": "0b8128",
+      "right_hint": "8beb74",
+      "saved": "fc9b34",
+      "show": "f5084b",
+      "show_hint": "60faf6",
+      "somebody_else": "839353",
+      "somebody_else_hint": "2f1ec3",
+      "take": "7ce323",
+      "take_away": "85ce41",
+      "take_away_hint": "3ea3a5",
+      "take_hint": "1e2ac2",
+      "tilt": "e3fe9b",
+      "tilt_hint": "2e5a23",
+      "title": "1cf247",
+      "turned": "adc78d",
+      "turned_hint": "357227",
+      "two_people": "0396a0"
+    },
     "phrase_cover": {
       "code_hidden": "4e2a1b",
       "code_warning": "ea56de",
@@ -14611,7 +14775,25 @@
     },
     "graphics": {
       "section_light": "84fabb",
+      "pass": {
+        "animation": "f0d4db"
+      },
       "mirror_reflections": "b5bd53",
+      "townspeople": "9f2ea9",
+      "townspeople_choice": {
+        "busy": "dc8a63",
+        "few": "7f18c8",
+        "life": "84fc53",
+        "off": "4c600e"
+      },
+      "townspeople_hint": "e4276c",
+      "townspeople_level_hint": "6d5f3c",
+      "townspeople_says": {
+        "busy": "074fe7",
+        "few": "cbc5a2",
+        "life": "9a10a0",
+        "off": "d88714"
+      },
       "outlines": "bef2e8",
       "effects": "2fdd5c",
       "effects_choice": {
@@ -15022,6 +15204,18 @@
         "pixels": "2d4712",
         "plain": "64851b",
         "sketch": "f772b4"
+      }
+    },
+    "town_life": {
+      "doing": {
+        "eat": "698499",
+        "friends": "01e474",
+        "garden": "62d27a",
+        "lamps": "37fa6f",
+        "rest": "fe95e1",
+        "shop": "3afc2c",
+        "sweep": "055c5e",
+        "way": "92f01c"
       }
     }
   }
