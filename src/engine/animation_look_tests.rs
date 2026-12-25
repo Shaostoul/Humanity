@@ -31,8 +31,12 @@ fn garments(lib: &CharacterLibrary, ids: &[&str]) -> Vec<usize> {
 }
 
 fn build(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], covers: bool, soles: bool) -> PersonMesh {
+    build_with(lib, bi, detail, worn, &[], covers, soles)
+}
+
+fn build_with(lib: &CharacterLibrary, bi: usize, detail: &std::collections::BTreeMap<String, f32>, worn: &[usize], plates: &[(usize, usize)], covers: bool, soles: bool) -> PersonMesh {
     let b = &lib.bodies[bi];
-    let inputs = PersonInputs { shape: &[], detail, garments: worn, covers, soles };
+    let inputs = PersonInputs { shape: &[], detail, garments: worn, plates, covers, soles };
     let key = look_key(bi, &inputs);
     build_person(b, b.base.as_ref().expect("a MakeHuman body has its base file"), lib.look.as_ref().unwrap(), &lib.humanoid, &inputs, key)
 }
@@ -296,7 +300,11 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
         let bi = body_index(&lib, choice);
         for (what, worn) in [("vertices", largest_by(|s| s.0)), ("indices", largest_by(|s| s.1))] {
             assert_eq!(worn.len(), kinds.len(), "a garment of every kind");
-            let m = build(&lib, bi, &Default::default(), &worn, false, true);
+            // And a plate on every mount.
+            let w = &look.layers;
+            let plates: Vec<(usize, usize)> = w.mounts.iter().enumerate().filter_map(|(i, m)| Some((i, w.layers.iter().filter_map(|l| w.plate(&m.id, &l.id)).max_by_key(|&l| humanity_animation::layers::plate_size(&w.layers[l]))?))).collect();
+            assert_eq!(plates.len(), w.mounts.len(), "a plate for every mount");
+            let m = build_with(&lib, bi, &Default::default(), &worn, &plates, false, true);
             let v = m.model.vertex_count() as u32;
             let i = m.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() as u32;
             if debug() {
@@ -308,6 +316,113 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
         }
     }
     assert!(pv - most.0 <= pv / 50 && pi - most.1 <= pi / 50, "the plan ({pv}, {pi}) is a sliver over the largest built ({}, {})", most.0, most.1);
+}
+
+/// Where the suit's cloth lies on a person: each drawn vertex of it by its texture coordinate, which is the
+/// same whatever the fit.
+fn suit_points(look: &humanity_animation::LookLibrary, m: &PersonMesh) -> std::collections::BTreeMap<[u32; 2], Vec3> {
+    let suit = |p: &Part| matches!(p, Part::Garment(g) | Part::Legs(g) if *g == look.suit.1);
+    m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| suit(p)).flat_map(|(_, q)| q.vertices.iter().map(|v| (v.uv.map(f32::to_bits), Vec3::from(v.position)))).collect()
+}
+
+/// THE SUIT'S SLIDER (docs/design/bodies-from-bones.md, "Layers"): on both bodies a looser suit stands further
+/// off in the hollows and never further in than skin-tight; and under other clothes it stays skin-tight, so it
+/// cannot come through them.
+#[test]
+fn the_suit_stands_off_with_its_slider_and_stays_tight_under_clothes() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let fit = |v: f32| std::collections::BTreeMap::from([(look.layers.fit.id.clone(), v)]);
+    for (choice, outfit) in [("female", "female_casualsuit01"), ("male", "male_casualsuit04")] {
+        let bi = body_index(&lib, choice);
+        let suit = [look.suit.1];
+        let [tight, usual, loose] = [-1.0, 0.0, 1.0].map(|v| suit_points(look, &build(&lib, bi, &fit(v), &suit, true, true)));
+        let off = |a: &std::collections::BTreeMap<[u32; 2], Vec3>| tight.iter().filter_map(|(k, p)| Some((*a.get(k)? - *p).length())).fold((0usize, 0.0f32), |(n, m), d| (n + usize::from(d > 0.005), m.max(d)));
+        let (a, b) = (off(&usual), off(&loose));
+        if debug() {
+            eprintln!("{choice}: the usual fit stands off over 5 mm at {} of {} points, {:.1} mm at most; the loosest at {}, {:.1} mm", a.0, tight.len(), a.1 * 1e3, b.0, b.1 * 1e3);
+        }
+        assert!(a.0 > tight.len() / 50 && (0.01..0.06).contains(&a.1), "{choice}: the usual fit stands off over 5 mm at {} of {} points, {} m at most", a.0, tight.len(), a.1);
+        assert!(b.0 > a.0 * 2 && (0.02..0.09).contains(&b.1), "{choice}: the loosest stands off over 5 mm at {} points (the usual at {}), {} m at most", b.0, a.0, b.1);
+        // Under an outfit: nothing of it moves where the outfit covers the body.
+        let worn = [vec![look.suit.1], garments(&lib, &[outfit])].concat();
+        let covers = &look.garments[worn[1]].def.covers;
+        let data = &look.garments[look.suit.1].data;
+        let under: std::collections::HashSet<[u32; 2]> = data.drawn.iter().filter(|(b, _)| covers.contains(&look.shared.region_names[look.shared.regions[data.bindings[*b as usize].verts[0] as usize] as usize])).map(|&(_, uv)| uv.map(f32::to_bits)).collect();
+        let [snug, slack] = [-1.0, 1.0].map(|v| suit_points(look, &build(&lib, bi, &fit(v), &worn, false, true)));
+        let moved = snug.iter().filter(|(k, p)| under.contains(*k) && slack.get(*k).is_some_and(|q| (*q - **p).length() > 1.0e-5)).count();
+        assert!(under.len() > 500 && moved == 0, "{choice} in {outfit}: the loose suit moved at {moved} of {} points under it", under.len());
+    }
+}
+
+/// EVERY PLATE FITS EVERY BODY: on both bodies, slight and heavy, over the bare suit at its loosest and over an
+/// outfit, each plate lies on every mount it goes on, and nothing worn under it reaches into it.
+#[test]
+fn every_plate_fits_every_body_and_nothing_reaches_into_it() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let w = &look.layers;
+    // Each mount with every plate that goes on it, a plate on every mount at a time.
+    let of: Vec<Vec<usize>> = w.mounts.iter().map(|m| w.layers.iter().filter_map(|l| w.plate(&m.id, &l.id)).collect()).collect();
+    assert!(of.iter().all(|l| !l.is_empty()), "a plate for every mount: {of:?}");
+    let rounds = of.iter().map(Vec::len).max().unwrap();
+    let detail = std::collections::BTreeMap::from([(w.fit.id.clone(), 1.0)]);
+    for (choice, outfit) in [("female", "female_casualsuit01"), ("male", "male_casualsuit04")] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        for (what, build_of) in [("as made", 0.5), ("slight", 0.0), ("heavy", 1.0)] {
+            let shape = b.shape_for(1.0, &|k| matches!(k, "muscle" | "weight").then_some(build_of)).0;
+            for worn in [vec![look.suit.1], [vec![look.suit.1], garments(&lib, &[outfit])].concat()] {
+                for round in 0..rounds {
+                    let plates: Vec<(usize, usize)> = of.iter().enumerate().filter_map(|(m, l)| Some((m, *l.get(round)?))).collect();
+                    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &worn, plates: &plates, covers: true, soles: true };
+                    let mesh = build_person(b, b.base.as_ref().unwrap(), look, &lib.humanoid, &inputs, 0);
+                    // The plates follow the rest, mount by mount, side by side, material by material.
+                    let first = mesh.parts.iter().position(|p| matches!(p, Part::Ply(..))).expect("a plate is drawn");
+                    let mut at = first;
+                    for &(m, l) in &plates {
+                        let stack = &w.layers[l].stack;
+                        let thick = stack.iter().map(|p| p.mm).sum::<f32>() / 1000.0;
+                        for side in 0..if w.mounts[m].paired { 2 } else { 1 } {
+                            let id = format!("{choice}, {what}, {} worn: {} on {} ({side})", worn.len(), w.layers[l].id, w.mounts[m].id);
+                            for k in 0..stack.len() {
+                                assert_eq!(mesh.parts.get(at + k), Some(&Part::Ply(l, k)), "{id}: a piece for each material");
+                            }
+                            at += stack.len();
+                            // From its face (four of the six rows of the last material) straight in: what is worn is
+                            // met behind its back, not inside it.
+                            let top = &mesh.model.primitives[at - 1].vertices;
+                            let face: Vec<(Vec3, Vec3)> = top[..top.len() * 4 / 6].iter().map(|v| (Vec3::from(v.position), -Vec3::from(v.normal))).collect();
+                            let mid = face.iter().map(|f| f.0).sum::<Vec3>() / face.len() as f32;
+                            let near: Vec<[Vec3; 3]> = mesh.model.primitives[..first].iter().flat_map(|q| q.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(q.vertices[t[k] as usize].position)))).filter(|t| (t[0] - mid).length() < 0.35).collect();
+                            let deep: Vec<f32> = face.iter().map(|&(p, d)| near.iter().filter_map(|t| meets(p, d, t)).filter(|h| (-0.03..thick - 0.004).contains(h)).fold(thick, f32::min)).map(|h| thick - h).filter(|&h| h > 0.0).collect();
+                            let most = deep.iter().copied().fold(0.0, f32::max);
+                            if debug() && !deep.is_empty() {
+                                eprintln!("{id}: {:.1} mm into it at most, at {} of {} places", most * 1e3, deep.len(), face.len());
+                            }
+                            assert!(deep.len() * 20 <= face.len(), "{id}: something reaches {:.1} mm into it at {} of {} places", most * 1e3, deep.len(), face.len());
+                        }
+                    }
+                    assert_eq!(at, mesh.parts.len(), "nothing after the plates");
+                }
+            }
+        }
+    }
+}
+
+/// How far along `d` from `o` a triangle is met.
+fn meets(o: Vec3, d: Vec3, t: &[Vec3; 3]) -> Option<f32> {
+    let (e1, e2) = (t[1] - t[0], t[2] - t[0]);
+    let h = d.cross(e2);
+    let det = e1.dot(h);
+    if det.abs() < 1.0e-12 {
+        return None;
+    }
+    let s = o - t[0];
+    let u = s.dot(h) / det;
+    let q = s.cross(e1);
+    let v = d.dot(q) / det;
+    (u >= 0.0 && v >= 0.0 && u + v <= 1.0).then(|| e2.dot(q) / det)
 }
 
 /// THE SETTINGS SNAPSHOT SHOWS THE SHIPPED OWN-MESH POOL'S PLAN (2026-11-10): the figure the

@@ -1536,11 +1536,19 @@ pub(crate) fn rebalance_shares(shares: &mut [f32], k: usize, v: f32) {
 fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("characters.wardrobe")).strong().color(theme.text_primary()));
     let slot_ids: Vec<String> = state.prefs.equipment_slots.iter().map(|(id, _)| id.clone()).collect();
-    for slot in slot_ids.iter().map(|s| s.as_str()) {
+    // Then the space suit's mounts for armor (data/characters/layers.ron), in the catalog's order.
+    let mut slots: Vec<(&str, bool)> = slot_ids.iter().map(|s| (s.as_str(), false)).collect();
+    let list = state.player.cosmetics_list.clone();
+    for (_, _, s) in &list {
+        if !slots.iter().any(|(id, _)| id == s) {
+            slots.push((s.as_str(), true));
+        }
+    }
+    let mut armor = false;
+    for (slot, mount) in slots {
         let current = state.player.outfit.equipped.get(slot).cloned();
         // Cosmetics available for this slot (id, name).
-        let items: Vec<(String, String)> = state
-            .player.cosmetics_list
+        let items: Vec<(String, String)> = list
             .iter()
             .filter(|(_, _, s)| s == slot)
             .map(|(id, name, _)| (id.clone(), name.clone()))
@@ -1548,8 +1556,15 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if items.is_empty() {
             continue;
         }
+        if mount && !armor {
+            armor = true;
+            ui.add_space(theme.spacing_sm);
+            ui.label(RichText::new(t("characters.armor")).strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("characters.armor_note")).size(theme.font_size_small).color(theme.text_muted()));
+        }
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(cap(slot)).color(theme.text_secondary()));
+        let name = if mount { humanity_core::i18n::t_dyn(&format!("characters.mount_{slot}")).to_string() } else { cap(slot) };
+        ui.label(RichText::new(name).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
             if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.take_off_hint").clicked() {
                 state.player.outfit.equipped.remove(slot);

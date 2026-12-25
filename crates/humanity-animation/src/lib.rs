@@ -44,6 +44,7 @@ pub mod graph;
 pub mod humanoid;
 pub mod interact;
 pub mod joint_map;
+pub mod layers;
 pub mod library;
 pub mod look;
 pub mod motion;

@@ -874,11 +874,15 @@ fn faulty_file(e: &str) -> Option<(&str, &str)> {
     e.strip_prefix("data/")?.split_once(": ").filter(|(rel, _)| rel.starts_with("characters/") && !rel.contains(' '))
 }
 
-/// A body's detail sliders as the character page draws them: the muscles of people's recipe
-/// (data/characters/recipes/person.ron), then details.ron's in its group order, each group's sliders
+/// A body's detail sliders as the character page draws them: how the space suit fits
+/// (data/characters/layers.ron), the muscles of people's recipe (data/characters/recipes/person.ron), then details.ron's in its group order, each group's sliders
 /// in the file's order, only those for this body.
 pub(crate) fn detail_blocks(look: &humanity_animation::LookLibrary, choice: &str) -> Vec<humanity_core::player_look::DetailBlock> {
-    use humanity_core::player_look::{DetailBlock, DetailSliderView, MUSCLES};
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, MUSCLES, SUIT};
+    let suit = DetailBlock {
+        group: SUIT.into(),
+        sliders: vec![DetailSliderView { id: look.layers.fit.id.clone(), low: "tight".into(), high: "loose".into(), single: false, paired: false }],
+    };
     let muscles = DetailBlock {
         group: MUSCLES.into(),
         sliders: look.recipe.muscles.iter().map(|m| DetailSliderView { id: m.id.clone(), low: "decr".into(), high: "incr".into(), single: false, paired: m.paired }).collect(),
@@ -891,7 +895,7 @@ pub(crate) fn detail_blocks(look: &humanity_animation::LookLibrary, choice: &str
             .map(|s| DetailSliderView { id: s.id.clone(), low: s.ends.0.clone(), high: s.ends.1.clone(), single: s.single(), paired: false })
             .collect(),
     });
-    std::iter::once(muscles).chain(groups).filter(|b| !b.sliders.is_empty()).collect()
+    [suit, muscles].into_iter().chain(groups).filter(|b| !b.sliders.is_empty()).collect()
 }
 
 /// The facing angle (turn of +Z about +Y) of a body looking along a camera at `yaw` (which looks
@@ -2457,7 +2461,8 @@ pub(crate) fn draw_people(
         if let (true, Some(look), Some(base)) = (wants_own, lib.look.as_ref(), body.base.as_ref()) {
             *away_s = 0.0;
             let garments = lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of);
-            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, covers: rt.covers_on, soles: rt.soles_on };
+            let plates = lib.plates_for(&p.dress, &model_of);
+            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on };
             let key = humanity_animation::look::look_key(bi, &inputs);
             own_key = Some(key);
             // A build that finished on its worker comes onto the GPU (even if their look moved on
@@ -2500,12 +2505,12 @@ pub(crate) fn draw_people(
             } else if due && building.is_none() && in_flight < lib.characters.look_threads.max(1) {
                 let (tx, rx) = std::sync::mpsc::channel();
                 let job_lib = std::sync::Arc::clone(lib);
-                let (job_shape, job_detail, job_garments) = (weights.clone(), p.detail.clone(), garments.clone());
+                let (job_shape, job_detail, job_garments, job_plates) = (weights.clone(), p.detail.clone(), garments.clone(), plates.clone());
                 let (covers, soles) = (rt.covers_on, rt.soles_on);
                 let spawned = std::thread::Builder::new().name("look-build".into()).spawn(move || {
                     let body = &job_lib.bodies[bi];
                     let (Some(look), Some(base)) = (job_lib.look.as_ref(), body.base.as_ref()) else { return };
-                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, covers, soles };
+                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles };
                     let t0 = std::time::Instant::now();
                     let mesh = humanity_animation::look::build_person(body, base, look, &job_lib.humanoid, &inputs, key);
                     let _ = tx.send((mesh, t0.elapsed().as_secs_f32() * 1000.0));
@@ -3034,6 +3039,12 @@ pub(crate) fn draw_people(
                                     tinted_material(&mut rt.materials, renderer, c, def.roughness, (finish, [1.0; 3]))
                                 }
                             }
+                        }
+                        humanity_animation::Part::Ply(l, k) => {
+                            let made = &look.layers.looks[&look.layers.layers[l].stack[k].material];
+                            let c = <[f32; 3]>::from(made.colour);
+                            let finish = renderer.surface_finishes.number(&made.finish);
+                            tinted_material(&mut rt.materials, renderer, c, made.roughness, (finish, c))
                         }
                     };
                     out.push(m);

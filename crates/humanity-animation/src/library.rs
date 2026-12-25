@@ -791,6 +791,13 @@ impl CharacterLibrary {
         }
         bodies.push(fallback);
         let humanoid = humanoid.unwrap_or(fallback_humanoid);
+        // A mount on a bone people do not have would take its plate and show nothing.
+        for m in look.iter().flat_map(|l| &l.layers.mounts) {
+            let round = m.round.iter().flat_map(|(a, b)| [a, b]);
+            if let Some(b) = [&m.bone, &m.at.bone, &m.at.toward].into_iter().chain(round).find(|b| humanoid.role_index(b).is_none()) {
+                return Err(format!("data/characters/layers.ron: mount {} names bone {b}, which is not one of humanoid.ron's", m.id));
+            }
+        }
         // The muscles last: a recipe naming a bone that is not there leaves the bodies as made, and says so.
         if let Some(l) = &look {
             for b in &mut bodies {
@@ -850,9 +857,9 @@ impl CharacterLibrary {
     /// The largest own mesh `look::build_person` can make (2026-11-10, the own-mesh pool): the
     /// largest body that carries the look's base file, whole (covers hide triangles, never add
     /// any), and the largest garment of every kind, its vertices and its indices each the most any
-    /// garment of that kind has (`Garment::built_size`: a two-sided garment's twice). A person
-    /// wears one garment of a kind (an outfit's slot each, then hair, brows and lashes), so this is
-    /// the largest dressed person; the engine plans the own-mesh pool for it, and a mesh past it
+    /// garment of that kind has (`Garment::built_size`: a two-sided garment's twice), and the largest
+    /// plate on every mount. A person wears one garment of a kind (an outfit's slot each, then hair,
+    /// brows and lashes), so this is the largest dressed person; the engine plans the own-mesh pool for it, and a mesh past it
     /// (two garments of one kind, which nothing offers today) is drawn with the shared body and
     /// logged. (vertices, indices); None without the look.
     pub fn largest_own_mesh(&self) -> Option<(u32, u32)> {
@@ -868,6 +875,12 @@ impl CharacterLibrary {
                 }
                 None => kinds.push((g.def.kind, v, i)),
             }
+        }
+        for m in &look.layers.mounts {
+            let of = look.layers.layers.iter().filter(|l| look.layers.plate(&m.id, &l.id).is_some()).map(crate::layers::plate_size);
+            let (v, i) = of.fold((0, 0), |s, x| (s.0.max(x.0), s.1.max(x.1)));
+            let sides = if m.paired { 2 } else { 1 };
+            kinds.push((crate::look::GarmentKind::Suit, v * sides, i * sides));
         }
         let v = body.0 + kinds.iter().map(|k| k.1).sum::<usize>();
         let i = body.1 + kinds.iter().map(|k| k.2).sum::<usize>();
@@ -927,6 +940,14 @@ impl CharacterLibrary {
         one(&choice.brows, &def.brows, "brows", K::Brows);
         one(&choice.lashes, &def.lashes, "lashes", K::Lashes);
         out
+    }
+
+    /// The plates on their suit's mounts (indices into `look.layers`): what their look names for a mount's
+    /// place in the wardrobe, when it is one that goes there. `model_of` as in `dress_for`.
+    pub fn plates_for(&self, choice: &DressChoice, model_of: &dyn Fn(&str) -> Option<Option<String>>) -> Vec<(usize, usize)> {
+        let Some(layers) = self.look.as_ref().map(|l| &l.layers) else { return Vec::new() };
+        let worn = |m: &humanity_core::worn_layers::Mount| layers.plate(&m.id, &model_of(choice.outfit.get(&m.id)?)??);
+        layers.mounts.iter().enumerate().filter_map(|(i, m)| Some((i, worn(m)?))).collect()
     }
 
     /// The photographed skin a person has (an index into the look's garments): the age their look

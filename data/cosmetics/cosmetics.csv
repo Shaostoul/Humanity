@@ -33,3 +33,12 @@ mh_shoes03,Shoes 3,feet,0.00,0.00,0.00,A pair of shoes from MakeHuman (CC0),shoe
 mh_shoes04,Shoes 4,feet,0.03,0.03,0.03,A pair of shoes from MakeHuman (CC0),shoes04,shins;feet
 mh_shoes05,Shoes 5,feet,0.10,0.09,0.09,A pair of shoes from MakeHuman (CC0),shoes05,shins;feet
 mh_shoes06,Shoes 6,feet,0.11,0.10,0.11,A pair of shoes from MakeHuman (CC0),shoes06,shins;feet
+armor_front_ceramic,Ceramic plate,front_plate,0.56,0.56,0.53,A rifle plate of ceramic over polyethylene,plate_ceramic_rf2_0,
+armor_front_pe,Polyethylene plate,front_plate,0.05,0.06,0.06,A rifle plate of pressed polyethylene,plate_pe_rf1_0,
+armor_front_steel,Steel plate,front_plate,0.33,0.34,0.36,A rifle plate of hardened steel,plate_steel_rf1_0,
+armor_back_ceramic,Ceramic plate,back_plate,0.56,0.56,0.53,A rifle plate of ceramic over polyethylene,plate_ceramic_rf2_0,
+armor_back_pe,Polyethylene plate,back_plate,0.05,0.06,0.06,A rifle plate of pressed polyethylene,plate_pe_rf1_0,
+armor_back_steel,Steel plate,back_plate,0.33,0.34,0.36,A rifle plate of hardened steel,plate_steel_rf1_0,
+armor_sides_ceramic,Small ceramic plates,side_plates,0.56,0.56,0.53,Two small ceramic plates under the arms,side_armor_plate_0,
+armor_shoulders_aramid,Aramid guards,shoulder_guards,0.56,0.56,0.53,Aramid under a hard shell on both shoulders,deltoid_protectors_0,
+armor_collar_aramid,Aramid collar,collar,0.05,0.06,0.06,An aramid collar round the neck,neck_protector_0,

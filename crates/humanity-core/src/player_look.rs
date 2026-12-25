@@ -84,6 +84,8 @@ pub struct DetailBlock {
 
 /// The group of the body recipe's muscles: their words are `characters.muscle_<id>`, each with a hint.
 pub const MUSCLES: &str = "muscles";
+/// The group of the space suit's own slider (`data/characters/layers.ron`).
+pub const SUIT: &str = "suit";
 
 /// One detail slider as the page draws it: its id (its words `characters.detail_<id>` and its value
 /// in the look), its ends' word ids (`characters.detail_end_<end>`), and whether it has one end
@@ -127,7 +129,7 @@ pub fn blend_shares(raw: &[Option<f32>]) -> Vec<f32> {
 /// person moved off the body as made; a stranger's look never carries a wall of them).
 pub const DETAIL_MAX: usize = 128;
 /// The most outfit slots a look names.
-pub const OUTFIT_MAX: usize = 8;
+pub const OUTFIT_MAX: usize = 16;
 /// A detail value's step on the wire: a hundredth, finer than a slider is set and short to send.
 pub const DETAIL_STEP: f32 = 0.01;
 
@@ -155,7 +157,7 @@ impl LookWear {
 /// reader, at the relay and in the app alike (an unknown id is never passed on or trusted).
 #[derive(Debug, Clone, Default)]
 pub struct LookIds {
-    /// Detail slider or muscle value id to "has one end only".
+    /// Detail slider, muscle or suit fit value id to "has one end only".
     pub detail: std::collections::HashMap<String, bool>,
     pub garments: std::collections::HashSet<String>,
     /// The ages a skin comes in.
@@ -166,8 +168,8 @@ pub struct LookIds {
 
 impl LookIds {
     /// From the texts of `data/characters/details.ron`, `data/characters/recipes/person.ron`,
-    /// `data/characters/garments.ron`, `data/characters/skins.ron` and `data/cosmetics/cosmetics.csv` (a file that does not read gives no ids of its kind).
-    pub fn from_texts(details_ron: &str, recipe_ron: &str, garments_ron: &str, skins_ron: &str, cosmetics_csv: &str) -> Self {
+    /// `data/characters/layers.ron`, `data/characters/garments.ron`, `data/characters/skins.ron` and `data/cosmetics/cosmetics.csv` (a file that does not read gives no ids of its kind).
+    pub fn from_texts(details_ron: &str, recipe_ron: &str, layers_ron: &str, garments_ron: &str, skins_ron: &str, cosmetics_csv: &str) -> Self {
         #[derive(serde::Deserialize)]
         struct Slider {
             id: String,
@@ -197,6 +199,8 @@ impl LookIds {
         }
         // A muscle grows and shrinks: two ends.
         detail.extend(crate::body_recipe::BodyRecipe::parse(recipe_ron).map(|r| r.value_ids()).unwrap_or_default().into_iter().map(|id| (id, false)));
+        // The suit runs from tight to loose: two ends.
+        detail.extend(crate::worn_layers::WornLayers::parse(layers_ron).ok().map(|w| (w.fit.id, false)));
         let garments = ron::from_str::<Garments>(garments_ron).map(|g| g.garments.into_iter().map(|x| x.id).collect()).unwrap_or_default();
         let cosmetics = cosmetics_csv
             .lines()
@@ -218,6 +222,7 @@ impl LookIds {
             LookIds::from_texts(
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/details.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/recipes/person.ron")),
+                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/layers.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/garments.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/skins.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/cosmetics/cosmetics.csv")),
