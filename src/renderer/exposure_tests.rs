@@ -122,3 +122,25 @@ fn the_light_round_the_eye_is_the_rooms_or_the_skys() {
     near(Falls { room: true, ..open }.whole(read), Vec3::new(2.0 + 2.5 / 16.0, 2.0 + 2.5 / 16.0, 2.5 / 16.0));
     near(Falls { sky: None, ..open }.whole(read), Vec3::X);
 }
+
+/// A STREET AT NIGHT IS SEEN BY ITS LAMPS, wherever between them you stand and however you hold your head; with no lamp
+/// about, by the night's own amber.
+#[test]
+fn a_street_at_night_is_seen_by_its_lamps() {
+    use crate::renderer::light::RoomLight;
+    // The ship's night (data/ship/sunline.ron) and its lamps (data/ship/street_lamps.ron).
+    let night = (Vec3::new(1.0, 0.312, 0.033) * (0.25 / LUX_PER_UNIT / std::f32::consts::PI)).to_array();
+    let lamps: Vec<_> = (0..5).map(|i| RoomLight::lamp(Vec3::new(5.0, 4.0, -20.0 * i as f32), [1.0, 0.85, 0.6], 4800.0, 16.0)).collect();
+    let blue = |lamps: &[RoomLight], z: f32, right: Vec3| {
+        let c = light_before(Vec3::new(0.0, 1.7, z), right, Vec3::Y, lamps, night);
+        c.z / c.x
+    };
+    for z in [18.0, 0.0, -10.0, -30.0, -50.0] {
+        let b = blue(&lamps, z, Vec3::X);
+        assert!((0.5..0.6).contains(&b), "at {z} m the light holds {b} of blue, the lamps 0.6 and the night 0.033");
+        assert!((blue(&[], z, Vec3::X) - 0.033).abs() < 1e-3, "with no lamp at {z} m");
+    }
+    // Turned round with every lamp behind and out of reach.
+    let away = blue(&lamps, 18.0, -Vec3::X);
+    assert!((away - 0.033).abs() < 1e-3, "looking away from the last lamp: {away}");
+}
