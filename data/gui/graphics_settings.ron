@@ -62,6 +62,7 @@
         "cpu.patch_upload": "graphics.pass.patch_upload",
         "cpu.near_tree_harvest": "graphics.pass.near_tree_harvest",
         "cpu.grass_harvest": "graphics.pass.grass_harvest",
+        "cpu.animation": "graphics.pass.animation",
         "gpu.particles_sim": "graphics.pass.particles_sim",
         "gpu.bends": "graphics.pass.bends",
         "gpu.look": "graphics.pass.look",
@@ -258,6 +259,9 @@
         // passes that draw them, measured, what bends the picture (renderer/effect_bend.rs, nothing
         // while nothing bends it), and the pool with its pictures.
         (id: "effects", cost: [Gpu(["gpu.particles", "gpu.particles_one", "gpu.particles_sim", "gpu.bends"]), Memory(["vram.particles"])]),
+        // Townspeople (2026-12-24, engine/town_life.rs): who is on a town square and drawing them. Planning
+        // their day is a thread's own work, a moment every half hour.
+        (id: "townspeople", cost: [Cpu(["cpu.animation"]), Shares(["gpu.scene"])]),
         // Look (2026-12-22, renderer/effect_looks.rs): one pass over the finished picture, none with no
         // look chosen; and the mask and the line round what can be used, none while nothing is.
         (id: "look", cost: [Gpu(["gpu.look"])]),

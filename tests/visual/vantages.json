@@ -967,6 +967,77 @@
       "settle_s": 10
     },
     {
+      "id": "people-in-a-picture",
+      "desc": "Made-up people posed on the town square at noon, as photo mode's \"Add a person\" poses them: waving, showing their muscles, dancing, a handstand, a high five and carrying a crate (data/characters/poses.ron).",
+      "expect": "Seven people in a loose row about five metres off, each on the paving: from the left somebody with a crate on their hands, two whose palms meet in a high five, one upside down on their hands, one dancing on one foot, one flexing both arms and one waving. Nobody floats, sinks into the ground or bends a joint the wrong way; clothes, skin and hair differ.",
+      "_why": "The operator, 2026-12-24: \"we could add NPCs to pictures to show not empty rooms. We can even pose people in silly fashions.\" docs/design/camera-blur.md section 4. The townspeople are off, so only the posed ones are there.",
+      "regressions": [
+        "the seven people are there, each in their pose",
+        "no hand or foot is in the ground",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "125,1.75,-7,3.05,-0.02",
+        "time": 20.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "townspeople": "off",
+        "hud": "0",
+        "people": "carry_a_crate 11 3.6 5 -15 0 crew; high_five 12 1.9 5.4 60; handstand 13 0.4 5.2 10; dance 14 -0.9 5 0; show_muscles 15 -2.2 5 5; wave 16 -3.5 4.8 15"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "town-square-evening-people",
+      "desc": "The town square from Main Street at its busiest hour, 18:27 station time, the Townspeople setting on Busy (data/crowd/town_day.ron).",
+      "expect": "About a hundred people spread over the square: some walking between the station's glass head, the town hall, the mall and the streets, some stopped by the planters and the lamp posts alone or in twos and threes facing each other, none in a planter, a post or another person; clothes, skin and hair differ from one to the next.",
+      "_why": "The operator, 2026-12-23: \"Then we can simulate at least 1 town hall worth of activity.\" docs/design/crowd-simulation.md, \"One town's day\". The rig holds the clock, so they stand where the held moment has them; the planning takes a few seconds, hence the settling. The costs to read are cpu.town_life (inside cpu.animation) and the log's \"The town's people\" line.",
+      "regressions": [
+        "people are on the square",
+        "nobody stands in a planter, a lamp post, a wall or another person",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "125,1.75,-7,3.05,-0.02",
+        "time": 2.6
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "townspeople": "busy"
+      },
+      "settle_s": 20
+    },
+    {
+      "id": "town-square-night-people",
+      "desc": "The town square from Main Street at its quietest, 03:00 station time, the Townspeople setting on Busy.",
+      "expect": "A handful of people on a lit, nearly empty square, two or three of them the crew at work in work clothes.",
+      "_why": "The operator, 2026-12-23: \"Then we can simulate at least 1 town hall worth of activity.\" docs/design/crowd-simulation.md, \"One town's day\". The rig holds the clock, so they stand where the held moment has them; the planning takes a few seconds, hence the settling. The costs to read are cpu.town_life (inside cpu.animation) and the log's \"The town's people\" line.",
+      "regressions": [
+        "people are on the square",
+        "nobody stands in a planter, a lamp post, a wall or another person",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "125,1.75,-7,3.05,-0.02",
+        "time": 11.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "townspeople": "busy"
+      },
+      "settle_s": 20
+    },
+    {
       "id": "town-hall-chamber-noon",
       "desc": "The town hall's council chamber from beside its doors to the foyer, at 12:00 station time (data/ship/shared_places.ron `council-chamber`, its furniture data/machines/ship.ron).",
       "expect": "A lit wooden room about 10 by 13 m under a flat ceiling: rows of public seats facing the council's long table and its chairs, tall windows and a double door onto the square, where the trees show.",

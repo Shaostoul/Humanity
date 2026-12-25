@@ -1,0 +1,165 @@
+// A TOWN'S PEOPLE THROUGH THE DAY: who is on the town square at which hour, where they come from, where
+// they stand and for how long (docs/design/crowd-simulation.md, "One town's day"; read by
+// crates/humanity-ship/src/town_life/). Save this file in any text editor while the game runs and the
+// square follows within a few seconds. A file that does not read changes nothing, and the log says why.
+//
+// NOTHING IS SENT. Every computer works out the same people at the same places from this file, the
+// ship's own walls and the game's clock. So everybody in one shared world needs the same file.
+//
+// All lengths in metres, x along the ship and z round the ring, from the corner of the town centre
+// (data/ship/shared_places.ron, "town-centre") unless a row says another place with `of`.
+(
+    // Adults one town centre serves: a ring's 17,055 homes, eight town centres to a ring, one adult a
+    // home, less a tenth of the homes standing empty. (The herds' pasture has since taken 478 of the homes, which is
+    // 3 people in 100: left as it was counted.)
+    people: 1919,
+    // Change it for other people on other errands, the same number of them.
+    seed: 1,
+
+    // How many are shown, times "as in life" (Settings > Graphics > Townspeople). Each level shows the
+    // people of the ones before it, at the same places, and more. The last one is three times what a town
+    // of this size would have on its square: its people come from the towns round about.
+    levels: [
+        (id: "off", people: 0.0),
+        (id: "few", people: 0.5),
+        (id: "life", people: 1.0),
+        (id: "busy", people: 3.0),
+    ],
+    // Nobody is worked out or drawn farther from the square than this, and a name shows this near.
+    seen_within_m: 130.0,
+    named_within_m: 6.0,
+
+    // How near two people ever come, middle to middle: shoulders 0.46 m apart (Fruin, 1971) and some.
+    apart_m: 0.55,
+    // How much room they leave a player, middle to middle: whoever would come nearer steps aside. 0 and
+    // they walk through each other.
+    make_way_m: 0.65,
+    // The share of their pace people keep on a stair.
+    stair_pace: 0.6,
+
+    // The room of the town centre that is the square, and the ground people may cross to reach it, from
+    // its low corner to its high one: the town hall, the square, the middle street and the mall as far as
+    // its covered walk.
+    square: "town-square",
+    ground: ((0.6, 0.3), (111.5, 55.0)),
+
+    // THE SHIFTS: the share of people on each, when they sleep and when they work, in hours. The hours of
+    // the head-counts below decide how many are out; this decides who.
+    shifts: [
+        (id: "day", share: 0.70, asleep: (23.0, 7.0), at_work: (7.0, 15.0)),
+        (id: "evening", share: 0.18, asleep: (1.0, 9.0), at_work: (15.0, 23.0)),
+        (id: "night", share: 0.12, asleep: (9.0, 16.0), at_work: (23.0, 7.0)),
+    ],
+
+    // THE WAYS IN AND OUT, as (x, height, z). `come` runs from where a person first appears, out of sight
+    // of the square, to where their own walk begins; `go` the other way. One point is enough where the
+    // floor is level: they find their way from it round the walls and the furniture by themselves.
+    ways_in: [
+        // The station: up the public stair and out of its glass door, down again by its other side.
+        (
+            id: "station",
+            come: [(40.98, -5.0, 18.5), (40.98, -3.0, 21.65), (40.98, -3.0, 22.02), (41.72, -3.0, 22.02), (41.72, -3.0, 21.65), (41.72, 0.0, 16.95), (41.72, 0.0, 16.38), (39.3, 0.0, 16.38)],
+            go: [(39.3, 0.0, 15.81), (42.45, 0.0, 15.81), (42.45, 0.0, 16.95), (42.45, -3.0, 21.65), (42.45, -3.0, 22.72), (40.2, -3.0, 22.72), (40.2, -3.0, 21.65), (40.2, -5.0, 18.5)],
+        ),
+        // The town hall: the passage to the reading room, between two of its doors, and the barracks past
+        // General Services.
+        (id: "hall", come: [(18.95, 0.0, 28.0)], go: [(19.65, 0.0, 28.0)]),
+        (id: "barracks", come: [(8.6, 0.0, 24.5)], go: [(9.4, 0.0, 24.5)]),
+        // The mall, through the food hall: two shops on its covered walk.
+        (id: "shop-home", of: Some("mall"), come: [(20.0, 0.0, 14.0)], go: [(20.0, 0.0, 16.0)]),
+        (id: "shop-garden", of: Some("mall"), come: [(20.0, 0.0, 8.0)], go: [(20.0, 0.0, 10.0)]),
+    ],
+
+    // WHERE PEOPLE STOP, found on the square as it is built, never listed here: move a planter and they
+    // stand round it where it is now. `find` is one of
+    //   Walls(high, long, gap_m)   beside its walls so high and so long, `gap_m` off their face
+    //   Round(what, gap_m)         round anything there called `what`: a room's id or kind, or a machine's
+    //                              id. One that is not there yet has no places, and nobody looks for them.
+    //   Open(clear_m, apart_m)     open ground, `clear_m` from anything and `apart_m` from the next place
+    places: [
+        (id: "planter", find: Walls(high: (0.35, 0.6), long: (1.0, 60.0), gap_m: 0.08)),
+        (id: "lamp", find: Walls(high: (3.0, 5.0), long: (0.0, 0.3), gap_m: 0.3)),
+        (id: "fountain", find: Round(what: "fountain", gap_m: 0.1)),
+        (id: "open", find: Open(clear_m: 1.2, apart_m: 3.4)),
+    ],
+
+    // WHAT BRINGS PEOPLE THERE. `here`: how many are on the square at once "as in life", hour by hour from
+    // midnight. `takes_min`: the minutes at each place they stop at. `stops`: at how many. `together`: how
+    // many come as one party. `pace`: metres a second. `from`, `to` and `at`: the ways and the places above,
+    // each with its weight. What they are doing, in words: `town_life.doing.<id>` in data/i18n/en.json.
+    //
+    // THE NUMBERS. The share of people at each activity at each hour is the American Time Use Survey's for
+    // 2025 (https://www.bls.gov/tus/tables/a3-2025.htm), of 1,919 people. What part of those are on the
+    // square just then is a judgement, not a figure anybody has counted: 1 in 12 of those shopping, 1 in
+    // 25 of those eating, 1 in 12 of those with friends, 1 in 100 of those at leisure.
+    errands: [
+        (
+            id: "shop",
+            here: [0.3, 0.0, 0.0, 0.0, 0.3, 0.2, 0.6, 2.1, 3.5, 7.2, 9.9, 11.8, 11.5, 10.2, 10.2, 10.1, 10.7, 10.2, 7.2, 4.8, 2.9, 1.3, 1.1, 0.6],
+            takes_min: (1.0, 5.0), stops: (1, 3), together: (1, 2), pace: (0.95, 1.25),
+            from: [("station", 3.0), ("hall", 1.0), ("shop-home", 2.0), ("shop-garden", 2.0)],
+            to: [("station", 3.0), ("hall", 1.0), ("shop-home", 2.0), ("shop-garden", 2.0)],
+            at: [("open", 3.0), ("planter", 1.0)],
+        ),
+        (
+            id: "eat",
+            here: [0.5, 0.2, 0.3, 0.2, 0.3, 0.8, 1.9, 3.8, 5.8, 5.1, 4.5, 5.3, 11.1, 7.6, 4.1, 3.6, 4.1, 7.1, 11.7, 10.7, 7.0, 3.8, 2.0, 0.5],
+            takes_min: (7.0, 18.0), stops: (1, 1), together: (1, 3), pace: (1.0, 1.35),
+            from: [("station", 1.0), ("shop-home", 3.0), ("shop-garden", 3.0)],
+            to: [("station", 3.0), ("hall", 1.0), ("shop-home", 1.0)],
+            at: [("planter", 4.0), ("fountain", 4.0), ("open", 1.0)],
+        ),
+        (
+            id: "friends",
+            here: [1.1, 0.5, 0.2, 0.3, 0.0, 0.0, 0.3, 0.5, 1.4, 1.9, 2.4, 3.8, 4.5, 5.6, 6.1, 6.9, 7.5, 7.7, 9.3, 9.3, 8.6, 6.2, 4.0, 2.4],
+            takes_min: (6.0, 20.0), stops: (1, 1), together: (2, 4), pace: (1.0, 1.3),
+            from: [("station", 4.0), ("hall", 1.0), ("barracks", 1.0), ("shop-home", 1.0), ("shop-garden", 1.0)],
+            to: [("station", 3.0), ("hall", 1.0), ("shop-home", 2.0), ("shop-garden", 1.0)],
+            at: [("open", 1.0)],
+        ),
+        (
+            id: "rest",
+            here: [1.4, 0.7, 0.4, 0.3, 0.2, 0.5, 1.1, 1.6, 2.2, 2.9, 3.6, 3.9, 4.0, 4.6, 5.3, 5.8, 6.1, 6.5, 7.2, 8.7, 10.1, 9.3, 6.1, 3.1],
+            takes_min: (5.0, 20.0), stops: (1, 2), together: (1, 1), pace: (0.9, 1.2),
+            from: [("station", 2.0), ("hall", 2.0), ("barracks", 1.0), ("shop-garden", 1.0)],
+            to: [("station", 2.0), ("hall", 1.0), ("barracks", 1.0), ("shop-home", 1.0)],
+            at: [("planter", 3.0), ("fountain", 5.0), ("open", 1.0)],
+        ),
+        // Straight across, to or from a tram. In England a person makes 502 journeys a year by car
+        // (National Travel Survey 2022, https://www.gov.uk/government/statistics/national-travel-survey-2022).
+        // Nobody drives here: each is a tram's, with an end at this square for one in eight of the ring.
+        // That is 5,280 crossings a day of about 25 seconds. The hours are a judgement: a morning and an
+        // evening rush, and a rise at three when the shifts change.
+        (
+            id: "way",
+            here: [0.1, 0.1, 0.0, 0.0, 0.1, 0.4, 1.1, 2.6, 3.4, 2.2, 1.9, 2.1, 2.2, 2.2, 2.2, 2.8, 3.0, 3.2, 2.4, 1.7, 1.1, 0.8, 0.6, 0.3],
+            takes_min: (0.0, 0.0), stops: (0, 0), together: (1, 1), pace: (1.2, 1.55),
+            from: [("station", 3.0), ("hall", 1.0), ("shop-home", 1.0), ("shop-garden", 1.0)],
+            to: [("station", 30.0), ("hall", 1.0), ("shop-home", 1.0), ("shop-garden", 1.0)],
+            at: [],
+        ),
+        // THE CREW AT WORK. `rounds`: so many at once, whatever the level, each on a round of stops with a
+        // short break inside, all night too, so the square is never empty for long.
+        (
+            id: "sweep", rounds: true,
+            here: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 1.0, 2.0, 2.0, 2.0, 1.0, 1.0, 1.0, 2.0, 1.0, 1.0, 1.0, 1.0],
+            takes_min: (0.6, 2.0), stops: (4, 30), together: (1, 1), pace: (0.8, 1.0),
+            from: [("hall", 1.0)], to: [("hall", 1.0)],
+            at: [("open", 1.0)],
+        ),
+        (
+            id: "garden", rounds: true,
+            here: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            takes_min: (1.5, 3.5), stops: (4, 30), together: (1, 1), pace: (0.9, 1.1),
+            from: [("barracks", 1.0)], to: [("barracks", 1.0)],
+            at: [("planter", 1.0)],
+        ),
+        (
+            id: "lamps", rounds: true,
+            here: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0],
+            takes_min: (1.0, 3.0), stops: (4, 30), together: (1, 1), pace: (1.0, 1.2),
+            from: [("station", 1.0)], to: [("station", 1.0)],
+            at: [("lamp", 1.0)],
+        ),
+    ],
+)

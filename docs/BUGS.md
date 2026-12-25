@@ -12143,3 +12143,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   `scripts/verify-changed.js` counted every crate of the workspace, and `scripts/lib-tests.js` only those with tests.
 - **Fix**: both read the one list (`membersOf`, `scripts/lib/lib-test-programs.js`).
 - **Held by**: `scripts/tests/verify-changed.test.js`, whose workspace has the crate now.
+
+## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the poses' own test, on a made-up skeleton whose arms are quite straight. The bodies the game has bend
+  theirs by a few degrees even at rest, so nobody has met it; a body made from its bones could.
+- **Cause**: `two_bone` (`crates/humanity-animation/src/feet.rs`) turns a nearly straight limb about its own line until the
+  elbow is on the side it bends to. On a straight one the elbow is off the line by rounding alone, and that speck was taken
+  for a direction. It is not square to the line, so the turn carried the hand away.
+- **Fix**: an elbow or a knee less than a tenth of a millimetre off the line says nothing; the limb then bends the way it is
+  told to.
+- **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
+  humanity-animation.

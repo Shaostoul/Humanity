@@ -155,6 +155,12 @@ pub fn levels_of(key: &str) -> Vec<Level> {
                 .map(|(id, (w, h))| level(id, t_dyn(&format!("graphics.star_tier_name.{id}")), f64::from(w), u64::from(w) * u64::from(h) * 4))
                 .to_vec()
         }
+        "townspeople" => {
+            let day = humanity_ship::town_life::told().day;
+            // A level somebody wrote into the file themselves has no words but its own name.
+            let name = |id: &str| if humanity_core::i18n::has(&format!("graphics.townspeople_choice.{id}")) { named(id).to_string() } else { id.to_string() };
+            day.iter().flat_map(|d| &d.levels).map(|l| level(&l.id, &name(&l.id), f64::from(l.people), 0)).collect()
+        }
         _ => Vec::new(),
     }
 }
