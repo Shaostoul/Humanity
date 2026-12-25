@@ -129,7 +129,7 @@ test("spawnGame always runs the game with HUMANITY_DEV_IPC=1, so it answers the 
 
 // Windows only: the hand-off is found by the parent id the handed-off process keeps after the game
 // exits, which only Windows keeps (off Windows an orphan goes to init at once), and the hand-off
-// itself (src/main.rs find_newer_exe, a v*_HumanityOS.exe in the main checkout) is the Windows
+// itself (src/program.rs find_newer_exe, a v*_HumanityOS.exe in the main checkout) is the Windows
 // delivery's.
 const HANDOFF_SKIP = process.platform !== "win32" && "Windows only: an orphan keeps its parent id there alone, and the hand-off is the Windows delivery's";
 test("a game that hands itself off and exits is reported, and the hand-off is stopped", { skip: HANDOFF_SKIP }, async () => {

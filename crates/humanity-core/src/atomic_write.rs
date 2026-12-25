@@ -45,7 +45,10 @@ fn commit_staged(tmp: &Path, path: &Path) -> Result<(), String> {
     let mut last_err = None;
     for attempt in 0..5u32 {
         match std::fs::rename(tmp, path) {
-            Ok(()) => return Ok(()),
+            Ok(()) => {
+                sync_folder(path);
+                return Ok(());
+            }
             Err(e) => {
                 last_err = Some(e);
                 std::thread::sleep(std::time::Duration::from_millis(10 << attempt));
@@ -57,6 +60,17 @@ fn commit_staged(tmp: &Path, path: &Path) -> Result<(), String> {
         path.display(),
         last_err.map(|e| e.to_string()).unwrap_or_default()
     ))
+}
+
+/// The folder synced, so the rename itself outlives a power cut. On Unix, where a folder opens like a file; Windows logs a
+/// rename in its own journal. The rename happened either way, so a failure changes nothing.
+fn sync_folder(path: &Path) {
+    #[cfg(unix)]
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::File::open(dir).and_then(|d| d.sync_all());
+    }
+    #[cfg(not(unix))]
+    let _ = path;
 }
 
 /// Write `bytes` to `path` so that a crash at any moment leaves either the
