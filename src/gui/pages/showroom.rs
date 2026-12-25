@@ -1356,7 +1356,9 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("characters.detail")).strong().color(theme.text_primary()));
     widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
-    for block in &blocks {
+    // The hair's sliders are for the styles grown from the recipe.
+    let grown = state.player.characters.grown_hair.contains(&state.player.appearance.hair_style);
+    for block in blocks.iter().filter(|b| grown || b.group != humanity_core::player_look::HAIR) {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);
         let detail = &state.player.appearance.detail;
         let of = |id: &String| detail.get(id).copied().unwrap_or(0.0);

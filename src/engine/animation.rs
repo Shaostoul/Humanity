@@ -518,9 +518,10 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
     let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?)?;
-    // The skins and the space suits after them, as the library holds them.
+    // The skins, the space suits and the grown hair after them, as the library holds them.
     defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
     defs.extend(humanity_animation::look::read_suit_defs(&text("suit.ron")?)?);
+    defs.extend(humanity_animation::look::read_hair_defs(&text("hair.ron")?)?);
     let near_cap = humanity_animation::CharactersDef::parse(&text("characters.ron")?)?.tiers.near_cap;
     Ok((garment_arts(defs.into_iter()), near_cap))
 }
@@ -845,12 +846,17 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
             state.gui_state.player.characters.wearables = match lib.look.as_ref() {
                 Some(look) => [("hair", humanity_animation::GarmentKind::Hair), ("brows", humanity_animation::GarmentKind::Brows), ("lashes", humanity_animation::GarmentKind::Lashes)]
                     .into_iter()
-                    .map(|(name, kind)| (name.to_string(), look.garments.iter().filter(|g| g.def.kind == kind).map(|g| g.def.id.clone()).collect()))
+                    // (The hair grown from the recipe first: the sliders change it.)
+                    .map(|(name, kind)| {
+                        let of = |grown: bool| look.garments.iter().filter(move |g| g.def.kind == kind && g.grown.is_some() == grown).map(|g| g.def.id.clone());
+                        (name.to_string(), of(true).chain(of(false)).collect())
+                    })
                     // The skin by its age: light or dark follows the colour chosen.
                     .chain([("skin".to_string(), look.skin_ages.clone())])
                     .collect(),
                 None => Default::default(),
             };
+            state.gui_state.player.characters.grown_hair = lib.look.iter().flat_map(|l| &l.garments).filter(|g| g.grown.is_some()).map(|g| g.def.id.clone()).collect();
             rt.lib = Some(std::sync::Arc::new(lib));
         }
         Err(e) => {
@@ -874,11 +880,15 @@ fn faulty_file(e: &str) -> Option<(&str, &str)> {
     e.strip_prefix("data/")?.split_once(": ").filter(|(rel, _)| rel.starts_with("characters/") && !rel.contains(' '))
 }
 
-/// A body's detail sliders as the character page draws them: how the space suit fits
+/// A body's detail sliders as the character page draws them: the hair's (humanity_core::hair_recipe), how the space suit fits
 /// (data/characters/layers.ron), the muscles of people's recipe (data/characters/recipes/person.ron), then details.ron's in its group order, each group's sliders
 /// in the file's order, only those for this body.
 pub(crate) fn detail_blocks(look: &humanity_animation::LookLibrary, choice: &str) -> Vec<humanity_core::player_look::DetailBlock> {
-    use humanity_core::player_look::{DetailBlock, DetailSliderView, MUSCLES, SUIT};
+    use humanity_core::player_look::{DetailBlock, DetailSliderView, HAIR, MUSCLES, SUIT};
+    let hair = DetailBlock {
+        group: HAIR.into(),
+        sliders: humanity_core::hair_recipe::SLIDERS.map(|(id, low, high)| DetailSliderView { id: id.into(), low: low.into(), high: high.into(), single: false, paired: false }).into(),
+    };
     let suit = DetailBlock {
         group: SUIT.into(),
         sliders: vec![DetailSliderView { id: look.layers.fit.id.clone(), low: "tight".into(), high: "loose".into(), single: false, paired: false }],
@@ -895,7 +905,7 @@ pub(crate) fn detail_blocks(look: &humanity_animation::LookLibrary, choice: &str
             .map(|s| DetailSliderView { id: s.id.clone(), low: s.ends.0.clone(), high: s.ends.1.clone(), single: s.single(), paired: false })
             .collect(),
     });
-    [suit, muscles].into_iter().chain(groups).filter(|b| !b.sliders.is_empty()).collect()
+    [hair, suit, muscles].into_iter().chain(groups).filter(|b| !b.sliders.is_empty()).collect()
 }
 
 /// The facing angle (turn of +Z about +Y) of a body looking along a camera at `yaw` (which looks
@@ -3008,6 +3018,7 @@ pub(crate) fn draw_people(
                             }
                         }
                         humanity_animation::Part::Garment(g) | humanity_animation::Part::Legs(g) => {
+                            let g = look.picture_of(g);
                             let def = &look.garments[g].def;
                             let legs = matches!(*part, humanity_animation::Part::Legs(_));
                             let suit = def.kind == humanity_animation::GarmentKind::Suit;

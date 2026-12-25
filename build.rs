@@ -52,7 +52,7 @@ use std::path::Path;
 ///                                         are verified against
 ///   docs/accord/humanity_accord.md        the Accord the Humanity page shows
 ///   data/server/default_channels.json     the channels every server makes (2026-11-02)
-///   data/characters/details.ron, data/characters/recipes/person.ron, data/characters/layers.ron,
+///   data/characters/details.ron, data/characters/recipes/person.ron, data/characters/layers.ron, data/characters/hair.ron,
 ///   data/characters/garments.ron, data/characters/skins.ron, data/cosmetics/cosmetics.csv
 ///                        the look's ids (2026-11-10): the one clamping reader of a player's look
 ///                        (humanity_core::player_look::LookIds::shipped) keeps only the sliders,
@@ -120,11 +120,12 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/ai/catalog.ron",
     // The look's ids (the look, 2026-11-10): the one clamping reader of a player's look
     // (crates/humanity-core/src/player_look.rs, LookIds::shipped) is compiled from these on purpose,
-    // so the relay and every app keep exactly the sliders, muscles, garments, skin ages and cosmetics their build
+    // so the relay and every app keep exactly the sliders, muscles, garments, hair styles, skin ages and cosmetics their build
     // shipped, never a disk edit; an id outside them reads as the default.
     "data/characters/details.ron",
     "data/characters/recipes/person.ron",
     "data/characters/layers.ron",
+    "data/characters/hair.ron",
     "data/characters/garments.ron",
     "data/characters/skins.ron",
     "data/cosmetics/cosmetics.csv",

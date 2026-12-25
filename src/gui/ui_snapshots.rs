@@ -2646,7 +2646,7 @@ fn snapshot_garment_textures_2k() {
 
 /// The shipped library's garments as the plan sees them (2026-11-10): 24 garments made at 2048 (12
 /// outfits, 2 hats, 10 hair styles), 6 shoes at 1024, 16 brows and lashes at 512, the 12 skins at 2048
-/// (shipped whole), the near tier's cap 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
+/// (shipped whole), the suit and the 8 styles of grown hair, the near tier's cap 16. The engine's test `the_snapshot_shows_the_shipped_garment_plan` holds this equal to what it
 /// reads from the shipped data, so the picture cannot drift from it.
 pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::GarmentArt>, usize) {
     let mut out = Vec::new();
@@ -2663,6 +2663,7 @@ pub(crate) fn shipped_garment_arts() -> (Vec<crate::gui::garment_textures::Garme
     add(4, "Lashes", 512, 512);
     add(12, "Skin", 2048, 2048);
     add(1, "Suit", 2048, 2048);
+    add(8, "Hair", 1024, 1024);
     (out, 16)
 }
 

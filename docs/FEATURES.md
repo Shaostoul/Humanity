@@ -6668,6 +6668,10 @@ the clothes and in the colours of the person's own, so nobody is ever drawn bare
 the hollows as cloth does. Its bare hands and, without shoes, bare feet with toes are the person's skin. Chest and body-shape
 sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/characters/suit/`; made by `scripts/gen-suit.js`
 (`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
+**Hair from a recipe (2026-12-25; `docs/design/bodies-from-bones.md`)**: eight hairstyles grown on the wearer's own head, over their
+collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
+parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. Code:
+`crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
 **People stand at ease (2026-12-24)**: an animation's row in `data/characters/clips.ron` can say how far apart the feet stand,
 how far out they turn, how bent the knees are, and whose fingers its own open toward (`feet`, `hands`; `ease.rs` in the same crate).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,

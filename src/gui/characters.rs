@@ -41,6 +41,9 @@ pub struct CharactersGui {
     /// data/characters/garments.ron), by kind: "hair", "brows", "lashes", and the ages
     /// of data/characters/skins.ron as "skin". Empty until the look loads.
     pub wearables: std::collections::BTreeMap<String, Vec<String>>,
+    /// Those of the hair styles that are grown from the recipe (data/characters/hair.ron): the page shows
+    /// their sliders while one of them is worn.
+    pub grown_hair: Vec<String>,
     /// Done was pressed on the character page with a look that may have changed: the engine sends
     /// it to the shared world (`engine::net_route`, at most once every ten seconds, the latest).
     pub look_send: bool,
@@ -59,6 +62,7 @@ impl Default for CharactersGui {
             detail_sliders: Default::default(),
             sides_apart: false,
             wearables: Default::default(),
+            grown_hair: Vec::new(),
             look_send: false,
             look_sent_at: None,
         }

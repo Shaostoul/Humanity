@@ -1,17 +1,19 @@
 # Bodies from bones and muscles
 
 How a person's body is made to look like a person, and the plan for making any creature the same way.
-Written 2026-12-24. Rungs 0 (in part), 1, the suit and the first layers are built; the rest is planned.
+Written 2026-12-24. Rungs 0 (in part), 1, the suit, the first layers and hair's first rung are built; the rest is planned.
 
 **Code:** `crates/humanity-core/src/body_recipe.rs` (the recipe file), `crates/humanity-animation/src/muscles.rs`
 (how the skin moves), `crates/humanity-animation/src/look.rs` (`LookLibrary::skin`, `build_person`),
 `src/engine/animation.rs` (`skin_material`, `detail_blocks`), `src/gui/pages/showroom.rs` (`draw_details`,
 `draw_wearables`), `scripts/gen-makehuman-skins.js`, `scripts/lib/skin-texture.js`; the suit: `scripts/gen-suit.js`,
 `scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`; the layers: `crates/humanity-core/src/worn_layers.rs` (the
-file), `crates/humanity-animation/src/layers.rs` (the shapes), `CharacterLibrary::plates_for`.
+file), `crates/humanity-animation/src/layers.rs` (the shapes), `CharacterLibrary::plates_for`; the hair:
+`crates/humanity-core/src/hair_recipe.rs` (the file), `crates/humanity-animation/src/hair.rs` (how it grows),
+`scripts/gen-hair-sheet.js` (the picture of strands).
 **Data:** `data/characters/recipes/person.ron`, `data/characters/skins.ron`, `data/characters/characters.ron`
 (`dress`), `assets/models/characters/makehuman/skins/`, `data/characters/suit.ron`, `assets/models/characters/suit/`,
-`data/characters/layers.ron`.
+`data/characters/layers.ron`, `data/characters/hair.ron`, `assets/models/characters/hair/`.
 **Around it:** [character-animation.md](character-animation.md) (the bodies, how they move, sections 14 and 16),
 [surface-finishes.md](surface-finishes.md) (how skin, cloth and eyes take light).
 
@@ -190,6 +192,38 @@ shirt by itself, needs no 3D model, and moves with one bone.
 Limits: from 15 m on (the shared body) plates are not drawn. A plate does not bend at the waist or press into a seat's back.
 Next rows, in this order: a held shield (a rigid stack in the hand, with an energy layer outside), pads at the knees and
 elbows, then the hung cut.
+
+## Hair from a recipe (first rung built 2026-12-25)
+
+The operator, 2026-12-24: "How are we going to do hair? Can we have dynamically growing hair? I'd love to be able to stylize
+it in all kinds of different ways super easily. Like long straight vs afro bushing. more oil, less oil, dry, wet, etc."
+
+A hairstyle was a finished model; there were ten, and nobody could change one. Now hair grows out of the head from a few
+numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a new style is one line in a text file.
+
+- **The recipe** is `data/characters/hair.ron`: where hair grows on a head (the hairline, the ears), a table of how hair behaves
+  from straight to tight coils (how wide a curl winds, how far it goes in one turn, whether it falls or stands, how it
+  frizzes), and the styles. A style is its length on top, at the sides and at the nape, how curly it is, and where it has
+  them, a parting, a fringe, a level cut or a cut to a ball. Eight so far: long and straight, long waves, ringlets, afro,
+  short coils, short with a side parting, a bob, a fringe. MakeHuman's ten models stay beside them.
+- **How it grows** (`hair.rs`): some 700 roots are spread evenly over the scalp inside the hairline. From each a line grows in
+  short steps: out of the skin, the way the style combs it, bending down as fast as its curl lets it. It lies on whatever is
+  under it, the head, a collar or a shoulder (which it slides off), so it fits every head, body and shirt. A strip of the
+  strands' picture then follows each line and winds round it where the hair curls. Short dark strips close to the scalp
+  give the hair its depth, and small stray ones keep the hairline from starting all at once.
+- **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
+  frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
+- **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head
+  turns. It does not swing yet.
+- **Its picture** is our own drawing (`scripts/gen-hair-sheet.js`): eight bundles of hairs side by side, from full and straight to
+  loose coils. The hair's colour, light and soft edges are those hair had already.
+- **Cost:** at most 16,000 points and 14,600 triangles, each seen from both sides; a style that wants more gets fewer pieces to a
+  curl. It is grown once, off the frame, when the look changes. All styles share one picture, 2.7 MB.
+
+Next, in this order: wet and oily hair (darker, in clumps, a sharper shine); single strands for whoever stands close; growth of
+about 1.25 cm a month and cutting it, with a switch that turns it off. Then braids, locs, twists, a ponytail and a bun, brows and
+beards the same way, and fur. Limits: a hat does not press the hair down; from 15 m on (the shared body) only the painted
+scalp is seen, as with the older styles.
 
 ## What the first plan had wrong
 

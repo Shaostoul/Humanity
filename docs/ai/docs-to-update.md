@@ -34,7 +34,8 @@ chosen, and Face and body details starts with a Muscles group (thirteen muscles,
 own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
 the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
 are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
-nobody is seen through at a collar or a sleeve. Out of date:
+nobody is seen through at a collar or a sleeve. Eight hairstyles are grown from a recipe, from long and straight to an afro,
+and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.

@@ -86,6 +86,8 @@ pub struct DetailBlock {
 pub const MUSCLES: &str = "muscles";
 /// The group of the space suit's own slider (`data/characters/layers.ron`).
 pub const SUIT: &str = "suit";
+/// The group of the hair recipe's sliders (`hair_recipe::SLIDERS`), for the styles grown from it.
+pub const HAIR: &str = "hair";
 
 /// One detail slider as the page draws it: its id (its words `characters.detail_<id>` and its value
 /// in the look), its ends' word ids (`characters.detail_end_<end>`), and whether it has one end
@@ -168,8 +170,8 @@ pub struct LookIds {
 
 impl LookIds {
     /// From the texts of `data/characters/details.ron`, `data/characters/recipes/person.ron`,
-    /// `data/characters/layers.ron`, `data/characters/garments.ron`, `data/characters/skins.ron` and `data/cosmetics/cosmetics.csv` (a file that does not read gives no ids of its kind).
-    pub fn from_texts(details_ron: &str, recipe_ron: &str, layers_ron: &str, garments_ron: &str, skins_ron: &str, cosmetics_csv: &str) -> Self {
+    /// `data/characters/layers.ron`, `data/characters/hair.ron`, `data/characters/garments.ron`, `data/characters/skins.ron` and `data/cosmetics/cosmetics.csv` (a file that does not read gives no ids of its kind).
+    pub fn from_texts(details_ron: &str, recipe_ron: &str, layers_ron: &str, hair_ron: &str, garments_ron: &str, skins_ron: &str, cosmetics_csv: &str) -> Self {
         #[derive(serde::Deserialize)]
         struct Slider {
             id: String,
@@ -201,7 +203,12 @@ impl LookIds {
         detail.extend(crate::body_recipe::BodyRecipe::parse(recipe_ron).map(|r| r.value_ids()).unwrap_or_default().into_iter().map(|id| (id, false)));
         // The suit runs from tight to loose: two ends.
         detail.extend(crate::worn_layers::WornLayers::parse(layers_ron).ok().map(|w| (w.fit.id, false)));
-        let garments = ron::from_str::<Garments>(garments_ron).map(|g| g.garments.into_iter().map(|x| x.id).collect()).unwrap_or_default();
+        let mut garments: std::collections::HashSet<String> = ron::from_str::<Garments>(garments_ron).map(|g| g.garments.into_iter().map(|x| x.id).collect()).unwrap_or_default();
+        // The styles grown from the hair recipe are worn like garments, and its sliders all have two ends.
+        if let Ok(hair) = crate::hair_recipe::HairRecipe::parse(hair_ron) {
+            garments.extend(hair.styles.into_iter().map(|s| s.id));
+            detail.extend(crate::hair_recipe::SLIDERS.map(|(id, _, _)| (id.to_string(), false)));
+        }
         let cosmetics = cosmetics_csv
             .lines()
             .skip(1)
@@ -223,6 +230,7 @@ impl LookIds {
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/details.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/recipes/person.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/layers.ron")),
+                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/garments.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/skins.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/cosmetics/cosmetics.csv")),

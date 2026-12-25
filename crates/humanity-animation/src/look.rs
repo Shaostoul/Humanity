@@ -30,6 +30,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use glam::Vec3;
+use humanity_core::hair_recipe::{self, HairRecipe};
 use humanity_core::look_data::{BaseShared, BodyBase, DetailTargets, GarmentData, DETAIL_UNIT_M};
 use humanity_core::skin_data::{SkinnedModelData, SkinnedPrimitiveData};
 use humanity_core::worn_layers::WornLayers;
@@ -263,10 +264,40 @@ pub fn read_suit_defs(text: &str) -> Result<Vec<GarmentDef>, String> {
     crate::parse_ron::<SuitsFile>(text, "data/characters/suit.ron").map(|f| f.suits.iter().map(SuitDef::as_garment).collect())
 }
 
+/// Hair grown from the recipe (`data/characters/hair.ron`) as a garment: worn, chosen and coloured like
+/// MakeHuman's hair, its shape made for each head (`crate::hair`). All of them share one picture.
+fn hair_garment(sheet: &hair_recipe::Sheet, id: &str) -> GarmentDef {
+    GarmentDef {
+        id: id.to_string(),
+        kind: GarmentKind::Hair,
+        file: String::new(),
+        texture: sheet.file.clone(),
+        texture_px: sheet.px,
+        art_px: sheet.px,
+        normal_map: false,
+        luma: sheet.luma,
+        colour: sheet.colour,
+        legs: None,
+        roughness: sheet.roughness,
+        alpha: true,
+        two_sided: true,
+        covers: Vec::new(),
+        tags: vec!["grown".into()],
+    }
+}
+
+/// Read `data/characters/hair.ron`'s styles as the textures' books hold them (`read_garment_defs`).
+pub fn read_hair_defs(text: &str) -> Result<Vec<GarmentDef>, String> {
+    let r = HairRecipe::parse(text).map_err(|e| format!("data/characters/hair.ron: {e}"))?;
+    Ok(r.styles.iter().map(|s| hair_garment(&r.sheet, &s.id)).collect())
+}
+
 /// A garment, read.
 #[derive(Debug, Clone)]
 pub struct Garment {
     pub def: GarmentDef,
+    /// Grown from the hair recipe: which of its styles. It has no mesh of its own.
+    pub grown: Option<usize>,
     pub data: GarmentData,
     /// Its cover regions as indices into `BaseShared::region_names`.
     covers: Vec<u8>,
@@ -315,7 +346,7 @@ impl Garment {
         for i in 0..pieces.len() as u32 {
             pieces[i as usize] = root(&mut pieces, i);
         }
-        Ok(Garment { def, data, covers, hems, pieces })
+        Ok(Garment { def, grown: None, data, covers, hems, pieces })
     }
 
     /// Its triangles over the bound vertices.
@@ -325,8 +356,11 @@ impl Garment {
 
     /// The vertices and indices this garment adds to a person's own mesh as `build_person` makes it:
     /// its drawn vertices and triangles, and for a two-sided garment the back of every card as well
-    /// (its own vertices with the normal turned round), so twice both.
+    /// (its own vertices with the normal turned round), so twice both. For grown hair, the most there may be.
     pub fn built_size(&self) -> (usize, usize) {
+        if self.grown.is_some() {
+            return (crate::hair::MOST.0, crate::hair::MOST.1 * 6);
+        }
         let sides = if self.def.two_sided { 2 } else { 1 };
         (self.data.drawn.len() * sides, self.data.indices.len() * sides)
     }
@@ -356,6 +390,8 @@ pub struct LookLibrary {
     pub layers: WornLayers,
     /// The worn suit's cloth, for its fit.
     suit_net: layers::Net,
+    /// How hair grows and its styles (`data/characters/hair.ron`), each held in `garments` too.
+    pub hair: HairRecipe,
 }
 
 impl LookLibrary {
@@ -414,7 +450,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
+            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -444,8 +480,27 @@ impl LookLibrary {
         if let Some((m, r)) = layers.mounts.iter().flat_map(|m| m.over.iter().map(move |r| (m, r))).find(|(_, r)| shared.region(r).is_none()) {
             return Err(format!("{worn}: mount {} lies over {r}, which is not a cover region", m.id));
         }
+        let hf = "data/characters/hair.ron";
+        let hair = HairRecipe::parse(&text("hair.ron")?).map_err(|e| format!("{hf}: {e}"))?;
+        if let Some((id, _, _)) = hair_recipe::SLIDERS.iter().find(|(id, _, _)| seen.iter().any(|(s, _)| s == id) || recipe.value_ids().iter().any(|r| r == id) || layers.fit.id == *id) {
+            return Err(format!("{hf}: its slider {id} is already one of the body's"));
+        }
+        for (i, s) in hair.styles.iter().enumerate() {
+            if garments.iter().any(|g: &Garment| g.def.id == s.id) {
+                return Err(format!("{hf}: style {} is a garment's id", s.id));
+            }
+            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
+        }
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net })
+        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, hair })
+    }
+
+    /// The garment whose picture this one is drawn with: itself, but the first for hair grown from the recipe.
+    pub fn picture_of(&self, g: usize) -> usize {
+        match self.garments.get(g).and_then(|x| x.grown) {
+            Some(_) => self.garments.iter().position(|x| x.grown.is_some()).unwrap_or(g),
+            None => g,
+        }
     }
 
     /// A garment's index by id.
@@ -1109,6 +1164,22 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // 4. The garments, placed on the shaped base mesh (above).
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
+        if let Some(style) = gar.grown {
+            let (hair, head) = grow_hair(look, humanoid, &skeleton, inputs, style, (&shaped, &skin_at, &skin_tris), &hidden, &placed, &suit_under);
+            let vertices = hair
+                .points
+                .iter()
+                .map(|p| {
+                    let (joints, weights) = head(p.at);
+                    SkinnedVertex { position: p.at.to_array(), normal: p.out.to_array(), uv: p.uv, joints, weights }
+                })
+                .collect();
+            // Seen from both sides, and lit the same from both.
+            let indices = hair.triangles.iter().flat_map(|&[a, b, c]| [a, b, c, a, c, b]).collect();
+            model.primitives.push(SkinnedPrimitiveData { material: gar.def.id.clone(), vertices, indices, morphs: Vec::new() });
+            parts.push(Part::Garment(g));
+            continue;
+        }
         let placed = &placed[gi];
         // Normals welded by bound vertex.
         let mut acc = vec![Vec3::ZERO; placed.len()];
@@ -1213,6 +1284,45 @@ fn limb_ways(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<Vec3> {
             child.or_else(|| skeleton.parents[j].map(|p| at(j) - at(p))).map_or(Vec3::Y, |d| d.try_normalize().unwrap_or(Vec3::Y))
         })
         .collect()
+}
+
+/// How far below the head joint hair begins to follow the chest, and over what length it does so altogether (metres
+/// on the base body): the ends of long hair stay on the shoulders when the head turns.
+const HAIR_LEAVES_M: (f32, f32) = (0.02, 0.16);
+
+/// Grow a hair style on this person (`crate::hair`) over their skin and what they wear, with the joints that move
+/// each point of it: the head, and the chest lower down.
+#[allow(clippy::too_many_arguments, clippy::type_complexity)]
+fn grow_hair(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton, inputs: &PersonInputs<'_>, style: usize, skin: (&[Vec3], &[Vec3], &[[u32; 3]]), hidden: &[bool], placed: &[Vec<[f32; 3]>], suit_under: &[bool]) -> (crate::hair::Hair, impl Fn(Vec3) -> ([u16; 4], [u16; 4])) {
+    let (shaped, skin_at, skin_tris) = skin;
+    let joint = |role: &str| skeleton.joint_by_role(humanoid, role);
+    let head_joint = joint("head").unwrap_or(0);
+    let chest_joint = joint("upperChest").or_else(|| joint("chest")).unwrap_or(head_joint);
+    let head = skeleton.rest_position(head_joint);
+    let scale = (head.y / look.layers.head_m).max(0.1);
+    let of = |names: &[&str]| -> Vec<u8> { names.iter().filter_map(|r| look.shared.region(r)).collect() };
+    let (grows, lies) = (of(&["scalp", "head", "neck"]), of(&["scalp", "head", "neck", "torso", "upper_arms", "hips"]));
+    let region = |v: u32| look.shared.regions.get(v as usize).copied().unwrap_or(255);
+    let scalp: Vec<[u32; 3]> = skin_tris.iter().filter(|t| t.iter().all(|&v| grows.contains(&region(v)))).copied().collect();
+    // What it lies on: the skin that shows and the clothes over the rest.
+    let out = outward(skin_at, skin_tris);
+    let mut under: Vec<(Vec3, Vec3)> = (0..skin_at.len()).filter(|&v| lies.contains(&region(v as u32)) && !hidden[v] && out[v] != Vec3::ZERO).map(|v| (skin_at[v], out[v].normalize_or_zero())).collect();
+    for (&g, pts) in inputs.garments.iter().zip(placed) {
+        let Some(gar) = look.garments.get(g).filter(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit)) else { continue };
+        let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
+        let out = outward(&at, &gar.cloth());
+        let left_out = |i: usize| gar.def.kind == GarmentKind::Suit && suit_under.get(i) == Some(&true);
+        under.extend((0..at.len()).filter(|&i| out[i] != Vec3::ZERO && !left_out(i)).map(|i| (at[i], out[i].normalize_or_zero())));
+    }
+    under.retain(|(p, _)| p.y > head.y - 0.9 * scale);
+    let who = crate::hair::Wearer { raw: &look.shared.raw, at: shaped, scalp: &scalp, under: &crate::hair::Under::new(under), head, scale };
+    let hair = crate::hair::grow(&look.hair, &look.hair.styles[style], &hair_recipe::HairValues::of(inputs.detail), &who);
+    let moves = move |p: Vec3| {
+        let t = ((head.y - HAIR_LEAVES_M.0 * scale - p.y) / (HAIR_LEAVES_M.1 * scale)).clamp(0.0, 1.0);
+        let chest = (t * t * (3.0 - 2.0 * t) * u16::MAX as f32).round() as u16;
+        ([head_joint as u16, chest_joint as u16, 0, 0], [u16::MAX - chest, chest, 0, 0])
+    };
+    (hair, moves)
 }
 
 /// Lay each plate over the skin and everything worn in the regions its mount lies on (`layers::plate`), a

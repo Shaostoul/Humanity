@@ -27,7 +27,7 @@ Your character's look is part of the character, saved with it, and changed insid
 
 - **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
   the skin, hair and eye colours, the height, the build and proportions, the face details, a
-  slider for each muscle, how tight the space suit sits, the hairstyle, brows and lashes, and how old the skin looks.
+  slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
 - **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
   same look editor opens.
 - **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
@@ -179,6 +179,11 @@ lives") and the "Built" sections after it:
   its size, its outline and its materials with their thicknesses. The notes at its top explain every number. Try it: change
   a plate's outline or give it another material, save, and look at yourself. A new plate also needs a line in
   `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
+- `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
+  nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe. The notes at its top explain every
+  number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is
+  a copied line with an id of its own, and its name as `characters.garment_<id>` in `i18n/en.json`. In a shared world others
+  see only the styles the game came with.
 - `clips.ron`: the animations. A row can also change how people stand in one (`feet`: how far apart, how far turned
   out, how bent the knees) and open its fingers toward another's (`hands`).
 - `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
@@ -199,7 +204,8 @@ wardrobe uses the slots in `inventory/equipment_slots.json`. They are described 
 
 ## What you cannot change by file yet
 
-- **New garments, hairstyles or bodies:** each needs a 3D model brought in through the converter.
+- **New garments or bodies, or a hairstyle the recipe cannot describe:** each needs a 3D model brought in through the
+  converter.
 - **What equipment does** (armour, tools in your hand) belongs to items, not looks: see
   [Adding an Item](items.md) and its part on `equipment.csv`.
 - **Your character's look** is saved with the character, not in a data file: change it in the game.

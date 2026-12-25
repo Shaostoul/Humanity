@@ -305,8 +305,14 @@ fn the_own_mesh_pool_is_planned_for_the_largest_dressed_person() {
             let plates: Vec<(usize, usize)> = w.mounts.iter().enumerate().filter_map(|(i, m)| Some((i, w.layers.iter().filter_map(|l| w.plate(&m.id, &l.id)).max_by_key(|&l| humanity_animation::layers::plate_size(&w.layers[l]))?))).collect();
             assert_eq!(plates.len(), w.mounts.len(), "a plate for every mount");
             let m = build_with(&lib, bi, &Default::default(), &worn, &plates, false, true);
-            let v = m.model.vertex_count() as u32;
-            let i = m.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() as u32;
+            // (Grown hair is planned at the most a head may have, whatever this head has.)
+            let hair = m.parts.iter().position(|p| matches!(p, Part::Garment(g) if look.garments[*g].grown.is_some()));
+            let (most_v, most_i) = hair.map_or((0, 0), |k| {
+                let (p, (v, i)) = (&m.model.primitives[k], worn.iter().map(|&g| &look.garments[g]).find(|g| g.grown.is_some()).unwrap().built_size());
+                (v - p.vertices.len(), i - p.indices.len())
+            });
+            let v = (m.model.vertex_count() + most_v) as u32;
+            let i = (m.model.primitives.iter().map(|p| p.indices.len()).sum::<usize>() + most_i) as u32;
             if debug() {
                 eprintln!("{choice} in the largest of each kind by {what}: {v} vertices, {i} indices (the plan: {pv}, {pi})");
             }
