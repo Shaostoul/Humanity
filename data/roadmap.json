@@ -62,7 +62,7 @@
           "id": "crafting",
           "icon": "crafting",
           "version": null,
-          "text": "Turn ore into metal, and metal into the things you need. The Workshop has more than 400 things to make. Some you make with your bare hands. Most need a bench, a forge, a stove or a sewing machine, and many need a skill that you learn on the way. On the website you can look up how each one is made."
+          "text": "The Workshop has more than 400 things to make, from a simple tool to a machine for your home. Some you make with your bare hands. Most need a bench, a forge, a stove or a sewing machine, and many need a skill that you learn on the way. On the website you can look up how each one is made."
         },
         {
           "status": "done",
@@ -549,7 +549,7 @@
           "id": "market",
           "icon": "market",
           "version": null,
-          "text": "Say what you have to give or sell, or look for what you need. You write to the other person privately and agree between yourselves how to pay; the app takes nothing. Afterwards you can leave a review with stars. If you have a shop or offer help, you can put that up too. Still to do: pictures of the things."
+          "text": "Say what you have to give or sell, or look for what you need. You write to the other person privately and agree between yourselves how to pay; the app takes nothing. Afterwards you can leave a review with stars. If you have a shop or offer help, you can put that up too. There are no pictures yet: pictures from strangers need somebody who looks after them first."
         },
         {
           "status": "planned",
@@ -711,7 +711,7 @@
           "id": "together",
           "icon": "users",
           "version": null,
-          "text": "Play on a server and you meet the other people who are there. You see them walk about with their names over their heads, and it is the same time of day for everyone. Still to do: trying it with many people at once, and mending what we find."
+          "text": "Play on a server and you meet the other people who are there. You see them walk about, and it is the same time of day for everyone. For now everybody sees your name over your head. Still to do: choosing who sees your name, trying it with many people at once, and mending what we find."
         },
         {
           "status": "planned",
@@ -834,7 +834,7 @@
           "text": "The Mission page says in a minute what HumanityOS is for, what it protects and how we want to get there. It has buttons to begin with, and it shows how many people are on this server and what gets done."
         },
         {
-          "status": "building",
+          "status": "done",
           "id": "start_guides",
           "icon": "journal",
           "version": null,
@@ -890,7 +890,7 @@
           "text": "The Library comes with the app on your computer, so you can read about water, food, shelter and first aid without internet. Still to do: printing it as a book, sums that tell you how much water, food or land you need, and a second careful check of the guides where a mistake could hurt somebody."
         }
       ],
-      "done": 6,
+      "done": 7,
       "total": 12
     },
     {
@@ -1368,7 +1368,7 @@
     }
   ],
   "summary": {
-    "done": 58,
+    "done": 59,
     "total": 131
   }
 }

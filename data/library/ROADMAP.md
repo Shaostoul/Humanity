@@ -136,10 +136,10 @@ The heart of the mission: in-game systems that map to real-world systems a perso
 actually build, then a parts list to build them, then (last) the app monitoring and
 automating the real thing.
 
-- `[done]` <!-- crafting crafting --> Turn ore into metal, and metal into the things you need. The
-  Workshop has more than 400 things to make. Some you make with your bare hands. Most need a bench, a
-  forge, a stove or a sewing machine, and many need a skill that you learn on the way. On the website
-  you can look up how each one is made.
+- `[done]` <!-- crafting crafting --> The Workshop has more than 400 things to make, from a simple tool
+  to a machine for your home. Some you make with your bare hands. Most need a bench, a forge, a stove or
+  a sewing machine, and many need a skill that you learn on the way. On the website you can look up how
+  each one is made.
 - `[done]` <!-- cooking flame --> Cook what you grow; there are about 40 dishes. If you don't eat, you
   get weak. Food goes bad, faster when it is warm, so dry it, can it or put it in a freezer. Unless you
   choose a harder level in Settings, every dish turns out right. Your first home has no stove, so cook
@@ -411,7 +411,7 @@ constitution rather than a promise.
 - `[done]` <!-- market market --> Say what you have to give or sell, or look for what you need. You
   write to the other person privately and agree between yourselves how to pay; the app takes nothing.
   Afterwards you can leave a review with stars. If you have a shop or offer help, you can put that up
-  too. Still to do: pictures of the things.
+  too. There are no pictures yet: pictures from strangers need somebody who looks after them first.
 - `[planned]` <!-- earned_trust star --> People who know your work can speak up for it. On the website
   you can already ask somebody to stand behind one of your skills, and they answer with a press and a
   few words. Still to do: showing what they said, a signature that nobody can fake, and the same in the
@@ -496,8 +496,9 @@ The game teaches the homestead; the homestead is real.
   30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
   come back. Still to do: more places to visit, and a way across to the other ring.
 - `[next]` <!-- together users --> Play on a server and you meet the other people who are there. You see
-  them walk about with their names over their heads, and it is the same time of day for everyone. Still
-  to do: trying it with many people at once, and mending what we find.
+  them walk about, and it is the same time of day for everyone. For now everybody sees your name over
+  your head. Still to do: choosing who sees your name, trying it with many people at once, and mending
+  what we find.
 - `[planned]` <!-- walk_up person --> Walk up to a thing and press E. Doors, lifts, beds, chests,
   animals, vehicles, machines and people all answer. Still to do: starting your work at the bench itself
   instead of on the Workshop page, and somebody who shows you how it is done.
@@ -557,7 +558,7 @@ This layer is not optional.
 - `[done]` <!-- big_picture clipboard --> The Mission page says in a minute what HumanityOS is for, what
   it protects and how we want to get there. It has buttons to begin with, and it shows how many people
   are on this server and what gets done.
-- `[building]` <!-- start_guides journal --> There are three guides for getting started: one for
+- `[done]` <!-- start_guides journal --> There are three guides for getting started: one for
   everybody, one for people who want to run a server for their community, and one for AIs that take
   part. Pick yours and start at the top.
 - `[building]` <!-- hints info --> Rest the mouse on something you can press and a short line says what
