@@ -30,6 +30,19 @@ pub struct Level {
     pub lux: f32,
 }
 
+/// The light the roof's panes send on in every direction by day, as a sky does.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sky {
+    /// How much of the day's light it is, 0 to `MOST_SKY`.
+    pub share: f32,
+    /// Linear RGB, the brightest channel 1.
+    pub colour: (f32, f32, f32),
+}
+
+/// More than this would be a white ceiling.
+pub const MOST_SKY: f32 = 0.5;
+
 /// The sunline's day.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -47,16 +60,34 @@ pub struct Sunline {
     pub along: f32,
     /// Half the lit strip's width, metres: nearer the axis than this nothing gets brighter.
     pub strip_half_m: f32,
+    pub sky: Sky,
     pub day: Level,
     pub evening: Level,
     pub night: Level,
 }
 
-/// The light at one moment: what the key light is set to.
+/// The light at one moment: all that falls on the floor, and how much of it comes from the panes all round overhead
+/// (the rest is the key light, straight down).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Light {
     pub lux: f32,
     pub colour: [f32; 3],
+    pub sky_lux: f32,
+    pub sky_colour: [f32; 3],
+}
+
+/// How bright a colour looks (Rec. 709).
+fn luminance(c: [f32; 3]) -> f32 {
+    0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+}
+
+impl Light {
+    /// Its two parts in lux by colour: what comes straight down, and what the panes send from all round. They add up to the whole.
+    pub fn parts(&self) -> ([f32; 3], [f32; 3]) {
+        let all = self.colour.map(|c| c * self.lux / luminance(self.colour).max(1.0e-6));
+        let sky: [f32; 3] = std::array::from_fn(|i| (self.sky_colour[i] * self.sky_lux / luminance(self.sky_colour).max(1.0e-6)).min(all[i]));
+        (std::array::from_fn(|i| all[i] - sky[i]), sky)
+    }
 }
 
 impl Sunline {
@@ -114,6 +145,10 @@ impl Sunline {
                 return Err(format!("{SUNLINE_FILE}: the {name}'s lux must be 0 or more and its colour 0 to 1"));
             }
         }
+        let c = self.sky.colour;
+        if !(0.0..=MOST_SKY).contains(&self.sky.share) || [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v)) || luminance([c.0, c.1, c.2]) < 0.01 {
+            return Err(format!("{SUNLINE_FILE}: the sky's share must be 0 to {MOST_SKY} and its colour 0 to 1, not black"));
+        }
         if !(self.day.lux >= self.evening.lux && self.evening.lux >= self.night.lux) {
             return Err(format!("{SUNLINE_FILE}: the light must fall from the day to the evening to the night"));
         }
@@ -131,6 +166,15 @@ impl Sunline {
     /// The light at `hour` (a 24-hour dial): each level, eased into the next over `ramp_h` centred
     /// on the hour it changes, colour and lux together.
     pub fn light_at(&self, hour: f32) -> Light {
+        let (lux, colour) = self.level_at(hour);
+        // The panes clear as the day goes, and are clear in the evening's light.
+        let day = if self.day.lux > self.evening.lux { ((lux - self.evening.lux) / (self.day.lux - self.evening.lux)).clamp(0.0, 1.0) } else { 0.0 };
+        let c = self.sky.colour;
+        Light { lux, colour, sky_lux: self.sky.share * self.day.lux * day, sky_colour: [c.0, c.1, c.2] }
+    }
+
+    /// How much light, and its colour.
+    fn level_at(&self, hour: f32) -> (f32, [f32; 3]) {
         let h = hour.rem_euclid(24.0);
         // How far through the change at `at` the hour is: 0 before, 1 after, eased between.
         let through = |at: f32| -> f32 {
@@ -143,13 +187,15 @@ impl Sunline {
             let t = ((d + half) / (2.0 * half)).clamp(0.0, 1.0);
             t * t * (3.0 - 2.0 * t)
         };
-        let mix = |a: Level, b: Level, t: f32| Light {
-            lux: a.lux + (b.lux - a.lux) * t,
-            colour: [
-                a.colour.0 + (b.colour.0 - a.colour.0) * t,
-                a.colour.1 + (b.colour.1 - a.colour.1) * t,
-                a.colour.2 + (b.colour.2 - a.colour.2) * t,
-            ],
+        let mix = |a: Level, b: Level, t: f32| {
+            (
+                a.lux + (b.lux - a.lux) * t,
+                [
+                    a.colour.0 + (b.colour.0 - a.colour.0) * t,
+                    a.colour.1 + (b.colour.1 - a.colour.1) * t,
+                    a.colour.2 + (b.colour.2 - a.colour.2) * t,
+                ],
+            )
         };
         // Which span the hour is in, from the midpoints between the changes (so each change's
         // ramp belongs to the spans either side of it).
@@ -208,6 +254,29 @@ mod tests {
         let day_h = (s.dusk_h - s.dawn_h).rem_euclid(24.0);
         let mol = s.day.lux / 54.0 * day_h * 3600.0 / 1e6;
         assert!((27.0..30.0).contains(&mol), "the day gives the gardens 28 mol a day, not {mol:.1}");
+    }
+
+    /// BY DAY THE ROOF IS A SKY, and the floor has no more light for it (2026-12-25): a share of the day's light comes from the panes,
+    /// cooler than what comes straight down; in the evening and at night there is none, and its share never jumps.
+    /// Seen red 2026-12-25 with the panes left milky all night: "clear at 19.5", left [19.4, 8.0, 1.9].
+    #[test]
+    fn sunline_the_panes_are_a_sky_by_day_and_clear_at_night() {
+        let s = shipped();
+        let noon = s.light_at(12.0);
+        let (down, sky) = noon.parts();
+        let whole: [f32; 3] = std::array::from_fn(|i| down[i] + sky[i]);
+        assert!((luminance(whole) - s.day.lux).abs() < 1.0, "the floor has {} lux at noon", luminance(whole));
+        assert!((luminance(sky) / s.day.lux - s.sky.share).abs() < 1.0e-3 && s.sky.share > 0.02, "the panes send {}", luminance(sky) / s.day.lux);
+        assert!(sky[2] / sky[0] > 1.2 * (down[2] / down[0]), "the shade is cooler than the sunlit floor: {sky:?}, {down:?}");
+        for hour in [s.dusk_h + s.ramp_h, 20.5, s.night_h, 0.0, s.dawn_h - s.ramp_h] {
+            assert_eq!(s.light_at(hour).parts().1, [0.0; 3], "clear at {hour}");
+        }
+        for m in 0..24 * 60 {
+            let l = s.light_at(m as f32 / 60.0);
+            assert!(l.sky_lux <= s.sky.share * l.lux + 1.0 && l.parts().0.iter().all(|v| *v >= 0.0), "minute {m}: {l:?}");
+        }
+        let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
+        assert!(Sunline::from_ron(&good.replace("share: 0.1,", "share: 0.9,")).unwrap_err().contains("sky's share"));
     }
 
     /// Noon is the day, midnight the night, nine in the evening the evening, and every change is

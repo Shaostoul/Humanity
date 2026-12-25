@@ -12,6 +12,8 @@ const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sha
 const FLOOR_M: f32 = 2286.0;
 const HULL_M: f32 = 2306.0;
 const DISC_M: f32 = 5380.0;
+/// What of the 0.2 from overhead the roof's own panes send.
+const PANES: [f32; 3] = [0.04, 0.08, 0.16];
 /// Half the lit strip's width (data/ship/sunline.ron).
 const STRIP_M: f32 = 300.0;
 
@@ -43,6 +45,8 @@ struct Told {
     /// What the strip's length gives the face, for a light of 1 on the floor.
     along: f32,
     unviewed: bool,
+    /// What a pane there shines with, seen from the way `facing` points.
+    panes: Vec3,
 }
 
 fn ask(rows: Option<&RingLights>, eye: Vec3, inside: bool, places: &[(Vec3, Vec3)]) -> Option<Vec<Told>> {
@@ -73,22 +77,24 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let p = asked[id.x * 2u].xyz;
     stand_at(p);
     let n = asked[id.x * 2u + 1u].xyz;
-    told[id.x * 3u] = vec4<f32>(g_key_dir, select(0.0, 1.0, g_unviewed));
-    told[id.x * 3u + 1u] = g_key;
-    told[id.x * 3u + 2u] = vec4<f32>(ring_env(p, n, vec4<f32>(1.0)), ring_along(p, n, vec3<f32>(1.0)).x);
+    told[id.x * 4u] = vec4<f32>(g_key_dir, select(0.0, 1.0, g_unviewed));
+    told[id.x * 4u + 1u] = g_key;
+    told[id.x * 4u + 2u] = vec4<f32>(ring_env(p, n, vec4<f32>(1.0)), ring_along(p, n, vec3<f32>(1.0)).x);
+    told[id.x * 4u + 3u] = vec4<f32>(ring_sky(p, n), 0.0);
 }}
-",
+{}",
         from("ring_up"),
         from("key_light_dir"),
         from("key_light"),
         from("stand_at"),
         from("ring_env"),
         from("ring_along"),
+        from("ring_sky"),
     );
     let own = if inside { NIGHT } else { SUN };
     let shade = rows.map_or([[0.0; 4]; 3], |r| {
         let [_, [_, [floor_radius_m, a, b, _]]] = r.rows;
-        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows()
+        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: PANES, floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows()
     });
     let [light, key] = rows.map(|r| r.rows).unwrap_or_default();
     let dir = |l: KeyLight, w: f32| [l.0[0], l.0[1], l.0[2], w];
@@ -97,7 +103,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     camera.extend(shade);
     camera.extend(key);
     let asked: Vec<[f32; 4]> = places.iter().flat_map(|(p, n)| [p.extend(1.0).to_array(), n.extend(0.0).to_array()]).collect();
-    let size = (places.len() * 3 * 16) as u64;
+    let size = (places.len() * 4 * 16) as u64;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let init = |usage, rows: &[[f32; 4]]| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("ring light test"), contents: bytemuck::cast_slice(rows), usage });
     let camera = init(wgpu::BufferUsages::UNIFORM, &camera);
@@ -137,7 +143,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let bytes = read.slice(..).get_mapped_range().expect("mapped").to_vec();
     let rows: Vec<[f32; 4]> = bytemuck::cast_slice(&bytes).to_vec();
     Some(
-        rows.chunks(3)
+        rows.chunks(4)
             .map(|r| Told {
                 way: Vec3::from_slice(&r[0]),
                 colour: Vec3::from_slice(&r[1]),
@@ -145,6 +151,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
                 shade: Vec3::from_slice(&r[2]),
                 along: r[2][3],
                 unviewed: r[0][3] > 0.5,
+                panes: Vec3::from_slice(&r[3]),
             })
             .collect(),
     )
@@ -158,6 +165,32 @@ fn on_deck(x: f32, round: f32, up: f32) -> (Vec3, Vec3) {
 
 fn is(told: &Told, light: KeyLight) -> bool {
     (told.colour - Vec3::from(light.1)).abs().max_element() < 1.0e-5 && (told.strength - light.2).abs() < 1.0e-4 * light.2.max(1.0e-3)
+}
+
+/// THE ROOF IS A SKY FROM UNDER IT (2026-12-25): a pane over the deck shines with the light its glass scatters, evenly to an eye anywhere
+/// below it; from the axis' side it is clear, so the far side's homes across the ring are not behind a second one, and so is
+/// glass off the ship. The same at night, when the panes are clear.
+/// Seen red 2026-12-25 with the side left out: the pane shone from above too.
+#[test]
+fn the_roof_is_a_sky_from_under_it() {
+    let eye = Vec3::new(400.0, 1.7, 0.0);
+    let lights = RingLights::new(&place(eye, true, true), NIGHT, SUN);
+    let (pane, up) = on_deck(420.0, 0.02, 30.0);
+    let (far, far_up) = on_deck(420.0, 3.1, 30.0);
+    let aslant = (-up * 0.3 + Vec3::X * 0.954).normalize();
+    let asked = [(pane, -up), (pane, aslant), (pane, up), (far, far_up), (Vec3::new(9000.0, 0.0, 0.0), -Vec3::X)];
+    let Some(told) = ask(Some(&lights), eye, true, &asked) else {
+        println!("no graphics card: skipped");
+        return;
+    };
+    for t in &told[..2] {
+        assert!((t.panes - Vec3::from(PANES)).abs().max_element() < 1.0e-3, "from under it a pane shines with {}", t.panes);
+    }
+    for t in &told[2..] {
+        assert_eq!(t.panes, Vec3::ZERO);
+    }
+    let night = RingShade { from_above: [0.2; 3], from_below: [0.4; 3], panes: [0.0; 3], floor_radius_m: FLOOR_M, ends_m: [0.0, 1.0], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 };
+    assert_eq!(night.rows()[1][3], 0.0, "clear panes say nothing");
 }
 
 /// A RING IS LIT THE SAME FROM BOTH SIDES OF ITS GLASS. The far garden, the second ring and the disc have the

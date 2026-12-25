@@ -2724,7 +2724,7 @@ mod tests {
     /// already, wherever the eye is.
     #[test]
     fn the_wide_view_holds_the_deck_and_not_the_roof() {
-        let deck = super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 0.0, roof_m: 30.0 };
+        let deck = super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 0.0, roof_m: 30.0 };
         for eye_m in [1.7f32, 24.0, 60.0] {
             let d = super::super::ring_shade::RingShade { eye_m, ..deck };
             let eye = Vec3::new(3.0, 1.0, -2.0);
