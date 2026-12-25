@@ -12287,3 +12287,33 @@ drawn several times as bright as the sunlit ground beside it, all of it past whi
 **Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
 a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
 `from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
+
+## BUG-NEW: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
+- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
+- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
+  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
+  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
+- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
+  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
+  far off keep theirs whole: nobody is inside those.
+- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
+
+## BUG-NEW-2: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
+- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
+  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
+- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
+- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
+
+## BUG-NEW-3: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
+- **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
+- **Cause**: the ring's floor is flat plates, each leaning a little to the next, and a mesh is shared out over them by each triangle's
+  middle (`by_plate`, src/engine/frame_floor.rs). The hall's wall stands on its plot's line and a frame 2 cm proud of it, so the
+  frame's front lay over the street's plate, was turned with it, and leaned into the wall.
+- **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
+- **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
