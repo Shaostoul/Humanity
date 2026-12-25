@@ -520,6 +520,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
         from_above: std::array::from_fn(|c| far_side[c] + panes[c]),
         from_below,
         panes,
+        key: strongest,
         floor_radius_m: ring.floor_radius_m as f32,
         ends_m,
         along: sunline.along,

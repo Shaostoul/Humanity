@@ -1178,6 +1178,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var room_row = -1;
     // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
     var deck = vec4<f32>(1.0);
+    // Whether the day out on a ring's deck lights it: sun, sky and shade, all held back alike (`RingShade::rows`).
+    var on_deck = false;
     if (HAS_ROOM_GI && g_bar > 0.0 && camera.ring_shade[0].w >= 1.0) {
         // THE FAR BARS OF A ROOF (g_bar above) hang in the open: the light in the shade, at the two
         // turns of the bar that stand for the half of it you see (Gauss and Legendre's, 0.577 of the
@@ -1226,6 +1228,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }
             deck = seen;
+            on_deck = true;
             room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
@@ -1343,7 +1346,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // (not a mirror's glass, which shows light). The meter leaves such a surface out (frag_out).
     if (emissive_strength < 0.0 || (screen_emitter && !(material_type < 24.5 && material.params2.y > 0.5))) {
         g_mark = 3.0;
-    } else if (sun_held() && 2.0 * sunlit > dot(color, vec3<f32>(0.2126, 0.7152, 0.0722))) {
+    } else if (sun_held() && (on_deck || 2.0 * sunlit > dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)))) {
         // Sunlight held back looks the same at every exposure too, but what it was before is known, and
         // the meter puts it back.
         g_mark = 5.0;
