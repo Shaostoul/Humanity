@@ -512,6 +512,8 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
         from_below,
         floor_radius_m: ring.floor_radius_m as f32,
         ends_m,
+        along: sunline.along,
+        strip_half_m: sunline.strip_half_m,
         eye_m: (ring.floor_radius_m - cam.y.hypot(cam.z)) as f32,
         roof_m: ring.roof_m as f32,
     };
