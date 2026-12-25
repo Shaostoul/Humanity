@@ -44,6 +44,10 @@ const PAGE: &str = "workshop";
 /// The columns the page knows how to draw, by the id the file names them with.
 const COLUMNS: [&str; 3] = ["benches", "recipes", "making"];
 
+/// The least height the columns can be used at, points: a heading, the pickers, the search box and a few rows. In a
+/// window with less (a phone held sideways, its keyboard up) the page scrolls.
+const LEAST_TALL: f32 = 320.0;
+
 /// Which of the page's parts is shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Part {
@@ -208,24 +212,34 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         one_pane::chosen_keys(ctx, theme, PAGE, &keys, &widths, l.place("recipes")).map(|i| &l.columns[i])
     });
     let chosen_before = state.acting.craft_selected;
+    let reduce = state.prefs.settings.reduce_motion;
     let mut press = None;
     ctx.root_ui(|root| {
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding)).show(root, |ui| {
-            title_row(ui, theme, part, &mut press);
-            ui.add_space(theme.spacing_sm);
-            if layout.is_none() {
-                widgets::alert(ui, theme, widgets::AlertKind::Error, t("workshop.layout_unread"));
-                return;
-            }
-            let mut body = Body { theme, state, part, all: &all, bench: bench.as_deref(), picker: beside.len() < COLUMNS.len(), press: &mut press };
-            match one {
-                Some(c) => body.column(ui, &c.id),
-                None => side_by_side(ui, theme, &beside, |ui, c| {
-                    ui.label(RichText::new(t_dyn(&c.title)).size(theme.font_size_heading).strong().color(theme.text_primary())).hint_dyn(&c.hint);
-                    ui.add_space(theme.spacing_xs);
-                    body.column(ui, &c.id);
-                }),
-            }
+            let window_h = ui.available_height();
+            scrolling(ui, "workshop_page", reduce, |ui| {
+                title_row(ui, theme, part, &mut press);
+                ui.add_space(theme.spacing_sm);
+                if layout.is_none() {
+                    widgets::alert(ui, theme, widgets::AlertKind::Error, t("workshop.layout_unread"));
+                    return;
+                }
+                // The columns reach down to the window's foot, and are never lower than they can be used at.
+                let below = ui.available_rect_before_wrap();
+                let tall = (window_h - (below.top() - ui.min_rect().top())).floor().max(LEAST_TALL);
+                let room = egui::Rect::from_min_size(below.min, egui::vec2(below.width(), tall));
+                let mut columns = ui.new_child(egui::UiBuilder::new().id_salt("workshop_columns").max_rect(room));
+                let mut body = Body { theme, state, part, all: &all, bench: bench.as_deref(), picker: beside.len() < COLUMNS.len(), press: &mut press };
+                match one {
+                    Some(c) => body.column(&mut columns, &c.id),
+                    None => side_by_side(&mut columns, theme, &beside, |ui, c| {
+                        ui.label(RichText::new(t_dyn(&c.title)).size(theme.font_size_heading).strong().color(theme.text_primary())).hint_dyn(&c.hint);
+                        ui.add_space(theme.spacing_xs);
+                        body.column(ui, &c.id);
+                    }),
+                }
+                ui.advance_cursor_after_rect(room);
+            });
         })
     });
     crafting::end(ctx);
