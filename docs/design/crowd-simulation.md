@@ -800,7 +800,7 @@ every computer for itself from a text file, the ship's own walls and the clock. 
 square see the same people at the same places, and nothing about them is ever sent.
 
 **State: rung 1 is built, and making way for a player** (`crates/humanity-ship/src/town_life/`, `src/engine/town_life.rs`,
-`data/crowd/town_day.ron`, `data/crowd/townspeople.ron`), not yet looked at in the game. A livestream's
+`data/crowd/town_day.ron`, `data/crowd/townspeople.ron`), seen in the game 2026-12-25. A livestream's
 video comes from a computer with a graphics card, never from the server, which has none (section 5 of
 [Following someone](#5-the-busy-hangar-feed)).
 
@@ -865,6 +865,12 @@ How many are on the square at once, "as in life", by the hour aboard:
   that stop a body make the walking map, and the places to stop at are found on it: beside any low wall (a
   planter's), beside any tall thin one (a lamp post), round anything called `fountain`, and on open ground.
   When the fountain is built, people stand round it with nothing changed here.
+- **Room for shoulders** (2026-12-25). Beside a wall as high as a shoulder a body's middle keeps 0.46 m, the width
+  of a person's shoulders; beside a planter's rim or a table 0.25 m, as on the crowd's map, and in a doorway as
+  much as it is wide enough for. **A door on hinges stands open in the room**, on the side away from whoever opened it, so
+  its leaf is a wall on both sides of it, and nobody stops or waits where one swings. The picture tour of
+  2026-12-25 had found a head, a shoulder and a hand sticking out of the council chamber's door: the map knew the
+  doorway and not the leaf, which is 2.2 m long.
 - **The same on every computer.** A ship set down somewhere else, or another town centre round the ring, has
   its walls at other numbers. Everything is measured from the town centre's own corner and rounded to the
   millimetre first, and all the arithmetic is the kind that is the same on every machine
@@ -895,6 +901,8 @@ run, the middle one of each three. The frame's length swings more than the diffe
 - A clock set to another speed starts another plan, so people change places at once. Nobody is about while
   the clock runs more than 120 times as fast as life, as in a night slept through.
 - A chair somebody pulled out is not walked round, only the furniture as it was placed.
+- A door that somebody opens from the other side can still brush past a person who is walking up to it, for the
+  moment it takes to swing. Once it stands open they walk round it.
 - Everybody in a shared world needs the same `town_day.ron`. With another, a player sees other people.
 - They stand, walk and look about. Sitting, talking with their hands and carrying things are rung 2.
 
@@ -933,6 +941,9 @@ Each was broken on purpose on a branch of its own and run on GitHub (2026-12-24)
 | Nobody stands in another person | the odd half hours do not look at the even ones beside them | 10,279 pairs too near, the first 0.47 m apart on the station's stair |
 | | nobody looks for anybody | 40,769 pairs |
 | Nobody stands in a wall or a thing | the walking map made for a body 0.4 times as wide | 1,905 times, the first 0.15 m from a planter's wall |
+| Nobody is in a door, nobody has a shoulder in a wall (2026-12-25) | the doors' leaves left off the walking map | 1,184 times in 20 minutes, the first 0.11 m from the council chamber's open door |
+| | people allowed to wait where a door swings | 38 times, the first in the council chamber's |
+| | walls with room for the body and not for the shoulders | 426 times, the first 0.30 m from a wall |
 | The square holds who the timetable says | each visit reckoned half as long as it is | "life at 10:00: 47.4 on the square, 26.3 wanted" |
 | | half the visits, and one try at each (2026-12-25) | "36 people at the most, 117 wanted" |
 | Hardly anybody is kept away | one party in eight turned away (2026-12-25) | "394 found no room and 2105 came" |
