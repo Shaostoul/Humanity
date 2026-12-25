@@ -61,8 +61,9 @@
             come: [(40.98, -5.0, 18.5), (40.98, -3.0, 21.65), (40.98, -3.0, 22.02), (41.72, -3.0, 22.02), (41.72, -3.0, 21.65), (41.72, 0.0, 16.95), (41.72, 0.0, 16.38), (39.3, 0.0, 16.38)],
             go: [(39.3, 0.0, 15.81), (42.45, 0.0, 15.81), (42.45, 0.0, 16.95), (42.45, -3.0, 21.65), (42.45, -3.0, 22.72), (40.2, -3.0, 22.72), (40.2, -3.0, 21.65), (40.2, -5.0, 18.5)],
         ),
-        // The town hall: the passage to the reading room, and the barracks past General Services.
-        (id: "hall", come: [(18.95, 0.0, 24.5)], go: [(19.65, 0.0, 24.5)]),
+        // The town hall: the passage to the reading room, between two of its doors, and the barracks past
+        // General Services.
+        (id: "hall", come: [(18.95, 0.0, 28.0)], go: [(19.65, 0.0, 28.0)]),
         (id: "barracks", come: [(8.6, 0.0, 24.5)], go: [(9.4, 0.0, 24.5)]),
         // The mall, through the food hall: two shops on its covered walk.
         (id: "shop-home", of: Some("mall"), come: [(20.0, 0.0, 14.0)], go: [(20.0, 0.0, 16.0)]),

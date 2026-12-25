@@ -3,6 +3,13 @@
 //! (`crowd_nav::NavMesh`), made from the walls and the furniture that stand there now, and the places
 //! people stop at are found on it (`Find`), so a planter moved or a fountain built needs no change here.
 //!
+//! ROOM FOR SHOULDERS. The crowd's map keeps a body's middle `BODY_RADIUS_M` from everything, the half of
+//! its trunk, so an arm and a shoulder went through a wall walked along. Beside what is as high as a
+//! shoulder people keep `SHOULDER_M` here, but for the last 0.21 m before a wall ends, where a
+//! doorway may be that is too narrow for it. And A DOOR ON HINGES STANDS OPEN IN THE ROOM: it swings away
+//! from whoever opens it (`door_anim::swing_away_from`), so its leaf is a wall on both sides of it, and
+//! nobody stops or waits where it comes past (`Ground::in_a_door`).
+//!
 //! THE SAME WHEREVER THE SHIP STANDS. A ship set down at another place has every wall at other numbers,
 //! and taking the place off again leaves the last bits different. Everything is measured from the town
 //! centre's corner and rounded to the millimetre before the map is made, so the people do not hang on
@@ -11,9 +18,10 @@
 use super::{mix, Find, TownDay};
 use crate::crowd_nav::path::find_path;
 use crate::crowd_nav::{FloorRect, Footprint, NavInput, NavMesh, BODY_RADIUS_M};
+use crate::door_panels::{feet_reach_door, panel_placements};
 use crate::home_structure::Zone;
 use crate::ship_structure::{ShipStructure, ShipZone};
-use crate::wall_collision::WallSegment;
+use crate::wall_collision::{SegmentKind, WallSegment};
 use glam::{Vec2, Vec3};
 use std::collections::BTreeMap;
 
@@ -23,6 +31,16 @@ const SNAP_M: f32 = 0.8;
 const ALONG_M: f32 = 0.8;
 /// How far off a wall they step before they walk on, metres.
 const STEP_OFF_M: f32 = 0.9;
+/// How far a body's middle keeps from a wall and from a door that stands open, metres: the width of a
+/// person's shoulders (Fruin, 1971), half of it theirs and half for the arm they swing.
+pub(super) const SHOULDER_M: f32 = 0.46;
+/// What is as high as this over the floor is beside a shoulder, metres; a planter's rim is not.
+pub(super) const SHOULDER_HIGH_M: f32 = 1.3;
+/// So much more than on the crowd's map.
+pub(super) const MORE_M: f32 = SHOULDER_M - BODY_RADIUS_M;
+/// The narrowest door people get through past its own leaf, metres. The leaf of a wider one has room
+/// beside it, as far as the doorway allows.
+const NARROW_DOOR_M: f32 = 0.8;
 /// How far from a way in nobody stops, metres.
 const WAY_CLEAR_M: f32 = 2.5;
 /// How high over the square's floor a body still counts as on it, metres, and how far under it: the head
@@ -85,6 +103,47 @@ pub struct Parts {
     from: Vec<Option<Vec3>>,
     walls: Vec<WallSegment>,
     pieces: Vec<(String, Footprint)>,
+    doors: Vec<Hinged>,
+}
+
+/// A door on hinges: where its hinge is, and its other edge when it is shut.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Hinged {
+    hinge: Vec2,
+    edge: Vec2,
+    y0: f32,
+    y1: f32,
+}
+
+impl Hinged {
+    fn wide(&self) -> f32 {
+        self.hinge.distance(self.edge)
+    }
+
+    /// Its leaf standing open, on both sides of it, each with the room for shoulders beside it.
+    fn open(&self) -> [WallSegment; 4] {
+        let across = (self.edge - self.hinge).perp();
+        let more = (self.wide() - NARROW_DOOR_M).clamp(0.0, MORE_M);
+        let leaf = |to: Vec2, more: f32| {
+            let from = self.hinge + (to - self.hinge) * (more / self.wide());
+            WallSegment { a: (mm(from.x), mm(from.y)), b: (mm(to.x), mm(to.y)), half_thickness: crate::door_panels::PANEL_THICKNESS * 0.5 + more, y0: self.y0, y1: self.y1, kind: SegmentKind::Wall }
+        };
+        let (one, other) = (self.hinge + across, self.hinge - across);
+        [leaf(one, 0.0), leaf(one, more), leaf(other, 0.0), leaf(other, more)]
+    }
+}
+
+/// The room for shoulders beside `w`: the wall again, so much thicker, without its ends. None for a low
+/// one, and for a post.
+fn beside_shoulders(w: &WallSegment) -> Option<WallSegment> {
+    let (a, b) = (Vec2::new(w.a.0, w.a.1), Vec2::new(w.b.0, w.b.1));
+    let long = a.distance(b);
+    if w.y1 < SHOULDER_HIGH_M || long <= 2.0 * MORE_M {
+        return None;
+    }
+    let end = (b - a) * (MORE_M / long);
+    let (a, b) = (a + end, b - end);
+    Some(WallSegment { a: (mm(a.x), mm(a.y)), b: (mm(b.x), mm(b.y)), half_thickness: w.half_thickness + MORE_M, ..*w })
 }
 
 impl Parts {
@@ -101,9 +160,28 @@ impl Parts {
             room,
             from: day.ways_in.iter().map(|w| from_of(ship, site, w)).collect(),
             walls: walls.iter().map(|w| wall_from(w, site.corner)).filter(|w| near(w.a.0.min(w.b.0), w.a.1.min(w.b.1), w.a.0.max(w.b.0), w.a.1.max(w.b.1))).collect(),
+            doors: doors_of(ship, site, near),
             pieces: pieces.map(|(id, f)| (id, piece_from(&f, site.corner))).filter(|(_, f)| near(f.bounds().0, f.bounds().1, f.bounds().2, f.bounds().3)).map(|(id, f)| (id.to_string(), f)).collect(),
         })
     }
+}
+
+/// The doors on hinges on the square's storey that stand `near` the ground, from the town centre's corner.
+fn doors_of(ship: &ShipStructure, site: &Site, near: impl Fn(f32, f32, f32, f32) -> bool + Copy) -> Vec<Hinged> {
+    let off = |z: &ShipZone| z.origin_vec() - site.corner;
+    let mut out = Vec::new();
+    for z in ship.zones.iter().filter(|z| near(off(z).x, off(z).z, off(z).x + z.body.width, off(z).z + z.body.depth)) {
+        for p in panel_placements(&z.body).iter().filter(|p| !p.is_window && p.style == "swing") {
+            let (hinge, middle) = (p.hinge + off(z), p.center + off(z));
+            let at = |v: Vec3| Vec2::new(mm(v.x), mm(v.z));
+            let door = Hinged { hinge: at(hinge), edge: at(hinge + (middle - hinge) * 2.0), y0: mm(hinge.y), y1: mm(hinge.y + p.size.y) };
+            let w = door.wide();
+            if w > 0.1 && feet_reach_door(0.0, door.y0, door.y1) && near(door.hinge.x - w, door.hinge.y - w, door.hinge.x + w, door.hinge.y + w) {
+                out.push(door);
+            }
+        }
+    }
+    out
 }
 
 /// Where `way` is measured from, from the town centre's corner: the nearest place of the name it gives,
@@ -128,6 +206,7 @@ pub struct Ground {
     pub spots: Vec<Vec<Spot>>,
     /// The piece of floor the square is part of (`NavMesh::component`).
     main: u32,
+    doors: Vec<Hinged>,
 }
 
 /// `v` to the millimetre.
@@ -151,7 +230,10 @@ impl Ground {
         let square = floor_of(&parts.zone.body.zones[parts.room]);
         let (min, max) = day.ground;
         let footprints: Vec<Footprint> = parts.pieces.iter().map(|p| p.1).collect();
-        let mesh = NavMesh::build(&NavInput { min, max, feet_y: 0.0, walls: &parts.walls, footprints: &footprints, floor: &[], radius: BODY_RADIUS_M });
+        let mut walls = parts.walls.clone();
+        walls.extend(parts.walls.iter().filter_map(beside_shoulders));
+        walls.extend(parts.doors.iter().flat_map(Hinged::open));
+        let mesh = NavMesh::build(&NavInput { min, max, feet_y: 0.0, walls: &walls, footprints: &footprints, floor: &[], radius: BODY_RADIUS_M });
 
         // The square's own floor is the piece most of it is in: the ground inside a planter is another.
         let mut pieces_of_floor: BTreeMap<u32, u32> = BTreeMap::new();
@@ -167,7 +249,7 @@ impl Ground {
             z += 1.0;
         }
         let main = pieces_of_floor.into_iter().max_by_key(|&(k, n)| (n, std::cmp::Reverse(k))).ok_or("nothing on the square can be walked on")?.0;
-        let mut ground = Ground { mesh, square, ways: Vec::new(), spots: Vec::new(), main };
+        let mut ground = Ground { mesh, square, ways: Vec::new(), spots: Vec::new(), main, doors: parts.doors.clone() };
 
         ground.ways = day.ways_in.iter().zip(&parts.from).map(|(w, from)| ground.way(w, (*from)?)).collect();
         ground.spots = day.places.iter().map(|p| ground.find(&p.find, parts)).collect();
@@ -188,6 +270,16 @@ impl Ground {
     pub fn open(&self, p: Vec2) -> bool {
         const E: f32 = 0.004;
         [(0.0, 0.0), (E, E), (-E, E), (E, -E), (-E, -E)].iter().any(|&(x, z)| self.mesh.poly_at(p + Vec2::new(x, z)).is_some_and(|k| self.mesh.component(k) == self.main))
+    }
+
+    /// True where a door's leaf comes past as it opens, to either side: a place to walk through and not to
+    /// stand in.
+    pub fn in_a_door(&self, p: Vec2) -> bool {
+        self.doors.iter().any(|d| {
+            let (along, wide) = ((d.edge - d.hinge) / d.wide(), d.wide());
+            let from = p - d.hinge;
+            from.length() < wide + BODY_RADIUS_M && from.dot(along) > -BODY_RADIUS_M
+        })
     }
 
     /// True when a body may walk straight from `a` to `b`.
@@ -288,7 +380,7 @@ impl Ground {
                 for (_, i, j) in order {
                     let p = Vec2::new(self.square.min.0 + i as f32 * GRID_M, self.square.min.1 + j as f32 * GRID_M);
                     let room_round = self.mesh.nearest_edge(p).is_none_or(|(_, far)| far + BODY_RADIUS_M >= *clear_m);
-                    if self.open(p) && room_round && mouths.iter().all(|m| m.distance(p) >= WAY_CLEAR_M) && kept.iter().all(|k| k.distance(p) >= *apart_m) {
+                    if self.open(p) && room_round && !self.in_a_door(p) && mouths.iter().all(|m| m.distance(p) >= WAY_CLEAR_M) && kept.iter().all(|k| k.distance(p) >= *apart_m) {
                         kept.push(p);
                     }
                 }
@@ -304,7 +396,7 @@ impl Ground {
         let n = (length / ALONG_M).floor().max(1.0);
         for i in 0..n as u32 {
             let along = a.lerp(b, (i as f32 + 0.5) / n);
-            let at = (0..6).map(|k| along + away * (off + BODY_RADIUS_M + 0.02 + k as f32 * 0.1)).find(|p| self.open(*p) && self.square.contains(p.x, p.y));
+            let at = (0..6).map(|k| along + away * (off + BODY_RADIUS_M + 0.02 + k as f32 * 0.1)).find(|p| self.open(*p) && self.square.contains(p.x, p.y) && !self.in_a_door(*p));
             out.extend(at.map(|at| Spot { at, toward: Some(-away) }));
         }
     }

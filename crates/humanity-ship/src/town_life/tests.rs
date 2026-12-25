@@ -5,11 +5,12 @@
 //! means a clean day. How the planner itself was seen to fail them is in the design page.
 
 use super::aside::{Aside, Planned};
-use super::ground::{sites, Ground, Parts};
+use super::ground::{sites, Ground, Parts, MORE_M, SHOULDER_HIGH_M, SHOULDER_M};
 use super::people::{person, residents, Folk};
 use super::plan::{block_of, people_at, Block, Here, Rhythm, Town, BLOCK_S};
 use super::{seed_of, TownDay, DEFAULT_LEVEL, FILE, FOLK_FILE};
 use crate::crowd_nav::{Footprint, BODY_RADIUS_M};
+use crate::door_panels::{feet_reach_door, ship_panel_placements, PanelPlacement};
 use crate::machines::MachineHome;
 use crate::ship_structure::{CorridorAxis, ShipStructure};
 use crate::wall_collision::{ship_sight_segments, ship_wall_segments, sight_blocked, WallSegment, EYE_HEIGHT_M};
@@ -131,6 +132,68 @@ fn in_a_wall(w: &World, people: &[Here], t: f64) -> Vec<String> {
             let d = f.distance(at.x, at.z);
             if d < least {
                 out.push(format!("{} (errand {}) is {d:.2} m from {id} at {:?} at {t:.1}", p.id, p.errand, p.feet));
+            }
+        }
+    }
+    out
+}
+
+/// How far `p` is from the line from `a` to `b`, and how far along it the nearest of it is, both metres.
+fn off_a_line(p: Vec2, a: Vec2, b: Vec2) -> (f32, f32) {
+    let along = if a == b { 0.0 } else { ((p - a).dot(b - a) / a.distance(b)).clamp(0.0, a.distance(b)) };
+    (p.distance(a + (b - a).normalize_or_zero() * along), along)
+}
+
+/// The doors on hinges near the town centre, as the game hangs them.
+fn hinged(w: &World) -> Vec<PanelPlacement> {
+    let near = |p: Vec3| p.x > -5.0 && p.x < 115.0 && p.z > -5.0 && p.z < 60.0;
+    let mut doors = ship_panel_placements(&w.ship);
+    doors.retain(|p| !p.is_window && p.style == "swing" && near(p.center - w.corner) && feet_reach_door(w.corner.y, p.center.y, p.center.y + p.size.y));
+    doors
+}
+
+/// People in or against a door that stands open to the one side or the other, and people standing where
+/// its leaf comes past: turned about its hinge here, as `door_anim::panel_motion` turns it, not by the
+/// walking map.
+fn in_a_door(w: &World, doors: &[PanelPlacement], people: &[Here], t: f64) -> Vec<String> {
+    let mut out = Vec::new();
+    for p in people {
+        let at = p.feet + w.corner;
+        for d in doors.iter().filter(|d| feet_reach_door(at.y, d.center.y, d.center.y + d.size.y)) {
+            let hinge = flat(d.hinge);
+            for side in [1.0f32, -1.0] {
+                let leaf = glam::Quat::from_rotation_y(side * std::f32::consts::FRAC_PI_2) * (d.center - d.hinge) * 2.0;
+                // A wide door has room beside its leaf for a shoulder and an arm.
+                let least = if d.size.x > 1.1 { SHOULDER_M - 0.1 } else { BODY_RADIUS_M - 0.08 };
+                let near = off_a_line(flat(at), hinge, hinge + flat(leaf)).0 - d.size.z * 0.5;
+                if near < least {
+                    out.push(format!("{} (errand {}) is {near:.2} m from the open door hinged at {:?} at {:?} at {t:.1}", p.id, p.errand, hinge - flat(w.corner), p.feet));
+                }
+            }
+            let from = flat(at) - hinge;
+            if p.pace < 0.02 && from.length() < d.size.x && from.dot(flat(d.center - d.hinge)) > 0.0 {
+                out.push(format!("{} (errand {}) stands in the way of the door hinged at {:?} at {:?} at {t:.1}", p.id, p.errand, hinge - flat(w.corner), p.feet));
+            }
+        }
+    }
+    out
+}
+
+/// People with a shoulder in a wall: nearer than its width to one as high as that, away from the wall's
+/// ends, where a doorway may be narrower. The ways in's own points (a stair, its glass door) are set by hand.
+fn shoulder_in_a_wall(w: &World, people: &[Here], t: f64) -> Vec<String> {
+    let ways: Vec<&Vec<Vec3>> = w.ground.ways.iter().flatten().flat_map(|w| [&w.come, &w.go]).collect();
+    let by_hand = |p: Vec3| ways.iter().any(|w| w.windows(2).any(|ab| off_a_line(flat(p), flat(ab[0]), flat(ab[1])).0 < 0.05));
+    let tall: Vec<&WallSegment> = w.walls.iter().filter(|s| s.stops_body(w.corner.y + EYE_HEIGHT_M) && s.y1 >= w.corner.y + SHOULDER_HIGH_M).collect();
+    let mut out = Vec::new();
+    for p in people.iter().filter(|p| p.feet.y.abs() < 0.05 && !by_hand(p.feet)) {
+        let me = flat(p.feet + w.corner);
+        for s in &tall {
+            let (a, b) = (Vec2::new(s.a.0, s.a.1), Vec2::new(s.b.0, s.b.1));
+            let (far, along) = off_a_line(me, a, b);
+            let near = far - s.half_thickness;
+            if near < SHOULDER_M - 0.1 && along > MORE_M && along < a.distance(b) - MORE_M {
+                out.push(format!("{} (errand {}) is {near:.2} m from the wall {:?} to {:?} at {:?} at {t:.1}", p.id, p.errand, a - flat(w.corner), b - flat(w.corner), p.feet));
             }
         }
     }
@@ -277,6 +340,39 @@ fn nobody_stands_in_a_wall_or_in_another_person() {
     assert!(most as f32 > 0.85 * told, "a busy evening was looked at: {most} people at the most, {told:.0} wanted");
     assert!(near.is_empty(), "people in people, {}", some(&near));
     assert!(wall.is_empty(), "people in walls, {}", some(&wall));
+}
+
+/// ROOM FOR A SHOULDER. In the picture tour of 2026-12-25 a head, a shoulder and a hand stuck out of the
+/// council chamber's door: it stood open in the room, and the walking map knew the doorway and not the
+/// leaf. So: over the evening's height nobody is in a door that stands open, to whichever side, nobody
+/// stands where one swings, and nobody has a shoulder in a wall.
+#[test]
+fn people_keep_a_shoulder_from_doors_and_walls() {
+    let w = world();
+    let doors = hinged(w);
+    let chamber = doors.iter().find(|d| (d.hinge - w.corner - Vec3::new(33.9, 0.0, 26.4)).length() < 0.1).expect("the council chamber's door onto the square");
+    let someone = |x: f32, z: f32| [Here { id: 1, errand: 0, feet: Vec3::new(x, 0.0, z), face: Vec2::Y, pace: 0.0, stopped: true }];
+    assert!(chamber.size.x > 2.0 && doors.len() >= 8, "a wide one, one of {}", doors.len());
+    assert_eq!(in_a_door(w, &doors, &someone(32.6, 26.5), 0.0).len(), 2, "the reader sees somebody in the leaf, and that they stand where it swings");
+    assert!(in_a_door(w, &doors, &someone(32.0, 24.6), 0.0).is_empty() && shoulder_in_a_wall(w, &someone(32.0, 24.6), 0.0).is_empty(), "and nothing of somebody well beside it");
+    assert_eq!(shoulder_in_a_wall(w, &someone(24.4, 27.0), 0.0).len(), 1, "and a shoulder in the chamber's back wall");
+
+    let (from, to) = (at_hour(18.35), at_hour(18.35) + 1200.0);
+    let about = blocks(&mut town(), busy(), from, to);
+    let (mut door, mut wall, mut inside) = (Vec::new(), Vec::new(), 0);
+    for i in 0..((to - from) * 2.0) as u32 {
+        let t = from + f64::from(i) * 0.5;
+        let people = people_at(&about, t);
+        // The chamber is a way through from the passage and the reading room to the square.
+        inside += people.iter().filter(|p| p.feet.x > 24.0 && p.feet.x < 34.0 && p.feet.z > 21.0 && p.feet.z < 34.0).count();
+        door.extend(in_a_door(w, &doors, &people, t));
+        if i % 4 == 0 {
+            wall.extend(shoulder_in_a_wall(w, &people, t));
+        }
+    }
+    assert!(inside > 100, "people walked through the chamber while this looked: {inside}");
+    assert!(door.is_empty(), "people in doors, {}", some(&door));
+    assert!(wall.is_empty(), "shoulders in walls, {}", some(&wall));
 }
 
 /// Every step from one quarter of a second to the next, over a whole day of the fewest people and over

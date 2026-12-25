@@ -625,7 +625,7 @@ impl Planner<'_> {
                 (0..n).map(|j| turn(first + j as f32 / n as f32)).map(|d| (spot.at + d * round, -d)).collect()
             }
         };
-        places.iter().all(|p| ground.open(p.0) && ground.square.contains(p.0.x, p.0.y)).then_some(Goal { places, toward: spot.toward })
+        places.iter().all(|p| ground.open(p.0) && ground.square.contains(p.0.x, p.0.y) && !ground.in_a_door(p.0)).then_some(Goal { places, toward: spot.toward })
     }
 
     /// The party's walk to a place and their while there. False when no place was to be had, and nothing
@@ -825,10 +825,10 @@ impl Planner<'_> {
             }
             let ends = keys.last().map_or(t, |k| k.0.t);
             let mut tries: Vec<Vec<Point>> = Vec::new();
-            // The last point of open floor before it, and a wait there.
+            // The last point of open floor before it, and a wait there, but never where a door swings.
             let Some(back) = (0..=p).rev().find(|&i| !points[i].fixed) else { return None };
             if points[p].fixed || points[q].fixed {
-                for wait in [1.2, 2.5, 5.0] {
+                for wait in [1.2, 2.5, 5.0].into_iter().filter(|_| !ground.in_a_door(flat(points[back].at))) {
                     let mut with = points.clone();
                     with[back].wait += wait;
                     tries.push(with);
@@ -856,7 +856,7 @@ impl Planner<'_> {
                         tries.extend(round(v));
                     }
                 }
-                for wait in [0.8, 1.6, 3.2] {
+                for wait in [0.8, 1.6, 3.2].into_iter().filter(|_| !ground.in_a_door(flat(a))) {
                     let mut with = points[..=i].to_vec();
                     with.push(Point { at: a, wait, fixed: false });
                     with.extend_from_slice(&points[i + 1..]);
