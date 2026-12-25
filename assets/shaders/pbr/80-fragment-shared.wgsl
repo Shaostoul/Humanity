@@ -517,6 +517,22 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
 }
 
+// ── THE ROOF IS A SKY BY DAY (2026-12-25, data/ship/sunline.ron `sky`) ──
+// The panes over a ring's deck are a little milky, so they shine, evenly in every direction, with the part of the
+// light from overhead that is theirs (`above` in ring_env holds it too). Seen from under them: from the axis' side
+// they are clear, and so the far side's, across the ring, are.
+fn ring_sky(p: vec3<f32>, to_eye: vec3<f32>) -> vec3<f32> {
+    let packed = u32(camera.ring_shade[1].w);
+    if (packed == 0u) {
+        return vec3<f32>(0.0);
+    }
+    let up = ring_up(p);
+    if (up.w < 0.5 || dot(to_eye, up.xyz) > 0.0) {
+        return vec3<f32>(0.0);
+    }
+    return camera.ring_shade[0].rgb * vec3<f32>(vec3<u32>(packed >> 16u, (packed >> 8u) & 255u, packed & 255u)) / 255.0;
+}
+
 // ── THE STRIP OF LIGHT HAS A LENGTH (2026-12-24) ──
 // The key light above is the strip taken as the one point of the axis straight overhead, so a wall that faces
 // ALONG the ship got none of the ship's own day: its light was the floor's, green over gardens. A strip that
