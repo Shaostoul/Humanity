@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 360" width="2400" height="360">
+<!-- The ground behind the hens' sign (the map of the ship's homes, until homes open on Flood Day). It is laid so
+     that it covers its box with its bottom middle on the box's, so a narrow box shows the middle of it. -->
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ee"/><stop offset="1" stop-color="#e9f8ef"/></linearGradient>
+<pattern id="tape" width="44" height="60" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><rect width="44" height="60" fill="#ffd23c"/><rect width="22" height="60" fill="#26262c"/></pattern>
+</defs>
+<rect width="2400" height="360" fill="url(#sky)"/>
+<path d="M0 170Q300 70 640 150T1240 120T1840 140T2400 120V360H0Z" fill="#a9dca0"/>
+<g fill="#fdfdf6"><path d="M150 128h52v32h-52zM420 104h52v32h-52zM760 150h52v32h-52zM1010 134h52v32h-52zM1170 122h52v32h-52zM1420 98h52v32h-52zM1690 118h52v32h-52zM1960 146h52v32h-52zM2230 124h52v32h-52z"/></g>
+<g fill="#e8745a"><path d="M142 130l34-27 34 27zM412 106l34-27 34 27zM752 152l34-27 34 27zM1002 136l34-27 34 27zM1162 124l34-27 34 27zM1412 100l34-27 34 27zM1682 120l34-27 34 27zM1952 148l34-27 34 27zM2222 126l34-27 34 27z"/></g>
+<path d="M0 230Q500 150 1200 215T2400 200V360H0Z" fill="#6fbf6b"/>
+<path d="M0 285Q700 235 1200 268T2400 262V360H0Z" fill="#58a95a"/>
+<path d="M0 306Q600 288 1200 304T2400 300V326Q1800 314 1200 330T0 332Z" fill="url(#tape)" stroke="#1d1d22" stroke-width="2"/>
+</svg>

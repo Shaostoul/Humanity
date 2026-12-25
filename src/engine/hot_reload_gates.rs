@@ -186,6 +186,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::gui::widgets::icons::pictures::FOLDER)) {
         crate::gui::widgets::icons::pictures::changed();
     }
+    // The pictures that stand on pages, data/gui/pictures/ (gui/widgets/drawing.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::gui::widgets::drawing::FOLDER)) {
+        crate::gui::widgets::drawing::changed();
+    }
     let saved = |file: &str| changes.iter().any(|c| c.replace('\\', "/").ends_with(file));
     // The Theme page's ready-made looks and themes (gui/theme/ready.rs), the person's own themes (share.rs), and
     // the patterns and pictures behind the pages (ground.rs).
