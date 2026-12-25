@@ -255,14 +255,18 @@ impl Net {
         }
         // From every crossing of each town's own street, and of the street past the town centres.
         let middle = (g.mid_pair() as usize + 1).min(s.pairs);
-        let own = (0..towns as usize).map(|t| (t * s.blocks + towns as usize / 2) / towns as usize % s.blocks);
-        let from: Vec<usize> = own.flat_map(|m| (0..=s.pairs).map(move |k| (m, k))).chain((0..s.blocks).map(|m| (m, middle))).map(|(m, k)| s.crossing(m, k)).collect();
+        let own: Vec<usize> = (0..towns as usize).map(|t| (t * s.blocks + towns as usize / 2) / towns as usize % s.blocks).collect();
+        // The streets that carry the whole bundle.
+        let mut trunk = vec![false; out.pieces.len()];
+        own.iter().for_each(|m| (0..s.pairs).for_each(|k| trunk[s.main(*m, k)] = true));
+        (0..s.blocks).for_each(|m| trunk[s.round(m, middle)] = true);
+        let from: Vec<usize> = own.iter().flat_map(|m| (0..=s.pairs).map(move |k| (*m, k))).chain((0..s.blocks).map(|m| (m, middle))).map(|(m, k)| s.crossing(m, k)).collect();
         for (n, line) in ways.lines.iter().enumerate() {
             let doors: Vec<(usize, u8)> = match &line.to {
                 To::Place(name) => places.get(name).into_iter().flatten().map(|d| s.door(*d)).collect(),
                 To::Home => home.into_iter().map(|d| s.door(d)).collect(),
             };
-            let (far, steps) = s.steps(&doors);
+            let (far, steps) = s.steps(&doors, &trunk);
             let mut walk = |mut here: usize| {
                 // Every step is nearer the door, so this ends.
                 while let Some(step) = steps[here] {
@@ -308,18 +312,19 @@ fn joined(was: u8, step: Step) -> u8 {
 }
 
 impl Streets {
-    /// How far every crossing is from the nearest of these doors, millimetres, and the next step on the shortest way there.
-    fn steps(&self, doors: &[(usize, u8)]) -> (Vec<u64>, Vec<Option<Step>>) {
+    /// How far every crossing is from the nearest of these doors, and the next step on the shortest way there. Of many
+    /// ways as short it is the one that keeps to the streets of the `trunk`, which count as a hundredth shorter than they are.
+    fn steps(&self, doors: &[(usize, u8)], trunk: &[bool]) -> (Vec<u64>, Vec<Option<Step>>) {
         let n = self.blocks * (self.pairs + 1);
         let (mut far, mut steps) = (vec![u64::MAX; n], vec![None; n]);
         let mut next = BinaryHeap::new();
-        let mm = |m: f64| (m * 1000.0) as u64;
+        let cost = |piece: usize, m: f64| (m * if trunk[piece] { 990.0 } else { 1000.0 }) as u64;
         let mut seen = std::collections::HashSet::new();
         // A piece has room for one door of a line.
         for &(piece, place) in doors.iter().filter(|d| seen.insert(d.0)) {
             let (first, last, long) = self.ends(piece);
             let share = (f64::from(place) + 0.5) / f64::from(DOORS);
-            for (crossing, on, d) in [(first, true, mm(long * share)), (last, false, mm(long * (1.0 - share)))] {
+            for (crossing, on, d) in [(first, true, cost(piece, long * share)), (last, false, cost(piece, long * (1.0 - share)))] {
                 if d < far[crossing] {
                     far[crossing] = d;
                     steps[crossing] = Some(Step { piece, on, door: Some(place) });
@@ -334,7 +339,7 @@ impl Streets {
             for (piece, starts) in self.at(here) {
                 let (first, last, long) = self.ends(piece);
                 let there = if starts { last } else { first };
-                let d = d + mm(long);
+                let d = d + cost(piece, long);
                 if d < far[there] {
                     far[there] = d;
                     // From there it is walked back when it starts here.

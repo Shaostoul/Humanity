@@ -175,15 +175,15 @@ fn way_draw(ways: u32, n: u32, u: f32, s: f32, long: f32, wide: vec2<f32>, off: 
     return out;
 }
 
-// Where a spot of a crossing lies on the way from arm `a` of it to arm `b`: to the side, along, and how long that way is. The
-// arms: 0 and 1 the Main street before and after it, 2 and 3 the other street. `x` runs with the Main street
+// Where a spot of a crossing lies on the way from arm `a` of it to arm `b`: to the side, along, how long that way is, and
+// how much its side lies along the Main street (0 where the way itself does, 1 where it crosses it). The arms: 0 and 1 the Main street before and after it, 2 and 3 the other street. `x` runs with the Main street
 // and `y` with the other; `lane`: how far across the first the line lies, and across the second; `size` the crossing's.
-fn way_turn(x: f32, y: f32, size: vec2<f32>, lane: vec2<f32>, a: u32, b: u32) -> vec3<f32> {
+fn way_turn(x: f32, y: f32, size: vec2<f32>, lane: vec2<f32>, a: u32, b: u32) -> vec4<f32> {
     if (a < 2u && b < 2u) {
-        return vec3<f32>(y - lane.x, select(size.y - x, x, a == 0u), size.y);
+        return vec4<f32>(y - lane.x, select(size.y - x, x, a == 0u), size.y, 0.0);
     }
     if (a > 1u && b > 1u) {
-        return vec3<f32>(x - lane.y, select(size.x - y, y, a == 2u), size.x);
+        return vec4<f32>(x - lane.y, select(size.x - y, y, a == 2u), size.x, 1.0);
     }
     // Round a corner, from the Main street's arm to the other's.
     let r = 0.35;
@@ -195,13 +195,16 @@ fn way_turn(x: f32, y: f32, size: vec2<f32>, lane: vec2<f32>, a: u32, b: u32) ->
     let bend = r * 1.5707963;
     let long = first + bend + last;
     var on = vec2<f32>(-q.x, first + bend + q.y - r);
+    var aside = 1.0;
     if (q.x < r && q.y < r) {
         let v = q - r;
         on = vec2<f32>(length(v) - r, first + r * clamp(atan2(-v.x, -v.y), 0.0, 1.5707963));
+        aside = clamp(-v.x / max(length(v), 1.0e-4), 0.0, 1.0);
     } else if (q.x >= q.y) {
         on = vec2<f32>(-q.y, first + r - q.x);
+        aside = 0.0;
     }
-    return vec3<f32>(on.x, select(long - on.y, on.y, a < 2u), long);
+    return vec4<f32>(on.x, select(long - on.y, on.y, a < 2u), long, aside);
 }
 
 // `laid` with the lines that lie here. `kind`: a Main street (0), one round the ring (1) or where they cross (2); `at` across it
@@ -263,7 +266,6 @@ fn way_lines(ways: u32, table: u32, kind: u32, at: vec2<f32>, size: vec2<f32>, n
     if (before.x + before.y + after.x + after.y + left.x + left.y + right.x + right.y == 0u) {
         return laid;
     }
-    let px = vec2<f32>(max(wide.x, wide.y));
     for (var n = 0u; n < u32(head.x); n = n + 1u) {
         // Which way it leads in each, 1: away from here.
         let away = vec4<f32>(-way_leads(way_code(before, n), 1.0), way_leads(way_code(after, n), 0.0), -way_leads(way_code(left, n), 1.0), way_leads(way_code(right, n), 0.0));
@@ -278,7 +280,7 @@ fn way_lines(ways: u32, table: u32, kind: u32, at: vec2<f32>, size: vec2<f32>, n
             continue;
         }
         // The nearest of the ways through.
-        var best = vec3<f32>(9.0, 0.0, 1.0);
+        var best = vec4<f32>(9.0, 0.0, 1.0, 0.0);
         for (var a = 0u; a < 4u; a = a + 1u) {
             let comes = select(select(away.x, away.y, a == 1u), select(away.z, away.w, a == 3u), a > 1u) < 0.0;
             if (comes && a != on) {
@@ -288,6 +290,9 @@ fn way_lines(ways: u32, table: u32, kind: u32, at: vec2<f32>, size: vec2<f32>, n
                 }
             }
         }
+        // A pixel reaches further along the street than across it: this far to the line's side, and along the line.
+        let turned = vec2<f32>(sqrt(1.0 - best.w * best.w), best.w);
+        let px = vec2<f32>(length(turned * wide), length(turned.yx * wide));
         if (abs(best.x) < WAY_RIM + px.x) {
             out = way_draw(ways, n, best.x, best.y, best.z, px, 9.0, 0.0, 0.0, part, out);
         }

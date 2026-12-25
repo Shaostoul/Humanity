@@ -79,7 +79,8 @@ fn following_a_line_leads_to_the_nearest_door() {
             To::Home => vec![home],
         };
         assert!(!doors.is_empty());
-        for m in (0..s.blocks).step_by(s.blocks / 8) {
+        // Each town's own Main street: eight of them, evenly round.
+        for m in (0..8).map(|t| (t as f64 * s.blocks as f64 / 8.0).round() as usize) {
             for k in 0..=s.pairs {
                 let nearest = doors.iter().map(|d| apart((m, k), *d)).fold(f64::MAX, f64::min);
                 let (mut here, mut gone) = (s.crossing(m, k), 0.0);
@@ -98,8 +99,9 @@ fn following_a_line_leads_to_the_nearest_door() {
                     here = if starts { last } else { first };
                 };
                 assert!(doors.iter().any(|d| { let (piece, place) = s.door(*d); piece == door.0 && (f64::from(place) + 0.5) / f64::from(DOORS) == door.1 }), "line {n} ends at no door of its place");
-                // A door's place is rounded to 1.3 m, and the crossings' width is not in the shares.
-                assert!((gone - nearest).abs() < 6.0, "line {n} from {m}, {k}: {gone:.0} m, the nearest is {nearest:.0} m away");
+                // A door's place is rounded to 1.3 m, and the crossings' width is not in the shares. To keep to the streets
+                // that carry them all it may go a hundredth further.
+                assert!(gone > nearest - 6.0 && gone < nearest * 1.011 + 6.0, "line {n} from {m}, {k}: {gone:.0} m, the nearest is {nearest:.0} m away");
             }
         }
         // And from their own front door, whatever street that is on.
@@ -109,6 +111,7 @@ fn following_a_line_leads_to_the_nearest_door() {
 }
 
 /// QUIET STREETS STAY QUIET, and nobody else's computer has the line to your home.
+/// Seen red (2026-12-24), when a way took any of the streets that were as short: "54% of the streets have lines".
 #[test]
 fn most_streets_have_no_line_and_a_home_is_not_told() {
     let (plan, places) = the_ring();
