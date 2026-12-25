@@ -63,8 +63,19 @@ $b.Save($Shot)
 $id = [uint32]0; $scaled = -1; [void][W]::GetWindowThreadProcessId($w, [ref]$id)
 [void][W]::GetProcessDpiAwareness([W]::OpenProcess(0x1400, $false, $id), [ref]$scaled)
 if ($scaled -ne 2) { Write-Error "the program is not made for a scaled screen: $scaled"; exit 1 }
-[Console]::Out.Write($s.ToString())
 $at = [W]::GetDlgItem($w, $Button)
+if ($at -eq [IntPtr]::Zero -and $Button -ne 1) {
+  # Not a message box: Windows' window with named buttons, whose words only a screen reader's way in gives.
+  Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+  $all = [Windows.Automation.AutomationElement]::FromHandle($w).FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current }
+  $said = ($all | Where-Object { $_.AutomationId -eq 'ContentText' } | ForEach-Object { $_.Name }) -join ' '
+  $named = $all | Where-Object { $_.AutomationId -eq "CommandButton_$Button" }
+  if (-not $named) { Write-Error "no button $Button among: $(($all | ForEach-Object { $_.AutomationId + '=' + $_.Name }) -join '; ')"; exit 1 }
+  [Console]::Out.Write($said + [char]10 + ((6, 7 | ForEach-Object { $id = "CommandButton_$_"; '[' + ($all | Where-Object { $_.AutomationId -eq $id } | Select-Object -First 1).Name + ']' }) -join ' '))
+  [void][W]::PostMessageW($w, 0x466, [IntPtr]$Button, [IntPtr]::Zero)
+  exit 0
+}
+[Console]::Out.Write($s.ToString())
 if ($at -eq [IntPtr]::Zero -and $Button -eq 1) { $at = [W]::GetDlgItem($w, 2) }
 if ($at -eq [IntPtr]::Zero) { Write-Error "no button $Button"; exit 1 }
 [void][W]::PostMessageW($at, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero)
@@ -155,7 +166,7 @@ const CASES = {
     assert.strictEqual(yes.code, 0);
     await pc.lastRan('0.1600.0 started', '0.1600.0 ended');
     const copy = path.join(pc.data, 'backups', 'before-going-back-from-0.1601.0');
-    assert.ok(yes.said[0].includes(copy) && yes.said[0].includes('0.1600.0'), yes.said[0]);
+    assert.ok(yes.said[0].endsWith('[Go back to 0.1600.0] [Keep 0.1601.0]') && !yes.said[0].includes(copy), yes.said[0]);
     assert.strictEqual(fs.readFileSync(path.join(copy, 'saves', 'home.ron'), 'utf8'), 'a save');
     assert.strictEqual(fs.readFileSync(path.join(copy, 'saves', 'things.db-wal'), 'utf8'), 'what was written last');
     assert.ok(fs.existsSync(path.join(copy, 'saves', 'things.db')) && fs.existsSync(path.join(copy, 'config.json')));
@@ -193,7 +204,7 @@ const CASES = {
       if (how === 'missing') fs.rmSync(pc.part('0.1601.0'));
       else fs.truncateSync(pc.part('0.1601.0'), 5000);
       const { code, said } = await pc.start({ press: [[WORDS.en.title, YES]] });
-      assert.ok(code === 0 && said[0].includes(words), `${how}: ${code} ${said[0]}`);
+      assert.ok(code === 0 && said[0].includes(words) && said[0].endsWith('[Not now]'), `${how}: ${code} ${said[0]}`);
       await pc.lastRan('0.1600.0 started', '0.1600.0 ended');
     }
   },
@@ -226,7 +237,7 @@ const CASES = {
     const whole = t.release('0.1600.0');
     fs.writeFileSync(pc.exe, whole.subarray(0, whole.length - 1000));
     const cut = await pc.start({ press: [[WORDS.en.cannot_start, NO]] });
-    assert.ok(cut.code === 1 && cut.said[0].includes('not complete') && cut.said[0].includes('united-humanity.us/download'), cut.said[0]);
+    assert.ok(cut.code === 1 && cut.said[0].includes('not complete') && cut.said[0].includes('united-humanity.us/download') && cut.said[0].endsWith(`[${WORDS.en.open_page}] [${WORDS.en.close}]`), cut.said[0]);
     const quiet = await pc.start({ args: ['--background'] });
     assert.ok(quiet.code === 1 && quiet.out.includes('not complete'), `the base service at sign-in: ${JSON.stringify(quiet)}`);
     const rig = await pc.start({ env: { HUMANITY_NO_HANDOFF: '1' } });
@@ -248,7 +259,7 @@ const CASES = {
     pc.update('0.1601.0', '0.1600.0');
     fs.rmSync(pc.part('0.1601.0'));
     const { said } = await pc.start({ press: [[WORDS.zh.title, NO]] });
-    assert.ok(said[0].includes(WORDS.zh.missing) && !/\{\{/.test(said[0]), said[0]);
+    assert.ok(said[0].includes(WORDS.zh.missing) && !/\{\{/.test(said[0]) && said[0].endsWith(`[换回 0.1600.0] [${WORDS.zh.not_now}]`), said[0]);
     // Nothing to go back to: the part before is gone, and the exe, which holds that version too, is cut short.
     fs.rmSync(pc.part('0.1600.0'));
     fs.truncateSync(pc.exe, fs.statSync(pc.exe).size - 1000);

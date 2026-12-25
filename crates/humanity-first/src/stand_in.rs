@@ -4,7 +4,7 @@
 //! engine's own calls (src/program.rs).
 
 use humanity_core::storage;
-use crate::way_back::{Start, AT_START};
+use crate::way_back::Start;
 
 /// The version, which the script writes into a copy of the library.
 #[used]
@@ -34,7 +34,7 @@ pub extern "C" fn hos_program() -> i32 {
         return 0;
     }
     if !args.is_empty() {
-        say(&format!("{version} {}", args.join(" ").replace(AT_START, "")));
+        say(&format!("{version} {}", args.join(" ")));
         return 0;
     }
     let start = Start::begin(version);

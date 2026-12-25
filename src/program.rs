@@ -85,12 +85,11 @@ pub fn main() {
             std::process::exit(base::run_background(args.iter().any(|a| a == "--for-game"), person));
         }
         // "Go back to the version before" (2026-12-23, crates/humanity-first, way_back.rs): asked by the icon beside
-        // the clock, or by the game as it starts (`--at-start`), in a program run of its own. In two parts the small
+        // the clock, or by the game as it starts, in a program run of its own. In two parts the small
         // program answers it, and it never comes here.
         if args.iter().any(|a| a == way_back::FLAG) {
             crate::engine::engine_boot::work_beside_the_data();
-            let at_start = args.iter().any(|a| a == way_back::AT_START);
-            std::process::exit(way_back::run(&humanity_first::Place::here(), VERSION, at_start, base::cli::stop_and_wait));
+            std::process::exit(way_back::run(&humanity_first::Place::here(), VERSION, base::cli::stop_and_wait));
         }
         if args.iter().any(|a| a == "--base-selftest") {
             std::process::exit(base::selftest());

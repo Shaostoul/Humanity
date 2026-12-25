@@ -206,10 +206,10 @@ again by itself, you can go back:
 - **From the icon beside the clock**: after it has closed by itself twice, right-click the icon and choose
   **Go back to the version before**.
 
-It always asks first. When you press **Yes**, it first makes a copy of your files, saves and messages, and the
-question says in which folder. What you made with the newer version stays on your computer, but the older
-one may not be able to read all of it; that is what the copy is for. The version you went back from is not
-installed by itself again.
+It always asks first, and its buttons name both versions. When you choose to go back, it first makes a copy of your
+files, saves and messages; **Settings > Updates** then shows in which folder. What you made with the newer
+version stays on your computer, but the older one may not be able to read all of it; that is what the copy is for. The
+version you went back from is not installed by itself again.
 
 **If nothing opens at all**, download the version you had:
 

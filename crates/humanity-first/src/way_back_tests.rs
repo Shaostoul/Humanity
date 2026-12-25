@@ -293,23 +293,28 @@ fn person_in(dir: &Path) -> Person {
     Person { folders: vec![("saves", me.join("saves")), ("dms", me.join("dms"))], settings: me, backups: dir.join("backups") }
 }
 
-/// The question names the version, the one before it and the copy's folder, says why it is asked, and what No does.
+/// The question names the version and the one before it, says why it is asked, and holds no folder's path, which broke it
+/// up on a real screen (the operator's, 2026-12-24); each button says which version it leaves in place.
 #[test]
 fn the_question_says_what_happens_to_the_persons_things() {
     let record = Record { version: "0.1600.9".into(), before: "0.1600.8".into(), ..Record::default() };
-    let ask = |record: &Record, because| question(record, Path::new("the-copy"), &because);
-    let (icon, start) = (ask(&record, Because::Stopped { at_start: false }), ask(&record, Because::Stopped { at_start: true }));
-    let broken = ask(&record, Because::Broken(fault_words(Fault::Damaged)));
-    for said in [&icon, &start, &broken] {
-        for part in ["0.1600.9", "0.1600.8", "the-copy"] {
+    let damaged = Because::Broken(fault_words(Fault::Damaged));
+    let (crashed, broken) = (question(&record, &Because::Stopped), question(&record, &damaged));
+    for said in [&crashed, &broken] {
+        for part in ["0.1600.9", "0.1600.8", "Settings > Updates"] {
             assert!(said.contains(part), "{part} is not in: {said}");
         }
         assert!(!said.contains("{{"), "a word left unfilled: {said}");
+        assert!(!said.contains(['/', '\\']), "a path in the question: {said}");
     }
-    assert!(icon.ends_with(t("way_back.no_nothing")) && icon != start, "No is not said for what it does: {icon} / {start}");
-    assert!(broken.contains(t("way_back.damaged")) && broken.ends_with(t("way_back.no_nothing")), "{broken}");
+    assert!(broken.contains(t("way_back.damaged")), "{broken}");
+    let named = |yes: &str, no: &str| (yes.to_string(), no.to_string());
+    assert_eq!(buttons(&record, &Because::Stopped), named("Go back to 0.1600.8", "Keep 0.1600.9"));
+    assert_eq!(buttons(&record, &damaged), named("Go back to 0.1600.8", "Not now"), "one that cannot start is not kept");
     // An update from a version that wrote nothing down: its number is not known, and the question does not leave a gap.
-    let unknown = ask(&Record { before: String::new(), ..record }, Because::Stopped { at_start: false });
+    let record = Record { before: String::new(), ..record };
+    let unknown = question(&record, &Because::Stopped);
+    assert_eq!(buttons(&record, &Because::Stopped), named("Go back", "Keep 0.1600.9"));
     for part in [t("way_back.back_unknown"), t("way_back.again_asks")] {
         assert!(unknown.contains(part) && !unknown.contains("{{"), "{unknown}");
     }

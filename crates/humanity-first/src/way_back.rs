@@ -31,8 +31,6 @@ use crate::{pack, whole};
 
 /// The program run of its own that asks and goes back.
 pub const FLAG: &str = "--way-back";
-/// With [`FLAG`]: the game asks as it starts, so No goes on starting it.
-pub const AT_START: &str = "--at-start";
 
 /// Set, this boot runs exactly the program it was started from and asks nothing: a rig's, `just launch-bg`'s.
 pub const NO_HANDOFF_ENV: &str = "HUMANITY_NO_HANDOFF";
@@ -189,7 +187,7 @@ impl Start {
     pub fn begin(running: &'static str) -> Start {
         let place = Place::here();
         let due = starting(&place, running) && asked_by_a_person();
-        let asked = || std::process::Command::new(&place.exe).args([FLAG, AT_START]).status();
+        let asked = || std::process::Command::new(&place.exe).arg(FLAG).status();
         let went_back = due && asked().is_ok_and(|s| s.success());
         Start { place, running, went_back }
     }
@@ -319,8 +317,8 @@ fn put_back(place: &Place, mut record: Record, copy: Option<PathBuf>) -> Result<
 
 /// Why going back is offered.
 pub enum Because {
-    /// It stopped unexpectedly, more than once; and whether a start asks, so No goes on with it.
-    Stopped { at_start: bool },
+    /// It stopped unexpectedly, more than once.
+    Stopped,
     /// Its big part cannot be used.
     Broken(String),
 }
@@ -334,10 +332,10 @@ pub fn fault_words(fault: Fault) -> String {
 }
 
 /// The question's words.
-fn question(record: &Record, copy: &Path, because: &Because) -> String {
+fn question(record: &Record, because: &Because) -> String {
     let version: (&str, &dyn std::fmt::Display) = ("version", &record.version);
     let what = match because {
-        Because::Stopped { .. } => tf("way_back.stopped", &[version]),
+        Because::Stopped => tf("way_back.stopped", &[version]),
         Because::Broken(why) => tf("way_back.broken", &[version, ("why", why)]),
     };
     let (back, again) = if kept_nothing_down(record) {
@@ -345,11 +343,17 @@ fn question(record: &Record, copy: &Path, because: &Because) -> String {
     } else {
         (tf("way_back.back", &[("before", &record.before)]), tf("way_back.again_not", &[version]))
     };
+    tf("way_back.question", &[("what", &what), ("back", &back), version, ("again", &again)])
+}
+
+/// What its two buttons say: which version each of them leaves in place. One that cannot start is not kept, only left.
+fn buttons(record: &Record, because: &Because) -> (String, String) {
+    let yes = if kept_nothing_down(record) { t("way_back.yes_unknown").to_string() } else { tf("way_back.yes", &[("before", &record.before)]) };
     let no = match because {
-        Because::Stopped { at_start: true } => tf("way_back.no_start", &[version]),
-        _ => t("way_back.no_nothing").to_string(),
+        Because::Stopped => tf("way_back.no", &[("version", &record.version)]),
+        Because::Broken(_) => t("way_back.not_now").to_string(),
     };
-    tf("way_back.question", &[("what", &what), ("back", &back), version, ("folder", &copy.display()), ("again", &again), ("no", &no)])
+    (yes, no)
 }
 
 /// What came of offering to go back.
@@ -372,7 +376,8 @@ pub fn offer(place: &Place, record: &Record, because: Because, stop_others: impl
     }
     let person = Person::here();
     let copy = person.copy_folder(&record.version);
-    match ask(t("way_back.title"), &question(record, &copy, &because), Some((t("way_back.yes"), t("way_back.no")))) {
+    let (yes, no) = buttons(record, &because);
+    match ask(t("way_back.title"), &question(record, &because), Some((&yes, &no))) {
         Some(true) => {}
         Some(false) => return Answer::Stays,
         None => {
@@ -391,12 +396,12 @@ pub fn offer(place: &Place, record: &Record, because: Because, stop_others: impl
 
 /// `HumanityOS --way-back` for the version `running`. The exit code: 0 when it went back (the version before is
 /// starting), 1 when not.
-pub fn run(place: &Place, running: &str, at_start: bool, stop_others: impl FnOnce() -> Result<(), String>) -> i32 {
+pub fn run(place: &Place, running: &str, stop_others: impl FnOnce() -> Result<(), String>) -> i32 {
     let Some(record) = troubled(place, running) else {
         eprintln!("[Way back] there is no version to go back to, or this one has ended well");
         return 1;
     };
-    i32::from(offer(place, &record, Because::Stopped { at_start }, stop_others) != Answer::WentBack)
+    i32::from(offer(place, &record, Because::Stopped, stop_others) != Answer::WentBack)
 }
 
 /// The words in the person's language: the one in their settings, else English.

@@ -38,8 +38,8 @@ about going back to the version before (BUG-713 to BUG-715) is done, its Chinese
 - Size, on the download page: "About 45 MB to download (it was 175). HumanityOS unpacks itself the first time it
   starts, and keeps the version before each update, so it takes about 230 MB on the disk and about 400 later."
 - The question, in the help: "If HumanityOS asks whether to go back to the version before, the new version has stopped
-  several times in a row or its file is damaged. Yes first makes a copy of your files, saves and messages, then opens
-  the version you had before. No changes nothing, and it asks again next time."
+  several times in a row or its file is damaged. Going back first makes a copy of your files, saves and messages, then
+  opens the version you had before. Keeping the new one changes nothing, and it asks again next time."
 Updated in the commit, English and Chinese: getting-started.md. English: updater.md, config-and-data-folders.md, platforms.md,
 release.md, updater-testing.md, FEATURES.md, the crate card. Left: the how-tos and data/help/, if one says that the
 program is one file or names `HumanityOS.exe.old`; docs/OVERVIEW.md ("One program") may stay as it is, since both parts

@@ -1,8 +1,8 @@
 //! A QUESTION IN THE SYSTEM'S OWN PLAIN WINDOW: no graphics card, no font, nothing of HumanityOS's own that a fault
 //! could have taken along. And one line in as plain a window, while the big part is taken out ([`showing`]).
 
-/// Ask `text` in the system's own plain window, with `buttons` (yes, no) or just OK. No is the answer Enter
-/// gives. `Some(true)` for yes; `None` where the system has no such window.
+/// Ask `text` in the system's own plain window, with `buttons` named for what they do (yes, no) or just OK. No is the
+/// answer Enter and a closed window give. `Some(true)` for yes; `None` where the system has no such window.
 #[cfg(windows)]
 pub fn ask(title: &str, text: &str, buttons: Option<(&str, &str)>) -> Option<bool> {
     #[link(name = "user32")]
@@ -13,9 +13,106 @@ pub fn ask(title: &str, text: &str, buttons: Option<(&str, &str)>) -> Option<boo
     let kind = if buttons.is_some() { 0x4 | 0x100 } else { 0 } | 0x30 | 0x1_0000 | 0x4_0000;
     let wide = |s: &str| s.encode_utf16().chain(Some(0)).collect::<Vec<u16>>();
     let (text, title) = (wide(text), wide(title));
+    if let Some(answer) = buttons.and_then(|(yes, no)| named(&title, &text, &wide(yes), &wide(no))) {
+        return Some(answer);
+    }
     // SAFETY: two zero-ended texts that live past the call; no owner window.
     let pressed = unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), title.as_ptr(), kind) };
     (pressed != 0).then_some(pressed == 6) // IDYES
+}
+
+/// Windows' own window with buttons that carry words (its message box knows only Yes and No, in Windows' language). It comes
+/// with the present-day controls, which build.rs asks for; `None` where they are not there. Loaded only for a question, so
+/// a start without one does not wait for it.
+#[cfg(windows)]
+fn named(title: &[u16], text: &[u16], yes: &[u16], no: &[u16]) -> Option<bool> {
+    use core::ffi::c_void;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn LoadLibraryW(name: *const u16) -> *mut c_void;
+        fn GetProcAddress(module: *mut c_void, name: *const core::ffi::c_char) -> *mut c_void;
+    }
+    #[link(name = "user32")]
+    extern "system" {
+        fn SetWindowPos(window: *mut c_void, after: isize, x: i32, y: i32, w: i32, h: i32, flags: u32) -> i32;
+        fn SetForegroundWindow(window: *mut c_void) -> i32;
+    }
+    // TASKDIALOG_BUTTON and TASKDIALOGCONFIG of commctrl.h, which packs both.
+    #[repr(C, packed)]
+    struct Button(i32, *const u16);
+    #[repr(C, packed)]
+    struct Dialog {
+        size: u32,
+        parent_and_module: [usize; 2],
+        flags: u32,
+        common_buttons: u32,
+        title: *const u16,
+        icon: usize,
+        headline: usize,
+        text: *const u16,
+        buttons: u32,
+        button: *const Button,
+        default: i32,
+        radio_buttons: u32,
+        radio_button: usize,
+        radio_default: i32,
+        check_expand_and_footer: [usize; 6],
+        told: extern "system" fn(*mut c_void, u32, usize, isize, isize) -> i32,
+        told_too: isize,
+        width: u32,
+    }
+    #[cfg(target_pointer_width = "64")]
+    const _: () = assert!(size_of::<Dialog>() == 160 && size_of::<Button>() == 12);
+    /// TDN_CREATED: over the other windows and in front, as the message box is (HWND_TOPMOST; SWP_NOSIZE | SWP_NOMOVE).
+    extern "system" fn told(window: *mut c_void, what: u32, _: usize, _: isize, _: isize) -> i32 {
+        if what == 0 {
+            // SAFETY: the window Windows just made and named.
+            unsafe {
+                SetWindowPos(window, -1, 0, 0, 0, 0, 3);
+                SetForegroundWindow(window);
+            }
+        }
+        0
+    }
+    const YES: i32 = 6;
+    const NO: i32 = 7;
+    let library: Vec<u16> = "comctl32.dll\0".encode_utf16().collect();
+    let two = [Button(YES, yes.as_ptr()), Button(NO, no.as_ptr())];
+    let dialog = Dialog {
+        size: size_of::<Dialog>() as u32,
+        parent_and_module: [0; 2],
+        flags: 0x8 | 0x100_0000, // it may be closed (that is No), and is as wide as its words need
+        common_buttons: 0,
+        title: title.as_ptr(),
+        icon: 0xFFFF, // TD_WARNING_ICON
+        headline: 0,
+        text: text.as_ptr(),
+        buttons: 2,
+        button: two.as_ptr(),
+        default: NO,
+        radio_buttons: 0,
+        radio_button: 0,
+        radio_default: 0,
+        check_expand_and_footer: [0; 6],
+        told,
+        told_too: 0,
+        width: 0,
+    };
+    let mut pressed = 0;
+    // SAFETY: zero-ended texts and the two structures live past the call, and are laid out as Windows' own header lays them
+    // out; the address asked for is of the function named, whose shape this is.
+    unsafe {
+        let module = LoadLibraryW(library.as_ptr());
+        let show = if module.is_null() { std::ptr::null_mut() } else { GetProcAddress(module, c"TaskDialogIndirect".as_ptr()) };
+        if show.is_null() {
+            return None;
+        }
+        let show: extern "system" fn(*const Dialog, *mut i32, *mut i32, *mut i32) -> i32 = std::mem::transmute(show);
+        if show(&dialog, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut()) < 0 {
+            return None;
+        }
+    }
+    Some(pressed == YES)
 }
 
 /// Do `work`, with `text` in a small plain window in the middle of the screen once it takes longer than a moment, so a

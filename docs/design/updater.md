@@ -205,10 +205,10 @@ Three places offer it, each with the version before still there:
 - **the small program at once**, when the big part cannot be used.
 
 The question runs apart from the game: in the small program, or as one file in a short program of its own,
-`HumanityOS --way-back`, so that a fault in the game or the base service does not reach it. It asks in the system's own plain window (Windows' message box, macOS' `osascript`, `zenity`
-or `kdialog` on Linux), with No as the answer Enter gives. The question names both versions, says that
-what was made with the newer one stays but the older one may not read all of it, and names the folder of
-the copy. On Yes, in this order: every other program of HumanityOS is stopped, asked first; **a copy of the person's files, saves and
+`HumanityOS --way-back`, so that a fault in the game or the base service does not reach it. It asks in the system's own plain window (Windows' task dialog, macOS' `osascript`, `zenity`
+or `kdialog` on Linux), and each button says what it does ("Go back to 0.1600.0", "Keep 0.1601.0"), staying being the answer
+Enter and a closed window give. The question names both versions, and says that a copy is made first and that
+what was made with the newer one stays but the older one may not read all of it. On a yes, in this order: every other program of HumanityOS is stopped, asked first; **a copy of the person's files, saves and
 messages** goes into a new folder, `backups/before-going-back-from-<version>/` (`storage::keep_person_files`);
 the program and its data files go back (`put_back`, `mark_put_back`); the version left is
 written down; the version before starts. If the copy cannot be made, nothing goes back and a window says
@@ -315,7 +315,7 @@ an Android app cannot go back). Installing an older version goes through the sam
   `restart_target.txt`, `<name>.restart.bat`. Beside the data folder: `updates/` (`data-<version>/`, `replaced-<version>/`,
   `data-held.json`, the kept notes), `kept-edits/`.
 - Between the small program and the big part: the function `hos_program`, the record, `--runs-here [<part>]`,
-  `--way-back [--at-start]`, `HUMANITY_START_AFTER=<process>`.
+  `--way-back`, `HUMANITY_START_AFTER=<process>`.
 - Environment: `HUMANITY_NO_HANDOFF` (never by itself, and no question).
 
 ## 5. Rules that must stay true

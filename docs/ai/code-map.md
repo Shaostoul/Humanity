@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2539 Rust files (1,140,192 lines) under `src/` and `crates/*/src/`; 247 JavaScript files (147,014 lines) under `web/`.
+2539 Rust files (1,140,298 lines) under `src/` and `crates/*/src/`; 247 JavaScript files (147,016 lines) under `web/`.
 
 ## Folders
 
@@ -299,14 +299,14 @@
 
 ## crates/humanity-first/src/
 
-- `ask.rs` (119): A QUESTION IN THE SYSTEM'S OWN PLAIN WINDOW: no graphics card, no font, nothing of HumanityOS's own that a fault could have taken along. Main items: ask, showing, ask, ask, ask.
+- `ask.rs` (216): A QUESTION IN THE SYSTEM'S OWN PLAIN WINDOW: no graphics card, no font, nothing of HumanityOS's own that a fault could have taken along. Main items: ask, showing, ask, ask, ask.
 - `first.rs` (358): WHAT HUMANITYOS.EXE DOES AT A START, on Windows (lib.rs says why): it settles which big part runs ([`ready`]), counts the start (way_back.rs), loads the part into this process and hands over. Main items: main.
 - `lib.rs` (38): THE SMALL PROGRAM THAT STARTS FIRST, and what it shares with the rest of HumanityOS (2026-12-23, docs/design/updater.md, "Two parts on Windows"; docs/crates/humanity-first.md). Main items: RUNS_HERE, AFTER_ENV.
 - `main.rs` (11): HumanityOS.exe's own few lines (src/first.rs has the rest).
 - `pack.rs` (141): THE BIG PART, PACKED BEHIND THE SMALL PROGRAM IN ONE FILE (scripts/join-program.js writes it). Main items: Pack, of, take_out, hash_and_size, joined, MARK.
 - `place.rs` (250): WHERE HUMANITYOS'S PROGRAM IS, and the one small file that says which version runs ([`Record`]). Main items: Place, Part, Record, Fault, loaded_by_the_small_program, parts_folder, part_name, older.
 - `stand_in.rs` (61): A STAND-IN FOR THE BIG PART, this crate as a library of a few hundred KB (`cargo rustc --lib --crate-type cdylib --features stand-in`), for scripts/first-program-check.js: it starts, stops and cras...
-- `way_back.rs` (436): THE WAY BACK (2026-12-23, docs/design/updater.md): "Go back to the version before", for a version that an update put in place and that does not start, or starts and does not stay up. Main items: Start, Because, Answer, put_in_place, can_go_back, starting, stopped_before, handed_over (+16 more).
+- `way_back.rs` (441): THE WAY BACK (2026-12-23, docs/design/updater.md): "Go back to the version before", for a version that an update put in place and that does not start, or starts and does not stay up. Main items: Start, Because, Answer, put_in_place, can_go_back, starting, stopped_before, handed_over (+15 more).
 - `whole.rs` (56): HUMANITYOS AS ONE FILE: what an update renames beside it, so the version before can take its place again. Main items: old_exe, held_exe, undo_swap, roll_back.
 - `words.rs` (49): THE WORDS THIS CRATE SAYS, by key as everywhere (`way_back.*` in data/i18n/). Main items: set_language, t, tf.
 - tests: `first_tests.rs`, `pack_tests.rs`, `place_tests.rs`, `way_back_tests.rs`, `words_tests.rs`
@@ -799,7 +799,7 @@
 - `lib.rs` (1242): HumanityOS Game Engine Main items: drone_dock_visible, run, run_here, run_android, start_logging.
 - `log_files.rs` (239): The app's log files and where they are (2026-12-05). Main items: LogNames, log_dir, start_log, init, RUN, PREVIOUS, CRASH, APP_LOGS (+1 more).
 - `main.rs` (10): HumanityOS, One binary to rule them all.
-- `program.rs` (412): HUMANITYOS'S START: the command line, and the mode it asks for. Main items: in_two_parts, main.
+- `program.rs` (411): HUMANITYOS'S START: the command line, and the mode it asks for. Main items: in_two_parts, main.
 - `release_update.rs` (617): Signed-release verification + signing (the supply-chain root of trust). Main items: handoff_block_reason, handoff_blocked_now, verify_file_against_sidecar, gen_release_key, sign_manifest_bytes, release_key_here, set_release_key_path_here, sign_release_hold (+4 more).
 - `save_load.rs` (3628): Offline save/load lifecycle (v0.381) -- homes increment 3. Main items: WorldHold, HomeFrame, LoadedHomeBox, Resumed, hold_world, run_world, frame_for_save, record_home_frame (+33 more).
 - `start_folder.rs` (68): The folder the app works in, whoever started it (BUG-725, 2026-12-23). Main items: settle, say.
@@ -2625,7 +2625,7 @@
 - `hold-confirm.js` (181): hold-confirm.js, press-and-HOLD confirmation for destructive actions. Main items: say, holdToConfirm, holdConfirm, injectStyle.
 - `how-it-works.js` (158): ── how-it-works.js ─────────────────────────────────────────────────────── Main items: say, readOpen, writeOpen, createFold.
 - `how-to-logic.js` (516): How-to rules, shared by the website's How-to page (web/pages/how-to-app.js) and the build Main items: rank, isGrave, inShort, visibleSteps, shown, isDone, currentStep, position (+33 more).
-- `i18n-en.js` (26599): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
+- `i18n-en.js` (26601): GENERATED from data/i18n/en.json by scripts/gen-i18n.js. Do not edit by hand:
 - `i18n.js` (626): HumanityOS words, by key, from /data/i18n/{lang}.json (the ELI5 mandate, Main items: resolve, fingerprint, current, places, layJson, sections, layMarkdown, withNote (+17 more).
 - `icons.js` (283): The website's icons, one drawing each, and how they are drawn. Main items: lookOf, same, make, grow, layer, filterOf, rules.
 - `kept-files.js` (375): ── kept-files.js ───────────────────────────────────────────────────────── Main items: say, cryptoOf, mbWords, sizeWords, capMb, capBytes, setCapMb, req (+16 more).

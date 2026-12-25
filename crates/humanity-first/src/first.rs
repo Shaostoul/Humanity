@@ -59,10 +59,10 @@ pub fn main() -> i32 {
         };
         let version = record.runs().0;
         if asking {
-            return way_back::run(&place, version, given(way_back::AT_START).is_some(), || stop_others(&place));
+            return way_back::run(&place, version, || stop_others(&place));
         }
         if opens && way_back::starting(&place, version) && seen {
-            if way_back::offer(&place, &record, Because::Stopped { at_start: true }, || stop_others(&place)) == Answer::WentBack {
+            if way_back::offer(&place, &record, Because::Stopped, || stop_others(&place)) == Answer::WentBack {
                 return 0;
             }
         }
@@ -190,7 +190,7 @@ fn stopped(place: &Place, trouble: Trouble, seen: bool) -> i32 {
     let title = t("way_back.cannot_start");
     if matches!(trouble, Trouble::NotTakenOut(_)) {
         let _ = ask(title, &why, None);
-    } else if ask(title, &tf("way_back.download_again", &[("what", &why), ("page", &DOWNLOAD_PAGE)]), Some(("", ""))) == Some(true) {
+    } else if ask(title, &tf("way_back.download_again", &[("what", &why), ("page", &DOWNLOAD_PAGE)]), Some((t("way_back.open_page"), t("way_back.close")))) == Some(true) {
         let _ = Command::new("explorer").arg(DOWNLOAD_PAGE).spawn();
     }
     1
