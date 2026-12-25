@@ -6638,14 +6638,13 @@ fn snapshot_market() {
     });
 }
 
-/// Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10): how a trade works,
-/// your trades in progress (a request to you with Accept and Decline, a trade under way), the history
-/// folded with one finished trade, then the sell orders.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_game_market() {
-    render_page_png("game_market", 1280, 1100, |ctx, theme, state| {
+/// Trading between players on Colony (docs/design/top-menu-and-game-pages.md section 11), opened at its card as
+/// Life's Market opens it: your trades in progress (a request to you with Accept and Decline, a trade under way), the
+/// history folded with one finished trade, and the sell orders beside them.
+fn colony_trading(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    {
         if state.market.trades.is_empty() {
+            state.shell.colony_focus = Some("trading");
             let me = state.profile.profile_public_key.clone();
             let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
                 id: id.into(),
@@ -6662,7 +6661,23 @@ fn snapshot_game_market() {
             making.recipient_items = vec![item("Hand axe", 1)];
             state.market.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
         }
-        crate::gui::pages::game_market::draw(ctx, theme, state);
+        crate::gui::pages::colony::draw(ctx, theme, state);
+    }
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_trading() {
+    render_page_png("colony_trading", 1600, 1000, |ctx, theme, state| colony_trading(ctx, theme, state));
+}
+
+/// The same on a phone upright, in one long picture.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_colony_trading_phone() {
+    render_page_png_covered("colony_trading_phone", PHONE_UPRIGHT.0, 7000, 200.0, PHONE_BARS, |ctx, theme, state| {
+        theme.touch_style(ctx);
+        colony_trading(ctx, theme, state);
     });
 }
 
@@ -7216,46 +7231,16 @@ fn snapshot_profile_links() {
         crate::gui::pages::profile_page::draw(ctx, theme, state);
     });
 }
-/// The recipe book, Inventory's Crafting column (a page of its own until 2026-12-19), alone across the
-/// window: as a window too narrow for every column shows it, without the row of column buttons.
-fn draw_crafting(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    ctx.root_ui(|root| egui::CentralPanel::default().frame(crate::gui::widgets::page_frame(theme)).show(root, |ui| {
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            crate::gui::pages::crafting::draw_column(ui, theme, state, None);
-        });
-    }));
-}
-
-/// The recipe book with no recipe chosen.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting() {
-    render_page_png("crafting", 1280, 900, |ctx, theme, state| draw_crafting(ctx, theme, state));
-}
-
-/// The recipe book with a spacecraft pod selected (BUG-147): each part
-/// split between the backpack and home storage, the last part 2 short in
-/// both together, and the pod (far bigger than the backpack) bound for home
-/// storage. The plain page snapshot selects no recipe, so it shows none of it.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting_home_storage() {
-    // Tall enough to show the Produces card (where the pod will go) below
-    // the pod's 27 parts.
-    render_page_png("crafting_home_storage", 1280, 1500, |ctx, theme, state| {
-        if state.acting.craft_selected.is_none() {
-            let idx = state.acting.craft_recipes.iter().position(|r| r.id == "build_spacecraft_pod").expect("the pod recipe ships");
-            state.acting.craft_selected = Some(idx);
-            let parts = state.acting.craft_recipes[idx].inputs.clone();
-            let last = parts.len() - 1;
-            for (i, (id, need)) in parts.into_iter().enumerate() {
-                let slot = GuiItemSlot { item_id: id.clone(), name: id.clone(), quantity: need / 3, ..Default::default() };
-                state.world.inventory_items.push(Some(slot));
-                state.homes.home_stock.insert(id, if i == last { need - need / 3 - 2 } else { need });
-            }
-        }
-        draw_crafting(ctx, theme, state);
-    });
+/// The Workshop in a home: the shipped household's machines, some of its benches there and one without power, and the
+/// recipes of recipes.csv. The page as a player sees it, with every recipe: engine/crossing_tests/ui_snapshots.rs.
+fn draw_workshop(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    homes_state(state);
+    if state.world.stations_here.is_empty() {
+        state.world.stations_where = humanity_systems::construction::StationsWhere::Home;
+        state.world.stations_here = ["workbench", "stove", "oven", "sewing_machine", "forge"].map(String::from).into();
+        state.world.unpowered_station_types = ["forge".to_string()].into();
+    }
+    crate::gui::pages::workshop::draw(ctx, theme, state);
 }
 
 /// The recipe book on Roast Poultry with its cooking card (cooking rung 1, 2026-11-21): the
@@ -7283,11 +7268,11 @@ fn cooking_card_state(state: &mut GuiState, level: &str, thermometer: bool) {
 
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting_cooking() {
+fn snapshot_workshop_cooking() {
     crate::gui::pages::cooking_panel::set_choice("cook_roast_chicken", humanity_systems::cooking::Heat::Low, 20.0);
-    render_page_png("crafting_cooking", 1280, 1100, |ctx, theme, state| {
+    render_page_png("workshop_cooking", 1280, 1100, |ctx, theme, state| {
         cooking_card_state(state, "realistic", true);
-        draw_crafting(ctx, theme, state);
+        draw_workshop(ctx, theme, state);
     });
 }
 
@@ -7331,10 +7316,10 @@ fn snapshot_server_settings_rules() {
 /// The same card in Simplified (the default): the station picks, no controls.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting_cooking_simplified() {
-    render_page_png("crafting_cooking_simplified", 1280, 1100, |ctx, theme, state| {
+fn snapshot_workshop_cooking_simplified() {
+    render_page_png("workshop_cooking_simplified", 1280, 1100, |ctx, theme, state| {
         cooking_card_state(state, "simplified", false);
-        draw_crafting(ctx, theme, state);
+        draw_workshop(ctx, theme, state);
     });
 }
 
@@ -7354,7 +7339,7 @@ fn the_cooking_card_says_what_the_level_allows() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run_pass(input, |ctx| draw_crafting(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| draw_workshop(ctx, &theme, &mut state)));
         }
         out.expect("frames ran").shapes
     };
@@ -7400,7 +7385,7 @@ fn preserving_card_state_with(state: &mut GuiState, level: &str, canner_at_home:
 /// lethal hazard, and the red "BOTULISM RISK" before the start.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting_preserving() {
+fn snapshot_workshop_preserving() {
     crate::gui::pages::preserving_panel::set_choice(humanity_systems::preserving::Choice {
         recipe: "can_carrots".into(),
         method: "boiling_water".into(),
@@ -7408,9 +7393,9 @@ fn snapshot_crafting_preserving() {
         psi: 0.0,
         vented: false,
     });
-    render_page_png("crafting_preserving", 1280, 1200, |ctx, theme, state| {
+    render_page_png("workshop_preserving", 1280, 1200, |ctx, theme, state| {
         preserving_card_state(state, "guided");
-        draw_crafting(ctx, theme, state);
+        draw_workshop(ctx, theme, state);
     });
 }
 
@@ -7419,10 +7404,10 @@ fn snapshot_crafting_preserving() {
 /// home)", and the craft offered).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting_preserving_simplified() {
-    render_page_png("crafting_preserving_simplified", 1280, 1200, |ctx, theme, state| {
+fn snapshot_workshop_preserving_simplified() {
+    render_page_png("workshop_preserving_simplified", 1280, 1200, |ctx, theme, state| {
         preserving_card_state_with(state, "simplified", true);
-        draw_crafting(ctx, theme, state);
+        draw_workshop(ctx, theme, state);
     });
 }
 
@@ -7430,7 +7415,7 @@ fn snapshot_crafting_preserving_simplified() {
 /// lethal hazard, and no verdict before the start (2026-11-21, the third level's snapshot).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_crafting_preserving_realistic() {
+fn snapshot_workshop_preserving_realistic() {
     crate::gui::pages::preserving_panel::set_choice(humanity_systems::preserving::Choice {
         recipe: "can_carrots".into(),
         method: "boiling_water".into(),
@@ -7438,9 +7423,9 @@ fn snapshot_crafting_preserving_realistic() {
         psi: 0.0,
         vented: false,
     });
-    render_page_png("crafting_preserving_realistic", 1280, 1200, |ctx, theme, state| {
+    render_page_png("workshop_preserving_realistic", 1280, 1200, |ctx, theme, state| {
         preserving_card_state(state, "realistic");
-        draw_crafting(ctx, theme, state);
+        draw_workshop(ctx, theme, state);
     });
 }
 
@@ -7469,7 +7454,7 @@ fn the_preserving_card_says_what_the_level_allows() {
         let mut out = None;
         for _ in 0..3 {
             let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))), ..Default::default() };
-            out = Some(ctx.run_pass(input, |ctx| draw_crafting(ctx, &theme, &mut state)));
+            out = Some(ctx.run_pass(input, |ctx| draw_workshop(ctx, &theme, &mut state)));
         }
         out.expect("frames ran").shapes
     };
@@ -7521,7 +7506,7 @@ fn crafting_names_tools_like_parts() {
             screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1280.0, 4000.0))),
             ..Default::default()
         };
-        out = Some(ctx.run_pass(input, |ctx| draw_crafting(ctx, &theme, &mut state)));
+        out = Some(ctx.run_pass(input, |ctx| draw_workshop(ctx, &theme, &mut state)));
     }
     let shapes = out.expect("frames ran").shapes;
     let drawn = |t: &str| crate::gui::screen_surface::find_text_in_shapes(&shapes, t).is_some();

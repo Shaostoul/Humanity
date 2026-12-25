@@ -1,0 +1,1043 @@
+{
+ "_": "The answers web/shared/home-map.js and src/gui/pages/home_map/plan.rs must both give (scripts/tests/home-map.test.js, plan_tests.rs). Written by scripts/tests/home-map.test.js --write after a change made on purpose.",
+ "ring": {
+  "ring": 0,
+  "rows": 8,
+  "cols": 24,
+  "block": 4,
+  "along_m": 34,
+  "around_m": 55,
+  "path_m": 6,
+  "cross_m": 7.987,
+  "margin_m": 2.5,
+  "line_every": 3,
+  "squares": [
+   [
+    3,
+    0
+   ],
+   [
+    3,
+    14
+   ]
+  ],
+  "kinds": "hhthxhhphhhhshhxhthlhhtrhhxthhhhthhhhphhhhshhhhtxlhhtrhhhthxhhthhhhphhxhchhhhthlhxtrhhcthhhhthhhhphhhhsxhhhthlhhtrxhhthhhhthhxhphhhhshhhxthlhhtrhhhthhhhthhhhpxhhhshhhhthlhhtrhhhthhxhthhhhphhhx"
+ },
+ "mine": {
+  "street": 2,
+  "number": 9
+ },
+ "standings": "112141101111011412101120114211112111101111011112403120111214112111101141011112101420110211112111101111041112101120411211112114101111011142101120111211112111104111011112101120111211412111101114",
+ "homes": [
+  {
+   "i": 0,
+   "id": "r0-0-0",
+   "address": {
+    "street": 1,
+    "number": 1
+   },
+   "middle": [
+    31.4935,
+    25.5
+   ],
+   "walk_m": 190.987,
+   "minutes": 2
+  },
+  {
+   "i": 5,
+   "id": "r0-0-10",
+   "address": {
+    "street": 1,
+    "number": 21
+   },
+   "middle": [
+    314.4805,
+    25.5
+   ],
+   "walk_m": 473.974,
+   "minutes": 6
+  },
+  {
+   "i": 25,
+   "id": "r0-1-2",
+   "address": {
+    "street": 2,
+    "number": 6
+   },
+   "middle": [
+    86.4935,
+    59.5
+   ],
+   "walk_m": 171.987,
+   "minutes": 2
+  },
+  {
+   "i": 47,
+   "id": "r0-1-1",
+   "address": {
+    "street": 2,
+    "number": 4
+   },
+   "middle": [
+    1336.4285,
+    59.5
+   ],
+   "walk_m": 116.987,
+   "minutes": 1
+  },
+  {
+   "i": 100,
+   "id": "r0-4-8",
+   "address": {
+    "street": 3,
+    "number": 17
+   },
+   "middle": [
+    259.4805,
+    173.5
+   ],
+   "walk_m": 227.987,
+   "minutes": 3
+  },
+  {
+   "i": 130,
+   "id": "r0-5-20",
+   "address": {
+    "street": 4,
+    "number": 42
+   },
+   "middle": [
+    597.4675,
+    207.5
+   ],
+   "walk_m": 494.974,
+   "minutes": 6
+  },
+  {
+   "i": 191,
+   "id": "r0-7-1",
+   "address": {
+    "street": 5,
+    "number": 4
+   },
+   "middle": [
+    1336.4285,
+    281.5
+   ],
+   "walk_m": 230.987,
+   "minutes": 3
+  }
+ ],
+ "none": [
+  [
+   0,
+   1
+  ],
+  [
+   1,
+   2
+  ],
+  [
+   5,
+   1
+  ],
+  [
+   6,
+   1
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   2,
+   49
+  ]
+ ],
+ "free": [
+  {
+   "street": 2,
+   "number": 9,
+   "next": 69,
+   "before": 46,
+   "list": [
+    69,
+    45,
+    51,
+    68,
+    44
+   ]
+  },
+  {
+   "street": 1,
+   "number": 1,
+   "next": 1,
+   "before": 11,
+   "list": [
+    0,
+    1,
+    21,
+    3,
+    20
+   ]
+  },
+  {
+   "street": 4,
+   "number": 48,
+   "next": 144,
+   "before": 156,
+   "list": [
+    144,
+    120,
+    145,
+    121,
+    166
+   ]
+  },
+  {
+   "street": 5,
+   "number": 2,
+   "next": 190,
+   "before": 179,
+   "list": [
+    168,
+    190,
+    170,
+    189,
+    171
+   ]
+  }
+ ],
+ "nearest": [
+  {
+   "s": 0,
+   "x": 100,
+   "i": 71
+  },
+  {
+   "s": 700,
+   "x": 20,
+   "i": 36
+  },
+  {
+   "s": 1400,
+   "x": 250,
+   "i": 144
+  }
+ ],
+ "nearest_square": 96,
+ "steps": [
+  {
+   "i": 0,
+   "ds": -1,
+   "dx": 0,
+   "to": 22
+  },
+  {
+   "i": 0,
+   "ds": 0,
+   "dx": -1,
+   "to": 0
+  },
+  {
+   "i": 28,
+   "ds": 1,
+   "dx": 0,
+   "to": 29
+  },
+  {
+   "i": 28,
+   "ds": 0,
+   "dx": 1,
+   "to": 52
+  },
+  {
+   "i": 100,
+   "ds": 12,
+   "dx": 0,
+   "to": 112
+  },
+  {
+   "i": 190,
+   "ds": 0,
+   "dx": 1,
+   "to": 190
+  }
+ ],
+ "nearest_square_full": 96,
+ "offers": [
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": "home_free_now",
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "home_free_now",
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": "home_free_now",
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "home_free_now",
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "home_free_now",
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_offer",
+    "better": null,
+    "note": "bunk_note",
+    "can": [
+     "take_bunk"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": null,
+    "note": "bunk_note",
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 5,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": "bunk_free_now",
+    "note": "bunk_note",
+    "can": [
+     "take_bunk",
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "list_offer",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "join_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": true,
+    "number": 0
+   },
+   "offer": {
+    "says": "bunk_mine",
+    "better": null,
+    "note": "bunk_note",
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 144,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "list_offer_no_bunks",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "join_list"
+    ]
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 0
+   },
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": {
+    "bunks": 0,
+    "bunks_free": 0,
+    "waiting": 213,
+    "bunk": false,
+    "number": 214
+   },
+   "offer": {
+    "says": "list_mine",
+    "better": null,
+    "note": "list_note",
+    "can": [
+     "leave_list"
+    ]
+   }
+  },
+  {
+   "free": 3,
+   "home": false,
+   "room": null,
+   "offer": {
+    "says": "no_home",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 3,
+   "home": true,
+   "room": null,
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": false,
+   "room": null,
+   "offer": {
+    "says": "none_free",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  },
+  {
+   "free": 0,
+   "home": true,
+   "room": null,
+   "offer": {
+    "says": "you_live",
+    "better": null,
+    "note": null,
+    "can": []
+   }
+  }
+ ],
+ "grain": [
+  {
+   "x": 0,
+   "y": 0,
+   "is": 0
+  },
+  {
+   "x": 7,
+   "y": 3,
+   "is": 0.622061
+  },
+  {
+   "x": -4,
+   "y": 19,
+   "is": 0.600053
+  }
+ ],
+ "cloud": [
+  {
+   "x": 0.5,
+   "y": 0.25,
+   "is": 0.47173
+  },
+  {
+   "x": 3.7,
+   "y": -2.2,
+   "is": 0.332332
+  }
+ ],
+ "house": [
+  {
+   "row": 0,
+   "col": 0,
+   "house": [
+    5,
+    34,
+    14,
+    11
+   ],
+   "glass": [
+    6,
+    23,
+    8,
+    9.5
+   ],
+   "bed": [
+    26.8,
+    5,
+    1,
+    20
+   ],
+   "tree": [
+    22,
+    34,
+    1.85
+   ]
+  },
+  {
+   "row": 3,
+   "col": 17,
+   "house": [
+    5,
+    34,
+    14,
+    11
+   ],
+   "glass": [
+    6,
+    23,
+    8,
+    9.5
+   ],
+   "bed": [
+    26.8,
+    5,
+    1,
+    20
+   ],
+   "tree": [
+    26,
+    36,
+    1.85
+   ]
+  },
+  {
+   "row": 7,
+   "col": 23,
+   "house": [
+    5,
+    34,
+    14,
+    11
+   ],
+   "glass": [
+    6,
+    23,
+    8,
+    9.5
+   ],
+   "bed": [
+    26.8,
+    5,
+    1,
+    25
+   ],
+   "tree": [
+    24,
+    41,
+    1.85
+   ]
+  }
+ ],
+ "views": [
+  {
+   "w": 900,
+   "h": 300,
+   "s": 300,
+   "x": 140,
+   "z": 0,
+   "settled": [
+    0,
+    153.5,
+    0
+   ],
+   "scales": [
+    0.637463,
+    0.827362
+   ],
+   "box_of_330_150": [
+    660.362872,
+    156.104235
+   ],
+   "under": [
+    [
+     10,
+     10,
+     -1
+    ],
+    [
+     450,
+     150,
+     -1
+    ],
+    [
+     630,
+     105,
+     52
+    ]
+   ]
+  },
+  {
+   "w": 900,
+   "h": 300,
+   "s": 300,
+   "x": 140,
+   "z": 1,
+   "settled": [
+    300,
+    141,
+    1
+   ],
+   "scales": [
+    0.993377,
+    0.993377
+   ],
+   "box_of_330_150": [
+    479.801325,
+    158.940397
+   ],
+   "under": [
+    [
+     10,
+     10,
+     -1
+    ],
+    [
+     450,
+     150,
+     77
+    ],
+    [
+     630,
+     105,
+     56
+    ]
+   ]
+  },
+  {
+   "w": 900,
+   "h": 300,
+   "s": 1300,
+   "x": 100,
+   "z": 1.6,
+   "settled": [
+    1300,
+    100,
+    1.6
+   ],
+   "scales": [
+    1.86816,
+    1.86816
+   ],
+   "box_of_330_150": [
+    1193.382035,
+    243.408009
+   ],
+   "under": [
+    [
+     10,
+     10,
+     18
+    ],
+    [
+     450,
+     150,
+     70
+    ],
+    [
+     630,
+     105,
+     24
+    ]
+   ]
+  },
+  {
+   "w": 380,
+   "h": 560,
+   "s": 300,
+   "x": 140,
+   "z": 0,
+   "settled": [
+    0,
+    153.5,
+    0
+   ],
+   "scales": [
+    0.388911,
+    1.14658
+   ],
+   "box_of_330_150": [
+    185.986971,
+    408.340651
+   ],
+   "under": [
+    [
+     10,
+     10,
+     -1
+    ],
+    [
+     190,
+     280,
+     -1
+    ],
+    [
+     266,
+     196,
+     140
+    ]
+   ]
+  },
+  {
+   "w": 380,
+   "h": 560,
+   "s": 700,
+   "x": 200,
+   "z": 1,
+   "settled": [
+    700,
+    166,
+    1
+   ],
+   "scales": [
+    1.258278,
+    1.258278
+   ],
+   "box_of_330_150": [
+    169.86755,
+    -185.562914
+   ],
+   "under": [
+    [
+     10,
+     10,
+     8
+    ],
+    [
+     190,
+     280,
+     108
+    ],
+    [
+     266,
+     196,
+     -1
+    ]
+   ]
+  },
+  {
+   "w": 380,
+   "h": 560,
+   "s": 20,
+   "x": 60,
+   "z": 2,
+   "settled": [
+    20,
+    60,
+    2
+   ],
+   "scales": [
+    3.605313,
+    3.605313
+   ],
+   "box_of_330_150": [
+    514.478178,
+    1397.647059
+   ],
+   "under": [
+    [
+     10,
+     10,
+     23
+    ],
+    [
+     190,
+     280,
+     24
+    ],
+    [
+     266,
+     196,
+     -1
+    ]
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@
 //! nickel, water, carbon and sulfur, a trace of copper, platinum and gold, and the slag that is left,
 //! which together never weigh more than the rock did. The answers are ordinary [`Recipe`]s, put in the
 //! recipe registry beside the ones recipes.csv lists ([`set_pace`]), so the crafting system,
-//! the time away, Your home and the Crafting page run and show them like any other.
+//! the time away, Your home and the Workshop page run and show them like any other.
 //!
 //! TWO MODES (Settings > Gameplay > Machine speed, [`Pace`]). The amounts are the same in both.
 //! Simplified: one setting, everything out, as many times faster than real as

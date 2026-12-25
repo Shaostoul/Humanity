@@ -1,4 +1,4 @@
-//! THE PRESERVING CARD on the Crafting page (preserving rung 1, 2026-11-21; docs/design/preserving.md).
+//! THE PRESERVING CARD on the Workshop page (preserving rung 1, 2026-11-21; docs/design/preserving.md).
 //!
 //! For a recipe that is a preserving procedure (data/food_system.ron `preserving.procedures`): what
 //! the method is and how dry or how processed the food must be, the tested canning table as the

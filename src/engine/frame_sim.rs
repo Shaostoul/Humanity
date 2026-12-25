@@ -130,7 +130,7 @@ pub(crate) fn bridges_slice(parts: SimParts<'_>, place: &BodyPlace<'_>) {
         humanity_systems::farming::humidity::publish_room_bounds(data, &gui.world.room_bounds, place.air.as_ref());
         data.insert(FarmRooms::KEY, now);
     }
-    // The refinery's recipes at the Machine speed level in play, and their rows on the Crafting page.
+    // The refinery's recipes at the Machine speed level in play, and their rows on the Workshop page.
     crate::engine::machine_speed::bridge_gui(gui, data);
     // The GUI's requests into the systems' channels (engine/frame_sim_requests.rs).
     crate::engine::frame_sim_requests::carry(gui, data, world);

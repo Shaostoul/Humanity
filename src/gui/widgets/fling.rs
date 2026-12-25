@@ -19,7 +19,8 @@
 //! own included) and slows to a stop ([`fling_step`]: the speed falls by a factor of e every
 //! [`TAU`] seconds, so a second later about a twentieth is left, and it stops under
 //! [`STOP_SPEED`]). A new touch stops it, and so does an end of the list. With Reduce motion on
-//! (Settings, Gameplay) there is no fling: the list stops where the finger let go.
+//! (Settings, Gameplay) there is no fling: the list stops where the finger let go. Where one list stands inside
+//! another (the Workshop's recipes, in a page that scrolls on a low window), the finger moves the one it is on.
 //!
 //! What one drag and one fling need (the finger's last positions, the speed) is kept in egui's
 //! memory for the run and rebuilt from the input every frame: nothing is reused that could go stale.
@@ -35,6 +36,30 @@ pub const TAU: f32 = 0.35;
 pub const STOP_SPEED: f32 = 20.0;
 /// The finger's last stretch its release speed is measured over, in seconds (egui's own window).
 pub const WINDOW: f64 = 0.1;
+
+/// The lists that can scroll, each with what is seen of it and the pass it was drawn in (in egui's memory): the last
+/// pass's say whether a finger is on a list inside this one. A list not drawn since is forgotten.
+type Lists = Vec<(egui::Id, Rect, u64)>;
+
+fn lists_id() -> egui::Id {
+    egui::Id::unique("fling_lists")
+}
+
+/// Is `at` on a list that can scroll and stands inside the list `key`, seen at `mine`?
+fn on_an_inner_list(ui: &Ui, key: egui::Id, mine: Rect, at: Pos2) -> bool {
+    let lists: Lists = ui.ctx().data(|d| d.get_temp(lists_id())).unwrap_or_default();
+    lists.iter().any(|(k, r, _)| *k != key && r.contains(at) && mine.expand(0.5).contains_rect(*r) && r.area() < mine.area())
+}
+
+/// Remember what is seen of the list `key`, or None when all it holds is in view.
+fn note_list(ui: &Ui, key: egui::Id, seen: Option<Rect>) {
+    let pass = ui.ctx().cumulative_pass_nr();
+    ui.ctx().data_mut(|d| {
+        let lists: &mut Lists = d.get_temp_mut_or_default(lists_id());
+        lists.retain(|(k, _, at)| *k != key && at + 1 >= pass);
+        lists.extend(seen.map(|r| (key, r, pass)));
+    });
+}
 
 /// One step of a fling: how far it carries the list in `dt` seconds at `speed` points a second, and
 /// its speed after (0 once it falls under [`STOP_SPEED`]). The exact solution of the decay, so the
@@ -126,7 +151,9 @@ pub fn vertical<R>(
         st.samples.clear();
         st.dragging = false;
         st.held = match (f.origin, st.rect) {
-            (Some(o), Some(r)) => r.contains(o) && ui.ctx().layer_id_at(o).unwrap_or(LayerId::background()) == ui.layer_id(),
+            (Some(o), Some(r)) => {
+                r.contains(o) && ui.ctx().layer_id_at(o).unwrap_or(LayerId::background()) == ui.layer_id() && !on_an_inner_list(ui, key, r, o)
+            }
             _ => false,
         };
         if let Some(o) = f.origin {
@@ -182,6 +209,7 @@ pub fn vertical<R>(
     }
     st.offset = out.state.clamped_offset().y;
     st.rect = Some(out.inner_rect);
+    note_list(ui, key, (out.content_size.y > out.inner_rect.height() + 0.5).then(|| out.inner_rect.intersect(ui.clip_rect())));
     ui.ctx().data_mut(|d| d.insert_temp(key, st));
     out
 }

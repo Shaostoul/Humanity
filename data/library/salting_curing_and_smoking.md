@@ -473,7 +473,7 @@ instead.
 
 The game has salt-cured meat, but no curing salt and no smoking.
 
-- **Two salt-cured meat recipes.** In the Avatar page's Crafting section, Make Jerky turns
+- **Two salt-cured meat recipes.** In the Workshop page, Make Jerky turns
   two Raw Mutton, one Salt and one Spice Mix into four Jerky, and Dry Meat
   turns two Raw Mutton and one Salt into four Dried Meat, an item the game
   describes as "Salt-cured preserved meat" (`data/recipes.csv`,
@@ -717,7 +717,7 @@ were read on 4 October 2026.
   the Jerky, Dried Meat, Raw Mutton, Raw Fish, Salt and Saltpeter items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`. The
-  checks in the Avatar page's Crafting section: `src/gui/pages/crafting.rs`;
+  checks in the Workshop page: `src/gui/pages/crafting.rs`;
   the Cheats page's "Stock all materials" button:
   `src/gui/pages/cheats.rs`; the craft rules and the skill gate from
   level 2: `crates/humanity-systems/src/crafting/mod.rs`. The unread toxin record:

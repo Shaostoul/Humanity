@@ -10,11 +10,11 @@
 //!
 //! - the skill sheet: the Avatar page's Skills section (gui/pages/avatar/skills.rs; the Profile
 //!   page's Skills part until 2026-12-20), on the main screen or on a wall screen;
-//! - the recipe book, the Avatar page's Crafting column (a page of its own until 2026-12-19): a
+//! - the recipe book, the Workshop page's (Avatar's Crafting column until 2026-12-24): a
 //!   recipe's skill level, the skill's name and the expected grade (gui/pages/crafting.rs
 //!   `player_skill_level`, `skill_display_name`).
 //!
-//! Both are on the Avatar page, so the rows are read on a frame that draws Avatar.
+//! So the rows are read on a frame that draws Avatar or the Workshop.
 //!
 //! So the rows are built only on a frame that draws one of them (`read_this_frame`), the way the
 //! Garden data is (engine/garden_mirror.rs, docs/design/sim-frame-cost.md S1). A wall screen is
@@ -64,12 +64,12 @@ thread_local! {
     static KEPT: RefCell<Kept> = RefCell::new(Kept::default());
 }
 
-/// The skill rows are read this frame: the Avatar page, which holds both readers (its Skills
-/// section, the sheet, and its Crafting section, the recipe book), is drawn on the main screen
+/// The skill rows are read this frame: the Avatar page (its Skills section, the sheet) or the
+/// Workshop (the recipe book) is drawn on the main screen
 /// (`main`, the open page) or on a wall screen framed last tick (`framed`). Until 2026-12-20 the
 /// sheet was the Profile page's Skills part, a second rule.
 pub(crate) fn read_this_frame(main: GuiPage, framed: &[GuiPage]) -> bool {
-    crate::engine::screens::page_drawn(main, framed, GuiPage::Avatar)
+    [GuiPage::Avatar, GuiPage::Workshop].into_iter().any(|p| crate::engine::screens::page_drawn(main, framed, p))
 }
 
 /// The key of everything the rows are made from (the module notes).

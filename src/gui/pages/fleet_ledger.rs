@@ -479,7 +479,7 @@ pub fn free_to_give(state: &GuiState, item_id: &str) -> u32 {
     let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item_id).map(|s| s.quantity).sum();
     let asked: u32 = state.homes.fleet.outbox.iter().filter(|g| g.item_id == item_id).map(|g| g.qty).sum();
     let leaving: u32 = state.acting.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == item_id).map(|o| o.qty).sum();
-    let promised = super::market_trades::promised_to_trades(state, item_id);
+    let promised = super::trading::promised_to_trades(state, item_id);
     carried.saturating_sub(asked + leaving + promised)
 }
 

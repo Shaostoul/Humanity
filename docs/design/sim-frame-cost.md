@@ -557,7 +557,7 @@ more than 4 ms over the average):
   **Skills DONE 2026-11-21 (engine/skills_mirror.rs).** By then the sheet had grown to 90 skills,
   each with its stages and "I can" lists, rebuilt and sorted on every frame (`cpu.span.mirror_skills`,
   seen at 504 ms in one page frame of a loaded startup check). The rows are now built only on a
-  frame that draws the Skills section or the Crafting page, and on such a frame only when the
+  frame that draws the Skills section or the Workshop page, and on such a frame only when the
   player's skills (a fingerprint of the map, every level and XP), the skill data's stamp or the
   language moved; the Dev page's "Turn off all reuse" builds them on every such frame. MEASURED
   (`HUMANITY_FRAME_COSTS=1`, the home overview pose at noon, world frames with no page open; a page

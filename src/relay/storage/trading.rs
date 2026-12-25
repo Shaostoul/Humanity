@@ -6,8 +6,8 @@
 //! (`complete_trade`), a changed offer clears both confirmations (`update_trade_items`), a
 //! confirmation counts only for the two offers the person was shown (`TradeRecord::offers`), and the
 //! desktop game will not let you confirm items you no longer carry, withdrawing a confirmation
-//! whose items have left the backpack (gui/pages/market_trades.rs `tick`). When a trade completes,
-//! each player's own game hands over its side (`market_trades::settle_completed`).
+//! whose items have left the backpack (gui/pages/trading.rs `tick`). When a trade completes,
+//! each player's own game hands over its side (`trading::settle_completed`).
 //!
 //! THE ORDER BOOK lets players post sell orders at a fixed price and others buy some or all of what
 //! is left. A fill only RECORDS the sale (`fill_trade_order`: the count goes down, a history row is
