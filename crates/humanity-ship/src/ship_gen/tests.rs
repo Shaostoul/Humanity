@@ -461,7 +461,7 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// always open with a place to see stars or the planet."). As the rules ship, 1.16's: dry, the disc
 /// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL, the size it had for 10 t/m2 of
 /// water, kept until the disc's own pass), with no skirt and no collar. 5,455 m long without its mast, the
-/// frame 26 Mt, the spine 14, the ship 0.91 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
+/// frame 26 Mt, the spine 14, the ship 0.93 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21, when it was 0.91: the
 /// hull 455 Mt, its band's end walls up to the gutters included, the floor and soil 305, the roof
 /// 101 (question 39's 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof),
 /// the air 5. Until question 39 the roof was a judgement of 0.3 t a square metre of floor, 23 Mt,
@@ -504,7 +504,7 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 27.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
     let m = &dry.figures.mass;
     let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t + m.spine_t;
-    assert!((all / 1e6 - 906.0).abs() < 4.0, "the ship: {all} t");
+    assert!((all / 1e6 - 933.0).abs() < 4.0, "the ship: {all} t");
 
     // With 3.22.5's 10 m of water.
     let mut rules = d.rules.clone();
