@@ -49,13 +49,19 @@ const HARDLY_ANY: f32 = 4.0e-10;
 /// The least of a colour a light is taken to hold, of its brightness: a pure red lamp has no blue at all.
 const LEAST: f32 = 0.01;
 
+fn cones() -> Mat3 {
+    let xyz = Mat3::from_cols_array(&[0.412_456_4, 0.212_672_9, 0.019_333_9, 0.357_576_1, 0.715_152_2, 0.119_192, 0.180_437_5, 0.072_175, 0.950_304_1]);
+    let cat16 = Mat3::from_cols_array(&[0.401_288, -0.250_268, -0.002_079, 0.650_173, 1.204_414, 0.048_952, -0.051_461, 0.045_854, 0.953_127]);
+    cat16 * xyz
+}
+
 fn luminance(c: Vec3) -> f32 {
     c.dot(Vec3::new(0.212_672_9, 0.715_152_2, 0.072_175))
 }
 
 /// A light of this colour and a brightness of one, as powers of e.
 fn answers(light: Vec3) -> Vec3 {
-    let c = (light / luminance(light)).max(Vec3::splat(LEAST));
+    let c = (cones() * (light / luminance(light))).max(Vec3::splat(LEAST * 1.0e-6));
     Vec3::new(c.x.ln(), c.y.ln(), c.z.ln())
 }
 
@@ -110,8 +116,8 @@ impl White {
     pub fn matrix(&self, n: &Numbers) -> Mat3 {
         let white = self.slow.lerp(self.quick, n.at_once);
         let turned = (answers(Vec3::ONE) - white) * n.share;
-        let m = Mat3::from_diagonal(turned.exp());
-        m * (1.0 / luminance(m * white.exp()))
+        let m = cones().inverse() * Mat3::from_diagonal(turned.exp()) * cones();
+        m * (1.0 / luminance(m * (cones().inverse() * white.exp())))
     }
 }
 

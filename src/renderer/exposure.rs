@@ -243,6 +243,9 @@ fn light_before(eye: Vec3, right: Vec3, up: Vec3, lamps: &[super::light::RoomLig
     // Level, however far up or down it looks.
     let ahead = up.cross(right);
     let mut sum = at(eye);
+    if sum.x >= 0.0 {
+        return sum;
+    }
     for d in BEFORE_M {
         for side in [-BESIDE, 0.0, BESIDE] {
             sum += at(eye + (ahead + right * side) * d - up * UNDER_M);
