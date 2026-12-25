@@ -116,10 +116,38 @@ fn a_press_goes_to_the_setting_and_marks_it() {
         p.frame(0.0, vec![egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
         p.draw(10, 0.0);
         assert_eq!(p.state.prefs.settings.find.marked.as_ref().map(|m| m.name.as_str()), Some(t("settings.font_size")), "Enter goes to the first");
-        assert_eq!(p.state.prefs.settings.category, SettingsCategory::Basics, "a setting close under its section's title too, at {size:?}");
         p.draw(3, MARKED_FOR);
         assert!(!ring(&p), "the mark goes");
     }
+}
+
+/// THE SECTION NAMED AS CURRENT IS THE SETTING'S OWN, on a phone's own layout, for the first setting of
+/// every section: those stand closest under their titles, where the room kept over a setting reached past
+/// the title and the list named the section before (seen in a picture, 2026-12-25: "Account", at "Size of
+/// everything").
+#[test]
+fn a_setting_gone_to_names_its_own_section() {
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let mut p = page(PHONE);
+    let mut firsts: Vec<(SettingsCategory, String)> = Vec::new();
+    for (section, row) in &p.state.prefs.settings.find.rows {
+        if !firsts.iter().any(|(s, _)| s == section) {
+            firsts.push((*section, row.name.clone()));
+        }
+    }
+    let mut looked_at = 0;
+    for (section, name) in firsts {
+        open(&mut p.state, Found::Setting(section, name.clone()));
+        p.draw(6, 0.0);
+        let row = p.state.prefs.settings.find.place_of(section, &name).expect("its row");
+        // At the page's end a section cannot come up to the top.
+        if row.bottom() < PHONE.y / 2.0 {
+            assert_eq!(p.state.prefs.settings.category, section, "at {name:?}, which stands at {row:?}");
+            looked_at += 1;
+        }
+    }
+    humanity_core::platform::device::set_phone_preview_here(None);
+    assert!(looked_at >= 8, "most sections come up to the top: {looked_at}");
 }
 
 /// EVERYTHING ON THE PAGE CAN BE FOUND BY ITS NAME: each setting it draws, each section, and the
