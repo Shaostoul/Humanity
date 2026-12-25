@@ -1590,7 +1590,7 @@ impl Renderer {
                 {
                     if let Some(material) = self.materials.get(self.grass_material) {
                         // The grass material is a strand (type 23), so this
-                        // is the vegetation class's opaque PSO (P3), picked
+                        // is the grass class's opaque PSO, picked
                         // by class like every other draw.
                         render_pass.set_pipeline(
                             self.pipeline.opaque_for(pipeline::shader_class(material.material_type)),

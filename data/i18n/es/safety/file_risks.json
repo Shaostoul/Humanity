@@ -35,6 +35,8 @@
     "named_as/text/label": "Texto",
     "named_as/model/name": "un modelo 3D",
     "named_as/model/label": "Modelo 3D",
+    "named_as/home/name": "una casa",
+    "named_as/home/label": "Casa",
     "disguised": "El nombre de este archivo dice que es {claimed} ({ext}), pero lo que hay dentro es {actual}. No lo abras. Es un engaño: quienes quieren robar tus contraseñas o tu dinero, o dañar tu computadora, ponen a archivos dañinos nombres de imágenes, videos o documentos para que los abras.",
     "unknown/label": "Archivo"
   },
@@ -74,6 +76,8 @@
     "named_as/text/label": "142d60",
     "named_as/model/name": "a9696a",
     "named_as/model/label": "6da7f7",
+    "named_as/home/name": "daeef7",
+    "named_as/home/label": "f50efc",
     "disguised": "640a73",
     "unknown/label": "183648"
   }

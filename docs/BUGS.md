@@ -12192,6 +12192,55 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
   whether the site gets the file.
 
+## BUG-773: a server's name in the chat's list was cut to one letter (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: the server you are on stood in the left list as "U..." with "(current)" beside it, at the usual text size too.
+- **Found**: on a picture of the Chat page made for sharing.
+- **Cause**: the row kept room for its longest tag, "(all shared)", before it gave the name any, and the list starts 220 points wide.
+- **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
+  by its name's colour, and shared rooms by the row's sign.
+- **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
+
+## BUG-NEW-21: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
+- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
+- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
+  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
+  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
+- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
+  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
+  far off keep theirs whole: nobody is inside those.
+- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
+
+## BUG-NEW-22: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
+- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
+  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
+- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
+- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
+
+## BUG-NEW-23: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
+- **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
+- **Cause**: the ring's floor is flat plates, each leaning a little to the next, and a mesh is shared out over them by each triangle's
+  middle (`by_plate`, src/engine/frame_floor.rs). The hall's wall stands on its plot's line and a frame 2 cm proud of it, so the
+  frame's front lay over the street's plate, was turned with it, and leaned into the wall.
+- **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
+- **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
+
+## BUG-NEW-25: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
+- **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
+  wall 10 cm long; those of the homes' gardens, the parks and the commons hall's yard never got one, 27 lamps in seven
+  designs. The tower house's balcony lamp hung 65 cm in front of the wall.
+- **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
+- **Left**: a lamp that a player places outdoors still hangs in the air.
+- **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+
 ## BUG-NEW: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
