@@ -124,8 +124,12 @@
         (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
         // The observatory's ball: the roof's panes and coatings, its bars drawn as bars, so no lines.
         (material: "glass_dome", pattern: Smooth, colour: (22, 34, 40), roughness: 0.05, variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
-        // The promenade along the front wall: the streets' concrete, laid as 1 m slabs.
-        (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // The streets, the squares and the promenade along the front wall: 1 m slabs of warm pale stone that sends back 37% of
+        // the light, as dry pale concrete does (25 to 40%), no two quite alike, with sand in the joints.
+        (material: "paving", pattern: Grid, colour: (171, 163, 149), second: Some((94, 87, 77)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // The bands in it, of a browner stone half as bright, so a square keeps its measure when its joints are too far off
+        // to see (the town square's plan, data/homes/gardens/town_square.ron).
+        (material: "paving_dark", pattern: Grid, colour: (136, 121, 104), second: Some((78, 70, 61)), roughness: 0.8, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
         // The grounds that grass and flowers grow on (data/ship/lawns.ron says what grows; the gardens' plans,
