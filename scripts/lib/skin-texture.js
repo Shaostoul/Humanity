@@ -16,6 +16,11 @@
 // its own mean colour, fading over the edges (`plainAt`): everyone here is dressed, nothing under the
 // clothes is shipped.
 //
+// A DARK PICTURE'S LIGHT PARTS ARE DRAWN NEARER ITS MIDDLE (`evenLights`). One dark picture is worn by every
+// tone from the darkest to a mid brown, and is far darker than most of them. Multiplied up to a mid brown,
+// what is lighter than the cheek in it (lips above all) came out paler than any skin, like chalk, and lids a
+// little browner than the cheek turned orange (2026-12-25).
+//
 // THE GAPS between the picture's pieces take the skin beside them (`fillGaps`).
 //
 // THE RELIEF is worked out from the picture: what is darker than its neighbourhood, between half a
@@ -175,6 +180,37 @@ function relief(rgba, size, mm = TEXEL_MM_2048 * (2048 / size)) {
   return { normals: out, slope: Math.round(Math.sqrt(steep / (size * size)) * 10000) / 10000 };
 }
 
+// The middle of the tones the dark pictures are worn with, and as light as skin gets (linear colours).
+const DARK_TONES = [0.183, 0.089, 0.057];
+const LIGHTEST = [0.6, 0.42, 0.34];
+
+/**
+ * How far a picture's parts lighter than its middle keep their difference from it, in each colour: the
+ * power their ratio to the middle is raised to. What would be as light as skin gets on the picture's own
+ * tone is as light as that on `DARK_TONES` too. 1, all of it, for a picture no darker than those.
+ */
+function lightKept(mean) {
+  return mean.map((m, k) => (m < DARK_TONES[k] ? Math.log(LIGHTEST[k] / DARK_TONES[k]) / Math.log(LIGHTEST[k] / m) : 1));
+}
+
+/**
+ * Draw a dark picture's lighter parts nearer its middle, and its darker parts nearer the middle's hue, as dark
+ * as they are. In place.
+ */
+function evenLights(colour, mean) {
+  const lin = texture.TO_LINEAR, kept = lightKept(mean);
+  if (kept.every((k) => k === 1)) return;
+  // How much of the light each colour carries on the skins it is worn with.
+  const light = [0.2126, 0.7152, 0.0722].map((w, k) => w * DARK_TONES[k]), all = light[0] + light[1] + light[2];
+  const ratio = kept.map((p, k) => Float64Array.from({ length: 256 }, (_, v) => lin[v] / mean[k]));
+  const power = kept.map((p, k) => ratio[k].map((r) => r ** p));
+  for (let i = 0; i < colour.length; i += 4) {
+    const shade = (light[0] * ratio[0][colour[i]] + light[1] * ratio[1][colour[i + 1]] + light[2] * ratio[2][colour[i + 2]]) / all;
+    // (shade x (ratio / shade) ^ kept: the shade stays, the hue comes nearer.)
+    for (let k = 0; k < 3; k++) colour[i + k] = texture.toSrgb(mean[k] * power[k][colour[i + k]] * (shade < 1 ? shade ** (1 - kept[k]) : 1));
+  }
+}
+
 /** The skin as it is shipped, before it is encoded: { size, colour, normals, mean, slope }. `body`: triangles as { uv, at: [[x, y] x 3], face }. */
 function prepare({ id, picture, body }) {
   const img = texture.decodePng(Buffer.from(picture));
@@ -193,7 +229,10 @@ function prepare({ id, picture, body }) {
     for (let k = 0; k < 3; k++) colour[i * 4 + k] = texture.toSrgb(lin[colour[i * 4 + k]] * (1 - w) + mean[k] * w);
   }
   fillGaps(colour, raster(body.map((t) => ({ uv: t.uv, at: [1, 1, 1] })), size, new Float32Array(size * size)), size);
-  return { size, colour, mean, ...relief(colour, size) };
+  // The relief first: it reads the photograph's own shade.
+  const deep = relief(colour, size);
+  evenLights(colour, mean);
+  return { size, colour, mean, ...deep };
 }
 
 function make(job) {
@@ -238,4 +277,4 @@ if (!isMainThread && parentPort && workerData === 'skin-texture') {
   });
 }
 
-module.exports = { prepare, relief, makeAll, plainAt, fillGaps, AS_TALL, TEXEL_MM_2048 };
+module.exports = { prepare, relief, makeAll, plainAt, lightKept, evenLights, fillGaps, AS_TALL, TEXEL_MM_2048 };

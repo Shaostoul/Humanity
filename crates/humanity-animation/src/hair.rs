@@ -15,8 +15,10 @@ pub const MOST: (usize, usize) = (16_000, 14_600);
 const FINE: u32 = 110;
 /// The share of the strips that start on the parting itself.
 const ON_PART: f32 = 0.14;
-/// The narrowest a strip is at its root and how much narrower a loose one's tip is.
+/// How wide a strip is at its root beside its whole width, and one of the coat, which would show as a block at the
+/// hairline; how much narrower a loose one's tip is.
 const ROOT: f32 = 0.7;
+const COAT_ROOT: f32 = 0.35;
 const TIP: f32 = 0.45;
 
 /// A point of the hair: where, which way it faces (out of the head, as one head of hair), its place in the picture.
@@ -142,9 +144,17 @@ fn smooth(x: f32) -> f32 {
     x * x * (3.0 - 2.0 * x)
 }
 
-/// How far inside the hairline a place on the base head is, metres; below 0 is outside. `up`: the hairline moved up
-/// over the forehead.
-fn inside(head: &Head, p: Vec3, up: f32) -> f32 {
+/// How far inside the hairline a place on the base head is with these sliders, metres; below 0 is outside.
+pub fn inside(r: &HairRecipe, p: Vec3, v: &HairValues) -> f32 {
+    within(&r.head, p, raised(r, v))
+}
+
+/// How far the hairline is moved up over the forehead, metres.
+fn raised(r: &HairRecipe, v: &HairValues) -> f32 {
+    v.line * r.sliders.line_cm * 0.01
+}
+
+fn within(head: &Head, p: Vec3, up: f32) -> f32 {
     let round = p.x.abs().atan2(p.z - head.axis_z).to_degrees();
     let i = head.line.iter().skip(1).position(|&(a, _)| round <= a).unwrap_or(head.line.len() - 2);
     let ((a0, y0), (a1, y1)) = (head.line[i], head.line[i + 1]);
@@ -171,7 +181,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
     let raw = |v: u32| Vec3::from(who.raw[v as usize]);
     let ears = &r.head.ears;
     let at_ear = |p: Vec3| p.y < ears.below && p.x.abs() > ears.out && p.z > ears.from && p.z < ears.to;
-    let tris: Vec<[u32; 3]> = who.scalp.iter().filter(|t| t.iter().all(|&v| inside(&r.head, raw(v), up) > -0.012 && !at_ear(raw(v)))).copied().collect();
+    let tris: Vec<[u32; 3]> = who.scalp.iter().filter(|t| t.iter().all(|&v| within(&r.head, raw(v), up) > -0.012 && !at_ear(raw(v)))).copied().collect();
     let mut area = 0.0f32;
     let upto: Vec<f32> = tris
         .iter()
@@ -199,11 +209,11 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
             }
             let on = |a: Vec3, b: Vec3, c: Vec3| a + (b - a) * x + (c - a) * y;
             let p = on(raw(t[0]), raw(t[1]), raw(t[2]));
-            let deep = inside(&r.head, p, up);
+            let deep = within(&r.head, p, up);
             let fits = match kind {
                 Kind::Hair => deep >= 0.004,
                 Kind::Fine => (-0.002..=0.012).contains(&deep),
-                Kind::Coat => deep >= 0.010,
+                Kind::Coat => deep >= 0.016,
             };
             // (On the parting: from the hairline back over the top.)
             let there = !parted || part.is_some_and(|x| (p.x - x).abs() <= 0.004 && p.z >= 0.03 && p.y >= r.head.crown - 0.087);
@@ -234,6 +244,7 @@ struct Strip {
     turn: f32,
     lean: f32,
     width: f32,
+    root: f32,
     tip: f32,
     pieces: usize,
 }
@@ -247,7 +258,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
     let long = if v.length < 0.0 { reach.shorter.powf(-v.length) } else { reach.longer.powf(v.length) };
     let full = reach.fuller.powf(v.volume);
     let frizz = k.frizz * reach.frizzier.powf(v.frizz);
-    let up = v.line * reach.line_cm * 0.01;
+    let up = raised(r, v);
     let part = style.part_cm.map(|p| (p + v.part * reach.part_cm) * 0.01);
     let mut dice = Dice(1_402_026_007);
     let roots = roots(r, style, who, part, up, &mut dice);
@@ -363,7 +374,7 @@ pub fn grow(r: &HairRecipe, style: &HairStyle, v: &HairValues, who: &Wearer) -> 
         };
         let tip = TIP * if level.is_some() || at > 0.8 { 0.2 } else { 1.0 };
         let pieces = (line.len() - 1).max((turns * k.per).ceil() as usize);
-        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: width * size, tip, pieces });
+        strips.push(Strip { line, column, coil, turns, start, waves, turn: k.turn, lean, width: width * size, root: if coat { COAT_ROOT } else { ROOT }, tip, pieces });
     }
 
     // Too many pieces for a head: every strip takes fewer, but for its first two.
@@ -414,7 +425,7 @@ fn draw(s: &Strip, pieces: usize, columns: u32, middle: Vec3, hair: &mut Hair) {
             w = w.lerp(along.cross(faces), s.turn).normalize_or_zero();
         }
         w = (w * s.lean.cos() + w.cross(along) * s.lean.sin()).normalize_or_zero();
-        let half = s.width * 0.5 * if i == 0 { ROOT } else { 1.0 } * (1.0 - s.tip * smooth((f - 0.5) / 0.5));
+        let half = s.width * 0.5 * if i == 0 { s.root } else { 1.0 } * (1.0 - s.tip * smooth((f - 0.5) / 0.5));
         for (side, u) in [(-1.0, u[0]), (1.0, u[1])] {
             let at = mid + w * (half * side);
             // Lit as one head of hair: mostly out of its middle, not each strip its own way.

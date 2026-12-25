@@ -54,6 +54,10 @@ Until now a person's skin was one flat colour, so a face had no lips, freckles, 
 - **The colour stays the person's own choice.** The picture is divided by its own middle colour and multiplied by the
   chosen one, so the middle of the face is exactly the colour picked, and the lips, lids and lines keep their difference
   from it. Light or dark is taken by itself, whichever is nearer to the colour.
+- **Lips on a brown skin** came out pale as chalk at first (seen 2026-12-25 on made-up faces in all ten tones): the dark
+  pictures are up to three times darker than the brown tones that wear them, and everything lighter than the cheek was
+  multiplied up with it; lids turned orange the same way. The converter now draws a dark picture's lighter parts nearer
+  its middle, and its darker parts nearer the middle's hue (`evenLights`).
 - **Only what shows is a photograph.** From the collarbones to the knees the picture is one plain colour: the clothes are
   over it.
 - **A look names an age** (`young`, `middle`, `old`), `none` for one plain colour, or nothing for the wearer's default
@@ -210,7 +214,9 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   short steps: out of the skin, the way the style combs it, bending down as fast as its curl lets it. It lies on whatever is
   under it, the head, a collar or a shoulder (which it slides off), so it fits every head, body and shirt. A strip of the
   strands' picture then follows each line and winds round it where the hair curls. Short dark strips close to the scalp
-  give the hair its depth, and small stray ones keep the hairline from starting all at once.
+  give the hair its depth, and small stray ones keep the hairline from starting all at once. The scalp's painted hair ends
+  in blocks, so it is cut along the recipe's own hairline and drawn as skin outside it. Between the hairs it takes some of
+  the skin's colour, so a parting looks like one.
 - **Six sliders** in the group Hair on the character page, shown while a style from the recipe is worn: length, curl, fullness,
   frizz, parting, hairline. Each is one more detail value, so others see it, and the relay clamps it.
 - **It moves** with the head, and lower down more and more with the chest, so long hair stays on the shoulders when the head

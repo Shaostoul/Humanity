@@ -1144,8 +1144,12 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         prims.push((region, verts, indices));
         g0 += prim.vertices.len();
     }
+    // Grown hair has a hairline of its own: the painted scalp is cut along it, and what lies outside is drawn as skin.
+    let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
+    let skin = body.def.regions.iter().position(|r| r.material == "skin").unwrap_or(0);
+    let mut bare: Vec<(Vec<SkinnedVertex>, Vec<u32>)> = Vec::new();
     g0 = 0;
-    for (region, mut verts, indices) in prims {
+    for (region, mut verts, mut indices) in prims {
         for (i, v) in verts.iter_mut().enumerate() {
             let n = normal_acc[weld[g0 + i] as usize];
             if n.length_squared() > 1e-20 {
@@ -1157,8 +1161,21 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             continue;
         }
         let material = body.def.regions.get(region).map_or_else(String::new, |r| r.material.clone());
+        if let Some(v) = line.as_ref().filter(|_| material == "hair") {
+            let first = g0 - verts.len();
+            let deep: Vec<f32> = (0..verts.len()).map(|k| base.sole(first + k).map_or(1.0, |vi| crate::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), v) - HAIRED_M)).collect();
+            let (kept, out) = cut_along(&mut verts, &indices, &deep);
+            if !out.is_empty() {
+                bare.push(only_used(&verts, &out));
+                indices = kept;
+            }
+        }
         model.primitives.push(SkinnedPrimitiveData { material, vertices: verts, indices, morphs: Vec::new() });
         parts.push(Part::Region(region));
+    }
+    for (vertices, indices) in bare {
+        model.primitives.push(SkinnedPrimitiveData { material: body.def.regions[skin].material.clone(), vertices, indices, morphs: Vec::new() });
+        parts.push(Part::Region(skin));
     }
 
     // 4. The garments, placed on the shaped base mesh (above).
@@ -1285,6 +1302,71 @@ fn limb_ways(skeleton: &Skeleton, humanoid: &HumanoidDef) -> Vec<Vec3> {
         })
         .collect()
 }
+
+/// Triangles cut in two along the line where `deep` (a value at each point) is zero: those where it is more, and
+/// those where it is less. The points on the line are added behind the others, which stay as they are.
+fn cut_along(verts: &mut Vec<SkinnedVertex>, indices: &[u32], deep: &[f32]) -> (Vec<u32>, Vec<u32>) {
+    let (mut more, mut less) = (Vec::with_capacity(indices.len()), Vec::new());
+    let mut on: std::collections::HashMap<(u32, u32), u32> = std::collections::HashMap::new();
+    for t in indices.chunks_exact(3) {
+        let inside = |k: u32| deep[k as usize] > 0.0;
+        let n = t.iter().filter(|&&k| inside(k)).count();
+        if n == 3 || n == 0 {
+            let whole = if n == 3 { &mut more } else { &mut less };
+            whole.extend_from_slice(t);
+            continue;
+        }
+        // The corner on a side of its own, then the other two in the triangle's order.
+        let alone = (0..3).find(|&i| inside(t[i]) == (n == 1)).unwrap_or(0);
+        let (a, b, c) = (t[alone], t[(alone + 1) % 3], t[(alone + 2) % 3]);
+        let mut cut = |a: u32, b: u32| {
+            *on.entry((a.min(b), a.max(b))).or_insert_with(|| {
+                let (a, b) = (a.min(b), a.max(b));
+                let (da, db) = (deep[a as usize], deep[b as usize]);
+                let made = between(&verts[a as usize], &verts[b as usize], (da / (da - db)).clamp(0.0, 1.0));
+                verts.push(made);
+                verts.len() as u32 - 1
+            })
+        };
+        let (ab, ac) = (cut(a, b), cut(a, c));
+        let (corner, rest) = if n == 1 { (&mut more, &mut less) } else { (&mut less, &mut more) };
+        corner.extend_from_slice(&[a, ab, ac]);
+        rest.extend_from_slice(&[ab, b, c, ab, c, ac]);
+    }
+    (more, less)
+}
+
+/// The point `f` of the way from one to the other; it moves with the bones of the nearer when they differ.
+fn between(a: &SkinnedVertex, b: &SkinnedVertex, f: f32) -> SkinnedVertex {
+    let mix = |x: f32, y: f32| x + (y - x) * f;
+    let near = if f < 0.5 { a } else { b };
+    let mut out = *near;
+    out.position = Vec3::from(a.position).lerp(Vec3::from(b.position), f).to_array();
+    out.normal = Vec3::from(a.normal).lerp(Vec3::from(b.normal), f).normalize_or_zero().to_array();
+    out.uv = [mix(a.uv[0], b.uv[0]), mix(a.uv[1], b.uv[1])];
+    out
+}
+
+/// These triangles with only the points they use.
+fn only_used(verts: &[SkinnedVertex], indices: &[u32]) -> (Vec<SkinnedVertex>, Vec<u32>) {
+    let mut new = vec![u32::MAX; verts.len()];
+    let mut out = Vec::new();
+    let indices = indices
+        .iter()
+        .map(|&k| {
+            let at = &mut new[k as usize];
+            if *at == u32::MAX {
+                *at = out.len() as u32;
+                out.push(verts[k as usize]);
+            }
+            *at
+        })
+        .collect();
+    (out, indices)
+}
+
+/// How far inside the hairline the scalp under grown hair takes the hair's colour (metres on the base head).
+const HAIRED_M: f32 = 0.006;
 
 /// How far below the head joint hair begins to follow the chest, and over what length it does so altogether (metres
 /// on the base body): the ends of long hair stay on the shoulders when the head turns.
@@ -1522,6 +1604,23 @@ mod tests {
     /// LAID UNDER THE CLOTH, A THIN PART DOES NOT TURN OVER (2026-12-24): the back of a heel, 12 mm thick, pushed
     /// 15 mm in from every side came out in front of itself. A flat tube that thin, all of it near an opening
     /// and close under cloth: every face still looks the way it did.
+    #[test]
+    fn a_cut_keeps_the_whole_and_its_line() {
+        // Two triangles of a square, half of it on either side of x = 0.25.
+        let at = |x: f32, y: f32| SkinnedVertex { position: [x, y, 0.0], normal: [0.0, 0.0, 1.0], uv: [x, y], joints: [0; 4], weights: [65535, 0, 0, 0] };
+        let mut verts = vec![at(0.0, 0.0), at(1.0, 0.0), at(1.0, 1.0), at(0.0, 1.0)];
+        let deep: Vec<f32> = verts.iter().map(|v| v.position[0] - 0.25).collect();
+        let (more, less) = cut_along(&mut verts, &[0, 1, 2, 0, 2, 3], &deep);
+        let area = |ix: &[u32]| ix.chunks_exact(3).map(|t| {
+            let [a, b, c] = [t[0], t[1], t[2]].map(|k| Vec3::from(verts[k as usize].position));
+            (b - a).cross(c - a).z * 0.5
+        }).collect::<Vec<f32>>();
+        assert!(area(&more).iter().chain(&area(&less)).all(|a| *a > 0.0), "every piece still faces the same way");
+        assert!((area(&more).iter().sum::<f32>() - 0.75).abs() < 1.0e-6 && (area(&less).iter().sum::<f32>() - 0.25).abs() < 1.0e-6);
+        assert_eq!(verts.len(), 7, "one point on each edge the line crosses");
+        assert!(verts[4..].iter().all(|v| (v.position[0] - 0.25).abs() < 1.0e-6 && v.uv[0] == v.position[0]));
+    }
+
     #[test]
     fn a_thin_part_laid_under_the_cloth_does_not_turn_over() {
         let (rows, round) = (9u32, 16u32);

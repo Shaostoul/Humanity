@@ -1166,6 +1166,12 @@ fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crat
     })
 }
 
+/// The scalp between grown hairs, which shows along a parting: mostly the hair's colour, some of the skin's, and never
+/// lighter than the skin (under white hair a white scalp read as a bald patch, 2026-12-25).
+fn scalp_colour(hair: [f32; 3], skin: [f32; 3]) -> [f32; 3] {
+    std::array::from_fn(|k| (hair[k].max(0.0).powf(0.7) * skin[k].max(0.0).powf(0.3)).min(skin[k]))
+}
+
 /// Whether a region painted as clothes is skin on this person: `under` a garment that is worn, or bare
 /// because nothing is worn there (their hands).
 fn bare(lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef, p: &Person, under: bool, c: [f32; 3]) -> bool {
@@ -3001,6 +3007,7 @@ pub(crate) fn draw_people(
                 });
                 // A shaved head shows the scalp's own stubble; under hair it takes the hair's colour.
                 let shaved = !worn.iter().any(|k| matches!(k, humanity_animation::GarmentKind::Hair | humanity_animation::GarmentKind::Hat));
+                let grown = o.mesh.parts.iter().any(|part| matches!(part, humanity_animation::Part::Garment(g) if look.garments.get(*g).is_some_and(|x| x.grown.is_some())));
                 let mut out = Vec::with_capacity(o.mesh.parts.len());
                 for (k, part) in o.mesh.parts.iter().enumerate() {
                     let m = match *part {
@@ -3008,7 +3015,9 @@ pub(crate) fn draw_people(
                             let region = &body.def.regions[r];
                             let under = matches!(&region.tint, Tint::Slot(s) if worn.iter().any(|kind| garment_slots(*kind).contains(&s.as_str())));
                             let c = if under { region_colour(lib, &Tint::Skin, p) } else { region_colour(lib, &region.tint, p) };
-                            let scalp = shaved && matches!(&region.tint, Tint::Slot(s) if s == "head") && c == region_colour(lib, &Tint::Hair, p);
+                            let painted = matches!(&region.tint, Tint::Slot(s) if s == "head") && c == region_colour(lib, &Tint::Hair, p);
+                            let scalp = shaved && painted;
+                            let c = if grown && painted { scalp_colour(c, own) } else { c };
                             match photo {
                                 Some(at) if region.finish == "skin" || scalp || bare(lib, region, p, under, c) => skin_material(&mut rt.garment_materials, renderer, &look.garments[at.0].def, at, own),
                                 _ => {

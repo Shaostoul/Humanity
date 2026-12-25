@@ -1004,7 +1004,7 @@ fn the_painted_hair_lies_flat_under_worn_hair() {
             let (mut g0, mut far) = (0usize, 0.0_f32);
             for (pi, p) in b.model.primitives.iter().enumerate() {
                 if let Some(at) = m.parts.iter().position(|x| *x == Part::Region(b.primitive_regions[pi])) {
-                    for (i, v) in m.model.primitives[at].vertices.iter().enumerate() {
+                    for (i, v) in m.model.primitives[at].vertices.iter().enumerate().take(p.vertices.len()) {
                         if let Some(vi) = base.sole(g0 + i).filter(|&vi| look.shared.regions[vi as usize] == scalp) {
                             far = far.max(Vec3::from(v.position).distance(Vec3::from(base.positions[vi as usize])));
                         }
@@ -1017,6 +1017,53 @@ fn the_painted_hair_lies_flat_under_worn_hair() {
         assert!(off(&[look.suit.1]) > 0.005, "{choice}: the painted hair is {:.4} m off a bare head", off(&[look.suit.1]));
         for (g, gar) in look.garments.iter().enumerate().filter(|(_, g)| g.def.kind == GarmentKind::Hair) {
             assert!(off(&[look.suit.1, g]) < 0.0005, "{choice} in {}: the painted hair stands {:.4} m off the scalp", gar.def.id, off(&[look.suit.1, g]));
+        }
+    }
+}
+
+/// THE PAINTED SCALP ENDS AT GROWN HAIR'S OWN LINE (2026-12-25): the scalp's painted hair ends in blocks, which
+/// stood on the forehead under hair with a line of its own. Under every style grown from the recipe the scalp is
+/// cut along that style's hairline: no painted point of the body's lies outside it, what does is drawn as skin and
+/// none is lost; with the hairline moved up more of it is, and under a modelled hairstyle the scalp stays whole.
+#[test]
+fn the_painted_scalp_ends_at_grown_hairs_line() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let base = b.base.as_ref().unwrap();
+        let (hair, skin) = (b.def.regions.iter().position(|r| r.material == "hair").unwrap(), b.def.regions.iter().position(|r| r.material == "skin").unwrap());
+        let g0: usize = b.model.primitives.iter().zip(&b.primitive_regions).take_while(|(_, r)| **r != hair).map(|(p, _)| p.vertices.len()).sum();
+        let points = b.model.primitives[b.primitive_regions.iter().position(|r| *r == hair).unwrap()].vertices.len();
+        let area = |p: &humanity_core::skin_data::SkinnedPrimitiveData| {
+            let at = |k: u32| Vec3::from(p.vertices[k as usize].position);
+            p.indices.chunks_exact(3).map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length() * 0.5 * 1.0e4).sum::<f32>()
+        };
+        // How much is painted as hair, and how much of the scalp as skin (the skin's second part): square centimetres.
+        let of = |id: &str, line: f32| -> (f32, f32) {
+            let detail = [("hair_line".to_string(), line)].into_iter().collect();
+            let m = build(&lib, bi, &detail, &[look.suit.1, look.garment(id).unwrap()], false, true);
+            let part = |r: usize, n: usize| m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| **p == Part::Region(r)).map(|(_, p)| p).nth(n);
+            let painted = part(hair, 0).expect("the scalp is drawn");
+            if look.garments[look.garment(id).unwrap()].grown.is_some() {
+                let v = humanity_core::hair_recipe::HairValues::of(&detail);
+                for &k in painted.indices.iter().filter(|k| (**k as usize) < points) {
+                    if let Some(vi) = base.sole(g0 + k as usize) {
+                        let deep = humanity_animation::hair::inside(&look.hair, Vec3::from(look.shared.raw[vi as usize]), &v);
+                        assert!(deep > 0.0, "{choice} in {id}: painted hair {:.1} mm outside the hairline", -deep * 1000.0);
+                    }
+                }
+            }
+            (area(painted), part(skin, 1).map_or(0.0, area))
+        };
+        let whole = of("short01", 0.0);
+        assert!(whole.0 > 100.0 && whole.1 == 0.0, "{choice}: under a modelled hairstyle the scalp is whole, {whole:?}");
+        for g in look.garments.iter().filter(|g| g.grown.is_some()) {
+            let (low, high) = (of(&g.def.id, 0.0), of(&g.def.id, 1.0));
+            let kept = |x: (f32, f32)| (x.0 + x.1 - whole.0).abs() < whole.0 * 0.001;
+            assert!(low.1 > 1.0 && kept(low), "{choice} in {}: {} painted and {} bare of the scalp's {} cm2", g.def.id, low.0, low.1, whole.0);
+            assert!(high.1 > low.1 + 1.0 && kept(high), "{choice} in {}: moved up, {} bare instead of {} cm2", g.def.id, high.1, low.1);
         }
     }
 }

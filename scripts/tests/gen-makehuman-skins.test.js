@@ -14,7 +14,7 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const bc7 = require("../lib/bc7.js");
-const { plainAt, prepare, relief, AS_TALL, TEXEL_MM_2048 } = require("../lib/skin-texture.js");
+const { plainAt, prepare, relief, lightKept, evenLights, AS_TALL, TEXEL_MM_2048 } = require("../lib/skin-texture.js");
 const { toSrgb } = require("../lib/garment-texture.js");
 
 const ROOT = path.join(__dirname, "..", "..");
@@ -125,6 +125,29 @@ test("the shipped skins keep the photograph from the chin up", () => {
     assert.ok(seen > 200, `${r.id}: only ${seen} places looked at`);
     assert.ok(same < seen * 0.02, `${r.id}: ${same} of ${seen} places from the chin to the mouth are plain`);
   }
+});
+
+// Lips on a mid brown skin are a little lighter or darker than the cheek, never chalk: the six dark pictures
+// are worn by tones up to three times as light as they are.
+test("a dark picture's light parts are drawn nearer its middle, a light one's are left alone", () => {
+  const dark = [0.12, 0.04, 0.02], light = [0.7, 0.42, 0.3];
+  assert.deepStrictEqual(lightKept(light), [1, 1, 1]);
+  assert.ok(lightKept(dark).every((k) => k > 0.4 && k < 0.8), `${lightKept(dark)}`);
+  const picture = () => Uint8Array.from([...dark.map(toSrgb), 255, ...dark.map((c) => toSrgb(c * 2)), 255, ...dark.map((c) => toSrgb(c / 2)), 255]);
+  const was = picture(), now = picture();
+  evenLights(now, dark);
+  for (let k = 0; k < 3; k++) {
+    assert.ok(Math.abs(now[k] - was[k]) <= 1, "the middle stays");
+    assert.ok(now[4 + k] < was[4 + k] - 5 && now[4 + k] > was[k] + 5, `lighter parts: ${was[4 + k]} became ${now[4 + k]}, the middle is ${was[k]}`);
+    assert.ok(Math.abs(now[8 + k] - was[8 + k]) <= 1, "darker parts stay as dark");
+  }
+  // A lid as dark as half the cheek and much browner: as dark, less brown.
+  const lid = Uint8Array.from([toSrgb(dark[0] * 0.6), toSrgb(dark[1] * 0.5), toSrgb(dark[2] * 0.2), 255]), lay = Uint8Array.from(lid);
+  evenLights(lay, dark);
+  assert.ok(lay[2] >= lid[2] + 3 && lay[0] < lid[0] && Math.abs(lay[1] - lid[1]) <= 6, `the lid: ${lid} became ${lay}`);
+  const same = picture();
+  evenLights(same, light);
+  assert.deepStrictEqual(same, was);
 });
 
 // The preparation on a made-up picture, so it runs without the sources: a face with a dark mark, and
