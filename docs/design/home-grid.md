@@ -755,7 +755,7 @@ close the way between the tram's stop and the town hall's main door.
 
 **Where.** On the town square between the town hall's two doors, the nozzle at (41.1, 32.1) of the town
 centre: 2.9 m clear of the floor map, 4.6 m from the hall's wall, 7.8 m past the tram's stop. The basin's
-rim is concrete, 0.45 m high and wide, a seat for about 30. It is 5.0 m along the ship by 5.9 m round it: 2.5 m from the
+rim is concrete, 0.45 m high and 0.4 m wide, a seat for about 30. It is 4.9 m along the ship by 5.8 m round it: 2.5 m from the
 nozzle on three sides (half the jet's height: judgement, since no wind blows here; the drawn splash will say whether it is enough) and
 3.4 m to spinward, since the water lands there. It holds about 7.4 m3, 0.36 t on a square metre of deck, less than
 a planter's soil.

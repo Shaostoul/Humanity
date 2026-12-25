@@ -793,40 +793,40 @@
                             thickness: Some(0.4),
                             layers: [],
                         ),
-                        // The fountain's basin, 5.0 by 5.9 m between the town hall's two doors: a rim 0.45 m high
-                        // and wide to sit on, 2.5 m from the nozzle at (41.1, 32.1) (data/machines/ship.ron) and
+                        // The fountain's basin, 4.9 by 5.8 m between the town hall's two doors: a rim 0.45 m high
+                        // and 0.4 m wide to sit on, 2.5 m from the nozzle at (41.1, 32.1) (data/machines/ship.ron) and
                         // 3.4 m to spinward, where the water comes down. The water stands 0.37 m over the floor
                         // (`fountain` in data/machines/ship.ron: move the two together).
                         (
-                            a: (38.6, 29.825),
-                            b: (43.6, 29.825),
+                            a: (38.65, 29.85),
+                            b: (43.55, 29.85),
                             height: 0.45,
                             material: 2,
-                            thickness: Some(0.45),
+                            thickness: Some(0.4),
                             layers: [],
                         ),
                         (
-                            a: (38.6, 35.275),
-                            b: (43.6, 35.275),
+                            a: (38.65, 35.25),
+                            b: (43.55, 35.25),
                             height: 0.45,
                             material: 2,
-                            thickness: Some(0.45),
+                            thickness: Some(0.4),
                             layers: [],
                         ),
                         (
-                            a: (38.825, 30.05),
-                            b: (38.825, 35.05),
+                            a: (38.85, 30.05),
+                            b: (38.85, 35.05),
                             height: 0.45,
                             material: 2,
-                            thickness: Some(0.45),
+                            thickness: Some(0.4),
                             layers: [],
                         ),
                         (
-                            a: (43.375, 30.05),
-                            b: (43.375, 35.05),
+                            a: (43.35, 30.05),
+                            b: (43.35, 35.05),
                             height: 0.45,
                             material: 2,
-                            thickness: Some(0.45),
+                            thickness: Some(0.4),
                             layers: [],
                         ),
                         // Its lamp posts, each lamp at its head (`lights`).

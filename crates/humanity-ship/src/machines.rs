@@ -508,6 +508,13 @@ impl PlacedMachine {
         self.rotation + self.model_yaw
     }
 
+    /// Where its floating label hangs, which is also what E looks for: a little over its top, or in reach of
+    /// somebody who stands at the foot of one that goes on up over them (the 14 m mast of the town square's
+    /// camera, 2026-12-24).
+    pub fn label_at(&self) -> glam::Vec3 {
+        glam::Vec3::new(self.pos.0, (self.top_y + 0.4).min(self.pos.1 + LABEL_AT_MOST_M), self.pos.2)
+    }
+
     /// Where this machine's camera looks from, when it has one. `None` for
     /// a machine whose def has no `camera`.
     pub fn camera_pose(&self) -> Option<CameraPose> {
@@ -1610,6 +1617,10 @@ pub struct GizmoColours {
     pub outline: [f32; 4],
 }
 
+/// The highest a machine's label hangs over its foot, metres (`PlacedMachine::label_at`): 3 m over a standing
+/// eye, of the 5 m that E reaches (`moves::INTERACT_REACH_M`).
+pub const LABEL_AT_MOST_M: f32 = 4.7;
+
 /// A placed machine resolved to its world draw position + appearance, ready for the renderer. The
 /// construction editor rebuilds these live on an edit so a move/add/remove shows instantly. (v0.525)
 #[derive(Debug, Clone)]
@@ -1618,7 +1629,7 @@ pub struct PlacedMachine {
     pub room: String,
     /// World draw position. A sphere is already lifted so it rests on the floor.
     pub pos: (f32, f32, f32),
-    /// Y of the machine's top, for the floating label anchor.
+    /// Y of the machine's top (its floating label: `label_at`).
     pub top_y: f32,
     /// Room floor + ceiling heights, for the connection-pipe anchor + run sizing.
     pub floor_y: f32,

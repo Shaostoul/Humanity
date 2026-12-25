@@ -991,7 +991,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
         for (i, p) in placements.iter().enumerate() {
             state.machine_objects[i].2 = Vec3::new(p.pos.0, p.pos.1, p.pos.2);
             state.machine_objects[i].3 = p.rotation; // keep the yaw in sync on a position-only update
-            state.gui_state.build.machine_labels[i].pos = Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2);
+            state.gui_state.build.machine_labels[i].pos = p.label_at();
             state.gui_state.build.machine_labels[i].foot_y = p.pos.1;
             // Keep the pick volume in sync (v0.553) -- else a move WITHOUT a count change (a room
             // drag, a clamp-on-resize) leaves the click ray-test + the highlight ring at the OLD
@@ -1248,7 +1248,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             .and_then(|ty| state.gui_state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(ty)))
             .and_then(crate::engine::built_uses::machine_use);
         state.gui_state.build.machine_labels.push(crate::gui::MachineLabel {
-            pos: Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2),
+            pos: p.label_at(),
             foot_y: p.pos.1,
             name: p.label.clone(),
             stats,
