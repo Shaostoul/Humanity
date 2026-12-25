@@ -11867,7 +11867,20 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
   red on the website as it was.
 
-## BUG-750: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+## BUG-750: on the website a message written just as the connection came back never went, and read as sent (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the block list's automatic check, with real pages on a throwaway server, in one run of three: the page sent
+  nothing and showed the tick. Nobody has reported it. Brought about on purpose there, with a message written 0 to 230 ms after each
+  reconnect: 5 of 80 lost on the website as it was, 5 of 80 with BUG-749 fixed, every one with the tick; none of 80 with this fix.
+- **What a person met**: the tick, on a message the other person never got.
+- **Cause**: every connection loads the page's store again, and `init` (web/chat/chat-dm-store.js) emptied the state before it had
+  read the stored one. What was put in between was wiped with it: a message left the list of those waiting to go, and one on no list
+  reads as sent. A follow, a block or a read mark made in that moment could go the same way.
+- **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
+  since that is the newest.
+- **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
+## BUG-751: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
 
 - **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
   street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
