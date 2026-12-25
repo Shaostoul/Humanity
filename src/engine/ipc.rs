@@ -3380,13 +3380,11 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
 /// The star camera's turn (`StarRenderer::update_camera`'s `sky_rot`): render
 /// frame to world (the hull frame aboard the homestead,
 /// `station::render_to_world_rot`), then world to the star catalogue's
-/// equatorial axes for today's date (`sky_frame::equatorial_to_world`, which
-/// sets the world sun on the real sun's right ascension, BUG-139). The one
+/// equatorial axes (`sky_frame::equatorial_to_world`, BUG-139). The one
 /// rule for the live frame and every off-screen view, so a camera screen and
 /// the player can never see two different skies.
 pub(crate) fn sky_rotation(state: &EngineState) -> glam::Quat {
-    let days_since_j2000 = state.clock.sim_epoch_s / 86_400.0; // the frame's clock (frame_sim::FrameClock)
-    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world(state.sun_world_pos, days_since_j2000).inverse();
+    let to_catalogue = crate::renderer::sky_frame::equatorial_to_world().inverse();
     (to_catalogue * humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot)).as_quat()
 }
 

@@ -147,14 +147,15 @@ pub(crate) fn current_planet_spin(state: &EngineState) -> f64 {
     humanity_core::dev_travel::planet_spin_from_time(hour, sun_azimuth(state))
 }
 
-/// The world-frame sun's azimuth, `atan2(-z, x)`: the one number both the
-/// planet's spin and the home station's phase are built from (BUG-090,
-/// `station::orbit::over_its_longitude`), so the home cannot drift off its
-/// longitude as the sun creeps round the year.
+/// Where round Earth's equator the sun stands, its right ascension: the one
+/// number both the planet's spin and the home station's phase are built from
+/// (BUG-090, `station::orbit::over_its_longitude`), so the home cannot drift
+/// off its longitude as the sun creeps round the year. (Its azimuth about the
+/// world's +Y until 2026-12-24, when Earth stood upright.)
 pub(crate) fn sun_azimuth(state: &EngineState) -> f64 {
     let s = state.sun_world_pos;
     if s.length_squared() > 1e-6 {
-        (-s.z).atan2(s.x)
+        humanity_core::cosmos::on_earths_sky(s, state.clock.sim_epoch_s).0
     } else {
         0.0
     }
@@ -385,7 +386,7 @@ pub(crate) fn sun_cloud_alpha(state: &EngineState) -> f32 {
     // Rotate the sun direction into the same unrotated planet frame the
     // anchor lives in (the anchor is re-captured with current_spin every
     // frame, so the two agree).
-    let s_pf = glam::DQuat::from_rotation_y(-state.current_spin) * s_w;
+    let s_pf = crate::engine::planet_build::frame_body_rot(state).inverse() * s_w;
     // v0.1254: intersect the DENSITY BAND TOP, not the drawn shell. The
     // drawn shell tops ~51 km while the density band tops ~12 km;
     // between them the camera is visually above every cloud, yet the
