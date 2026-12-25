@@ -3318,11 +3318,11 @@ pub(crate) fn rebuild_door_panels(state: &mut EngineState) {
 fn note_landing_doors(state: &mut EngineState) {
     let no_cars = crate::engine::footing::ElevatorCars::new();
     state.home_draw.landing_doors = match state.gui_state.build.ship_structure.as_ref() {
-        Some(ship) => state
-            .door_panels
-            .iter()
-            .map(|(p, _)| crate::engine::footing::lift_landing_open(ship, &no_cars, p.center).is_some())
-            .collect(),
+        Some(ship) => {
+            let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
+            let at_a_lift = |p: &humanity_ship::door_panels::PanelPlacement| crate::engine::footing::lift_landing_open(index.on(ship), &no_cars, p.center).is_some();
+            state.door_panels.iter().map(|(p, _)| at_a_lift(p)).collect()
+        }
         None => Vec::new(),
     };
 }
