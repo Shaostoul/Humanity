@@ -130,9 +130,9 @@ fn a_finger_on_a_list_inside_another_moves_that_one_alone() {
                             ui.allocate_space(egui::vec2(300.0, 20.0 * rows as f32));
                         });
                         ui.allocate_space(egui::vec2(400.0, 400.0));
-                        list.state.offset.y
+                        list.state.clamped_offset().y
                     });
-                    at = (page.state.offset.y, page.inner);
+                    at = (page.state.clamped_offset().y, page.inner);
                 });
             });
             at
