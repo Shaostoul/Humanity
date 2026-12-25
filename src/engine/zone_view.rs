@@ -446,14 +446,17 @@ pub(crate) struct RingLight {
 }
 
 /// The camera uniform's rows for the streets' lamps, `lit` of the way up: their light and its reach,
-/// `down` (straight down at the camera) and their height, and the `lines` they stand in.
-fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, lines: [[f32; 4]; humanity_ship::street_lamps::ROWS]) -> [[f32; 4]; 8] {
+/// `down` (straight down at the camera) and their height, and the `lines` they stand in, with what the `ground` under
+/// them sends back of their light and how large a lamp's light looks in what mirrors it.
+fn lamp_rows(l: &StreetLamps, lit: f32, down: Vec3, ground: [f32; 3], lines: [[f32; 4]; humanity_ship::street_lamps::ROWS]) -> [[f32; 4]; 8] {
     let c = l.light.colour;
     let k = crate::renderer::light::units(l.light.candela(), [c.0, c.1, c.2]) * lit;
     let mut out = [[0.0; 4]; 8];
     out[0] = [c.0 * k, c.1 * k, c.2 * k, l.light.reach_m];
     out[1] = down.extend(l.post.height_m).to_array();
     out[2..].copy_from_slice(&lines);
+    out[6][3] = crate::renderer::street_light::packed(ground);
+    out[7][2] = l.post.light_half_m();
     out
 }
 
@@ -515,11 +518,8 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let in_units = |lux: [f32; 3]| lux.map(|v| v / crate::renderer::light::LUX_PER_UNIT);
     let (down, sky) = light.parts();
     let (down, sky) = (in_units(down), in_units(sky));
-    let (far_side, from_below) = lit_by(
-        std::array::from_fn(|c| down[c] + sky[c]),
-        crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks),
-        ring.far_side.at(cam.x - ring.x0),
-    );
+    let ground = crate::engine::far_plots::ground(&state.zone_view.far, nth, &world.looks);
+    let (far_side, from_below) = lit_by(std::array::from_fn(|c| down[c] + sky[c]), ground, ring.far_side.at(cam.x - ring.x0));
     // As bright as a whole sky that gives the floor so much.
     let panes = sky.map(|v| v * std::f32::consts::FRAC_1_PI);
     let strongest = down[0].max(down[1]).max(down[2]);
@@ -542,7 +542,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     // The lamps' rows are measured from the axis' point nearest the camera and from straight down there.
     let lamps_lit = sunline.lamps_at(hour);
     let lamps = world.lamps.as_ref().ok().filter(|_| lamps_lit > 0.0).map_or([[0.0; 4]; 8], |l| {
-        lamp_rows(l, lamps_lit, -up_r, l.rows(&ring.grid, cam.x - ring.x0, round_of(cam)))
+        lamp_rows(l, lamps_lit, -up_r, ground, l.rows(&ring.grid, cam.x - ring.x0, round_of(cam)))
     });
     Some(RingLight {
         lamps,
