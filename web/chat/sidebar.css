@@ -115,7 +115,8 @@
 }
 /* A heading over the rooms that stand under it (/shared/room-headings.js), its words where their names start. */
 .room-heading {
-  padding: var(--space-xs) var(--space-md) 0 calc(var(--space-md) + var(--icon-small) + 5px);
+  padding: var(--space-xs) 4px 0 calc(var(--item-padding) + 7px + var(--icon-small));
+  background: var(--server-row-bg);
   color: var(--text-muted);
   font-size: var(--text-sm);
   font-weight: 600;

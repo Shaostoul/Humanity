@@ -32,13 +32,15 @@ fn words(heading: &str) -> &str {
     crate::relay::default_channels::heading_key(heading).map_or(heading, |key| humanity_core::i18n::t_dyn(key))
 }
 
-/// Draw a heading, its words where the rooms' names start.
+/// Draw a heading on the rooms' own ground, its words where their names start.
 pub(super) fn draw(ui: &mut egui::Ui, theme: &Theme, heading: &str) {
-    ui.add_space(theme.spacing_xs);
-    ui.horizontal(|ui| {
-        ui.add_space(super::channel_row::room_indent(theme));
-        ui.add(widgets::emoji::Label::new(RichText::new(words(heading)).size(theme.font_size_small).strong().color(theme.text_muted())).truncate());
-    });
+    let font = egui::FontId::proportional(theme.font_size_small);
+    let line = ui.fonts_mut(|f| f.row_height(&font));
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), line + theme.spacing_xs), egui::Sense::hover());
+    let p = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    p.rect_filled(rect, 0.0, theme.server_row_bg());
+    let at = egui::pos2(rect.left() + super::channel_row::room_indent(theme), rect.bottom());
+    widgets::emoji::text(&p, at, egui::Align2::LEFT_BOTTOM, words(heading), font, theme.text_muted());
 }
 
 #[cfg(test)]
