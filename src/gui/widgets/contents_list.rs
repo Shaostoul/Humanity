@@ -206,7 +206,7 @@ pub fn show(
             } else if resp.clicked() {
                 if !group.open {
                     // Its rows are there from the next frame on.
-                    ui.data_mut(|d| d.insert_temp(unfolded, g));
+                    
                 }
                 did.push(Did::Fold(g));
             }

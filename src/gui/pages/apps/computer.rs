@@ -112,7 +112,7 @@ fn wanted(state: &GuiState) -> Option<(&str, Needs)> {
     let e = state.tools.external_catalog.get(*i)?;
     let mut needs = e.needs.clone()?;
     if state.tools.apps.programs.installed(*i).is_some() {
-        needs.disk_mb = None;
+        needs.memory_mb = None;
     }
     Some((e.name.as_str(), needs))
 }
