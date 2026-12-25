@@ -117,15 +117,17 @@ async fn whoever_comes_back_finds_their_things() {
     state.db.release_plot_by_id(&ship, &new_home).unwrap();
     assert_eq!(joins(&state, &mut world, &holder(1)), (Some(new_home.clone()), Some(HomeWent { days: 30, kept: 1 })), "a home again; what no longer fits stays packed");
     assert_eq!(stands(&world, &new_home), [foundation, friends], "their things stand on it, a friend's too");
-    let at = world.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| p.position).collect::<Vec<_>>();
+    let poses = |world: &GameWorld| world.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| (p.position, p.rotation)).collect::<Vec<_>>();
+    let at = poses(&world);
     let (wide, _, deep) = world.ship_plots.plot(&new_home).unwrap().size;
-    assert_eq!(at, [[wide - 6.0, 0.0, deep - 20.0], [wide - 14.0, 0.0, deep - 20.0]], "where they stood in the home, which is turned here");
+    assert_eq!(at.iter().map(|(p, _)| *p).collect::<Vec<_>>(), [[wide - 6.0, 0.0, deep - 20.0], [wide - 14.0, 0.0, deep - 20.0]], "where they stood in the home, which is turned here");
+    assert!(at.iter().all(|(_, turn)| turn[3].abs() < 0.01), "and they with it: {at:?}");
     assert_eq!(joins(&state, &mut world, &holder(1)), (Some(new_home.clone()), None), "told once");
     // The same after the server starts again.
     let mut again = GameWorld::new();
     shared_build::load_pieces(&mut again, &state.db);
     assert_eq!(stands(&again, &new_home), [foundation, friends]);
-    assert_eq!(again.pieces.pieces_in(&shared_build::plot_frame_id(&new_home)).iter().map(|p| p.position).collect::<Vec<_>>(), at);
+    assert_eq!(poses(&again), at, "their turn too");
 }
 
 /// "WHERE YOU LIVE" GIVES A HOME THE SAME WAY, says how long one is kept here, and tells whoever comes back there too.

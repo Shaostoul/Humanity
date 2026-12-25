@@ -6194,9 +6194,26 @@ each server keeps its own save for you on this computer (`saves/servers/`), made
 start you choose there: only your name, look and outfit cross. A server's home is the shipped
 design on your plot; a cabin breathes the ship's air and has none of the homestead's herd, wilds
 or garden; an erased account's server save is set aside, never deleted. Choose it in Settings >
-Gameplay "Where you live" (the household, for the live save), on the Home page (read only), and
+Gameplay "Where you live" (the household, for the live save), on the Home page, and
 in Characters (Play): "A new home" while your own home has no save yet, and the connected
 server's card. The website's chat has a "Where you live" window (command palette).
+**Moving house (2026-12-23, docs/design/ship-homes-and-logistics.md 10.3):** your home goes to another address
+on the ship with everything in it: machines, beds and what grows, built pieces, vehicles. On a server `game_move_home` asks the server, which holds the minute
+between two moves (`data/ship/shared_world.ron` `homes.move_wait_s`) and moves the pieces standing on the
+plot in the same step; each household permit still running is given again for the new address. Someone
+in the house is stood on the street by its old door. Which homes are lived in is told to everyone anew once
+a minute, all changes together, as a map of the ring in one letter a plot (`RingMap`), and never who lives
+there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
+- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
+- Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
+/api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
+grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
+either, a number on the emergency transport list for the next mothership.
+- Relay: `src/relay/handlers/home_plots.rs` (`get_ship_homes`, `wait_aboard`), `src/relay/storage/plots.rs` (`count_homes`, `wait_for`); app: `src/engine/home_address.rs` (`ask_for_a_place`)
+**Press once instead of holding (2026-12-23):** Settings > Basics (the website: Settings > Accessibility)
+turns every press-and-hold control in the app into one press that runs by itself and a second that stops it.
+- Native: `src/gui/widgets/mod.rs` (`held_on`, `set_press_once`); web: `web/shared/hold-confirm.js`; tests `hold_tests.rs`, `scripts/tests/hold-confirm.test.js`
 **Characters relaid out (2026-11-02, docs/design/top-menu-and-game-pages.md section 5):** the
 WHO and WHERE columns are shares of the window, the character stands in the middle of the stage
 between them (a camera lens shift), the characters, homes and servers are small cards side by
@@ -8580,7 +8597,7 @@ old craft_antibiotics cultured them from water, flour and sugar), and the tradin
 them. Intro + footer carry the non-defeatist framing: these gaps ARE why
 civilization exists. Data-driven (infinite-of-X): categories live in the RON, not code.
 Since ship homes increment 6 (2026-10-12) the Home page shows "Where you live" (the live save's
-start and household, read only) under the Household card, and draws the homestead's
+start and household, your address and moving house) beside the Household card, and draws the homestead's
 section (its design, its loops and this panel) only when the loaded household file has loops,
 so a Cabin's Home page has none.
 - Native: `src/gui/pages/homes.rs` (`CannotCloseEntry`, `CannotCloseData`, `load_cannot_close`, the panel in `draw_design`, `home_has_loops`), `src/gui/pages/where_you_live.rs` (`draw_home_line`)

@@ -782,25 +782,45 @@ pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
     }
 }
 
-/// Of `pieces`, which stood on plots of the same kind, those that can stand in `frame` now, as they will stand there: the
-/// blueprint is there still, the piece lies inside the plot and not where one stands already, and neither the frame nor the
-/// ship is full. Each stands from the plot's corner as it stood from its old one's, and turned half round about the
-/// middle with the rest of the home when one of the two plots is on an odd row (humanity_ship::half_turn).
+/// The piece `p` when the home it stands on goes to the plot of `place`: from that plot's corner as it stood from its old
+/// one's, and turned half round about the middle with the rest of the home when one of the two plots is on an odd row
+/// (humanity_ship::half_turn).
+fn with_the_home(book: &PieceBook, place: &BuildFrame, p: &StoredPiece) -> Transform {
+    let turned = |frame: &str| book.frames.get(frame).and_then(BuildFrame::plot_id).is_some_and(humanity_ship::half_turn::turns);
+    let mut pose = local_pose(p);
+    if turned(&p.frame) != turned(&place.id) {
+        let at = pose.position;
+        pose.position = Vec3::new(place.size.x - at.x, at.y, place.size.z - at.z);
+        pose.rotation = quarter_turn(2) * pose.rotation;
+    }
+    pose
+}
+
+/// `p` standing in `frame` at `pose`.
+fn standing_at(p: &StoredPiece, frame: &str, pose: &Transform) -> StoredPiece {
+    StoredPiece { frame: frame.to_string(), position: pose.position.to_array(), rotation: pose.rotation.to_array(), scale: pose.scale.to_array(), ..p.clone() }
+}
+
+/// `p` as it stands in `frame`, the plot its home moved to ([`with_the_home`]). A piece whose blueprint is gone, which
+/// stands in no view, goes along too.
+pub fn on_the_plot_of(world: &GameWorld, frame: &str, p: &StoredPiece) -> StoredPiece {
+    let book = &world.pieces;
+    let Some(place) = book.frames.get(frame) else { return StoredPiece { frame: frame.to_string(), ..p.clone() } };
+    let pose = with_the_home(book, place, p);
+    let exact = book.blueprints.get(&p.blueprint_id).and_then(|b| shared::pose_in_frame(b, place, &pose).ok());
+    standing_at(p, frame, &exact.unwrap_or(pose))
+}
+
+/// Of `pieces`, which stood on plots of the same kind, those that can stand in `frame` now, as they will stand there
+/// ([`with_the_home`]): the blueprint is there still, the piece lies inside the plot and not where one stands already, and
+/// neither the frame nor the ship is full.
 pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<StoredPiece> {
     let book = &world.pieces;
     let Some(place) = book.frames.get(frame) else { return Vec::new() };
-    let turned = |f: &BuildFrame| f.plot_id().is_some_and(humanity_ship::half_turn::turns);
     let moved = |p: &StoredPiece| -> Option<(StoredPiece, Transform)> {
-        let (blueprint, from) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
-        let mut pose = local_pose(p);
-        if turned(from) != turned(place) {
-            let at = pose.position;
-            pose.position = Vec3::new(place.size.x - at.x, at.y, place.size.z - at.z);
-            pose.rotation = quarter_turn(2) * pose.rotation;
-        }
-        let exact = shared::pose_in_frame(blueprint, place, &pose).ok()?;
-        let (position, rotation, scale) = (exact.position.to_array(), exact.rotation.to_array(), exact.scale.to_array());
-        Some((StoredPiece { frame: frame.to_string(), position, rotation, scale, ..p.clone() }, exact))
+        let (blueprint, _) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
+        let exact = shared::pose_in_frame(blueprint, place, &with_the_home(book, place, p)).ok()?;
+        Some((standing_at(p, frame, &exact), exact))
     };
     let mut standing: Vec<Transform> = book.by_frame.get(frame).into_iter().flat_map(|f| f.pieces.values()).map(local_pose).collect();
     let room = shared::MAX_PIECES_PER_WORLD.saturating_sub(book.count_all()).min(shared::MAX_PIECES_PER_FRAME.saturating_sub(standing.len()));
@@ -829,6 +849,16 @@ pub fn put_up(state: &RelayState, world: &mut GameWorld, frame: &str, pieces: Ve
 /// [`take_down_frame`] for the plot whose ship-file id is `plot` (`r0-38-0`): a plot given back.
 pub fn take_down_plot(state: &RelayState, world: &mut GameWorld, db: &Storage, plot: &str) -> usize {
     take_down_frame(state, world, db, &plot_frame_id(plot))
+}
+
+/// A home moved from the plot of `from` to that of `to`, and `pieces` with it, whose rows stand there already
+/// (`Storage::move_plot`): so do the relay's copies, and every player with either in view is sent its new list.
+pub fn pieces_moved(state: &RelayState, world: &mut GameWorld, from: &str, to: &str, mut pieces: Vec<StoredPiece>) {
+    // A piece of no blueprint any more is in no view, there or here.
+    let had = world.pieces.by_frame.get(from);
+    pieces.retain(|p| had.is_some_and(|f| f.pieces.contains_key(&p.piece_id)));
+    forget_frame(state, world, from);
+    put_up(state, world, to, pieces);
 }
 
 /// An account is being erased (home_plots.rs `leave_world_for_erase`, under the world's lock,
@@ -1191,4 +1221,4 @@ async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Valu
 
 #[cfg(test)]
 #[path = "shared_build_tests.rs"]
-mod tests;
+pub(super) mod tests;

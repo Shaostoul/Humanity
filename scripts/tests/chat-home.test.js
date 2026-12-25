@@ -32,7 +32,7 @@
 //  4. Choose sends `game_choose_home` with the start's id and nothing else, says what it is asking
 //     for in the answer's words, turns every Choose off while it waits, and a `chose` answer shows
 //     the home as yours.
-//  5. Each refusal (every HomeRefusal in starts.rs) shows the server's own sentence, word for word;
+//  5. Each refusal of a choice (HomeRefusal in starts.rs) shows the server's own sentence, word for word;
 //     a refusal that carries no home and no starts keeps the choices shown before it.
 //  6. Nothing of anyone else reaches the window (plan 3.11): only the answer's own fields are read.
 //  7. app.js hands a `game_home` from the relay (a __game__ system message) to the window, through
@@ -81,13 +81,16 @@ function rustFields(name) {
 function rustRefusals() {
   const m = STARTS_RS.match(/#\[serde\(rename_all = "snake_case"\)\]\npub enum HomeRefusal \{\n([\s\S]*?)\n\}/);
   assert.ok(m, "crates/humanity-ship/src/starts.rs defines HomeRefusal, snake_case on the wire");
-  return [...m[1].matchAll(/^\s*([A-Z]\w*),/gm)].map((v) => v[1].replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase());
+  // As serde does it: a line before every capital but the first (NotAHome is "not_a_home").
+  return [...m[1].matchAll(/^\s*([A-Z]\w*),/gm)].map((v) => v[1].replace(/(?!^)([A-Z])/g, "_$1").toLowerCase());
 }
 const HOME_REQUEST = rustConst("HOME_REQUEST");
 const CHOOSE_HOME = rustConst("CHOOSE_HOME");
 const HOME_ANSWER = rustConst("HOME_ANSWER");
 const FIELDS = { HomeAnswer: rustFields("HomeAnswer"), StartOffer: rustFields("StartOffer"), HeldHome: rustFields("HeldHome") };
-const REFUSALS = rustRefusals();
+// The answers to a move, a bunk or the transport list are for whoever asked, the page Your home: this window asks for none.
+const MOVES_ONLY = ["not_a_home", "taken", "home_free", "bunk_free", "no_bunk", "too_soon"];
+const REFUSALS = rustRefusals().filter((r) => !MOVES_ONLY.includes(r));
 
 /** The starts as data/homes/starts.ron writes them: id, name, sentence, offered, why not. */
 function startsOf(text) {
@@ -139,17 +142,22 @@ const FIXTURE_RON = `(
 const MADE_UP = startsOf(FIXTURE_RON);
 const madeUp = (id) => MADE_UP.find((s) => s.id === id);
 
-// Answers, shaped as serde writes HomeAnswer::to_message: `why_not`, `chose`, `refused`,
-// `message`, `away_days` and `went` only when they say something.
+// Answers, shaped as serde writes HomeAnswer::to_message: `why_not` and everything but `plot` and
+// `starts` only when they say something.
 function offer(s, free) {
   const o = { id: s.id, name: s.name, sentence: s.sentence, offered: s.offered };
   if (!s.offered && s.why) o.why_not = s.why;
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], chose = false, refused = null, message = "", away_days = 0, went = null } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", away_days = 0, went = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
+  if (map) a.map = map;
+  if (room) a.room = room;
+  if (new_7_days) a.new_7_days = new_7_days;
   if (chose) a.chose = true;
+  if (moved) a.moved = true;
+  if (wait_s !== null) a.wait_s = wait_s;
   if (refused) a.refused = refused;
   if (message) a.message = message;
   if (away_days) a.away_days = away_days;
@@ -266,15 +274,15 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), chose: true, refused: "full", message: "x", away_days: 30, went: { days: 30, kept: 2 } });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", away_days: 30, went: { days: 30, kept: 2 } });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
   const notOffered = a.starts.find((s) => !s.offered);
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
-  for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, ["chose", "refused", "message", "away_days", "went"].includes(k), `${k} is left out when empty: ${f.optional}`);
+  for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, !["plot", "starts"].includes(k), `${k} is left out when empty: ${f.optional}`);
   assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
-  assert.deepEqual(REFUSALS, ["holds_one", "full", "not_offered", "no_ship", "again"]);
+  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY]);
 
   const page = loadPage();
   assert.deepEqual(page.sock.sent, [{ type: HOME_REQUEST }], "opening the window asks with HOME_REQUEST, nothing else");

@@ -105,6 +105,15 @@ fn build(world: &mut GameWorld, db: &Storage, who: &Asker, a: &BuildAsk) -> Resu
     judge_build(world, db, who, a, 1_000, NOW).and_then(|acc| keep(world, db, acc)).map_err(|r| r.refusal)
 }
 
+/// The player with `key`, in `state`'s world, puts up a wall on their plot `plot` (home_plots.rs's test of moving
+/// house).
+pub(in crate::relay::handlers) async fn stand_a_wall(state: &RelayState, plot: &str, key: &str) {
+    let mut world = state.game_world.write().await;
+    let who = Asker::in_world(&world, key, Ranks::default(), names()).expect("in the world");
+    let wall = ask(&world, &plot_frame_id(plot), "wood_wall", [10.0, 0.0, 20.0], 0);
+    build(&mut world, &state.db, &who, &wall).expect("a wall on your own plot");
+}
+
 /// WHO MAY BUILD WHERE (the operator, 2026-10-03 and 2026-10-05; shared_build.rs `may_build`),
 /// row by row. Ann holds r0-32-0, Bo r0-30-0, Cy r0-38-0, Ray (who has the ship-editing rank) r0-28-0; Gil is a
 /// guest. Ann builds on her own plot; Bo and Gil on hers only with a household permit she
