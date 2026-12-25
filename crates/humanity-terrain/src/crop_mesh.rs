@@ -362,6 +362,9 @@ fn mix(a: Colour, b: Colour, share: f32) -> Colour {
     std::array::from_fn(|i| a[i] + (b[i] - a[i]) * share)
 }
 
+/// How far over the soil lies what lies on it, metres.
+const ON_IT_M: f32 = 0.004;
+
 struct Plant<'a> {
     b: &'a mut PlantMeshBuilder,
     rng: Rng,
@@ -401,8 +404,12 @@ impl Plant<'_> {
 
     /// What would go into the soil lies on it; past the edge of a bed it hangs.
     fn rest(&self, at: Vec3) -> Vec3 {
-        const ON_IT_M: f32 = 0.004;
-        if at.y < ON_IT_M && self.on_soil(at, 0.0) == at { Vec3::new(at.x, ON_IT_M, at.z) } else { at }
+        if self.lies(at) { Vec3::new(at.x, ON_IT_M, at.z) } else { at }
+    }
+
+    /// Whether `at` is on the soil, or under it.
+    fn lies(&self, at: Vec3) -> bool {
+        at.y <= ON_IT_M && self.on_soil(at, 0.0) == at
     }
 
     /// A thin round rod through `points`, its corners shared from piece to piece.
@@ -601,7 +608,7 @@ impl Plant<'_> {
         let across = level(towards).cross(Vec3::Y);
         if k.steps == 1 {
             // The smallest leaflets: four corners a side.
-            let ahead = way(towards, rise);
+            let ahead = way(towards, if self.lies(foot) { rise.max(0.0) } else { rise });
             let up = across.cross(ahead);
             let wide = foot + ahead * (k.length * 0.45) + up * (k.width * 0.5 * sin(k.cup));
             let half = across * (k.width * 0.5 * cos(k.cup));
@@ -618,10 +625,13 @@ impl Plant<'_> {
         // [left edge, middle, right edge] at each step, and the way the blade faces there.
         let mut rows: Vec<([Vec3; 3], [Vec3; 3])> = Vec::with_capacity(k.steps + 1);
         let mut middle = foot;
-        // Bent little at its foot and more and more towards its tip, until it hangs.
-        let tilt = |u: f32| (rise - k.bend * u * u.sqrt()).max(-1.5);
         for i in 0..=k.steps {
             let u = i as f32 / k.steps as f32;
+            // Bent little at its foot and more and more towards its tip, until it hangs. Where it has come down on the soil it
+            // goes on along it.
+            middle = self.rest(middle);
+            let lowest = if self.lies(middle) { 0.0 } else { -1.5 };
+            let tilt = |u: f32| (rise - k.bend * u * u.sqrt()).max(lowest);
             let ahead = way(towards, tilt(u));
             let up = across.cross(ahead);
             let notch = if i % 2 == 1 { 1.0 - k.notch } else { 1.0 };

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2655 Rust files (1,174,165 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,701 lines) under `web/`.
+2655 Rust files (1,174,184 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,701 lines) under `web/`.
 
 ## Folders
 
@@ -787,7 +787,7 @@
 - `asteroid.rs` (660): Sparse octree voxel volume for asteroids. Main items: VoxelType, Octree, AsteroidClass, AsteroidDef, Asteroid, VOXEL_SIZE.
 - `card_hull.rs` (414): TIGHT TREE CARD OUTLINES (2026-11-14, the far tree cards' performance rung 2). Main items: CardHull, fit, face_indices, set_pin, pin, set_tile_alpha, hull_table, mean_area (+5 more).
 - `celestial_projection.rs` (179): The celestial pass's projection: the one reverse-Z matrix, its near and far planes and the sky threshold that every planet-scale view is built from. Main items: celestial_projection, celestial_projection_f64, celestial_depth_at, CELESTIAL_NEAR_M, CELESTIAL_FAR_M, CELESTIAL_SKY_M.
-- `crop_mesh.rs` (930): A BED'S CROP, GROWN FROM ITS PARTS (2026-12-25). Main items: CropLook, StemLook, RunnerLook, LeafLook, LeafAt, StalkLook, LeafletsLook, FlowerLook (+7 more).
+- `crop_mesh.rs` (940): A BED'S CROP, GROWN FROM ITS PARTS (2026-12-25). Main items: CropLook, StemLook, RunnerLook, LeafLook, LeafAt, StalkLook, LeafletsLook, FlowerLook (+7 more).
 - `drawn_surface_fixtures.rs` (126): The Silverdale fixtures of the map pack tests (BUG-156, drawn_surface_pack_tests.rs), which the simulation's walk test uses too (systems::crossing_tests::drawn_surface_pack): the shipped Earth, the... Main items: Meshes, real_earth, silverdale_map, near_stand, patch_containing, drawn_radius_along, probe_grid, STAND_LAT (+1 more).
 - `drawn_surface.rs` (1005): The DRAWN patch surface: the ground you can actually SEE. Main items: DrawnPatchSurface, patch_lattice_radius, drawn_leaf_containing.
 - `far_trees.rs` (817): Far-tree card sheet (vegetation instancing arc increment 1, v0.1022). Main items: far_card_shade, encode_canopy_card_uv, decode_canopy_card_uv, build_far_tree_sheet, publish_card_reach_m, measured_card_reach_m, effective_card_far_m, FAR_TREE_NEAR_M (+9 more).
