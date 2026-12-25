@@ -1601,6 +1601,84 @@ mod storey_tests {
         walk(&way, "down the public stair");
     }
 
+    /// THE TOWN HALL'S PLANTED ROOF IS WALKED (2026-12-25, home-grid.md section 11.11). From the street across the green behind it, up
+    /// the stair, round every path between the beds, along the terrace, through the middle and to the bench at the west end,
+    /// to the lift's landing, and all the way back down, with no drop on the way (`frames` fails on one). Its lift stops at the green
+    /// and the roof. And whoever walks at its edges stays on it: over the terrace's rail, at the landing's and into the beds along
+    /// the street, a body pressing on for three seconds, walking or jumping at the rails, is still up there.
+    #[test]
+    fn the_town_halls_roof_is_walked_and_nobody_falls_off_it() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
+        let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin);
+        let stops: Vec<Vec<f32>> = lifts(&ship).into_iter().filter(|l| l.key.0 == "town-centre").map(|l| l.stops).collect();
+        assert_eq!(stops, vec![vec![0.0, 3.5]], "one lift, from the green to the roof");
+        // The place's own metres: (x, z, the feet's height there).
+        const UP: f32 = 3.5;
+        let mut way = vec![(1.0, 51.2, 0.0), (8.6, 51.2, 0.0), (8.6, 54.2, 0.0), (10.8, 54.2, 0.0)];
+        let paths = [
+            (10.8, 47.0),
+            (10.8, 5.9),
+            (21.3, 5.9),
+            (21.3, 44.9),
+            (31.7, 44.9),
+            (31.7, 5.9),
+            (21.3, 5.9),
+            (21.3, 26.5),
+            (31.7, 26.5),
+            (10.8, 26.5),
+            (6.4, 26.5),
+            (10.8, 26.5),
+            (10.8, 44.9),
+            (21.3, 44.9),
+            (10.8, 44.9),
+            (10.8, 46.9),
+            (6.7, 46.9),
+            (10.8, 46.9),
+        ];
+        way.extend(paths.map(|(x, z)| (x, z, UP)));
+        let mut w = Aboard::of(ship);
+        let (mut ctl, mut cam) = body_at(o + Vec3::new(1.0, EYE, 51.2));
+        let mut walk = |way: &[(f32, f32, f32)], what: &str| {
+            ctl.apply_action(A::MoveForward, true);
+            for (x, z, up) in way {
+                let near = |cam: &Camera| (o.x + x - cam.position.x).hypot(o.z + z - cam.position.z) < 0.12;
+                let mut n = 0;
+                while !near(&cam) {
+                    cam.yaw = (o.x + x - cam.position.x).atan2(-(o.z + z - cam.position.z));
+                    frames(&mut ctl, &mut cam, &mut w, 1, what);
+                    n += 1;
+                    assert!(n < 2400, "{what}: 40 s on the way to ({x}, {z}) at {up} m, stuck at {:?}", cam.position - o);
+                }
+                let f = feet(&ctl, &cam) - o.y;
+                assert!((f - up).abs() < 0.02, "{what}: the feet are {f:.3} m over the square at ({x}, {z}), not {up}");
+            }
+        };
+        walk(&way, "up to the roof and round it");
+        way.reverse();
+        walk(&way, "back down");
+        // At its edges: where the body stands, the way it presses on, and whether it jumps at it.
+        for ((x, z), yaw, jump) in [
+            ((32.8, 20.0), EAST, true),
+            ((32.8, 34.0), EAST, true),
+            ((8.8, 47.2), SOUTH, true),
+            ((10.8, 5.6), NORTH, false),
+            ((31.7, 9.0), EAST, false),
+            ((21.3, 45.3), SOUTH, false),
+            ((6.2, 26.5), WEST, false),
+        ] {
+            let (mut ctl, mut cam) = body_at(o + Vec3::new(x, UP + EYE, z));
+            cam.yaw = yaw;
+            ctl.apply_action(A::MoveForward, true);
+            for k in 0..180 {
+                ctl.apply_action(A::Jump, jump && k % 60 < 4);
+                live_frame(&mut ctl, &mut cam, DT, &mut w);
+            }
+            let f = feet(&ctl, &cam) - o.y;
+            assert!(f > UP - 0.01, "from ({x}, {z}) a body ends {f:.2} m over the square, at {:?}", cam.position - o);
+        }
+    }
+
     /// A BODY STANDING IN A DOORWAY STANDS ON ITS OWN DECK, NOT ON THE POD UNDER IT (2026-12-18).
     /// A doorway's cells belong to no room, so the rooms over the point there are the ones under
     /// it: in the house over the home pod, the pod's own rooms 18 m down and its ceiling slabs at

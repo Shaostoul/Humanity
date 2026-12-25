@@ -20206,8 +20206,10 @@
       "meeting_room": "会议室",
       "quiet_room": "静室",
       "reading_room": "阅览室",
+      "town_back": "市政厅后面",
       "town_foyer": "市政厅",
       "town_offices": "市政办公室",
+      "town_roof": "市政厅的屋顶",
       "town_square": "广场"
     }
   },
@@ -47968,8 +47970,10 @@
         "meeting_room": "5bcc25",
         "quiet_room": "c12deb",
         "reading_room": "ed4973",
+        "town_back": "9e534a",
         "town_foyer": "6be193",
         "town_offices": "fa149f",
+        "town_roof": "2fa3d0",
         "town_square": "18f2c5"
       }
     },

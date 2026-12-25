@@ -118,6 +118,31 @@
                 (flower: "yellow_tulip", per_m2: 5, drift_m: 7),
             ],
         ),
+        (
+            // The planted roof of the town hall: herbs and grasses to the knee, uneven as a meadow is, with drifts of tall
+            // flowers standing out of them.
+            look: "roof_garden",
+            tall_cm: (10, 34),
+            lean: 0.8,
+            tints: [(1.0, 1.0, 1.0), (0.76, 1.0, 0.92), (1.14, 1.12, 0.84), (0.7, 0.9, 0.86)],
+            dry: Some((tint: (1.5, 0.95, 1.4), share: (-0.3, 0.25))),
+            clumps: 0.6,
+            blades: [
+                (to_m: 4.5, per_m2: 900, wide_mm: 12, bent: true, between: Some(0.5)),
+                (to_m: 10, per_m2: 420, wide_mm: 20, bent: false, between: Some(0.7)),
+                (to_m: 26, per_m2: 100, wide_mm: 42, bent: false),
+                (to_m: 60, per_m2: 22, wide_mm: 88, bent: false),
+                (to_m: 250, per_m2: 8, wide_mm: 160, bent: false),
+            ],
+            flowers: [
+                (flower: "allium", per_m2: 1.2, at_edge: 1, drift_m: 6),
+                (flower: "cornflower", per_m2: 1.6, at_edge: 2, drift_m: 5),
+                (flower: "marigold", per_m2: 1.5, at_edge: 6, drift_m: 5),
+                (flower: "oxeye", per_m2: 1.6, at_edge: 2, drift_m: 6),
+                (flower: "poppy", per_m2: 1.0, at_edge: 1, drift_m: 7),
+                (flower: "violet", per_m2: 1.5, at_edge: 8, drift_m: 4),
+            ],
+        ),
     ],
     flowers_to_m: (9, 34),
     flowers: [

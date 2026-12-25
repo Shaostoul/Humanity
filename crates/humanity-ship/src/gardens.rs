@@ -459,9 +459,9 @@ impl GardenPlan {
         out
     }
 
-    /// The garden of the shared place whose zone id is `place`: the first plan, by id, that names it.
-    pub fn for_place(data_dir: &Path, place: &str) -> Option<(String, GardenPlan)> {
-        Self::load_all(data_dir).into_iter().find(|(_, p)| p.place.as_deref() == Some(place))
+    /// The gardens of the shared place whose zone id is `place`, by id: every plan that names it, each filling a room of its own.
+    pub fn for_place(data_dir: &Path, place: &str) -> Vec<(String, GardenPlan)> {
+        Self::load_all(data_dir).into_iter().filter(|(_, p)| p.place.as_deref() == Some(place)).collect()
     }
 
     /// The zone of `zones` area `g` is drawn in (`GroundArea::zone_in`): an open garden zone, the
@@ -735,13 +735,13 @@ mod tests {
         ("commons_street", &[(17.0, 27.5)]),
     ];
 
-    /// The same for each shared place a plan names: the ways across it, each from one point to
-    /// another, in the place's metres.
+    /// The same for each room of a shared place that a plan fills (`GardenPlan::zone`): the ways across it, each from one
+    /// point to another, in the place's metres.
     const PLACE_WALKS: &[(&str, &[((f32, f32), (f32, f32))])] = &[
         // Across the town centre's square: in from Main Street to the council chamber's doors and to
         // the town hall's, from the next street to both, and along each side of the planters.
         (
-            "town-centre",
+            "town-square",
             &[
                 ((53.5, 0.0), (53.5, 55.0)),
                 ((37.0, 0.0), (37.0, 55.0)),
@@ -752,10 +752,26 @@ mod tests {
                 ((36.0, 23.6), (34.0, 27.5)),
             ],
         ),
+        // The planted roof of its town hall: up the long path from the stair and the lift, round by the terrace over the
+        // square and back, across the middle to the bench at its west end, and through the middle.
+        (
+            "town-roof",
+            &[
+                ((10.8, 48.0), (10.8, 5.9)),
+                ((10.8, 5.9), (31.7, 5.9)),
+                ((31.7, 5.9), (31.7, 44.9)),
+                ((31.7, 44.9), (10.8, 44.9)),
+                ((4.6, 26.5), (31.7, 26.5)),
+                ((21.3, 5.9), (21.3, 44.9)),
+                ((6.7, 47.0), (10.8, 47.0)),
+            ],
+        ),
+        // The green behind the hall: from the street to the lift, and round to the foot of the stair.
+        ("town-back", &[((0.0, 51.2), (8.6, 51.2)), ((8.6, 51.2), (8.6, 54.2)), ((8.6, 54.2), (10.8, 54.2))]),
         // Down the mall's arcade on each side of its trees, and across it from the food hall's middle
         // doors to the market's, between the third tree and the fourth (z 33) and up the far side.
         (
-            "mall",
+            "mall-arcade",
             &[
                 ((31.5, 0.0), (31.5, 55.0)),
                 ((36.5, 0.0), (36.5, 55.0)),
@@ -765,13 +781,12 @@ mod tests {
         ),
         // In from Main Street past the tram's lifts to the low wall at the back, and across from one street
         // to the next, on both greens.
-        ("fore-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
-        ("hub-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
+        ("room_lawns", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
         // The Commons: from the mess hall's court door to the garden rooms, along both sides of them and up
         // between the kitchen's beds and the small orchard, down its east walk past the market, along the
         // market's far side, and across the green to the next street.
         (
-            "commons",
+            "commons-green",
             &[
                 ((11.0, 8.0), (11.0, 22.0)),
                 ((0.0, 21.0), (24.0, 21.0)),
@@ -785,7 +800,7 @@ mod tests {
         // The South Commons: from the hall's wide door across the court to its far side, along the west
         // wing's doors, down the way in from Main Street, before the allotments, and across the orchard.
         (
-            "commons-2",
+            "south-green",
             &[
                 ((9.4, 8.0), (9.4, 37.0)),
                 ((9.4, 9.4), (34.0, 9.4)),
@@ -1073,8 +1088,8 @@ mod tests {
     /// `place` names one of data/ship/shared_places.ron, and no design besides; it has no problem
     /// there; every plant is a row of data/plants.csv and stands on the plan's own ground, so none
     /// grows out of the paving; that ground's looks are drawn rows of data/ship/looks.ron; a raised
-    /// area lies inside walls taller than its soil and no more than 0.3 m taller (the planter round
-    /// it), so no soil hangs in the air; and nothing grows within 1.2 m of a way across the place
+    /// area has a wall taller than its soil and no more than 0.3 m taller (the planter's) all along each side, or soil as high
+    /// that goes on from it, so no soil hangs in the air; and nothing grows within 1.2 m of a way across the room
     /// (`PLACE_WALKS`).
     #[test]
     fn every_place_s_garden_fits_it() {
@@ -1083,7 +1098,8 @@ mod tests {
         let ids = plant_ids();
         let plans = GardenPlan::load_all(&data());
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
-        assert_eq!(GardenPlan::for_place(&data(), "town-centre").map(|(id, _)| id).as_deref(), Some("town_square"), "the town centre has its trees");
+        let ids_of = |place| GardenPlan::for_place(&data(), place).into_iter().map(|(id, _)| id).collect::<Vec<_>>();
+        assert_eq!(ids_of("town-centre"), ["town_back", "town_roof", "town_square"], "the town centre's gardens: its square, its hall's roof and the green behind it");
         for (id, plan) in &plans {
             let Some(place) = &plan.place else { continue };
             assert!(plan.default_for.is_empty() && dealt_to(id).is_empty(), "{id} is {place}'s garden and a design's too");
@@ -1102,17 +1118,27 @@ mod tests {
                 if g.height == 0.0 {
                     continue;
                 }
-                // Each side of a raised area runs along a wall that hides it.
+                // All along each side of a raised area a wall on its floor hides it, or soil as high goes on from it.
                 let (x0, z0, x1, z1) = g.rect();
-                for mid in [((x0 + x1) * 0.5, z0), ((x0 + x1) * 0.5, z1), (x0, (z0 + z1) * 0.5), (x1, (z0 + z1) * 0.5)] {
+                let floor = body.zones.iter().find(|z| z.id == plan.zone).expect("its room is there").origin.1;
+                let steps = |a: f32, b: f32| {
+                    let n = ((b - a) / 0.5).ceil().max(1.0) as usize;
+                    (0..n).map(move |k| a + (b - a) * (k as f32 + 0.5) / n as f32)
+                };
+                let sides = steps(x0, x1).flat_map(|x| [(x, z0), (x, z1)]).chain(steps(z0, z1).flat_map(|z| [(x0, z), (x1, z)]));
+                for at in sides {
                     let walled = body.walls.iter().any(|w| {
                         let rise = w.height - g.height;
-                        off_segment(w.a, w.b, mid) <= w.thickness.unwrap_or(0.1) * 0.5 + 0.02 && rise > 0.0 && rise <= 0.3
+                        (w.base - floor).abs() < 0.01 && off_segment(w.a, w.b, at) <= w.thickness.unwrap_or(0.1) * 0.5 + 0.02 && rise > 0.0 && rise <= 0.3
                     });
-                    assert!(walled, "{id}: the soil {} m up from {:?} to {:?} shows its open side at {mid:?}", g.height, g.from, g.to);
+                    let goes_on = plan.ground.iter().any(|o| {
+                        let (u0, v0, u1, v1) = o.rect();
+                        o != g && o.height == g.height && at.0 >= u0 - 1e-3 && at.0 <= u1 + 1e-3 && at.1 >= v0 - 1e-3 && at.1 <= v1 + 1e-3
+                    });
+                    assert!(walled || goes_on, "{id}: the soil {} m up from {:?} to {:?} shows its open side at {at:?}", g.height, g.from, g.to);
                 }
             }
-            let walks = PLACE_WALKS.iter().find(|(p, _)| p == place).unwrap_or_else(|| panic!("{id}: {place} has no walks in PLACE_WALKS")).1;
+            let walks = PLACE_WALKS.iter().find(|(room, _)| *room == plan.zone).unwrap_or_else(|| panic!("{id}: {} has no walks in PLACE_WALKS", plan.zone)).1;
             for p in plan.placed() {
                 assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
                 let on_ground = plan.ground.iter().filter(|g| Some(&g.look) != paved.as_ref()).any(|g| {

@@ -116,6 +116,11 @@ const PLACE: &str = "place:";
 /// The same for a stretch of a town's street, by its name (`Stretch::name`).
 const STREET: &str = "street:";
 
+/// A garden whose room's floor is higher than this over its site's stands on a roof, metres (`Site::garden_away`).
+const UPSTAIRS_M: f32 = 1.0;
+/// How much farther off a roof's garden counts for each metre the eye is below its floor.
+const BELOW: f32 = 18.0;
+
 /// Where a garden stands on the ship: a plot, or a shared place with a plan (`PLACE`), its corner and
 /// size in ship metres, whether what stands on it is turned half round (humanity_ship::half_turn), and its rooms
 /// as they stand.
@@ -145,6 +150,23 @@ impl<'a> Site<'a> {
     /// How far `eye` is from the box it fills, metres: none inside it.
     fn away(&self, eye: Vec3) -> f32 {
         (self.origin - eye).max(eye - (self.origin + self.size)).max(Vec3::ZERO).length()
+    }
+
+    /// How far `eye` is from the garden whose room's low corner is `at` in that file, metres, and None where nothing of it can be
+    /// seen. One on the ground is as far as its site. One on a roof (its floor over `UPSTAIRS_M`) is as far as its own room,
+    /// and `BELOW` metres farther for each metre the eye is under its floor: from the ground no more than the tops of it shows
+    /// over the roof's edge, and as you climb to it the near garden comes in. Right under that floor, nothing of it shows.
+    fn garden_away(&self, at: Vec3, eye: Vec3) -> Option<f32> {
+        if at.y < UPSTAIRS_M {
+            return Some(self.away(eye));
+        }
+        let Some(room) = self.rooms().iter().find(|z| Vec3::from(z.origin) == at).map(|z| Vec3::from(z.size)) else { return Some(self.away(eye)) };
+        let (a, b) = (self.at(at), self.at(at + room));
+        let (lo, hi) = (a.min(b), a.max(b));
+        let off = (lo - eye).max(eye - hi).max(Vec3::ZERO);
+        let below = (lo.y - eye.y).max(0.0);
+        let aside = Vec3::new(off.x, 0.0, off.z).length();
+        (below == 0.0 || aside > 0.0).then_some(off.length() + BELOW * below)
     }
 
     /// How what that file holds stands.
@@ -374,7 +396,7 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
         // In every town centre that stands.
         for place in ship.zones.iter().filter(|z| plan.place.as_deref() == Some(centre_of(&z.id).0)) {
             let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
-            out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id.clone(), at)]);
+            out.entry(format!("{PLACE}{}", place.id)).or_default().push((id.clone(), at));
         }
     }
     // Along the towns' streets, the plans for them in turn.
@@ -1074,13 +1096,14 @@ pub fn draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
         let Some(plans) = plans.get(site.id) else { continue };
         let turn = site.turn();
-        let levels = levels_at(site.away(eye), pictures);
-        let beds_fade = match levels {
-            [None, None] => continue,
-            [Some((Level::Far | Level::Picture, fade)), None] => fade,
-            _ => 0.0,
-        };
         for (plan, at) in plans {
+            let Some(away) = site.garden_away(*at, eye) else { continue };
+            let levels = levels_at(away, pictures);
+            let beds_fade = match levels {
+                [None, None] => continue,
+                [Some((Level::Far | Level::Picture, fade)), None] => fade,
+                _ => 0.0,
+            };
             let corner = site.at(*at);
             let obj = |(mesh, material): (usize, usize), fade: f32| RenderObject {
                 fade,
@@ -1170,10 +1193,10 @@ const TREE_NEAR_M: f32 = 14.0;
 fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'a SitePlans, own: Option<&'a Plot>, eye: Vec3, lone: &BTreeMap<Garden, Vec<LonePlant>>, visuals: &PlantVisualRegistry, slots: &dyn Fn(&str) -> Option<Vec<(usize, usize)>>, out: &mut Vec<RenderObject>) {
     for site in sites(ship, view, plans).chain(own.map(|p| Site::of_plot(p, &[]))) {
         let Some(plans) = plans.get(site.id) else { continue };
-        let near = levels_at(site.away(eye), false).into_iter().flatten().find(|(level, _)| *level == Level::Near);
-        let Some((_, fade)) = near else { continue };
         let turn = site.turn();
         for (plan, at) in plans {
+            let near = site.garden_away(*at, eye).and_then(|away| levels_at(away, false).into_iter().flatten().find(|(level, _)| *level == Level::Near));
+            let Some((_, fade)) = near else { continue };
             let corner = site.at(*at);
             for plant in lone.get(plan).into_iter().flatten().filter(|p| crowned(visuals, &p.crop)) {
                 let (spot, yaw, tall) = far_placement(plant, true);
@@ -2120,7 +2143,8 @@ mod tests {
         let ship = ship_on_p1();
         let plans = plot_plans(&ship, &data());
         let site = format!("{PLACE}town-centre");
-        assert_eq!(plans.get(&site).and_then(|l| l.first()).map(|(plan, _)| plan.as_str()), Some("town_square"), "the town centre is dealt its plan: {:?}", plans.keys().collect::<Vec<_>>());
+        let dealt: Vec<&str> = plans.get(&site).into_iter().flatten().map(|(plan, _)| plan.as_str()).collect();
+        assert_eq!(dealt, ["town_back", "town_roof", "town_square"], "the town centre is dealt every plan of its own");
         let garden: Garden = "town_square".to_string();
         let view = humanity_ship::neighbours::neighbour_view(&ship);
         assert!(planted_gardens(&ship, &view, None, &plans).contains(&garden), "its garden is built");
@@ -2151,6 +2175,31 @@ mod tests {
             });
             assert!(under, "the {:?} at {:?} stands on no soil drawn there", t.crop, t.pos);
         }
+    }
+
+    /// A GARDEN ON A ROOF IS SEEN FROM THE ROOF (2026-12-25, home-grid.md 11.11). Standing among the beds on the town hall you have
+    /// its near garden, its trees one by one; from the square below, the light one, whose tops show over the edge; in the hall
+    /// under it, nothing of it; and on the way up its stair the near garden comes in before your eye is over the edge.
+    /// The square's own garden is near from all four.
+    #[test]
+    fn a_roofs_garden_is_near_only_from_the_roof() {
+        let ship = ship_on_p1();
+        let plans = plot_plans(&ship, &data());
+        let view = humanity_ship::neighbours::neighbour_view(&ship);
+        let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin);
+        let key_of = |i: usize| key(["town_roof", "town_square"][i / 2], i % 2 == 1);
+        let slots = |k: &str| (0..4).find(|&i| k == key_of(i)).map(|i| vec![(i, 1)]);
+        let drawn = |x: f32, y: f32, z: f32| {
+            let mut out = Vec::new();
+            draws(&ship, &view, &plans, None, o + Vec3::new(x, y, z), true, &slots, &mut out);
+            [0, 1, 2, 3].map(|i| out.iter().find(|r| r.mesh == i && (r.position - o).length() < 60.0).map(|r| r.fade))
+        };
+        let whole = Some(0.0);
+        assert_eq!(drawn(21.3, 5.2, 26.5), [whole, None, whole, None], "among its beds: roof near, roof far, square near, square far");
+        assert_eq!(drawn(51.0, 1.7, 27.5), [None, whole, whole, None], "from the square");
+        assert_eq!(drawn(26.0, 1.7, 41.0), [None, None, whole, None], "in the hall under it");
+        assert_eq!(drawn(10.8, 1.7, 54.2), [None, whole, whole, None], "at the foot of its stair");
+        assert_eq!(drawn(10.8, 3.2, 52.0), [whole, None, whole, None], "half way up it");
     }
 
     /// THE PLANET'S TREES STAND CLEAR (2026-12-25). The orchestrator, for the operator: "branches stay clear of the roads, the lamps and people's
@@ -2252,7 +2301,7 @@ mod tests {
             }
         }
         // Each planted room of a shared place, every part of it.
-        let planted = [("town-centre", "town-square"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns"), ("commons", "commons-green"), ("commons-2", "south-green")];
+        let planted = [("town-centre", "town-square"), ("town-centre", "town-roof"), ("town-centre", "town-back"), ("mall", "mall-arcade"), ("fore-green", "room_lawns"), ("hub-green", "room_lawns"), ("commons", "commons-green"), ("commons-2", "south-green")];
         let rooms = planted.into_iter().flat_map(|(place, room)| {
             let place = ship.zones.iter().find(|z| z.id == place).unwrap_or_else(|| panic!("no shared place {place}"));
             let parts: Vec<_> = place.body.zones.iter().filter(|z| z.id.starts_with(room)).collect();

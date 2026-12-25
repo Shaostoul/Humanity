@@ -937,6 +937,63 @@ The operator: ""fake windows" that let people see space from within the ship."
   a newcomer sees. Its owner can have the sky turn with the ship, see the square above, or make it dark. Shared windows never
   turn, and "reduce motion" keeps a bed's own still.
 
+### 11.11 The town hall's planted roof (built 2026-12-25)
+
+The operator, 2026-12-23: "I feel like we should just have dense vegetation throughout. With walkways/driveways for
+repair crews of course." The town hall's two roofs, 1,744 m2 in one L 3.5 m up, are the first to get it. From the edge on the
+square's side one looks down on the [floor map](ship-homes-and-logistics.md#104-the-floor-map). All eight town centres have the same.
+
+**What lies where** (x along the ship, z round the floor, from the hall's corner; the soil and the plants are
+`data/homes/gardens/town_roof.ron`, the boards, rails, posts and beams walls of the hall in `data/ship/shared_places.ron`):
+
+| Part | Size | What grows or lies there |
+|---|---|---|
+| The beds | about 1,360 m2, 36 cm of soil behind low boards | herbs and grasses to the knee with drifts of allium, cornflower, marigold, oxeye daisy, poppy and violet all over (`roof_garden` in `data/ship/lawns.ron`) |
+| Bushes | 122, in lines of one or two kinds along the paths | lavender, rosemary, sage, coffee, raspberry, rose |
+| Small trees | 17, farther in, over a post, a beam or a wall | lemon, fig, olive |
+| The paths | 1.8 m wide, for a gardener's cart: up the west roof, across at both ends and the middle, back along the square's side | the streets' slabs; no plant stands more than ten metres from one |
+| The terrace | 26 x 2.5 m on the square's side, z 14 to 40 | slabs, four benches, a rail 1.1 m high; four more benches in the middle of the roof |
+| The edge | a low wall 0.45 m high, painted as the hall is | the hall's own flowers hang over it, up to 0.85 m down and clear of the windows, in stretches with gaps between |
+
+**What is picked and what is not.** Every tree and bush keeps its leaves in a place without winter, and whoever passes may pick from it.
+Tea, jasmine and pomegranate were on the first list and are left out until they have a shape of their own; so are the strips of round pebbles
+round lamps and along the edge, and the stepping slabs into the beds.
+
+**What carries it.** Wet soil weighs about 13.5 kg/m2 for each centimetre (Iowa's rule of 7 lb/ft2 an inch), so the beds weigh 0.49 t/m2
+and all their soil about 660 t (derived). The ship's deck has that to spare: it is sized for 2.6 t/m2 of soil and buildings
+everywhere (section 7), and under the hall lies no soil. The roof's own slab has not: it spanned 18 m over the medbay, the barracks and
+General Services with nothing between. So a row of steel posts stands down the middle of each wide room, nine posts in all, under a
+beam from wall to wall, with cross beams every 2.3 to 3.5 m from it to the walls, and the small rooms have beams only. They are 0.34 m deep and leave 2.9 m
+under them. The sizes are rough sums, not an engineer's: two spans of 9 m or one of 10 m, carrying 11 kN/m2 with a crowd on it.
+
+**The way up** is on the green behind General Services, which now has a way in from its street: a public stair of 20 steps, and beside it an open
+lift, 1.4 x 2.0 m, for the cart and for whoever takes no stairs. A ramp would need 42 m at 1 in 12. Both come out on the long path, the lift behind a
+gate that opens when the car is there. The way is open to everybody, day and night; twelve low lamps stand by the paths.
+
+**Nobody walks off it.** Where people stand at the edge there is a rail of 1.1 m; everywhere else a bed more than a metre deep, its boards and the
+low wall lie between a path and the edge, which stop a walker and not somebody who means to jump. A test walks every path and presses against the edges.
+
+**What is drawn when.** The bushes and trees go by how far you are from the roof itself, not from the town centre. From
+the square you have the light making of them, as only their tops show over the edge; in the rooms right under them none is drawn; on the way up the stair the
+near ones come in (`Site::garden_away` in `src/engine/plot_gardens.rs`). The herbs are drawn as every lawn is, and not at all from under their
+floor. What hangs over the edge is part of the hall's walls, about 60,000 triangles. The budget, stated before it was built and not measured yet: 0.3 ms a frame
+from the square, 1.5 ms standing among it. Nothing of it is sent over the network.
+
+**The measures' sources.** Shrubs want 30 to 50 cm of soil and trees 80 to 130 cm
+([Oregon State University Extension, EM 9202](https://extension.oregonstate.edu/sites/default/files/documents/em9202.pdf)); others
+let small trees stand in 30 to 90 cm ([University of British Columbia](https://blogs.ubc.ca/livingroofs/types-of-living-roofs/)): these trees are 1.4 to 2.6 m tall, bushes in
+size. The weight an inch: [Iowa DNR](https://www.iowadnr.gov/media/7403). Paths of 1.5 m at least, and 1.8 m where two wheelchairs
+meet: [Helsinki's SuRaKu cards](https://www.hel.fi/static/hki4all/ohjeet/2022/en/suraku-card-8.pdf). A
+barrier of 1.1 m wherever people can walk to a drop of 0.6 m or more, with no gap a 100 mm ball passes:
+[Scotland's technical handbook 4.4](https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/4-safety/4-4-pedestrian-protective-barriers/), read
+2026-12-23; the others were read as search extracts.
+
+**The other shared roofs, next.** The tram stair's lid, 31 m2, gets the thin kind: 10 cm of soil under thyme, 0.14 t/m2, its slab carries it. The
+mall's flat parts (30 x 18 and 24 x 55 m) would take the same beds, with posts under them and a stair of their
+own, and wait for its second storey. The commons' halls are 8 to 11 m wide under shingles and solar tiles, which is what
+tells the two apart; they stay. Homes keep the roof each was dealt: the flat green one is one of five. The roof's plants also still
+wait to be counted in the ring's air and water.
+
 ## 12. The ways around the ship
 
 The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails
@@ -1791,6 +1848,7 @@ of every outside door, and the shared places' lamp posts carry a ring of them, 2
 - **Where they stand follows from the house's own walls** (`crates/humanity-ship/src/window_flowers.rs`), so a new house has
   them too: never under a roof, among the hens or over the line into the next plot. The town hall, the mall, the commons' halls
   and every neighbourhood's commons have them along their fronts, 40 to 70 m each.
+- **Over the edge of a planted roof** (11.11) the same flowers hang, from the low wall round it.
 - **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
 - **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
   8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town

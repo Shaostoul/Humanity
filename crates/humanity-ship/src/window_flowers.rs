@@ -1,5 +1,6 @@
 //! FLOWERS AT THE HOUSE (2026-12-25; docs/design/home-grid.md section 13.7): a box of them under every window that
-//! looks out, a tub on each side of every outside door, and a ring of them round every lamp post.
+//! looks out, a tub on each side of every outside door, a ring of them round every lamp post, and what hangs over the
+//! edge of a planted roof (section 11.11).
 //!
 //! WHY. The operator, 2026-12-24: "We're living our entire lives on here so we want it to be fun lively beautiful
 //! and morale boosting. Hence all the plants and art and animals."
@@ -12,7 +13,9 @@
 //! boxes too: under a window, on the side that is outdoors; beside a door, where there is room for a tub and it stands
 //! in nobody's way. A home's never hang over the line into the next plot; a shared hall's may stand on the street it
 //! is built along. A lamp post is a wall 10 cm long with a lamp at its head, and wears its ring over people's heads,
-//! right under the lamp, so that its shadow at night lies round the post's foot. They are only seen: nobody bumps into them, and nothing in them grows, drinks or is picked.
+//! right under the lamp, so that its shadow at night lies round the post's foot. A planted roof's edge is a low outside
+//! wall that stands on it (`HomeStructure::hanging`): the roof's own plants grow over that and down the wall outside, a few metres of
+//! them and a gap in turn, and end over the windows' tops. They are only seen: nobody bumps into them, and nothing in them grows, drinks or is picked.
 //!
 //! WHAT THEY ARE MADE OF: a box, painted with the house's frames (`ShellPart::Trim`), and in it a mound of leaves with
 //! the flowers on it, in colours of their own (`ShellPart::Flowers`), a mesh a colour. The mound's inside is a low dark
@@ -22,7 +25,8 @@
 //!
 //! WHAT IT COSTS: about 1,700 triangles a metre of box near by and 600 on a copy, and 1,800 to 2,800 a lamp post's ring. A home has 3 to 5 m of them, so 5,000
 //! to 8,000 near; the town hall, the mall and the commons 40 to 70 m each, 0.6 ms for all of them in view at the
-//! 2.3 ns a triangle measured on the operator's card. Worked out, not measured yet.
+//! 2.3 ns a triangle measured on the operator's card. What hangs over a roof's edge is over people's heads, so it is made as
+//! a copy's is, near by too: about 600 a metre, 60,000 round the whole of the town hall. Worked out, not measured yet.
 
 use glam::Vec3;
 use humanity_core::vertex::Vertex;
@@ -105,6 +109,12 @@ const BESIDE_M: f32 = 0.08;
 const RING_M: (f32, f32, f32) = (0.3, 0.24, 2.5);
 /// How much farther down it hangs from a ring than before a box, metres: people look up at it.
 const TRAIL_M: f32 = 0.13;
+/// How far down a planted roof's own plants hang over its edge, metres; a row's own `hang_cm` comes on top.
+const OVER_M: f32 = 0.72;
+/// The tallest wall at a roof's edge that they grow over, metres.
+const EDGE_M: f32 = 0.6;
+/// How long a stretch of them is, and the gap to the next, at least and at most, metres.
+const STRETCH_M: ((f32, f32), (f32, f32)) = ((1.2, 3.4), (0.3, 1.4));
 /// The longest wall that is a post, metres.
 const POST_M: f32 = 0.3;
 /// How far within the box's edge the mound of leaves begins, metres.
@@ -220,6 +230,40 @@ impl HomeStructure {
         out
     }
 
+    /// Where the plants of a planted roof hang over its edge: along each low outside wall that stands on a roof
+    /// (`ShellPart::Walls`, its foot at the top of a slab with `roof_eaves`), a stretch of them and a gap in turn, and none
+    /// over the next plot. Each is as deep as the wall is thick, its rim at the wall's top, and has no box of its own.
+    pub fn hanging(&self) -> Vec<Planter> {
+        let mut out = Vec::new();
+        for (n, wall) in self.walls.iter().enumerate().filter(|(_, w)| w.part == ShellPart::Walls && w.openings.is_empty() && w.height <= EDGE_M) {
+            let (a, along, len, _) = line(wall);
+            let half = wall.resolved_thickness() * 0.5;
+            let side = Vec3::new(-along.z, 0.0, along.x);
+            let on_the_roof = |p: Vec3| self.floors.iter().any(|s| s.roof_eaves.is_some() && (s.top - wall.base).abs() < 0.01 && s.contains(p.x, p.z));
+            // The roof on one side of it, and nothing on the other.
+            let middle = a + along * (len * 0.5);
+            let way = match [side, -side].map(|w| on_the_roof(middle + w * (half + 0.1))) {
+                [false, true] => side,
+                [true, false] => -side,
+                _ => continue,
+            };
+            let outside = middle + way * (half + 0.1);
+            if outside.z > self.depth {
+                continue;
+            }
+            let mut chance = Chance((n as u32 + 1).wrapping_mul(0x51d7_348d));
+            let mut from = chance.within(STRETCH_M.1 .0, STRETCH_M.1 .1);
+            let to = len - STRETCH_M.1 .0;
+            while from + STRETCH_M.0 .0 < to {
+                let long = chance.within(STRETCH_M.0 .0, STRETCH_M.0 .1).min(to - from);
+                let at = a + along * (from + long * 0.5) - way * half + Vec3::Y * wall.height;
+                out.push(Planter { at, along, out: way, size: Vec3::new(long, wall.height, 2.0 * half), round: false });
+                from += long + chance.within(STRETCH_M.1 .0, STRETCH_M.1 .1);
+            }
+        }
+        out
+    }
+
     /// The boxes and tubs of this body with `row`'s flowers in them, in the body's own metres: the boards, painted with the
     /// frames, then what is in them, a mesh a colour. `near`: as you see them close by, else as a copy has them.
     pub fn bake_flowers(&self, row: &FlowerRow, near: bool) -> Vec<ShellGroup> {
@@ -241,6 +285,13 @@ impl HomeStructure {
             mound.inside(&mut inside);
             leaves_on(&mut green, &mound, near, &mut chance);
             heads_on(&mut heads, &mut middles, &mound, p, row, near, &mut chance);
+        }
+        for (n, p) in self.hanging().iter().enumerate() {
+            let mut chance = Chance((n as u32 + 1).wrapping_mul(0x6b43_a9b5));
+            let mound = Mound::of(p, OVER_M + row.hang_cm / 100.0, false, &mut chance);
+            mound.inside(&mut inside);
+            leaves_on(&mut green, &mound, false, &mut chance);
+            heads_on(&mut heads, &mut middles, &mound, p, row, false, &mut chance);
         }
         let plain = |part: ShellPart, (vertices, indices): Mesh, colour: [f32; 3]| ShellGroup { part, vertices, indices, colour };
         let linear = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(humanity_core::run_materials::srgb_to_linear);

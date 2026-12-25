@@ -1,0 +1,23 @@
+// HumanityOS GARDEN PLAN: the green behind the town hall, where the stair and the lift go up to its planted roof
+// (docs/design/home-grid.md section 11.11; read by crates/humanity-ship/src/gardens.rs, drawn by src/engine/plot_gardens.rs).
+//
+// Edit it in Notepad. Positions are metres from the green's own corner, which is (0, 48) in the town centre: x along the ship's
+// axis, 0 to 18, z round the floor, 0 to 7. The way in from the street is a gap in its low wall, z 2.1 to 4.3
+// (data/ship/shared_places.ron); the lift stands at x 6 to 7.4 and the stair's foot is at z 5.6, x 9.9 to 11.7.
+(
+    name: "Behind the town hall",
+    place: Some("town-centre"),
+    zone: "town-back",
+    floor: Some("mown_lawn"),
+    beds: [],
+    plants: [
+        (plant: "maple", at: (15.2, 4.0), growth: Some(0.95)),
+        (plant: "maple", at: (3.2, 5.2), growth: Some(0.95)),
+    ],
+    ground: [
+        // From the street to the lift, and round to the foot of the stair.
+        (look: "paving", from: (0.0, 2.1), to: (9.7, 4.3)),
+        (look: "paving", from: (7.5, 4.3), to: (9.7, 6.8)),
+        (look: "paving", from: (9.7, 5.6), to: (11.9, 6.8)),
+    ],
+)

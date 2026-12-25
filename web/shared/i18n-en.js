@@ -20206,8 +20206,10 @@ window.HOS_I18N_EN = {
       "meeting_room": "Meeting room",
       "quiet_room": "Quiet room",
       "reading_room": "Reading room",
+      "town_back": "Behind the town hall",
       "town_foyer": "Town hall",
       "town_offices": "Town offices",
+      "town_roof": "The town hall's roof",
       "town_square": "The square"
     }
   },

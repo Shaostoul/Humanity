@@ -1,0 +1,92 @@
+// HumanityOS GARDEN PLAN: the planted roof of the town hall (docs/design/home-grid.md section 11.11; read by
+// crates/humanity-ship/src/gardens.rs, drawn by src/engine/plot_gardens.rs and src/engine/lawns.rs).
+//
+// Edit it in Notepad: a tree is one line, and a `borders` row a line of bushes, its kinds in turn. Positions are metres from the
+// hall's own corner: x along the ship's axis, 0 to 34, z round the floor, 0 to 55 from Main Street. The hall is an L: west of
+// x 18 the roof ends at z 48, where the stair and the lift come up from the green behind.
+//
+// THE OPERATOR, 2026-12-23: "I feel like we should just have dense vegetation throughout. With walkways/driveways for repair crews
+// of course." So a field of herbs and flowers covers every bed to its edges (`roof_garden` in data/ship/lawns.ron), and paths wide
+// enough for a gardener's cart, 1.8 m, bring every plant within ten metres of one. Bushes stand along the paths, where you see,
+// smell and pick them, and small trees farther in, by a post or a wall of the rooms below that carries their weight.
+//
+// WHY THESE. All keep their leaves where there is no winter, and whoever passes may pick them: lavender, rosemary and sage for the
+// kitchen and the bees, coffee and raspberries, lemons, figs and olives.
+//
+// `ground`: 36 cm of soil in each bed, behind boards that data/ship/shared_places.ron stands (its walls 3.5 m up). A bed stands
+// inside one part of the roof's room, so the one past the stair is two.
+(
+    name: "The town hall's roof",
+    place: Some("town-centre"),
+    zone: "town-roof",
+    // The paths: the streets' slabs.
+    floor: Some("paving"),
+    beds: [],
+    plants: [
+        // West of the long path.
+        (plant: "olive", at: (3.4, 5.2), growth: Some(0.95)),
+        (plant: "fig", at: (5.6, 12.0), growth: Some(0.95)),
+        (plant: "lemon", at: (3.6, 18.2), growth: Some(0.95)),
+        (plant: "olive", at: (6.4, 23.0), growth: Some(0.95)),
+        (plant: "lemon", at: (6.2, 31.0), growth: Some(0.95)),
+        (plant: "fig", at: (3.4, 35.6), growth: Some(0.95)),
+        (plant: "olive", at: (5.8, 41.6), growth: Some(0.95)),
+        // Down the middle, over the wall between the two halves of the hall.
+        (plant: "lemon", at: (16.2, 10.6), growth: Some(0.95)),
+        (plant: "olive", at: (16.4, 18.6), growth: Some(0.95)),
+        (plant: "fig", at: (15.8, 34.2), growth: Some(0.95)),
+        (plant: "lemon", at: (16.6, 40.0), growth: Some(0.95)),
+        // Behind the terrace.
+        (plant: "fig", at: (26.6, 11.4), growth: Some(0.95)),
+        (plant: "lemon", at: (26.0, 19.0), growth: Some(0.95)),
+        (plant: "olive", at: (26.8, 33.6), growth: Some(0.95)),
+        (plant: "fig", at: (26.2, 40.2), growth: Some(0.95)),
+        // Over the rooms at the back.
+        (plant: "olive", at: (22.4, 51.0), growth: Some(0.95)),
+        (plant: "lemon", at: (28.4, 51.6), growth: Some(0.95)),
+    ],
+    borders: [
+        // Along the long path, both sides.
+        (plants: ["lavender"], from: (9.1, 7.0), to: (9.1, 14.6), every: 1.5, growth: Some(0.9)),
+        (plants: ["rosemary", "sage"], from: (9.1, 15.0), to: (9.1, 25.0), every: 1.6, growth: Some(0.9)),
+        (plants: ["raspberry"], from: (9.1, 28.2), to: (9.1, 36.0), every: 1.5, growth: Some(0.9)),
+        (plants: ["lavender", "lavender", "sage"], from: (9.1, 36.6), to: (9.1, 45.4), every: 1.5, growth: Some(0.9)),
+        (plants: ["coffee"], from: (12.6, 8.0), to: (12.6, 15.6), every: 1.9, growth: Some(0.9)),
+        (plants: ["lavender"], from: (12.5, 16.4), to: (12.5, 24.8), every: 1.5, growth: Some(0.9)),
+        (plants: ["rosemary", "sage"], from: (12.5, 28.4), to: (12.5, 35.4), every: 1.6, growth: Some(0.9)),
+        (plants: ["lavender"], from: (12.5, 36.0), to: (12.5, 43.2), every: 1.5, growth: Some(0.9)),
+        // Along the path through the middle.
+        (plants: ["lavender", "rose"], from: (19.6, 8.0), to: (19.6, 22.6), every: 1.8, growth: Some(0.9)),
+        (plants: ["rose", "lavender"], from: (23.0, 8.0), to: (23.0, 22.6), every: 1.8, growth: Some(0.9)),
+        (plants: ["raspberry"], from: (19.6, 30.6), to: (19.6, 43.2), every: 1.6, growth: Some(0.9)),
+        (plants: ["coffee"], from: (23.1, 30.8), to: (23.1, 43.2), every: 2.0, growth: Some(0.9)),
+        // Behind the terrace's benches, low, so that the square is seen over them from the middle.
+        (plants: ["lavender"], from: (30.0, 8.0), to: (30.0, 24.8), every: 1.5, growth: Some(0.9)),
+        (plants: ["lavender", "sage"], from: (30.0, 28.2), to: (30.0, 43.2), every: 1.5, growth: Some(0.9)),
+        // By the two paths across.
+        (plants: ["rose", "lavender"], from: (12.0, 4.2), to: (31.0, 4.2), every: 1.9, growth: Some(0.9)),
+        (plants: ["lavender", "rose"], from: (14.0, 46.7), to: (31.0, 46.7), every: 1.9, growth: Some(0.9)),
+    ],
+    ground: [
+        (look: "roof_garden", from: (0.1, 0.1), to: (9.9, 25.6), height: 0.36),
+        (look: "roof_garden", from: (0.1, 25.6), to: (4.0, 27.4), height: 0.36),
+        (look: "roof_garden", from: (0.1, 27.4), to: (9.9, 46.2), height: 0.36),
+        (look: "roof_garden", from: (0.1, 46.2), to: (5.5, 47.9), height: 0.36),
+        (look: "roof_garden", from: (9.9, 0.1), to: (33.9, 5.0), height: 0.36),
+        (look: "roof_garden", from: (11.7, 6.8), to: (20.4, 23.5), height: 0.36),
+        (look: "roof_garden", from: (11.7, 23.5), to: (18.3, 25.6), height: 0.36),
+        (look: "roof_garden", from: (11.7, 27.4), to: (18.3, 29.5), height: 0.36),
+        (look: "roof_garden", from: (11.7, 29.5), to: (20.4, 44.0), height: 0.36),
+        (look: "roof_garden", from: (22.2, 6.8), to: (30.8, 23.5), height: 0.36),
+        (look: "roof_garden", from: (24.3, 23.5), to: (30.8, 25.6), height: 0.36),
+        (look: "roof_garden", from: (24.3, 27.4), to: (30.8, 29.5), height: 0.36),
+        (look: "roof_garden", from: (22.2, 29.5), to: (30.8, 44.0), height: 0.36),
+        (look: "roof_garden", from: (11.7, 45.8), to: (18.1, 47.9), height: 0.36),
+        (look: "roof_garden", from: (18.1, 45.8), to: (33.9, 48.0), height: 0.36),
+        (look: "roof_garden", from: (18.1, 48.0), to: (33.9, 54.9), height: 0.36),
+        // By the terrace: at each end of it, and a narrow bed outside its rail.
+        (look: "roof_garden", from: (32.6, 5.0), to: (33.9, 14.0), height: 0.36),
+        (look: "roof_garden", from: (32.6, 40.0), to: (33.9, 45.8), height: 0.36),
+        (look: "roof_garden", from: (33.3, 14.0), to: (33.9, 40.0), height: 0.36),
+    ],
+)
