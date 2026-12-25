@@ -12523,3 +12523,15 @@ last cross path from the homes' side alone, so its other long side stayed shut, 
 
 **Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
 `a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
+
+## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
+nothing on it, and in the evening the brightest thing in sight.
+
+**Cause:** as the town square's (BUG-781): the greens' plan said that what is no lawn "stays paved" and laid nothing there, so what
+was seen was the deck's bare steel, which sends back 0.55 of the light.
+
+**Fix:** the plan lays the whole of it in the squares' paving (`floor` in `data/homes/gardens/commons_court.ron`), and the lawns, beds
+and meadows lie in that. Test: `every_planted_plot_stands_on_its_ground` now asks for the Commons' greens too, every part of them.
+Not seen in the game yet.
