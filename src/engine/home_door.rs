@@ -61,7 +61,7 @@ pub(crate) fn frame(state: &mut EngineState) {
     }
     // Whatever the use key does first, the crosshair says first (engine/frame_keys.rs).
     let gs = &state.gui_state;
-    let taken = crate::engine::death_pack::e_is_taken(state) || !gs.world.death_pack.prompt.is_empty() || !gs.world_dev.effects_row.prompt.is_empty() || gs.build.selected_machine.is_some();
+    let taken = crate::engine::death_pack::e_is_taken(state) || !gs.world.death_pack.prompt.is_empty() || !gs.world.giving.prompt.is_empty() || !gs.world_dev.effects_row.prompt.is_empty() || gs.build.selected_machine.is_some();
     if taken || !gs.homes.door.may_knock(now) || !crate::engine::home_plot::aboard(state) {
         let door = &mut state.gui_state.homes.door;
         (door.gate, door.prompt) = (None, String::new());
