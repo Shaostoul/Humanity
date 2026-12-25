@@ -3059,12 +3059,10 @@ pub(crate) fn draw_people(
                         };
                         let (c, finish) = match filled {
                             Some(d) => {
+                                let legs = matches!(&region.tint, Tint::Slot(s) if s == "legs");
                                 let c = match (d.kind, lib.look.as_ref()) {
-                                    (humanity_animation::GarmentKind::Suit, Some(look)) => {
-                                        let legs = matches!(&region.tint, Tint::Slot(s) if s == "legs");
-                                        suit_colour(lib, p, legs).map(|x| x * suit_tone(look, legs))
-                                    }
-                                    _ => [d.colour.0, d.colour.1, d.colour.2],
+                                    (humanity_animation::GarmentKind::Suit, Some(look)) => suit_colour(lib, p, legs).map(|x| x * suit_tone(look, legs)),
+                                    _ => <[f32; 3]>::from(d.legs.filter(|_| legs).unwrap_or(d.colour)),
                                 };
                                 (c, (garment_finish(renderer, d), [1.0; 3]))
                             }

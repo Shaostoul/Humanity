@@ -95,6 +95,7 @@ const DELTA_UNIT_M = 1e-4;
 const sha256 = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function fail(msg) {
   throw new Error(msg);
 }
@@ -185,6 +186,36 @@ function meanColour(png) {
     n++;
   }
   return { w: size.w, h: size.h, mean: n ? sum.map((s) => Math.round((s / n) * 1000) / 1000) : [0.5, 0.5, 0.5] };
+}
+
+/**
+ * An outfit's mean linear colour as it is worn, above the waist and below it: each triangle of its cloth seven
+ * times over its place in the texture, by its size. The whole picture's mean has the parts no cloth uses in it,
+ * and makes one pale grey of blue jeans and a white shirt.
+ */
+function wornColours({ drawn, idx, ref, verts }, png, below) {
+  const { w, h, rgba } = decodePng(png);
+  const lin = (c) => { const s = c / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const at = [[1, 0, 0], [0, 1, 0], [0, 0, 1], [1 / 3, 1 / 3, 1 / 3], [0.5, 0.5, 0], [0, 0.5, 0.5], [0.5, 0, 0.5]];
+  const sums = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]; // red, green, blue, covered area, area
+  for (let k = 0; k < idx.length; k += 3) {
+    const c = [0, 1, 2].map((q) => drawn[idx[k + q]]);
+    const [a, b, d] = c.map((q) => ref[q[0]]);
+    const area = len(cross(sub(b, a), sub(d, a))) / 2;
+    const s = sums[c.filter((q) => below(verts[q[0]])).length >= 2 ? 1 : 0];
+    s[4] += area;
+    for (const u of at) {
+      const tile = (x, n) => Math.min(n - 1, Math.floor((x - Math.floor(x)) * n));
+      const o = (tile(u[0] * c[0][2] + u[1] * c[1][2] + u[2] * c[2][2], h) * w + tile(u[0] * c[0][1] + u[1] * c[1][1] + u[2] * c[2][1], w)) * 4;
+      if (rgba[o + 3] < 128) continue;
+      for (let q = 0; q < 3; q++) s[q] += lin(rgba[o + q]) * area;
+      s[3] += area;
+    }
+  }
+  const mean = (s) => (s[3] > 0 ? [0, 1, 2].map((q) => Math.round((s[q] / s[3]) * 1000) / 1000) : null);
+  const whole = sums[0][4] + sums[1][4];
+  const both = sums.every((s) => s[4] > 0.1 * whole && s[3] > 0);
+  return both ? { top: mean(sums[0]), legs: mean(sums[1]) } : { top: mean(sums[0].map((x, q) => x + sums[1][q])), legs: null };
 }
 
 // ── The detail targets ────────────────────────────────────────────────────
@@ -605,6 +636,13 @@ function convertGarment(g, pack, shared) {
   const files = [diffuse, tex('normalmapTexture'), tex('aomapTexture')].filter(Boolean);
   const thumb = `${g.folder}/${path.posix.basename(g.mhclo, '.mhclo')}.thumb`;
   const colour = meanColour(pack.read(diffuse));
+  if (g.kind === 'clothes') {
+    const under = ['hips', 'thighs', 'shins', 'feet'].map((r) => body.COVER_REGIONS.indexOf(r));
+    const below = (b) => under.includes(shared.regions[shared.skinOf(b.v[b.w.indexOf(Math.max(...b.w))])]);
+    const worn = wornColours({ drawn, idx, ref, verts: clo.verts }, pack.read(diffuse), below);
+    colour.mean = worn.top || colour.mean;
+    colour.legs = worn.legs;
+  }
   // Each source map's size, measured from its PNG header (2026-11-10): the colour map's is the
   // garment's ART size, the largest it can be drawn at without making a picture bigger than it was
   // made (Settings > Graphics > Garment textures offers a level only where some garment's art
@@ -734,7 +772,7 @@ function garmentsRon(garments) {
     out.push('        (');
     out.push(`            id: ${ron(g.id)}, kind: ${g.kind[0].toUpperCase() + g.kind.slice(1)}, file: ${ron(`${dir(g)}/${g.id}.bin`)},`);
     out.push(`            texture: ${ron(`${dir(g)}/${g.id}.dds`)}, texture_px: ${g.tex.size}, art_px: ${g.art}, normal_map: ${g.tex.hasNormal}, luma: ${fx(g.tex.meanLuma)},`);
-    out.push(`            colour: (${g.colour.mean.map(fx).join(', ')}), roughness: ${fx(g.roughness)}, alpha: ${g.alpha}, two_sided: ${g.twoSided},`);
+    out.push(`            colour: (${g.colour.mean.map(fx).join(', ')}),${g.colour.legs ? ` legs: Some((${g.colour.legs.map(fx).join(', ')})),` : ''} roughness: ${fx(g.roughness)}, alpha: ${g.alpha}, two_sided: ${g.twoSided},`);
     out.push(`            covers: ${ron(g.covers)}, tags: ${ron(g.tags)},`);
     out.push('        ),');
   }

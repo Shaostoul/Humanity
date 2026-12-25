@@ -129,6 +129,9 @@ pub struct GarmentDef {
     /// The diffuse texture's mean linear colour (a middle body's tint, and the colour a garment is
     /// drawn with until its textures load).
     pub colour: (f32, f32, f32),
+    /// The same below the waist, for an outfit that covers both: blue jeans under a white shirt.
+    #[serde(default)]
+    pub legs: Option<(f32, f32, f32)>,
     pub roughness: f32,
     /// Cards with alpha (hair, brows, lashes): drawn with the hair material (section 16).
     pub alpha: bool,
@@ -192,6 +195,7 @@ impl SkinDef {
             roughness: SKIN_ROUGHNESS,
             alpha: false,
             two_sided: false,
+            legs: None,
             covers: Vec::new(),
             tags: Vec::new(),
         }
@@ -245,6 +249,7 @@ impl SuitDef {
             roughness: SUIT_ROUGHNESS,
             alpha: false,
             two_sided: false,
+            legs: None,
             covers: self.covers.clone(),
             tags: Vec::new(),
         }
@@ -425,7 +430,7 @@ const COVER_REACH_M: f32 = 0.03;
 
 /// How far inside an opening of the clothes (a collar, a cuff, a hem) the skin and the space suit are drawn
 /// all the same, so that nobody looks through a person there: with all of it left out the background showed
-/// through 3 to 50 square centimetres of a dressed person, with this about 1 to 5 (seen from twelve sides, 2026-12-24).
+/// through 3 to 50 square centimetres of a dressed person, with this about 1 to 9 (seen from twelve sides, 2026-12-24).
 const OPENING_M: f32 = 0.05;
 
 /// How deep they lie under the cloth there: at the opening, and how much deeper at the end of `OPENING_M`.
@@ -477,10 +482,35 @@ impl Cloth {
     }
 }
 
-/// How far `p` is inside the nearest opening, as a share of `OPENING_M`; None is deeper than that.
-fn near_opening(openings: &[Vec3], p: Vec3) -> Option<f32> {
-    let d = openings.iter().map(|o| o.distance_squared(p)).fold(f32::MAX, f32::min).sqrt() / OPENING_M;
-    (d < 1.0).then_some(d)
+/// The openings of the worn clothes: points along their edges, in a grid of `OPENING_M`.
+#[derive(Default)]
+struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<Vec3>>);
+
+impl Openings {
+    fn cell(p: Vec3) -> (i32, i32, i32) {
+        ((p.x / OPENING_M).floor() as i32, (p.y / OPENING_M).floor() as i32, (p.z / OPENING_M).floor() as i32)
+    }
+
+    fn add(&mut self, p: Vec3) {
+        self.0.entry(Self::cell(p)).or_default().push(p);
+    }
+
+    /// How far `p` is from the nearest, as a share of `OPENING_M`; None is further than that.
+    fn near(&self, p: Vec3) -> Option<f32> {
+        let (cx, cy, cz) = Self::cell(p);
+        let mut d = f32::MAX;
+        for dx in -1..=1 {
+            for dy in -1..=1 {
+                for dz in -1..=1 {
+                    for o in self.0.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
+                        d = d.min(o.distance_squared(p));
+                    }
+                }
+            }
+        }
+        let share = d.sqrt() / OPENING_M;
+        (share < 1.0).then_some(share)
+    }
 }
 
 /// Lay the points of a surface that `near` names (each with its share of `OPENING_M`) under the cloth over them.
@@ -710,7 +740,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // near the cloth hidden but the hem's neighbourhood left. Skin beyond a hem meets no cloth along
     // its normal, so it stays drawn.
     let mut cloths: Vec<Cloth> = Vec::new();
-    let mut openings: Vec<Vec3> = Vec::new();
+    let mut openings = Openings::default();
     let mut skin_tris: Vec<[u32; 3]> = Vec::new();
     if inputs.covers {
         // The skin's outward normals at its shaped place (the body's triangles, by base vertex).
@@ -733,7 +763,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 continue;
             }
             let cloth = Cloth::new(&gar.data, pts);
-            openings.extend(gar.hems.iter().map(|&h| Vec3::from(pts[h as usize])));
+            for &h in &gar.hems {
+                openings.add(Vec3::from(pts[h as usize]));
+            }
             for vi in 0..nb.min(look.shared.regions.len()) {
                 if hidden[vi] || !gar.covers.contains(&look.shared.regions[vi]) {
                     continue;
@@ -758,11 +790,11 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut suit_under: Vec<bool> = Vec::new();
     let mut skin_at = shaped.clone();
     if inputs.covers {
-        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, near_opening(&openings, shaped[vi])?))).collect();
+        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.near(shaped[vi])?))).collect();
         if let Some((gi, suit)) = inputs.garments.iter().position(|&g| is_suit(g)).and_then(|gi| Some((gi, look.garments.get(inputs.garments[gi])?))) {
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
             let covered: Vec<bool> = suit.data.bindings.iter().map(|b| (0..3).all(|k| b.weights[k] == 0.0 || hidden[b.verts[k] as usize])).collect();
-            let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, near_opening(&openings, p)?))).collect();
+            let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.near(p)?))).collect();
             suit_under = covered.iter().enumerate().map(|(i, &c)| c && !near_suit.contains_key(&(i as u32))).collect();
             let tris: Vec<[u32; 3]> = suit.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| suit.data.drawn[t[k] as usize].0)).collect();
             lay_under(&mut points, &tris, &near_suit, &cloths);

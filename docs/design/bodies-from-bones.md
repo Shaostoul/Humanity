@@ -77,7 +77,8 @@ what one notices:
 | A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
 | Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | It fades in as the surface turns to the light |
 | A fighter's stance with fists | The free animation library is made for a fighter | `clips.ron` stands people at ease (`feet`) and opens their hands (`hands`) |
-| Eyes without a glint, hair that shines only in sunlight, no pores up close, one far-off colour for a whole outfit, painted folds | Shading and textures | Next, in this order |
+| From 15 m on, blue jeans turned pale grey | One mean colour for a whole outfit, of its whole picture | One above the waist and one below, of the cloth as it is worn |
+| Eyes without a glint, hair that shines only in sunlight, no pores up close, painted folds | Shading and textures | Next, in this order |
 
 The measured colours are those of Xiao and others (sources below). It has no African faces, and we found no table of
 them that we could read: the four darkest skins, L* 27 to 46, are our own estimate.
