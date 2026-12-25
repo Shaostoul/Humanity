@@ -3230,7 +3230,7 @@
       "display_name_save_hint": "Conserva el nombre que escribiste y se lo dice al servidor, para que las demás personas lo vean desde ahora.",
       "erase": "Borrar mi cuenta en este servidor",
       "erase_confirm_hint": "Escribe aquí tu nombre visible, exactamente como es, y aparece el botón de borrar. Así no borras tu cuenta por accidente.",
-      "erase_confirm_placeholder": "escribe tu nombre para confirmar",
+      "erase_confirm_placeholder": "tu nombre, para confirmar",
       "erase_hint": "Este botón borra tu cuenta de este servidor en el acto y quita tu perfil de los servidores con los que está vinculado. No se puede deshacer. La cuenta de este dispositivo se queda.",
       "erase_key_stays": "Tu cuenta en sí, su llave y su frase de recuperación, se queda en este dispositivo. Para empezar una nueva, usa Reemplazar identidad en Configuración, en Cuenta.",
       "erase_note": "Borrar quita tu cuenta de este servidor: tus mensajes, archivos subidos, perfil, configuración sincronizada, buzón, reacciones, códigos y pertenencia al servidor, tu progreso en el mundo compartido, lo que construiste en el mundo compartido y la parcela de tu casa en la nave (pasa a la siguiente persona que juegue; si vuelves, recibes una parcela libre o un lugar de visita). Tu perfil también se quita de los servidores con los que este está vinculado. Escribe tu nombre visible exactamente para activar el botón.",
