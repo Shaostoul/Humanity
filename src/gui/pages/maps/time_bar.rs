@@ -27,9 +27,14 @@ pub(crate) fn set_clock_for_snapshot(seconds_since_j2000: Option<f64>) {
     TEST_NOW_SINCE_J2000.with(|c| c.set(seconds_since_j2000));
 }
 
-/// Seconds since J2000.0 corresponding to the current real-world clock.
-/// Used to initialize sim_time so the user sees today's planetary
-/// configuration without scrubbing.
+/// The sky's "now": the world's own date and time in a world (one calendar for the sky, the seasons
+/// and the crops, docs/design/game-clock.md), today's real one with none.
+pub(super) fn sky_now(maps: &crate::gui::MapsState) -> f64 {
+    maps.me.as_ref().map_or_else(current_real_time_seconds_since_j2000, |m| m.sky_seconds)
+}
+
+/// Seconds since J2000.0 corresponding to the current real-world clock:
+/// today's planetary configuration, for a map with no world under it.
 pub(crate) fn current_real_time_seconds_since_j2000() -> f64 {
     #[cfg(test)]
     if let Some(t) = TEST_NOW_SINCE_J2000.with(|c| c.get()) {
@@ -124,7 +129,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             {
                 state.tools.maps.live = true;
                 state.tools.maps.sim_speed = 0.0;
-                state.tools.maps.sim_time_seconds = state.tools.maps.me.as_ref().map_or_else(current_real_time_seconds_since_j2000, |m| m.sky_seconds);
+                state.tools.maps.sim_time_seconds = sky_now(&state.tools.maps);
             }
             ui.separator();
 
@@ -217,7 +222,7 @@ pub(super) fn draw_time_controls(ui: &mut egui::Ui, theme: &Theme, state: &mut G
 
         // ── Scrubber — slide to jump days/months/years quickly ──
         // Range is ±10 years from today's date, scaled in days.
-        let now = current_real_time_seconds_since_j2000();
+        let now = sky_now(&state.tools.maps);
         let mut offset_days = (state.tools.maps.sim_time_seconds - now) / 86_400.0;
         // The wall clock runs on between the frame that set sim time to "now"
         // and this one, so a paused view at today read "-0.00". Anything

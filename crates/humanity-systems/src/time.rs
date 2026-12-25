@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
-/// In-game season derived from day count.
+/// The season of the world's date, the northern half's (`south` turns it round).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Season {
     Spring,
@@ -19,18 +19,48 @@ pub enum Season {
 }
 
 impl Season {
-    /// Determine season from day count: four equal quarters of a year of
-    /// `days_per_year` days (the setting), Spring first.
-    pub fn from_day(day: u32, days_per_year: u32) -> Self {
-        let year = days_per_year.max(4);
-        match (day % year) * 4 / year {
+    /// The season `year_fraction` of the way round from the March equinox (0 to 1,
+    /// `GameTime::year_fraction`): each lasts while the Sun crosses a quarter of the sky, so spring
+    /// begins at the March equinox and winter at the December solstice.
+    pub fn at(year_fraction: f64) -> Self {
+        match (year_fraction.rem_euclid(1.0) * 4.0) as u32 {
             0 => Season::Spring,
             1 => Season::Summer,
             2 => Season::Autumn,
             _ => Season::Winter,
         }
     }
+
+    /// The season south of the equator at the same moment: summer there while it is winter in the north.
+    pub fn south(self) -> Self {
+        match self {
+            Season::Spring => Season::Autumn,
+            Season::Summer => Season::Winter,
+            Season::Autumn => Season::Spring,
+            Season::Winter => Season::Summer,
+        }
+    }
+
+    /// The word the data files know it by (plants.csv `seasons`, data/weather/events.ron,
+    /// data/garden/pests.ron): "spring", "summer", "autumn", "winter".
+    pub fn id(self) -> &'static str {
+        match self {
+            Season::Spring => "spring",
+            Season::Summer => "summer",
+            Season::Autumn => "autumn",
+            Season::Winter => "winter",
+        }
+    }
+
+    /// The season a data file's word names, whatever its capitals; None for a word that is none.
+    pub fn of_id(word: &str) -> Option<Self> {
+        [Season::Spring, Season::Summer, Season::Autumn, Season::Winter].into_iter().find(|s| s.id().eq_ignore_ascii_case(word.trim()))
+    }
 }
+
+/// The date a clock counts from when nobody has given its world one: a unit test's clock, and the
+/// instant between the game starting and its save being put on. 22 March 2026, a day into spring.
+pub const NO_START_DATE: i64 = 20_534;
 
 /// Complete game time state — serializable for save/load.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -51,6 +81,20 @@ pub struct GameTime {
     pub hours_per_day: u32,
     /// Days in a year (the Settings "Days in a year", default 365).
     pub days_per_year: u32,
+    /// THE WORLD'S CALENDAR (2026-12-24, docs/design/game-clock.md, "One calendar"). The date the
+    /// world began, a day number (`humanity_core::civil_date`): what a person at home read on that
+    /// day. The sky, the seasons, the weather and the crops all read the date that follows from it.
+    pub starts_on: i64,
+    /// Days that have passed on this calendar while the game was closed (`offline_progression`).
+    /// They move the date alone: `elapsed_seconds`, which every stamp in the world is counted by,
+    /// stands where the save left it. Parts of a day are kept until they make a whole one.
+    pub days_away: f64,
+    /// The home lies west of longitude 0, where midnight there is still the day before at home: one
+    /// day on, so that `starts_on` is the date a person at home reads (`home_longitude_deg`).
+    pub home_west: bool,
+    /// A rig's hold on the sky's moment, seconds since J2000.0 (`hold_sky`): the date, the season and
+    /// every body's place stand still at it while the hours go on.
+    pub sky_hold: Option<f64>,
     /// A temporary speed over the setting: the F11 panel's "Hold the clock
     /// still" (0), a night's sleep, a probe rig's freeze. None = the setting.
     pub speed_hold: Option<f32>,
@@ -66,9 +110,25 @@ impl Default for GameTime {
             time_scale: DEFAULT_TIME_SPEED,
             hours_per_day: DEFAULT_HOURS_PER_DAY,
             days_per_year: DEFAULT_DAYS_PER_YEAR,
+            starts_on: NO_START_DATE,
+            days_away: 0.0,
+            home_west: false,
+            sky_hold: None,
             speed_hold: None,
         }
     }
+}
+
+/// Seconds in a day of the calendar people write dates by.
+const DATE_S: f64 = 86_400.0;
+
+/// The years a world may begin in: the planets' orbits are right to within a degree over these
+/// (docs/design/game-clock.md), and a date far outside them would show a sky that never was.
+pub const WORLD_YEARS: std::ops::RangeInclusive<i32> = 1800..=2200;
+
+/// The day a date written "2026-12-24" names, when it is one and in `WORLD_YEARS`.
+pub fn world_date_of(text: &str) -> Option<i64> {
+    humanity_core::civil_date::day_of_text(text.trim()).filter(|day| WORLD_YEARS.contains(&(humanity_core::civil_date::epoch_days_to_ymd(*day).0 as i32)))
 }
 
 impl GameTime {
@@ -102,6 +162,51 @@ impl GameTime {
         (f64::from(self.solar_hour()) + lon_deg / 15.0).rem_euclid(24.0) as f32
     }
 
+    /// How many seconds the sky moves on in a second of this clock: 1 with a day of 24 hours and a
+    /// year of 365 days, 13 with a year of 28 days, because the planets go round as fast as the
+    /// seasons do. (Days of another length alone: half a second in a day of 48 hours.)
+    fn sky_rate(&self) -> f64 {
+        f64::from(DEFAULT_DAYS_PER_YEAR) * DATE_S / (f64::from(clamp_days_per_year(self.days_per_year)) * self.seconds_per_day())
+    }
+
+    /// The sky's moment when `elapsed_seconds` was 0, seconds since J2000.0: midnight at longitude 0.
+    fn sky_start(&self) -> f64 {
+        (self.starts_on + i64::from(self.home_west)) as f64 * DATE_S + self.days_away.max(0.0).floor() * DATE_S - humanity_core::cosmos::J2000_UNIX_S
+    }
+
+    /// THE WORLD'S DATE AND TIME, in seconds since J2000.0: what every body in the sky is placed and
+    /// turned by, and what the season is read from. One calendar for both.
+    pub fn sky_seconds(&self) -> f64 {
+        self.sky_hold.unwrap_or_else(|| self.sky_start() + self.elapsed_seconds * self.sky_rate())
+    }
+
+    /// The season on the calendar as it stands (`season` is the one of the last tick).
+    pub fn season_now(&self) -> Season {
+        Season::at(self.year_fraction())
+    }
+
+    /// The date a person at longitude `lon_deg` reads now, as a day number. It turns at midnight there
+    /// (in a year of 365 days; in a shorter one the date goes on several times a day, everywhere).
+    pub fn date_at(&self, lon_deg: f64) -> i64 {
+        ((self.sky_seconds() + humanity_core::cosmos::J2000_UNIX_S) / DATE_S + lon_deg / 360.0).floor() as i64
+    }
+
+    /// The date (as `date_at(lon_deg)`) on which the next of `seasons` begins, None when one of them
+    /// is now or none is named.
+    pub fn next_season_day(&self, seasons: &[Season], lon_deg: f64) -> Option<i64> {
+        if seasons.contains(&self.season) {
+            return None;
+        }
+        // How far round the year the next of them begins, and no sooner than the Sun could be there
+        // (it goes at most 1.02 degrees a day, about the New Year); then day by day, by the Sun itself.
+        let now = self.sky_seconds();
+        let at = year_fraction_of(now);
+        let ahead = seasons.iter().map(|s| (f64::from(*s as u8) * 0.25 - at).rem_euclid(1.0)).reduce(f64::min)?;
+        let soonest = (ahead * 360.0 / 1.02) as i64;
+        let days = (soonest..=soonest + 30).find(|d| seasons.contains(&Season::at(year_fraction_of(now + *d as f64 * DATE_S))))?;
+        Some(self.date_at(lon_deg) + days)
+    }
+
     /// Recompute hour, day and season from `elapsed_seconds`. Every writer of
     /// the clock goes through this, so the derived fields can never disagree
     /// with the total.
@@ -109,7 +214,7 @@ impl GameTime {
         let day = self.seconds_per_day();
         self.hour = (self.elapsed_seconds.rem_euclid(day) / SECONDS_PER_HOUR) as f32;
         self.day_count = (self.elapsed_seconds.max(0.0) / day) as u32;
-        self.season = Season::from_day(self.day_count, clamp_days_per_year(self.days_per_year));
+        self.season = Season::at(self.year_fraction());
     }
 
     /// Put the clock at an absolute game time (clamped to >= 0).
@@ -130,17 +235,88 @@ impl GameTime {
 /// every tick (a direct write alone would be erased). The direct write makes
 /// anything that reads the clock BEFORE the first tick (the HUD, an early
 /// save) see the restored value rather than zero.
-pub fn request_restore_elapsed(data: &DataStore, secs: f64) {
-    if let Some(req) = data.get::<std::sync::Mutex<Option<f64>>>("time_restore_elapsed_request") {
+pub fn request_restore(data: &DataStore, saved: SavedClock) {
+    if let Some(req) = data.get::<std::sync::Mutex<Option<SavedClock>>>(RESTORE_SLOT) {
         if let Ok(mut r) = req.lock() {
-            *r = Some(secs);
+            *r = Some(saved);
         }
     }
     if let Some(slot) = data.get::<std::sync::Mutex<GameTime>>("game_time") {
         if let Ok(mut g) = slot.lock() {
-            g.set_elapsed(secs);
+            g.home_west = home_longitude_deg(data) < 0.0;
+            g.restore(saved);
         }
     }
+}
+
+/// What a save keeps of the world's clock and calendar.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SavedClock {
+    /// `GameTime::elapsed_seconds`.
+    pub elapsed_s: f64,
+    /// `GameTime::starts_on`.
+    pub starts_on: i64,
+    /// `GameTime::days_away`, the days just spent away included.
+    pub days_away: f64,
+}
+
+impl GameTime {
+    /// Put the clock and the calendar where a save left them.
+    fn restore(&mut self, saved: SavedClock) {
+        self.starts_on = saved.starts_on;
+        self.days_away = saved.days_away.max(0.0);
+        self.set_elapsed(saved.elapsed_s);
+    }
+
+    /// The clock and the calendar as a save keeps them.
+    pub fn saved(&self) -> SavedClock {
+        SavedClock { elapsed_s: self.elapsed_seconds, starts_on: self.starts_on, days_away: self.days_away }
+    }
+
+}
+
+/// The days of the calendar that `away_s` game seconds are, in the day and the year the Settings ask
+/// for (`CALENDAR_SLOT`: a save is taken up before the first tick has read them).
+pub fn days_of(data: &DataStore, away_s: f64) -> f64 {
+    let mut clock = now(data);
+    if let Some((hours, days)) = data.get::<std::sync::Mutex<(u32, u32)>>(CALENDAR_SLOT).and_then(|m| m.lock().ok().map(|c| *c)) {
+        clock.hours_per_day = clamp_hours_per_day(hours);
+        clock.days_per_year = clamp_days_per_year(days);
+    }
+    away_s * clock.sky_rate() / DATE_S
+}
+
+/// The clock as the TimeSystem last exported it; a fresh one when the slot is absent (unit tests).
+pub fn now(data: &DataStore) -> GameTime {
+    data.get::<std::sync::Mutex<GameTime>>("game_time").and_then(|m| m.lock().ok().map(|g| g.clone())).unwrap_or_default()
+}
+
+/// The world's date and time, seconds since J2000.0 (`GameTime::sky_seconds`): the one the engine
+/// places and turns every body by, once a frame.
+pub fn sky_seconds(data: &DataStore) -> f64 {
+    now(data).sky_seconds()
+}
+
+/// Hold the sky at a moment (seconds since J2000.0), or let it follow the world's date again (None):
+/// a rig's `sky_date`, so a view is lit the same whatever day the world is on (BUG-666). Seen at once
+/// in the exported clock, as a restore is.
+pub fn hold_sky(data: &DataStore, at: Option<f64>) {
+    if let Some(m) = data.get::<std::sync::Mutex<Option<Option<f64>>>>(SKY_HOLD_SLOT) {
+        if let Ok(mut r) = m.lock() {
+            *r = Some(at);
+        }
+    }
+    if let Some(slot) = data.get::<std::sync::Mutex<GameTime>>("game_time") {
+        if let Ok(mut g) = slot.lock() {
+            g.sky_hold = at;
+            g.recompute_derived();
+        }
+    }
+}
+
+/// How far round from the March equinox the Sun stands at `sky_s` seconds after J2000.0, 0 to 1.
+fn year_fraction_of(sky_s: f64) -> f64 {
+    humanity_core::cosmos::sun_longitude_deg(sky_s) / 360.0
 }
 
 /// The current game clock in seconds, from the DataStore copy the TimeSystem
@@ -237,12 +413,18 @@ pub const SPEED_SLOT: &str = "time_speed_setting";
 /// DataStore slot: a request to hold the clock's speed (Some(Some(x))) or
 /// let it go back to the setting (Some(None)).
 pub const HOLD_SLOT: &str = "time_speed_hold_request";
+/// DataStore slot (`Mutex<Option<SavedClock>>`): a save's clock and calendar to take up.
+pub const RESTORE_SLOT: &str = "time_restore_request";
+/// DataStore slot (`Mutex<Option<Option<f64>>>`): a request to hold the sky at a moment, or let it go.
+pub const SKY_HOLD_SLOT: &str = "sky_hold_request";
 
 /// Put the clock's slots in a fresh DataStore (world init, and tests).
 pub fn insert_slots(data: &mut DataStore) {
     data.insert(CALENDAR_SLOT, std::sync::Mutex::new((DEFAULT_HOURS_PER_DAY, DEFAULT_DAYS_PER_YEAR)));
     data.insert(SPEED_SLOT, std::sync::Mutex::new(DEFAULT_TIME_SPEED));
     data.insert(HOLD_SLOT, std::sync::Mutex::new(None::<Option<f32>>));
+    data.insert(RESTORE_SLOT, std::sync::Mutex::new(None::<SavedClock>));
+    data.insert(SKY_HOLD_SLOT, std::sync::Mutex::new(None::<Option<f64>>));
     // In a shared world the host's clock wins (2026-09-29): the host's clock
     // as it arrives, the summed jumps, and whether it is in charge.
     data.insert(HOST_CLOCK_SLOT, std::sync::Mutex::new(None::<HostClock>));
@@ -326,13 +508,13 @@ pub fn local_hour(global_hour: f64, lon_deg: f64, hours_per_day: u32) -> f64 {
 }
 
 impl GameTime {
-    /// How far through the game year, 0 to 1, continuously (the hour of the
-    /// day included). The seasonal clock environment Layer 1 runs on
+    /// How far through the year, 0 to 1, continuously (the hour of the day
+    /// included): how far round the Sun stands from the March equinox on the
+    /// world's date. The seasonal clock environment Layer 1 runs on
     /// (`systems::env_layer1`): a smooth annual cycle, where `season` is the
     /// four-step label.
     pub fn year_fraction(&self) -> f64 {
-        let years = self.elapsed_seconds / self.seconds_per_day() / f64::from(clamp_days_per_year(self.days_per_year));
-        years - years.floor()
+        year_fraction_of(self.sky_seconds())
     }
 }
 
@@ -351,6 +533,9 @@ pub struct HostClock {
     /// "Shared world clock" setting (1, real time, by default, 2026-10-04),
     /// which a joined game runs at between two words.
     pub time_scale: f32,
+    /// The date the shared world began (`GameTime::starts_on`): everyone in it reads one calendar.
+    /// None when the word does not say one: the date a game has stays.
+    pub starts_on: Option<i64>,
 }
 /// DataStore slot (`Mutex<f64>`): every jump the clock has taken to follow
 /// the host, summed, game seconds. A system that keeps ABSOLUTE game-time
@@ -541,6 +726,11 @@ impl System for TimeSystem {
             self.game_time.hours_per_day = clamp_hours_per_day(h);
             self.game_time.days_per_year = clamp_days_per_year(d);
         }
+        // Which side of longitude 0 the home hangs, for the date at home; and a rig's hold on the sky.
+        self.game_time.home_west = home_longitude_deg(data) < 0.0;
+        if let Some(at) = data.get::<std::sync::Mutex<Option<Option<f64>>>>(SKY_HOLD_SLOT).and_then(|m| m.lock().ok().and_then(|mut r| r.take())) {
+            self.game_time.sky_hold = at;
+        }
         // Dev/screenshot clock control (v0.871): an external hour request
         // jumps the clock. The TimeSystem's own accumulator is authoritative
         // (it re-exports over the DataStore copy every tick), so outside
@@ -575,7 +765,13 @@ impl System for TimeSystem {
         // Between words the clock runs at the host's speed (the server's
         // Shared world clock, 2026-10-04), so a word finds it where the host
         // is and the jump is only the trip's delay.
+        // The host's calendar comes with it, and stays with the clock when the player leaves: the
+        // date never jumps back either.
         if let Some(h) = host {
+            if let Some(day) = h.starts_on {
+                self.game_time.starts_on = day;
+                self.game_time.days_away = 0.0;
+            }
             let jump = h.game_time - self.game_time.elapsed_seconds;
             if jump != 0.0 {
                 self.game_time.set_elapsed(h.game_time);
@@ -594,13 +790,12 @@ impl System for TimeSystem {
         } else {
             self.game_time.speed_hold.unwrap_or(setting)
         };
-        // Absolute clock restore from a save (see request_restore_elapsed).
-        // Same channel shape as the two above, f64 because it carries the
-        // whole clock, not an hour.
-        if let Some(req) = data.get::<std::sync::Mutex<Option<f64>>>("time_restore_elapsed_request") {
+        // Absolute restore of the clock and the calendar from a save (see
+        // request_restore). Same channel shape as the ones above.
+        if let Some(req) = data.get::<std::sync::Mutex<Option<SavedClock>>>(RESTORE_SLOT) {
             if let Ok(mut r) = req.lock() {
-                if let Some(secs) = r.take() {
-                    self.game_time.set_elapsed(secs);
+                if let Some(saved) = r.take() {
+                    self.game_time.restore(saved);
                 }
             }
         }
@@ -664,6 +859,12 @@ impl TimeSystem {
 #[cfg(test)]
 mod game_time_export_tests {
     use super::*;
+
+    /// A save's clock of a world with no date of its own.
+    fn saved(elapsed_s: f64) -> SavedClock {
+        SavedClock { elapsed_s, starts_on: NO_START_DATE, days_away: 0.0 }
+    }
+
     use humanity_core::ecs::systems::System;
     use humanity_core::hot_reload::data_store::DataStore;
 
@@ -684,9 +885,8 @@ mod game_time_export_tests {
         let mut data = DataStore::new();
         insert_slots(&mut data);
         data.insert("game_time", std::sync::Mutex::new(GameTime::default()));
-        data.insert("time_restore_elapsed_request", std::sync::Mutex::new(None::<f64>));
         publish_settings(&data, 24, 365, 72.0);
-        hear_host_clock(&data, HostClock { game_time: 1000.0, time_scale: HOST_TIME_SPEED });
+        hear_host_clock(&data, HostClock { game_time: 1000.0, time_scale: HOST_TIME_SPEED, starts_on: None });
         let mut sys = TimeSystem::new();
         let mut world = hecs::World::new();
         sys.tick(&mut world, 0.1, &data);
@@ -708,9 +908,8 @@ mod game_time_export_tests {
         let mut data = DataStore::new();
         insert_slots(&mut data);
         data.insert("game_time", std::sync::Mutex::new(GameTime::default()));
-        data.insert("time_restore_elapsed_request", std::sync::Mutex::new(None::<f64>));
         publish_settings(&data, 30, 365, 1.0);
-        hear_host_clock(&data, HostClock { game_time: 43_200.0, time_scale: HOST_TIME_SPEED });
+        hear_host_clock(&data, HostClock { game_time: 43_200.0, time_scale: HOST_TIME_SPEED, starts_on: None });
         let mut sys = TimeSystem::new();
         let mut world = hecs::World::new();
         sys.tick(&mut world, 0.0, &data);
@@ -736,10 +935,10 @@ mod game_time_export_tests {
         data.insert(HOST_CLOCK_SLOT, std::sync::Mutex::new(None::<HostClock>));
         data.insert(REBASE_SLOT, std::sync::Mutex::new(0.0_f64));
         data.insert(HOST_ACTIVE_SLOT, std::sync::Mutex::new(false));
-        data.insert("time_restore_elapsed_request", std::sync::Mutex::new(Some(100.0 * EARTH_DAY_S)));
+        data.insert(RESTORE_SLOT, std::sync::Mutex::new(Some(saved(100.0 * EARTH_DAY_S))));
         let mut sys = TimeSystem::new();
         sys.tick(&mut hecs::World::new(), 0.0, &data); // take the saved clock first
-        hear_host_clock(&data, HostClock { game_time: 3.0 * EARTH_DAY_S, time_scale: HOST_TIME_SPEED });
+        hear_host_clock(&data, HostClock { game_time: 3.0 * EARTH_DAY_S, time_scale: HOST_TIME_SPEED, starts_on: None });
         let mut world = hecs::World::new();
         sys.tick(&mut world, 1.0, &data);
         let now = elapsed_now(&data);
@@ -773,11 +972,10 @@ mod game_time_export_tests {
         let mut data = DataStore::new();
         insert_slots(&mut data);
         data.insert("game_time", std::sync::Mutex::new(GameTime::default()));
-        data.insert("time_restore_elapsed_request", std::sync::Mutex::new(None::<f64>));
         publish_settings(&data, 24, 365, REALISTIC_TIME_SPEED);
         let mut sys = TimeSystem::new();
         let mut world = hecs::World::new();
-        hear_host_clock(&data, HostClock { game_time: 10_000.0, time_scale: 72.0 });
+        hear_host_clock(&data, HostClock { game_time: 10_000.0, time_scale: 72.0, starts_on: None });
         sys.tick(&mut world, 0.0, &data);
         for _ in 0..5 {
             sys.tick(&mut world, 1.0, &data);
@@ -786,7 +984,7 @@ mod game_time_export_tests {
         assert!((moved - 360.0).abs() < 1e-6, "between two words the clock keeps the host's pace: 5 real s moved {moved} game s");
         // The next word, sent at the host's 10,360: no jump at all.
         let rebased = rebase_total(&data);
-        hear_host_clock(&data, HostClock { game_time: 10_360.0, time_scale: 24.0 });
+        hear_host_clock(&data, HostClock { game_time: 10_360.0, time_scale: 24.0, starts_on: None });
         sys.tick(&mut world, 0.0, &data);
         assert!((rebase_total(&data) - rebased).abs() < 1e-6, "in step with the host, nothing to jump");
         sys.tick(&mut world, 1.0, &data);
@@ -839,12 +1037,13 @@ mod game_time_export_tests {
         // and be visible in the DataStore copy before the first tick too.
         let mut data = DataStore::new();
         data.insert("game_time", std::sync::Mutex::new(GameTime::default()));
-        data.insert(
-            "time_restore_elapsed_request",
-            std::sync::Mutex::new(Option::<f64>::None),
-        );
-        let saved = 3.0 * EARTH_DAY_S + 12.0 * SECONDS_PER_HOUR; // day 3, noon
-        request_restore_elapsed(&data, saved);
+        data.insert(RESTORE_SLOT, std::sync::Mutex::new(None::<SavedClock>));
+        let at = 3.0 * EARTH_DAY_S + 12.0 * SECONDS_PER_HOUR; // day 3, noon
+        let saved = at;
+        request_restore(&data, SavedClock { elapsed_s: at, starts_on: 20_811, days_away: 2.75 });
+        let days = |data: &DataStore| (now(data).date_at(0.0), now(data).season);
+        // 24 December 2026, two whole days away and three days in: the 29th.
+        assert_eq!(days(&data), (20_816, Season::Winter), "and the date with it");
         assert!((elapsed_now(&data) - saved).abs() < 1e-9, "visible before the first tick");
 
         let mut world = hecs::World::new();
@@ -853,6 +1052,8 @@ mod game_time_export_tests {
         let gt = sys.game_time().clone();
         assert!((gt.elapsed_seconds - (saved + 1.0)).abs() < 1e-9, "resumed from the save, then advanced");
         assert_eq!(gt.day_count, 3);
+        assert_eq!(gt.saved(), SavedClock { elapsed_s: saved + 1.0, starts_on: 20_811, days_away: 2.75 }, "the part of a day away is kept for the next save");
+        assert_eq!(days(&data), (20_816, Season::Winter));
         assert!((gt.hour - 12.0).abs() < 0.05, "derived hour follows the restored total, got {}", gt.hour);
         assert!((elapsed_now(&data) - gt.elapsed_seconds).abs() < 1e-9, "exported copy agrees");
 
@@ -996,25 +1197,126 @@ mod one_clock_tests {
         assert_eq!(clamp_hours_per_day(3), MIN_HOURS_PER_DAY);
     }
 
-    /// Seasons follow the year the player set: a quarter of it each, Spring
-    /// first. Red check, run: `from_day` on the old fixed 120-day year puts
-    /// day 100 of a 365-day year in Winter, not Spring.
+    /// A world begun on `starts_on`, `days` of its own days in, in a year of `days_per_year`.
+    fn world(starts_on: (i64, u32, u32), days: f64, hours_per_day: u32, days_per_year: u32) -> GameTime {
+        let (y, m, d) = starts_on;
+        let mut g = GameTime { starts_on: humanity_core::civil_date::ymd_to_epoch_days(y, m, d), hours_per_day, days_per_year, ..Default::default() };
+        g.set_elapsed(days * g.seconds_per_day());
+        g
+    }
+
+    /// ONE CALENDAR PER WORLD (2026-12-24): a world begun in winter IS in winter. The season is the
+    /// Sun's on the world's own date, and the date goes on by one a day, over leap years and the turn
+    /// of the year.
     #[test]
-    fn seasons_follow_the_configured_year() {
-        assert_eq!(Season::from_day(0, 365), Season::Spring);
-        assert_eq!(Season::from_day(100, 365), Season::Summer);
-        assert_eq!(Season::from_day(90, 365), Season::Spring);
-        assert_eq!(Season::from_day(200, 365), Season::Autumn);
-        assert_eq!(Season::from_day(300, 365), Season::Winter);
-        assert_eq!(Season::from_day(365, 365), Season::Spring, "a new year");
-        assert_eq!(Season::from_day(30, 120), Season::Summer, "a 120-day year");
-        let mut g = GameTime { days_per_year: 365, ..Default::default() };
-        g.set_elapsed(182.5 * EARTH_DAY_S);
-        assert!((g.year_fraction() - 0.5).abs() < 1e-9, "{}", g.year_fraction());
-        let mut short = GameTime { days_per_year: 120, ..Default::default() };
-        short.set_elapsed(60.0 * EARTH_DAY_S);
-        assert!((short.year_fraction() - 0.5).abs() < 1e-9);
-        assert_eq!(short.season, Season::Autumn);
+    fn a_world_begun_in_december_stands_in_winter_and_its_date_goes_on() {
+        let day = humanity_core::civil_date::ymd_to_epoch_days;
+        for (start, days, date, season) in [
+            ((2026, 12, 23), 0.0, (2026, 12, 23), Season::Winter),
+            ((2026, 12, 23), 30.0, (2027, 1, 22), Season::Winter),
+            ((2026, 12, 23), 90.0, (2027, 3, 23), Season::Spring),
+            ((2026, 12, 23), 185.0, (2027, 6, 26), Season::Summer),
+            ((2026, 12, 23), 280.0, (2027, 9, 29), Season::Autumn),
+            ((2027, 12, 31), 60.0, (2028, 2, 29), Season::Winter),
+        ] {
+            let g = world(start, days, 24, 365);
+            assert_eq!((g.date_at(0.0), g.season), (day(date.0, date.1, date.2), season), "{start:?} and {days} days");
+        }
+    }
+
+    /// The year the player set goes round once in as many of the world's days, whatever their hours,
+    /// and the sky goes round with it: 28 days on, the Sun is back where it stood.
+    #[test]
+    fn the_sky_and_the_seasons_go_round_in_the_configured_year() {
+        for (hours, year) in [(24, 365), (24, 28), (48, 120), (12, 1000)] {
+            let at = |days: f64| world((2026, 3, 22), days * f64::from(year) / 4.0, hours, year);
+            let quarters: Vec<Season> = [0.5, 1.5, 2.5, 3.5].map(|q| at(q).season).to_vec();
+            assert_eq!(quarters, [Season::Spring, Season::Summer, Season::Autumn, Season::Winter], "{hours} hours, {year} days");
+            let apart = (at(4.0).year_fraction() - at(0.0).year_fraction() + 0.5).rem_euclid(1.0) - 0.5;
+            assert!(apart.abs() < 0.002, "{hours} hours, {year} days: a year on, the Sun is {apart} of the way round from where it stood");
+        }
+        let plain = world((2026, 3, 22), 10.0, 24, 365);
+        assert_eq!(plain.sky_seconds() - world((2026, 3, 22), 9.0, 24, 365).sky_seconds(), 86_400.0, "a second of the sky is a second of the clock");
+    }
+
+    /// The date is the one a person reads where they stand: at a home west of longitude 0 the world
+    /// begins in the afternoon of its first date, and that date turns at midnight there.
+    #[test]
+    fn the_date_at_home_is_the_one_the_world_began_on() {
+        let first = humanity_core::civil_date::ymd_to_epoch_days(2026, 12, 24);
+        let lon = -122.0;
+        let at = |hours: f64| {
+            let mut g = GameTime { starts_on: first, home_west: true, ..Default::default() };
+            g.set_elapsed(hours * SECONDS_PER_HOUR);
+            (g.date_at(lon) - first, local_hour(f64::from(g.hour), lon, 24))
+        };
+        let (day, hour) = at(0.0);
+        assert!(day == 0 && (hour - 15.87).abs() < 0.01, "the afternoon of its first date, got day {day} at {hour}");
+        assert_eq!((at(8.0).0, at(8.2).0, at(32.0).0, at(32.2).0), (0, 1, 1, 2), "each date turns at midnight at home");
+        let mut east = GameTime { starts_on: first, ..Default::default() };
+        east.set_elapsed(0.0);
+        assert_eq!(east.date_at(30.0), first, "east of it the world begins in the small hours of the same date");
+    }
+
+    /// WHEN A CROP CAN BE SOWN: the date its next season begins, none while one of them is now.
+    #[test]
+    fn the_next_season_has_a_date() {
+        let g = world((2026, 12, 24), 0.0, 24, 365);
+        let day = |m, d| Some(humanity_core::civil_date::ymd_to_epoch_days(2027, m, d));
+        assert_eq!(g.next_season_day(&[Season::Spring, Season::Summer], 0.0), day(3, 21));
+        assert_eq!(g.next_season_day(&[Season::Summer], 0.0), day(6, 22));
+        assert_eq!(g.next_season_day(&[Season::Autumn, Season::Winter], 0.0), None, "it is winter");
+        assert_eq!(g.next_season_day(&[], 0.0), None, "a plant with no season listed grows in any");
+    }
+
+    /// A held sky stands still while the hours go on, and lets go to where the world's date has come.
+    #[test]
+    fn a_held_sky_stands_still_while_the_hours_go_on() {
+        let data = store();
+        let mut sys = TimeSystem::new();
+        let mut world = hecs::World::new();
+        let june = humanity_core::civil_date::ymd_to_epoch_days(2026, 6, 30) as f64 * 86_400.0 - humanity_core::cosmos::J2000_UNIX_S;
+        hold_sky(&data, Some(june));
+        assert_eq!((sky_seconds(&data), now(&data).season), (june, Season::Summer), "seen at once");
+        sys.tick(&mut world, 60.0, &data);
+        assert_eq!((sky_seconds(&data), elapsed_now(&data)), (june, 60.0));
+        hold_sky(&data, None);
+        sys.tick(&mut world, 60.0, &data);
+        assert_eq!((now(&data).season, now(&data).date_at(0.0)), (Season::Spring, NO_START_DATE));
+    }
+
+    /// THE HOST'S CALENDAR IS EVERYONE'S: a player whose own world began in December joins one begun
+    /// in June, and reads the host's date and its summer; leaving, they keep both, as the clock does.
+    #[test]
+    fn a_shared_world_has_one_date_for_everyone() {
+        let data = store();
+        let day = humanity_core::civil_date::ymd_to_epoch_days;
+        request_restore(&data, SavedClock { elapsed_s: 5.0 * EARTH_DAY_S, starts_on: day(2026, 12, 24), days_away: 40.0 });
+        let mut sys = TimeSystem::new();
+        let mut world = hecs::World::new();
+        sys.tick(&mut world, 0.0, &data);
+        assert_eq!(now(&data).season, Season::Winter);
+        hear_host_clock(&data, HostClock { game_time: 10.0 * EARTH_DAY_S, time_scale: 1.0, starts_on: Some(day(2026, 6, 25)) });
+        sys.tick(&mut world, 0.0, &data);
+        assert_eq!((now(&data).date_at(0.0), now(&data).season), (day(2026, 7, 5), Season::Summer));
+        release_host_clock(&data);
+        sys.tick(&mut world, 0.0, &data);
+        assert_eq!(now(&data).date_at(0.0), day(2026, 7, 5), "no jump back");
+        hear_host_clock(&data, HostClock { game_time: 11.0 * EARTH_DAY_S, time_scale: 1.0, starts_on: None });
+        sys.tick(&mut world, 0.0, &data);
+        assert_eq!(now(&data).date_at(0.0), day(2026, 7, 6), "a word with no date in it leaves the calendar as it is");
+    }
+
+    /// The words of the data files are the seasons' own, and the south's year is half a year round.
+    #[test]
+    fn a_season_has_one_word_and_an_opposite() {
+        for s in [Season::Spring, Season::Summer, Season::Autumn, Season::Winter] {
+            assert_eq!(Season::of_id(s.id()), Some(s));
+            assert_eq!(Season::of_id(&format!("{s:?}")), Some(s), "with a capital too");
+            assert_eq!(s.south().south(), s);
+            assert_ne!(s.south(), s);
+        }
+        assert_eq!(Season::of_id("fall"), None, "one word for it, not two");
     }
 
     /// THE SHIP KEEPS ITS OWN HOUR (BUG-NEW-3, 2026-12-24): over Silverdale its noon is 20:10 and its midnight

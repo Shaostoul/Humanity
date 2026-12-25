@@ -2655,6 +2655,7 @@ pub async fn post_admin_stats(
     let game_entities = game_world.entity_count();
     let game_time = game_world.game_time;
     let game_time_scale = game_world.time_scale;
+    let game_date = humanity_core::civil_date::day_text(game_world.date());
     let world_unread = game_world.unread_at_start;
     drop(game_world);
 
@@ -2684,6 +2685,7 @@ pub async fn post_admin_stats(
         "game_entities": game_entities,
         "game_time": game_time,
         "game_time_scale": game_time_scale,
+        "game_date": game_date,
         // What this start could not read of the stored world (handlers/stored_world.rs); null: all of it was read.
         "world_unread": world_unread,
         "system": system,

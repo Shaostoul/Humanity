@@ -288,7 +288,7 @@ fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     let saves = humanity_core::test_temp::dir("chosen_from_home");
     let slot = server("https://a.example");
     let file = ShipStructure::load_ship_file(&data_dir).unwrap();
-    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "r0-30-0") };
+    let choice = Choice { start: "homestead".into(), household: "solo".into(), place: place_on(Some(&file), "r0-30-0"), starts_on: None };
     assert_ne!(file.default_plot_of_kind("homestead").as_deref(), Some("r0-30-0"), "r0-30-0 is not the default plot");
     remember_choice(&slot, choice.clone());
     assert_eq!(choice_for(&slot), Some(choice.clone()));
@@ -301,6 +301,33 @@ fn a_home_chosen_from_home_is_the_servers_fresh_save_on_its_plot() {
     assert_eq!(plot_of(&home).as_deref(), Some("r0-30-0"), "the fresh save's home stands on the plot chosen");
     forget_choice(&slot);
     assert_eq!(choice_for(&slot), None);
+}
+
+/// A NEW WORLD BEGINS TODAY, or on the date written on the new-home row (one calendar per world,
+/// docs/design/game-clock.md): the save says it in words a text editor can change, and its clock
+/// reads that day in that season.
+#[test]
+fn a_new_home_begins_today_or_on_the_date_chosen() {
+    let data_dir = data_dir();
+    let starts = Starts::load(&data_dir);
+    crate::gui::pages::calendar::set_today_for_tests(Some((2026, 12, 23)));
+    let made = |name: &str, starts_on: Option<i64>| {
+        let saves = humanity_core::test_temp::dir(name);
+        let choice = Choice { start: "homestead".into(), household: "solo".into(), place: None, starts_on };
+        write_chosen(&saves, &data_dir, &SaveSlot::Offline, &choice, &Look::default()).unwrap();
+        open_slot(&saves, &data_dir, &starts, &SaveSlot::Offline, Some("homestead"), Some("solo"), &Look::default()).unwrap().0
+    };
+    let season = |save: &WorldSave| {
+        let mut data = humanity_core::hot_reload::data_store::DataStore::new();
+        data.insert("game_time", std::sync::Mutex::new(humanity_systems::time::GameTime::default()));
+        humanity_systems::time::request_restore(&data, save.clock());
+        humanity_systems::time::now(&data).season
+    };
+    let today = made("begins_today", None);
+    assert_eq!((today.starts_on.as_str(), season(&today)), ("2026-12-23", humanity_systems::time::Season::Winter));
+    let june = made("begins_in_june", humanity_core::civil_date::day_of_text("2027-06-30"));
+    assert_eq!((june.starts_on.as_str(), season(&june)), ("2027-06-30", humanity_systems::time::Season::Summer));
+    crate::gui::pages::calendar::set_today_for_tests(None);
 }
 
 /// The boot's slot and the follow's agree: an erased account on that server is your own home's

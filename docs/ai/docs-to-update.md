@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, every world has one calendar (docs/design/game-clock.md, "One calendar per world")
+
+A new home begins on today's date, or on the one written beside the other choices on Characters > A new home. The sky, the season, the
+weather and the outdoor crops follow that date; the clock line on the screen shows it instead of "Day 12"; a field crop out of its season
+says on its card when it grows again; the days the game is closed count on it; an admin can set a server's date (Shared world clock, app
+and website). To bring up to date: whatever guide or help says a world begins in spring or shows "Day N" (grep `docs/user`, `data/help`),
+the guide to starting a home (the date it begins), the server owner's guide to the shared world's clock (its date), and the gardening
+guides (a winter start: plant under a roof first; the season's row on a crop's card). The Earth leans by its real tilt since the same
+day: the noon Sun stands low in December and high in June, days are short and long with it, and a solar panel on the ground gives less in
+winter. A guide that calls the days equally long on a planet's ground, or a panel's yield the same all year, is out of date; aboard the
+ship the day is twelve hours all year, as it was.
+
 ### 2026-12-24, stones, boards and doors look worn, not cut, and the town square has a floor (surface-relief.md, lighting.md 2.8b, room-gi.md)
 
 What a person sees: hard edges of stones, bricks, boards, doors, machines and trams are a little rounded and catch the light, and stone,

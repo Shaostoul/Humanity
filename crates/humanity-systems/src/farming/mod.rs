@@ -61,6 +61,7 @@ use humanity_core::ecs::components::{CropInstance, CropSoil, Npk, DEFAULT_GROWTH
 use humanity_core::ecs::systems::System;
 use humanity_core::hot_reload::data_store::DataStore;
 
+use crate::time::Season;
 use crate::words;
 
 // Crops grow on the one game clock (2026-09-27, decision-briefs.md Brief 6):
@@ -81,8 +82,8 @@ pub struct PlantDef {
     pub growth_days: f32,
     /// Water consumption in liters per day per plant.
     pub water_per_day: f32,
-    /// Preferred growing seasons.
-    pub seasons: Vec<String>,
+    /// The seasons it grows in outdoors; none named: any.
+    pub seasons: Vec<Season>,
     /// Ordered growth stage names for this plant species.
     /// Loaded from plants.csv `growth_stages` column (colon-separated).
     /// Falls back to DEFAULT_GROWTH_STAGES when empty.
@@ -259,11 +260,11 @@ impl PlantRegistry {
             plants.insert(
                 row.id.clone(),
                 PlantDef {
+                    seasons: seasons_of(&row.id, &row.seasons),
                     id: row.id,
                     name: row.name,
                     growth_days: row.growth_days,
                     water_per_day: row.water_liters_per_day,
-                    seasons: split_colon_list(&row.seasons),
                     growth_stages: split_colon_list(&row.growth_stages),
                     yield_min: row.yield_min,
                     yield_max: row.yield_max,
@@ -291,6 +292,23 @@ impl PlantRegistry {
         }
         Ok(Self { plants })
     }
+}
+
+/// The seasons a plants.csv row names ("spring:autumn"). A word that is no season is said in the log
+/// and left out: until 2026-12-24 the file said "fall" where the game's season is "autumn", and every
+/// autumn crop grew out of season in autumn without a word (BUG-NEW-7).
+fn seasons_of(plant: &str, list: &str) -> Vec<Season> {
+    let named = split_colon_list(list);
+    named
+        .iter()
+        .filter_map(|word| {
+            let season = Season::of_id(word);
+            if season.is_none() {
+                log::warn!("plants.csv: {plant} grows in \"{word}\", which is no season (spring, summer, autumn, winter); left out");
+            }
+            season
+        })
+        .collect()
 }
 
 /// One row of `plants.csv`. The columns `PlantRegistry` consumes; extra CSV
@@ -373,6 +391,27 @@ fn split_colon_list(s: &str) -> Vec<String> {
 mod plant_registry_csv_tests {
     use super::*;
 
+    /// THE FILE'S SEASONS ARE THE GAME'S (BUG-NEW-7): every word in plants.csv's `seasons` is one of
+    /// the four, and a crop of the autumn grows at its full pace in autumn. Until 2026-12-24 the file
+    /// said "fall" ninety times, and every one of those crops crept through the autumn at a quarter.
+    #[test]
+    fn every_season_in_the_shipped_plants_is_one() {
+        let bytes = std::fs::read(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants.csv")).unwrap();
+        let rows: Vec<PlantRow> = humanity_core::data_parse::parse_csv(&bytes).unwrap();
+        for row in &rows {
+            for word in split_colon_list(&row.seasons) {
+                assert!(Season::of_id(&word).is_some(), "{}: \"{word}\" is no season", row.id);
+            }
+        }
+        let reg = PlantRegistry::from_csv(&bytes).unwrap();
+        let autumn: Vec<&PlantDef> = reg.plants.values().filter(|p| p.seasons.contains(&Season::Autumn)).collect();
+        assert!(autumn.len() > 50, "{} crops of the autumn", autumn.len());
+        for p in autumn {
+            let mild = (p.temp_min_c + p.temp_max_c) * 0.5;
+            assert_eq!(field_climate(p, Some(Season::Autumn), mild), field_climate(p, None, mild), "{}", p.id);
+        }
+    }
+
     #[test]
     fn from_csv_parses_plants_and_colon_lists() {
         let csv = b"id,name,type,growth_days,water_liters_per_day,growth_stages,seasons\n\
@@ -383,7 +422,7 @@ mod plant_registry_csv_tests {
         assert!((t.growth_days - 80.0).abs() < 1e-6);
         assert!((t.water_per_day - 0.5).abs() < 1e-6);
         assert_eq!(t.growth_stages, vec!["seed", "sprout", "vegetative", "mature"]);
-        assert_eq!(t.seasons, vec!["spring", "summer"]);
+        assert_eq!(t.seasons, vec![Season::Spring, Season::Summer]);
         assert_eq!(t.first_stage(), "seed");
         assert_eq!(t.last_stage(), "mature");
     }
@@ -658,14 +697,14 @@ fn solar_hour_fine(gt: &crate::time::GameTime, lon_deg: f64) -> f64 {
 /// climate-controlled and skip it, the tradeoff that justifies indoor
 /// farming. Off-season fields crawl at 25%; temperature outside the plant's
 /// window slows growth toward a 20% floor (5% per degree): slow, not lethal
-/// (death stays water- and acceleration-driven). An empty season or a plant
+/// (death stays water- and acceleration-driven). No season (no clock) or a plant
 /// with no seasons listed is never off-season. It multiplies the crop's
 /// progress, so it is read at each moment, not summed (2026-10-30: taken out
 /// of the tick so a step can read it by day and by night, farm-clock.md rung
 /// 1).
-fn field_climate(def: &PlantDef, season: &str, temp_c: f32) -> f32 {
-    let season_ok = season.is_empty() || def.seasons.is_empty() || def.seasons.iter().any(|s| s.eq_ignore_ascii_case(season));
-    let season_f: f32 = if season_ok { 1.0 } else { 0.25 };
+fn field_climate(def: &PlantDef, season: Option<Season>, temp_c: f32) -> f32 {
+    let season_ok = season.is_none_or(|s| def.seasons.is_empty() || def.seasons.contains(&s));
+    let season_f: f32 = if season_ok { 1.0 } else { OFF_SEASON_PACE };
     let temp_f: f32 = if temp_c < def.temp_min_c {
         (1.0 - (def.temp_min_c - temp_c) * 0.05).clamp(0.2, 1.0)
     } else if temp_c > def.temp_max_c {
@@ -674,6 +713,19 @@ fn field_climate(def: &PlantDef, season: &str, temp_c: f32) -> f32 {
         1.0
     };
     season_f * temp_f
+}
+
+/// How fast a field crop grows out of its season, against its pace in it.
+const OFF_SEASON_PACE: f32 = 0.25;
+
+/// What a crop's card says of its season: "" in season, indoors (a tower, a bed, a tray grows the year
+/// round) and for a species that names no season; else that it only creeps, and the date from which it
+/// grows again and can be sown.
+pub fn season_word(def: Option<&PlantDef>, outdoors: bool, clock: &crate::time::GameTime, lon_deg: f64) -> String {
+    match def.filter(|_| outdoors).and_then(|d| clock.next_season_day(&d.seasons, lon_deg)) {
+        Some(day) => words::tf("garden.season.wait", &[("date", &humanity_core::civil_date::day_words(day))]),
+        None => String::new(),
+    }
 }
 
 /// Game seconds in a garden day: 24 hours of the one game clock
@@ -1550,8 +1602,7 @@ impl FarmingSystem {
         let season = data
             .get::<std::sync::Mutex<crate::time::GameTime>>("game_time")
             .and_then(|m| m.lock().ok())
-            .map(|gt| format!("{:?}", gt.season).to_lowercase())
-            .unwrap_or_default();
+            .map(|gt| gt.season);
         // Deliberately the body-surface GLOBAL reference (w.temperature),
         // NOT w.temperature_at_player: field crops share the body's
         // climate and must not chill because the PLAYER climbed a
@@ -2695,7 +2746,7 @@ impl FarmingSystem {
                     water_stressed: c.water_level < WATER_STRESS_THRESHOLD,
                     excess_n: s.map_or(false, |s| need_n > 0.0 && s.store.n > pest_data.excess_n_seasons * need_n),
                     damp: outdoors && (damp_weather || !sun_up),
-                    season: &season,
+                    season: season.map_or("", Season::id),
                     humidity: air_map.rh_for(air_data, area, &room_air),
                 };
                 // Indoors the light changes nothing a pest likes: one set of
@@ -2869,7 +2920,7 @@ impl FarmingSystem {
             let climate: [f64; 3] = match def {
                 Some(d) if outdoors => {
                     let under = |sunlit: bool| {
-                        f64::from(field_climate(d, &season, weather_temp + pests::cover_warming(pest_data, area_pests.get(area), sunlit, pest_severity) as f32))
+                        f64::from(field_climate(d, season, weather_temp + pests::cover_warming(pest_data, area_pests.get(area), sunlit, pest_severity) as f32))
                     };
                     let (day, night) = (under(true), under(false));
                     [day, night, night]
@@ -4517,7 +4568,7 @@ mod gardening_tests {
         }
         let before = growth_age(&world, e, &data);
         let host = time::elapsed_now(&data) + 90.0 * SECONDS_PER_DAY;
-        time::hear_host_clock(&data, time::HostClock { game_time: host, time_scale: time::HOST_TIME_SPEED });
+        time::hear_host_clock(&data, time::HostClock { game_time: host, time_scale: time::HOST_TIME_SPEED, starts_on: None });
         clock.tick(&mut world, 1.0, &data);
         sys.tick(&mut world, 1.0, &data);
         let after = growth_age(&world, e, &data);
