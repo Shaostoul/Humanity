@@ -24432,7 +24432,7 @@ window.HOS_I18N_EN = {
     "terrain_detail_distance": "Fine ground detail distance",
     "terrain_detail_distance_hint": "How far the fine surface detail (rock grain, waves, small texture) stays visible. Higher: crisper distant ground.",
     "surface_finishes": "Skin, cloth and paint",
-    "surface_finishes_hint": "On: light soaks into skin, so faces have soft shade and ears glow with the Sun behind them. Cloth shines along its edges, paint and polished shoes have a clear shine over their colour, and eyes are wet, with pupils that open in the dark. Off: each is only its colour and its gloss.",
+    "surface_finishes_hint": "On: light soaks into skin, so faces have soft shade and ears glow with the Sun behind them, and from close skin has pores and lips have creases. Cloth shines along its edges, paint and polished shoes have a clear shine over their colour, and eyes are wet, with pupils that open in the dark. Off: each is only its colour and its gloss.",
     "surface_marks": "Surface marks",
     "surface_marks_choice": {
       "full": "Full",

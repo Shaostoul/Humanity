@@ -24425,7 +24425,7 @@
     "terrain_detail_distance": "地面精细细节距离",
     "terrain_detail_distance_hint": "地表的精细细节（岩石颗粒、波浪、细小纹理）在多远以内可见。调高：远处的地面更清晰。",
     "surface_finishes": "皮肤、布料和油漆",
-    "surface_finishes_hint": "打开：光会渗进皮肤，所以脸上的明暗柔和，太阳在背后时耳朵会透光。布料边缘有一层淡淡的柔光，油漆和擦亮的鞋在颜色之上还有一层清亮的光泽，眼睛是湿润的，瞳孔在暗处会放大。关闭：每样东西只有颜色和光泽度。",
+    "surface_finishes_hint": "打开：光会渗进皮肤，所以脸上的明暗柔和，太阳在背后时耳朵会透光；凑近看，皮肤有毛孔，嘴唇有细纹。布料边缘有一层淡淡的柔光，油漆和擦亮的鞋在颜色之上还有一层清亮的光泽，眼睛是湿润的，瞳孔在暗处会放大。关闭：每样东西只有颜色和光泽度。",
     "surface_marks": "表面痕迹",
     "surface_marks_choice": {
       "full": "完整",
@@ -52185,7 +52185,7 @@
       "terrain_detail_distance": "fcd04f",
       "terrain_detail_distance_hint": "f5a9cd",
       "surface_finishes": "568224",
-      "surface_finishes_hint": "d2d241",
+      "surface_finishes_hint": "4c5710",
       "surface_marks": "a4fd05",
       "surface_marks_choice": {
         "full": "a5ff23",

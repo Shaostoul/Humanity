@@ -1680,3 +1680,35 @@ fn lashes_stand_on_the_lids_and_go_with_them() {
 fn up_all(y: f32) -> [glam::Vec2; 2] {
     [glam::Vec2::new(0.0, y); 2]
 }
+
+/// PORES ON THE NOSE, CREASES ON THE LIPS: the places data/materials/surface_finishes.ron names on the skins' picture are
+/// where both bodies have those parts, and nothing below the neck lies in one.
+#[test]
+fn pores_and_creases_lie_where_the_face_has_them() {
+    use crate::renderer::surface_finishes::relief_tests;
+    use humanity_core::vertex::SkinnedVertex;
+    let relief = relief_tests::shipped();
+    let here = |uv: [f32; 2]| relief_tests::here(&relief, uv);
+    let lib = read_library(&repo_data()).unwrap();
+    for choice in ["female", "male"] {
+        let b = &lib.bodies[body_index(&lib, choice)];
+        let of = |finish: &'static str| b.model.primitives.iter().enumerate().filter(move |(i, _)| b.def.regions[b.primitive_regions[*i]].finish == finish).flat_map(|(_, p)| &p.vertices);
+        let eyes: Vec<Vec3> = of("eye").map(|v| Vec3::from(v.position)).collect();
+        let eye = eyes.iter().map(|p| p.y).sum::<f32>() / eyes.len() as f32;
+        // The skin furthest forward at a height, so far to one side.
+        let at = |aside: f32, low: f32, high: f32| {
+            let near = |v: &&SkinnedVertex| (v.position[0] - aside).abs() < 0.006 && (low..high).contains(&v.position[1]);
+            of("skin").filter(near).max_by(|a, b| a.position[2].total_cmp(&b.position[2])).expect("skin there")
+        };
+        let tip = at(0.0, eye - 0.06, eye - 0.01);
+        let y = tip.position[1];
+        let (nose, cheek, brow) = (here(tip.uv), here(at(0.035, y - 0.006, y + 0.006).uv), here(at(0.0, eye + 0.03, eye + 0.045).uv));
+        let lips = [at(0.0, y - 0.026, y - 0.020), at(0.0, y - 0.040, y - 0.034)].map(|v| here(v.uv).1);
+        assert!(nose.0 > 0.9 && (0.4..0.8).contains(&cheek.0) && brow.0 > 0.35, "{choice}: nose {nose:?}, cheek {cheek:?}, forehead {brow:?}");
+        assert!(nose.1 + cheek.1 + brow.1 == 0.0 && lips.iter().all(|l| *l > 0.5), "{choice}: lips {lips:?}");
+        let rest = here([0.0, 0.0]);
+        for v in of("skin").filter(|v| v.position[1] < eye - 0.16) {
+            assert_eq!(here(v.uv), rest, "{choice}: {:?} on the body lies on the face's part of the picture, {:?}", v.position, v.uv);
+        }
+    }
+}

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2691 Rust files (1,185,176 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,806 lines) under `web/`.
+2692 Rust files (1,185,460 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,806 lines) under `web/`.
 
 ## Folders
 
@@ -120,7 +120,7 @@
 - `src/relay/handlers/` (110 files): Handler submodules for the relay server.
 - `src/relay/storage/` (101 files): SQLite persistence for relay message history and peers.
 - `src/relay/transport/` (2 files): Transport layer (Phase 7b, LoRa mesh stub).
-- `src/renderer/` (176 files): Renderer, the `Renderer` struct, its construction, and its registries.
+- `src/renderer/` (177 files): Renderer, the `Renderer` struct, its construction, and its registries.
 - `src/renderer/shader_loader/` (1 files): WGSL shader loading with optional hot-reload (native only).
 - `src/software/` (7 files): The readers of the Apps page's "Other programs" (2026-10-19; the operator: "What if we make the tools page like the games page?
 - `src/start_folder/` (1 files): The folder the app works in, whoever started it (BUG-725, 2026-12-23).
@@ -2484,7 +2484,7 @@
 - `sea_borders.rs` (51): The sea's patches drawn so that they meet (2026-12-23, humanity_terrain::sea_borders): each frame every drawn patch gets the list of triangles for the levels of its neighbours, and the number the v... Main items: SeaLists.
 - `sea_waves.rs` (300): THE SEA'S WAVES ON THE GRAPHICS CARD (2026-12-23; docs/design/sea-waves.md): every frame, four squares of water of different sizes, 256 by 256 points each, worked out by assets/shaders/sea_waves.wg... Main items: SeaPicture, SeaWater.
 - `see_through.rs` (143): SEE-THROUGH THINGS IN THEIR TRUE ORDER (2026-12-23; docs/design/see-through-order.md): glass, plastic film, holograms and hair's soft edge are laid over the picture farthest first, whatever order t... Main items: Pane, panes.
-- `shader_loader.rs` (914): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
+- `shader_loader.rs` (916): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
 - `shadow_cutout.rs` (103): WHICH MATERIALS CAN DISCARD IN THE SUN SHADOW PASS (v0.1108).
 - `shadow_gpu.rs` (1003): GPU-DRIVEN SHADOW CASTERS (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: GPU-driven casters"). Main items: Granted, DrawPath, CullParams, CullView, CullCaster, CullBatch, SetKind, DrawSet (+26 more).
 - `shadow_pool.rs` (316): THE MIDDLE TIER'S SHADOW POOL (2026-11-14, rung 4 of the room light shadows; docs/design/local-light-shadows.md section 10, "Built: the film pyramid as one compute pass, the swaying leaves and the... Main items: PoolJob, ShadowPool, plan.
@@ -2503,7 +2503,7 @@
 - `sun_disc.rs` (633): THE SUN AS A BODY (2026-10-21): its disc at its true size, its photosphere, its brightness, and the glare a camera sees round it. Main items: aperture_from_setting_mm, angular_radius, disc_angular_radius, mesh_angular_radius, camera_pads, disc_energy_scale, limb_darkening, disc_mean_over_centre (+23 more).
 - `sun_glare.rs` (520): THE SUN'S GLARE, ON THE GPU (2026-10-21): how much of the disc each view can see, and the numbers the present pass adds the glare with. Main items: GlareParams, SunFrame, VisDisc, SunVisPass, with_glare, glare_for_view.
 - `sun_steps.rs` (57): THE SUN'S SHADOWS PAST THE NEAR VIEW (2026-12-23, docs/design/sun-cascades.md section 5). Main items: Step, steps, LEAST_TEXELS.
-- `surface_finishes.rs` (251): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Finish, Finishes, FinishTable, FILE.
+- `surface_finishes.rs` (321): FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past its colour and its gloss. Main items: Packed, Own, Grain, Place, Relief, Finish, Finishes, FinishTable (+1 more).
 - `surface_marks.rs` (263): MARKS ON SURFACES, the graphics half (2026-12-23, docs/design/surface-marks.md): stains, scorches, prints and scuffs, drawn onto whatever lies under them by the surface shader itself (assets/shader... Main items: Shape, MarkKind, Mark, MarksLevel, SurfaceMarks, levels, level, pack (+1 more).
 - `surface_relief.rs` (176): SURFACE RELIEF (2026-12-23, docs/design/surface-relief.md): stones, bark and the joints between bricks and boards are raised instead of painted on, and shade each other. Main items: Level, Kind, Relief, SurfaceRelief, levels, FILE, DEFAULT_LEVEL, GROUND_ROOM.
 - `surface.rs` (372): Surface + render-target LIFECYCLE: everything that creates, reconfigures, acquires or resizes the things a frame is drawn INTO. Main items: SurfaceError, next_texture, watch_device, gpu_lost, kept_instance, kept_adapter, vsync_present_mode, pending_mode_change.
@@ -2521,7 +2521,7 @@
 - `view_distance.rs` (236): HOW FAR OFF THE THING IN EACH PIXEL IS (2026-12-23): one picture of metres ahead of the eye, for the passes that work on the finished picture: the near shade (near_shade.rs) and the light in the ai... Main items: ViewDistance, FORMAT, LEVELS.
 - `water.rs` (1049): Planet ocean waves + land close-range detail: the Rust mirror of the WGSL math (v0.816). Main items: WaveOctave, water_footprint, detail_octave_fade, wave_presence, detail_octave_fade_aa, wave_warp, wave_octave, water_wave_gradient (+26 more).
 - `world_build.rs` (650): The 3D world's renderer built OFF THE FRAME while the pages draw (2026-11-20; the desktop's pages-first start, engine/world_prep.rs, docs/design/platforms.md A1). Main items: WorldInputs, Step, Progress, CompilesRunning, Worker, Poll, EffectPasses, write_texture_in_slices (+10 more).
-- tests: `all_shaders_tests.rs`, `atmo_luts_tests.rs`, `bloom_tests.rs`, `camera_blur_tests.rs`, `clear_vessels_tests.rs`, `clear_water_tests.rs`, `cloud_composite_tests.rs`, `crossing_tests.rs`, `edges_only_tests.rs`, `effect_looks_tests.rs`, `effect_pictures_tests.rs`, `effect_player_tests.rs`, `effect_shapes_tests.rs`, `exposure_tests.rs`, `film_blur_tests.rs`, `hdr_display_tests.rs`, `kept_lamps_tests.rs`, `lightning_tests.rs`, `lit_air_tests.rs`, `mirror_tests.rs`, `near_shade_tests.rs`, `open_sky_tests.rs`, `pane_room_tests.rs`, `particle_defs_tests.rs`, `particle_pool_tests.rs`, `particles_tests.rs`, `reflect_tests.rs`, `render_scale_tests.rs`, `ring_shade_tests.rs`, `room_blocks_light_tests.rs`, `room_blocks_tests.rs`, `room_capture_tests.rs`, `scene_target_tests.rs`, `screen_light_tests.rs`, `sea_borders_tests.rs`, `sea_waves_tests.rs`, `see_through_tests.rs`, `shadow_gpu_tests.rs`, `shadow_pool_tests.rs`, `shadow_transmit_tests.rs`, `sky_view_tests.rs`, `soft_shadows_tests.rs`, `strands_tests.rs`, `sun_steps_tests.rs`, `surface_finishes_tests.rs`, `surface_marks_tests.rs`, `surface_relief_tests.rs`, `tree_card_cull_tests.rs`
+- tests: `all_shaders_tests.rs`, `atmo_luts_tests.rs`, `bloom_tests.rs`, `camera_blur_tests.rs`, `clear_vessels_tests.rs`, `clear_water_tests.rs`, `cloud_composite_tests.rs`, `crossing_tests.rs`, `edges_only_tests.rs`, `effect_looks_tests.rs`, `effect_pictures_tests.rs`, `effect_player_tests.rs`, `effect_shapes_tests.rs`, `exposure_tests.rs`, `film_blur_tests.rs`, `hdr_display_tests.rs`, `kept_lamps_tests.rs`, `lightning_tests.rs`, `lit_air_tests.rs`, `mirror_tests.rs`, `near_shade_tests.rs`, `open_sky_tests.rs`, `pane_room_tests.rs`, `particle_defs_tests.rs`, `particle_pool_tests.rs`, `particles_tests.rs`, `reflect_tests.rs`, `render_scale_tests.rs`, `ring_shade_tests.rs`, `room_blocks_light_tests.rs`, `room_blocks_tests.rs`, `room_capture_tests.rs`, `scene_target_tests.rs`, `screen_light_tests.rs`, `sea_borders_tests.rs`, `sea_waves_tests.rs`, `see_through_tests.rs`, `shadow_gpu_tests.rs`, `shadow_pool_tests.rs`, `shadow_transmit_tests.rs`, `skin_relief_tests.rs`, `sky_view_tests.rs`, `soft_shadows_tests.rs`, `strands_tests.rs`, `sun_steps_tests.rs`, `surface_finishes_tests.rs`, `surface_marks_tests.rs`, `surface_relief_tests.rs`, `tree_card_cull_tests.rs`
 
 ## src/renderer/shader_loader/
 

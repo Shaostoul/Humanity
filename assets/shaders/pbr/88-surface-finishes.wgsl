@@ -31,6 +31,8 @@ var<private> g_coat_n: vec3<f32> = vec3<f32>(0.0);
 // light goes past where the surface turns from the lamp, and there it would shade itself.
 var<private> g_soft_out: f32 = 0.0;
 var<private> g_soft_low: f32 = -1.0;
+// How the skin lies for the light that went in, less how it lies for its shine, which sees every pore (88-skin-relief.wgsl).
+var<private> g_soft_lean: vec3<f32> = vec3<f32>(0.0);
 // Hair: which way its strands run here, and how wide each of their three lobes is (0: this is no hair). Set where the
 // strands' picture is read (90-fragment-main.wgsl).
 var<private> g_strand: vec3<f32> = vec3<f32>(0.0);
@@ -44,7 +46,7 @@ struct Finished {
     back: f32,
 };
 
-// Take up the material's finish. Changes the colour and the facing of an eye alone.
+// Take up the material's finish. Changes the colour and the facing of an eye and, from close, of skin.
 fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>,
     n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, roughness: f32) -> Finished {
     var out = Finished(albedo, n, roughness, 0.04);
@@ -66,6 +68,7 @@ fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f3
         g_soft = min(g_spread * g_bend, vec3<f32>(0.15));
         g_soft_out = 0.004;
         g_soft_low = 0.05;
+        out = skin_look(uv, uv_dx, uv_dy, wp_dx, wp_dy, out);
     }
     return out;
 }
@@ -169,7 +172,7 @@ fn finish_light(p: vec3<f32>, flat_n: vec3<f32>, l: vec3<f32>, color: vec3<f32>,
             out = out + evaluate_light(l, color, strength, n, v, vec3<f32>(0.0), metallic, g_oil.y, f0) * g_oil.x;
         }
         if (g_soft_low > 0.0) {
-            out = out + (vec3<f32>(1.0) - fresnel_schlick(hv, f0)) * albedo / PI * color * strength * soft_edge(nl, g_soft);
+            out = out + (vec3<f32>(1.0) - fresnel_schlick(hv, f0)) * albedo / PI * color * strength * soft_edge(dot(n + g_soft_lean, l), g_soft);
         }
     }
     if (g_coat.x > 0.0) {

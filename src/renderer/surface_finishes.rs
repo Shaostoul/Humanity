@@ -17,7 +17,14 @@ use humanity_core::embedded_data::load_data_or_embedded;
 pub const FILE: &str = "materials/surface_finishes.ron";
 
 /// What the shader is given: `material.finish`. All zero is no finish.
-pub type Packed = [[f32; 4]; 8];
+pub type Packed = [[f32; 4]; 10];
+
+/// The rows a finish fills, and nothing in the rest.
+fn rows(filled: &[[f32; 4]]) -> Packed {
+    let mut all = Packed::default();
+    all[..filled.len()].copy_from_slice(filled);
+    all
+}
 
 /// What is somebody's own in a finish: their colour there (a skin's, an iris's), and for an eye which iris it is and
 /// where the opening between the lids lies on the ball (`humanity_animation::eyes::Lids::rows`; zero = not known).
@@ -33,10 +40,52 @@ pub struct Own {
 
 type Rgb = (f32, f32, f32);
 
+/// One kind of the skin's fine relief, millimetres: how far apart, how wide and how deep.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Grain {
+    apart: f32,
+    wide: f32,
+    deep: f32,
+}
+
+/// A place on the skins' own picture (0 to 1): how far down the face (the picture's x), how far to either side of its
+/// middle, how far it reaches both ways, and how many pores are there (1 = one in nearly every cell).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Place {
+    down: f32,
+    aside: f32,
+    reach: (f32, f32),
+    #[serde(default)]
+    pores: f32,
+}
+
+impl Place {
+    fn row(&self) -> [f32; 4] {
+        [self.down, self.aside, self.reach.0, self.reach.1]
+    }
+}
+
+/// What a skin's picture is too coarse to hold (88-skin-relief.wgsl).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Relief {
+    pores: Grain,
+    lines: Grain,
+    creases: Grain,
+    middle: f32,
+    nose: Place,
+    cheeks: Place,
+    forehead: Place,
+    lips: Place,
+    elsewhere: f32,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Finish {
-    Skin { scatters: Rgb, absorbs: Rgb, reflects: f32, oil: f32, oil_roughness: f32 },
+    Skin { scatters: Rgb, absorbs: Rgb, reflects: f32, oil: f32, oil_roughness: f32, relief: Relief },
     Cloth { shine: f32, own: f32, rough: f32 },
     Coat { clear: f32, roughness: f32, reflects: f32 },
     Eye { ball: f32, iris: f32, cornea: f32, bends: f32, pupil: (f32, f32), white: Rgb, spreads: Rgb, tears: f32 },
@@ -69,21 +118,32 @@ fn under_the_shine(read: [f32; 3], shine: f32) -> [f32; 3] {
 
 impl Finish {
     fn pack(&self, own: &Own) -> Packed {
-        const NONE: [f32; 4] = [0.0; 4];
         let colour = own.colour;
         match *self {
-            Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness } => {
+            Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness, relief: r } => {
                 let d = |s, a, c| spread_m(s, a, c);
                 let far = [d(s.0, a.0, colour[0]), d(s.1, a.1, colour[1]), d(s.2, a.2, colour[2]), oil];
-                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, reflects, 0.0, 0.0], NONE, NONE, NONE, NONE, NONE]
+                let grain = |g: Grain, many| [g.apart, g.wide, g.deep, many];
+                [
+                    [1.0, 0.0, 0.0, 0.0],
+                    far,
+                    [oil_roughness, reflects, r.elsewhere, r.middle],
+                    grain(r.pores, r.nose.pores),
+                    grain(r.lines, r.cheeks.pores),
+                    grain(r.creases, r.forehead.pores),
+                    r.nose.row(),
+                    r.cheeks.row(),
+                    r.forehead.row(),
+                    r.lips.row(),
+                ]
             }
-            Self::Cloth { shine, own: by_tone, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, by_tone, rough, 0.0], NONE, NONE, NONE, NONE, NONE],
-            Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE, NONE, NONE, NONE],
+            Self::Cloth { shine, own: by_tone, rough } => rows(&[[2.0, 0.0, 0.0, 0.0], [0.0; 4], [shine, by_tone, rough, 0.0]]),
+            Self::Coat { clear, roughness, reflects } => rows(&[[3.0, clear, roughness, reflects]]),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 // What the wet front of it throws back, from how much it bends light.
                 let back = ((bends - 1.0) / (bends + 1.0)).powi(2);
                 let far = Vec3::from(spreads) * 0.001;
-                [
+                rows(&[
                     [4.0, 1.0, tears, back],
                     [far.x, far.y, far.z, pupil.0],
                     [ball, iris, cornea, bends],
@@ -92,7 +152,7 @@ impl Finish {
                     own.lids[0],
                     own.lids[1],
                     [own.gaze[0], own.gaze[1], own.gaze[2], 0.0],
-                ]
+                ])
             }
         }
     }
@@ -101,14 +161,20 @@ impl Finish {
         let share = |v: f32| (0.0..=1.0).contains(&v);
         let all = |c: Rgb, ok: &dyn Fn(f32) -> bool| ok(c.0) && ok(c.1) && ok(c.2);
         let ok = match *self {
-            Self::Skin { scatters, absorbs, reflects, oil, oil_roughness } => all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(reflects) && share(oil) && oil_roughness > 0.0,
+            Self::Skin { scatters, absorbs, reflects, oil, oil_roughness, relief: r } => {
+                // Each pore and crease lies whole inside its own cell: the shader looks in one.
+                let grain = |g: Grain| 0.0 < g.wide && g.wide < g.apart && g.deep >= 0.0;
+                let place = |p: Place| share(p.down) && share(p.aside) && share(p.pores) && p.reach.0 > 0.0 && p.reach.1 > 0.0;
+                all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(reflects) && share(oil) && oil_roughness > 0.0
+                    && [r.pores, r.lines, r.creases].into_iter().all(grain) && [r.nose, r.cheeks, r.forehead, r.lips].into_iter().all(place) && share(r.middle) && share(r.elsewhere)
+            }
             Self::Cloth { shine, own, rough } => share(shine) && share(own) && (0.3..=1.0).contains(&rough),
             Self::Coat { clear, roughness, reflects } => share(clear) && share(roughness) && share(reflects),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 0.0 < iris && iris < cornea && cornea < ball && bends > 1.0 && 0.0 < pupil.0 && pupil.0 <= pupil.1 && pupil.1 < 2.0 * iris && all(white, &share) && all(spreads, &|v| v >= 0.0) && share(tears)
             }
         };
-        ok.then_some(()).ok_or("shares go from 0 to 1, lengths are above 0, cloth's rough from 0.3 to 1, and an eye's iris is smaller than its cornea's curve and that than the ball")
+        ok.then_some(()).ok_or("shares go from 0 to 1, lengths are above 0, cloth's rough from 0.3 to 1, an eye's iris is smaller than its cornea's curve and that than the ball, and skin's pores, lines and creases are narrower than they lie apart")
     }
 }
 
@@ -248,3 +314,7 @@ impl Renderer {
 #[cfg(test)]
 #[path = "surface_finishes_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "skin_relief_tests.rs"]
+pub(crate) mod relief_tests;
