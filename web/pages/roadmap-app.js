@@ -1,6 +1,9 @@
-/* The Roadmap page (web/pages/roadmap.html). Renders data/roadmap.json, which
+/* The Roadmap page (web/pages/roadmap.html). It reads data/roadmap.json, which
    scripts/roadmap-to-json.js writes from docs/ROADMAP.md (the single source of truth, also the
-   maintainers' build to-do list): what changed lately (the newest three update cards, the same
+   maintainers' build to-do list), and shows it as a path to fly along (roadmap-path.js, since
+   2026-12-25) or as the plain list here, for whoever chooses it and where the path has no room.
+   Each item is its name and one plain line by key (roadmap.items.<id>), with its whole text a press
+   away. The list: what changed lately (the newest three update cards, the same
    card the Devlog shows), how much is done, the status filter, the "Right now" queue, the themes
    with their progress, and the recently shipped list. Statuses: building, next, planned, future,
    done.
@@ -23,11 +26,11 @@
   /** How many update cards the top of the page shows (the desktop shows the same three). */
   var UPDATES = 3;
 
-  /** env = { document, fetch, t(key, vars), hint(el, key), icon, fd, now() }. */
+  /** env = { document, fetch, t(key, vars), hint(el, key), icon, putIcon(el, name, size), fd, now(), onMap(map) }. */
   function createRoadmap(env) {
     var doc = env.document;
     var T = env.t;
-    var state = { data: null, filter: 'all', folded: {} };
+    var state = { data: null, filter: 'all', folded: {}, read: {} };
 
     function el(tag, cls, words) {
       var e = doc.createElement(tag);
@@ -81,23 +84,47 @@
       return bar;
     }
 
-    /** One item: its status, or in Recently shipped its version, then its words (and the version
-        under them). */
-    function row(item, lead, place) {
+    /** One line of Recently shipped: its version, then what it brought. */
+    function shipped(item) {
       var li = el('li', 'rm-item');
-      if (place) li.appendChild(el('span', 'rm-place', String(place)));
-      if (lead) { if (item.version) li.appendChild(el('span', 'rm-ver lead', item.version)); }
-      else li.appendChild(badge(item.status));
-      var words = el('div', 'rm-words');
-      words.appendChild(el('span', 'rm-text', item.text));
-      if (!lead && item.version) words.appendChild(el('span', 'rm-ver', item.version));
-      li.appendChild(words);
+      if (item.version) li.appendChild(el('span', 'rm-ver lead', item.version));
+      li.appendChild(el('span', 'rm-words rm-text', item.text));
+      return li;
+    }
+
+    /** One item: its icon, its name and its status, its plain line under them, and its whole text once it
+        is pressed. `place` is its number in the Right now queue. */
+    function row(item, place) {
+      var li = el('li', 'rm-item folds');
+      var head = el('button', 'rm-open');
+      head.setAttribute('type', 'button');
+      env.hint(head, 'roadmap.item_hint');
+      var ico = el('span', 'rm-ico ' + item.status);
+      ico.setAttribute('aria-hidden', 'true');
+      if (env.putIcon) env.putIcon(ico, item.icon, 20);
+      head.appendChild(ico);
+      if (place) head.appendChild(el('span', 'rm-place', String(place)));
+      head.appendChild(el('span', 'rm-title', T('roadmap.items.' + item.id + '.name')));
+      head.appendChild(badge(item.status));
+      li.appendChild(head);
+      li.appendChild(el('p', 'rm-line', T('roadmap.items.' + item.id + '.line')));
+      var whole = el('div', 'rm-whole');
+      li.appendChild(whole);
+      function fold() {
+        head.setAttribute('aria-expanded', state.read[item.id] ? 'true' : 'false');
+        whole.replaceChildren();
+        if (!state.read[item.id]) return;
+        whole.appendChild(el('p', 'rm-text', item.text));
+        if (item.version) whole.appendChild(el('span', 'rm-ver', item.version));
+      }
+      head.addEventListener('click', function () { state.read[item.id] = !state.read[item.id]; fold(); });
+      fold();
       return li;
     }
 
     function itemList(items, lead) {
       var ul = el('ul', 'rm-items');
-      items.forEach(function (item) { ul.appendChild(row(item, lead)); });
+      items.forEach(function (item) { ul.appendChild(lead ? shipped(item) : row(item)); });
       return ul;
     }
 
@@ -162,7 +189,7 @@
         nh.appendChild(el('span', 'now-sub', T('roadmap.now_sub')));
         ns.appendChild(nh);
         var ol = el('ol', 'rm-items');
-        now.forEach(function (item, i) { ol.appendChild(row({ status: item.status, text: item.text }, false, i + 1)); });
+        now.forEach(function (item, i) { ol.appendChild(row(item, i + 1)); });
         ns.appendChild(ol);
         box.appendChild(ns);
       }
@@ -200,12 +227,14 @@
     function load() {
       return env.fetch('/data/roadmap.json', { cache: 'no-store' })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(function (j) { state.data = j; render(); })
+        .then(function (j) { state.data = j; render(); if (env.onMap) env.onMap(j); })
         .catch(function () {
           var box = doc.getElementById('tiers-container');
           if (!box) return;
           box.replaceChildren();
           box.appendChild(el('div', 'tier-empty', T('roadmap.unavailable')));
+          var list = doc.getElementById('page-app');
+          if (list) list.hidden = false;
         });
     }
 
@@ -219,13 +248,50 @@
   function bootInBrowser(win) {
     var doc = win.document;
     var i18n = win.i18n;
+    var T = function (k, v) { return i18n ? i18n.t(k, v) : k; };
+    var hint = function (e, k) { if (i18n) i18n.hint(e, k); };
+    var hosIcon = win.hosIcon;
+    var putIcon = function (el, name, size) { if (hosIcon) el.insertAdjacentHTML('beforeend', hosIcon(name, size)); };
+    var LIST = 'hos_roadmap_list'; // "1": this browser shows the list
+    var chosen = function () { try { return win.localStorage.getItem(LIST) === '1'; } catch (e) { return false; } };
+    var keep = function (on) { try { if (on) win.localStorage.setItem(LIST, '1'); else win.localStorage.removeItem(LIST); } catch (e) { /* not kept */ } };
+
+    /** The path, once both files are here. Without them, or without room, the page is the list. */
+    function path(map) {
+      var box = doc.getElementById('rm-path'), list = doc.getElementById('page-app'), back = doc.getElementById('rm-as-path');
+      worlds.then(function (file) {
+        var fly = null, small = null;
+        /** Show the one or the other; the button that leads to the path is there only where it has room. */
+        function show(asList) {
+          box.hidden = asList;
+          list.hidden = !asList;
+          if (asList) return;
+          if (!fly) fly = win.HosRoadmapPath.createPath({ document: doc, window: win, t: T, hint: hint, putIcon: putIcon, flight: win.HosRoadmapFlight, space: win.HosSpace, file: file, map: map, toList: function () { keep(true); show(true); back.focus(); }, noRoom: noRoom });
+          if (!fly.layout()) noRoom();
+        }
+        function noRoom() {
+          small = [win.innerWidth, win.innerHeight];
+          back.hidden = true;
+          show(true);
+        }
+        win.addEventListener('resize', function () {
+          if (!small || (win.innerWidth <= small[0] && win.innerHeight <= small[1])) return;
+          small = null;
+          back.hidden = false;
+          if (!chosen()) show(false);
+        });
+        back.addEventListener('click', function () { keep(false); show(false); });
+        doc.fonts.ready.then(function () { show(chosen()); });
+      }).catch(function () { list.hidden = false; back.hidden = true; });
+    }
+
+    var worlds = win.fetch('/data/gui/worlds.json').then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    worlds.catch(function () { /* path() says it */ });
     var go = function () {
+      doc.getElementById('page-app').hidden = !chosen(); // the list never flashes by before the path
       createRoadmap({
         document: doc, fetch: function (u, i) { return win.fetch(u, i); },
-        t: function (k, v) { return i18n ? i18n.t(k, v) : k; },
-        hint: function (e, k) { if (i18n) i18n.hint(e, k); },
-        icon: win.hosIcon ? function (n, s) { return win.hosIcon(n, s); } : null,
-        fd: win.HosFrontDoor, now: function () { return Date.now(); }
+        t: T, hint: hint, icon: hosIcon, putIcon: putIcon, fd: win.HosFrontDoor, now: function () { return Date.now(); }, onMap: path
       }).start();
     };
     if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', go);

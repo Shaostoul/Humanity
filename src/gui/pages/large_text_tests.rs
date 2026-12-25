@@ -89,7 +89,7 @@ fn map_on_ship(state: &mut GuiState) {
     }
 }
 
-const PAGES: [Page; 14] = [
+const PAGES: [Page; 15] = [
     ("title", GuiPage::Title, |_| {}),
     ("market_classifieds", GuiPage::Market, classifieds),
     ("music_now_playing", GuiPage::Music, |s| music(s, crate::gui::pages::music::Tab::NowPlaying, true)),
@@ -101,6 +101,7 @@ const PAGES: [Page; 14] = [
     ("notes", GuiPage::Notes, notes),
     ("governance", GuiPage::Governance, governance),
     ("your_home", GuiPage::YourHome, |s| crate::gui::pages::your_home::tests::fill_operator_state(s, false)),
+    ("roadmap", GuiPage::Roadmap, |_| {}),
     ("maps_solar", GuiPage::Maps, |s| map(s, crate::gui::pages::maps::MapView::System)),
     ("maps_ship", GuiPage::Maps, map_on_ship),
     ("maps_night", GuiPage::Maps, |s| map(s, crate::gui::pages::maps::MapView::NightSky)),

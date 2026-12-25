@@ -8,7 +8,7 @@ fn file() -> Vec<Set> {
 }
 
 /// EVERY SET KEEPS ITS COLOURS APART TO THE EYES IT IS FOR, on a dark page and a light one: the eight of a
-/// chart, all of them against each other, the four messages', the maps' lines and the map of homes; and each stands out from
+/// chart, all of them against each other, the four messages', the maps' lines, the map of homes and the Roadmap's path; and each stands out from
 /// the page. Red and green look alike to the eyes they are named for, so the simulation does what it says.
 #[test]
 fn a_set_keeps_its_colours_apart_to_its_eyes() {
@@ -30,9 +30,10 @@ fn a_set_keeps_its_colours_apart_to_its_eyes() {
             let messages = [look.success(), look.warning(), look.danger(), look.info()];
             let lines = [look.map_orbit_planet(), look.map_orbit_moon(), look.map_orbit_minor(), look.map_belt(), look.map_belt_outer(), look.map_reference()].map(solid);
             let homes = [look.map_home_free(), look.map_home_taken(), look.map_home_yours(), look.map_home_park(), look.map_home_shared(), look.map_reference()].map(solid);
+            let road = [look.map_road_done(), look.map_road_now(), look.map_road_next(), look.map_road_later()].map(solid);
             for eyes in &set.eyes {
                 let least = if *eyes == Eyes::None { 7.0 } else { 16.0 };
-                for (what, colors) in [("chart", &look.chart_colors()[..]), ("messages", &messages[..]), ("map", &lines[..]), ("homes", &homes[..])] {
+                for (what, colors) in [("chart", &look.chart_colors()[..]), ("messages", &messages[..]), ("map", &lines[..]), ("homes", &homes[..]), ("road", &road[..])] {
                     let (a, b, far) = closest(colors, *eyes).expect("some");
                     assert!(far >= least, "{} {what}, light {light}: {} and {} are {far:.1} apart to {eyes:?}", set.id, a + 1, b + 1);
                 }

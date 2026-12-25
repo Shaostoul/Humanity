@@ -501,6 +501,10 @@ pub struct AppConfig {
     /// each place is, folded until the person opens it. A config without it has it closed.
     #[serde(default)]
     pub files_how_open: bool,
+    /// The Roadmap as a plain list instead of a path of worlds (2026-12-25, pages/roadmap.rs). A config
+    /// without it has the path.
+    #[serde(default)]
+    pub roadmap_list: bool,
     /// The How-to page's Short or Full (2026-10-23, pages/how_to.rs), remembered for the person,
     /// not per how-to. A config without it reads Full.
     #[serde(default)]
@@ -1906,6 +1910,7 @@ impl AppConfig {
             apps_epic_covers: state.prefs.settings.apps_epic_covers,
             apps_how_open: state.prefs.settings.apps_how_open,
             files_how_open: state.prefs.settings.files_how_open,
+            roadmap_list: state.prefs.settings.roadmap_list,
             how_to_view: state.prefs.settings.how_to_view,
             how_to_how_open: state.prefs.settings.how_to_how_open,
             page_guides: state.prefs.settings.page_guides.clone(),
@@ -2224,6 +2229,7 @@ impl AppConfig {
         state.prefs.settings.apps_epic_covers = self.apps_epic_covers;
         state.prefs.settings.apps_how_open = self.apps_how_open;
         state.prefs.settings.files_how_open = self.files_how_open;
+        state.prefs.settings.roadmap_list = self.roadmap_list;
         state.prefs.settings.how_to_view = self.how_to_view;
         state.prefs.settings.how_to_how_open = self.how_to_how_open;
         state.prefs.settings.page_guides = self.page_guides.clone();

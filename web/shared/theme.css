@@ -175,6 +175,11 @@
   --map-home-street: #edbd66;
   --map-home-cloud: #574dad;
   --map-home-cloud-2: #9e459e;
+  /* The Roadmap's path (web/pages/roadmap.html) */
+  --map-road-done: #33d67a;
+  --map-road-now: #ffab45;
+  --map-road-next: #59b5ff;
+  --map-road-later: #b58cff;
   --map-orbit-width: 1.2px;
   --map-label-size: 12.5px;
   /* Maps increment 3, the level shown inside the ship: a room with no type colour, the line
@@ -657,7 +662,9 @@ input[type="range"]:focus-visible {
 .hos-skip-link {
   position: fixed;
   left: 8px;
-  top: -48px;
+  top: 8px;
+  /* Above the window by its own height, whatever the size of the text. */
+  translate: 0 calc(-100% - 16px);
   z-index: calc(var(--z-tooltip) + 1);
   padding: 6px 12px;
   background: var(--bg-card);
@@ -666,7 +673,7 @@ input[type="range"]:focus-visible {
   border-radius: var(--radius);
   text-decoration: none;
 }
-.hos-skip-link:focus { top: 8px; }
+.hos-skip-link:focus { translate: none; }
 
 /* Targets a finger can hit at phone width: at least 24 by 24 CSS px (WCAG 2.5.8,
    Target Size (Minimum), the AA level of WCAG 2.2; the accessibility audit,
