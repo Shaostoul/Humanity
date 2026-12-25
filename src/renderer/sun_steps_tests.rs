@@ -26,7 +26,7 @@ fn the_steps_reach_from_the_near_view_to_240_m() {
     }
     assert!(!sun_keeps(&on_a_planet[0].planes, 0.0, a_person(100.0), BODY_RADIUS_M), "100 m is past the middle one");
 
-    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
+    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
     let on_a_ring = steps(&level, eye, Vec3::Y, Some(&deck));
     assert_eq!(on_a_ring.len(), 1);
     assert!(sun_keeps(&on_a_ring[0].planes, on_a_ring[0].least_m(), eye + Vec3::new(50.0, -0.8, 0.0), BODY_RADIUS_M));
@@ -161,7 +161,7 @@ const RES: u32 = 256;
 /// Seen red 2026-12-25 with the Sun's own slope: a crown's edge was dark 30 cm inside it and lit 30 cm out.
 #[test]
 fn under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it() {
-    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
+    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
     let slope = deck.strip_slope();
     // One view 8 m to a side, 3 cm a texel, 40 m over the ground and 10 under it.
     let half = [4.0f32];

@@ -35,10 +35,11 @@
     // while something bright is in view. 0.08 is what the usual equation of glare (Stiles and Holladay: ten
     // times the light over the angle squared, in degrees) adds up to from one degree out to sixty.
     scatter: 0.08,
-    // How bright a white surface in full sun is shown at most (7.24 is full white). Wide open at night,
-    // an eye still sees the Moon's face, and from a dim room the garden through the window: the small part
-    // that looks at something bright adapts by itself.
-    sunlit: 4.0,
+    // How bright a white surface in full sun is shown at most (7.24 is full white), for what the eye is used to in nits. Wide open at
+    // night, an eye still sees the Moon's face, and from a room the garden through the window: the small part that looks at
+    // something bright adapts by itself. From a lit room on it is held lower (2026-12-25): at 4 a paved street outside the window was
+    // all but white. Even steps between the two rows, in doublings.
+    sunlit: ((1.0, 4.0), (30.0, 2.0)),
     // A thing much brighter than the rest of the view closes down the part of the eye that looks at it, so from a dark street
     // you see into a lit room instead of at a white window. `beyond`: (what the eye is used to, in nits; from how many times that on):
     // in a street under its lamps the least, or a room's brown wood is so bright that it is pink. `keeps`: how
