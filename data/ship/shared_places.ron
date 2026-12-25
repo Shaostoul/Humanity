@@ -365,7 +365,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"flowers": "geraniums", "tint": "sunflower", "walls": "painted_render"},
+                    finishes: {"flowers": "geraniums", "roof": "green_roof", "tint": "sunflower", "walls": "painted_render"},
                     open_shell: [
                         // Main Street's side: the town hall's own wall, then the square, open its whole
                         // length onto Main Street.

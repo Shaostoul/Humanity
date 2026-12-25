@@ -326,34 +326,39 @@ impl HomeStructure {
             let mid = (z0 + z1) * 0.5;
             add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), 0.0, 0.01, z1 - z0), ROOM_RGB, all);
         }
-        match finish.as_ref().and_then(|f| finishing.roof(f)) {
-            Some(shape) => {
-                for g in self.bake_roof(shape) {
-                    add(&(g.vertices, g.indices), rgb(g.part, g.colour), all);
-                }
-            }
-            // No roof picked: the flat slab it is.
-            None => {
-                let c = crate::home_structure::OPAQUE_CEILING_RGBA;
-                for r in &roofs {
-                    let (x0, z0, x1, z1) = r.rect();
-                    let thick = r.top - r.underside();
-                    let mid = (z0 + z1) * 0.5;
-                    add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), r.underside(), thick, z1 - z0), [c[0], c[1], c[2]], all);
-                }
-            }
+        let shape = finish.as_ref().and_then(|f| finishing.roof(f));
+        for g in shape.into_iter().flat_map(|s| self.bake_roof(s)) {
+            add(&(g.vertices, g.indices), rgb(g.part, g.colour), all);
+        }
+        // No roof picked, or one people walk on: the flat slab it is.
+        let c = crate::home_structure::OPAQUE_CEILING_RGBA;
+        for r in roofs.iter().filter(|r| shape.is_none() || self.walked_on(r)) {
+            let (x0, z0, x1, z1) = r.rect();
+            let thick = r.top - r.underside();
+            let mid = (z0 + z1) * 0.5;
+            add(&metre_box(Vec3::new(x0, 0.0, mid), Vec3::new(x1, 0.0, mid), r.underside(), thick, z1 - z0), [c[0], c[1], c[2]], all);
         }
         out
     }
 
     /// The roof coverings of this body in `shape`, one on each slab that is a roof
     /// (`FloorSlab::roof_eaves`), in the body's own metres: the covering, its painted edges and the
-    /// walls carried up under it. Drawn beside `bake_shell`, whose slab it stands on.
+    /// walls carried up under it. Drawn beside `bake_shell`, whose slab it stands on. A roof people walk on
+    /// (`walked_on`) has none: what lies in the room up there is its garden's.
     pub fn bake_roof(&self, shape: &RoofShape) -> Vec<ShellGroup> {
         // The walls carried up under it are the house's, or the body's own where it has none of its own.
         let house = self.walls.iter().find(|w| w.part == ShellPart::Walls).map_or(self.shell_material, |w| w.exposed_material());
         let c = Self::material_color(house);
-        self.floors.iter().flat_map(|s| roof_on(s, shape, [c[0], c[1], c[2]])).collect()
+        self.floors.iter().filter(|s| !self.walked_on(s)).flat_map(|s| roof_on(s, shape, [c[0], c[1], c[2]])).collect()
+    }
+
+    /// Whether `slab` is the floor of rooms from edge to edge (2026-12-25: the town hall's roof is a garden, home-grid.md 11.11).
+    pub fn walked_on(&self, slab: &FloorSlab) -> bool {
+        let (x0, z0, x1, z1) = slab.rect();
+        let over = |a: f32, b: f32, from: f32, long: f32| (b.min(from + long) - a.max(from)).max(0.0);
+        let on_it = self.zones.iter().filter(|z| (z.origin.1 - slab.top).abs() < 0.01);
+        let laid: f32 = on_it.map(|z| over(x0, x1, z.origin.0, z.size.0) * over(z0, z1, z.origin.2, z.size.2)).sum();
+        laid > 0.99 * (x1 - x0) * (z1 - z0)
     }
 
     /// The frames round the doors and windows of the house's outside walls (`ShellPart::Walls`): a

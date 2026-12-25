@@ -988,7 +988,8 @@ barrier of 1.1 m wherever people can walk to a drop of 0.6 m or more, with no ga
 [Scotland's technical handbook 4.4](https://www.gov.scot/publications/building-standards-technical-handbook-2022-non-domestic/4-safety/4-4-pedestrian-protective-barriers/), read
 2026-12-23; the others were read as search extracts.
 
-**The other shared roofs, next.** The tram stair's lid, 31 m2, gets the thin kind: 10 cm of soil under thyme, 0.14 t/m2, its slab carries it. The
+**The other shared roofs, next.** The tram stairs' glass heads keep their covering of sedum (a roof with a room on it has none:
+`HomeStructure::walked_on`), and may get real thyme and stonecrop on 10 cm of soil, 0.14 t/m2, which their slabs carry. The
 mall's flat parts (30 x 18 and 24 x 55 m) would take the same beds, with posts under them and a stair of their
 own, and wait for its second storey. The commons' halls are 8 to 11 m wide under shingles and solar tiles, which is what
 tells the two apart; they stay. Homes keep the roof each was dealt: the flat green one is one of five. The roof's plants also still
@@ -1647,7 +1648,7 @@ Checked against the code 2026-12-22.
    them too, a finish a garden, and so do the homes standing on them past the near plots (ship
    generator rung 3c, built the same day). **The shared buildings' roofs, the same day**: a
    design can name a finish of its own (`HomeStructure::finishes`), and the neighbourhood commons' hall wears
-   solar tiles on a gable, the town hall sedum, the mall steel vaults. The same field is where rung 5's
+   solar tiles on a gable, the town hall sedum (planted for real since 2026-12-25: 11.11), the mall steel vaults. The same field is where rung 5's
    own picks go. The two big Commons got theirs on 2026-12-23 (section 11.6).
    *Cost*, on the graphics card, measured 2026-12-22 at six spots in the release build (2560 x 1387, RTX
    4070), against the same homes in their designs' plain materials: 0 to 0.4 ms of the scene pass. The
