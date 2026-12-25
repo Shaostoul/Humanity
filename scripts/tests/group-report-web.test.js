@@ -497,6 +497,7 @@ async function loadChat(me, opts = {}) {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way

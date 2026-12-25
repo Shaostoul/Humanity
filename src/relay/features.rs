@@ -525,7 +525,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // public and signed: handing one out discloses nothing a person has not published.
     "key_card_request", "key_cards",
     // Outbound notifications (server -> client echoes of state changes).
-    "message_deleted", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
+    "message_deleted", "messages_expired", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
     "channel_list", "channel_update", "profile_data", "announcements",
 ];
 

@@ -2288,7 +2288,9 @@ var federatedRetryMs = 30000;
       ? protectedChannelsShown(channelList, protectedCurrent())
       : { shown: channelList, hidden: 0 };
     const roomsHiddenHtml = rooms.hidden && typeof protectedRoomsHiddenHtml === 'function' ? protectedRoomsHiddenHtml() : '';
-    const channelsHtml = rooms.shown.map(ch => {
+    const channelsHtml = HosRoomHeadings.grouped(rooms.shown).map(({ room: ch, heading }) => {
+      // The heading this room is the first under (/shared/room-headings.js; the desktop's chat/headings.rs).
+      const headingHtml = heading ? `<div class="room-heading">${esc(HosRoomHeadings.words(heading))}</div>` : '';
       const isActive = ch.id === activeChannel && !activeDmPartner && !activeGroupId;
       const title = ch.description ? ` title="${esc(ch.description)}"` : '';
       // The read level's badge first (chat-access.md 6.1, app.js chatLevelBadgeHtml), then eye and node-graph.
@@ -2325,7 +2327,7 @@ var federatedRetryMs = 30000;
       // The room's bell (notifications rung 2, chat-notify.js): Mute room and its level, as the
       // desktop's right-click; a right-click on the row opens the same menu.
       const roomBell = window.HosChatNotify ? HosChatNotify.roomBellHtml(ch.id) : '';
-      return `<div class="channel-item srv-chan${isActive ? ' active' : ''}${voiceJoined ? ' in-voice' : ''}"${title} data-channel-id="${esc(ch.id)}">${micHtml}${cogHtml}<span class="ch-label"># ${esc(ch.name)}</span>${badges}${roomBell}</div>${vpHtml}`;
+      return `${headingHtml}<div class="channel-item srv-chan${isActive ? ' active' : ''}${voiceJoined ? ' in-voice' : ''}"${title} data-channel-id="${esc(ch.id)}">${micHtml}${cogHtml}<span class="ch-label"># ${esc(ch.name)}</span>${badges}${roomBell}</div>${vpHtml}`;
     }).join('');
 
     // Text channel create button (admin/mod only)

@@ -749,6 +749,19 @@ window.HOS_I18N_EN = {
       "whole_mismatch": "{{file}} did not match what {{name}} offered, so it was not saved."
     },
     "type_message": "Type a message...",
+    "room_text": {
+      "ama": "Ask me anything! Shaostoul, who started HumanityOS, answers here: why it exists, how it is paid for, what comes next, or anything else. Put one question in each message, so each gets its own answer. An answer can take a few days.",
+      "announcements": "What is new in HumanityOS, in plain words. Only the people who run a server post here. To talk about something you read, go to #global. If something broke, tell us in #feedback.",
+      "feedback": "Tell us what works, what does not, and what you would like next. If something broke, write three things: what you did, what you expected, and what happened. A picture helps. Everything written here gets read. Anyone can see this room, so cover anything private in a picture first.",
+      "global": "Welcome, wherever in the galaxy you are! This room is for everyone, on this server and every server linked to it. Say hello and ask anything. Anyone can read this room, even without signing up, so leave out your address and phone number. Be kind. To block or report somebody, press their name.",
+      "help": "Stuck? Ask here. No question is too small. Say what you are trying to do, what happens instead, and whether you use the app or the website. Never share your [[recovery phrase]]: nobody who helps you needs it, and whoever asks for it wants your account. If somebody is in danger, call your local emergency number first.",
+      "local": "Only people signed in to this server can read this room, and nothing here goes to another server. The people who run this server can still read it. For something private, send a direct message: it is sealed, so only the two of you can open it.",
+      "ring_1": "For everybody along the first ring: its streets, parks and gardens, and the trams below them. Later, the people of each ring will vote on its name, its climate and its paint. Writing here does not tell anybody which home is yours.",
+      "ring_2": "The second ring turns the other way, which keeps the ship steady. Nobody lives there yet, so now is the time to dream. A warm ring for bananas and coffee, beside a cool one for apples? Tell us what you would grow and build.",
+      "ship": "Everybody aboard, this room is yours. The ship has two great rings that turn to give us weight, with streets, homes and gardens inside. Talk about the whole ship here. What should it be called? Where should it fly? Voting on that is planned. Writing here does not tell anybody where you live.",
+      "showcase": "Show what you made! A home or a machine in the game, a garden, a meal, a repair, a drawing. Say how you made it, so others can try. Post your own work, or say whose it is. Before you post a photo, check that it does not show your address, or a person who did not say yes.",
+      "town_1": "The first town on the ship. Meet at the square, under the fruit trees, with the town hall beside it and the mall close by. Planning something? Say the day, the time and your time zone. Later, the people of each town will vote on its name and its look. Writing here does not tell anybody which home is yours."
+    },
     "rows": {
       "commons_empty": "No messages here yet. History from your servers loads in the background; new posts appear as they arrive.",
       "commons_loading": "Loading this room's newest messages from your server…",
@@ -984,10 +997,6 @@ window.HOS_I18N_EN = {
         "ban": "Ban a user",
         "block": "Block someone (hides their messages)",
         "blocklist": "Show who you have blocked",
-        "category_create": "Create a channel category",
-        "category_delete": "Delete a channel category",
-        "category_rename": "Rename a channel category",
-        "channel_category": "Move a channel into a category",
         "channel_create": "Create a channel",
         "channel_delete": "Delete a channel",
         "channel_edit": "Rename a channel",
@@ -1190,6 +1199,11 @@ window.HOS_I18N_EN = {
     "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them above it.",
     "older_start": "This is the start of #{{channel}}: there are no older messages to read here.",
     "online": "online",
+    "channel_desc_ring_1": "For everybody along the ship's first ring.",
+    "channel_desc_ring_2": "For everybody along the ship's second ring.",
+    "channel_desc_ship": "For everybody aboard this server's ship.",
+    "channel_desc_showcase": "Show what you made, and how.",
+    "channel_desc_town_1": "For everybody in the first town on the ship.",
     "channel_list": {
       "ask_name": "Channel name (letters, numbers, dashes, underscores):",
       "create": "+ Create Channel",
@@ -1496,9 +1510,7 @@ window.HOS_I18N_EN = {
     "level_read_hint": "Who can read this channel. Anyone: everyone, even without signing up; visitors see only what is posted after you choose it. Members: people with a name on this server. Verified: verified members, moderators and admins.",
     "level_post_hint": "Who can post in this channel. Nobody can post where they cannot read.",
     "kept_always": "Messages here stay until someone deletes them.",
-    "kept_day": "Messages here are kept for one day. Pinned ones stay.",
-    "kept_days": "Messages here are kept for {{days}} days. Pinned ones stay.",
-    "kept_year": "Messages here are kept for one year. Pinned ones stay.",
+    "kept_for": "Messages here are kept for {{time}}. Pinned ones stay.",
     "key_change": {
       "accept": "Accept the new key",
       "accept_hint": "Lock what you send them with their new key from now on. Do it once you are sure the new key is really theirs.",
@@ -1833,7 +1845,9 @@ window.HOS_I18N_EN = {
       "unfollow_hint": "Stops following them. If you were friends, you no longer are.",
       "you_follow": "You follow this user"
     },
+    "channel_desc_ama": "Ask the person who started HumanityOS anything.",
     "channel_desc_announcements": "Project updates and news",
+    "channel_desc_help": "Questions about using HumanityOS, and answers.",
     "channel_desc_local": "This server only. Never bridged to other servers.",
     "channel_desc_global": "Talk with everyone, on this server and on every server linked to it.",
     "channel_desc_feedback": "Tell the people building HumanityOS what works, what does not, and what you would like next. Anyone can read it, on every linked server.",
@@ -2044,8 +2058,18 @@ window.HOS_I18N_EN = {
     "picture_mobile_data_no_size": "{{name}}: not loaded on mobile data (its size is not known).",
     "pin": "Pin",
     "pin_message": "Pin message",
+    "pinned_text": {
+      "by": "Pinned, from {{name}}",
+      "fold_hint": "Folds the pinned text to one line. New words in it open it again.",
+      "more": {
+        "one": "{{n}} pinned message",
+        "other": "{{n}} pinned messages"
+      },
+      "more_hint": "Opens this room's pinned messages.",
+      "open_hint": "Shows the whole pinned text.",
+      "title": "Pinned text"
+    },
     "pins": {
-      "bar_after": "pinned, click to expand",
       "mine": "My Pins",
       "none": "No pinned messages in this channel yet.",
       "server": "Server Pins"
@@ -2195,6 +2219,9 @@ window.HOS_I18N_EN = {
       "you_follow_tip": "You follow them (not followed back yet)"
     },
     "room_gap": "Some messages are missing here. Your connection fell behind while they were sent, and the app fetches only the newest {{count}} at once. The server still keeps them.",
+    "room_heading": {
+      "ship": "The ship"
+    },
     "room_read_busy": "Too many requests came from your address at once, so the server asked this one to wait. This channel's messages load by themselves in {{seconds}} seconds.",
     "room_read_failed": "This channel's messages could not be read just now.",
     "room_read_retry": "Try again",
@@ -2644,7 +2671,7 @@ window.HOS_I18N_EN = {
     "long_logs": "The web server's log of visits, with your internet address: about 3 days on a server set up the standard way.",
     "long_private": "Private messages: {{days}} days, then deleted.",
     "long_reports": "Reports: {{days}} days after a decision.",
-    "long_rooms_days": "Messages in rooms: {{days}} days, or until you delete them. Pinned ones and everything in #announcements stay. Your profile and your files: until you delete them or erase your account.",
+    "long_rooms_for": "Messages in rooms: {{time}}, or until you delete them. Some rooms keep theirs for a time of their own, which each says above the box you type in. Pinned ones stay. Your profile and your files: until you delete them or erase your account.",
     "long_rooms_kept": "Messages in rooms, your profile and your files: until you delete them or erase your account.",
     "no_answer": "The server did not answer just now, so its own details are not shown here.",
     "not_connected": "Connect to a server to see who runs it.",
@@ -3110,6 +3137,8 @@ window.HOS_I18N_EN = {
       "friend_code": "Generate friend code",
       "friend_code_hint": "Creates a code you can share. Whoever redeems it follows you, and you are friends once you follow them back. The code appears privately in Chat.",
       "glossary_tip": "Tip: rest the pointer on any underlined word to read what it means.",
+      "heading": "Heading",
+      "heading_hint": "The words this room stands under in the list of rooms. Rooms with the same heading stand together, below the rooms without one. Empty: no heading.",
       "health_build": "Deployed build",
       "health_connected": "Connected now",
       "health_garbled": "Could not understand the answer from {{path}}: {{error}}",
@@ -3158,10 +3187,6 @@ window.HOS_I18N_EN = {
       "members_none": "Nobody to show yet. The list comes from the server once you are signed in.",
       "members_title": "Members",
       "mod_intro": "Mods can take action on members and review reported messages. Type a username below, then click an action. Leave the field blank to use a [[slash command|slash_command]] in chat instead.",
-      "msg_retention_hint": "How many days, from 0 to 3650, rooms keep their messages; 0 keeps them forever. Pinned messages and everything in #announcements always stay. Saving a lower number deletes older messages at once.",
-      "msg_retention_intro": "Messages in rooms older than this many days are deleted by themselves: one year (365) unless you choose otherwise, and 0 keeps them forever. Pinned messages always stay, and so does everything in #announcements, because the front page and the Devlog show the releases from there. The fewer days, the less a court order or a break-in at this server could ever reach. Saving a lower number (or a number in place of 0) deletes every older message at once, and that cannot be undone.",
-      "msg_retention_label": "Keep messages for (days, 0 = forever)",
-      "msg_retention_title": "How long rooms keep their messages",
       "mute": "Mute",
       "mute_hint": "Stops this person from sending messages. They can still read. Unmute undoes it.",
       "muted_count": "{{n}} muted",
@@ -3202,6 +3227,8 @@ window.HOS_I18N_EN = {
       "peers_unloaded": "The Federation section below lists the peers these channels bridge with.",
       "pin_last": "Pin last message",
       "pin_last_hint": "Pins the newest message in the channel you have open. Pinned messages stay easy to find from the channel's header.",
+      "pinned_text": "Pinned text",
+      "pinned_text_hint": "What everybody sees first in this room, above its messages: what it is for and how to use it. Each person can fold it. People who may not read the room can still see this text. Empty: nothing is pinned.",
       "policy_intro": "True server-wide settings: the server's name and description, the total upload disk cap, how long messages and mail are kept, erased accounts, and the allowed file extensions. The master sharing / voice / streaming kill-switches live as the 'Server master' row at the top of the Roles table below, same columns as every role, so it's one table instead of a second detached set of toggles. Per-role limits (chars / upload MB / uploads kept) are per-role in that table too. Changes broadcast to all connected clients on Save.",
       "policy_last_updated": "Last changed {{when}}, by {{who}}",
       "policy_never_modified": "Never modified, defaults active.",
@@ -4707,6 +4734,37 @@ window.HOS_I18N_EN = {
     "web_chat": "Use the website chat",
     "web_chat_hint": "Opens this server's chat in your browser, with nothing to install.",
     "web_chat_small": "Nothing to install. Works on any phone, iPhones too."
+  },
+  "keep_time": {
+    "as_server": "as the server: {{time}}",
+    "days": {
+      "one": "one day",
+      "other": "{{n}} days"
+    },
+    "forever": "forever",
+    "hours": {
+      "one": "one hour",
+      "other": "{{n}} hours"
+    },
+    "label": "Keep messages",
+    "minutes": {
+      "one": "one minute",
+      "other": "{{n}} minutes"
+    },
+    "number_hint": "How many minutes, hours or days, as chosen beside it. Drag it, or click it and type.",
+    "room_hint": "How long this room keeps its messages: a time of its own, forever, or as long as the server keeps them. Older ones are deleted by themselves and leave everybody's screen; pinned ones stay. A sealed backup made before then still holds them until it is deleted, and a linked server keeps its copies for as long as it chooses.",
+    "server_hint": "How long rooms without a time of their own keep their messages. Pinned ones always stay. A shorter time deletes the older messages as soon as you save.",
+    "server_intro": "Messages in rooms are deleted by themselves once they are this old: one year unless you choose otherwise, down to minutes if you like. In the Channels table a room can be given a time of its own: #announcements keeps its posts forever, because the front page and the Devlog show the releases from there. The shorter the time, the less a court order or a break-in at this server could ever reach.",
+    "server_label": "Rooms without a time of their own",
+    "server_not_saved": "Rooms without a time of their own: not saved. {{why}}",
+    "server_saved": "Rooms without a time of their own: {{time}}. Saved.",
+    "server_title": "How long rooms keep their messages",
+    "shorter_room": "Saving deletes every message in #{{name}} older than {{time}}, except pinned ones. That cannot be undone.",
+    "shorter_server": "Saving deletes every message older than {{time}} in the rooms without a time of their own, except pinned ones. That cannot be undone.",
+    "unit_days": "days",
+    "unit_hours": "hours",
+    "unit_minutes": "minutes",
+    "year": "one year"
   },
   "kept_files": {
     "cap": "Keep at most",
