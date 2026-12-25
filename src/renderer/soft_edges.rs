@@ -42,6 +42,8 @@ pub(crate) fn pack_normal(n: Vec3) -> f32 {
 }
 
 /// The way a corner looks, whether its mesh has been told of its edges (`mark`) or not. Twin of `corner_of`.
+/// Only the app cuts a told mesh (`by_plate`), so the server's build is without it.
+#[cfg(any(feature = "native", test))]
 pub(crate) fn direction(v: &Vertex) -> Vec3 {
     let n = v.normal[0];
     if n < 1.5 {
