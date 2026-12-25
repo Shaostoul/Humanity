@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2557 Rust files (1,147,269 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,638 lines) under `web/`.
+2557 Rust files (1,147,270 lines) under `src/` and `crates/*/src/`; 249 JavaScript files (148,638 lines) under `web/`.
 
 ## Folders
 
@@ -480,7 +480,7 @@
 - `stones.rs` (371): A STONE FROM A RECIPE (2026-12-24; docs/design/home-grid.md section 13.1). Main items: Stones, StoneSort, Dent, StoneShape, Detail, Stone, STONES_FILE.
 - `storey_edits.rs` (249): WHAT A STOREY EDIT DOES TO A HOME (ship homes increment 7, docs/design/ship-homes-increment-7-plan.md, "Editor (C2)"), with no editor around it: which storey of a body is edited (`EditStorey`), the... Main items: SlabDraw, EditStorey, CutAway, storey_name, slab_name, new_wall_on_storey, new_guard_on_storey, new_slab_top (+9 more).
 - `street_lamps.rs` (257): THE STREETS' LAMPS (ship generator rung 3g, 2026-12-23, docs/design/ship-generator.md section 9): a post every so many metres along every street and every Main Street of a ring, so a person can wal... Main items: StreetLamps, LampLight, Post, Row, Lattice, Standing, post_meshes, STREET_LAMPS_FILE.
-- `streets.rs` (159): WHAT LIES ACROSS A STREET (2026-12-24, docs/design/home-grid.md section 12.2): the sidewalks and the road of Main Street and of every path along the ring, and the shared lane between the grass of a... Main items: Streets, Band, Laid, on_a_sidewalk, near_floor, STREETS_FILE, MOST_BANDS, MOST_LOOKS.
+- `streets.rs` (160): WHAT LIES ACROSS A STREET (2026-12-24, docs/design/home-grid.md section 12.2): the sidewalks and the road of Main Street and of every path along the ring, and the shared lane between the grass of a... Main items: Streets, Band, Laid, on_a_sidewalk, near_floor, STREETS_FILE, MOST_BANDS, MOST_LOOKS.
 - `structure.rs` (1278): Structural building pieces (v0.583): the data-driven registry for every NON-machine, NON-wall buildable element -- stairs, ramps, ladders, elevators, teleporters, train platforms, roads, ... Main items: StructureKind, MeshShape, GuardSpec, HandrailSpec, StructureType, ZoneType, ZoneFiller, NarrowFiller (+30 more).
 - `sunline.rs` (240): `data/ship/sunline.ron`: THE SUNLINE, the generated ship's own light (master plan 3.2 and 3.13; docs/design/ship-generator.md section 9, rung 3). Main items: Level, Sunline, Light, SUNLINE_FILE.
 - `test_homes.rs` (40): THE TEST HOMES (2026-12-18, the ship generator's goal 3): the two-storey homestead and the bit of the seed ship round it, frozen in tests/fixtures/homes/ when the seed ship and its homes were delet... Main items: two_storey_homestead, two_storey_ship_unassembled, two_storey_ship, TWO_STOREY_KIND, TWO_STOREY_HOUSEHOLDS, TWO_STOREY_HOMESTEAD_RON, TWO_STOREY_SHIP_RON.

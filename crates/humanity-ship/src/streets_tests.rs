@@ -91,7 +91,7 @@ fn streets_near_floor_is_laid_in_bands() {
     assert!(lanes > 50, "{lanes} spots looked at");
     let mut walks = 0;
     let gates = ship.plots.iter().filter_map(|p| Some((p.id.clone(), ship.plot_door_tube(p, HomeDesign::built_in_ref(&p.kind)).ok()?)));
-    for (id, g) in gates.filter(|(_, g)| on_a_sidewalk(&ship, g)) {
+    for (id, g) in gates.filter(|(_, g)| on_a_sidewalk(true, g)) {
         assert_eq!(under(&floor, g.lat, (g.start + g.end) / 2.0), [walk], "{id}'s gate opens onto a sidewalk, x {}", g.lat);
         walks += 1;
     }

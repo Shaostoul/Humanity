@@ -109,9 +109,10 @@ fn runs_along(zone: &ShipZone) -> bool {
     zone.id == SPINE_ID || avenue_number(&zone.id).is_some()
 }
 
-/// Whether a walk comes out on a path along the ring, whose sidewalk is its paving: there is nothing of its own to draw.
-pub(crate) fn on_a_sidewalk(ship: &ShipStructure, walk: &CorridorGeom) -> bool {
-    ship.floor.is_some() && walk.ground.is_some() && walk.axis == CorridorAxis::Z
+/// Whether a walk comes out on a path along the ring (`on_ring`: the ship has one), whose sidewalk is its paving: there is
+/// nothing of its own to draw.
+pub(crate) fn on_a_sidewalk(on_ring: bool, walk: &CorridorGeom) -> bool {
+    on_ring && walk.ground.is_some() && walk.axis == CorridorAxis::Z
 }
 
 /// The floors of the ship's streets that stand as themselves, band by band, one mesh a look. None on a ship without a

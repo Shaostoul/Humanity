@@ -2880,7 +2880,7 @@ impl ShipStructure {
             };
             // The tube inherits the FROM zone's shell material (the zone it was built from); a
             // per-corridor material override is a follow-up.
-            if !crate::streets::on_a_sidewalk(self, &g) {
+            if !crate::streets::on_a_sidewalk(self.floor.is_some(), &g) {
                 push_corridor_tube(&mut out, &g, self.zones[g.from_zone_idx].body.shell_material);
             }
             // Walkable bound: the tube, or the open ground beside a walk, registers as a "room" so
