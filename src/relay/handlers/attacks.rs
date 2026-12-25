@@ -490,6 +490,11 @@ impl ShipAttacks {
         });
     }
 
+    /// Is an attack under way?
+    pub fn under_way(&self) -> bool {
+        self.with(|a| a.now.is_some())
+    }
+
     /// `key` has died, or is up again.
     pub fn down(&mut self, key: &str, down: bool) {
         let Some(p) = self.people.get_mut(key) else { return };
@@ -689,7 +694,7 @@ pub async fn welcome_field(state: &RelayState) -> Value {
 }
 
 /// What somebody says of an attack.
-pub async fn handle(state: &RelayState, key: &str, kind: &str, raw: &Value) {
+pub async fn handle(state: &Arc<RelayState>, key: &str, kind: &str, raw: &Value) {
     match kind {
         "game_attack_work" => handle_work(state, key, raw).await,
         "game_attack_strike" => handle_strike(state, key, raw).await,
@@ -734,11 +739,16 @@ async fn handle_aim(state: &RelayState, key: &str, raw: &Value) {
     }
 }
 
-/// A `game_attack_down`: somebody has died, or is up again.
-async fn handle_down(state: &RelayState, key: &str, raw: &Value) {
+/// A `game_attack_down`: somebody has died, or is up again. What they had in their hands can be borrowed meanwhile, where people
+/// can be hurt.
+async fn handle_down(state: &Arc<RelayState>, key: &str, raw: &Value) {
+    let down = raw["down"] == true;
+    let mut harm = Harm::default();
     if let Some(ship) = state.attacks.lock().await.as_mut() {
-        ship.down(key, raw["down"] == true);
+        ship.down(key, down);
+        harm = Harm::from_store(&ship.data);
     }
+    super::lending::on_down(state, key, (down && harm == Harm::Combat).then(|| &raw["hands"])).await;
 }
 
 /// The shipped ship, read once for every test about attacks on it, and where a point of its mall is.

@@ -592,6 +592,7 @@ impl EngineState {
             map_view: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
+            giving: Default::default(),
             home_signs: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,

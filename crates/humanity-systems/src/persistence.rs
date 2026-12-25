@@ -261,6 +261,10 @@ pub struct WorldSave {
     pub home_id: String,
     #[serde(default)]
     pub fleet_held: Vec<crate::inventory::FleetHeld>,
+    /// What was put down in a server's world while that server has not said that it has it (2026-12-23, engine/giving.rs):
+    /// it has left the backpack, and is saved with the backpack that it left.
+    #[serde(default)]
+    pub drops_held: Vec<crate::inventory::DropHeld>,
     /// The box of the plot the player's home stood on when this was saved, [min, max] in
     /// ship metres (ship homes increment 1b, docs/design/ship-homes-and-logistics.md). The
     /// pieces built aboard and the parked vehicles are saved where they stood; a load carries
@@ -296,6 +300,9 @@ pub struct WorldSave {
     /// which the time the game was closed never adds to. Empty in a save from before them.
     #[serde(default)]
     pub left_packs: Vec<crate::death_pack::LeftPack>,
+    /// What the player put down in this world of their own and nobody has picked up yet (2026-12-23, systems::giving).
+    #[serde(default)]
+    pub dropped: Vec<crate::giving::Dropped>,
 }
 
 /// One character's own home (`WorldSave::home`): what a build-editor edit outside the Dev mode
@@ -512,11 +519,13 @@ impl WorldSave {
             settled_gifts: Vec::new(),
             home_id: String::new(),
             fleet_held: Vec::new(),
+            drops_held: Vec::new(),
             home_plot_box: None,
             body: None,
             urine_tank_person_days: 0.0,
             home: None,
             left_packs: Vec::new(),
+            dropped: Vec::new(),
         }
     }
 }
@@ -1168,11 +1177,13 @@ mod tests {
             settled_gifts: Vec::new(),
             home_id: String::new(),
             fleet_held: Vec::new(),
+            drops_held: Vec::new(),
             home_plot_box: None,
             body: None,
             urine_tank_person_days: 0.0,
             home: None,
             left_packs: Vec::new(),
+            dropped: Vec::new(),
         }
     }
 

@@ -268,8 +268,7 @@ pub(crate) fn receive_machine_outputs(data: &humanity_core::hot_reload::data_sto
     if made.is_empty() && hand_made.is_empty() {
         return;
     }
-    let rooms = storage_rooms_of(gui);
-    let container = store_path(&gui.homes.places, &rooms).unwrap_or_else(|| "Home".to_string());
+    let container = home_store(gui);
     let reg = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     // A machine turns out standard goods (2026-09-26, crafting::quality).
     let standard = data
@@ -325,6 +324,8 @@ pub(crate) fn age_home_storage(
     // And in a pack left where the player fell (2026-10-04, systems::death_pack), at the same
     // rate: aboard that is the ship's air; on a planet, the planet chest's known gap above.
     humanity_systems::death_pack::age_food(world, secs, |k| food.contains_key(k));
+    // And in what somebody put down (2026-12-23, systems::giving).
+    humanity_systems::giving::age_food(world, secs, |k| food.contains_key(k));
 }
 
 /// Home storage for this tick (v0.737 for the automated machines; the build
@@ -529,8 +530,14 @@ fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> 
     out
 }
 
-/// Push the crates and tank level bars into this frame's render list.
-pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState, out: &mut Vec<RenderObject>) {
+/// Where goods that come home are filed: a storage room, else loose in the home.
+pub(crate) fn home_store(gui: &crate::gui::GuiState) -> String {
+    store_path(&gui.homes.places, &storage_rooms_of(gui)).unwrap_or_else(|| "Home".to_string())
+}
+
+/// The meshes and materials the stores are drawn with, made the first time: [box, barrel] and [crate, gauge back, water,
+/// burlap, cask, vessel gauge]. What somebody puts down is drawn with them too (engine/giving.rs).
+pub(crate) fn kit(state: &mut crate::engine::state::EngineState) -> ([usize; 2], [usize; 6]) {
     use crate::renderer::mesh::Mesh;
     if state.stock_pile_mesh.is_none() {
         let gpu = gpu!(state);
@@ -552,8 +559,12 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
         let goods = gpu!(state).renderer.add_material_full([0.90, 0.62, 0.20, 1.0], 0.1, 0.4, 0.0, 0.02);
         state.stock_pile_mats = Some([wood, back, water, burlap, cask, goods]);
     }
-    let [mesh, barrel_mesh] = state.stock_pile_mesh.unwrap();
-    let [wood, back, water, burlap, cask, goods] = state.stock_pile_mats.unwrap();
+    (state.stock_pile_mesh.unwrap(), state.stock_pile_mats.unwrap())
+}
+
+/// Push the crates and tank level bars into this frame's render list.
+pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState, out: &mut Vec<RenderObject>) {
+    let ([mesh, barrel_mesh], [wood, back, water, burlap, cask, goods]) = kit(state);
 
     // Crates: what is filed in a storage room (the Barn) or loose in the
     // home, recomputed only when that volume changes. Things in named bags,

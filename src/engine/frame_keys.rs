@@ -337,6 +337,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if does(GA::PushToTalk) {
             state.gui_state.calls.voice_ptt_held = pressed;
         }
+        // Held to put down what is in the hand (engine/giving.rs, 2026-12-23); let go of on any screen.
+        if does(GA::DropThing) && (!pressed || (state.gui_state.shell.active_page == GuiPage::None && !egui_consumed)) {
+            state.giving.key_down = pressed;
+        }
 
         // Clipboard image paste (Ctrl+V as shipped) — detected HERE at the
         // raw winit layer because egui-winit intercepts the
@@ -652,6 +656,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // A built bed (sleep) or chest (open): engine/built_uses.rs.
             } else if crate::engine::death_pack::activate(state) {
                 // A pack left where you fell: take back what fits (engine/death_pack.rs).
+            } else if crate::engine::giving::activate(state) {
+                // Something that was put down: pick it up (engine/giving.rs).
             } else if crate::engine::effects_row::activate(state) {
                 // A stand of the effects row, in Developer mode: its panel (engine/effects_row.rs).
             } else if crate::engine::home_door::activate(state) {

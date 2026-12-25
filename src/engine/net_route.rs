@@ -54,6 +54,14 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::people_blows::on_game_message(state, &v, in_shared_world) {
         return;
     }
+    // What somebody there put down or picked up (2026-12-23, engine/giving.rs).
+    if crate::engine::giving::on_game_message(state, &v, in_shared_world) {
+        return;
+    }
+    // What was borrowed from somebody who is down (2026-12-23, engine/lending.rs).
+    if crate::engine::lending::on_game_message(state, &v, in_shared_world) {
+        return;
+    }
     let arr3 = |val: &serde_json::Value| -> Option<[f32; 3]> {
         let a = val.as_array()?;
         if a.len() != 3 { return None; }
@@ -87,6 +95,9 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
             crate::engine::trams::on_welcome(state);
             // What has failed in the ship's air (2026-12-22).
             crate::engine::ship_air_events::on_welcome(&state.data_store, &v);
+            // What lies there for whoever wants it (2026-12-23).
+            crate::engine::giving::on_welcome(state, &v);
+            crate::engine::lending::on_welcome(state, &v);
             // The attack on the ship there, if there is one (2026-12-23).
             crate::engine::attack_events::on_welcome(&state.data_store, &v);
             // Whether friends may be brought ahead of the line there (2026-12-24).
