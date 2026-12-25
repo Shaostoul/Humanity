@@ -3374,21 +3374,22 @@ mod tests {
     async fn the_others_hear_that_somebody_woke_and_not_that_somebody_came() {
         let path = plots_db("woke");
         let (state, port, server) = relay_on(&path).await;
-        // Guests all, at General Services' respawner and in the Commons, in view of each other.
-        let guest = |wake: Value| serde_json::json!({ "ship_hash": null, "home_spawn": null, "wake": wake });
-        let (mut watcher, _) = bind_socket(&state, port, [101u8; 32], Some("WokeWatcher"), 1).await;
-        welcome_after_join_with(&mut watcher, "WokeWatcher", guest(serde_json::json!({ "place": "town-centre" }))).await;
+        // Guests all. Whoever comes in stands in the Commons, and whoever wakes at General Services' respawner, out of view
+        // of each other: so each has a watcher of their own, who came the same way and stands where they do.
+        let guest = |wake: &Value| serde_json::json!({ "ship_hash": null, "home_spawn": null, "wake": wake });
         let mut heard = Vec::new();
         for (seed, name, wake) in [(102u8, "WokeComes", Value::Null), (103, "WokeRests", serde_json::json!({ "place": "town-centre", "rest": true })), (104, "WokeWakes", serde_json::json!({ "place": "town-centre" }))] {
+            let (mut watcher, _) = bind_socket(&state, port, [seed + 10; 32], Some(&format!("{name}Watcher")), 1).await;
+            welcome_after_join_with(&mut watcher, &format!("{name}Watcher"), guest(&wake)).await;
             let (mut sock, _) = bind_socket(&state, port, [seed; 32], Some(name), 1).await;
-            welcome_after_join_with(&mut sock, name, guest(wake)).await;
+            welcome_after_join_with(&mut sock, name, guest(&wake)).await;
             let told = game_messages_for(&mut watcher, 800).await;
             let joined = told.iter().find(|g| g["type"] == "game_player_joined" && g["name"] == name);
             heard.push((name, joined.unwrap_or_else(|| panic!("the watcher never heard of {name}: {told:?}"))["woke"].clone()));
             sock.close(None).await.ok();
+            watcher.close(None).await.ok();
         }
         assert_eq!(heard, vec![("WokeComes", false.into()), ("WokeRests", false.into()), ("WokeWakes", true.into())]);
-        watcher.close(None).await.ok();
         server.abort();
     }
 

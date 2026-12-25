@@ -22,9 +22,10 @@
         Look(look: "waking", for_s: 1.6, strength: [1.0, 0.6, 0.25, 0.0], within_m: 2.0, own: true),
         Sound(id: "sfx.heal_pulse"),
     ],
-    // The light alone, coming up and going once, while what you see comes back slowly from the dark of sleep.
+    // The light alone, coming up and going once. What you see stays dim until the light is up, and then comes back
+    // slowly: were it to brighten while the light still rose, that would be two flashes, and the light would be held back.
     still: Instead([
-        Look(look: "asleep", for_s: 2.4, strength: [1.0, 0.7, 0.35, 0.1, 0.0], within_m: 2.0, own: true),
+        Look(look: "asleep", for_s: 2.4, strength: [1.0, 1.0, 0.45, 0.0], within_m: 2.0, own: true),
         Light(for_s: 2.4, from: (0.0, 1.2, 0.0), color: (1.0, 0.86, 0.62), power: 14.0, reach_m: 14.0, strength: [0.0, 1.0, 0.5, 0.0]),
         Surface(form: Tube, for_s: 2.4, size: (0.9, 7.0, 0.9), color: (1.0, 0.85, 0.55), light: 1.2, face: 0.4, edge: 0.4, top: 0.0, strength: [0.0, 1.0, 0.0]),
         Sound(id: "sfx.heal_pulse"),
