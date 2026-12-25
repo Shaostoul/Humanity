@@ -57,7 +57,10 @@ impl Fft {
 
 struct Grid { n: usize, nz: usize, h: f32, threads: usize }
 /// -div(rho U q)/rho into `out`. `fu(i,j,k)` is the speed at the left face of q's box, fv its front one, fw its lower one times that
-/// face's density `(the closed ones 0)`; `rc` the density at q's own height. `low`: the first level that moves.
+/// face's density; `rc` the density at q's own height. `low`: the first level that moves, 1 for the rising wind itself, whose boxes lie
+/// half a cell higher, from the middle of one cell to the middle of the next. Ground and lid close the others' lowest and highest face;
+/// its own are in the open air, half a cell off, where it still moves. (Closed as well until 2026-12-25: a downdraft at the ground had
+/// no brake, grew by its own square and blew the air up within minutes.)
 fn advect(g: &Grid, q: &[f32], out: &mut [f32], eps: f32, rc: &[f32], low: usize, fu: impl Fn(usize, usize, usize) -> f32 + Sync, fv: impl Fn(usize, usize, usize) -> f32 + Sync, fw: impl Fn(usize, usize, usize) -> f32 + Sync) {
     let (n, nz) = (g.n, g.nz); let m = n - 1; let o = p(out); let at = |i: usize, j: usize, k: usize| i + n * (j + n * k);
     each(nz, g.threads, |k| { if k < low { for i in 0..n * n { unsafe { o.set(at(i, 0, k), 0.0) } } return }
@@ -68,9 +71,9 @@ fn advect(g: &Grid, q: &[f32], out: &mut [f32], eps: f32, rc: &[f32], low: usize
             for i in 0..n { let s = |a: isize| q[at((i as isize + a) as usize & m, j, k)]; fx[i] = face(s(-3), s(-2), s(-1), s(0), s(1), s(2), fu(i, j, k), eps); }
             fx[n] = fx[0];
             for (e, kk) in [k, k + 1].into_iter().enumerate() { for i in 0..n {
-                fz[e][i] = if kk <= low || kk >= nz { 0.0 } else { let u = fw(i, j, kk);
+                fz[e][i] = if kk == 0 || kk >= nz + low { 0.0 } else { let u = fw(i, j, kk);
                     if kk >= low + 3 && kk + 2 < nz { face(q[at(i, j, kk - 3)], q[at(i, j, kk - 2)], q[at(i, j, kk - 1)], q[at(i, j, kk)], q[at(i, j, kk + 1)], q[at(i, j, kk + 2)], u, eps) }
-                    else { let (a, b) = (q[at(i, j, kk - 1)], q[at(i, j, kk)]); if eps == 0.0 { u * 0.5 * (a + b) } else if u > 0.0 { u * a } else { u * b } } }; } }
+                    else { let (a, b) = (q[at(i, j, kk - 1)], if kk < nz { q[at(i, j, kk)] } else { 0.0 }); if eps == 0.0 { u * 0.5 * (a + b) } else if u > 0.0 { u * a } else { u * b } } }; } }
             for i in 0..n { let d = (fx[i + 1] - fx[i] + fy[i + n * (j + 1)] - fy[i + n * j] + (fz[1][i] - fz[0][i]) / rc[k]) / g.h; unsafe { o.set(at(i, j, k), -d) } }
         } });
 }
@@ -133,7 +136,7 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
             { let (u, v, w) = (&u, &v, &w); let (rfa, rca) = (&rf, &rc); let lft = move |i: usize| (i + m) & m;
               advect(&g, u, &mut d[0], 0.0, rca, 0, |i, j, k| 0.5 * (u[at(lft(i), j, k)] + u[at(i, j, k)]), |i, j, k| 0.5 * (v[at(lft(i), j, k)] + v[at(i, j, k)]), |i, j, k| rfa[k] * 0.5 * (w[at(lft(i), j, k)] + w[at(i, j, k)]));
               advect(&g, v, &mut d[1], 0.0, rca, 0, |i, j, k| 0.5 * (u[at(i, lft(j), k)] + u[at(i, j, k)]), |i, j, k| 0.5 * (v[at(i, lft(j), k)] + v[at(i, j, k)]), |i, j, k| rfa[k] * 0.5 * (w[at(i, lft(j), k)] + w[at(i, j, k)]));
-              advect(&g, w, &mut d[2], 0.0, rfa, 1, |i, j, k| 0.5 * (u[at(i, j, k - 1)] + u[at(i, j, k)]), |i, j, k| 0.5 * (v[at(i, j, k - 1)] + v[at(i, j, k)]), |i, j, k| rca[k - 1] * 0.5 * (w[at(i, j, k - 1)] + w[at(i, j, k)]));
+              advect(&g, w, &mut d[2], 0.0, rfa, 1, |i, j, k| 0.5 * (u[at(i, j, k - 1)] + u[at(i, j, k)]), |i, j, k| 0.5 * (v[at(i, j, k - 1)] + v[at(i, j, k)]), |i, j, k| rca[k - 1] * 0.5 * (w[at(i, j, k - 1)] + if k < nz { w[at(i, j, k)] } else { 0.0 }));
               for (s, q, eps) in [(3, &th, 1.0e-3f32), (4, &qt, 1.0e-10)] { advect(&g, q, &mut d[s], eps, rca, 0, |i, j, k| u[at(i, j, k)], |i, j, k| v[at(i, j, k)], |i, j, k| rfa[k] * w[at(i, j, k)]); } }
             let on = if t < stop { 1.0 } else { 0.0 };
             { let dw = p(&mut d[2]); let b = &buoy; let w = &w; each(nz, threads, |k| if k > 0 { let z = k as f32 * h; let damp = ((z - 0.86 * nz as f32 * h) / (0.14 * nz as f32 * h)).max(0.0) * 0.03; for i in 0..nn { let c = i + nn * k; unsafe { dw.set(c, dw.at(c) + 0.5 * (b[c] + b[c - nn]) - damp * w[c]) } } }); }
@@ -161,4 +164,39 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
 fn plane(f: &Fft, re: &mut [f32], im: &mut [f32], back: bool) {
     let n = f.n; for j in 0..n { f.go(&mut re[n * j..n * (j + 1)], &mut im[n * j..n * (j + 1)], back) }
     let (mut a, mut b) = (vec![0.0f32; n], vec![0.0f32; n]); for i in 0..n { for j in 0..n { a[j] = re[i + n * j]; b[j] = im[i + n * j] } f.go(&mut a, &mut b, back); for j in 0..n { re[i + n * j] = a[j]; im[i + n * j] = b[j] } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// WHAT IS THE SAME EVERYWHERE STAYS THE SAME, whatever the wind: a wind that neither gathers nor thins out carries as much of it into
+    /// a box as out of it. Asked at every height, the ground's and the lid's too, of a quantity in the cells and of one on their floors.
+    #[test]
+    fn the_wind_makes_nothing_out_of_itself() {
+        let (n, nz, h) = (16usize, 12usize, 10.0f32);
+        let g = Grid { n, nz, h, threads: 2 };
+        let at = |i: usize, k: usize| (i % n) + n * n * k;
+        // Rolls: air rising in one half and sinking in the other, down to the ground, from a stream drawn on the cells' corners.
+        let roll = |i: usize, k: usize| 40.0 * (2.0 * PI * i as f32 / n as f32).sin() * (PI * k as f32 / nz as f32).sin();
+        let (u, w) = (|i: usize, k: usize| (roll(i % n, k + 1) - roll(i % n, k)) / h, |i: usize, k: usize| -(roll(i % n + 1, k) - roll(i % n, k)) / h);
+        assert!((0..n).any(|i| w(i, 1) < -0.3), "the air sinks to the ground somewhere");
+        let (ones, dense) = (vec![1.0f32; n * n * nz], vec![1.0f32; nz + 1]);
+        let mut out = vec![9.0f32; n * n * nz];
+        for (low, eps) in [(0, 0.0), (0, 1.0e-3), (1, 0.0)] {
+            if low == 0 {
+                advect(&g, &ones, &mut out, eps, &dense, 0, |i, _, k| u(i, k), |_, _, _| 0.0, |i, _, k| w(i, k));
+            } else {
+                // The rising wind's own boxes lie half a cell higher: the speeds at their sides are the mean of two.
+                advect(&g, &ones, &mut out, eps, &dense, 1, |i, _, k| 0.5 * (u(i, k - 1) + u(i, k)), |_, _, _| 0.0, |i, _, k| 0.5 * (w(i, k - 1) + if k < nz { w(i, k) } else { 0.0 }));
+            }
+            // The lid has nothing of the rising wind above it, so its topmost box is left out of the question.
+            for k in low..nz - low {
+                for i in 0..n {
+                    let made = out[at(i, k)];
+                    assert!(made.abs() < 1.0e-4, "out of nothing: {made} a second at level {k}, place {i} (first level {low})");
+                }
+            }
+        }
+    }
 }
