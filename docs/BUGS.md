@@ -12135,6 +12135,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   its way, so the words do not move when the server answers.
 - **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).
 
+## BUG-768: `just verify-changed` failed after any change to the app (FIXED 2026-12-25, found 2026-12-25)
+
+- **What happened**: the check before a push ended with "humanity-big-part is not a member of the workspace" and ran no lib tests, so it
+  was red whatever the change was.
+- **Cause**: `crates/humanity-big-part` (the whole program as one file for Windows, 2026-12-24) depends on the engine and has no tests.
+  `scripts/verify-changed.js` counted every crate of the workspace, and `scripts/lib-tests.js` only those with tests.
+- **Fix**: both read the one list (`membersOf`, `scripts/lib/lib-test-programs.js`).
+- **Held by**: `scripts/tests/verify-changed.test.js`, whose workspace has the crate now.
+
 ## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: by the poses' own test, on a made-up skeleton whose arms are quite straight. The bodies the game has bend
