@@ -1,9 +1,10 @@
 # The home showcase: a copy of a home that others can walk through
 
-> **Checked against the code 2026-12-25.** Rungs 1, 2 and most of 4 of section 5 are built: the copy, walking through one, and
-> posting it as a card in #showcase that others walk through.
+> **Checked against the code 2026-12-25.** Rungs 1, 2 and 4 of section 5 are built: the copy, walking through one, and posting it
+> as a card in #showcase that others walk through.
 >
-> Code: `crates/humanity-systems/src/home_copy.rs` (the copy and what may be in it), `src/engine/home_look.rs` (walking
+> Code: `crates/humanity-systems/src/home_copy.rs` (the copy and what may be in it; `home_copy/shut.rs`,
+> the rooms left out), `src/engine/home_look.rs` (walking
 > through one, and its picture), `src/gui/home_look.rs` (the card on the Your home page, and Walk through on a posted one),
 > `src/relay/upload_rules.rs` (what the server takes). Data: `data/homes/example.ron`, `data/files/kinds.json`.
 
@@ -24,7 +25,9 @@ The house, its machines and what grows there. Nothing else, and never:
 - where it is: the number, the plot, the ring, the village, the neighbors, the server;
 - what the person has: their backpack, their cupboards, what they paid;
 - any word they typed: the name of a room or a floor, a machine's own id;
-- a lock's code: every door in a copy is open and has no lock;
+- a lock's code: every door in a copy is open and has no lock, but for the rooms the owner leaves out;
+- anything of a room the owner leaves out: its door is there, closed, and behind it there is nothing to find. A copy of the
+  same home with that room empty is the same to the byte;
 - a screen that shows anything but one of the app's own pages. An address, a camera or a video could tell on the owner, and
   would have the visitor's computer call an address the owner chose.
 
@@ -55,11 +58,11 @@ The **example home** is the homestead a new person starts with, with every bed a
 2. **Walking through one** on your own computer: your own, or the example. Built 2026-12-25.
 3. **By itself beside a town hall**: no other homes around it, the visitor's own town hall next to it, one person standing by
    for size. Today it stands on the first plot of its kind, with the ring around it.
-4. **Posting it**. Built 2026-12-25, but for the rooms a person leaves out: from inside the copy, "Put it in #showcase"
+4. **Posting it**. Built 2026-12-25: from inside the copy, "Put it in #showcase"
    takes a picture from where they stand (every screen in the home is dark for it, since a screen shows the pages of whoever
    stands there) and opens the Files page's own form with the copy and the picture. The preview is the copy itself: they are
-   standing in it. Nothing is sent before they send the form. Still to do: closed doors for the rooms they leave out (the
-   same list that a home's guests need, section 7).
+   standing in it. Nothing is sent before they send the form. Which
+   rooms are left out is chosen before the copy is made: every room with a door and a roof, but the one visitors arrive in.
    The copy is an item on the Files page, of a fifth kind, "home", and the message that holds its address shows as the
    Files page's card (`src/gui/pages/files/chat_card.rs`, `web/chat/chat-files-card.js`). What follows from that:
    - a card is drawn only for an item of the server the reader is on. #showcase is shared with linked servers, and there
@@ -85,11 +88,10 @@ The **example home** is the homestead a new person starts with, with every bed a
 ## 7. One copy for two uses
 
 A home's guests ("who may come in", planned by the homestead session) need the same thing: a copy of the home as it stands,
-built from a list of what may go in. `HomeCopy` is that copy for both, so there is never a second format. For guests it still
-needs two things, and a posted home gains them too:
+built from a list of what may go in. `HomeCopy` is that copy for both, so there is never a second format.
 
-- **shut rooms**: `HomeCopy::of` takes the rooms to leave out. A shut room's door is there, and behind it there is nothing to
-  find: its walls inside, furniture, machines and plants are not in the copy at all;
-- **the animals**, by kind and number, never by the names they were given.
+- **Shut rooms** are built (`HomeCopy::but_for`): a shut room's door is there, and its walls inside, furniture, machines and
+  plants are not in the copy at all.
+- **The animals** are still to come, by kind and number, never by the names they were given.
 
 A guest's copy may leave its name empty, and is packed and sealed for the people it is for; a posted one is for anybody.

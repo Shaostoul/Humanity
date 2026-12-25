@@ -26619,6 +26619,8 @@ window.HOS_I18N_EN = {
     "post": "Put it in #showcase",
     "post_hint": "Takes a picture from where you stand, then opens the form that puts this copy on the Files page with a card in #showcase. Nothing is sent until you send the form.",
     "post_note": "For the picture on the card, stand where the home looks its best first. The screens in the home go dark for it. Others only ever walk through this copy: your own home stays closed.",
+    "shut": "Rooms visitors find closed:",
+    "shut_hint": "Ticked, this room is a closed door in the copy. Nothing in it is in the copy at all, so there is nothing to find behind the door.",
     "title": "Show your home",
     "too_large": "it's larger than a home may be.",
     "walk": "Walk through",

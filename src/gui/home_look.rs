@@ -2,6 +2,7 @@
 //! Your home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
 //! keeps of it (`GuiState.homes.look`). What a button asks for is done by engine/home_look.rs.
 
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
@@ -10,14 +11,16 @@ use glam::Vec3;
 use humanity_core::i18n::{t, tf};
 use humanity_core::input::bindings::GameAction;
 use humanity_core::platform::device::{has, Capability};
-use humanity_systems::home_copy::{HomeCopy, Refused, ENDING, MOST_BYTES};
+use humanity_ship::house_move::room_of;
+use humanity_ship::ship_structure::HomeDesign;
+use humanity_systems::home_copy::{rooms_to_shut, HomeCopy, Refused, ENDING, MOST_BYTES};
 use humanity_systems::persistence::{SaveSlot, WorldSave};
 
 use crate::gui::pages::files::api::{Item, ItemFile};
 use crate::gui::pages::files::item_view;
 
 use crate::gui::theme::Theme;
-use crate::gui::widgets;
+use crate::gui::widgets::{self, Hint as _};
 use crate::gui::GuiState;
 
 /// What a button or the key asks of engine/home_look.rs.
@@ -37,6 +40,8 @@ pub enum Ask {
 #[derive(Default)]
 pub struct HomeLook {
     pub ask: Option<Ask>,
+    /// The rooms of your own home left out of the copy (`rooms_to_shut`), by id.
+    pub shut: BTreeSet<String>,
     /// The copy looked round now.
     pub now: Option<Looking>,
     /// Your own world on its way back, until it stands again.
@@ -139,6 +144,8 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         });
         if !ready {
             widgets::body_hint(ui, theme, t("home_look.play_first"));
+        } else if let Some(home) = state.build.ship_structure.as_ref().and_then(|s| s.home_design()) {
+            draw_shut(ui, theme, &home, &mut state.homes.look.shut);
         }
     });
     ui.add_space(theme.spacing_sm);
@@ -146,6 +153,26 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.homes.look.ask = ask;
         state.enter_world();
     }
+}
+
+/// The rooms of `home` that can be left out of the copy, each with a tick.
+fn draw_shut(ui: &mut egui::Ui, theme: &Theme, home: &HomeDesign, shut: &mut BTreeSet<String>) {
+    let rooms = rooms_to_shut(home);
+    if rooms.is_empty() {
+        return;
+    }
+    ui.add_space(theme.spacing_sm);
+    ui.label(RichText::new(t("home_look.shut")).size(theme.font_size_body).color(theme.text_primary()));
+    ui.horizontal_wrapped(|ui| {
+        for z in rooms {
+            let id = room_of(&z.id);
+            let mut ticked = shut.contains(id);
+            let name = if z.label.is_empty() { id } else { &z.label };
+            if ui.checkbox(&mut ticked, name).hint("home_look.shut_hint").changed() {
+                if ticked { shut.insert(id.to_string()) } else { shut.remove(id) };
+            }
+        }
+    });
 }
 
 /// Whether `f` is a copy of a home, by its name.

@@ -128,7 +128,7 @@ fn mine(state: &EngineState) -> Result<HomeCopy, String> {
     let home = home.ok_or_else(|| i18n::t("home_look.no_home").to_string())?;
     let mut growing = state.game_world.world.query::<&CropInstance>();
     let crops: Vec<CropInstance> = growing.iter().cloned().collect();
-    HomeCopy::of(i18n::t("home_look.mine_name"), &active_home().start, &home, &crops).map_err(words)
+    HomeCopy::but_for(&gui.homes.look.shut, i18n::t("home_look.mine_name"), &active_home().start, &home, &crops).map_err(words)
 }
 
 /// What grows in the example home (data/homes/example.ron).

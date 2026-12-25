@@ -6,7 +6,8 @@
 //! they carry and what lies in their cupboards are never asked for (`HomeCopy::of` takes the house and the crops alone).
 //!
 //! INSIDE THE HOUSE a person can still have left something of their own, so everything in a copy is tidied:
-//! - every door is open: no locks, and no lock's code;
+//! - every door is open: no locks, and no lock's code. Only a room its owner leaves out (home_copy/shut.rs) is there as a
+//!   closed door, with nothing behind it;
 //! - no word a person typed (a room's name, a floor's), but the one name they give the copy;
 //! - no name that is not the game's own (home_copy/words.rs): a machine, light or finish of a mod is left out, and a
 //!   machine's id a person could have written is numbered anew;
@@ -27,7 +28,9 @@ use serde_json::Value;
 
 use crate::farming::{progress_at, PlantRegistry};
 use crate::persistence::SavedHome;
+pub use shut::rooms_to_shut;
 
+mod shut;
 mod words;
 #[cfg(test)]
 mod tests;
@@ -79,8 +82,14 @@ pub enum Refused {
 }
 
 impl HomeCopy {
-    /// A copy of `home`, a home of the start `start`, with what grows there, called `name`.
+    /// A copy of the whole of `home`, a home of the start `start`, with what grows there, called `name`.
     pub fn of<'a>(name: &str, start: &str, home: &SavedHome, crops: impl IntoIterator<Item = &'a CropInstance>) -> Result<HomeCopy, Refused> {
+        HomeCopy::but_for(&BTreeSet::new(), name, start, home, crops)
+    }
+
+    /// [`HomeCopy::of`], but for the rooms `shut` (`rooms_to_shut` says which can be): their doors are closed, and nothing of
+    /// what is in them is in the copy.
+    pub fn but_for<'a>(shut: &BTreeSet<String>, name: &str, start: &str, home: &SavedHome, crops: impl IntoIterator<Item = &'a CropInstance>) -> Result<HomeCopy, Refused> {
         let shown = |c: &CropInstance| Some(ShownCrop { crop: c.crop_def_id.clone(), stage: c.growth_stage.clone(), at: c.tower_id.clone()?, slot: c.tower_slot? });
         let mut copy = HomeCopy {
             name: name.to_string(),
@@ -89,6 +98,8 @@ impl HomeCopy {
             machines: home.machines.clone(),
             crops: crops.into_iter().filter_map(shown).collect(),
         };
+        copy.design.body.walls.iter_mut().flat_map(|w| &mut w.openings).for_each(|o| o.locked = false);
+        shut::leave_out(&mut copy.design, &mut copy.machines, shut);
         // The world keeps its crops in no order: the same garden makes the same copy.
         copy.crops.sort_by(|a, b| (&a.at, a.slot, &a.crop).cmp(&(&b.at, b.slot, &b.crop)));
         copy.tidy();
@@ -150,7 +161,7 @@ impl HomeCopy {
         self.crops.iter().filter_map(planted).collect()
     }
 
-    /// Take out whatever is a person's own or not the game's, and open every door.
+    /// Take out whatever is a person's own or not the game's, and every lock: a door is open, or simply closed.
     fn tidy(&mut self) {
         self.name = one_line(&self.name);
         self.tidy_house();
@@ -163,7 +174,6 @@ impl HomeCopy {
             tidy_finish(&mut wall.finish.left);
             tidy_finish(&mut wall.finish.right);
             for o in &mut wall.openings {
-                o.locked = false;
                 o.locks.clear();
                 if !words::known(&o.style) {
                     o.style = "swing".into();
