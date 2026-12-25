@@ -70,6 +70,8 @@ pub struct ScreenTextures {
     /// wall could not close it; swapped per screen, the screen's own run draws them, filling it.
     pub image_viewer_url: Option<String>,
     pub chat_model_view: Option<crate::gui::model_view::Viewer>,
+    /// The spec sheet a page opened on this screen (widgets/spec_sheet.rs).
+    pub spec_sheet: Option<crate::gui::widgets::spec_sheet::SpecSheet>,
 }
 
 impl Default for ScreenTextures {
@@ -81,6 +83,7 @@ impl Default for ScreenTextures {
             chat_video: crate::gui::pages::chat::inline_video::ChatVideos::on_a_wall_screen(),
             image_viewer_url: None,
             chat_model_view: None,
+            spec_sheet: None,
         }
     }
 }
@@ -95,12 +98,13 @@ impl ScreenTextures {
         std::mem::swap(&mut self.chat_video, &mut state.chat.chat_video);
         std::mem::swap(&mut self.image_viewer_url, &mut state.chat.image_viewer_url);
         std::mem::swap(&mut self.chat_model_view, &mut state.chat.chat_model_view);
+        std::mem::swap(&mut self.spec_sheet, &mut state.shell.spec_sheet);
     }
 }
 
 /// The full views a page drawn on a wall screen opened, drawn by that screen's own run over its
 /// page, so they fill THAT screen and are closed from it with its own controls (aimed at with the
-/// look ray, the aim assist helping): the picture viewer, the 3D view, and a chat video's Full
+/// look ray, the aim assist helping): the picture viewer, the 3D view, a spec sheet, and a chat video's Full
 /// window, then the end of the frame for the screen's chat videos. Under the screen's swapped state
 /// (`ScreenTextures`), so none of them ever opens on the app screen. The 3D view needs the model
 /// viewer's GPU pieces in the surface's own renderer, which a wall screen does not have yet: there
@@ -108,6 +112,7 @@ impl ScreenTextures {
 pub(crate) fn draw_screen_full_views(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     crate::gui::widgets::image_cache_view::draw(ctx, theme, state);
     crate::gui::pages::chat::draw_model_window(ctx, theme, &mut state.chat.chat_model_view);
+    crate::gui::widgets::spec_sheet::draw_window(ctx, theme, &mut state.shell.spec_sheet);
     crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat.chat_video);
 }
 

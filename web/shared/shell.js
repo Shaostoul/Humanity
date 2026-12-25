@@ -4716,6 +4716,15 @@
 
   // ── Onboarding Tour ──
   // Load the tour script; it auto-starts for first-time users.
+  // The page's guide, on the page (page-guide.js, docs/design/page-guides.md).
+  var guideLook = document.createElement('link');
+  guideLook.rel = 'stylesheet';
+  guideLook.href = '/shared/page-guide.css';
+  document.head.appendChild(guideLook);
+  var guideScript = document.createElement('script');
+  guideScript.src = '/shared/page-guide.js';
+  document.head.appendChild(guideScript);
+
   var tourScript = document.createElement('script');
   tourScript.src = '/shared/onboarding-tour.js';
   document.head.appendChild(tourScript);

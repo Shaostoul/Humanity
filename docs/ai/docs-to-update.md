@@ -42,6 +42,24 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
+### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
+
+What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
+head. It opens a window with a model of the whole ship to turn (drag, or the arrow keys) and its numbers beside it: length, homes,
+weight, how long a turn takes, what a plot measures. "More numbers" shows the rest, and pointing at a row says what it means.
+Every number is worked out by the game from the ship's own files. Modders: the rows are `data/sheets/ship.ron`. Out of date: the
+modder guide's list of data files, and any guide that walks through the Colony page (its own guide is done).
+
+### 2026-12-24, every page's guide stands on the page, and softer boxes (page-guides.md, theme-page.md)
+
+What a person sees on a computer, in the app and on the website: each page's guide is shown beside the page. On a page that is
+one column it fills the empty strip at the right; on a wide page it takes a strip down the right side; in a small window, and on
+Chat, Maps, Studio and Watch, it starts folded. Its Fold button folds it to a slim "Guide" tab at the page's right edge, which
+opens it again, and each page remembers the choice. A phone still has it in the Menu's Help. The boxes behind words are now half
+see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
+website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
+are solid until a picture is chosen.
+
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
 Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there

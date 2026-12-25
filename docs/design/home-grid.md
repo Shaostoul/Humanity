@@ -733,6 +733,49 @@ not metered apart from it. Three checks hold every shared place from here on
 hangs in it, and no stall names the open ground round it. A garden's plan may now fill every part of its room (`commons-green-part-2`), so one plan plants
 a whole place.
 
+### 11.9 The fountain (2026-12-23; its basin is placed, its water is being made)
+
+The operator, 2026-12-23: "What if we put a water fountain in the shot to showcase the gravity affecting the
+water. With simulated water."
+
+**What it shows.** The ring's floor pushes everything round with it. A drop thrown straight up leaves the floor
+and keeps that speed, and nearer the axis there is less way round, so it gets ahead of the floor under it. It
+comes down to spinward of where it left. At the steel ship's 2,286 m and 1 g, one turn in 95.9 s:
+
+| Jet | Leaves at | In the air | Aside at the top | Aside where it lands |
+|---|---|---|---|---|
+| 4 m | 8.9 m/s | 1.8 s | 0.32 m | 0.63 m |
+| **5 m** | 9.9 m/s | 2.0 s | 0.44 m | **0.88 m** |
+| 6 m | 10.9 m/s | 2.2 s | 0.58 m | 1.16 m |
+| 8 m | 12.6 m/s | 2.5 s | 0.89 m | 1.78 m |
+
+(Worked out in the still frame, where each drop flies a straight line; no air drag.) On Earth it would land on
+the nozzle. **5 m** is the pick: the lean is plain at a glance, and an 8 m jet's basin, about 8 by 10 m, would
+close the way between the tram's stop and the town hall's main door.
+
+**Where.** On the town square between the town hall's two doors, the nozzle at (41.1, 32.1) of the town
+centre: 2.9 m clear of the floor map, 4.6 m from the hall's wall, 7.8 m past the tram's stop. The basin's
+rim is concrete, 0.45 m high and 0.4 m wide, a seat for about 30. It is 4.9 m along the ship by 5.8 m round it: 2.5 m from the
+nozzle on three sides (half the jet's height: judgement, since no wind blows here; the drawn splash will say whether it is enough) and
+3.4 m to spinward, since the water lands there. It holds about 7.4 m3, 0.36 t on a square metre of deck, less than
+a planter's soil.
+
+**The rod.** Six bands of a metre, red and white, stand up straight behind the jet as `camera_fountain` sees it. It
+gives the eye the plumb line and the height in one.
+
+**What it takes.** A pump of about 280 W for 3.1 litres a second, on the ship's power and among the first things
+shed. The same water goes round; what evaporates comes back with the ring's condensate.
+
+**Who makes what.** The basin, the water standing in it, the nozzle and the rod are rows here (`data/ship/shared_places.ron`,
+`data/machines/ship.ron`, "THE FOUNTAIN"). The water is an effect that the nozzle's type starts
+(`data/effects_when.ron`), so its cost for a frame and its still picture for Reduce motion are said with it.
+A drawn drop is never networked: each computer throws its own.
+
+**Which way is spinward.** Toward higher z on the first ring, and the other way on the second, whose basin is
+then turned round (agreed with the ship's lane, 2026-12-24). The sign goes beside the pair in the ship's data, with
+the rate worked out from the floor's radius, and everything that falls or turns reads it there. The table above is
+for 95.9 s a turn; with 64 cross paths it is 96.7 s, and the leans change by at most 2 cm.
+
 ## 12. The ways around the ship
 
 The operator, 2026-12-20: "We need to figure out the ramps, walls, ladders, elevators, train rails
@@ -1350,6 +1393,17 @@ Checked against the code 2026-12-22.
    at the line, as by any fence. *Cost, reckoned and not yet measured*: a hedge about 25,000 triangles and 2 MB
    a home within the near homes, either under 200 triangles on a far one. A hedge's leaves are not in the
    ring's air count yet (data/ship/air.ron counts the beds and the grass).
+   **A hedge close by, 2026-12-24** (`crates/humanity-ship/src/hedge_leaves.rs`, `src/engine/hedges.rs`).
+   From a step away that body was a smooth green bolster with a few flat leaves on it and a straight edge on
+   top. Within 5 m of you it now has its leaves: 1,600 to a square metre, each folded along its middle, over a
+   dark skin that shows between them, so they hide about three quarters of it seen straight on, and the
+   top is uneven by a few centimetres. From 5 to 14 m there are fewer and larger ones, and past that the
+   body alone. All of one home's leaves would be over a million triangles, so none belong to a home: three
+   pieces 2 m long, and an end, are laid again and again along whichever hedges are near you.
+   What the leaves are like is the hedge's `leaves` in `finishes.ron`. *Cost*: the goal is 0.5 ms a
+   frame beside a hedge and nothing away from one, not measured yet (the showcase switch `hedge_leaves` "0"
+   leaves them out, to compare). The pieces take about 11 MB of video memory for a hedge 0.9 m tall and 14 MB
+   for one of 1.2 m.
    **Stones that are stones, 2026-12-24** (`crates/humanity-ship/src/stones.rs`, `stone_wall.rs`,
    `src/engine/stones.rs`). The operator, on a wall whose stones had five flat faces and one shade each: "I
    really like this but, can we apply like a shader or dynamically soften the edges to make the rocks look

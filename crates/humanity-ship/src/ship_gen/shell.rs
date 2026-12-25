@@ -1049,7 +1049,7 @@ impl ShellSurface {
     /// The shape's own normal at (u, v) (before `facing`): outward from the axis for a cylinder or
     /// a roof, toward the bow (-x) for the glass front wall, out of a ball, its face's way for a
     /// leaning plate and away from the axis for its rim, +x for a disc, +z for a flat cut face, corner 0-1 across corner 0-3 for a quad.
-    fn shape_normal(&self, u: f64, v: f64) -> DVec3 {
+    pub(crate) fn shape_normal(&self, u: f64, v: f64) -> DVec3 {
         match self.shape {
             // Exact for the solids of revolution (a disc's middle has no neighbours to difference).
             SurfaceShape::Revolved { x0, r0, x1, r1, theta0, theta1 } => {
