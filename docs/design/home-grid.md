@@ -1647,7 +1647,21 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   on a neighbourhood's commons one on each side of its door to Main Street.
 - **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
   set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree.
-- **Left**: round bushes in place of the low-polygon berry bushes; a real banana.
+- **Left**: a real banana.
+
+**The bushes are round (2026-12-25).** A raspberry, a gooseberry and a coffee bush were one low-polygon lump with
+red berries. Now each has a look of its own, and there are two more to plant for their flowers:
+
+- **A bush is the same tree without a trunk** (`bush` in a crown's line, how much of its height is bare): twelve
+  branches from the ground up, the lowest nearly along it, so that it is in leaf to its foot. Raspberry, gooseberry and
+  coffee bear their own fruit; a rose and a lavender flower whenever they are grown.
+- **A garden plan may have `borders`**: a line of small plants from one point to another, its kinds in turn. Every
+  home's walk from the gate to the door has one on each side, roses with lavender between them.
+- **Flower beds along the lawns**, with roses and lavender in them: beside the walks of the Commons' court and round its
+  playing field, open in the middle of each side so that people can walk on; and along the street before every
+  neighbourhood's commons and park. A plan's `floor` now lies round the areas on it, so no grass grows through them.
+- **What it costs, stated before it was built** and not measured yet: 4,000 to 5,000 triangles a bush within 14 m, about
+  1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
 
 ## 14. What this changes elsewhere
 

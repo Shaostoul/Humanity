@@ -78,16 +78,34 @@
         (plant: "apple", at: (58.2, 42.6), growth: Some(0.9)),
         (plant: "orange", at: (63.8, 42.6), growth: Some(0.9)),
     ],
+    // Roses and lavender in the flower beds along the lawns.
+    borders: [
+        (plants: ["rose", "lavender"], from: (9.1, 3.2), to: (9.1, 11.2), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender"], from: (12.9, 3.2), to: (12.9, 11.2), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (39.6, -7.2), to: (39.6, 2.4), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (39.6, 8.0), to: (39.6, 17.6), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (41.0, 17.2), to: (50.2, 17.2), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (55.8, 17.2), to: (66.6, 17.2), every: 1.6, growth: Some(0.95)),
+    ],
     // Mown grass for sitting and playing on, a meadow under the fruit trees, and the earth of the kitchen's beds
     // (data/ship/looks.ron; what grows on each is data/ship/lawns.ron).
     ground: [
-        (look: "mown_lawn", from: (0.6, 3.0), to: (9.6, 11.4)),
-        (look: "mown_lawn", from: (12.4, 3.0), to: (21.4, 11.4)),
+        (look: "mown_lawn", from: (0.6, 3.0), to: (8.6, 11.4)),
+        (look: "flower_bed", from: (8.6, 3.0), to: (9.6, 11.4)),
+        (look: "flower_bed", from: (12.4, 3.0), to: (13.4, 11.4)),
+        (look: "mown_lawn", from: (13.4, 3.0), to: (21.4, 11.4)),
         (look: "soil_on_steel_deck", from: (0.6, 24.8), to: (10.0, 34.6)),
         (look: "meadow", from: (12.4, 24.8), to: (21.4, 34.6)),
         (look: "meadow", from: (12.0, 42.0), to: (21.8, 46.6)),
         (look: "meadow", from: (26.2, 42.0), to: (35.4, 46.6)),
-        (look: "mown_lawn", from: (39.0, -7.4), to: (67.0, 17.8)),
+        // The playing field, a flower bed along the walk before it and along its far end, open in the middle of each.
+        (look: "flower_bed", from: (39.0, -7.4), to: (40.2, 2.6)),
+        (look: "mown_lawn", from: (39.0, 2.6), to: (40.2, 7.8)),
+        (look: "flower_bed", from: (39.0, 7.8), to: (40.2, 17.8)),
+        (look: "mown_lawn", from: (40.2, -7.4), to: (67.0, 16.6)),
+        (look: "flower_bed", from: (40.2, 16.6), to: (50.4, 17.8)),
+        (look: "mown_lawn", from: (50.4, 16.6), to: (55.6, 17.8)),
+        (look: "flower_bed", from: (55.6, 16.6), to: (67.0, 17.8)),
         (look: "meadow", from: (39.0, 21.2), to: (67.0, 46.6)),
     ],
 )

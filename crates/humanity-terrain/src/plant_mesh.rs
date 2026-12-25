@@ -94,6 +94,9 @@ pub struct Crown {
     /// How many fruits hang in it once it bears (`fruit_at`).
     #[serde(default)]
     pub fruit: u32,
+    /// A bush: how much of its height is bare under its lowest branch, 0 to 1 (`TreeDef::bole`). Left out for a tree.
+    #[serde(default)]
+    pub bush: Option<f32>,
 }
 
 /// Generic visual for crops without a hand-authored recipe (v0.903): a

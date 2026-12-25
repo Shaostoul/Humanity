@@ -43,4 +43,14 @@
         (plant: "banana", at: (31.0, 22.0), growth: Some(0.85)),
         (plant: "fig", at: (31.0, 30.0), growth: Some(0.9)),
     ],
+    // Flower beds along the street, either side of the way in, roses and lavender in them (data/ship/lawns.ron says what else
+    // flowers there). The floor lies round them.
+    ground: [
+        (look: "flower_bed", from: (0.0, 37.8), to: (14.6, 39.0)),
+        (look: "flower_bed", from: (19.4, 37.8), to: (34.0, 39.0)),
+    ],
+    borders: [
+        (plants: ["rose", "lavender", "lavender"], from: (0.6, 38.4), to: (14.0, 38.4), every: 1.6, growth: Some(0.95)),
+        (plants: ["rose", "lavender", "lavender"], from: (20.0, 38.4), to: (33.4, 38.4), every: 1.6, growth: Some(0.95)),
+    ],
 )

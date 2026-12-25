@@ -8,6 +8,10 @@
 //! `crown` is drawn by this instead, wherever a plant stands in the ground; in a tower's net cup it stays
 //! the little plant it was.
 //!
+//! A BUSH IS THE SAME TREE WITHOUT A TRUNK (`Crown::bush`): its lowest branches leave the ground, so that it is a round
+//! heap of leaves. Its thinnest wood is left out close by too, since nobody sees it in there; and a leaf that would hang
+//! into the ground lies on it.
+//!
 //! LEAVES, NOT CARDS. A forest tree's leaf area needs pictures of twigs (`emit_cluster_cards`); a crown
 //! of a metre and a half is covered by its own leaves within the same triangles. `Detail::Plain` is the
 //! same tree for farther off: one leaf in `ONE_IN`, twice as long and as wide, so that the crown stays as
@@ -30,6 +34,8 @@ const ONE_IN: usize = 4;
 /// Wood thinner than this across its half is left out of a plain tree, metres: two pixels wide 14 m off, and hung with
 /// leaves.
 const THIN_M: f32 = 0.01;
+/// The same for a bush close by.
+const THIN_IN_A_BUSH_M: f32 = 0.005;
 /// A leaf is a triangle seen from both sides (`blade`): so many vertices.
 const LEAF_VERTICES: usize = 6;
 
@@ -59,6 +65,7 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
         // stage.
         blossom_frac: if in_flower { crown.blossom.max(1.0e-6) } else { 1.0e-6 },
         leaf: Some(crown.leaf),
+        bole: crown.bush,
         ..TreeDef::default()
     };
     let seed = id.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193));
@@ -73,10 +80,17 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
     let mut parts = build_at_density(&tree, h, seed, density, &mut twigs);
     let mut leaves = std::mem::replace(&mut parts.foliage, PlantMeshBuilder::new());
     let mut wood = parts.wood_packed;
-    if detail == Detail::Plain {
+    let thinnest = match detail {
+        Detail::Plain => THIN_M,
+        Detail::Full if crown.bush.is_some() => THIN_IN_A_BUSH_M,
+        Detail::Full => 0.0,
+    };
+    if thinnest > 0.0 {
         let mut thick = TreeParts::new(&tree, h);
-        thick.leave_out_m = THIN_M;
+        thick.leave_out_m = thinnest;
         wood = build_parts(thick, &tree, h, seed, 0.34, &mut Vec::new()).wood_packed;
+    }
+    if detail == Detail::Plain {
         leaves = fewer_larger(&leaves);
     }
 
@@ -93,6 +107,9 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
             let mut v = *v;
             v.position[0] *= widen;
             v.position[2] *= widen;
+            if crown.bush.is_some() {
+                v.position[1] = v.position[1].max(0.0);
+            }
             v
         }));
         out.indices.extend(part.indices.iter().map(|i| i + base));
@@ -221,6 +238,12 @@ mod tests {
             let plain = garden_tree(&id, &def, &crown, 4, 0.0, Detail::Plain);
             let tris = |b: &PlantMeshBuilder| b.indices.len() / 3;
             let mut good = (2_500..=10_000).contains(&tris(&full)) && (700..=3_000).contains(&tris(&plain));
+            if crown.bush.is_some() {
+                // Leaves from the ground up: the lowest part of a bush is as full as its middle.
+                let low = covered(&full, def.spread_m, def.height_m * 0.12, def.height_m * 0.45);
+                good &= low > 0.5;
+                all += &format!("\n     {id}, a bush: covers {low:.2} of its lowest part");
+            }
             let mut sizes = String::new();
             for (what, b) in [("near", &full), ("far off", &plain)] {
                 let (lo, hi) = bounds(b);

@@ -59,7 +59,7 @@
 //! it. Settings > Graphics > Far gardens and the `impostors` pin turn them off (the red twin).
 //!
 //! THE TREES WITH FULL CROWNS (2026-12-25, renderer/tree_garden.rs; which they are, data/plants_visual.ron
-//! `crown`). A near garden leaves them out of its mesh and each is drawn by itself (`tree_draws`), whole close
+//! `crown`), the bushes among them. A near garden leaves them out of its mesh and each is drawn by itself (`tree_draws`), whole close
 //! by and plain past `TREE_NEAR_M`, from two meshes a kind that every garden shares; they cast shadows and stand
 //! in mirrors as anything drawn does. The far mesh and the pictures hold the plain ones.
 //!
@@ -1103,7 +1103,8 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
 /// THE BUDGET, stated before it was built (2026-12-25) and not measured yet: under 10,000 triangles a tree within this,
 /// and in an orchard set five metres apart some two dozen of them stand there; under 3,000 each beyond it, to the end
 /// of the near gardens (`NEAR_M`). So 0.3 million triangles in view at most, 0.7 ms at the 2.3 ns a triangle that the
-/// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 1.3 MB.
+/// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 1.3 MB. A bush is half
+/// a tree, and a home has thirteen along its walk: 60,000 triangles close by, 0.14 ms.
 const TREE_NEAR_M: f32 = 14.0;
 
 /// This frame's trees with full crowns in the gardens near the eye into `out`, each by itself: at every site whose garden
@@ -1159,7 +1160,7 @@ pub fn picture_key(crop: &str, t: f32) -> String {
 /// The picture a lone plant of `crop` at growth `t` is drawn with, and whether it is a stage
 /// model's (2026-12-21). A stage model's picture is the model the far job draws the plant with
 /// (`plant_pass::stage_model_name`, its growth's quartile), so the growths one model covers share
-/// one picture (a coffee bush at 0.55 and at 0.75 is the one model bushberries_3, baked once, not twice); a
+/// one picture (a prickly pear at 0.55 and at 0.75 is the one model cactus_3, baked once, not twice); a
 /// plant with none is pictured from its recipe at its own growth (`picture_key`), which grows with
 /// it. A tree with a full crown is pictured at its stage, and turned as a stage model is. `has_model`
 /// says whether a stage model exists: None while that is not known yet.
@@ -1845,9 +1846,9 @@ mod tests {
         let one: BTreeSet<Garden> = set.stands.keys().take(1).cloned().collect();
         assert!(pictures_of(&lone_of, &one, &visuals, &has_model).expect("known").stands.keys().eq(one.iter()), "only the gardens asked for");
         assert!(pictures_of(&lone_of, &gardens, &visuals, &|_: &str| None).is_none(), "nothing is worked out until every stage model is known");
-        assert_eq!(look("coffee", 0.55), ("bushberries_3".to_string(), true), "a coffee bush at 0.55 is pictured as the model it is drawn with");
-        assert_eq!(look("coffee", 0.55), look("coffee", 0.75), "two growths one stage model draws share its picture");
-        assert_ne!(look("coffee", 0.75), look("coffee", 0.9), "the next quartile's model is another picture");
+        assert_eq!(look("prickly_pear", 0.55), ("cactus_3".to_string(), true), "a prickly pear at 0.55 is pictured as the model it is drawn with");
+        assert_eq!(look("prickly_pear", 0.55), look("prickly_pear", 0.75), "two growths one stage model draws share its picture");
+        assert_ne!(look("prickly_pear", 0.75), look("prickly_pear", 0.9), "the next quartile's model is another picture");
         assert_ne!(look("banana", 0.55), look("banana", 0.75), "a recipe plant's picture grows with it");
         assert_eq!(look("apple", 0.8), ("apple^4".to_string(), true), "a tree with a full crown is pictured at its stage, though its crop has stage models");
         assert_eq!(look("apple", 0.8), look("apple", 0.95), "and a stage has one picture");

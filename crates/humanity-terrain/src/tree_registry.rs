@@ -53,6 +53,10 @@ pub struct TreeDef {
     /// not what its height says (2026-12-25, a garden's small trees). None: by the tree's height.
     #[serde(default)]
     pub leaf: Option<(f32, f32)>,
+    /// How much of a broadleaf's height is bare trunk under its lowest branch, 0 to 1 (2026-12-25). None: a tree's, a
+    /// quarter to a third. Near 0 it is a bush, in leaf from the ground up.
+    #[serde(default)]
+    pub bole: Option<f32>,
     /// Cluster-card foliage (v0.1088). Absent = this species carries only the
     /// geometric blade layer, exactly as it did through v0.1087.
     #[serde(default)]

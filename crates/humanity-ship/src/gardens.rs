@@ -108,7 +108,8 @@ pub struct GardenPlan {
     /// them, and every position is measured from this zone's low corner.
     pub zone: String,
     /// The look its whole zone is laid in, and every further part of the same room ("room-grass-part-2"),
-    /// whatever its size: a material id of data/ship/looks.ron. None: only the `ground` areas are laid.
+    /// whatever its size, but for where one of its `ground` areas lies: a material id of data/ship/looks.ron. None: only
+    /// the `ground` areas are laid.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub floor: Option<String>,
     /// Blocks of soil beds.
@@ -120,6 +121,9 @@ pub struct GardenPlan {
     /// Cane fruit trained along wires between posts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rows: Vec<TrainedRow>,
+    /// Lines of small plants beside a path or a lawn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub borders: Vec<Border>,
     /// Areas laid in a look of their own, over the `floor`.
     #[serde(default)]
     pub ground: Vec<GroundArea>,
@@ -167,6 +171,20 @@ impl GroundArea {
                 && z1 <= z.origin.2 + z.size.2 + GROUND_EPS_M
         })
     }
+}
+
+/// A rectangle, (x0, z0, x1, z1), the low corner first.
+type Rect = (f32, f32, f32, f32);
+
+/// What is left of `part` round `hole`: up to four rectangles that lie side by side, or `part` itself when they do not meet.
+fn round(part: Rect, hole: Rect) -> Vec<Rect> {
+    let (x0, z0, x1, z1) = part;
+    let h = (hole.0.max(x0), hole.1.max(z0), hole.2.min(x1), hole.3.min(z1));
+    if h.0 >= h.2 || h.1 >= h.3 {
+        return vec![part];
+    }
+    let sides = [(x0, z0, x1, h.1), (x0, h.3, x1, z1), (x0, h.1, h.0, h.3), (h.2, h.1, x1, h.3)];
+    sides.into_iter().filter(|r| r.2 - r.0 > GROUND_EPS_M && r.3 - r.1 > GROUND_EPS_M).collect()
 }
 
 /// Whether zone `id` is the room `room` or a further part of it ("room-grass-part-2").
@@ -241,6 +259,42 @@ pub struct TrainedRow {
     pub arm: f32,
 }
 
+/// A BORDER (2026-12-25): a line of small plants beside a path or a lawn, its kinds in turn, "lavender, lavender, rose".
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Border {
+    /// Their data/plants.csv ids, taken in turn from one end to the other.
+    pub plants: Vec<String>,
+    /// Its two ends, (x, z) metres.
+    pub from: (f32, f32),
+    pub to: (f32, f32),
+    /// From one plant to the next, metres; the first and last stand half of it in from the ends or a little more.
+    pub every: f32,
+    /// How grown they are drawn, 0 to 1 (`Planting::growth`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub growth: Option<f32>,
+}
+
+impl Border {
+    /// Each plant and where it stands.
+    pub fn standing(&self) -> Vec<(&str, (f32, f32))> {
+        let kinds = self.plants.iter().map(String::as_str).cycle();
+        kinds.zip(along(self.from, self.to, self.every)).collect()
+    }
+}
+
+/// The spots `every` metres apart on the line `from`..`to`, its spare length shared by its two ends.
+fn along(from: (f32, f32), to: (f32, f32), every: f32) -> Vec<(f32, f32)> {
+    let (dx, dz) = (to.0 - from.0, to.1 - from.1);
+    let len = (dx * dx + dz * dz).sqrt();
+    if every <= 0.0 || len <= 0.0 {
+        return Vec::new();
+    }
+    let n = ((len / every) + 1e-4).floor() as usize;
+    let first = (len - n.saturating_sub(1) as f32 * every) * 0.5;
+    (0..n).map(|k| (first + k as f32 * every) / len).map(|t| (from.0 + dx * t, from.1 + dz * t)).collect()
+}
+
 fn posts_every() -> f32 {
     6.0
 }
@@ -287,13 +341,7 @@ impl TrainedRow {
 
     /// Where its plants stand: `every` apart, the row's spare length shared by its two ends.
     pub fn plants(&self) -> Vec<(f32, f32)> {
-        let (len, _) = self.run();
-        if self.every <= 0.0 {
-            return Vec::new();
-        }
-        let n = ((len / self.every) + 1e-4).floor() as usize;
-        let first = (len - n.saturating_sub(1) as f32 * self.every) * 0.5;
-        (0..n).map(|k| self.point(first + k as f32 * self.every, 0.0)).collect()
+        along(self.from, self.to, self.every)
     }
 
     /// Where its posts stand: the two ends, and evenly between them.
@@ -422,8 +470,8 @@ impl GardenPlan {
     }
 
     /// The plan where it stands on a design, or in a shared place, with `zones`: every position in that
-    /// body's own metres, and its `floor` an area for each part of its room, under the others. None
-    /// where the body has no such zone.
+    /// body's own metres, and its `floor` laid in each part of its room round the areas on that floor (`round`), so that
+    /// no grass grows through a flower bed. None where the body has no such zone.
     pub fn stood(&self, zones: &[Zone]) -> Option<GardenPlan> {
         let zone = zones.iter().find(|z| z.id == self.zone)?;
         let to = |p: (f32, f32)| (zone.origin.0 + p.0, zone.origin.2 + p.1);
@@ -431,14 +479,14 @@ impl GardenPlan {
         out.beds.iter_mut().for_each(|b| b.origin = to(b.origin));
         out.plants.iter_mut().for_each(|p| p.at = to(p.at));
         out.rows.iter_mut().for_each(|r| (r.from, r.to) = (to(r.from), to(r.to)));
+        out.borders.iter_mut().for_each(|b| (b.from, b.to) = (to(b.from), to(b.to)));
         out.ground.iter_mut().for_each(|g| (g.from, g.to) = (to(g.from), to(g.to)));
         if let Some(look) = out.floor.take() {
-            let laid = zones.iter().filter(|z| of_room(&z.id, &self.zone)).map(|z| GroundArea {
-                look: look.clone(),
-                from: (z.origin.0, z.origin.2),
-                to: (z.origin.0 + z.size.0, z.origin.2 + z.size.2),
-                height: 0.0,
-            });
+            let mut open: Vec<_> = zones.iter().filter(|z| of_room(&z.id, &self.zone)).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2)).collect();
+            for area in out.ground.iter().filter(|g| is_zero(&g.height)) {
+                open = open.into_iter().flat_map(|part| round(part, area.rect())).collect();
+            }
+            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0 });
             out.ground = laid.chain(std::mem::take(&mut out.ground)).collect();
         }
         Some(out)
@@ -466,7 +514,7 @@ impl GardenPlan {
     }
 
     /// Every bed and plant where it stands: the beds block by block, row by row, then the plants, then
-    /// the trained rows' plants, row by row.
+    /// the trained rows' plants, row by row, then the borders'.
     pub fn placed(&self) -> Vec<Placed> {
         let mut out = Vec::new();
         for b in &self.beds {
@@ -491,13 +539,16 @@ impl GardenPlan {
         for r in &self.rows {
             out.extend(r.plants().into_iter().map(|at| Placed { machine: None, crop: r.plant.clone(), at, rotation: 0.0, growth: r.growth }));
         }
+        for b in &self.borders {
+            out.extend(b.standing().into_iter().map(|(plant, at)| Placed { machine: None, crop: plant.to_string(), at, rotation: 0.0, growth: b.growth }));
+        }
         out
     }
 
     /// What is wrong with the plan on a design, or a shared place, with `zones`, one sentence each: a
     /// zone it does not have, a bed block with no crops, a growth outside 0 to 1, a bed or plant
     /// outside its zone (a bed by its `footprint` turned by its rotation; `footprint(machine)` gives
-    /// (x, z) metres, None for a machine the catalog does not know), a trained row that holds no plant,
+    /// (x, z) metres, None for a machine the catalog does not know), a trained row or a border that holds no plant,
     /// runs its wires over its posts' tops or puts a post outside the zone (a further part of its room is
     /// its zone too), a ground area that lies
     /// where none may (`ground_zone`). The positions it names are the body's metres (`stood`).
@@ -550,6 +601,15 @@ impl GardenPlan {
                 if !within((x, z), reach, reach) {
                     out.push(format!("{row} has a post at ({x}, {z}) whose crosspiece reaches outside {}", self.zone));
                 }
+            }
+        }
+        for b in &self.borders {
+            let line = format!("{}: the border from {:?} to {:?}", self.name, b.from, b.to);
+            if b.standing().is_empty() {
+                out.push(format!("{line} holds no plant, {} m apart", b.every));
+            }
+            if let Some(g) = b.growth.filter(|g| !(0.0..=1.0).contains(g)) {
+                out.push(format!("{line} is drawn {g} grown, outside 0 to 1"));
             }
         }
         for p in self.placed() {
@@ -810,6 +870,43 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A FLOOR LIES ROUND THE AREAS ON IT: together they cover their room once, neither bare nor doubled anywhere, in every
+    /// shipped plan that has a floor; and there is one with areas on its floor.
+    #[test]
+    fn a_floor_lies_round_the_areas_on_it() {
+        let area = |r: Rect| (r.2 - r.0) * (r.3 - r.1);
+        assert_eq!(round((0.0, 0.0, 10.0, 10.0), (12.0, 0.0, 14.0, 10.0)), [(0.0, 0.0, 10.0, 10.0)]);
+        let left = round((0.0, 0.0, 10.0, 10.0), (4.0, 5.0, 6.0, 20.0));
+        assert_eq!((left.len(), left.iter().map(|r| area(*r)).sum::<f32>()), (3, 90.0), "{left:?}");
+        let mut on_floors = 0;
+        for (id, plan) in GardenPlan::load_all(&data()).into_iter().filter(|(_, p)| p.floor.is_some() && p.place.is_none()) {
+            for design in plan.default_for.iter().filter_map(|k| HomeDesign::built_in_ref(k)) {
+                on_floors += plan.ground.iter().filter(|g| is_zero(&g.height)).count();
+                let zones = &design.body.zones;
+                let laid = plan.ground_on(zones);
+                let room: f32 = zones.iter().filter(|z| of_room(&z.id, &plan.zone)).map(|z| z.size.0 * z.size.2).sum();
+                let sum: f32 = laid.iter().filter(|(g, _)| is_zero(&g.height)).map(|(g, _)| area(g.rect())).sum();
+                assert!((sum - room).abs() < 0.05, "{id}: {sum} m2 laid in a room of {room} m2");
+                assert!(zones.iter().filter(|z| of_room(&z.id, &plan.zone)).all(|z| bare_spot(z, &laid).is_none()), "{id} leaves its room bare");
+            }
+        }
+        assert!(on_floors > 0, "no plan has an area on its floor");
+    }
+
+    /// A BORDER STANDS IN A LINE, its kinds in turn from one end to the other and the spare length shared by its ends; and one
+    /// that could hold nothing is said to.
+    #[test]
+    fn a_border_stands_in_a_line_its_kinds_in_turn() {
+        let border = Border { plants: vec!["lavender".into(), "lavender".into(), "rose".into()], from: (1.0, 2.0), to: (11.0, 2.0), every: 2.4, growth: None };
+        let stands = border.standing();
+        assert_eq!(stands.iter().map(|(p, _)| *p).collect::<Vec<_>>(), ["lavender", "lavender", "rose", "lavender"]);
+        let ends = (stands[0].1 .0 - 1.0, 11.0 - stands[3].1 .0);
+        assert!((ends.0 - 1.4).abs() < 1e-4 && (ends.1 - 1.4).abs() < 1e-4, "{ends:?}");
+        assert!(stands.iter().all(|(_, at)| at.1 == 2.0));
+        assert!(Border { every: 0.0, ..border.clone() }.standing().is_empty());
+        assert!(Border { plants: Vec::new(), ..border }.standing().is_empty());
     }
 
     /// A spot of `zone` that none of `ground` lies on, on a grid of quarter metres; None when it is all laid.

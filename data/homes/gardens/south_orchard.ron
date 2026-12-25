@@ -20,8 +20,8 @@
     ],
     rows: [
         // Raspberries behind the allotments, along the low wall.
-        (plant: "raspberry", from: (-6.5, 43.7), to: (22.0, 43.7), every: 1.5),
-        (plant: "raspberry", from: (-6.5, 45.5), to: (22.0, 45.5), every: 1.5),
+        (plant: "raspberry", from: (-6.5, 43.7), to: (22.0, 43.7), every: 1.5, growth: Some(0.9)),
+        (plant: "raspberry", from: (-6.5, 45.5), to: (22.0, 45.5), every: 1.5, growth: Some(0.9)),
     ],
     plants: [
         // The court.

@@ -140,6 +140,69 @@
             show_roots: false,
             crown: Some((leaf: (0.105, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
         ),
+        // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
+        // of its crown). The sizes are a garden's, the colours judgement.
+        //
+        // Rose: a round shrub rose, in flower whenever it is grown.
+        "rose": (
+            form: "tree", height_m: 1.1, spread_m: 1.1, stem_radius: 0.016,
+            stem_color: (0.3, 0.26, 0.16),
+            leaf_count: 14, leaf_color: (0.13, 0.3, 0.12), leaf_droop_deg: 10.0,
+            petal_count: 5, flower_color: (0.86, 0.2, 0.34), flower_center_color: (0.95, 0.8, 0.4),
+            flower_at: 0.4, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.015, fruit_count: 0,
+            fruit_color_unripe: (0.4, 0.5, 0.2), fruit_color_ripe: (0.8, 0.2, 0.08),
+            show_roots: false,
+            crown: Some((leaf: (0.07, 0.7), leaves: 2300, blossom: 0.4, bush: Some(0.05))),
+        ),
+        // Lavender: a low grey-green mound with narrow leaves, half its shoots in purple flower.
+        "lavender": (
+            form: "tree", height_m: 0.6, spread_m: 0.8, stem_radius: 0.01,
+            stem_color: (0.42, 0.42, 0.32),
+            leaf_count: 18, leaf_color: (0.4, 0.48, 0.36), leaf_droop_deg: 0.0,
+            petal_count: 5, flower_color: (0.42, 0.28, 0.72), flower_center_color: (0.6, 0.5, 0.8),
+            flower_at: 0.4, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.005, fruit_count: 0,
+            fruit_color_unripe: (0.4, 0.4, 0.3), fruit_color_ripe: (0.4, 0.35, 0.3),
+            show_roots: false,
+            crown: Some((leaf: (0.09, 0.22), leaves: 2000, blossom: 0.55, bush: Some(0.05))),
+        ),
+        // Raspberry: a clump of leafy canes, taller than wide, red berries at its outside.
+        "raspberry": (
+            form: "tree", height_m: 1.3, spread_m: 1.0, stem_radius: 0.014,
+            stem_color: (0.42, 0.3, 0.2),
+            leaf_count: 14, leaf_color: (0.24, 0.42, 0.16), leaf_droop_deg: 15.0,
+            petal_count: 5, flower_color: (0.94, 0.93, 0.88), flower_center_color: (0.8, 0.8, 0.4),
+            flower_at: 0.45, fruit_at: 0.65,
+            fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
+            fruit_color_unripe: (0.6, 0.62, 0.35), fruit_color_ripe: (0.72, 0.07, 0.14),
+            show_roots: false,
+            crown: Some((leaf: (0.1, 0.7), leaves: 1400, blossom: 0.3, fruit: 40, bush: Some(0.06))),
+        ),
+        // Gooseberry: a wide thorny bush with small round leaves, the berries of a red kind.
+        "gooseberry": (
+            form: "tree", height_m: 1.1, spread_m: 1.2, stem_radius: 0.016,
+            stem_color: (0.34, 0.3, 0.24),
+            leaf_count: 14, leaf_color: (0.28, 0.45, 0.17), leaf_droop_deg: 5.0,
+            petal_count: 5, flower_color: (0.75, 0.6, 0.45), flower_center_color: (0.7, 0.7, 0.4),
+            flower_at: 0.4, fruit_at: 0.6,
+            fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
+            fruit_color_unripe: (0.5, 0.62, 0.25), fruit_color_ripe: (0.48, 0.12, 0.14),
+            show_roots: false,
+            crown: Some((leaf: (0.07, 0.9), leaves: 2200, blossom: 0.2, fruit: 36, bush: Some(0.05))),
+        ),
+        // Coffee: an evergreen shrub kept low enough to pick, long dark glossy leaves, its cherries along the shoots.
+        "coffee": (
+            form: "tree", height_m: 1.8, spread_m: 1.4, stem_radius: 0.022,
+            stem_color: (0.4, 0.34, 0.26),
+            leaf_count: 16, leaf_color: (0.08, 0.25, 0.1), leaf_droop_deg: 15.0,
+            petal_count: 5, flower_color: (0.95, 0.95, 0.92), flower_center_color: (0.9, 0.88, 0.7),
+            flower_at: 0.45, fruit_at: 0.65,
+            fruit_kind: "sphere", fruit_size: 0.018, fruit_count: 12,
+            fruit_color_unripe: (0.25, 0.42, 0.14), fruit_color_ripe: (0.62, 0.07, 0.07),
+            show_roots: false,
+            crown: Some((leaf: (0.15, 0.42), leaves: 2000, blossom: 0.35, fruit: 48, bush: Some(0.08))),
+        ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
         // square's fig (docs/design/minimum-home.md, section 11). It "grows to
         // 4-6 ft. in height" (1.2 to 1.8 m, UMD), so 1.8 m; the spread is the
@@ -583,10 +646,6 @@
     // - aloe_vera: a succulent rosette, not a cactus.
     // - sorghum, sugarcane: broad-leaved and cane-stalked, not a grass clump.
     stage_models: {
-        // Berry bush: a rounded shrub about 1.2 m tall carrying red berries.
-        "raspberry": "bushberries",
-        "gooseberry": "bushberries", // red-ripening cultivars
-        "coffee": "bushberries", // a pruned shrub of red cherries
         // Cactus: spined segments with magenta flowers at the tips. The
         // segments are round where a prickly pear's pads are flat.
         "prickly_pear": "cactus",
