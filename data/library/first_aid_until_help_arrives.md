@@ -10,14 +10,35 @@ the ambulance's.
 | Where you are | Ambulance | Fire | Police |
 | --- | --- | --- | --- |
 | United States | 911 | 911 | 911 |
+| Argentina | 107 or 911 | 100 or 911 | 911 or 101 |
+| Chile | 131 | 132 | 133 |
+| Colombia | 123 | 123 or 119 | 123 |
+| Costa Rica | 911 | 911 | 911 |
+| Cuba | 104 | 105 | 106 |
+| Dominican Republic | 911 | 911 | 911 |
+| Ecuador | 911 | 911 | 911 |
+| El Salvador | 911 | 911 | 911 |
+| Guatemala | 122 or 123 | 122 or 123 | 110 |
+| Honduras | 911 | 911 | 911 |
 | Hong Kong | 999 | 999 | 999 |
 | Macao | 119 or 120 | 119 or 120 | 999 |
 | Mainland China | 120 | 119 | 110 |
+| Mexico | 911 | 911 | 911 |
+| Panama | 911 | 103 | 104 |
+| Peru | 106 or 116 | 116 | 105 |
 | Singapore | 995 | 995 | 999 |
+| Spain | 112 | 112 | 112 |
 | Taiwan | 119 | 119 | 110 |
+| Uruguay | 105 or 911 | 104 or 911 | 911 |
+| Venezuela | 911 | 911 | 911 |
 
-**Somewhere else?** Look the number up today, before you need it, and save
-it in your phone (general practice).
+In the Dominican Republic, 911 does not reach every part of the country. For
+Bolivia, Nicaragua and Paraguay, the official pages we read disagree about
+the ambulance, so they are not in the table.
+
+**Somewhere else, or one of those four?** Look the number up today, before you
+need it, and save it in your phone (general practice). A clinic near you will
+know it.
 
 **A possible poisoning, in someone awake and breathing normally.** The
 United States has Poison Help, 1-800-222-1222. Taiwan has the poison line of
@@ -26,10 +47,11 @@ China, the National Health Commission says to call 120 straight away for any
 poisoning; the Chinese Center for Disease Control and Prevention also has a
 poison advice line, 010-83132345, but the pages we read do not say what
 hours it keeps. We found no poison line for the public in Hong Kong, Macao
-or Singapore: call the ambulance number.
+or Singapore, and we have not looked for one in the other countries of the
+table: call the ambulance number.
 
-The numbers outside the United States were read on official pages on 23
-December 2026, and any of these numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
+The numbers outside the United States were read on official pages on 23 and
+25 December 2026, and any of these numbers can change. The lines to call for a crisis of the mind are in [Mental Health Under
 Strain](/library#mental-health-under-strain).
 
 ## What this guide is, and what it is not
@@ -959,7 +981,8 @@ a manikin, and the neighbours you would be helping.
   and you know the back blows and thrusts for an adult and for a baby.
 - You press hard on bleeding and do not lift to look, and you have read
   [Bleeding and Wounds](/library#bleeding-and-wounds).
-- You keep a person in shock flat, warm, still and fed nothing.
+- You keep a person in shock flat, warm and still, with nothing to eat or
+  drink.
 - You keep the head still after a fall or a blow to it, and you know the
   CDC's danger signs for the hours after.
 - You time a seizure, put nothing in the mouth, and know when to call 911.
@@ -1200,6 +1223,10 @@ were read on 4 October 2026 and are cited with the date they carry.
   poison lines and Article 184 of mainland China's Civil Code, each with its
   official page and the words it was read from, on 23 December 2026:
   `docs/reference/findings/2026-12-23-emergency-and-crisis-lines.md`.
+- The numbers for Spain and the Spanish-speaking countries of the Americas,
+  each read on the travel pages of the British and the Canadian government,
+  and some on the country's own, on 25 December 2026:
+  `docs/reference/findings/2026-12-25-emergency-numbers-spanish-speaking-countries.md`.
 
 ### Inside this project
 
@@ -1228,7 +1255,7 @@ where each piece lives now.*
   (The old medical catalogue, `data/medical.ron` (removed), and its never-run
   system were deleted on 12 October 2026.) The medical items in
   `data/items.csv`, the medical recipes in `data/recipes.csv`, the
-  the Avatar page's Use button (`src/gui/pages/inventory.rs`), and what each
+  Avatar page's Use button (`src/gui/pages/inventory.rs`), and what each
   item does when used, the health it restores, the conditions it ends
   and what it says when it cannot help, in `data/medical/treatments.ron`,
   applied by `crates/humanity-systems/src/treatment.rs`. Skill experience from crafting:

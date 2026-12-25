@@ -62,7 +62,7 @@ function numbers(s) {
 }
 
 /**
- * What looks odd about one translated line: ["numbers: the English has 15, this has 50", ...].
+ * What looks odd about one translated line: ["numbers: the English has 15, this has 50", ...] (only those that differ).
  * `checks` is the language's own list in its terms file: `avoid` [{ find, why }] and `expect`
  * [{ english, find, why }] (a line whose English matches the one should match the other).
  * `kind` is what the line is (a button, a tab), from scripts/lib/word-places.js.
@@ -73,7 +73,7 @@ function doubtsOf(english, text, checks = {}, kind = '') {
   const b = numbers(text);
   const missing = a.filter((n) => !b.includes(n));
   const extra = b.filter((n) => !a.includes(n));
-  if (missing.length || extra.length) out.push('numbers: the English has ' + (a.join(', ') || 'none') + ', this has ' + (b.join(', ') || 'none'));
+  if (missing.length || extra.length) out.push('numbers: the English has ' + ([...new Set(missing)].join(', ') || 'no more') + ', this has ' + ([...new Set(extra)].join(', ') || 'none for it'));
   if (text === english && words(english) >= 4 && /[a-z]{3}/.test(english) && !/^(\/|https?:|<|`)/.test(english)) out.push('it is still the English');
   if (/^(button|tab|menu)/.test(kind) && text.length > english.length * (checks.longer || 1.6) + 6) out.push('long for a ' + kind.split(',')[0] + ': ' + text.length + ' letters for ' + english.length);
   for (const c of checks.avoid || []) if (new RegExp(c.find, 'iu').test(text)) out.push(c.why);
