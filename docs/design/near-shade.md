@@ -3,7 +3,7 @@
 Code: `src/renderer/near_shade.rs`, `src/renderer/view_distance.rs`, `assets/shaders/near_shade.wgsl`,
 `assets/shaders/view_distance.wgsl`; `g_near` in `assets/shaders/pbr/80-fragment-shared.wgsl`.
 Data: `data/lighting/near_shade.ron` (reloads live).
-Checked against the code: 2026-12-23.
+Checked against the code: 2026-12-25.
 
 A room's light comes from its walls and from its lamps, and the bounced light ([room-gi.md](room-gi.md)) and the
 lamps' shadows ([local-light-shadows.md](local-light-shadows.md)) both know the room's shape. Neither sees what is
@@ -34,7 +34,9 @@ It runs once on the finished picture, after everything that is not see-through i
 **Each answer dims only its own share.** Something in the way of the sky does not darken sunlight. While it is lit,
 every surface writes down how much of its light came from everywhere, how much from its strongest lamp and which
 that is: 32 bits a pixel in a target of its own. The haze and the water between take their part out first, and
-what gives light of its own is never dimmed. Pale things round a corner light it a little, so it goes less dark
+what gives light of its own is never dimmed. Skin and eyes keep a fifth of what would be taken: light goes in beside a
+narrow shade and comes out inside it (by skin's own numbers 31% across 3 mm, 18% across 6, 11% across 10), and without
+that the closed lips of every face stood over a black gap (2026-12-25). Pale things round a corner light it a little, so it goes less dark
 (the fit of the same 2016 paper).
 
 The ambient occlusion that was here before (v0.901) shaded only a planet's ground, never the ship, and dimmed the
