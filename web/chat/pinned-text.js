@@ -114,8 +114,7 @@
     fold.setAttribute('aria-controls', 'room-pinned-words');
     fold.setAttribute('aria-label', t('chat.pinned_text.title'));
     words().hint(fold, folded ? 'chat.pinned_text.open_hint' : 'chat.pinned_text.fold_hint');
-    const picture = typeof window.hosIcon === 'function' ? window.hosIcon(folded ? 'triangle-right' : 'triangle-down', 12) : '';
-    if (picture) fold.innerHTML = picture;
+    if (typeof hosIcon === 'function') fold.innerHTML = hosIcon(folded ? 'triangle-right' : 'triangle-down', 12);
     fold.addEventListener('click', turn);
     // Folded, the line itself opens it too, as the desktop app's.
     if (folded) text.addEventListener('click', turn);
