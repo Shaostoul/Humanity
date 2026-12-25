@@ -63,7 +63,7 @@ pub(crate) fn of(state: &GuiState) -> Option<Pinned> {
 
 /// Whether the person folded these very words in this room on this device.
 fn folded(state: &GuiState, p: &Pinned) -> bool {
-    state.chat.pinned_folded.get(&p.fold.0) == Some(&p.fold.1)
+    state.chat.pinned_folded.contains_key(&p.fold.0)
 }
 
 /// The strip, at the top of what `ui` has left; nothing when the room has nothing pinned.
