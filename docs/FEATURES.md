@@ -5375,10 +5375,10 @@ Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old p
 - Design: docs/design/picture-looks.md
 
 ### Photo Mode, and a Camera's Blur (2026-12-23)
-Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a PNG in your Pictures folder without the interface on it. Your body stays where it was. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
-- Native: `src/engine/photo_mode.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`. Native only: it photographs the 3D world, which the website does not have.
+Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a PNG in your Pictures folder without the interface on it. Your body stays where it was. Add made-up people to the picture and pose them: waving, dancing, carrying a crate, asleep on a bench, in a handstand, two in a high five (2026-12-24); they are gone when you close it, and new poses are written in Notepad. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
+- Native: `src/engine/photo_mode.rs`, `src/engine/photo_people.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`, `crates/humanity-animation/src/poses.rs`. Native only: it photographs the 3D world, which the website does not have.
 - Shaders: `assets/shaders/camera_blur.wgsl`
-- Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
+- Data: `data/lighting/camera_blur.ron` and `data/characters/poses.ron` (reload live), `data/gui/photo_mode.ron`
 - Design: docs/design/camera-blur.md
 
 ### Lakes and Rivers That Are Water (2026-12-23)

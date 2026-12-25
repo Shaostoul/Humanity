@@ -481,6 +481,7 @@ garments' mean colours. Decided by measurement (2026-11-09); MakeHuman's proxy m
   - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`;
   - `locomotion.ron`: the state machine;
   - `interactions.ron` and `grips.ron`: the anchors and the hands;
+  - `poses.ron`: how the people you add to a photograph stand ([`camera-blur.md`](camera-blur.md) section 4);
   - `details.ron`, `garments.ron` and `garment_packs.ron`: written by
     `scripts/gen-makehuman-look.js`, never by hand;
   - `gaits.csv` (planned, rung 5).

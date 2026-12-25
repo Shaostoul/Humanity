@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, people in a photograph
+
+What a person sees: in photo mode (P), "Add a person" puts somebody made up in the picture: waving, dancing, carrying a
+crate, sitting, asleep on a bench, in a handstand, or two in a high five. Move and turn them with sliders, or stand them where
+you look. Only you see them, and they are gone when photo mode closes. For modders: `data/characters/poses.ron`, made for
+Notepad and read again when saved. Updated in the commit: FEATURES.md, camera-blur.md section 4. Out of date: the photo mode
+how-to asked for below should cover it; a modding guide on writing a pose is wanted.
+
 ### 2026-12-24, people on the town square
 
 What a person sees: the town square has people going about their day, the same ones for everybody aboard, up to about 120 in
@@ -34,6 +42,7 @@ the evening and the crew at work at night. Settings > Graphics > Townspeople has
 Busy, which is the start. They step round you when you are in their way. A name and what brings somebody show when you come
 near; you cannot talk to them yet. Out of date: the settings guide's Graphics list; the modding guides under `docs/user/creating/`
 could show `data/crowd/town_day.ron` and `data/crowd/townspeople.ron`, which are made for Notepad and read again when saved.
+
 ### 2026-12-23, HumanityOS starts with a small program first, on Windows (updater.md, "Two parts on Windows")
 
 What a person sees: nothing new on a good day, besides an update of about 45 MB where it was 175. When the new version is

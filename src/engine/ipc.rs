@@ -2765,6 +2765,17 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: townspeople -> {id:?}");
         state.gui_state.prefs.settings.townspeople = id.to_string();
     }
+    // {"people":"wave 4 0.5 3 0; sit_on_a_bench 9 -1 4 20 0 crew"}: made-up people in the picture, in the poses of
+    // data/characters/poses.ron, from where the camera stands (engine/photo_people.rs has the words' order). "" is nobody.
+    if let Some(words) = grab("people") {
+        match crate::engine::photo_people::from_words(&words) {
+            Ok(people) => {
+                log::info!("Showcase: {} people posed", people.len());
+                state.gui_state.world.photo.people = people;
+            }
+            Err(why) => log::warn!("Showcase: people: {why}"),
+        }
+    }
     // {"lamp_slabs":"0"}: every pixel in the lamps' box asks every lamp again, as before 2026-12-22
     // (renderer/lamp_slabs.rs), "1" only those that can reach it: what the slices save, and that they
     // change no pixel.
