@@ -1417,7 +1417,8 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
         let (Some(mount), Some(layer)) = (look.layers.mounts.get(m), look.layers.layers.get(l)) else { continue };
         let over: Vec<u8> = mount.over.iter().filter_map(|r| look.shared.region(r)).collect();
         let on = |v: u32| look.shared.lies_on.get(v as usize).is_some_and(|r| over.contains(r));
-        let mut under: Vec<[Vec3; 3]> = skin.1.iter().filter(|t| on(t[0])).map(|t| t.map(|k| skin.0[k as usize])).collect();
+        // (A triangle with any corner there: at a region's edge the rest of it lies under the plate as well.)
+        let mut under: Vec<[Vec3; 3]> = skin.1.iter().filter(|t| t.iter().any(|&k| on(k))).map(|t| t.map(|k| skin.0[k as usize])).collect();
         for (&g, pts) in inputs.garments.iter().zip(placed) {
             let Some(gar) = look.garments.get(g).filter(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit)) else { continue };
             // (The base vertex that moves a point of cloth most says where it lies.)
@@ -1425,7 +1426,7 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
                 let b = &gar.data.bindings[k as usize];
                 on(b.verts[(0..3).max_by(|&i, &j| b.weights[i].total_cmp(&b.weights[j])).unwrap_or(0)])
             };
-            under.extend(gar.cloth().iter().filter(|t| lies(t[0])).map(|t| t.map(|k| Vec3::from(pts[k as usize]))));
+            under.extend(gar.cloth().iter().filter(|t| t.iter().any(|&k| lies(k))).map(|t| t.map(|k| Vec3::from(pts[k as usize]))));
         }
         for &side in if mount.paired { &[1.0, -1.0][..] } else { &[1.0][..] } {
             let Some(bone) = skeleton.joint_by_role(humanoid, &layers::sided(&mount.bone, side)) else { continue };

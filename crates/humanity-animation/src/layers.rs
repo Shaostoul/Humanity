@@ -495,7 +495,9 @@ mod tests {
     }
 
     /// THE SUIT STANDS ACROSS A WAIST AND NEVER SINKS INTO THE BODY: skin-tight it is the body's own surface;
-    /// the looser, the further it stands off in the hollow, never through it, and its hems stay where they were.
+    /// the looser, the further it stands off in the hollow, never through it, and its hems stay where they were. The
+    /// loosest takes more than half of a 4 cm hollow away: 24 mm of it; 6 mm before the threads that run across pulled
+    /// by the fourth power (2026-12-24), the slanting ones holding the cloth down.
     #[test]
     fn a_looser_suit_stands_across_a_hollow_and_never_sinks_into_the_body() {
         let (body, tris, hems) = tube(0.15, 0.04);
@@ -517,7 +519,7 @@ mod tests {
             assert!(reach == 0.0 || deep(&p) > last + 0.004, "reach {reach}: the hollow is {} m from the middle, before {last}", deep(&p));
             last = deep(&p);
         }
-        assert!(last > 0.14, "the loosest stands nearly straight across: {last} m of 0.15");
+        assert!(last > 0.13, "the loosest stands only {last} m from the middle in a hollow of 0.11, beside 0.15 round it");
     }
 
     /// A HOLE IN WHAT IS UNDER A PLATE DOES NOT BEND IT: where a region ends, lines go in under the edge and meet the far

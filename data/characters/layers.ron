@@ -53,7 +53,7 @@
         (id: "back_plate", kind: "plate_pocket", paired: false, over: ["torso", "hips"], bone: "upperChest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.200, 0.0)), faces: (0.0, 0.0, -1.0), round: None),
         (id: "side_plates", kind: "side_plate_pocket", paired: true, over: ["torso", "hips"], bone: "chest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.410, 0.0)), faces: (1.0, 0.0, 0.35), round: None),
         (id: "shoulder_guards", kind: "vest_shoulder_mount", paired: true, over: ["upper_arms", "torso"], bone: "leftUpperArm", at: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.20, off: (0.0, 0.0, 0.0)), faces: (1.0, 0.55, 0.0), round: Some(("leftLowerArm", "leftUpperArm"))),
-        (id: "collar", kind: "armor_collar_mount", paired: false, over: ["neck"], bone: "neck", at: (bone: "neck", toward: "head", at: 0.45, off: (0.0, 0.0, 0.0)), faces: (0.0, 0.0, -1.0), round: Some(("neck", "head"))),
+        (id: "collar", kind: "armor_collar_mount", paired: false, over: ["neck"], bone: "neck", at: (bone: "neck", toward: "head", at: 0.3, off: (0.0, 0.0, 0.0)), faces: (0.0, 0.0, -1.0), round: Some(("neck", "head"))),
     ],
 
     layers: [
