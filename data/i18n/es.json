@@ -3509,7 +3509,7 @@
       "browse_hint": "Abre un explorador de archivos para elegir el programa ffmpeg.",
       "ffmpeg_box_hint": "Dónde está el programa ffmpeg en esta computadora, con la ruta completa. Déjalo vacío y la app lo busca por sí sola.",
       "ffmpeg_path": "Ruta de ffmpeg",
-      "ffmpeg_placeholder": "detección automática (PATH y las carpetas de instalación habituales)",
+      "ffmpeg_placeholder": "automático (PATH y las carpetas habituales)",
       "pick_title": "Elige el programa ffmpeg",
       "pick_verb": "Usar",
       "save_hint": "Conserva la ruta escrita aquí. Los videos que la app no puede reproducir por sí sola se reproducen entonces con ese programa."

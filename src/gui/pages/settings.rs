@@ -2218,7 +2218,8 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     use crate::gui::widgets::Hint;
     let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
+        // The buttons go on under the box where the row is too narrow for all three (Spanish at 200%).
+        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| { ui.horizontal_wrapped(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.prefs.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
@@ -2247,7 +2248,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             if enter || save {
                 state.save_settings();
             }
-        });
+        }); });
         // What the setting resolves to right now, so a wrong path is
         // visible here and not only on a wall screen's error page.
         let status = media_status_line(&state.prefs.settings.ffmpeg_path);
