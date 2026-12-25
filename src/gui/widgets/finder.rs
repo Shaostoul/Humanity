@@ -129,7 +129,7 @@ mod tests {
     #[test]
     fn a_control_looked_for_is_found_where_it_stands() {
         let ctx = crate::gui::headless::context();
-        let theme = Theme::default();
+        let theme = crate::gui::theme::load_theme();
         let (mut drawn, mut at) = (Rect::NOTHING, None);
         for _ in 0..2 {
             let _ = ctx.run_pass(egui::RawInput::default(), |ctx| {

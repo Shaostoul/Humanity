@@ -118,7 +118,7 @@ fn a_press_goes_to_the_setting_and_marks_it() {
         p.frame(0.0, vec![egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
         p.draw(10, 0.0);
         assert_eq!(p.state.prefs.settings.find.marked.as_ref().map(|m| m.name.as_str()), Some(t("settings.font_size")), "Enter goes to the first");
-        p.draw(3, MARKED_FOR);
+        p.draw(3, finder::MARKED_FOR);
         assert!(!ring(&p), "the mark goes");
     }
 }

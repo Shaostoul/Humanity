@@ -20,7 +20,7 @@ use serde_json::{json, Map, Value};
 
 use crate::gui::areas::servers::StatusLine;
 use crate::gui::theme::Theme;
-use crate::gui::widgets::{self, Hint as _};
+use crate::gui::widgets;
 use crate::gui::GuiState;
 use crate::relay::storage::ServerSettings;
 
