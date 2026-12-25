@@ -146,7 +146,7 @@ What the parts mean:
 - **`audience`**: `everyone`, `server_owner` or `developer`. Developer how-tos show only with
   Developer mode on.
 - **`realities`**: use `["real"]`. (`sim`, for things done inside the game, is meant for the
-  Avatar page's Crafting section in a later step of the plan and is not shown yet.)
+  Workshop page in a later step of the plan and is not shown yet.)
 - **`apps`**: `desktop`, `website` or both: which app the steps are written for.
 - **`tags`**: each must be a tag id from `library/tags.json` (for example `beginner`, `guide`,
   `safety`, `food`, `project`).

@@ -125,8 +125,6 @@
     "people": "大家",
     "front_door": "网站首页",
     "front_door_hint": "前往这个服务器自己的首页。",
-    "game_market": "市场",
-    "game_market_hint": "与其他玩家交易游戏物品，查找或发布游戏物品的卖单。",
     "governance": "治理",
     "language": "语言",
     "language_hint": "更改这里文字的语言。每种语言都以它自己的名称列出。",
@@ -17104,6 +17102,18 @@
     "close": "关闭 3D 视图",
     "close_hint": "不再在这里显示模型。文件仍留在原处。"
   },
+  "trading": {
+    "how_confirm": "确认：双方都确认后，服务器把交易标记为完成，双方的游戏各自交出物品：你给出的离开你的背包，对方给出的进入你的背包。",
+    "how_hint": "显示或隐藏两位玩家交易游戏物品需要什么，以及具体步骤。",
+    "how_need": "双方都需要：桌面应用（物品只在游戏里转移）、登录到同一个服务器，并且都在线。只有对方给过你[[友谊通行证|friendship pass]]（请先在“聊天”里成为好友），或者对方在“聊天”的“安全”里把“交易”设为“任何人”，交易请求才能送达。",
+    "how_offer": "放入物品：双方各自打开交易，从背包里逐项添加要给出的物品，再按“提交更改”。在你确认之前，可以随时更改。",
+    "how_start": "开始：按“找人交易”，粘贴对方的公钥（在“聊天”里对方的个人资料中可以看到），并附上留言说明你想要什么。对方在自己的“市场”页面上接受。",
+    "how_title": "交易怎么进行",
+    "lead": "与其他玩家交易游戏物品：用你在游戏里携带的东西换他们携带的东西。你真正拥有的东西，请到“生活”的市场里出售和寻找。",
+    "life_link": "你真正拥有的东西：“生活”的市场",
+    "life_link_hint": "打开“生活”的市场，人们在那里提供和寻找现实中的物品和服务。",
+    "web_note": "在网站上，你可以向别人发起交易、用文字写明你要给出的东西，也可以使用卖单。只有在桌面应用里确认交易后，物品才会转移，因为游戏在桌面应用里运行。"
+  },
   "treatment": {
     "ended": "已消除：{{names}}。",
     "health_to": "健康从 {{from}} 恢复到 {{to}}。"
@@ -17243,7 +17253,6 @@
     "group_start": "开始",
     "group_talk": "交流",
     "group_tools": "工具",
-    "group_trading": "交易",
     "group_you": "你",
     "group_your_place": "你的地方",
     "home_plans": "住家规划",
@@ -21611,7 +21620,6 @@
     "donate": "支持 HumanityOS 的方式：直接向维护者捐款，或者捐出你制作的东西。",
     "download": "免费下载 HumanityOS：桌面应用包含日常工具、3D 游戏和服务器；Android 应用包含日常工具。",
     "files": "查看和分享这个服务器上的文件：成员向所有人发布的文件，以及你自己存放在这里的文件。",
-    "game_market": "在 HumanityOS 中与其他玩家交易游戏物品，查找或发布游戏物品的卖单（交易在桌面应用中进行）。",
     "hi": "免费实用的指南，教你种菜、收集用水和自己发电。先从一篇开始吧。",
     "home": "理想的一人闭环家园：维持食物、水、电力和空气供应的每个循环和部件，规模都按实际需要计算。",
     "how_to": "现实生活和 HumanityOS 的分步教程：需要准备什么、可以逐项勾选的步骤，以及出错时怎么办。",
@@ -21901,7 +21909,6 @@
     "dev": "开发，HumanityOS",
     "download": "下载，HumanityOS",
     "files": "文件，HumanityOS",
-    "game_market": "市场（游戏），HumanityOS",
     "hi": "你好，HumanityOS",
     "home": "住家规划，HumanityOS",
     "how_to": "教程，HumanityOS",
@@ -23916,22 +23923,6 @@
     "stuff_link_hint": "打开“财物”，也就是记录你在现实生活中拥有的东西的页面：每件放在哪里、什么时候需要保养。",
     "zone_below": "下面，在家用舱里",
     "zone_house": "在屋里"
-  },
-  "game_market": {
-    "eli5_expert": "“游戏”里的市场：两位已登录的玩家通过中继交易（请求、接受、双方各自放入物品、双方确认；中继不保管任何人的物品，所以各自的桌面版游戏结算自己这一方），以及按单价买卖游戏物品的订单簿（/api/trade/*，只保留成交记录）。",
-    "eli5_simple": "用你的角色携带的东西，换另一位玩家的角色携带的东西，就像和朋友交换卡片。",
-    "how_confirm": "确认：双方都确认后，服务器把交易标记为完成，双方的游戏各自交出物品：你给出的离开你的背包，对方给出的进入你的背包。",
-    "how_hint": "显示或隐藏两位玩家交易游戏物品需要什么，以及具体步骤。",
-    "how_need": "双方都需要：桌面应用（物品只在游戏里转移）、登录到同一个服务器，并且都在线。只有对方给过你[[友谊通行证|friendship pass]]（请先在“聊天”里成为好友），或者对方在“聊天”的“安全”里把“交易”设为“任何人”，交易请求才能送达。",
-    "how_offer": "放入物品：双方各自打开交易，从背包里逐项添加要给出的物品，再按“提交更改”。在你确认之前，可以随时更改。",
-    "how_start": "开始：按“找人交易”，粘贴对方的公钥（在“聊天”里对方的个人资料中可以看到），并附上留言说明你想要什么。对方在自己的“市场”页面上接受。",
-    "how_title": "交易怎么进行",
-    "lead": "与其他玩家交易游戏物品：用你在游戏里携带的东西换他们携带的东西。你真正拥有的东西，请到“生活”的市场里出售和寻找。",
-    "life_link": "你真正拥有的东西：“生活”的市场",
-    "life_link_hint": "打开“生活”的市场，人们在那里提供和寻找现实中的物品和服务。",
-    "page_hint": "你与其他玩家的交易，以及游戏物品的卖单。你真正拥有的东西在“生活”的市场里。",
-    "title": "市场",
-    "web_note": "在网站上，你可以向别人发起交易、用文字写明你要给出的东西，也可以使用卖单。只有在桌面应用里确认交易后，物品才会转移，因为游戏在桌面应用里运行。"
   },
   "gameplay": {
     "level": {
@@ -26712,8 +26703,6 @@
       "people": "90068d",
       "front_door": "219edf",
       "front_door_hint": "ea0b43",
-      "game_market": "536b32",
-      "game_market_hint": "5e5f4c",
       "governance": "20ce45",
       "language": "73db01",
       "language_hint": "837259",
@@ -43691,6 +43680,18 @@
       "close": "b178c3",
       "close_hint": "f1c9d2"
     },
+    "trading": {
+      "how_confirm": "cf85cf",
+      "how_hint": "e50842",
+      "how_need": "6cfb15",
+      "how_offer": "ad7a71",
+      "how_start": "2de47a",
+      "how_title": "6ebbdf",
+      "lead": "00dcd8",
+      "life_link": "c03453",
+      "life_link_hint": "867fd4",
+      "web_note": "2004f6"
+    },
     "treatment": {
       "ended": "d0925d",
       "health_to": "9757f5"
@@ -43830,7 +43831,6 @@
       "group_start": "e80975",
       "group_talk": "d399f9",
       "group_tools": "019669",
-      "group_trading": "4bae35",
       "group_you": "bdd189",
       "group_your_place": "cb5f22",
       "home_plans": "7138ca",
@@ -48198,7 +48198,6 @@
       "donate": "efdd6b",
       "download": "ac01f2",
       "files": "057a8a",
-      "game_market": "c6ff31",
       "hi": "57693f",
       "home": "6b580e",
       "how_to": "3b698e",
@@ -48488,7 +48487,6 @@
       "dev": "ff3a63",
       "download": "ebdfc3",
       "files": "12a1ce",
-      "game_market": "b9d9d7",
       "hi": "04cd54",
       "home": "f99326",
       "how_to": "881c62",
@@ -50503,22 +50501,6 @@
       "stuff_link_hint": "d4e709",
       "zone_below": "f3f9b7",
       "zone_house": "9dffbc"
-    },
-    "game_market": {
-      "eli5_expert": "47ee11",
-      "eli5_simple": "20a02d",
-      "how_confirm": "cf85cf",
-      "how_hint": "e50842",
-      "how_need": "6cfb15",
-      "how_offer": "ad7a71",
-      "how_start": "2de47a",
-      "how_title": "6ebbdf",
-      "lead": "00dcd8",
-      "life_link": "c03453",
-      "life_link_hint": "867fd4",
-      "page_hint": "b9b333",
-      "title": "536b32",
-      "web_note": "2004f6"
     },
     "gameplay": {
       "level": {

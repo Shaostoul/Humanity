@@ -83,7 +83,7 @@ read again only when something loads it again (and, with the reuse switch off, o
 
 The registries the simulation reads every tick (items, recipes, plants, skills, status effects,
 creatures, containers, quests, trade goods and more) are parsed into the `DataStore` by
-`registries::load_data_registries` (`src/engine/registries.rs`), and the Avatar page's Crafting section's recipe list
+`registries::load_data_registries` (`src/engine/registries.rs`), and the Workshop page's recipe list
 by `gui::load_crafting_recipes` from the same files. Both run inside ONE function,
 `registry_reload::load` (`src/engine/registry_reload.rs`), at start (`engine_boot.rs`) and at every
 reload, so the two can never read different files. How a reload goes:
@@ -121,9 +121,9 @@ reload, so the two can never read different files. How a reload goes:
    key's change stamp moves, so views that keep rows derived from a registry rebuild. The person's own
    choices that sit beside the registries (the cooking and preserving cards' next choice) are seeded once
    at start by `registries::seed_registry_state`, apart from the load, so a reload never resets them.
-   The GUI's copies (the quality grades and tap-water litres for the Avatar page's Crafting section, the item registry
+   The GUI's copies (the quality grades and tap-water litres for the Workshop page, the item registry
    for the Inventory card, the fleet's prices) are set by `registry_reload::mirror` after the start
-   load and after every swap, and the Avatar page's Crafting section's list comes back from the same load; nothing copies
+   load and after every swap, and the Workshop page's list comes back from the same load; nothing copies
    them per frame. Files the swapped load served from the built-in copy go onto Settings > Data's
    "not used this run" list, and files it read from the data folder come off it
    (`embedded_data::settle_builtin_copies`).

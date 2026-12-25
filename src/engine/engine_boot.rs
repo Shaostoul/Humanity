@@ -159,7 +159,7 @@ impl EngineState {
         // ids, no recipes, empty skills + the quest shown by id. (load_world
         // re-loads them; idempotent.)
         // Since 2026-12-11 through the reload's own load (engine/registry_reload.rs), which also
-        // builds the Crafting page's recipe list from the same files and reports every file it
+        // builds the Workshop page's recipe list from the same files and reports every file it
         // read, so a save to any of them reads them again while the game runs.
         let t_boot = std::time::Instant::now();
         let (game_data, data_report) = crate::engine::registry_reload::load(&data_dir);

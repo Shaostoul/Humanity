@@ -92,7 +92,7 @@ any cleaning, liners, or fluids measured in litres.
 - **3d, first rung (2026-09-26):** `data/containers/fluids.ron` and
   `crates/humanity-systems/src/fluids.rs`. A recipe that needs a measure of tap water
   (`water_purified_0`, 1 L) draws it from the home tanks when the backpack
-  has none, and the Avatar page's Crafting section counts the tanks too; a water tank's card
+  has none, and the Workshop page counts the tanks too; a water tank's card
   fills the empty bottles and jerrycans you carry and pours full ones back;
   drinking a bottle hands the empty bottle back. Each vessel keeps to one
   fluid, so a vessel is an empty item and a full item rather than an item
