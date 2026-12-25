@@ -259,11 +259,13 @@ pub struct Seen {
     /// The light from which on it closes down on a thing by itself, and what is left of a doubling past it (eye_own.rs); the
     /// share of a colour that stays in the dark, and what a pixel's light is multiplied by to be its nits (eye_night.rs).
     pub own: [f32; 4],
+    /// The same of what is much darker, by day (eye_own.rs `Dark::told`).
+    pub dark: [f32; 4],
 }
 
 impl Seen {
     /// As a camera set for daylight sees it.
-    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4], own: [0.0; 4] };
+    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4], own: [0.0; 4], dark: [0.0; 4] };
 }
 
 /// The renderer's eyes: the counting pass, the numbers it follows and the window's eye.
@@ -289,8 +291,8 @@ pub struct Eyes {
     night: night::Night,
     pub loses_colour: bool,
     pub night_pin: Option<bool>,
-    /// Dev pin (showcase `eye_own`): whether it closes down on bright things by itself.
-    pub own_pin: Option<bool>,
+    /// Dev pin (showcase `eye_own`): whether it closes down on bright things by itself, and opens for dark ones.
+    pub own_pin: Option<[bool; 2]>,
     /// The last frame was a view of the world (not a page).
     seeing: Cell<bool>,
     /// How the world was drawn last frame (Settings > Graphics > Ship look); another way is a cut.
@@ -318,12 +320,14 @@ impl Eyes {
         }
         let on = |pin: Option<bool>, chosen: bool| pin.unwrap_or(chosen);
         let exposure = self.window.exposure();
-        let [from, keeps] = if on(self.own_pin, true) { self.look.own.told(exposure, self.night.used_to()) } else { [0.0; 2] };
+        let ([closes, opens], used_to) = (self.own_pin.unwrap_or([true; 2]), self.night.used_to());
+        let [from, keeps] = if closes { self.look.own.told(exposure, used_to) } else { [0.0; 2] };
         let [left, nits] = self.night.told_colours(exposure, &self.look);
         Seen {
             white: if on(self.white_pin, self.takes_white) { self.white.shown(&self.look.white, exposure) } else { white::Shown::PLAIN },
             night: if on(self.night_pin, self.loses_colour) { self.night.told(exposure, &self.look) } else { [0.0; 4] },
             own: [from, keeps, left, nits],
+            dark: if opens { self.look.own.dark.told(exposure, used_to) } else { [0.0; 4] },
         }
     }
 
