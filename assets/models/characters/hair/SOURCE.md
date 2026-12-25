@@ -13,4 +13,4 @@ Our own drawing, under **CC0 1.0 Universal** (https://creativecommons.org/public
 BC7 (sRGB) by our own encoder. Level 0 against its source, peak signal-to-noise ratio in dB (about 40 and over is
 hard to tell apart): colour 40.26, cover 37.89.
 
-- `assets/models/characters/hair/strands.dds` SHA-256 `69582101421c3f5297c8ed69535e702130afb11180fc393cd450af761ee6acdf`
+- `assets/models/characters/hair/strands.dds` SHA-256 `b328c728619cdc26e61808b43ff97bf6f3dd077b82aa410685bb626376063212`

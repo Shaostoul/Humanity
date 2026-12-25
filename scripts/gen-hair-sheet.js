@@ -29,15 +29,15 @@ const at = (rel) => path.join(ROOT, rel);
  * The columns: how many hairs, how far each swings to its sides (of the column's width) and how often on the way
  * down; `gather`: how far they draw together to the tips; `thick`: half a hair's width, texels of a 1024 picture;
  * `spread`: how much of the column they start in; `tone`: darker than the others; `wind`: how far they turn from the
- * strip's own way, radians: their shine is spread that much wider (by eye against a lit afro, 2026-12-25).
+ * strip's own way, radians: their shine is spread that much wider (by eye against a lit afro and waves, 2026-12-25).
  */
 const COLUMNS = [
   { hairs: 190, swing: 0.01, turns: 1.2, gather: 0.95, tone: 0.55, wind: 0.05 }, // 0 the short coat close to the scalp
   { hairs: 160, swing: 0.008, turns: 1.4, wind: 0.05 }, // 1 full and straight
   { hairs: 75, swing: 0.02, turns: 1.4, gather: 0.75, wind: 0.1 }, // 2 loose and straight
   { hairs: 16, swing: 0.03, turns: 1.3, thick: 0.8, wind: 0.1 }, // 3 a few stray hairs
-  { hairs: 130, swing: 0.03, turns: 2.2, gather: 0.7, wind: 0.25 }, // 4 waves
-  { hairs: 55, swing: 0.05, turns: 2.6, wind: 0.35 }, // 5 loose waves
+  { hairs: 130, swing: 0.03, turns: 2.2, gather: 0.7, wind: 0.55 }, // 4 waves
+  { hairs: 55, swing: 0.05, turns: 2.6, wind: 0.6 }, // 5 loose waves
   { hairs: 95, swing: 0.09, turns: 9, spread: 0.85, thick: 1, wind: 0.75 }, // 6 coils
   { hairs: 38, swing: 0.12, turns: 7, spread: 0.9, thick: 0.9, wind: 0.8 }, // 7 loose coils
 ];

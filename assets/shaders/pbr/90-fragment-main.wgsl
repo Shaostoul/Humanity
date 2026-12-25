@@ -1591,12 +1591,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             roughness = 0.95;
             // Hair from the recipe winds within its strip, every way at once in a coil: the picture's right half says
             // how far (radians). The lobes below are that much wider: with one way for a whole piece of a strip an
-            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils stands off the head, so
-            // towards its root it lies in among the rest and sees less of the sky.
+            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils (0.75; waves are at 0.55)
+            // stands off the head, so towards its root it lies in among the rest and sees less of the sky.
             var ch_wind = 0.0;
             if (material.params2.y > 1.5) {
                 ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
-                ao = ao * (1.0 - 0.8 * clamp(ch_wind / 0.75, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+                ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
             }
             // KARIS 2016, "Physically Based Hair Shading in Unreal" (Marschner 2003 in closed
             // form): the reflection R off the cuticle, shifted toward the root by the scales' tilt;

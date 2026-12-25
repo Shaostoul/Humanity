@@ -233,7 +233,7 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   turns. It does not swing yet.
 - **Its picture** is our own drawing (`scripts/gen-hair-sheet.js`): eight bundles of hairs side by side, from full and straight to
   loose coils. The hair's colour, light and soft edges are those hair had already.
-- **Coils shine softly.** The shine runs along one direction for each piece of a strip, which is right for straight hair. In a
+- **Coils and waves shine softly.** The shine runs along one direction for each piece of a strip, which is right for straight hair. In a
   coil the hairs point every way, and the first close picture of an afro showed a heap of flat shards in the sun. Beside
   each bundle the picture now says how far its hairs wind, and the shine is spread that much wider. Coiled hair is also
   darker towards its root, where it lies in among the rest.
