@@ -273,6 +273,8 @@ homes around you are drawn again when you save either one:
   and `tints` are the eighteen paints, each red, green and blue from 0 to 255. `flowers` are what grows in the boxes under
   the windows and the tubs beside the doors: the colours, how wide a flower is and how many a metre of box has. `houses` holds the name and
   the line you read about each house on the Home page.
+- `data/homes/example.ron` says what grows in the example home you can walk through from the Your home page: which bed or
+  tower, which plants, and how far along each is.
 - `data/homes/stones.ron` says what a wall's stones are like: how round their edges are, how many breaks and
   how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth
   stones, or `round_mm` to 30 for river stones. Save it while the game runs and the walls near you are

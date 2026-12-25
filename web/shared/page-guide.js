@@ -116,7 +116,7 @@
     const css = getComputedStyle(html), n = (v) => parseFloat(css.getPropertyValue(v)) || 0;
     const wide = html.clientWidth;
     const room = { left: n('--hos-side-l'), right: wide - n('--hos-side-r') };
-    const frame = doc.querySelector('.hos-page.column');
+    const frame = doc.querySelector('.hos-page.column:not([hidden])'); // the Roadmap's list hides behind its path
     const column = frame && { right: frame.getBoundingClientRect().right - parseFloat(getComputedStyle(frame).paddingRight) };
     const phone = root.matchMedia('(max-width: 768px)').matches;
     seen = phone ? { kind: 'none' } : place(sizes, room, column, wanted(), over);

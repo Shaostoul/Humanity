@@ -27,6 +27,8 @@ pub(crate) fn run(state: &mut EngineState) {
         // on, and a fresh connection tries a server that refused us again
         // (ship homes 1b, engine/home_plot.rs `follow_server`).
         crate::engine::home_plot::follow_server(state);
+        // A copy of a home to look round, or back from one (engine/home_look.rs).
+        crate::engine::home_look::poll(state);
         // Then the save follows the pairing: your own home's, or this server's
         // (ship homes increment 6, engine/save_slot.rs `follow`).
         crate::engine::save_slot::follow(state);

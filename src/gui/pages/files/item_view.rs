@@ -419,6 +419,8 @@ pub(crate) struct Pressed {
     /// View in 3D on a `.glb` or `.stl` file, and Close the 3D view.
     pub view_3d: Option<ItemFile>,
     pub close_3d: bool,
+    /// Walk through on a copy of a home (gui/home_look.rs).
+    pub walk: bool,
 }
 
 /// The item shown and its transfers, taken out of the state to be drawn (put back by [`finish`]),
@@ -579,6 +581,9 @@ fn draw_files(ui: &mut egui::Ui, theme: &Theme, state: &GuiState, opened: &Opene
                     pressed.view_3d = Some(f.clone());
                 }
             }
+            if crate::gui::home_look::is_home(f) && crate::gui::home_look::can_walk(item) {
+                pressed.walk |= crate::gui::home_look::walk_button(true).show(ui, theme);
+            }
         });
         if let Some(caution) = caution {
             widgets::file_caution::show(ui, theme, &caution);
@@ -662,15 +667,20 @@ pub fn edit_label() -> &'static str {
 /// download.
 pub(crate) fn open_3d(state: &GuiState, opened: &mut Opened, item: &Item, f: &ItemFile) {
     let name = if f.file == 0 { open::download_name(item) } else { open::file_download_name(item, f) };
+    let (url, header) = address(state, item, f);
+    opened.viewer = Some(crate::gui::model_view::Viewer::open(&name, f.size_bytes, move || {
+        crate::gui::model_view::fetch(&url, header.as_ref().map(|(n, v)| (*n, v.as_str())))
+    }));
+}
+
+/// Where file `f` of `item` is fetched from, and the header that goes with a members-only item's.
+pub(crate) fn address(state: &GuiState, item: &Item, f: &ItemFile) -> (String, Option<(&'static str, String)>) {
     let url = if f.url.starts_with("http://") || f.url.starts_with("https://") {
         f.url.clone()
     } else {
         format!("{}{}", super::base_of(state).trim_end_matches('/'), f.url)
     };
-    let header = api::token_header(item, super::token_here(state).as_deref());
-    opened.viewer = Some(crate::gui::model_view::Viewer::open(&name, f.size_bytes, move || {
-        crate::gui::model_view::fetch(&url, header.as_ref().map(|(n, v)| (*n, v.as_str())))
-    }));
+    (url, api::token_header(item, super::token_here(state).as_deref()))
 }
 
 /// Do what the item's buttons asked, once its parts are drawn.
@@ -699,6 +709,9 @@ fn act(state: &mut GuiState, page: &mut ItemPage, opened: &mut Opened, item: &It
     }
     if pressed.close_3d {
         opened.viewer = None;
+    }
+    if pressed.walk {
+        crate::gui::home_look::walk_through(state, item);
     }
     if pressed.edit {
         page.edit = Some(super::edit::EditForm::of(item));

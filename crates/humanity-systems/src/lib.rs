@@ -93,6 +93,9 @@ pub mod home_view;
 /// The home's actions and the one judge every sender goes through: the walk-up card, the Mining
 /// panel and the Your home page (docs/design/companion-play.md, rung 2, 2026-11-29). No gate.
 pub mod home_actions;
+/// A copy of a home, to show to others: the house and what is in it, nothing of who lives there
+/// (docs/design/home-showcase.md).
+pub mod home_copy;
 pub mod abilities;
 pub mod ai;
 pub mod skills;

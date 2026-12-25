@@ -2154,7 +2154,7 @@ fn snapshot_chat_media_card() {
             let shaper = crate::gui::pages::files::api::Item { id: 42, title: "Recreator3D MK5 Filament Shaper".into(), original_name: "RecreatorFilamentShaper.blend".into(), file_count: 5, total_bytes: 2_200_000, ..staff.clone() };
             state.tools.files.cards.insert(41, chat_card::CardState::Ready(staff));
             state.tools.files.cards.insert(42, chat_card::CardState::Ready(shaper));
-            state.tools.files.cards_open.insert(chat_card::key_of("shao", 2_000, 41));
+            state.tools.files.cards_turned.insert(chat_card::key_of("shao", 2_000, 41));
             state.chat.chat_messages.retain(|m| m.channel != "global");
             for (ts, id) in [(1_000u64, 42), (2_000, 41)] {
                 state.chat.chat_messages.push(ChatMessage {
@@ -2168,9 +2168,73 @@ fn snapshot_chat_media_card() {
                     ..Default::default()
                 });
             }
-            state.tools.files.cards_open.clear();
-            state.tools.files.cards_open.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
+            state.chat.chat_users[0].public_key = "shao".into(); // links are drawn as cards for a poster who is verified or above
+            state.tools.files.cards_turned.clear();
+            state.tools.files.cards_turned.insert(chat_card::key_of("shao", 1_792_000_000_000 + 2_000, 41));
             state.chat.chat_active_channel = "global".into();
+        }
+        crate::gui::pages::chat::draw(ctx, theme, state);
+    });
+}
+
+/// A home posted in #showcase, as the others there see it (gui/home_look.rs): its card starts opened out.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_chat_home_card() {
+    use crate::gui::pages::files::{api, chat_card};
+    render_page_png("chat_home_card", 1280, 720, |ctx, theme, state| {
+        const SERVER: &str = "http://127.0.0.1:9";
+        if !state.tools.files.cards.contains_key(&7) {
+            state.servers.server_url = SERVER.into();
+            state.chat.connected_server_url = SERVER.into();
+            state.profile.profile_public_key = "me".into();
+            crate::gui::pages::files::sync_server(state);
+            state.tools.files.requested = true;
+            let file = |n: i64, name: &str, kind: &str, size: i64| api::ItemFile { file: n, filename: format!("{n}_{name}"), original_name: name.into(), kind: kind.into(), size_bytes: size, url: format!("/uploads/{n}_{name}"), ..Default::default() };
+            let home = api::Item {
+                id: 7,
+                url: "/uploads/0_Home.home".into(),
+                original_name: "Home.home".into(),
+                title: "The homestead on the garden ring".into(),
+                description: "Every room, the garage and the garden are open. Start at the front door.".into(),
+                kind: "home".into(),
+                visibility: "public".into(),
+                size_bytes: 91_000,
+                total_bytes: 691_000,
+                // Their own card: another person's picture waits for a click until they are a friend.
+                uploader_key: "me".into(),
+                uploader_name: "Ada".into(),
+                file_count: 2,
+                files: vec![file(0, "Home.home", "home", 91_000)],
+                cover: Some(file(1, "Home.png", "picture", 600_000)),
+                ..Default::default()
+            };
+            // Links are drawn as cards for a poster who is verified.
+            state.chat.chat_users = vec![ChatUser { name: "Ada".into(), public_key: "me".into(), role: "verified".into(), status: "online".into() }];
+            state.chat.image_cache.insert_for_test(ctx, &format!("{SERVER}/uploads/1_Home.png"), &files_snapshot_png()).expect("the picture decodes");
+            state.tools.files.cards.insert(7, chat_card::CardState::Ready(home));
+            let of = crate::relay::default_channels::all().iter().find(|c| c.id == crate::gui::home_look::SHOWCASE).expect("the ship has a room for it");
+            state.chat.chat_channels.push(ChatChannel {
+                id: of.id.clone(),
+                name: of.id.clone(),
+                description: of.words(),
+                pinned_text: of.pinned_words(),
+                read_level: of.read(),
+                post_level: of.post(),
+                voice_enabled: of.voice,
+                ..Default::default()
+            });
+            state.chat.chat_messages.push(ChatMessage {
+                sender_name: "Ada".into(),
+                sender_key: "me".into(),
+                content: format!("{SERVER}/files/7"),
+                timestamp: "12:30".into(),
+                timestamp_ms: 1_792_000_001_000,
+                channel: of.id.clone(),
+                server: SERVER.into(),
+                ..Default::default()
+            });
+            state.chat.chat_active_channel = of.id.clone();
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
@@ -5082,12 +5146,53 @@ fn snapshot_devlog() {
     });
 }
 
-/// The Roadmap (2026-12-17): the newest three update cards at its top (the second signed), how much
-/// is done, the filter, Right now and the first themes, from the data/roadmap.json that ships.
+/// The Roadmap as a path of worlds (2026-12-25), from the data/roadmap.json that ships, in the four corners.
+fn roadmap_frame(ctx: &egui::Context, theme: &mut Theme, state: &mut GuiState) {
+    state.shell.nav.top_bar = Some(crate::gui::pages::menu::prefs::TopBar::Corners);
+    wip_strip_frame(ctx, theme, state, crate::gui::GuiPage::Roadmap);
+}
+
+/// On the operator's screen. `large_text_roadmap` is the same at Font Size 200%.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_roadmap() {
-    render_page_png("roadmap", 1280, 900, |ctx, theme, state| {
+    render_page_png("roadmap", 2560, 1440, roadmap_frame);
+}
+
+/// With "Read more" open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_read() {
+    render_page_png("roadmap_read", 2560, 1440, |ctx, theme, state| {
+        state.governance.roadmap.flight.open = true;
+        roadmap_frame(ctx, theme, state);
+    });
+}
+
+/// In a small window.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_small() {
+    render_page_png("roadmap_small", 1280, 800, roadmap_frame);
+}
+
+/// On a phone (412 x 915 points, drawn at 2x).
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_phone() {
+    render_page_png_covered("roadmap_phone", PHONE_UPRIGHT.0, PHONE_UPRIGHT.1, 200.0, PHONE_BARS, |ctx, theme, state| {
+        crate::gui::widgets::touch::set(ctx, Some(theme.touch_target));
+        crate::gui::pages::roadmap::draw(ctx, theme, state);
+    });
+}
+
+/// The Roadmap as a list (2026-12-17): the newest three update cards at its top (the second signed), how
+/// much is done, the filter, Right now and the first themes.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_roadmap_list() {
+    render_page_png("roadmap_list", 1280, 900, |ctx, theme, state| {
+        state.prefs.settings.roadmap_list = true;
         state.servers.server_url = "http://127.0.0.1:9".into();
         let titles = ["the desktop gets its own Devlog and Roadmap pages", "planet clouds read white in daylight", "signed voting on local rules"];
         let day = 86_400_000_u64;
@@ -6398,6 +6503,35 @@ fn snapshot_home_outside() {
             state.build.ship_structure = Some(ship);
         }
         ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| crate::gui::pages::home_outside::draw_card(ui, theme, state)));
+    });
+}
+
+/// Show your home (gui/home_look.rs), on the Your home page: before a copy is opened, and while one is looked around.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_home_show() {
+    use crate::gui::home_look::{Back, Looking};
+    render_page_png("home_show", 1280, 420, |ctx, theme, state| {
+        state.world.world_entered = true;
+        state.homes.private_kinds = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data")).private_kinds();
+        if state.build.ship_structure.is_none() {
+            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("r0-32-0")).ok();
+        }
+        ctx.root_ui(|root| {
+            egui::CentralPanel::default().show(root, |ui| {
+                crate::gui::home_look::draw_card(ui, theme, state);
+                let design = humanity_ship::ship_structure::HomeDesign::built_in("homestead").expect("the homestead");
+                let home = humanity_systems::persistence::SavedHome { design, machines: Default::default() };
+                let copy = humanity_systems::home_copy::HomeCopy::of(humanity_core::i18n::t("home_look.example_name"), "homestead", &home, &[]).expect("a copy");
+                let save = humanity_systems::persistence::WorldSave::new_offline(String::new(), String::new());
+                let back = Back { slot: Default::default(), save, at: Default::default(), pairing: String::new(), solo: true };
+                // Whoever is not verified yet is told what the others would see.
+                state.profile.profile_public_key = state.chat.chat_users[1].public_key.clone();
+                state.homes.look.now = Some(Looking { copy, theirs: false, n: 1, back });
+                ui.push_id("looking", |ui| crate::gui::home_look::draw_card(ui, theme, state));
+                state.homes.look.now = None;
+            })
+        });
     });
 }
 

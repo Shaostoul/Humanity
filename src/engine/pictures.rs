@@ -34,7 +34,7 @@ impl Default for Pictures {
 }
 
 /// This moment on this computer's clock, as a file name can hold it: 2026-12-23 14-05-33.
-fn stamp() -> String {
+pub(crate) fn stamp() -> String {
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs() as i64;
     let day = (secs + crate::gui::pages::chat::local_offset_secs(secs)).rem_euclid(86_400);
     let (y, m, d) = crate::gui::pages::calendar::today();
@@ -43,7 +43,7 @@ fn stamp() -> String {
 
 /// A place's name with only what every computer takes in a file name: letters of any alphabet, digits, spaces and
 /// dashes.
-fn in_a_file_name(place: &str) -> String {
+pub(crate) fn in_a_file_name(place: &str) -> String {
     let kept: String = place.chars().map(|c| if c.is_alphanumeric() || c == '-' { c } else { ' ' }).collect();
     let words = kept.split_whitespace().collect::<Vec<_>>().join(" ");
     words.chars().take(PLACE_LONGEST).collect::<String>().trim().to_string()
@@ -96,16 +96,18 @@ pub(crate) fn asked(gui: &mut GuiState) {
     }
 }
 
-/// Takes `image` home: the pixels now, the file from a thread of its own (`run` says how it went).
+/// Takes `image` home, in a new file named by the moment and the place.
 fn take(state: &mut EngineState, image: &wgpu::Texture) {
+    match new_picture(state) {
+        Ok(path) => write(state, image, path),
+        Err(why) => drop(state.pictures.done.send((PathBuf::new(), Err(why)))),
+    }
+}
+
+/// `image` into `path`: the pixels now, the file from a thread of its own (`finished` says how it went).
+fn write(state: &mut EngineState, image: &wgpu::Texture, path: PathBuf) {
     let done = state.pictures.done.clone();
-    let path = match new_picture(state) {
-        Ok(path) => path,
-        Err(why) => {
-            let _ = done.send((PathBuf::new(), Err(why)));
-            return;
-        }
-    };
+    let failed = path.clone();
     let pixels = gpu!(state).renderer.capture_current_frame_rgba(image);
     let ctx = state.egui_ctx.clone();
     let write = move || {
@@ -117,7 +119,7 @@ fn take(state: &mut EngineState, image: &wgpu::Texture) {
         ctx.request_repaint(); // a page draws only when something changed
     };
     if let Err(e) = std::thread::Builder::new().name("picture".into()).spawn(write) {
-        let _ = state.pictures.done.send((PathBuf::new(), Err(e.to_string())));
+        let _ = state.pictures.done.send((failed, Err(e.to_string())));
     }
 }
 
@@ -130,6 +132,12 @@ pub(crate) fn before_interface(state: &mut EngineState, frame: &wgpu::SurfaceTex
         let image = gpu!(state).renderer.picture_of(frame);
         take(state, &image);
     }
+    // The picture on the card of a home about to be shown to others.
+    let look = &mut state.gui_state.homes.look;
+    if let Some(path) = (state.gui_state.shell.active_page == GuiPage::None).then(|| crate::engine::home_look::picture_due(look)).flatten() {
+        let image = gpu!(state).renderer.picture_of(frame);
+        write(state, &image, path);
+    }
 }
 
 /// The finished frame, as the screen shows it; then what became of the pictures taken before.
@@ -139,7 +147,9 @@ pub(crate) fn finished(state: &mut EngineState, image: &wgpu::Texture) {
     }
     let now = state.egui_ctx.input(|i| i.time);
     while let Ok((path, how)) = state.pictures.said.try_recv() {
-        tell(&mut state.gui_state, path, how, now);
+        if !crate::engine::home_look::pictured(&mut state.gui_state, &path, &how) {
+            tell(&mut state.gui_state, path, how, now);
+        }
     }
 }
 

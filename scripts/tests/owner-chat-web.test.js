@@ -122,7 +122,7 @@ async function until(cond, what) {
 }
 const AT = 1763600000000;
 
-async function loadPage({ role, me, peers, host }) {
+async function loadPage({ role, me, peers, host, hash }) {
   await load();
   const document = makeDocument();
   const chat = new El('div');
@@ -149,7 +149,8 @@ async function loadPage({ role, me, peers, host }) {
     peerData: peers || {},
     HosKeyCard: K, HosNames: require(path.join(REPO, 'web', 'shared', 'names.js')),
     HosRoles: require(path.join(WEB, 'shared', 'roles.js')),
-    location: { host: host || 'server-a.test' },
+    location: { host: host || 'server-a.test', hash: hash || '', pathname: '/chat' },
+    history: { replaceState(_s, _t, url) { ctx.location.hash = String(url).includes('#') ? ctx.location.hash : ''; } },
   };
   ctx.window = ctx;
   // A dynamic import() inside a vm script needs --experimental-vm-modules: each script's
@@ -209,12 +210,18 @@ test('wiring: index.html loads it after chat-held.js, /claim alone opens it, the
 
 test('claim ownership: only while the server has no owner; sends the code; the relay\'s words marked as the server\'s', async () => {
   const P = await people();
-  const page = await loadPage({ role: '', me: P.bea, peers: peersOf(P) });
+  // Somebody who signs in meets nothing about it: no line in the chat, no window (BUG-771). Seen red
+  // 2026-12-25: "This server has no owner yet. If it is yours, claim it ..." stood in everybody's chat.
+  const guest = await loadPage({ role: '', me: P.bea, peers: peersOf(P) });
+  guest.handle({ type: 'owner_state', has_owner: false });
+  assert.strictEqual(guest.chat.textContent, '', 'nothing is written in the chat');
+  assert.ok(!guest.document.getElementById('owner-claim-card'), 'and no window opens by itself');
+  // Somebody who comes for it, from the Server settings page, has the window open.
+  const page = await loadPage({ role: '', me: P.bea, peers: peersOf(P), hash: '#owner=claim' });
+  assert.ok(!page.document.getElementById('owner-claim-card'), 'not before the server has said whether it has an owner');
   page.handle({ type: 'owner_state', has_owner: false });
-  const notice = page.chat.querySelector('.owner-unclaimed');
-  assert.ok(notice && notice.textContent.includes(T('chat_owner.notice')), 'a line in the chat says it');
-  assert.ok(notice.className.includes('app-line'), 'in the app\'s own voice, with its mark');
-  button(notice, T('chat_owner.claim_title')).click();
+  assert.strictEqual(page.ctx.location.hash, '', 'the address is plain again, so a reload does not open it');
+  assert.strictEqual(page.chat.textContent, '', 'and nothing is written in the chat');
   const dialog = page.document.getElementById('owner-claim-card');
   assert.ok(dialog && dialog.querySelector('.owner-claim-code').attrs.title === T('chat_owner.claim_code_hint'), 'Claim ownership opens, the code field with its hint');
   button(dialog, T('chat_owner.claim_button')).click();
@@ -230,7 +237,6 @@ test('claim ownership: only while the server has no owner; sends the code; the r
   page.handle({ type: 'owner_state', has_owner: true });
   const after = page.document.getElementById('owner-claim-card');
   assert.ok(after.textContent.includes(T('chat_owner.claim_has_owner')) && !after.querySelector('.owner-claim-code'), 'then no code field');
-  assert.ok(button(notice, T('chat_owner.claim_title')).disabled, "the chat line's button is spent");
   assert.ok(!page.document.body.textContent.includes('9f3a01bc77de4410'), 'the code is never drawn');
 });
 

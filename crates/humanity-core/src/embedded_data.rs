@@ -378,6 +378,8 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// parts, what the home's beds grow and how well it feeds, the plants set round it, its trim and pipe
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
+/// What grows in the example home of the home showcase (docs/design/home-showcase.md).
+pub const HOMES_EXAMPLE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/example.ron"));
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
 pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
 pub const HOMES_CLEAR_VESSELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/clear_vessels.ron"));
@@ -838,6 +840,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "safety/outside_help.json" => Some(OUTSIDE_HELP_JSON),
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
+        "homes/example.ron" => Some(HOMES_EXAMPLE_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
         "homes/stones.ron" => Some(HOMES_STONES_RON),
         "homes/clear_vessels.ron" => Some(HOMES_CLEAR_VESSELS_RON),
@@ -1539,6 +1542,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "abilities.csv",
     "governance/proposal_types.ron",
     "ship/household.ron",
+    "homes/example.ron",
     "homes/finishes.ron",
     "homes/stones.ron",
     "homes/clear_vessels.ron",

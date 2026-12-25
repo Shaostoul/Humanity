@@ -72,6 +72,10 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme, state: &mut GuiState) -
         (t("theme_page.colors.names.map_home_street"), &mut theme.map_home_street),
         (t("theme_page.colors.names.map_home_cloud"), &mut theme.map_home_cloud),
         (t("theme_page.colors.names.map_home_cloud_2"), &mut theme.map_home_cloud_2),
+        (t("theme_page.colors.names.map_road_done"), &mut theme.map_road_done),
+        (t("theme_page.colors.names.map_road_now"), &mut theme.map_road_now),
+        (t("theme_page.colors.names.map_road_next"), &mut theme.map_road_next),
+        (t("theme_page.colors.names.map_road_later"), &mut theme.map_road_later),
     ]);
     look.card(ui, t("theme_page.charts.map_sizes"), "", |ui| {
         changed |= look.slider(ui, t("theme_page.charts.map_orbit_width"), &mut theme.map_orbit_width, size("map_orbit_width"));

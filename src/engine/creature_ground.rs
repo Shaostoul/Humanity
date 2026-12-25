@@ -23,12 +23,20 @@ use humanity_systems::ai::{near, CreatureGround, NEAR_M, PLAYER_FEET_KEY};
 /// The walking numbers of creatures in the data store (data/crowd/creatures.ron, engine/registries.rs).
 pub(crate) const PARAMS_KEY: &str = "creature_walk";
 
-/// Where the player's feet are, in the home's metres: under the camera, which is the player on foot,
-/// or under where they left their body while the build editor or the character showroom has the
-/// camera. Never the player entity's Transform, which walking does not move (BUG-664).
+/// Where the player's eye is, in the home's metres: the camera, which is the player on foot, or where
+/// they left their body while the build editor or the character showroom has the camera. Never the
+/// player entity's Transform, which walking does not move (BUG-664).
+pub(crate) fn player_eye(state: &EngineState) -> Vec3 {
+    if state.gui_state.build.showroom_active {
+        state.home_frame().to_home(state.showroom_return_pos)
+    } else {
+        state.eye_home()
+    }
+}
+
+/// Where the player's feet are, in the home's metres (`player_eye`).
 pub(crate) fn player_feet(state: &EngineState) -> Vec3 {
-    let eye = if state.gui_state.build.showroom_active { state.home_frame().to_home(state.showroom_return_pos) } else { state.eye_home() };
-    eye - Vec3::Y * state.controller.eye_height()
+    player_eye(state) - Vec3::Y * state.controller.eye_height()
 }
 
 /// Put this frame's ground into the data store, or take it out when no creature needs it. Where the

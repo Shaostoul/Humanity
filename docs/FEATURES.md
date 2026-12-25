@@ -2231,16 +2231,21 @@ connected server, and both read the Follow line from one file.
 - Data: `data/devlog/follow.json` (where to follow the releases; `tests/page_parity_lint.rs` holds both apps to it)
 - Tests: `src/gui/pages/devlog_tests.rs`, `src/gui/widgets/update_card.rs` (its tests), `scripts/tests/front-door-web.test.js` (11, 11b)
 
-### Roadmap (where HumanityOS is going, by theme)
+### Roadmap (where HumanityOS is going)
+A path to fly along (2026-12-25, docs/design/roadmap-flight.md): every item of the roadmap is a world, alive
+when it is finished, half finished while it is built, a globe of lines while it is to come. Press one for its
+plain line, Read more for the whole text; the wheel, a drag, the arrow keys, the buttons and Done, Now, Next,
+Later move along it. As a list (kept) shows the same as plain text, and so does a window too small for the path.
+
 `data/roadmap.json`, written from docs/ROADMAP.md by `scripts/roadmap-to-json.js` (the list the maintainers
-build from): the newest three update cards at the top with Every update (the Devlog), how much is done, a
+build from), each item with an icon, a short name and one plain line by key. The list: the newest three update cards at the top with Every update (the Devlog), how much is done, a
 filter by status, the Right now queue, each theme with its progress (its header folds it) and Recently
 shipped. On both apps since 2026-12-17: the desktop's Roadmap page reads the same file, re-read when it
 changes on disk, and the website's page took its words from en.json (`roadmap.*`), which it had written in
 English in its script until then.
-- Desktop: `src/gui/pages/roadmap.rs` (in the Humanity row)
+- Desktop: `src/gui/pages/roadmap.rs` and `src/gui/pages/roadmap/`, the shared look in `src/gui/widgets/space.rs` and `cut_box.rs`
 - Web: `web/pages/roadmap.html`, `web/pages/roadmap-app.js`
-- Data: `data/roadmap.json` (`tests/page_parity_lint.rs` holds both apps to it)
+- Data: `data/roadmap.json` (`tests/page_parity_lint.rs` holds both apps to it), `data/gui/worlds.json` and `data/gui/pictures/` (drawn by `scripts/gen-space-pictures.js`)
 - Tests: `src/gui/pages/roadmap_tests.rs`, `scripts/tests/front-door-web.test.js` (11c)
 
 ### Mission (why HumanityOS exists, and where the work stands)

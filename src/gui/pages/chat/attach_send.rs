@@ -627,6 +627,10 @@ pub(crate) const CANNOT_CLEAN_TAG: &str = "\u{1}cannot-clean\u{1}";
 /// The Attach picker chose `path`: its attach step opens (chat/attach_step.rs), which shows what is
 /// hidden in it and sends it on Send (the worker reads it).
 pub(super) fn start_attach(state: &mut GuiState, path: &std::path::Path) {
+    if let Some(words) = crate::gui::home_look::stays_here(state, &path.to_string_lossy()) {
+        state.shell.pending_notices.push(words.to_string());
+        return;
+    }
     // A DM file over the person's private file limit goes straight to the other person's device
     // instead of being refused (device-to-device big files, files-showcase.md answer 10).
     match super::attach_step::route_pick(state, path) {

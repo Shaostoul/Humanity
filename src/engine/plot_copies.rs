@@ -299,7 +299,7 @@ impl PlotCopies {
 
 /// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
 /// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
-/// own camera, or the showcase pin `standing_homes` is "0".
+/// own camera, a home is looked at by itself (engine/home_look.rs `by_itself`), or the showcase pin `standing_homes` is "0".
 ///
 /// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
@@ -316,6 +316,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
     let seen = Seen { eye, view: &view, to_render };
     let maps = state.gui_state.tools.maps.was_open;
+    let alone = crate::engine::home_look::by_itself(&state.gui_state);
     let detail = crate::engine::zone_view::detail(state);
     // The homes this game draws whole, which stand on the first ring.
     let around = state.zone_view.far.copies.rings.first().map_or(0, |(cells, _)| cells.around());
@@ -324,9 +325,9 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
-    let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
+    let world = zv.world_rings().filter(|_| drawn && !maps && !alone && !renderer.copies.off);
     // The dry-stone walls' stones near the eye, and the lawns' grass and flowers, go in the same list, and first: they
-    // are nearer than any far home.
+    // are nearer than any far home. A home looked at by itself has them too.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
     if !maps {
         let back = to_render.back();

@@ -1459,7 +1459,8 @@ of people that need a new server for a mothership so they can have a home, even 
 **Before Flood Day nobody chooses** (the operator, 2026-12-24). Flood Day is the day people are invited. Until then one setting of the
 server refuses every claim and every move, and its answers say `open: false`. The map on Your home, in the app and on the website, can be
 looked at, and in place of its offers stands the hens' sign: "Sorry, not yet! Homes open on Flood Day. Until then the hens are
-checking every single one for comfy spots." A page that is told nothing takes it for closed, so a home is never offered by mistake. The
+checking every single one for comfy spots." A page that is told nothing takes it for closed, so a home is never offered by mistake.
+A person's own world, played alone, has no such day: every home there is theirs to move to at once. The
 sign's words are `flood_day.*` in `data/i18n/en.json`, and its hens and their meadow are files in `data/gui/pictures/`.
 
 ### 10.4 The floor map

@@ -137,6 +137,20 @@ fn the_picker_open_over_a_home_whose_garden_would_announce_raises_no_toast_until
     assert!(f.flowering_days() > before, "a page over an entered world leaves it running");
 }
 
+/// A COPY OF A HOME SAYS NOTHING (2026-12-25, seen in the game: "15 of your beds and towers are flowering", of an example home's
+/// garden): the garden that announces at home is silent while a copy is looked round, and holds nothing back to say afterwards.
+#[test]
+fn the_garden_of_a_copy_looked_round_says_nothing() {
+    for (mut gui, says) in [(GuiState::default(), 1), (crate::engine::home_look::tests::looking(), 0)] {
+        let mut f = Frames::new();
+        gui.shell.active_page = GuiPage::None;
+        f.run(&mut gui, true, 30);
+        assert!(gui.world.world_running && f.flowering_days() > 0.0, "the garden grows in both");
+        assert_eq!(toasts_saying(&gui, POLLEN), says, "{:?}", gui.shell.toasts.iter().map(|t| &t.text).collect::<Vec<_>>());
+        assert!(gui.chat.held_world_notices.is_empty(), "{:?}", gui.chat.held_world_notices);
+    }
+}
+
 /// A save put on the world while it is held (the picker's preview of another character) drops
 /// what the world before it said while held, and its own "while you were away" waits for Enter
 /// too: the person hears about the world they enter, not the one the picker showed first.

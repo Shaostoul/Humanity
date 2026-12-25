@@ -33,6 +33,7 @@
     "card_width": 540,
     "widgets": [
       "where",
+      "show",
       "status",
       "needs",
       "crops",

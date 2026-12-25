@@ -103,6 +103,8 @@ pub(crate) struct FarPlots {
     checked: Option<Instant>,
     /// The floor materials that carry the present pictures.
     bound: BTreeSet<usize>,
+    /// Whether they were given the table with no homes on it (engine/home_look.rs `by_itself`).
+    bare: bool,
     /// The homes that stand on them near the eye (rung 3c), of the same bake.
     pub copies: PlotCopies,
     /// For the probe report: how many pictures, their memory, how long the bake took, and why it
@@ -217,15 +219,20 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
 }
 
 /// Give each ring floor's material its table and the pictures, once each bake (`look_materials`, the
-/// zone view's, made as its patches are first built).
+/// zone view's, made as its patches are first built), and again when a home is looked at by itself, whose ring shows no other.
 pub(crate) fn bind(state: &mut EngineState) {
+    let bare = crate::engine::home_look::by_itself(&state.gui_state);
     let ZoneViewState { far, look_materials, .. } = &mut state.zone_view;
     let renderer = &mut gpu!(state).renderer;
+    if std::mem::replace(&mut far.bare, bare) != bare {
+        far.bound.clear();
+    }
     let Some((floors, pictures)) = &far.ready else { return };
     for (id, &m) in look_materials.iter() {
         let Some(floor) = ring_of(id).and_then(|i| floors.get(i)) else { continue };
         if far.bound.insert(m) {
-            renderer.set_plot_floor(m, floor.width, floor.height, &floor.texels, pictures);
+            let texels = if bare { std::borrow::Cow::Owned(floor.bare()) } else { std::borrow::Cow::Borrowed(&floor.texels) };
+            renderer.set_plot_floor(m, floor.width, floor.height, &texels, pictures);
         }
     }
 }
