@@ -111,6 +111,28 @@
       "blender": "5.3.1",
       "bytes": 1078080
     },
+    "book_box": {
+      "script": "6b393b61d7c13d52",
+      "triangles": 5380,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.594,
+        1.58,
+        0.49
+      ],
+      "row_size_m": [
+        0.58,
+        1.58,
+        0.49
+      ],
+      "blender": "5.3.1",
+      "bytes": 871400
+    },
     "bookshelf": {
       "script": "bf70bee107dcd803",
       "triangles": 11324,
@@ -132,6 +154,49 @@
       ],
       "blender": "5.3.1",
       "bytes": 1446732
+    },
+    "cafe_chair": {
+      "script": "a3c365b3c1d0fd3c",
+      "triangles": 2568,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        0.42,
+        0.839,
+        0.42
+      ],
+      "row_size_m": [
+        0.42,
+        0.84,
+        0.42
+      ],
+      "blender": "5.3.1",
+      "bytes": 659356
+    },
+    "cafe_table": {
+      "script": "4eed7abcbb81104c",
+      "triangles": 4568,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "orm"
+      ],
+      "size_m": [
+        0.72,
+        2.42,
+        0.72
+      ],
+      "row_size_m": [
+        0.72,
+        2.42,
+        0.72
+      ],
+      "blender": "5.3.1",
+      "bytes": 442364
     },
     "ceramic_printer": {
       "script": "e181dd28aa890617",
@@ -372,6 +437,28 @@
       "blender": "5.3.1",
       "bytes": 380660
     },
+    "market_stall": {
+      "script": "def7a31fd1c768d1",
+      "triangles": 13276,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2.4,
+        2.537,
+        1.579
+      ],
+      "row_size_m": [
+        2.4,
+        2.54,
+        1.58
+      ],
+      "blender": "5.3.1",
+      "bytes": 1751184
+    },
     "metal_printer": {
       "script": "fc36fc4ac1a5d8e7",
       "triangles": 10040,
@@ -479,6 +566,50 @@
       ],
       "blender": "5.3.1",
       "bytes": 291916
+    },
+    "parasol": {
+      "script": "0e38e35d1be39ce1",
+      "triangles": 4744,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        2.399,
+        0.547,
+        2.399
+      ],
+      "row_size_m": [
+        2.4,
+        0.55,
+        2.4
+      ],
+      "blender": "5.3.1",
+      "bytes": 592664
+    },
+    "picnic_table": {
+      "script": "4636356586a6f8d2",
+      "triangles": 6624,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.8,
+        0.882,
+        1.5
+      ],
+      "row_size_m": [
+        1.8,
+        0.89,
+        1.5
+      ],
+      "blender": "5.3.1",
+      "bytes": 1698008
     },
     "plastic_printer": {
       "script": "6285b59de8193edd",
@@ -741,6 +872,28 @@
       ],
       "blender": "5.3.1",
       "bytes": 525616
+    },
+    "street_bench": {
+      "script": "dad25f0a221f03f0",
+      "triangles": 4284,
+      "px": 1024,
+      "pictures": [
+        "base",
+        "normal",
+        "orm"
+      ],
+      "size_m": [
+        1.8,
+        0.85,
+        0.64
+      ],
+      "row_size_m": [
+        1.8,
+        0.85,
+        0.64
+      ],
+      "blender": "5.3.1",
+      "bytes": 1191112
     },
     "trunk_power": {
       "script": "f55b8a82a8af614d",

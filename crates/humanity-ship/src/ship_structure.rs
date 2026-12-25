@@ -2769,6 +2769,11 @@ impl ShipStructure {
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
         // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
+        // Where the homes round your own stand on its plot's edges: no hedge of yours goes there.
+        let walled = finishing.as_ref().and_then(|_| self.home_plot()).map_or_else(Vec::new, |_| {
+            let z = &self.zones[home_idx];
+            crate::home_fence::Lines::of(self).taken(z.origin, &z.body)
+        });
         let (runs, index) = (self.corridor_runs(), ZoneIndex::of(self));
         let at = index.on(self);
         for (zi, z) in self.zones.iter().enumerate() {
@@ -2784,7 +2789,7 @@ impl ShipStructure {
             let mut cuts = self.shell_cuts_by(&at, zi, &runs);
             cuts.extend(neighbours.zone_cuts(zi));
             // Its floor open where a lift or a stair of the zone below comes up through it.
-            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(at, zi), finishing.as_ref());
+            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(at, zi), finishing.as_ref().map(|f| (f, if zi == home_idx { &walled[..] } else { &[] })));
             for (v, i, c, mt) in m.floors {
                 out.floors.push((shift_verts(v, o), i, c, mt));
             }
@@ -4447,9 +4452,10 @@ mod storey_fields_tests {
             // middle, so that the homes facing it across the street park clear of them (the odd rows' homes,
             // 2026-12-23; they were 37e68f8b0b75726f and 989f885efea7fbad). Then each lamp said its own
             // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
-            // and 69b36635f1747589).
-            "7eab6266b044637d",
-            "dae1ec2a6e661815",
+            // and 69b36635f1747589). Then its four garden lamps stood on posts (BUG-791, 2026-12-25; they were
+            // 7eab6266b044637d and dae1ec2a6e661815).
+            "760b331c039eabaf",
+            "d53be522f0c00a8d",
         ];
         let moved: Vec<String> = now
             .iter()

@@ -246,6 +246,11 @@
             (a: (0.0, 34.0), b: (13.0, 34.0), height: 2.0, material: 3, openings: [
                 (kind: Door, at: 6.0, width: 1.0, sill: 0.0, height: 1.9, style: "swing", open_dist: 1.2, locked: false, auto_open: true, control_panel: false, locks: []),
             ], thickness: Some(0.06), layers: [], part: Fence),
+            // Its lamp posts, each lamp at its head (`lights`).
+            (a: (16.95, 36.5), b: (17.05, 36.5), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (6.95, 37.6), b: (7.05, 37.6), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (2.95, 29.0), b: (3.05, 29.0), height: 2.3, material: 1, thickness: Some(0.1)),
+            (a: (23.95, 31.0), b: (24.05, 31.0), height: 2.3, material: 1, thickness: Some(0.1)),
         ],
         floors: [
             // One roof over the house and the barn, its ridge along both.

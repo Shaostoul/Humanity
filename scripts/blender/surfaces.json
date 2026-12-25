@@ -38,6 +38,19 @@
     "screen_glass": {"color": [0.01, 0.02, 0.03], "rough": 0.1},
     "amber_lit": {"color": [0.95, 0.42, 0.06], "rough": 0.4, "glow": 2.0},
     "clear_glass": {"color": [0.4, 0.46, 0.44], "rough": 0.04, "clear": 0.07},
-    "seam": {"color": [0.05, 0.05, 0.055], "rough": 0.7}
+    "seam": {"color": [0.05, 0.05, 0.055], "rough": 0.7},
+    "canvas_white": { "color": [0.888, 0.839, 0.73], "rough": 0.9, "bump": { "size_m": [0.03, 0.03, 0.03], "height_m": 0.0012 } },
+    "canvas_coral": { "color": [0.839, 0.138, 0.089], "rough": 0.9, "bump": { "size_m": [0.03, 0.03, 0.03], "height_m": 0.0012 } },
+    "canvas_sun": { "color": [0.939, 0.539, 0.048], "rough": 0.9, "bump": { "size_m": [0.03, 0.03, 0.03], "height_m": 0.0012 } },
+    "canvas_mint": { "color": [0.254, 0.617, 0.434], "rough": 0.9, "bump": { "size_m": [0.03, 0.03, 0.03], "height_m": 0.0012 } },
+    "canvas_sky": { "color": [0.162, 0.445, 0.73], "rough": 0.9, "bump": { "size_m": [0.03, 0.03, 0.03], "height_m": 0.0012 } },
+    "paint_sky": { "color": [0.117, 0.392, 0.658], "rough": 0.38, "vary": { "amount": 0.06, "size_m": 0.15 } },
+    "paint_sun": { "color": [0.905, 0.491, 0.042], "rough": 0.38, "vary": { "amount": 0.06, "size_m": 0.15 } },
+    "paint_coral": { "color": [0.776, 0.122, 0.08], "rough": 0.38, "vary": { "amount": 0.06, "size_m": 0.15 } },
+    "apple_red": { "color": [0.491, 0.016, 0.019], "rough": 0.3 },
+    "orange_peel": { "color": [0.855, 0.216, 0.009], "rough": 0.45 },
+    "leaf_green": { "color": [0.107, 0.296, 0.04], "rough": 0.6 },
+    "bread_crust": { "color": [0.515, 0.195, 0.042], "rough": 0.75 },
+    "petal_white": { "color": [0.922, 0.905, 0.839], "rough": 0.7 }
   }
 }
