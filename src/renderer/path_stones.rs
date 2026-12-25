@@ -1,15 +1,20 @@
-//! STONES LAID IN A PATH, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"):
-//! what data/marks/paths.ron says, checked and packed for the shader (assets/shaders/pbr/87-path-stones.wgsl),
-//! which works every stone out where it lies. Which paths there are this frame is engine/marks.rs.
+//! STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing
+//! stones"): what data/marks/paths.ron says, checked and packed for the shader
+//! (assets/shaders/pbr/87-path-stones.wgsl), which works every stone out where it lies.
 //!
-//! NO PICTURE and nothing kept: a path is 13 rows at the end of the marks' buffer, made again every frame. It
-//! is drawn at any distance, for a far one costs the same few sums as a near one. Nothing is sent: the stones
-//! come from the file and the glow from the ship's hour, so everybody aboard sees the same.
+//! EVERY STREET OF EVERY RING, and no list of them (the operator, 2026-12-24: "let's just do the whole ship, not
+//! just the town. That way when we fly around everything looks stunning"). The streets stand on a regular lattice,
+//! as their lamps do (humanity_ship::street_lamps), so the shader is given the lattice as it lies from the eye, once a
+//! frame, and works out from it which sidewalk a spot is on: the one underfoot and the one overhead at the same cost.
+//! Nothing is sent: the stones come from the file, a town's pattern from its number and the glow from the ship's
+//! hour, so everybody aboard sees the same.
 //!
-//! BUDGET (stated before it was built): under 0.1 ms of graphics time standing on the path, next to nothing
-//! where there is none; no video memory of its own.
+//! BUDGET (stated before it was built): under 0.1 ms of graphics time, with a whole ring in view too; no video
+//! memory of its own beside some seventy rows at the end of the marks' buffer, made again every frame.
 
-use glam::{Quat, Vec3};
+use glam::Vec3;
+use humanity_ship::home_variety::seed_of;
+use humanity_ship::ship_gen::RingGrid;
 use humanity_ship::sunline::Sunline;
 use serde::Deserialize;
 
@@ -33,21 +38,41 @@ pub struct Stones {
     pub glow: Vec<([f32; 3], f32)>,
     pub nits: f32,
     pub halves_h: f32,
+    pub held: f32,
     pub by_day: [f32; 3],
     pub bed: [f32; 3],
     pub bed_hides: f32,
     pub proud: f32,
+    /// Of an average square that holds a stone (`sums`), worked out once when the file is read.
+    #[serde(skip)]
+    pub sums: [f32; 4],
 }
 
-/// One path, a row of the file's `laid`. Metres of the ship: along it and across it.
+/// The two kinds of street a ring has: along it, between two blocks, and round it, between two rows of homes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Street {
+    Main,
+    Round,
+}
+
+/// One sidewalk of every street of its kind, a row of the file's `sidewalks`: how far across the street its middle
+/// is, as a lamp's row is (data/ship/street_lamps.ron), and its own pattern, or its town's.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Sidewalk {
+    pub street: Street,
+    pub middle_m: f32,
+    pub wide_m: f32,
+    #[serde(default)]
+    pub pattern: Option<Pattern>,
+}
+
+/// What a town may be dealt, a row of the file's `deals`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Laid {
+pub struct Deal {
     pub stones: String,
     pub pattern: Pattern,
-    pub from: (f32, f32),
-    pub long_m: f32,
-    pub wide_m: f32,
     pub thick: (f32, f32),
 }
 
@@ -56,20 +81,48 @@ pub struct Laid {
 #[serde(deny_unknown_fields)]
 pub struct Paths {
     pub stones: Vec<Stones>,
-    pub laid: Vec<Laid>,
+    pub sidewalks: Vec<Sidewalk>,
+    pub towns: u32,
+    pub deals: Vec<Deal>,
 }
 
-/// The most paths there can be: every pixel of the ground asks each whether it lies there.
-pub const MOST: usize = 16;
-/// Rows of the buffer a path takes (`PATH_ROWS` in the shader), and the glow colors a kind can have.
-pub const ROWS: usize = 13;
+/// One ring as it lies from the eye: its fore end, metres along (what lies ahead of the eye is more), and how far
+/// round its floor from the lowest point the eye is.
+#[derive(Debug, Clone, Copy)]
+pub struct RingHere<'a> {
+    pub from_m: f64,
+    pub round_m: f64,
+    pub grid: &'a RingGrid,
+}
+
+/// Where the eye is among the rings of the ship: itself, the way along the ship and straight down from the axis, in the
+/// render frame; how far it is from the axis; and the ship's day with its hour.
+#[derive(Debug, Clone)]
+pub struct Here<'a> {
+    pub eye: Vec3,
+    pub along: Vec3,
+    pub down: Vec3,
+    pub out_m: f64,
+    pub rings: Vec<RingHere<'a>>,
+    pub day: &'a Sunline,
+    pub hour: f32,
+}
+
+/// The most sidewalks a ring can have to a street and its neighbor: every pixel of a floor asks each.
+const MOST_SIDEWALKS: usize = 8;
+/// How many glow colors a kind can have, and how many rows of the buffer it takes.
 const COLORS: usize = 4;
+const KIND_ROWS: usize = 5 + COLORS;
+/// The shader's PATH_HALO, PATH_HALO_WIDE and PATH_BED: a test compares the light the shader makes with these sums.
+const HALO: f32 = 0.3;
+const HALO_WIDE: f32 = 0.2;
+const BED: f32 = 0.18;
 
 impl Stones {
     fn check(&self) -> Result<(), String> {
         let shares = self.by_day.iter().chain(&self.bed).chain(self.glow.iter().flat_map(|(c, s)| c.iter().chain([s])));
-        if shares.chain([&self.bed_hides, &self.proud]).any(|v| !(0.0..=1.0).contains(v)) {
-            return Err("glow, by_day, bed, bed_hides and proud go from 0 to 1".into());
+        if shares.chain([&self.bed_hides, &self.proud, &self.held]).any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("glow, held, by_day, bed, bed_hides and proud go from 0 to 1".into());
         }
         let (least, most) = self.stone_m;
         if !(0.01..=0.5).contains(&self.cell_m) || !(least > 0.0 && least <= most && most <= self.cell_m) {
@@ -85,12 +138,12 @@ impl Stones {
         Ok(())
     }
 
-    /// How much of its glow is left at `hour` (a 24-hour dial), 0 to 1: full while the day's light falls on it,
-    /// then half as much every `halves_h`.
+    /// How much of its glow is left at `hour` (a 24-hour dial), 0 to 1: full while the day's light falls on it, then
+    /// down to `held` of it, half of the way every `halves_h`, and there until the next day fills it.
     pub fn glow_left(&self, day: &Sunline, hour: f32) -> f32 {
         let lit = day.light_at(hour).lux / day.day.lux.max(1.0e-3);
         let dark_h = (hour - (day.dusk_h - day.ramp_h * 0.5)).rem_euclid(24.0);
-        lit.max(0.5f32.powf(dark_h / self.halves_h)).min(1.0)
+        lit.max(self.held + (1.0 - self.held) * 0.5f32.powf(dark_h / self.halves_h)).min(1.0)
     }
 
     /// The average glow color.
@@ -98,95 +151,165 @@ impl Stones {
         std::array::from_fn(|i| self.glow.iter().map(|(c, s)| c[i] * s).sum())
     }
 
-    /// Of an average square that holds a stone: the share it covers, that times how bright it glows, and how
-    /// unlike each other squares are (the mean square over the square of the mean). The sums of `path_stone`.
-    fn means(&self) -> [f32; 3] {
+    /// Of an average square that holds a stone: the share it covers; the light it sends with its halo; that and what
+    /// the bed takes up; and how unlike each other squares are (the mean square over the square of the mean). The sums
+    /// of `path_stone` and `path_halo` in the shader.
+    fn add_up(&self) -> [f32; 4] {
         const N: usize = 12;
         let mid = |i: usize| (i as f32 + 0.5) / N as f32;
+        let wide = HALO_WIDE * self.cell_m;
         let (mut area, mut light, mut square) = (0.0, 0.0, 0.0);
         for i in 0..N * N * N {
             let (a, b, g) = (mid(i % N), mid(i / N % N), mid(i / N / N));
             let r = (self.stone_m.0 + (self.stone_m.1 - self.stone_m.0) * a * a * a) * 0.5 + 0.0015 * b;
-            let covers = std::f32::consts::PI * r * r * (0.65 + 0.35 * b) / (self.cell_m * self.cell_m);
-            let sends = covers * (0.18 + 0.82 * g * g);
+            let round = r * r * (0.65 + 0.35 * b);
+            let covers = std::f32::consts::PI * round / (self.cell_m * self.cell_m);
+            let halo = HALO * (0.6667 * r * wide + wide * wide * 0.16667) / round;
+            let sends = covers * (0.18 + 0.82 * g * g) * (1.0 + halo);
             area += covers;
             light += sends;
             square += sends * sends;
         }
         let n = (N * N * N) as f32;
-        [area / n, light / n, square / n / (light / n).powi(2)]
+        [area / n, light / n, light / n * (1.0 + BED), square / n / (light / n).powi(2)]
+    }
+
+    /// Its rows for the shader, with this much of its glow left.
+    fn rows(&self, left: f32) -> [[f32; 4]; KIND_ROWS] {
+        let with = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
+        let c = self.color();
+        let mut out = [[0.0; 4]; KIND_ROWS];
+        out[0] = [self.cell_m, self.stone_m.0, self.stone_m.1, light::units(self.nits, c) * left];
+        out[1] = with(self.bed, self.bed_hides);
+        out[2] = with(self.by_day, self.proud);
+        out[3] = self.sums;
+        out[4] = with(c, 0.0);
+        let mut upto = 0.0;
+        for (k, row) in out[5..].iter_mut().enumerate() {
+            let (c, share) = self.glow[k.min(self.glow.len() - 1)];
+            upto += share;
+            *row = with(c, upto);
+        }
+        out
     }
 }
 
 impl Paths {
     /// What the file holds, or what is wrong with it.
     pub fn parse(text: &str) -> Result<Self, String> {
-        let p: Self = ron::from_str(text).map_err(|e| e.to_string())?;
-        for (i, s) in p.stones.iter().enumerate() {
+        let mut p: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        for i in 0..p.stones.len() {
+            let s = &p.stones[i];
             s.check().map_err(|e| format!("{}: {e}", s.id))?;
             if p.stones[..i].iter().any(|o| o.id == s.id) {
                 return Err(format!("{} is there twice", s.id));
             }
+            p.stones[i].sums = s.add_up();
         }
-        if p.laid.len() > MOST {
-            return Err(format!("{} paths: there can be {MOST}", p.laid.len()));
+        if p.sidewalks.len() > MOST_SIDEWALKS {
+            return Err(format!("{} sidewalks: there can be {MOST_SIDEWALKS}", p.sidewalks.len()));
         }
-        for l in &p.laid {
-            let (least, most) = l.thick;
-            if p.of(l).is_none() {
-                return Err(format!("no stones are called {}", l.stones));
+        if p.sidewalks.iter().any(|s| !(0.1..=8.0).contains(&s.wide_m) || !(0.0..=20.0).contains(&s.middle_m)) {
+            return Err("a sidewalk's wide_m goes from 0.1 to 8, and its middle_m from 0 to 20".into());
+        }
+        if !(1..=64).contains(&p.towns) || p.deals.is_empty() {
+            return Err("towns goes from 1 to 64, and there is one deal or more".into());
+        }
+        for d in &p.deals {
+            let (least, most) = d.thick;
+            if p.kind(d).is_none() {
+                return Err(format!("no stones are called {}", d.stones));
             }
-            if ![l.from.0, l.from.1].iter().all(|v| v.is_finite()) || !(3.0..=500.0).contains(&l.long_m) || !(0.5..=8.0).contains(&l.wide_m) || !(0.0 <= least && least <= most && most <= 0.95) {
-                return Err(format!("the path from {:?}: long_m goes from 3 to 500, wide_m from 0.5 to 8, and thick from 0 up to 0.95", l.from));
+            if !(0.0 <= least && least <= most && most <= 0.95) {
+                return Err(format!("{}'s thick goes from 0 up to 0.95", d.stones));
             }
         }
         Ok(p)
     }
 
-    /// The stones a path is laid with.
-    pub fn of(&self, l: &Laid) -> Option<&Stones> {
-        self.stones.iter().find(|s| s.id == l.stones)
+    /// Which kind of stones a deal is of.
+    fn kind(&self, d: &Deal) -> Option<usize> {
+        self.stones.iter().position(|s| s.id == d.stones)
+    }
+
+    /// Which deal each town of ring `ring` has, from the lowest point of its floor on round: by its number alone, so it
+    /// is the same for everybody, and never its neighbor's while there are three or more to deal. The first ring's first
+    /// town, where the game starts, has the first.
+    fn dealt(&self, ring: usize) -> Vec<usize> {
+        let (towns, n) = (self.towns as usize, self.deals.len());
+        let mut out: Vec<usize> = Vec::with_capacity(towns);
+        for t in 0..towns {
+            let seed = seed_of(&["sidewalks", &ring.to_string(), &t.to_string()]);
+            let first = if (ring, t) == (0, 0) { 0 } else { (seed % n as u64) as usize };
+            // The last one lies next to the first.
+            let taken = |d: usize| out.last() == Some(&d) || (t > 0 && t + 1 == towns && out[0] == d);
+            out.push((0..n).map(|k| (first + k) % n).find(|d| !taken(*d)).unwrap_or(first));
+        }
+        out
+    }
+
+    /// Everything the shader is told this frame (87-path-stones.wgsl says what each row holds). Empty: no sidewalks.
+    pub fn rows(&self, here: &Here) -> Vec<[f32; 4]> {
+        if self.sidewalks.is_empty() || here.rings.is_empty() {
+            return Vec::new();
+        }
+        let (rings, each) = (here.rings.len(), self.sidewalks.len());
+        let walks_at = 3 + 2 * rings;
+        let towns_at = walks_at + 3 * each * rings;
+        let kinds_at = towns_at + self.towns as usize * rings;
+        let mut out = Vec::with_capacity(kinds_at + KIND_ROWS * self.stones.len());
+        out.push(here.eye.extend(here.out_m as f32).to_array());
+        out.push(here.along.extend(rings as f32).to_array());
+        out.push(here.down.extend(each as f32).to_array());
+        for (i, r) in here.rings.iter().enumerate() {
+            let g = r.grid;
+            let ends = [r.from_m + g.margin_m, r.from_m + g.length_m - g.margin_m].map(|m| m as f32);
+            out.push([ends[0], ends[1], g.radius_m as f32, (walks_at + 3 * each * i) as f32]);
+            out.push([g.blocks as f32, self.towns as f32, (towns_at + self.towns as usize * i) as f32, 0.0]);
+        }
+        for r in &here.rings {
+            out.extend(self.sidewalks.iter().flat_map(|s| s.rows(r)));
+        }
+        for i in 0..rings {
+            out.extend(self.dealt(i).into_iter().map(|d| {
+                let d = &self.deals[d];
+                let kind = kinds_at + KIND_ROWS * self.kind(d).unwrap_or(0);
+                [kind as f32, d.pattern as u32 as f32, d.thick.0, d.thick.1]
+            }));
+        }
+        out.extend(self.stones.iter().flat_map(|s| s.rows(s.glow_left(here.day, here.hour))));
+        out
     }
 }
 
-/// How boldly a regular pattern is drawn, 0 to 1, for an eye `over_m` above it. Looked down on from a balcony or
-/// in flight, its bands would fill the view with more than five strong stripes, which can harm some people
-/// (docs/reference/findings/2026-12-23-flash-and-pattern-limits.md, B5). So there they ease off, and come back
-/// from so high that the path is a small part of the view.
-pub fn bold(pattern: Pattern, over_m: f32, wide_m: f32) -> f32 {
-    if pattern == Pattern::Drifts {
-        return 1.0;
+impl Sidewalk {
+    /// The first of these on a ring: how far along the ring from its fore end and round it from the floor's lowest point
+    /// its middle is, then half its length. A Main street is cut by the streets that cross it, and they by it.
+    fn first(&self, g: &RingGrid) -> (f64, f64, f64) {
+        let across = f64::from(self.middle_m);
+        match self.street {
+            Street::Main => {
+                let half = (g.pair_pitch_m - g.round_path_m) / 2.0;
+                (g.round_path_x(0) + g.round_path_m + half, across - g.path_around_m / 2.0, half)
+            }
+            Street::Round => (g.round_path_x(0) + across, g.block_pitch_m / 2.0, (g.block_pitch_m - g.path_around_m) / 2.0),
+        }
     }
-    let step = |a: f32, b: f32| {
-        let t = ((over_m.abs() - a) / (b - a)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
-    1.0 - 0.88 * step(2.1, 3.0) * (1.0 - step(1.8 * wide_m, 3.0 * wide_m))
-}
 
-/// A path's rows for the shader (87-path-stones.wgsl says what each holds): `at` where it starts, on its middle
-/// line, and its turn (+Y up, +Z along), in the render frame; `left` of its glow; the eye there too.
-pub fn rows(s: &Stones, l: &Laid, at: (Vec3, Quat), left: f32, eye: Vec3) -> [[f32; 4]; ROWS] {
-    let over = (at.1.inverse() * (eye - at.0)).y;
-    let c = s.color();
-    let [area, light, spread] = s.means();
-    let mut out = [[0.0; 4]; ROWS];
-    out[0] = [at.0.x, at.0.y, at.0.z, l.wide_m * 0.5];
-    out[1] = at.1.to_array();
-    out[2] = [l.long_m, l.pattern as u32 as f32, bold(l.pattern, over, l.wide_m), s.proud];
-    out[3] = [s.cell_m, s.stone_m.0, s.stone_m.1, light::units(s.nits, c) * left];
-    out[4] = [l.thick.0, l.thick.1, 0.0, 0.0];
-    out[5] = [s.bed[0], s.bed[1], s.bed[2], s.bed_hides];
-    out[6] = [s.by_day[0], s.by_day[1], s.by_day[2], 0.0];
-    out[7] = [area, light, spread, 0.0];
-    out[8] = [c[0], c[1], c[2], 0.0];
-    let mut upto = 0.0;
-    for k in 0..COLORS {
-        let (c, share) = s.glow[k.min(s.glow.len() - 1)];
-        upto += share;
-        out[9 + k] = [c[0], c[1], c[2], upto];
+    fn rows(&self, r: &RingHere) -> [[f32; 4]; 3] {
+        let g = r.grid;
+        let (along, round, half) = self.first(g);
+        // From the eye to the nearest one, and which that is.
+        let near = |at: f64, eye: f64, apart: f64| {
+            let n = ((eye - at) / apart).round();
+            ((at + n * apart - eye) as f32, n as f32)
+        };
+        let (to_along, n_along) = near(along, -r.from_m, g.pair_pitch_m);
+        let (to_round, n_round) = near(round, r.round_m, g.block_pitch_m);
+        let runs_along = if self.street == Street::Main { 1.0 } else { 0.0 };
+        let pattern = self.pattern.map_or(-1.0, |p| p as u32 as f32);
+        [[to_along, to_round, g.pair_pitch_m as f32, g.block_pitch_m as f32], [half as f32, self.wide_m * 0.5, runs_along, pattern], [n_along, n_round, 0.0, 0.0]]
     }
-    out
 }
 
 #[cfg(test)]

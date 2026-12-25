@@ -90,7 +90,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("87-street-lamps.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"))),
     // Stains, scorches and prints on whatever lies under them (2026-12-23, renderer/surface_marks.rs).
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
-    // Glowing stones laid in a path (2026-12-24, renderer/path_stones.rs).
+    // Glowing stones in the sidewalks (2026-12-24, renderer/path_stones.rs).
     ("87-path-stones.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"))),
     // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
     ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),

@@ -1,22 +1,38 @@
 //! Tests of path_stones.rs and of its shader, 87-path-stones.wgsl, run as it is by the shader interpreter: the
-//! file's mistakes are named, the glow follows the ship's day, a path is as bright from far off as from near,
-//! and its patterns stay inside the limit on strong stripes from any height. `snapshot_glow_stones` draws the
-//! path on a graphics card (`just snapshot glow_stones`, or GitHub's pictures.yml).
+//! file's mistakes are named, the sidewalks lie on the ship's streets, neighboring towns differ, the glow lasts the
+//! night, a sidewalk is as bright from far off as from near, one overhead passes the pixels smoothly, everybody sees
+//! the same stones, and the patterns stay inside the limit on strong stripes. `snapshot_glow_stones` draws a ring's
+//! streets on a graphics card (`just snapshot glow_stones`, or GitHub's pictures.yml).
 
 use super::*;
 use crate::renderer::exposure::curve::Look;
 use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
 use crate::renderer::tone_curve::tone_curve;
+use humanity_ship::ring_plots::{world_plan, world_ship};
+use humanity_ship::ship_gen::ShipPlan;
 
 const SHIPPED: &str = humanity_core::embedded_data::MARKS_PATHS_RON;
 const PART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"));
 
+fn data_dir() -> std::path::PathBuf {
+    std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+}
+
 fn the_day() -> Sunline {
-    Sunline::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the sunline reads")
+    Sunline::load(&data_dir()).expect("the sunline reads")
+}
+
+fn the_plan() -> ShipPlan {
+    world_plan(&data_dir()).expect("the world ship generates").0
 }
 
 fn shipped() -> Paths {
     Paths::parse(SHIPPED).expect("the shipped paths read")
+}
+
+/// The shipped file's sidewalk of this kind of street.
+fn walk(p: &Paths, street: Street) -> Sidewalk {
+    *p.sidewalks.iter().find(|s| s.street == street).expect("one lies there")
 }
 
 /// From the text's `from` up to its next `to`.
@@ -27,33 +43,31 @@ fn cut(text: &'static str, from: &str, to: &str) -> &'static str {
 
 /// The shader's part with what it calls. With `rows` it reads those instead of the buffer, which the
 /// interpreter has none of.
-fn shader(rows: Option<&[[f32; 4]; ROWS]>) -> String {
+fn shader(rows: Option<&[[f32; 4]]>) -> String {
     let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
     let cover = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"));
     let mut part = PART.to_string();
     if let Some(rows) = rows {
-        let read = "return bitcast<vec4<f32>>(surface_marks[i]);";
-        assert_eq!(part.matches(read).count(), 1, "path_row reads the buffer in one place");
         let all: Vec<String> = rows.iter().map(|r| format!("vec4<f32>({:?}, {:?}, {:?}, {:?})", r[0], r[1], r[2], r[3])).collect();
-        part = part.replace(read, &format!("var rows = array<vec4<f32>, {ROWS}>({}); return rows[i];", all.join(", ")));
+        for (read, instead) in [
+            ("return bitcast<vec4<f32>>(surface_marks[i]);", format!("var rows = array<vec4<f32>, {}>({}); return rows[i];", rows.len(), all.join(", "))),
+            ("let have = surface_marks[0];", "let have = vec4<u32>(0u, 0u, 1u, 0u);".to_string()),
+        ] {
+            assert_eq!(part.matches(read).count(), 1, "the part reads the buffer there: {read}");
+            part = part.replace(read, &instead);
+        }
     }
     [
         "@group(0) @binding(14) var<storage, read> surface_marks: array<vec4<u32>>;\n",
         cut(patterns, "const LATTICE_HASH_KX", "// FBM"),
         cut(cover, "struct Covered {", "// `v` turned"),
-        cut(cover, "fn cover_turned", "\n}\n"),
-        "\n}\n",
         &part,
     ]
     .concat()
 }
 
-/// The shipped stones in a path of `pattern`, 5.6 m wide and 74 m long along +Z from the origin, seen from `over_m` up.
-fn path(pattern: Pattern, over_m: f32) -> (Laid, [[f32; 4]; ROWS]) {
-    let p = shipped();
-    let laid = Laid { pattern, long_m: 74.0, wide_m: 5.6, ..p.laid[0].clone() };
-    let packed = rows(p.of(&laid).unwrap(), &laid, (Vec3::ZERO, Quat::IDENTITY), 1.0, Vec3::Y * over_m);
-    (laid, packed)
+fn v2(a: f32, b: f32) -> Value {
+    Value::vec(&[a, b])
 }
 
 fn dice(i: u32, k: u32) -> f32 {
@@ -66,80 +80,238 @@ fn dice(i: u32, k: u32) -> f32 {
 #[test]
 fn the_shipped_file_reads_and_a_broken_one_says_why() {
     let p = shipped();
-    assert!(!p.laid.is_empty());
+    assert!(!p.sidewalks.is_empty() && p.stones.iter().all(|s| s.sums[0] > 0.0));
     for (from, to, says) in [
-        ("cell_m: 0.034", "cell_m: 0.0", "cell_m"),
-        ("stone_m: (0.007, 0.032)", "stone_m: (0.007, 0.05)", "stone_m"),
+        ("id: \"aqua\", cell_m: 0.034", "id: \"aqua\", cell_m: 0.0", "aqua: cell_m"),
+        ("id: \"aqua\", cell_m: 0.034, stone_m: (0.007, 0.029)", "id: \"aqua\", cell_m: 0.034, stone_m: (0.007, 0.05)", "stone_m"),
         ("0.90), 0.04)", "0.90), 0.4)", "shares"),
-        ("halves_h: 8.0", "halves_h: 0.0", "halves_h"),
-        ("from: (108.5, -3.5), long_m: 32.5", "from: (108.5, -3.5), long_m: 0.5", "long_m"),
+        ("id: \"meadow\"", "id: \"aqua\"", "twice"),
+        ("middle_m: 7.0, wide_m: 2.0", "middle_m: 7.0, wide_m: 0.0", "wide_m"),
+        ("    towns: 8,", "    towns: 0,", "towns"),
+        ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
+        ("stones: \"ember\", pattern: Drifts, thick: (0.10, 0.92)", "stones: \"ember\", pattern: Drifts, thick: (0.95, 0.92)", "thick"),
     ] {
         assert_eq!(SHIPPED.matches(from).count(), 1, "{from}");
-        assert!(Paths::parse(&SHIPPED.replace(from, to)).unwrap_err().contains(says), "{to}");
+        let why = Paths::parse(&SHIPPED.replace(from, to)).unwrap_err();
+        assert!(why.contains(says), "{to}: {why}");
     }
-    assert!(Paths::parse(&SHIPPED.replace("stones: \"glow_stones\"", "stones: \"gravel\"")).unwrap_err().contains("gravel"));
 }
 
-/// They drink the day's light, glow brightest at dusk and fade all night, with no step at any minute.
+/// THEY STAY LIT ALL NIGHT (the operator, 2026-12-24: "they need to stay visible"): brightest at dusk, slowly down to
+/// about a third, there until morning, and no step at any minute.
 #[test]
-fn the_glow_follows_the_ships_day() {
+fn the_glow_lasts_the_night() {
     let day = the_day();
-    let p = shipped();
-    let s = &p.stones[0];
-    let at = |h: f32| s.glow_left(&day, h);
-    assert_eq!(at(12.0), 1.0, "full by day");
-    assert!(at(day.dusk_h) > 0.95, "and at dusk: {}", at(day.dusk_h));
-    let start = day.dusk_h - day.ramp_h * 0.5;
-    assert!((at(start + s.halves_h) - 0.5).abs() < 1.0e-3, "half after {} hours: {}", s.halves_h, at(start + s.halves_h));
-    for m in 0..1440 {
-        let (a, b) = (at(m as f32 / 60.0), at((m + 1) as f32 / 60.0));
-        assert!((a - b).abs() < 0.06 && a > 0.0, "minute {m}: {a} then {b}");
+    for s in &shipped().stones {
+        let at = |h: f32| s.glow_left(&day, h.rem_euclid(24.0));
+        assert_eq!(at(12.0), 1.0, "full by day");
+        assert!(at(day.dusk_h) > 0.9, "and at dusk: {}", at(day.dusk_h));
+        let (from, to) = (day.dusk_h + day.ramp_h, 24.0 + day.dawn_h - day.ramp_h);
+        let night: Vec<f32> = (0..=100).map(|i| at(from + (to - from) * i as f32 / 100.0)).collect();
+        assert!(night.windows(2).all(|w| w[1] <= w[0]), "it only fades");
+        assert!((0.3..0.4).contains(&night[100]), "about a third is left in the morning: {}", night[100]);
+        for m in 0..1440 {
+            let (a, b) = (at(m as f32 / 60.0), at((m + 1) as f32 / 60.0));
+            assert!((a - b).abs() < 0.06, "minute {m}: {a} then {b}");
+        }
     }
 }
 
-/// THE SAME LIGHT FROM NEAR AND FAR, straight down and at a slant: with a pixel far smaller than a stone, as wide
-/// as one, and many squares wide, the path sends what its stones add up to. Were they to differ, a dim band
-/// would walk along the path ahead of you.
+/// THE SIDEWALKS LIE ON THE STREETS THAT STAND: each of the ship's streets, whose places the ring's plan gives, has
+/// all of the file's sidewalks of its kind on its paving.
 #[test]
-fn a_path_is_as_bright_from_far_off_as_from_near() {
-    let (laid, packed) = path(Pattern::Drifts, 1.7);
-    let level = |packed: &[[f32; 4]; ROWS], pixel: [f32; 2], n: u32| {
-        let module = Evaluator::parse(&shader(Some(packed))).expect("the part parses");
+fn the_sidewalks_lie_on_the_streets_paving() {
+    let (plan, _, floor) = world_plan(&data_dir()).expect("the world ship generates");
+    let ship = world_ship(&data_dir()).expect("the world ship reads");
+    let g = &plan.rings[0].grid;
+    let p = shipped();
+    let (mut main, mut round) = (0, 0);
+    for z in ship.zones.iter().filter(|z| z.purpose == "street") {
+        // Along the ring from its fore end, and round it from the floor's lowest point.
+        let x0 = f64::from(z.origin.0) - floor.ends_x[0];
+        let (x1, z0) = (x0 + f64::from(z.body.width), f64::from(z.origin.2));
+        let round_of = |z: f64| floor.round_at(z);
+        let runs_along = z.body.width > z.body.depth;
+        let kind = if runs_along { Street::Main } else { Street::Round };
+        for w in p.sidewalks.iter().filter(|w| w.street == kind) {
+            let (along, at, _) = w.first(g);
+            let half = f64::from(w.wide_m) / 2.0;
+            let (middle, apart, from, to) = if runs_along {
+                main += 1;
+                (at, g.block_pitch_m, round_of(z0), round_of(z0 + f64::from(z.body.depth)))
+            } else {
+                round += 1;
+                // A verge on each side of it, which the street of a shared place is wider by.
+                (along, g.pair_pitch_m, x1 - (g.round_path_m - 2.0), x1)
+            };
+            let middle = middle + (((from + to) / 2.0 - middle) / apart).round() * apart;
+            assert!(middle - half > from - 0.01 && middle + half < to + 0.01, "{}: {w:?} lies from {:.2} to {:.2}, the paving from {from:.2} to {to:.2}", z.id, middle - half, middle + half);
+        }
+    }
+    assert!(main > 0 && round > 4, "{main} along the ring, {round} round it");
+}
+
+/// Neighboring towns never look the same, the last and the first of a ring too, and the game starts in the first deal.
+#[test]
+fn neighboring_towns_differ() {
+    let p = shipped();
+    assert_eq!(p.dealt(0)[0], 0);
+    let mut seen = std::collections::BTreeSet::new();
+    for ring in 0..50 {
+        let d = p.dealt(ring);
+        assert_eq!(d.len(), p.towns as usize);
+        for t in 0..d.len() {
+            assert_ne!(d[t], d[(t + 1) % d.len()], "ring {ring}, town {t}: {d:?}");
+        }
+        seen.extend(d);
+    }
+    assert_eq!(seen.len(), p.deals.len(), "every deal is dealt somewhere");
+}
+
+/// THE SAME LIGHT FROM NEAR AND FAR: with a pixel far smaller than a stone, as wide as one, and many squares wide,
+/// a sidewalk sends what its stones add up to. Were they to differ, a dim band would walk along it ahead of you.
+#[test]
+fn a_sidewalk_is_as_bright_from_far_off_as_from_near() {
+    let p = shipped();
+    let kind = p.stones[0].rows(1.0);
+    let half = [walk(&p, Street::Main).wide_m * 0.5, 34.0];
+    let level = |pattern: u32, pixel: [f32; 2], n: u32| {
+        let module = Evaluator::parse(&shader(Some(&kind))).expect("the part parses");
         let ev = Evaluator::new(&module);
-        let v = |a: f32, b: f32| Value::vec(&[a, b]);
         let (mut sent, mut wanted) = (0.0, 0.0);
         for i in 0..n {
-            let at = v((dice(i, 1) - 0.5) * 5.0, 10.0 + 50.0 * dice(i, 2));
-            let half = Value::F32(laid.wide_m * 0.5);
-            let share = ev.call("path_share", vec![Value::U32(0), at.clone(), half.clone(), v(pixel[0], pixel[1])]).expect("path_share runs").floats().unwrap()[0];
-            let Value::Composite(light) = ev.call("path_light", vec![Value::U32(0), at, half, v(pixel[0], 0.0), v(0.0, pixel[1]), Value::F32(1.0)]).expect("path_light runs") else { panic!("a struct") };
+            let at = v2((dice(i, 1) - 0.5) * 1.8, (dice(i, 2) - 0.5) * 60.0);
+            let town = Value::vec(&[0.0, 0.0, 0.12, 0.92]);
+            let share = ev.call("path_share", vec![town, Value::U32(pattern), at.clone(), v2(half[0], half[1]), v2(pixel[0], pixel[1]), Value::F32(0.3)]).expect("path_share runs").floats().unwrap()[0];
+            let args = vec![Value::U32(0), Value::F32(share), at, v2(pixel[0], 0.0), v2(0.0, pixel[1]), Value::F32(1.0), Value::Vector(vec![Value::I32(0), Value::I32(0)])];
+            let Value::Composite(light) = ev.call("path_light", args).expect("path_light runs") else { panic!("a struct") };
             sent += light[0].floats().unwrap()[..3].iter().sum::<f32>();
-            wanted += share * packed[7][1] * packed[8][..3].iter().sum::<f32>();
+            wanted += share * kind[3][2] * kind[4][..3].iter().sum::<f32>();
         }
         sent / wanted
     };
-    let cell = packed[3][0];
+    let cell = kind[0][0];
     std::thread::scope(|s| {
-        let runs = [([0.05, 0.05], 6000), ([0.35, 0.35], 6000), ([0.2, 0.7], 6000), ([0.9, 0.9], 3000), ([2.0, 2.0], 3000), ([0.5, 9.0], 3000)];
-        let all: Vec<_> = runs.map(|(cells, n)| (cells, s.spawn(move || level(&packed, cells.map(|c| c * cell), n)))).into_iter().collect();
-        for (cells, run) in all {
+        let runs = [([0.05, 0.05], 8000), ([0.35, 0.35], 6000), ([0.2, 0.7], 6000), ([0.9, 0.9], 4000), ([2.0, 2.0], 4000), ([0.5, 6.0], 4000), ([30.0, 30.0], 500)];
+        let all: Vec<_> = runs.iter().flat_map(|r| [(0, *r), (1, *r)]).map(|(pattern, (cells, n))| (pattern, cells, s.spawn(move || level(pattern, cells.map(|c| c * cell), n)))).collect();
+        for (pattern, cells, run) in all {
             let got = run.join().expect("it runs");
-            assert!((got - 1.0).abs() < 0.14, "a pixel {cells:?} squares wide sees {got} of the light there is");
+            assert!((got - 1.0).abs() < 0.17, "pattern {pattern}, a pixel {cells:?} squares wide: {got} of the light there is");
         }
     });
 }
 
-/// How much of a view of the path is covered by more than five pairs of light and dark, each a tenth of white
-/// apart (BT.1702-3, docs/reference/findings/2026-12-23-flash-and-pattern-limits.md, B5): on the darkest street,
-/// the path alone in view and the eye used to it, from `up` metres, `down` degrees down, `round` degrees off its way.
-fn striped(pattern: Pattern, [up, down, round]: [f32; 3], eased: bool) -> f32 {
+/// The eye `up` metres over the floor of the first ring, `along` it from its fore end and `round` it, with everything
+/// it is told: the axis along +X, straight down at the eye -Y.
+fn seen_from<'a>(plan: &'a ShipPlan, day: &'a Sunline, up: f64, along: f64, round: f64) -> Here<'a> {
+    let g = &plan.rings[0].grid;
+    Here { eye: Vec3::ZERO, along: Vec3::X, down: Vec3::NEG_Y, out_m: g.radius_m - up, rings: vec![RingHere { from_m: -along, round_m: round, grid: g }], day, hour: 0.0 }
+}
+
+/// What the floor sends at `along` and `round` from the eye, to a pixel `wide` metres wide, and the color it has there.
+fn floor_at(ev: &Evaluator, here: &Here, along: f64, round: f64, wide: f32) -> ([f32; 3], [f32; 3]) {
+    let radius = here.rings[0].grid.radius_m;
+    let (sin, cos) = (round / radius).sin_cos();
+    // With +X along and -Y down, round the ring is down x along: +Z.
+    let p = [along as f32, (here.out_m - radius * cos) as f32, (radius * sin) as f32];
+    let up = [0.0, cos as f32, -sin as f32];
+    let side = [0.0, sin as f32 * wide, cos as f32 * wide];
+    let v = |a: [f32; 3]| Value::vec(&a);
+    let base = Value::Composite(vec![v([0.4; 3]), v(up), Value::F32(0.0), Value::F32(0.8), Value::F32(1.0), v([0.04; 3])]);
+    let Value::Composite(laid) = ev.call("path_stones", vec![v(p), v(up), v(up), v([wide, 0.0, 0.0]), v(side), base]).expect("path_stones runs") else { panic!("a struct") };
+    let Value::Composite(on) = &laid[0] else { panic!("a struct") };
+    let three = |v: &Value| <[f32; 3]>::try_from(v.floats().unwrap()).unwrap();
+    (three(&laid[1]), three(&on[0]))
+}
+
+/// EVERYBODY SEES THE SAME STONES: a spot of Main Street has the same light and the same color for an eye that stands
+/// on it, one some way off and one on the far side of the ring, and the road beside it has none for any.
+#[test]
+fn everybody_sees_the_same_stones() {
+    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let g = &plan.rings[0].grid;
+    let w = walk(&p, Street::Main);
+    let (first, round, _) = w.first(g);
+    let (along, round) = (first + 5.0 * g.pair_pitch_m, round + 3.0 * g.block_pitch_m);
+    let eyes = [(1.7, along, round), (1.7, along - 431.0, round + 333.0), (40.0, along + 12.0, round - 0.5 * std::f64::consts::TAU * g.radius_m + 100.0)];
+    let mut lit = 0;
+    let told: Vec<Vec<([f32; 3], [f32; 3])>> = eyes.iter().map(|&(up, a, r)| {
+        let here = seen_from(&plan, &day, up, a, r);
+        let module = Evaluator::parse(&shader(Some(&p.rows(&here)))).expect("the part parses");
+        let ev = Evaluator::new(&module);
+        let turn = std::f64::consts::TAU * g.radius_m;
+        let to = |s: f64| (s - r) - ((s - r) / turn).round() * turn;
+        assert_eq!(floor_at(&ev, &here, along - a, to(round - f64::from(w.wide_m)), 0.002).0, [0.0; 3], "the road has none");
+        (0..60).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.002)).collect()
+    }).collect();
+    for i in 0..60 {
+        let near = told[0][i];
+        lit += u32::from(near.0[1] > 0.3 * p.stones[0].rows(1.0)[0][3] * 0.35);
+        // 431 m off, a number of 32 bits still tells a spot to a twentieth of a millimetre.
+        for k in 0..3 {
+            assert!((near.0[k] - told[1][i].0[k]).abs() < 0.12 * near.0[k].max(1.0e-4), "spot {i}: {near:?} and {:?}", told[1][i]);
+            assert!((near.1[k] - told[1][i].1[k]).abs() < 0.03, "spot {i}: {near:?} and {:?}", told[1][i]);
+        }
+    }
+    assert!(lit > 3, "the spots have stones among them: {lit}");
+    // Half a ring away it is to a millimetre or so: the same path, if not the same edge of a stone.
+    let sum = |t: &[([f32; 3], [f32; 3])]| t.iter().map(|s| s.0[1]).sum::<f32>();
+    assert!((sum(&told[2]) / sum(&told[0]) - 1.0).abs() < 0.35, "{} and {}", sum(&told[2]), sum(&told[0]));
+}
+
+/// THE LAND OVERHEAD IS A FINE NET THAT DOES NOT FLICKER. Seen from afar a sidewalk is thinner than a pixel. Along a
+/// line across the ring's round streets, the pixels together send what the sidewalks in them send, wherever the pixels
+/// happen to lie, and as the eye drifts a twentieth of a pixel a frame no pixel jumps.
+#[test]
+fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
+    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let g = &plan.rings[0].grid;
+    let here = seen_from(&plan, &day, 1.7, g.length_m / 2.0, 60.0);
+    let module = Evaluator::parse(&shader(Some(&p.rows(&here)))).expect("the part parses");
+    let kinds: Vec<_> = p.stones.iter().map(|s| s.rows(s.glow_left(&day, 0.0))).collect();
+    // The far side of the ring, in the middle of a block, and which town that is.
+    let blocks = g.blocks as f64;
+    let far = ((blocks / 2.0).floor() + 0.4) * g.block_pitch_m;
+    let town = &p.deals[p.dealt(0)[((((blocks / 2.0).floor() + 0.5) / blocks * f64::from(p.towns) + 0.5).floor()) as usize % p.towns as usize]];
+    let kind = kinds[p.kind(town).unwrap()];
+    // Drifts, melted into their average as the shader does.
+    let thick = 0.5 * (0.2 + 1.4 * { let t = (0.5f32 - 0.3) / 0.42; t * t * (3.0 - 2.0 * t) });
+    let share = town.thick.0 + (town.thick.1 - town.thick.0) * thick;
+    let of_street: f32 = p.sidewalks.iter().filter(|w| w.street == Street::Round).map(|w| w.wide_m).sum();
+    std::thread::scope(|s| {
+        for wide in [0.9f32, 4.1] {
+            let (module, here) = (&module, &here);
+            s.spawn(move || {
+                let ev = Evaluator::new(module);
+                let n = (g.pair_pitch_m * 2.0 / f64::from(wide)).round() as usize;
+                let step = g.pair_pitch_m * 2.0 / n as f64;
+                let line = |off: f64| -> Vec<f32> { (0..n).map(|i| floor_at(&ev, here, -300.0 + (i as f64 + off) * step, far - 60.0, wide).0[1]).collect() };
+                let wanted = 2.0 * of_street * share * kind[3][2] * kind[4][1] * kind[0][3] / step as f32;
+                let (mut before, mut most, mut peak) = (None::<Vec<f32>>, 0.0f32, 0.0f32);
+                for f in 0..21 {
+                    let now = line(f64::from(f) * 0.05);
+                    let all: f32 = now.iter().sum();
+                    assert!((all / wanted - 1.0).abs() < 0.12, "a pixel {wide} m wide, frame {f}: the line sends {} of what lies in it", all / wanted);
+                    peak = now.iter().fold(peak, |a, b| a.max(*b));
+                    if let Some(b) = &before {
+                        most = now.iter().zip(b).fold(most, |m, (x, y)| m.max((x - y).abs()));
+                    }
+                    before = Some(now);
+                }
+                assert!(peak > 0.0 && most < 0.16 * peak, "a pixel {wide} m wide jumps by {} of the brightest", most / peak);
+            });
+        }
+    });
+}
+
+/// How much of a view of a sidewalk `wide_m` wide is covered by more than five pairs of light and dark, each a tenth
+/// of white apart (BT.1702-3, docs/reference/findings/2026-12-23-flash-and-pattern-limits.md, B5): on the darkest street,
+/// the sidewalk alone in view and the eye used to it, from `up` metres, `down` degrees down, `round` degrees off its way.
+fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, round]: [f32; 3]) -> f32 {
     const W: usize = 128;
     const H: usize = 72;
-    let (laid, mut packed) = path(pattern, up);
-    if !eased {
-        packed[2][2] = 1.0;
-    }
-    let module = Evaluator::parse(&shader(Some(&packed))).expect("the part parses");
+    let half = [wide_m * 0.5, 37.0];
+    let module = Evaluator::parse(&shader(Some(kind))).expect("the part parses");
     let ev = Evaluator::new(&module);
     let ((sd, cd), (sr, cr)) = (down.to_radians().sin_cos(), round.to_radians().sin_cos());
     let nits = |x: usize, y: usize| {
@@ -151,21 +323,21 @@ fn striped(pattern: Pattern, [up, down, round]: [f32; 3], eased: bool) -> f32 {
         }
         let t = up / -rise;
         let (dx, dz) = ((ahead * sr + a * cr) * t, (ahead * cr - a * sr) * t);
-        if dx.abs() > laid.wide_m * 0.5 || !(0.0..=laid.long_m).contains(&(30.0 + dz)) {
+        if dx.abs() > half[0] || dz.abs() > half[1] {
             return 0.003;
         }
         let steep = -rise / (a * a + b * b + 1.0).sqrt();
         let (px, far) = (t / (H as f32 * 0.5), dx.hypot(dz).max(1.0e-3));
-        let wide = [(px * dz / far).hypot(px / steep * dx / far), (px * dx / far).hypot(px / steep * dz / far)];
-        let args = vec![Value::U32(0), Value::vec(&[dx, 30.0 + dz]), Value::F32(laid.wide_m * 0.5), Value::vec(&wide)];
+        let wide = v2((px * dz / far).hypot(px / steep * dx / far), (px * dx / far).hypot(px / steep * dz / far));
+        let args = vec![Value::vec(&[0.0, 0.0, deal.thick.0, deal.thick.1]), Value::U32(deal.pattern as u32), v2(dx, dz), v2(half[0], half[1]), wide, Value::F32(0.3)];
         let share = ev.call("path_share", args).expect("path_share runs").floats().unwrap()[0];
-        let c = &packed[8];
-        share * packed[7][1] * packed[3][3] * light::luminance([c[0], c[1], c[2]]) * light::LUX_PER_UNIT + 0.002
+        let c = &kind[4];
+        share * kind[3][2] * kind[0][3] * light::luminance([c[0], c[1], c[2]]) * light::LUX_PER_UNIT + 0.002
     };
     let seen: Vec<f32> = (0..W * H).map(|i| nits(i % W, i / W)).collect();
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
-    let gain = look.exposure_for(seen.iter().sum::<f32>() / seen.len() as f32) / light::LUX_PER_UNIT;
-    let shown: Vec<f32> = seen.iter().map(|n| tone_curve(n * gain)).collect();
+    let gain = look.exposure_for(seen.iter().sum::<f32>() / seen.len() as f32);
+    let shown: Vec<f32> = seen.iter().map(|n| tone_curve(n * gain / light::LUX_PER_UNIT)).collect();
     let mut marked = vec![false; W * H];
     let mut line = |n: usize, at: &dyn Fn(usize) -> usize| {
         // The peaks and valleys a tenth of white or more apart.
@@ -188,48 +360,60 @@ fn striped(pattern: Pattern, [up, down, round]: [f32; 3], eased: bool) -> f32 {
     marked.iter().filter(|m| **m).count() as f32 / marked.len() as f32
 }
 
-/// NO STRONG STRIPES. Swirls and waves are bands, so from every height they stay under 40% of the view; drawn at
-/// full strength from a balcony they would not, which shows that this can fail.
+/// NO STRONG STRIPES. Swirls and waves are bands. On a sidewalk of the shipped width they stay under 40% of the view from
+/// every height; on one as wide as the whole street they would not, which shows that this can fail.
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
-    let views = [[1.75, 45.0, 45.0], [2.4, 60.0, 45.0], [2.6, 90.0, 90.0], [4.0, 90.0, 90.0], [8.0, 75.0, 90.0], [14.0, 60.0, 90.0]];
+    let p = shipped();
+    let views = [[1.0, 20.0, 0.0], [1.2, 60.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.5, 90.0, 90.0], [4.0, 75.0, 90.0]];
+    let wide = p.sidewalks.iter().map(|w| w.wide_m).fold(0.0, f32::max);
+    let bands: Vec<&Deal> = p.deals[..2].iter().collect();
+    assert!(bands[0].pattern == Pattern::Swirls && bands[1].pattern == Pattern::Waves);
     std::thread::scope(|s| {
+        let kind = |d: &Deal| p.stones[p.kind(d).unwrap()].rows(1.0);
+        let full = s.spawn({ let k = kind(bands[0]); let d = bands[0]; move || striped(d, &k, 7.0, [3.5, 90.0, 90.0]) });
         let mut all = Vec::new();
-        for pattern in [Pattern::Swirls, Pattern::Waves] {
+        for d in bands {
             for view in views {
-                all.push((pattern, view, s.spawn(move || striped(pattern, view, true))));
+                let k = kind(d);
+                all.push((d, view, s.spawn(move || striped(d, &k, wide, view))));
             }
         }
-        let full = s.spawn(|| striped(Pattern::Swirls, [3.5, 90.0, 90.0], false));
-        for (pattern, view, run) in all {
+        for (d, view, run) in all {
             let got = run.join().expect("it runs");
-            assert!(got <= 0.4, "{pattern:?} from {view:?}: strong stripes over {:.0}% of the view", got * 100.0);
+            assert!(got <= 0.4, "{:?} from {view:?}: strong stripes over {:.0}% of the view", d.pattern, got * 100.0);
         }
-        assert!(full.join().expect("it runs") > 0.4, "at full strength from a balcony the limit is passed");
+        let full = full.join().expect("it runs");
+        assert!(full > 0.4, "over the whole street the limit is passed: {full}");
     });
 }
 
-/// THE PICTURE: the shipped path at midnight and at noon, from where a person stands on it, drawn by the shader
-/// itself on a graphics card. The paving round it is plain and the street's lamps are an even light.
+/// THE PICTURES: a ring's streets as the shader itself draws their stones, on a graphics card: along Main Street in the
+/// first town at dusk, midnight and noon, close by, and the ring overhead from the street and from high up. The land is
+/// plain, with paving where the streets lie, and the light on it even.
 #[test]
 #[ignore = "draws a picture on a graphics card: just snapshot glow_stones"]
 fn snapshot_glow_stones() {
     let Some(gpu) = crate::renderer::test_gpu::open(crate::renderer::test_gpu::Ask::new("glow stones")) else {
         return eprintln!("no graphics card: no picture");
     };
-    const SIZE: (u32, u32) = (1280, 720);
-    let day = the_day();
+    const SIZE: (u32, u32) = (1920, 1080);
+    let (plan, day, p) = (the_plan(), the_day(), shipped());
+    let g = &plan.rings[0].grid;
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
-    let p = shipped();
-    // Along +Z, as they lie one behind the other on the street.
-    let first = p.laid[0].from.0;
-    let draw = |name: &str, hour: f32, lux: f32, eye: Vec3, down: f32| {
-        let mut buffer: Vec<[f32; 4]> = vec![[0.0, 0.0, f32::from_bits(p.laid.len() as u32), f32::from_bits(1)]];
-        for l in &p.laid {
-            let s = p.of(l).unwrap();
-            buffer.extend(rows(s, l, (Vec3::Z * (l.from.0 - first), Quat::IDENTITY), s.glow_left(&day, hour), eye));
-        }
-        let how = [[eye.x, eye.y, eye.z, down.to_radians()], [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, 0.0]];
+    // From the crossing by the town centre: this far on along the street, across it from its start, and up.
+    let crossing = g.round_path_x(g.pairs / 2);
+    let draw = |name: &str, hour: f32, lux: f32, [on, across, up]: [f64; 3], turn: f32, down: f32| {
+        let mut here = seen_from(&plan, &day, up, crossing + on, across - g.path_around_m / 2.0);
+        here.hour = hour;
+        let mut buffer = vec![[0.0, 0.0, f32::from_bits(1), f32::from_bits(1)]];
+        buffer.extend(p.rows(&here));
+        let how = [
+            [turn.to_radians(), down.to_radians(), up as f32, g.radius_m as f32],
+            [SIZE.0 as f32, SIZE.1 as f32, light::units(lux, [1.0; 3]) / std::f32::consts::PI, 0.0],
+            [(crossing + on - g.round_path_x(0)) as f32, across as f32, g.pair_pitch_m as f32, g.block_pitch_m as f32],
+            [g.round_path_m as f32, g.path_around_m as f32, (g.margin_m - crossing - on) as f32, (g.length_m - g.margin_m - crossing - on) as f32],
+        ];
         let seen = run(&gpu, &buffer, &how, SIZE);
         let nits = seen.iter().map(|c| light::luminance([c[0], c[1], c[2]])).sum::<f32>() / seen.len() as f32 * light::LUX_PER_UNIT;
         let gain = look.exposure_for(nits);
@@ -239,32 +423,53 @@ fn snapshot_glow_stones() {
         });
         let path = format!("tests/snapshots/{name}.png");
         image::RgbaImage::from_raw(SIZE.0, SIZE.1, bytes.collect()).expect("a picture").save(&path).expect("it is written");
-        println!("{path}: {nits:.2} nits");
+        println!("{path}: {nits:.3} nits");
     };
-    let eye = Vec3::new(1.2, 1.75, 0.4);
-    draw("glow_stones_midnight", 0.0, 12.0, eye, 22.0);
-    draw("glow_stones_by_day", 12.0, day.day.lux, eye, 22.0);
-    draw("glow_stones_drifts", 0.0, 12.0, Vec3::new(1.2, 1.75, 33.0), 22.0);
-    draw("glow_stones_close", 0.0, 12.0, Vec3::new(0.0, 0.6, 9.0), 55.0);
+    let walking = [12.0, 5.6, 1.7];
+    draw("glow_stones_dusk", day.dusk_h, 60.0, walking, 0.0, 18.0);
+    draw("glow_stones_midnight", 0.0, 8.0, walking, 0.0, 18.0);
+    draw("glow_stones_noon", 12.0, day.day.lux, walking, 0.0, 18.0);
+    draw("glow_stones_close", 21.0, 8.0, [22.0, 7.0, 0.7], 0.0, 55.0);
+    draw("glow_stones_overhead", 0.0, 2.0, walking, 70.0, -22.0);
+    draw("glow_stones_from_high_up", 0.0, 2.0, [0.0, 4.0, 900.0], 60.0, 20.0);
 }
 
-/// What the eye sees of `buffer`'s paths (light in the render's units): `how` is where it stands and how far down it
-/// looks, then the picture's size and what falls on the ground over pi. Eight looks a pixel, as the game's frames add up.
-fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 2], (w, h): (u32, u32)) -> Vec<[f32; 4]> {
+/// What the eye sees of a ring's floor with `buffer`'s stones (light in the render's units): `how` is how it looks round
+/// and down, its height and the ring's radius; the picture's size and what falls on the ground over pi; where the eye is among
+/// the streets and how far apart they lie; how wide they are, and the ring's ends. Eight looks a pixel, as the game's
+/// frames add up.
+fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 4], (w, h): (u32, u32)) -> Vec<[f32; 4]> {
     use wgpu::util::DeviceExt;
     let src = shader(None)
         + "
-@group(1) @binding(0) var<uniform> how: array<vec4<f32>, 2>;
+@group(1) @binding(0) var<uniform> how: array<vec4<f32>, 4>;
 @group(1) @binding(1) var<storage, read_write> told: array<vec4<f32>>;
+// Along the ring +X, up +Y, round it +Z. A view 65 degrees high.
 fn way(xy: vec2<f32>) -> vec3<f32> {
-    let a = vec2<f32>(how[1].x * 0.5 - xy.x, how[1].y * 0.5 - xy.y) / (how[1].y * 0.62);
-    let c = cos(how[0].w);
-    let s = sin(how[0].w);
-    return vec3<f32>(a.x, a.y * c - s, c + a.y * s);
+    let a = vec2<f32>(xy.x - how[1].x * 0.5, how[1].y * 0.5 - xy.y) / (how[1].y * 0.785);
+    let ahead = cos(how[0].y) + a.y * sin(how[0].y);
+    let up = a.y * cos(how[0].y) - sin(how[0].y);
+    let c = cos(how[0].x);
+    let s = sin(how[0].x);
+    return normalize(vec3<f32>(ahead * c - a.x * s, up, ahead * s + a.x * c));
 }
+// Where that meets the floor: the eye is this far under the axis.
 fn ground(xy: vec2<f32>) -> vec3<f32> {
     let d = way(xy);
-    return how[0].xyz + d * (how[0].y / max(-d.y, 1.0e-4));
+    let out = how[0].w - how[0].z;
+    let a = max(d.y * d.y + d.z * d.z, 1.0e-9);
+    let b = -out * d.y;
+    let c = how[0].z * (2.0 * how[0].w - how[0].z);
+    let q = sqrt(b * b + a * c);
+    return d * select((q - b) / a, c / (b + q), b > 0.0);
+}
+fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
+    let at = vec2<f32>(p.x, round) + how[2].xy;
+    let l = at - floor(at / how[2].zw) * how[2].zw;
+    let paved = (l.x < how[3].x && l.x > 1.0 && l.x < how[3].x - 1.0) || (l.y < how[3].y && (l.y > 1.0 || l.x < how[3].x));
+    let n = value_noise(at * 0.13 + 50.0);
+    let slab = lattice_hash(vec2<i32>(floor(at)));
+    return select(vec3<f32>(0.10, 0.12, 0.07) + n * vec3<f32>(0.06, 0.05, 0.05), vec3<f32>(0.36, 0.355, 0.34) * (0.92 + 0.16 * slab), paved);
 }
 @compute @workgroup_size(8, 8) fn look(@builtin(global_invocation_id) id: vec3<u32>) {
     let w = u32(how[1].x);
@@ -272,13 +477,17 @@ fn ground(xy: vec2<f32>) -> vec3<f32> {
     var sum = vec3<f32>(0.0);
     for (var k = 0u; k < 8u; k = k + 1u) {
         let xy = vec2<f32>(id.xy) + vec2<f32>((f32(k) + 0.5) / 8.0, fract(f32(k) * 0.618 + 0.3));
-        let d = way(xy);
-        if (d.y > -0.002) { continue; }
         let p = ground(xy);
-        let plain = Covered(vec3<f32>(0.37, 0.35, 0.32), vec3<f32>(0.0, 1.0, 0.0), 0.0, 0.8, 1.0, vec3<f32>(0.04));
-        let s = path_stones(p, vec3<f32>(0.0, 1.0, 0.0), -normalize(d), ground(xy + vec2<f32>(1.0, 0.0)) - p, ground(xy + vec2<f32>(0.0, 1.0)) - p, plain);
+        if (p.x < how[3].z || p.x > how[3].w) { continue; }
+        let from_axis = vec2<f32>(p.y - (how[0].w - how[0].z), p.z);
+        let up = vec3<f32>(0.0, -from_axis / how[0].w);
+        let round = how[0].w * atan2(p.z, -from_axis.x);
+        let plain = Covered(land(p, round), up, 0.0, 0.8, 1.0, vec3<f32>(0.04));
+        let s = path_stones(p, up, -way(xy), ground(xy + vec2<f32>(1.0, 0.0)) - p, ground(xy + vec2<f32>(0.0, 1.0)) - p, plain);
         let n = normalize(s.on.normal + s.lean);
-        sum = sum + s.on.albedo * how[1].z * (0.6 + 0.4 * dot(n, normalize(vec3<f32>(0.5, 0.8, 0.3))) / 0.808) + s.sends;
+        let light = max(dot(n, normalize(up + vec3<f32>(0.5, 0.0, 0.4))), 0.0) * 1.19;
+        let shine = pow(max(dot(n, normalize(normalize(up + vec3<f32>(0.5, 0.0, 0.4)) - way(xy))), 0.0), 60.0) * (1.0 - s.on.roughness);
+        sum = sum + (s.on.albedo * light + shine) * how[1].z + s.sends;
     }
     told[id.y * w + id.x] = vec4<f32>(sum / 8.0, 1.0);
 }

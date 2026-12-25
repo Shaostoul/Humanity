@@ -3,8 +3,8 @@
 // before any light is added up, so a wet one shines and a print in snow has a shaded side.
 //
 // One storage buffer holds it all (group 0 binding 14):
-//   [0]            how many marks, how many kinds (0 marks: none of the marks' rows are read), how many paths of
-//                  stones and the row they start at (87-path-stones.wgsl), after all of the below
+//   [0]            how many marks, how many kinds (0 marks: none of the marks' rows are read), 1 when the
+//                  sidewalks have stones and the row theirs start at (87-path-stones.wgsl), after all of the below
 //   [1 .. 1025)    a table of 4,096 cells: a cell of 1 m, hashed, gives where its marks' numbers start and
 //                  how many there are (start << 8 | count)
 //   then           the kinds, 3 rows each, then the marks, 3 rows each, then the numbers, four to a row

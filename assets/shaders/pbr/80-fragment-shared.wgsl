@@ -763,7 +763,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var on_it = Covered(look.albedo, look.normal, s.metallic, look.roughness, 1.0, mix(vec3<f32>(look.back), look.albedo, s.metallic));
     let holds = cover_holds(material_type, out_alpha, screen_emitter);
     let footprint = max(length(s.wp_dx), length(s.wp_dy));
-    // Stones laid in it (87-path-stones.wgsl), then the stains and prints on it (87-marks.wgsl): not on people, who
+    // The stones of a sidewalk (87-path-stones.wgsl), then the stains and prints on it (87-marks.wgsl): not on people, who
     // move over them.
     var path = PathLaid(on_it, vec3<f32>(0.0), vec3<f32>(0.0));
     var marked = Marked(on_it, 0.0, vec3<f32>(0.0));

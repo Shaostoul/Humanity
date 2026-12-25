@@ -1,30 +1,65 @@
-// WHAT LIES IN THE PATHS (2026-12-24, docs/design/surface-marks.md, "Glowing stones"): pebbles that soak up
-// the day's light and glow through the night. Save this file and it shows at once. Colors are linear red,
-// green and blue, 0 to 1; places are the ship's own metres, as the homes' files use them.
+// WHAT LIES IN THE SIDEWALKS (2026-12-24, docs/design/surface-marks.md, "Glowing stones"): pebbles that soak up
+// the day's light and glow through the night, on every street of every ring of the ship. Save this file and it
+// shows at once. Colors are linear red, green and blue, 0 to 1.
 (
+    // THE KINDS OF STONES.
+    //   cell_m     there is room for one stone in every square of this size
+    //   stone_m    how long the smallest and the biggest are (most are small; none may be wider than its square)
+    //   glow       up to 4 colors, and what share of the stones has each (all together 1)
+    //   nits       how bright the brightest glow at dusk (a phone screen is about 500). Real glow stones are far
+    //              fainter and fade faster: a street lamp drowns them.
+    //   halves_h, held   the glow falls to `held` of that and stays there until morning, half of the way every
+    //              halves_h hours
+    //   by_day     what color they are by day, and `bed` what they lie in, which hides that much of the paving
+    //   proud      how far they stand out of the bed: the flatter you look, the more of them you see. 0 is level.
     stones: [
         (
-            id: "glow_stones",
-            // There is room for one stone in every square of this size, and stones go from the first size to the
-            // second (most are small). None may be wider than its square.
-            cell_m: 0.034, stone_m: (0.007, 0.032),
-            // The colors they glow in, and what share of the stones has each (all together 1).
+            id: "aqua", cell_m: 0.034, stone_m: (0.007, 0.029),
             glow: [ ((0.0, 0.62, 0.80), 0.62), ((0.01, 0.27, 0.95), 0.18), ((0.02, 0.90, 0.50), 0.16), ((0.45, 0.95, 0.90), 0.04) ],
-            // How bright the brightest glow at dusk, in nits (a phone screen is about 500), and in how many
-            // hours that halves. Real glow stones are far fainter and fade faster: a street lamp drowns them.
-            nits: 15.0, halves_h: 8.0,
-            // By day: pale stones in a dark bed, and how much of the paving the bed hides.
-            by_day: (0.42, 0.50, 0.47), bed: (0.04, 0.045, 0.05), bed_hides: 0.93,
-            // How far they stand out of the bed: the flatter you look, the more of them you see. 0 is level.
-            proud: 0.22,
+            nits: 15.0, halves_h: 2.0, held: 0.35,
+            by_day: (0.55, 0.60, 0.57), bed: (0.11, 0.12, 0.125), bed_hides: 0.92, proud: 0.22,
+        ),
+        (
+            id: "meadow", cell_m: 0.034, stone_m: (0.007, 0.029),
+            glow: [ ((0.05, 0.85, 0.22), 0.58), ((0.32, 0.88, 0.05), 0.22), ((0.0, 0.62, 0.45), 0.16), ((0.75, 0.95, 0.45), 0.04) ],
+            nits: 15.0, halves_h: 2.0, held: 0.35,
+            by_day: (0.57, 0.60, 0.50), bed: (0.115, 0.12, 0.105), bed_hides: 0.92, proud: 0.22,
+        ),
+        (
+            id: "violet", cell_m: 0.034, stone_m: (0.007, 0.029),
+            glow: [ ((0.30, 0.10, 0.95), 0.55), ((0.62, 0.12, 0.80), 0.22), ((0.05, 0.28, 0.95), 0.19), ((0.85, 0.70, 0.98), 0.04) ],
+            nits: 15.0, halves_h: 2.0, held: 0.35,
+            by_day: (0.57, 0.55, 0.61), bed: (0.115, 0.11, 0.13), bed_hides: 0.92, proud: 0.22,
+        ),
+        (
+            id: "ember", cell_m: 0.034, stone_m: (0.007, 0.029),
+            glow: [ ((0.95, 0.38, 0.04), 0.58), ((0.95, 0.62, 0.10), 0.24), ((0.90, 0.16, 0.10), 0.14), ((0.98, 0.88, 0.60), 0.04) ],
+            nits: 15.0, halves_h: 2.0, held: 0.35,
+            by_day: (0.62, 0.56, 0.49), bed: (0.13, 0.115, 0.10), bed_hides: 0.92, proud: 0.22,
         ),
     ],
-    // Where they lie: from a place (along the ship, across it), so many metres on along the ship and so wide.
+    // THE SIDEWALKS, by the kind of street: Main (they run along the ring, 8 m across) and Round (they run round it, 6 m
+    // across). middle_m is how far across the street, from its start, a sidewalk's middle is, and wide_m its width. The
+    // first metre of a Main street is grass and the rest paving; a Round one has a metre of grass on each side.
+    // A pattern is each town's own unless one stands here.
+    sidewalks: [
+        ( street: Main, middle_m: 7.0, wide_m: 2.0 ),
+        ( street: Round, middle_m: 1.4, wide_m: 0.7, pattern: Some(Drifts) ),
+        ( street: Round, middle_m: 4.6, wide_m: 0.7, pattern: Some(Drifts) ),
+    ],
+    // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
+    // neighbor's. The town the game starts in has the first.
     // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands).
     // `thick` is the share of the squares that hold a stone: where the pattern is thinnest and where it is thickest.
-    laid: [
-        // Main Street, the block by the town centre: whorls first, coming from the homes, then loose drifts.
-        ( stones: "glow_stones", pattern: Swirls, from: (75.0, -3.5), long_m: 32.5, wide_m: 5.6, thick: (0.10, 0.92) ),
-        ( stones: "glow_stones", pattern: Drifts, from: (108.5, -3.5), long_m: 32.5, wide_m: 5.6, thick: (0.10, 0.92) ),
+    towns: 8,
+    deals: [
+        ( stones: "aqua", pattern: Swirls, thick: (0.12, 0.92) ),
+        ( stones: "meadow", pattern: Waves, thick: (0.12, 0.92) ),
+        ( stones: "violet", pattern: Swirls, thick: (0.12, 0.92) ),
+        ( stones: "ember", pattern: Drifts, thick: (0.10, 0.92) ),
+        ( stones: "aqua", pattern: Waves, thick: (0.12, 0.92) ),
+        ( stones: "meadow", pattern: Swirls, thick: (0.12, 0.92) ),
+        ( stones: "violet", pattern: Drifts, thick: (0.10, 0.92) ),
+        ( stones: "ember", pattern: Swirls, thick: (0.12, 0.92) ),
     ],
 )

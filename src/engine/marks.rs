@@ -1,5 +1,5 @@
 //! WHAT MARKS A SURFACE (2026-12-23, docs/design/surface-marks.md): the prints people leave, the scorch
-//! under a fire, the wear a place has by its data and the glowing stones laid in its paths, gathered every frame round the player and handed to
+//! under a fire, the wear a place has by its data and the glowing stones in the ship's sidewalks, gathered every frame round the player and handed to
 //! the renderer (renderer/surface_marks.rs) in the render frame.
 //!
 //! For the picture only: prints are not saved and never sent (every player's game leaves its own under the
@@ -13,10 +13,9 @@ use serde::Deserialize;
 use crate::engine::animation::FigureKey;
 use crate::engine::state::EngineState;
 use crate::engine::tread::{GrassUnderfoot, Tread, Underfoot};
-use crate::renderer::path_stones::{self, Paths};
+use crate::renderer::path_stones::Paths;
 use crate::renderer::surface_marks::{level, Mark, MarkKind};
 use humanity_core::embedded_data::load_data_or_embedded;
-use humanity_ship::sunline::Sunline;
 
 pub(crate) const FOLDER: &str = "marks/";
 const KINDS: &str = "marks/kinds.ron";
@@ -352,26 +351,13 @@ pub(crate) fn run(state: &mut EngineState) {
         out.retain(|m| m.pos.distance_squared(eye) <= limit);
         out.truncate(most);
     }
-    let paths = paths(&files.paths, &at_rest, state.zone_view.world_day().zip(Some(state.zone_view.hour)), state.camera.effective_position());
+    let Some(files) = &state.marks.files else { return };
+    // Down on a planet the ship is far away.
+    let paths = if at_rest.body.is_none() { crate::engine::zone_view::sidewalks_here(state) } else { None };
+    let paths = paths.map(|here| files.paths.rows(&here)).unwrap_or_default();
     if let Some(g) = state.gpu.as_mut().filter(|g| g.renderer.world_built()) {
-        g.renderer.set_surface_marks(&out, kinds, &paths);
+        g.renderer.set_surface_marks(&out, &files.kinds, &paths);
     }
-}
-
-/// The paths of stones for the shader this frame: on the streets of the ship's ring, glowing as its `day` left them
-/// at this hour. None down on a planet, or in a ship without a ring.
-fn paths(all: &Paths, at: &Frames, day: Option<(&Sunline, f32)>, eye: Vec3) -> Vec<[[f32; 4]; path_stones::ROWS]> {
-    if at.body.is_some() || at.home.on.is_none() {
-        return Vec::new();
-    }
-    let one = |l: &path_stones::Laid| {
-        let stones = all.of(l)?;
-        // From its start on along the ship: the path's +Z is the ship's +X.
-        let turn = at.home.turn_at(l.from.1) * Quat::from_rotation_y(std::f32::consts::FRAC_PI_2);
-        let start = at.home.to_render(Vec3::new(l.from.0, 0.0, l.from.1));
-        Some(path_stones::rows(stones, l, (start, turn), day.map_or(0.0, |(d, hour)| stones.glow_left(d, hour)), eye))
-    };
-    all.laid.iter().filter_map(one).collect()
 }
 
 #[cfg(test)]

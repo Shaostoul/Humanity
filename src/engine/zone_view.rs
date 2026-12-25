@@ -530,6 +530,30 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     })
 }
 
+/// Where the eye is among the world ship's rings, for the stones in their sidewalks (renderer/path_stones.rs): the one
+/// it is in and those it sees from outside. None far from the ship, as the rings' own light is.
+pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::renderer::path_stones::Here<'_>> {
+    let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
+    let day = world.sunline.as_ref().ok()?;
+    let stands = Stands::of(&state.home_frame(), world).render;
+    let render_eye = state.camera.effective_position();
+    let eye = stands.back().point(render_eye.as_dvec3());
+    ring_seen_from(&world.rings, eye)?;
+    let out_m = eye.y.hypot(eye.z);
+    // On the axis itself any way is down.
+    let down = if out_m > 1.0e-3 { DVec3::new(0.0, eye.y, eye.z) / out_m } else { DVec3::NEG_Y };
+    let rings = world.rings.iter().filter(|r| r.floor.is_some() && r.grid.blocks > 0);
+    Some(crate::renderer::path_stones::Here {
+        eye: render_eye,
+        along: (stands.turn * DVec3::X).as_vec3(),
+        down: (stands.turn * down).as_vec3(),
+        out_m,
+        rings: rings.map(|r| crate::renderer::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid }).collect(),
+        day,
+        hour: state.zone_view.hour,
+    })
+}
+
 /// Pixels a radian of the view, down the screen: how large a metre looks from a metre away. More than the
 /// screen's own where a rig asks for the hull further off (`hull_detail`).
 fn px_per_rad(state: &EngineState) -> f64 {
@@ -743,11 +767,6 @@ impl ZoneViewState {
         let l = w.lamps.as_ref().ok()?.clone();
         let paint = far_plots::from_afar(w.looks.of(&l.post.look));
         Some((l, paint, w.rings.iter().filter_map(|r| Some((r.grid.clone(), r.floor?))).collect()))
-    }
-
-    /// The world ship's day; None while there is no ship or its file did not read.
-    pub(crate) fn world_day(&self) -> Option<&Sunline> {
-        self.loaded.as_ref()?.result.as_ref().ok()?.sunline.as_ref().ok()
     }
 
     /// The fence round the herds' grass; None while there is no ship or its file did not read.
