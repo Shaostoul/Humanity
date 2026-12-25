@@ -251,6 +251,9 @@
             "cpu.present",
             "cpu.shadow_near", "cpu.shadow_local", "cpu.film_blur", "cpu.impostors",
             "cpu.look",
+            // cpu.hand_in: the passes finished on other cores, sent together (renderer/hand_in.rs): the wait for the last of them
+            // and the submit (2026-12-25).
+            "cpu.hand_in",
         ],
         locked: true,
         base_frac: 0.25,

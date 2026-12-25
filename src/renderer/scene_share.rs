@@ -246,7 +246,7 @@ impl Renderer {
                 shared.begin(&mut pass);
                 parts.iter().for_each(|part| ours(&mut pass, part));
             }
-            self.queue.submit(std::iter::once(encoder.finish()));
+            self.queue.hand_in(encoder);
             return;
         }
         // A web page has one hand, and its graphics handles stay with the thread that made them.
@@ -305,7 +305,7 @@ impl Renderer {
             }
             let _ = finished[i].set(encoder.finish());
         });
-        self.queue.submit(finished.into_iter().filter_map(OnceLock::into_inner));
+        self.queue.hand_in_finished(finished.into_iter().filter_map(OnceLock::into_inner).collect());
     }
 }
 

@@ -888,7 +888,7 @@ impl Renderer {
                     self.draw_patch_cards_sun(&mut pass);
                 }
             }
-            self.queue.submit(std::iter::once(senc.finish()));
+            self.queue.hand_in(senc);
         }
 
         let mut encoder = self
@@ -1825,7 +1825,7 @@ impl Renderer {
             self.run_emission_pass(&mut encoder, view, f);
         }
 
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// The fullscreen depth-aware cloud composite draw (Wave D slice 1b).

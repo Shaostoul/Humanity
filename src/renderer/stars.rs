@@ -34,6 +34,7 @@
 //! the shader-mirrored math is locked by [`halo_tangent_frame`] and
 //! [`halo_falloff`]. Toggle: Settings > Graphics > "Star halos".
 
+use super::hand_in::TakesWork;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
 use std::collections::HashMap;
@@ -665,7 +666,7 @@ impl StarRenderer {
     /// visibility toggle + the 0..2 intensity slider. The intensity is a
     /// uniform, so changes apply live; the write is skipped while the value
     /// is unchanged, making a per-frame call nearly free.
-    pub fn set_glow_style(&mut self, queue: &wgpu::Queue, show: bool, intensity: f32) {
+    pub fn set_glow_style(&mut self, queue: &impl TakesWork, show: bool, intensity: f32) {
         self.show_glow = show;
         if let Some(g) = &mut self.glow {
             if (g.intensity - intensity).abs() > f32::EPSILON {
@@ -739,7 +740,7 @@ impl StarRenderer {
     /// picture's height in pixels (`star_light`, in `true_sun.x`).
     pub fn update_camera(
         &self,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         camera: &super::camera::Camera,
         sky_rot: glam::Quat,
         fades: super::sky_frame::SkyFades,

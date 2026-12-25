@@ -759,6 +759,10 @@ humanity-ship = { path = "crates/humanity-ship", default-features = false, featu
 humanity-terrain = { path = "crates/humanity-terrain", default-features = false, features = ["test-support"] }
 humanity-systems = { path = "crates/humanity-systems", default-features = false, features = ["test-support"] }
 humanity-first = { path = "crates/humanity-first", features = ["test-support"] }
+# wgpu's own device with no card behind it (2026-12-25, src/renderer/hand_in_tests.rs): it checks and orders work as for a real
+# one and runs the copies, so the order of a frame's writes and passes is tested on GitHub, which has no graphics card. Test
+# builds only; the same wgpu as the app's, nothing downloaded.
+wgpu = { version = "30", features = ["noop"] }
 # GeoTIFF reading for the terrain data build tools (examples/ only, never in
 # the shipped binary): decodes the NOAA ETOPO 2022 float32 elevation tiles.
 tiff = "0.11"

@@ -932,7 +932,7 @@ impl Renderer {
             });
             imp.draw(&mut pass, &self.camera_bind_group, &instances, count);
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 

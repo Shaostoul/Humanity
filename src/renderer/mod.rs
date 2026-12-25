@@ -182,6 +182,8 @@ pub mod plant_impostors;
 pub mod copies;
 /// Which things each view draws: only what is in it (2026-12-25, docs/design/concurrency-roadmap.md).
 pub mod in_view;
+/// The frame's writes and passes, kept in order, finished on other cores and sent together (2026-12-25).
+pub mod hand_in;
 /// A buffer of the card's written by several cores at once (2026-12-25).
 pub mod rows;
 /// The scene's solid things, handed to the graphics card from as many cores as there are (2026-12-25).
@@ -385,7 +387,8 @@ pub const WEATHER_MAP_MIPS: u32 = 10;
 
 pub struct Renderer {
     pub device: wgpu::Device,
-    pub queue: wgpu::Queue,
+    /// The one queue, in the frame's own order (hand_in.rs): what is handed in goes to the card together.
+    pub queue: hand_in::FrameQueue,
     surface: Option<wgpu::Surface<'static>>, // None while a phone app is away (surface.rs)
     config: wgpu::SurfaceConfiguration,
     /// A present-mode change waiting for the start of the next frame (see
@@ -1939,8 +1942,8 @@ impl Renderer {
 
         let eyes = exposure::Eyes::new(&device, meter_pass);
         Self {
+            queue: hand_in::FrameQueue::new(&device, queue),
             device,
-            queue,
             surface,
             config,
             depth_texture,

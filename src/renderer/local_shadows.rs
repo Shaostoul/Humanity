@@ -41,6 +41,7 @@
 //! all reuse"): with reuse off the ranking starts fresh every frame. The atlas texture itself is a
 //! resource made once per level, not a result.
 
+use super::hand_in::TakesWork;
 use super::exposure::curve::LUX_PER_UNIT;
 use super::light::{falloff, luminance, RoomLight};
 use super::*;
@@ -1024,7 +1025,7 @@ impl FastPath {
     }
 
     /// Write this frame's view matrices and caster instances, growing a buffer that is too small.
-    fn upload(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, views: &[[f32; 16]], instances: &[[f32; 16]]) {
+    fn upload(&mut self, device: &wgpu::Device, queue: &impl TakesWork, views: &[[f32; 16]], instances: &[[f32; 16]]) {
         let n_views = views.len() as u64;
         if n_views > self.view_cap {
             self.view_cap = n_views.next_power_of_two();
@@ -2345,7 +2346,7 @@ impl Renderer {
         }
         draws += partial_draws;
         lap(4, &mut mark);
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
         lap(5, &mut mark);
         drop(local_cost);
 

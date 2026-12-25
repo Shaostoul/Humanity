@@ -247,8 +247,10 @@ The order of the passes is code, not data, and is not something to mod.
   `scene_draw.rs:533` and `overlay_draw.rs`; noticed while writing this, not verified at runtime).
 - **The camera screens show no planet or clouds** (the `SceneOnly` reason above); a per-camera cloud
   history is a later rung of [in-world-screens.md](in-world-screens.md).
-- **Many encoders and submits a frame.** Most passes create their own command encoder and submit it;
-  nothing measured here says what that costs.
+- **Many encoders, few submits (2026-12-25).** Most passes create their own command encoder and hand it in to the frame's queue
+  (`renderer/hand_in.rs`), which finishes them on other cores and sends them together, in the order they came. What reaches
+  for the bare queue instead (a readback, the pages, a texture) makes a submit of its own;
+  [concurrency-roadmap.md](concurrency-roadmap.md), "Step 2 in detail".
 
 ## 7. What is next
 
