@@ -222,7 +222,7 @@ Wired and shielded, like every line of the ship.
    - **Known limits.** An account that is erased, or a plot an admin frees, takes down everything on that plot, a housemate's
      things too. If the connection is lost between the server's answer and the game's "I have them", the pieces stand on Bo's own plot
      at his next arrival although he has their materials already.
-2. **A home for two** (written 2026-12-25, not yet seen in the game): the shared room between two homes back to back, from
+2. **A home for two** (written 2026-12-25; first seen in the game that day, with its far half near black): the shared room between two homes back to back, from
    `data/homes/joined.ron`, walked into in the game. One working before many. How it works:
    - **Each home carries its half** on its own ground: two walls, half a roof up to the line between the plots, its lamps, and no fence on
      the line. One half turned half round is the other, as the two homes are. So the person's own home is saved with its half like
@@ -233,6 +233,12 @@ Wired and shielded, like every line of the ship.
      room themselves stays where it stands.
    - **The furniture is the whole room's**, on both sides of the line, in the rows of whoever built it: a table for eight, a counter
      and a stove, two sofas, a low table, a rug and books. A modder moves a chair in the file.
+   - **Its light is one room's**: one box for the bounced light over both halves, with both halves' windows, and none of the home
+     behind's in it (`room_boxes`, `room_openings` in `src/engine/room_gi.rs`; `src/engine/neighbour_rooms.rs`). As two rooms, one a home,
+     the player's half ended in a wall at the line and nothing past it took any light from this side. The lamps over the far half have their
+     panels, as every lamp of an open home you are in does (`src/engine/frame_build_gizmos.rs`). Not seen in the game since.
+   - **The roof does not match yet.** The home behind wears the half gable of its plot's finish. Your own home wears its design's
+     plain slab until its person picks a roof, and so does its half of the room: from outside one half is a slope and the other flat.
    - **The home behind** is its kind's first house while the room stands, whatever the ship dealt it, for that is the house the
      room fits. A garden with a tree or a bed where the room stands gives way to the kind's usual one.
    - **Both homes are open to the person**, with no permit: they walk out of their own door, over the line and in at the other.
@@ -245,7 +251,8 @@ Wired and shielded, like every line of the ship.
 6. **The other designs**, and side by side.
 7. **The garage below**, and the trunks tied together.
 
-**What it costs to draw** is measured at rung 2. The middle for ten is one building of about 500 m2 with seven rooms, drawn as a home's
+**What it costs to draw**: at rung 2, from inside the room 20.2 ms on the graphics card for the whole scene at 2560 x 1387 on an RTX 4070 with
+everything at its best, and 23.9 ms from the garden in front of it (2026-12-25). The middle for ten is one building of about 500 m2 with seven rooms, drawn as a home's
 house is, and it stands where ten homes stand; far off it is part of the plots' pictures. The glass street is drawn as a
 greenhouse's glass is.
 

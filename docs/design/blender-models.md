@@ -154,6 +154,8 @@ things fill the picture. The rest of the difference is every model in the home, 
    `model_yaw` of 180 and no home had to turn its furniture; the bed, the chair and the couch are built facing the way
    Kenney's did, because the places a person sits and lies (`data/characters/interactions.ron`) are written
    in the model's own frame. The rug and the mirrors are left as they were (a mirror's glass is live).
+   Built with them in mind, seven for the squares and the greens (2026-12-25, home-grid.md 13.7): a bench, a café table, its
+   parasol, a café chair, a picnic table, a box of books and a market stall.
 4. **Smaller pictures on the card.** Block compression (BC7) would take a model from 7 MB to under 2, and
    let the surface picture keep all its detail. Our own encoder (`scripts/lib/bc7.js`) and reader
    (`src/renderer/bc7.rs`) are there since the characters' pictures, so the files are encoded when they are built.
@@ -164,7 +166,8 @@ first: some of those are better than a model.
 
 **The shapes a script has** (`hos_model.py`): `box`, `cyl`, `ring`, `dome`; `pipe` (a tube along
 points, its corners bent), `turned` (an outline spun round an axis, for a tank or a knob), `cushion` (a
-stuffed thing) and `cut` (a hole through a part, for a window or a drain). The front is the side facing
+stuffed thing), `sheet` (cloth or a thin board, from rows of points), `cut` (a hole through a part, for a window or a
+drain) and `lean` (turns a part about a line, for a slanted leg). The front is the side facing
 -Y, which a placement's `rotation` turns: 0 faces +z in the room, 90 +x, 180 -z, 270 -x. **A borrowed
 model may face another way** (the SimReady toilet and basin face the other way about, the tap's spout points
 to +x): look at it in the game before trusting its row, and where it lies across its box give the row a
