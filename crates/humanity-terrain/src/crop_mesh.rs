@@ -469,7 +469,7 @@ impl Plant<'_> {
             let colour = self.tint(look.colour, colour);
             self.b.set_organ(Organ::Plain);
             // One as thick as an arm is round.
-            let round = if look.radius < 0.003 { 3 } else if look.radius < 0.03 { 5 } else { 10 };
+            let round: u32 = if look.radius < 0.003 { 3 } else if look.radius < 0.03 { 5 } else { 10 };
             let (sides, every) = if self.fine { (round, 1) } else { (round.div_ceil(2).max(3), PIECES) };
             let (p, r): (Vec<Vec3>, Vec<f32>) = points.iter().copied().zip(radii).step_by(every).unzip();
             self.rod(&p, &r, sides, colour);
