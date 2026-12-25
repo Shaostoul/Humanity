@@ -7,7 +7,8 @@
 use std::collections::BTreeMap;
 
 use humanity_core::embedded_data::load_data_or_embedded;
-use humanity_core::surface_fineness::{self, Detail};
+use humanity_core::surface_fineness::{self, Detail, Lived};
+pub use humanity_core::surface_fineness::Rows;
 use serde::Deserialize;
 
 use super::Renderer;
@@ -18,8 +19,6 @@ pub const FILE: &str = "materials/surface_relief.ron";
 pub const DEFAULT_LEVEL: &str = "full";
 /// The most ground materials the camera's block has room for (a row and a half; the last two are what is on).
 pub const GROUND_ROOM: usize = 6;
-/// What a material carries (the shader's `material.relief`): how raised it is, then how fine up close.
-pub type Rows = [[f32; 4]; 3];
 
 /// How finely the relief is worked out. No steps is off.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -33,6 +32,8 @@ pub struct Level {
     pub edges: bool,
     /// The most sizes of bumps on bumps.
     pub sizes: u32,
+    /// Whether time shows: moss, splashed soil, worn paint (it needs `edges`, whose distances it goes by).
+    pub lived: bool,
 }
 
 /// How raised a kind of surface is, millimetres (the file says what each is).
@@ -46,13 +47,14 @@ pub struct Kind {
     /// How wide its hard edges are rounded; left out, the file's own `edge_mm`.
     pub edge_mm: Option<f32>,
     pub detail: Option<Detail>,
+    pub lived: Option<Lived>,
 }
 
 impl Kind {
     /// The shader's `material.relief`, in metres.
     fn pack(&self, edge_mm: f32) -> Rows {
-        let [edges, detail] = surface_fineness::rows(self.edge_mm.unwrap_or(edge_mm), self.detail.as_ref());
-        [[self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm].map(|mm| mm * 0.001), edges, detail]
+        let raised = [self.joint_mm, self.round_mm, self.uneven_mm, self.grain_mm];
+        surface_fineness::rows(raised, self.edge_mm.unwrap_or(edge_mm), self.detail.as_ref(), self.lived.as_ref())
     }
 }
 
@@ -89,6 +91,9 @@ impl Relief {
         if let Some(l) = r.levels.iter().find(|l| l.sizes > 16) {
             return Err(format!("{}: at most 16 sizes", l.id));
         }
+        if let Some(l) = r.levels.iter().find(|l| l.lived && !l.edges) {
+            return Err(format!("{}: lived goes by the edges' distances, so it needs edges", l.id));
+        }
         let mut edges = r.kinds.values().filter_map(|k| k.edge_mm).chain([r.edge_mm]);
         if edges.any(|mm| !(0.0..=100.0).contains(&mm)) {
             return Err("edge_mm goes from 0 to 100".into());
@@ -103,7 +108,7 @@ impl Relief {
             if k.joint_mm.abs() > 200.0 || [k.round_mm, k.uneven_mm, k.grain_mm].iter().any(|mm| !(0.0..=200.0).contains(mm)) {
                 return Err(format!("kinds: {id} goes past 200 mm, or below 0 where only joint_mm may"));
             }
-            k.detail.map_or(Ok(()), |d| d.check()).map_err(|e| format!("kinds: {id}: {e}"))?;
+            k.detail.map_or(Ok(()), |d| d.check()).and_then(|()| k.lived.map_or(Ok(()), |l| l.check())).map_err(|e| format!("kinds: {id}: {e}"))?;
         }
         Ok(r)
     }
@@ -128,7 +133,11 @@ impl Relief {
                 rows[1 + i / 4][i % 4] = self.ground_mm.get(id).copied().unwrap_or(0.0) * 0.001;
             }
         }
-        rows[2][2] = if level.edges { 1.0 } else { 0.0 };
+        rows[2][2] = match (level.edges, level.lived) {
+            (false, _) => 0.0,
+            (true, false) => 1.0,
+            (true, true) => 2.0,
+        };
         rows[2][3] = level.sizes as f32;
         rows
     }
@@ -148,15 +157,16 @@ pub struct SurfaceRelief {
     pub level: String,
     /// The showcase pin `surface_relief`: a level whatever Settings says.
     pub pin: Option<String>,
-    /// The showcase pins `soft_edges` and `fine_detail` at "0".
+    /// The showcase pins `soft_edges`, `fine_detail` and `lived_in` at "0".
     pub no_edges: bool,
     pub no_detail: bool,
+    pub no_lived: bool,
 }
 
 impl Default for SurfaceRelief {
     fn default() -> Self {
         let grounds = super::ground_textures::material_table().materials.into_iter().map(|m| m.id).collect();
-        Self { rows: Relief::read(), grounds, level: DEFAULT_LEVEL.to_string(), pin: None, no_edges: false, no_detail: false }
+        Self { rows: Relief::read(), grounds, level: DEFAULT_LEVEL.to_string(), pin: None, no_edges: false, no_detail: false, no_lived: false }
     }
 }
 
@@ -164,7 +174,8 @@ impl SurfaceRelief {
     /// The camera's rows for this frame (`Camera::relief`).
     pub fn camera_rows(&self) -> [[f32; 4]; 3] {
         let mut rows = self.rows.rows(self.rows.level(self.pin.as_deref().unwrap_or(&self.level)), &self.grounds);
-        rows[2][2] *= if self.no_edges { 0.0 } else { 1.0 };
+        // 1: edges are soft; 2: and time shows.
+        rows[2][2] = rows[2][2].min(if self.no_lived { 1.0 } else { 2.0 }) * if self.no_edges { 0.0 } else { 1.0 };
         rows[2][3] *= if self.no_detail { 0.0 } else { 1.0 };
         rows
     }

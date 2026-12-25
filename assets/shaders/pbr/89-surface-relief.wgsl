@@ -6,7 +6,7 @@
 //
 // camera.relief[0] = the most steps down (0: no relief), the least, how far off it reaches in metres, the steps
 // of its shade; row 1 and half of row 2 = how deep each ground material goes, metres; relief[2].z = 1 where hard
-// edges are soft, relief[2].w = the most sizes of bumps.
+// edges are soft (2: and time shows, 91-lived-in.wgsl), relief[2].w = the most sizes of bumps.
 // material.relief[0] = how deep a joint is (below 0 the lines stand out), how wide an edge rounds, how unevenly
 // the plates lie, how high the grain is: all metres.
 
@@ -508,10 +508,12 @@ struct NearLook {
     normal: vec3<f32>,
     albedo: vec3<f32>,
     roughness: f32,
+    // How high its bumps stand here, -1 to 1.
+    high: f32,
 };
 
 fn near_on() -> bool {
-    return (material.relief[1].x > 0.0 && camera.relief[2].z > 0.5) || (material.relief[1].y > 0.0 && camera.relief[2].w > 0.5);
+    return lived_on() || (material.relief[1].x > 0.0 && camera.relief[2].z > 0.5) || (material.relief[1].y > 0.0 && camera.relief[2].w > 0.5);
 }
 
 // Whether a thing is drawn larger or smaller than its mesh is.
@@ -522,7 +524,7 @@ fn is_stretched(m: mat4x4<f32>) -> bool {
 
 // `flat_n` is the mesh's own direction here, `normal` the one its pattern has given it.
 fn near_look(at: Near, flat_n: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, roughness: f32) -> NearLook {
-    var out = NearLook(normal, albedo, roughness);
+    var out = NearLook(normal, albedo, roughness, 0.0);
     let how = material.relief[1];
     if (how.x > 0.0 && camera.relief[2].z > 0.5) {
         out.normal = normalize(out.normal + edge_lean(at.edges, at.edges_dx, at.edges_dy, flat_n, at.p_dx, at.p_dy, how.x, at.stretched));
@@ -537,6 +539,7 @@ fn near_look(at: Near, flat_n: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, 
         if (abs(area) > 1.0e-20) {
             out.normal = normalize(out.normal - (a * dot(f.lean, at.own_dx) + b * dot(f.lean, at.own_dy)) / area);
         }
+        out.high = f.high;
         out.albedo = out.albedo * clamp(1.0 + more.y * f.high, 0.3, 1.8);
         out.roughness = clamp(out.roughness - more.z * f.high, 0.05, 1.0);
     }
