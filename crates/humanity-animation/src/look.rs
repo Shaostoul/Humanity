@@ -29,7 +29,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use humanity_core::faces::Faces;
 use humanity_core::hair_recipe::{self, HairRecipe};
 use humanity_core::look_data::{BaseShared, BodyBase, DetailTargets, GarmentData, DETAIL_UNIT_M};
@@ -433,6 +433,54 @@ fn with_both_legs(joints: [u16; 4], weights: [u16; 4], both: f32, legs: &[(u16, 
     j4[0] = sums[0].0;
     w4[0] = rest;
     (j4, w4)
+}
+
+/// How cloth round both legs hangs on somebody who stands: the body and its clothes are made with the legs apart (the
+/// ankles 33 cm from each other), and nobody stands or walks like that. With the legs brought together its middle was
+/// squeezed into a step down the front and a gap at the back (seen 2026-12-25). So such cloth is stored the other way
+/// round: turned out by as much as standing turns it in, and it hangs as it was tailored once the legs are straight down.
+struct Hang {
+    legs: Vec<(u16, u16)>,
+    /// What brings each leg straight down under its hip, left and right.
+    turns: [Mat4; 2],
+    /// The hips' height, and how much narrower it hangs at a metre under them, as a share of its width.
+    hip: f32,
+    narrower: f32,
+}
+
+/// How far cloth round both legs comes in with them when they stand under the hips, of what the legs come in: half, so
+/// it neither stands off like a bell nor presses on them. (Worked out 2026-12-25 on female_elegantsuit01 as the idle
+/// clip stands, its left foot 4 cm ahead: the sharpest crease standing puts in it went from 40 degrees to 12, no more of
+/// the legs came through, and with the thighs 0.6 radians apart it folds less than before too.)
+const HANGS_IN: f32 = 0.5;
+
+impl Hang {
+    fn new(skeleton: &Skeleton, humanoid: &HumanoidDef, legs: &[(u16, u16)]) -> Option<Self> {
+        let at = |role: &str| Some(skeleton.rest_position(skeleton.joint_by_role(humanoid, role)?));
+        let (hips, feet) = ([at("leftUpperLeg")?, at("rightUpperLeg")?], [at("leftFoot")?, at("rightFoot")?]);
+        let out = [0, 1].map(|s| (feet[s].x - hips[s].x).atan2(hips[s].y - feet[s].y));
+        let turns = [0, 1].map(|s| Mat4::from_translation(hips[s]) * Mat4::from_rotation_z(-out[s]) * Mat4::from_translation(-hips[s]));
+        let narrower = HANGS_IN * (out[0].tan() - out[1].tan()) * 0.5 / (hips[0].x - hips[1].x).abs().max(0.05);
+        Some(Hang { legs: legs.to_vec(), turns, hip: (hips[0].y + hips[1].y) * 0.5, narrower })
+    }
+
+    /// Where a point of the cloth is stored, and its normal, to hang at `p` when the legs are straight down.
+    fn stored(&self, p: Vec3, n: Vec3, joints: [u16; 4], weights: [u16; 4]) -> (Vec3, Vec3) {
+        let mut on = [0.0_f32; 2];
+        for (&j, &w) in joints.iter().zip(&weights) {
+            for &(l, r) in &self.legs {
+                on[0] += if j == l { w as f32 / 65535.0 } else { 0.0 };
+                on[1] += if j == r { w as f32 / 65535.0 } else { 0.0 };
+            }
+        }
+        let share = on[0] + on[1];
+        if share <= 0.0 {
+            return (p, n);
+        }
+        let hangs = Vec3::new(p.x * (1.0 - share * self.narrower * (self.hip - p.y).max(0.0)), p.y, p.z);
+        let back = (Mat4::IDENTITY * (1.0 - share) + self.turns[0] * on[0] + self.turns[1] * on[1]).inverse();
+        (back.transform_point3(hangs), back.transform_vector3(n).normalize_or_zero())
+    }
 }
 
 impl Garment {
@@ -1254,6 +1302,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         .filter_map(|part| Some((skeleton.joint_by_role(humanoid, &format!("left{part}"))? as u16, skeleton.joint_by_role(humanoid, &format!("right{part}"))? as u16)))
         .collect();
 
+    let hang = Hang::new(&skeleton, humanoid, &legs);
+
     // 3. The body's drawn vertices, primitive by primitive.
     let mut model = SkinnedModelData { joints: body.model.joints.clone(), ..Default::default() };
     let mut parts = Vec::new();
@@ -1394,9 +1444,12 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let joints = joints.map(|j| j as u16);
             let both = gar.both_legs.get(b as usize).copied().unwrap_or(0.0);
             let (joints, weights) = if both > 0.0 { with_both_legs(joints, weights, both, &legs) } else { (joints, weights) };
-            let n = acc[b as usize].normalize_or_zero();
+            let (mut at, mut n) = (Vec3::from(placed[b as usize]), acc[b as usize].normalize_or_zero());
+            if let Some(hang) = hang.as_ref().filter(|_| !gar.both_legs.is_empty()) {
+                (at, n) = hang.stored(at, n, joints, weights);
+            }
             SkinnedVertex {
-                position: placed[b as usize],
+                position: at.to_array(),
                 normal: (if flip { -n } else { n }).to_array(),
                 uv,
                 joints,
