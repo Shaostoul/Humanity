@@ -195,9 +195,9 @@ pub(super) fn quads(shape: &Shape, (t0, t1): (f64, f64)) -> Vec<Quad> {
                 for i in 0..SIDES {
                     for k in 0..RINGS {
                         let four = [place(i, k), place(i, k + 1), place(i + 1, k + 1), place(i + 1, k)];
-                        // Its bowl, and its back a hand behind.
-                        list.push(facing(Quad { at: four.map(|p| p.0), normals: four.map(|p| p.1) }));
-                        list.push(facing(Quad { at: four.map(|p| p.0 - p.1 * 0.1), normals: four.map(|p| -p.1) }));
+                        // Its back, and its bowl a hand off that.
+                        list.push(facing(Quad { at: four.map(|p| p.0), normals: four.map(|p| -p.1) }));
+                        list.push(facing(Quad { at: four.map(|p| p.0 + p.1 * 0.1), normals: four.map(|p| p.1) }));
                     }
                 }
             }
