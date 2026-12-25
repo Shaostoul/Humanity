@@ -40,13 +40,14 @@
     // that looks at something bright adapts by itself.
     sunlit: 4.0,
     // A thing much brighter than the rest of the view closes down the part of the eye that looks at it, so from a dark street
-    // you see into a lit room instead of at a white window. `beyond`: from how many times what the eye is used to. `keeps`: how
+    // you see into a lit room instead of at a white window. `beyond`: (what the eye is used to, in nits; from how many times that on):
+    // in a street under its lamps the least, or a room's brown wood is so bright that it is pink. `keeps`: how
     // much of each doubling past that is still seen (1 holds nothing back, 0 all of it). It goes by how bright the things round a
     // spot are, so what stands in the room keeps its light and dark.
     // `dark`: by day the same for a thing much darker, so the steel of a roof over a sunlit square is steel and not a black shape. Under
     // `below` times what the eye is used to it is lifted; `keeps` is how much of each halving under that is still seen, `most` the
     // most it is lifted, times, and `by_day` the nits the eye is used to where that begins and where it is in full: by day out of doors.
-    own: (beyond: 8.0, keeps: 0.1, dark: (below: 0.25, keeps: 0.5, most: 2.5, by_day: (300.0, 1500.0))),
+    own: (beyond: ((0.02, 8.0), (1.0, 4.5), (30.0, 8.0)), keeps: 0.1, dark: (below: 0.25, keeps: 0.5, most: 2.5, by_day: (300.0, 1500.0))),
     // How bright a strong aurora is, in nits. An eye used to a moonless night sees it as its colours were
     // chosen; beside a full Moon it is faint, and by day it is not there, as in life.
     aurora: 0.04,
