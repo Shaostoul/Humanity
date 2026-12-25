@@ -92,8 +92,8 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
     let p = shipped();
     assert!(!p.sidewalks.is_empty() && p.stones.iter().all(|s| s.sums[0] > 0.0));
     for (from, to, says) in [
-        ("id: \"aqua\", cell_m: 0.034", "id: \"aqua\", cell_m: 0.0", "aqua: cell_m"),
-        ("id: \"aqua\", cell_m: 0.034, stone_m: (0.007, 0.029)", "id: \"aqua\", cell_m: 0.034, stone_m: (0.007, 0.05)", "stone_m"),
+        ("id: \"aqua\", cell_m: 0.038", "id: \"aqua\", cell_m: 0.0", "aqua: cell_m"),
+        ("id: \"aqua\", cell_m: 0.038, stone_m: (0.012, 0.034)", "id: \"aqua\", cell_m: 0.038, stone_m: (0.012, 0.05)", "stone_m"),
         ("0.90), 0.04)", "0.90), 0.4)", "shares"),
         ("id: \"meadow\"", "id: \"aqua\"", "twice"),
         ("(0.80, 0.26, 0.17), (0.80, 0.52, 0.13) ]", "(0.80, 0.26, 0.17) ]", "by_day"),
@@ -101,7 +101,7 @@ fn the_shipped_file_reads_and_a_broken_one_says_why() {
         ("    towns: 8,", "    towns: 0,", "towns"),
         ("stones: \"violet\", pattern: Drifts", "stones: \"gravel\", pattern: Drifts", "gravel"),
         ("stones: \"ember\", pattern: Drifts, thick: (0.10, 0.92)", "stones: \"ember\", pattern: Drifts, thick: (0.95, 0.92)", "thick"),
-        ("street: Crossing, across: (1.0, 8.0)", "street: Crossing, across: (8.0, 1.0)", "across"),
+        ("street: Crossing, across: (0.0, 8.0)", "street: Crossing, across: (8.0, 1.0)", "across"),
         ("gives_back: 60.0", "gives_back: 900.0", "gives_back"),
         ("along: (-3.0, -0.6), bars: (0.96, 0.5)", "along: (-3.0, -0.6), bars: (0.96, 1.5)", "bars"),
         ("across: (5.08, 5.92)", "across: (5.92, 5.08)", "grass: up to"),
@@ -405,7 +405,9 @@ fn the_paint_lies_on_the_roads() {
         assert!(from >= 0.0 && from < to && to <= long, "{r:?} runs from {from} to {to} of {long}");
         let paving = match r.street {
             Street::Round => (1.0, 5.0),
-            _ => (1.0, 8.0),
+            Street::Main => (1.0, 8.0),
+            // Where they cross nothing grows.
+            Street::Crossing => (0.0, 8.0),
         };
         assert!(r.across.0 >= paving.0 && r.across.1 <= paving.1, "{r:?} leaves the paving");
         for w in p.sidewalks.iter().filter(|w| w.street == r.street) {

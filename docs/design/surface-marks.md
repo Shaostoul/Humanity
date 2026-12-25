@@ -51,7 +51,7 @@ everything looks stunning."
 
 - **No picture and no list.** The streets lie on a regular lattice, so the shader works out from a spot which sidewalk it
   is on, as it does for the street lamps ([ship-generator.md](ship-generator.md), section 9), and then which stone: a net
-  of 3.4 cm squares, a stone in some of them, its size, outline, color and brightness from the square's own number. So
+  of 3.8 cm squares, a stone in some of them, its size, outline, color and brightness from the square's own number. So
   everybody sees the same stones, nothing is sent, and the sidewalk overhead costs what the one underfoot does.
 - **The pattern and the stones are two things.** The pattern says how thick they lie at a spot (`Drifts`, `Swirls`,
   `Waves`), the kind what they are. Kinds, sidewalks (which side of which street, how wide) and what a town may be dealt
@@ -67,7 +67,8 @@ everything looks stunning."
   hours (`halves_h`), and stays there until morning. It is far brighter than real glow stones are: a street lamp would
   drown those. The light they would throw on people and walls is left out, for it is weak beside the lamps.
 - **By day** they are what the street is bright with: each of a kind's four colors has one for the day and one for the
-  night, and one stone in twenty is polished and glints as you pass.
+  night, and one stone in twenty is polished and glints as you pass. The sand has grains and is darker right beside a
+  stone, so that the stones sit in it.
 - **No strong stripes.** Swirls and waves are light and dark bands, and more than five clear pairs over more than 40% of
   the view can harm some people ([the finding](../reference/findings/2026-12-23-flash-and-pattern-limits.md), B5). So
   whorls stand apart with loose stones between them, and the waves are 80 cm wide. On a sidewalk 2 m wide they then stay

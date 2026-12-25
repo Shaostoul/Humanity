@@ -55,6 +55,8 @@ struct PathLight {
     lean: vec2<f32>,
     // Their color by day, and how rough they are.
     day: vec4<f32>,
+    // How much darker the bed is right beside one, where little of the sky reaches it.
+    shade: f32,
 }
 
 struct PathStone {
@@ -155,7 +157,7 @@ fn path_askew(v: vec2<f32>) -> vec2<f32> {
 // to the right and one down reach on the ground; `steep`: how straight down it is seen, 0 to 1.
 fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec2<f32>, steep: f32, seed: vec2<i32>) -> PathLight {
     if (share <= 0.001) {
-        return PathLight(vec4<f32>(0.0), vec2<f32>(0.0), vec4<f32>(0.0));
+        return PathLight(vec4<f32>(0.0), vec2<f32>(0.0), vec4<f32>(0.0), 0.0);
     }
     let size = path_row(kind);
     let sums = path_row(kind + 3u);
@@ -171,6 +173,7 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
     var out = vec4<f32>(0.0);
     var lean = vec2<f32>(0.0);
     var day = vec4<f32>(0.0);
+    var shade = 0.0;
     if (far < 1.0) {
         // The pixel as an ellipse on the ground (metres squared), added to each stone's own.
         let px = vec3<f32>(wide.x * wide.x, wide.y * wide.y, dx.x * dx.y + dy.x * dy.y) * 0.16;
@@ -209,6 +212,8 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
             let halo_wide = PATH_HALO_WIDE * cell;
             let away = 1.0 - clamp((off - 1.0) * r * sqrt(s.squash) / halo_wide, 0.0, 1.0);
             let halo = select(0.0, PATH_HALO * has * away * away * sharp * sharp * (1.0 - far), off > sharp);
+            let beside = 1.0 - clamp((off - 1.0) * 2.2, 0.0, 1.0);
+            shade = max(shade, select(0.0, 0.5 * has * beside * beside * sharp * sharp * (1.0 - far), off > sharp));
             let whole = 1.0 + path_halo(s.r, s.squash, halo_wide) * (1.0 - sharp * sharp / grow);
             let own = cover * (1.0 + (0.2 - 0.4 * min(off2, 1.0)) * sharp) * whole;
             out = out + vec4<f32>(s.color * (s.bright * (own + halo)), cover);
@@ -246,7 +251,18 @@ fn path_light(kind: u32, share: f32, at: vec2<f32>, dx_at: vec2<f32>, dy_at: vec
     }
     // They stand a little out of the bed, so the flatter they are seen, the more of the view is stone.
     let proud = min(1.0 + path_row(kind + 2u).w * (1.0 / max(steep, 0.04) - 1.0), 1.0 / max(share * sums.x * 1.6, 0.12));
-    return PathLight(vec4<f32>(out.rgb * proud, min(out.w * proud, 1.0)), vec2<f32>(0.8 * lean.x + 0.6 * lean.y, 0.8 * lean.y - 0.6 * lean.x), day / max(out.w, 1.0e-5));
+    return PathLight(vec4<f32>(out.rgb * proud, min(out.w * proud, 1.0)), vec2<f32>(0.8 * lean.x + 0.6 * lean.y, 0.8 * lean.y - 0.6 * lean.x), day / max(out.w, 1.0e-5), shade);
+}
+
+// The grains of sand, or of a road's chippings, at `at` metres: 1 on average, and gone before a pixel would lose them.
+fn path_grain(at: vec2<f32>, steps: vec2<f32>) -> f32 {
+    let wide = max(steps.x, steps.y);
+    if (wide >= 0.02) {
+        return 1.0;
+    }
+    let fine = (value_noise(at * 290.0) - 0.5) * 0.6 * (1.0 - smoothstep(0.0015, 0.004, wide));
+    let coarse = (value_noise(at * 57.0 + vec2<f32>(17.0, 5.0)) - 0.5) * 0.3 * (1.0 - smoothstep(0.006, 0.02, wide));
+    return 1.0 + fine + coarse;
 }
 
 // How much of a pixel `wide` metres wide lies past an edge `x` metres behind its middle. A pixel is a tent, twice as wide
@@ -336,6 +352,8 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
             for (var j = u32(names.z); j < u32(names.w); j = j + 4u) {
                 out = road_paint(top + j, l + size.xy, 2.0 * size.y, wide, lattice_hash(seed), length(q), abs(dot(fall, view)), out);
             }
+            let grain = path_grain(l, steps);
+            out.on.albedo = out.on.albedo * grain;
             for (var j = u32(size.z); j < u32(size.w); j = j + 1u) {
                 let walk = path_row(top + j);
                 let middle = walk.x - size.x;
@@ -350,7 +368,7 @@ fn path_stones(p: vec3<f32>, flat_n: vec3<f32>, view: vec3<f32>, dx: vec3<f32>, 
                 let light = path_light(kind, share, p_on, gx_on, gy_on, abs(dot(fall, view)), seed * vec2<i32>(16384, 65536) + vec2<i32>(i32(j) * 100003, 0));
                 let hides = bed.w * part;
                 let stone = light.sent.w * part;
-                out.on.albedo = mix(mix(out.on.albedo, bed.rgb, hides), light.day.rgb, stone);
+                out.on.albedo = mix(mix(out.on.albedo, bed.rgb * (grain * (1.0 - light.shade)), hides), light.day.rgb, stone);
                 out.on.metallic = out.on.metallic * (1.0 - hides);
                 out.on.roughness = mix(mix(out.on.roughness, 0.9, hides), light.day.w, stone);
                 out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), hides);
