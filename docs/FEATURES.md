@@ -6728,8 +6728,11 @@ parts of the world, in a new order each time; one click starts from somebody, up
 gives a sibling), and face, skin, hair and body are taken each on its own. A new character starts as anybody of them. From a text
 file with pictures (`data/characters/faces.ron`, `data/characters/faces/`). Code: `crates/humanity-core/src/faces.rs`,
 `src/gui/pages/showroom/faces.rs`.
-**People stand at ease (2026-12-24)**: an animation's row in `data/characters/clips.ron` can say how far apart the feet stand,
-how far out they turn, how bent the knees are, and whose fingers its own open toward (`feet`, `hands`; `ease.rs` in the same crate).
+**People stand at ease, each in a way of their own (2026-12-25; `docs/design/character-animation.md` section 19)**: the weight on one
+leg, the hands open, breathing: at ease, arms folded, a hand on the hip, hands behind the back or in front, looking around, and
+talking with small gestures when somebody faces them. The fighter's stance is for fights. From a text file
+(`data/characters/standing.ron`). Code: `crates/humanity-animation/src/standing.rs`, `stands` in `src/engine/animation.rs`,
+`Animator::stand_as`. They walk with open hands too (`hands` in `clips.ron`, `ease.rs`).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
   `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),

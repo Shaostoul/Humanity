@@ -132,8 +132,9 @@ In the look editor, Skin's age gives a face the lines, freckles, stubble and lip
 chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
 own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
 the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
-are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
-nobody is seen through at a collar or a sleeve. Eight hairstyles are grown from a recipe, from long and straight to an afro,
+are those of measured skin (they were far too light), and nobody is seen through at a collar or a sleeve. People stand at
+ease, each in a way of their own: arms folded, a hand on the hip, hands behind the back, looking around, talking with small
+gestures (`data/characters/standing.ron`, a text file anybody can change). Eight hairstyles are grown from a recipe, from long and straight to an afro,
 and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. The look editor
 opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
 their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
