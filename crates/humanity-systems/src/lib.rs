@@ -195,6 +195,8 @@ pub mod ship_herds;
 /// How each kind of life is kept in the gene vault, and what it needs to live again (2026-12-22).
 pub mod gene_vault;
 pub mod ship_power;
+/// Every figure a spec sheet can say of a generated ship, by name (docs/design/spec-sheets.md, 2026-12-24).
+pub mod ship_sheet;
 /// The mess hall's counter away from a server: a free crew meal one a meal time, and drinking
 /// water, counted on the save (ship homes increment 6; the shared world's are the server's).
 pub mod ship_meals;

@@ -58,6 +58,14 @@ one and from its own street where it does not, and Find names it by its address:
 the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
 design's own to update. Nothing known out of date.
 
+### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
+
+What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
+head. It opens a window with a model of the whole ship to turn (drag, or the arrow keys) and its numbers beside it: length, homes,
+weight, how long a turn takes, what a plot measures. "More numbers" shows the rest, and pointing at a row says what it means.
+Every number is worked out by the game from the ship's own files. Modders: the rows are `data/sheets/ship.ron`. Out of date: the
+modder guide's list of data files, and any guide that walks through the Colony page (its own guide is done).
+
 ### 2026-12-24, every page's guide stands on the page, and softer boxes (page-guides.md, theme-page.md)
 
 What a person sees on a computer, in the app and on the website: each page's guide is shown beside the page. On a page that is

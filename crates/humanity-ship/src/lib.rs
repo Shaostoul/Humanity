@@ -139,6 +139,9 @@ pub mod drums;
 pub mod ship_looks;
 /// data/ship/streets.ron: what lies across a street, its sidewalks, its road and its grass (home-grid.md 12.2).
 pub mod streets;
+/// The whole generated ship as one small model file, for its spec sheet's picture
+/// (docs/design/spec-sheets.md, rung 1).
+pub mod ship_model;
 /// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
 pub mod street_lamps;
 /// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
