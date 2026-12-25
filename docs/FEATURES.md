@@ -159,7 +159,7 @@ Real-time text chat with channels, threads, and message history.
   and the Server settings page's Channels panel (web, registry `channels.access`); the line above the box
   you type in and a badge beside each channel's name say who can read and post, in both apps; an
   unverified poster's links are drawn as plain words. The website's read-only view for a visitor
-  without a name: `/chat/read` (`web/chat/read.html`).
+  without a name: `/chat/read` (`web/chat/read.html`), the newest post on top.
 - **The channels every server has (2026-11-02, docs/design/chat-channels.md):** #general renamed
   #global (`humanity_protocol::chat_access::MAIN_CHANNEL`; the live servers' history, reactions,
   pins, threads and search index moved by the relay's upgrade, `storage/channels.rs`
@@ -784,7 +784,17 @@ still have Y." What may be done follows three dated findings, each opened from i
 Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md`,
 `2026-10-19-games-page-art-stats-and-links.md` and `2026-10-19-tools-page-install-launch-and-icons.md`.
 
-- **Six parts, each under a band in its colour and its name** (never the colour alone, for colour-blind people):
+- **A list first** (2026-12-24, `apps/contents.rs`, `widgets/contents_list.rs`): three columns whose widths are
+  dragged. LEFT, one list A to Z under headings that never leave it and fold away: HumanityOS, On this computer, Not
+  installed yet, and Websites, help and services (last, folded at first). MIDDLE, the picked one's details. RIGHT, this
+  computer (`apps/computer.rs`, `src/this_computer/`): processor, memory, graphics card, drives, screens, system, and
+  what is plugged in (keyboard, mouse, controllers, microphones, speakers, cameras, printers), read only and never sent;
+  for a program whose maker says what it needs, whether each part is enough. The arrow keys move, Enter starts. A search
+  or a chip opens every heading it finds something under. One column at a time in a narrow window, with Back.
+- **Every app Windows lists** (2026-12-24, `src/software/start_menu.rs`) is under On this computer, with its own icon,
+  and starts as the Start menu starts it; uninstallers, manuals, web links and Windows' own tools are left out by the
+  patterns in `data/external/start_menu.json`. A catalog program found nowhere else is found and started there too.
+- **The Grid, the other look: six parts, each under a band in its colour and its name** (never the colour alone, for colour-blind people):
   RED Games, GREEN HumanityOS tools, BLUE Other programs, CYAN Help, MAGENTA Services, YELLOW Added by you. Red,
   green and blue are the chat sidebar's section tints (`dm_bg`, `group_bg`, `server_bg`) with the nav's group
   colours for their edges; cyan, magenta and yellow are new theme tokens (`section_cyan_bg`/`section_cyan` and their
@@ -792,7 +802,7 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   `widgets::tint_section::Tint` grew the three).
 - **One toolbar** across the parts: search (every word, case aside), sort (Name; Recently played, Most played, Size
   for the games; Installed first for the programs; Category for the programs, Help and Services; only the sorts that
-  order a part shown are offered), Grid or List, a chip per part with its count (and All), and "Only what is on this
+  order a part shown are offered; the List is always A to Z), List or Grid, a chip per part with its count (and All), and "Only what is on this
   computer". Kept in config.json as `apps_view` (with each catalog part's category), `apps_added` and
   `apps_epic_covers`, guarded by `tests/settings_persistence_lint.rs`. Nothing migrated from the old fields.
 - **Short tiles** (the operator: "the app tiles are too big. The titles are stated twice"): a name is drawn once, on
@@ -862,7 +872,8 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   Skills and Repair, Education, Technology). Each opens its own website on a click.
 - **YELLOW, Added by you**: "Add a program" (the app's file picker, programs) adds any game or program by its own
   program, named by its file name; Launch starts it in its own folder; Rename; Remove takes it off the list only.
-- Tests: `src/gui/pages/apps/tests.rs` (the six parts, a name once and short tiles, Epic covers only when turned on,
+- Tests: `src/gui/pages/apps/contents_tests.rs` (the list, its keys, this computer, one column on a phone),
+  `tests.rs` (the six parts, a name once and short tiles, Epic covers only when turned on,
   a fetched cover kept small, HumanityOS tools opening their pages, How this page works folded), `games_tests.rs`,
   `game_detail_tests.rs`, `programs_tests.rs` (incl. Blender's Steam links, Resolve from its shortcut, Help and
   Services split by the data, Install on the tile running nothing but `winget show`, a Store copy launched by its
@@ -871,25 +882,30 @@ Findings"): `docs/reference/findings/2026-10-13-game-stores-and-a-games-library.
   `src/software/shortcuts.rs` and `matcher.rs` (real `.lnk` fixtures written with IShellLinkW). The ignored
   `games::this_computer` and `software::this_computer` print what this computer has (Resolve's launch path,
   Fortnite's cover addresses).
-- Snapshots: `apps` (the Grid, every part, a game's details), `apps_list` (the List, each catalog part narrowed to
-  one category, Krita's consent step), `apps_help` (the Help part, a service's details), `apps_how` (How this page
-  works open).
-- Files: `src/gui/pages/apps.rs` and `apps/` (`games.rs`, `own_tools.rs`, `programs.rs`, `library.rs` toolbar,
+- Snapshots: `apps` (the Grid, every part, a game's details), `apps_list` (the List, with `_game`, `_websites` and
+  `_narrow`), `apps_help` (the Help part, a service's details), `apps_how` (How this page
+  works open), `apps_list_universe` (our own game picked).
+- The first row is Project Universe, the game itself (2026-12-24), out of the A to Z: a big picture, Play, what it is,
+  the avatar, the home and the maps, the version and the size (`apps/own_game.rs`). Each part of the list has a color:
+  cyan ours, magenta this computer, yellow not installed yet, none for websites.
+- Files: `src/gui/pages/apps.rs` and `apps/` (`contents.rs`, `own_game.rs`, `computer.rs`, `games.rs`, `own_tools.rs`, `programs.rs`, `library.rs` toolbar,
   parts, tiles and lists, `covers.rs`, `detail.rs`, `game_detail.rs`, `entry_detail.rs`); `src/games/` (`mod.rs`,
   `keyvalues.rs`, `binary_keyvalues.rs`, `steam.rs`, `steam_user.rs`, `achievements.rs`, `workshop.rs`, `art.rs`,
   `epic_covers.rs`, `links.rs`, `epic.rs`, `gog.rs`, `other.rs`, `launch.rs`, `registry.rs`, `fixtures.rs`);
-  `src/software/` (`catalog.rs`, `records.rs`, `shortcuts.rs`, `store.rs`, `matcher.rs`, `install.rs`);
-  `src/gui/widgets/shelf.rs`, `cover_tile.rs`, `tint_section.rs`, `how_it_works.rs`; nav item in
+  `src/software/` (`catalog.rs`, `records.rs`, `shortcuts.rs`, `start_menu.rs`, `store.rs`, `matcher.rs`,
+  `install.rs`); `src/this_computer/`; `src/gui/widgets/contents_list.rs`, `shelf.rs`, `cover_tile.rs`, `tint_section.rs`, `how_it_works.rs`; nav item in
   `src/gui/pages/escape_menu.rs`, icon `widgets::icons::paint_apps`.
 - Data: `data/external/catalog.json` (also read by the website's Apps page, which ignores the desktop-only fields),
   `data/gui/humanityos_tools.json` (also read by the website's Apps page); both pairs guarded by
   `tests/page_parity_lint.rs`.
 - Web: `web/pages/apps.html` + `apps-app.js` (2026-10-20: the website's Tools page made its Apps page, every name
   with it: `/apps`, `hos_apps_view`, the nav's Apps beside Play with a four-squares icon in `web/shared/icons.js`).
-  The same six parts in the same order under bands in their colours and names; RED Games and YELLOW Added by you are
+  Opens as the same list with details and this computer beside it (2026-12-24, `web/shared/this-device.js`, which the
+  chat's System Info window reads too), one column at a time on a phone. Its Grid: the same six parts in the same order
+  under bands in their colours and names; RED Games and YELLOW Added by you are
   one line each saying the desktop app does them, with a link to /download; GREEN HumanityOS tools open the
   website's page for each (`TOOL_PAGES`; Quests and Studio say "In the desktop app"); BLUE, CYAN and MAGENTA show
-  the catalog split by each category's `section`. One toolbar (search, Sort by Name or Category, Grid or List, a chip
+  the catalog split by each category's `section`. One toolbar (search, Sort by Name or Category, List or Grid, a chip
   per part with its count), short tiles (the name once), the details panel. Tests:
   `scripts/tests/apps-web.test.js` (reads the app's parts, words, sorts and lines out of `apps.rs`, `apps/library.rs`,
   `apps/programs.rs` and `apps/games.rs`). Desktop only for the rest: a website cannot read or start what is
@@ -2836,13 +2852,21 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   `src/gui/widgets/hint.rs`, `web/shared/shell.js`; ratchets `tests/hint_budget.txt`,
   `scripts/tests/hints-web.test.js`.
 
+### Find a setting (2026-12-24)
+A box over Settings' sections, on both apps: type "GUI scale", "mic" or "dark mode", press what it lists, and be at that
+setting, ringed for a few seconds. The settings are read off the page; the other words people use are
+`data/gui/settings_find.json` and `data/i18n`. docs/design/settings-page.md 2.1b.
+- Native: `src/gui/pages/settings/find.rs` (tests in `find_tests.rs`), `src/gui/widgets/named_rows.rs`; snapshots `settings_find`,
+  `settings_find_phone`.
+- Web: `web/pages/settings-find.js`, `web/shared/sections.css`; `scripts/tests/settings-find-web.test.js`.
+
 ### Accessibility
 High contrast, reduced motion. Reduced motion is the person's choice, or the device's own setting while none is made: one
 attribute on every page, `data-reduced-motion` on `<html>` (2026-12-23; docs/BUGS.md, "a device set to reduce motion").
 Colours that stay apart to color-blind eyes are on the Theme page, Maps and charts (they took the place of the website's
 colorblind filters, 2026-12-23, BUG-722). The text size is `web/shared/settings.js`'s, on every page with the menu.
 - Web: `web/shared/accessibility.js`, `web/shared/theme.css`
-- Native: Settings > Basics > Font Size (2026-11-03, BUG-225): 100% to 200%, the zoom of the
+- Native: Settings > Basics > Size of everything (2026-11-03, BUG-225; called Font Size until 2026-12-24): 100% to 200%, the zoom of the
   whole desktop app (every page, both menus, the bottom strip, the HUD), applied before each frame
   and saved; Ctrl+Plus / Ctrl+Minus step it by ten, Ctrl+0 puts it back to 100%. The in-world
   screens keep their own scale. `src/gui/font_size.rs`; snapshots `settings_basics_100/150/200`
@@ -6341,6 +6365,8 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Data: `flowers` in `data/homes/finishes.ron` (colours, sizes, how many, how far they hang), the `flowers` choice in `data/homes/variety/homestead.ron`, `finishes` of a hall in `data/ship/shared_places.ron`
 - Native: `crates/humanity-ship/src/window_flowers.rs` (`HomeStructure::planters`, `bake_flowers`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::flowers`), `crates/humanity-ship/src/plot_copies.rs` (`flower_pieces`)
 - Tests: `window_flowers::tests::flowers_stand_out_of_doors_and_in_nobodys_way`, `window_flowers::tests::a_box_holds_its_flowers_near_and_far`, `window_flowers::tests::every_lamp_post_has_a_ring_of_flowers`
+
+**Benches, café tables and market stalls out of doors (2026-12-25, docs/design/home-grid.md 13.7).** The town square has benches round its fountain, a little terrace of café tables under striped parasols, a box of books to take from and add to, and two stalls; the Commons has picnic tables on its terrace and its playing field, benches with the flower beds behind them and stalls in its market; the mall's arcade and the South Commons have benches. You sit on the benches, the chairs and the picnic tables, and walk under the parasols. All seven are kinds of furniture for your own home too. What lies on a stall is only seen for now.
 
 **Garden trees with full crowns (2026-12-25, docs/design/home-grid.md 13.7).** The fruit trees of the homes, the commons, the parks and the towns' greens were five sticks with a dozen leaves, or low-polygon models. Apple, orange, lemon, fig and olive now grow branch by branch as the planet's trees do, two to three metres tall, each with its own leaves by the thousand and its fruit. The cherry in blossom, two of which stand on the town square, is the planet's own tree, 6.5 m and tall enough to walk under, with its bark and the pictures of its twigs; so are the birches of the Fore Green and the maples of the parks, and none of them reaches over a street, a lamp or a window. Near you each tree is drawn by itself; farther off it is part of its garden's one mesh, and then a picture. In a tower's net cup a tree is still the little plant it was.
 - Data: `crown` in `data/plants_visual.ron` (one leaf's size, how many leaves, how much flowers, how many fruits), or `planet_tree`, a species of `data/vegetation/trees.ron`; `data/homes/gardens/town_square.ron`

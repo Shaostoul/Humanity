@@ -530,7 +530,7 @@ pub struct AppConfig {
     /// could turn it off or replace the PIN.
     #[serde(skip)]
     pub protected_setup: Option<crate::net::protected::ProtectedSetup>,
-    /// The Font Size: how large the whole app is drawn, in percent of its designed size, 100 to
+    /// The size of everything: how large the whole app is drawn, in percent of its designed size, 100 to
     /// 200 (egui's zoom, gui/font_size.rs; BUG-225). An accessibility setting, so losing it every
     /// launch is worse than losing a cosmetic one. Until 2026-11-03 it held a size in points (10
     /// to 24) that nothing read; such a value loads as 100%.
@@ -3202,7 +3202,7 @@ mod play_mode_tests {
         // every server keeps a new member. A choice made is in the file (below, and
         // privacy::tests::a_choice_already_made_loads_as_it_was).
         assert!(!old.online_status_visible, "online status is hidden until the person chooses");
-        assert_eq!(old.font_size, 100.0, "Font Size starts at the designed size (percent)");
+        assert_eq!(old.font_size, 100.0, "the size of everything starts at the designed size (percent)");
         assert_eq!(old.render_distance, 500.0);
         assert_eq!(old.water_detail_depth, 20.0);
         assert!(!old.lights_tiled);

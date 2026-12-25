@@ -1637,7 +1637,7 @@ pub(crate) fn text_shadowed(
 }
 
 /// The chat feed's line pitch, the width of its lines, and their inset from the screen's left
-/// edge (points; the Font Size scales points, gui/font_size.rs).
+/// edge (points; the size of everything scales points, gui/font_size.rs).
 const CHAT_FEED_LINE_H: f32 = 15.0;
 const CHAT_FEED_WIDTH: f32 = 420.0;
 const CHAT_FEED_X: f32 = 14.0;
@@ -1648,7 +1648,7 @@ const ROOM_CARD_GAP: f32 = 8.0;
 /// THE BOTTOM-LEFT STACK (BUG-236, 2026-11-03). The HUD's bottom-left corner holds two blocks:
 /// the in-game chat feed and the room purpose card. Both stood at fixed offsets from the bottom of
 /// the screen, so a room's name, its purpose and its "Here: ..." line were painted across the
-/// feed's status line and messages, at every Font Size (both are in points). They stack now: the
+/// feed's status line and messages, at every size of everything (both are in points). They stack now: the
 /// feed is laid out first, in the corner, because its height is the one that changes (one to
 /// seven lines, or switched off), and the card stands on its block.
 ///

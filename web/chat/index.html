@@ -81,7 +81,7 @@
        visitor it sends on to /chat/read does not fetch every word first. -->
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>
-  <script src="/shared/icons.js?v=2026122310"></script>
+  <script src="/shared/icons.js?v=2026122312"></script>
   <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
   <script src="/shared/hold-confirm.js?v=2026122451"></script>
@@ -919,7 +919,9 @@
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=6"></script>
-  <script src="/chat/chat-profile.js?v=2026122506"></script>
+  <!-- What this device is, for the System Info window: before chat-profile.js. -->
+  <script src="/shared/this-device.js?v=2"></script>
+  <script src="/chat/chat-profile.js?v=2026122507"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->

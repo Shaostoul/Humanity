@@ -30,7 +30,7 @@
 //     count (the parts the website cannot list carry their name alone); a chip narrows to its
 //     part and pressed again lets go.
 //  6. Search and sort across the parts, as the app's order functions.
-//  7. THE VIEW SURVIVES A RELOAD under the renamed key, hos_apps_view: Grid or List, the sort, the
+//  7. THE VIEW SURVIVES A RELOAD under the renamed key, hos_apps_view: List or Grid, the sort, the
 //     part and each catalog part's category; its fields are the app's `apps_view` fields; storage
 //     refused, the page still works; a kept value that is garbage, or a category no longer in the
 //     catalog, falls back.
@@ -53,6 +53,11 @@
 //     aria-expanded follows; it is kept under hos_apps_how_open and survives a reload, storage
 //     refused it still opens and closes, a kept value that is not "1" is closed; the fold follows
 //     the parts shown; its styles are theme variables only.
+// 13. THE LIST (2026-12-24, the app's apps/contents.rs), the page's first look: its headings in
+//     order, A to Z under each, a website under the last; what the page cannot see said; a fold, a
+//     search and a chip; the arrow keys and Enter; the picked one's details with the lines a person
+//     must see; this device beside it, saying whether it is enough and never that it is short of
+//     what the browser would not say; one column at a time on a phone.
 //
 // Red first, 2026-10-19 (the Tools tests kept from tools-web.test.js) and 2026-10-20 (the Apps
 // tests): see the end of this file for each deliberate break and what it tripped.
@@ -72,6 +77,7 @@ const apps = require(path.join(WEB, "pages", "apps-app.js"));
 
 const CATALOG = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "external", "catalog.json"), "utf8"));
 const TOOLS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "humanityos_tools.json"), "utf8"));
+const NAVIGATION = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "navigation.json"), "utf8"));
 // Every text file read with its line ends as LF: a Windows checkout has CRLF in the working copy.
 const readText = (p) => fs.readFileSync(p, "utf8").replace(/\r\n/g, "\n");
 const HTML = readText(path.join(WEB, "pages", "apps.html"));
@@ -256,6 +262,13 @@ function storage(initial, refuse) {
   };
 }
 
+/** Storage whose kept view is the Grid, the six coloured parts (`refuse`: it then refuses writes). */
+function grid(refuse) {
+  const s = storage({ hos_apps_view: JSON.stringify({ shown_as: "grid" }) });
+  if (refuse) s.setItem = () => { throw new Error("SecurityError: storage is refused"); };
+  return s;
+}
+
 /** A stand-in hosIcon: the SVG /shared/icons.js would give for a name it knows. */
 const fakeIcon = (name, size, colour) => '<svg viewBox="0 0 48 48" width="' + size + '" height="' + size + '"><g stroke="' + colour + '"><path d="M0,0" data-icon="' + name + '"/></g></svg>';
 
@@ -287,11 +300,10 @@ async function boot(ls, catalog, tools, more) {
 const partsOf = (host) => host.querySelector("#apps-parts");
 const partEl = (host, id) => partsOf(host).querySelector('[data-part="' + id + '"]');
 const shownParts = (host) => partsOf(host).querySelectorAll(".apps-part").map((p) => p.getAttribute("data-part"));
-const isList = (host, id) => !!partEl(host, id).querySelector("table");
+const isList = (host) => !!partsOf(host).querySelector(".contents-list");
 function namesIn(host, id) {
   const part = partEl(host, id);
   if (!part) return null;
-  if (part.querySelector("table")) return part.querySelectorAll(".app-row-name").map((b) => b.textContent);
   return part.querySelectorAll(".app-tile").map((t) => t.querySelector(".app-cover-band").textContent);
 }
 /** The pills of a group and which one is pressed, as [words, pressed]. */
@@ -404,7 +416,7 @@ test("2a. the six parts are the app's: ids, names, colours, chip words and catal
 // (["added","services",...]); and with the band's count left out: "each band carries its name and
 // how many" failed ("HumanityOS tools" for "HumanityOS tools3").
 test("2b. on the page: six parts in order, each under a band in its colour with its name (and how many, where the website lists it)", async () => {
-  const { host } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { host } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   assert.deepStrictEqual(shownParts(host), ["games", "tools", "programs", "help", "services", "added"], "in the app's order");
   const bands = partsOf(host).querySelectorAll(".apps-band").map((b) => [b.textContent, b.className]);
   assert.deepStrictEqual(bands, [
@@ -437,7 +449,7 @@ test("2b. on the page: six parts in order, each under a band in its colour with 
 // every service went to both parts): "Help holds the help section" got
 // ["Counsel","Cupboard","Lifeline"].
 test("3. Help and Services take the service categories by their section in the data; moving one moves it", async () => {
-  const { host } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { host } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   assert.deepStrictEqual(namesIn(host, "help"), ["Counsel", "Lifeline"], "Help holds the help section");
   assert.deepStrictEqual(namesIn(host, "services"), ["Cupboard"], "Services holds the services section");
   assert.deepStrictEqual(namesIn(host, "programs"), ["Apple Draw", "apple Draw", "Banjo", "zebra Paint"], "Other programs holds the software");
@@ -448,12 +460,12 @@ test("3. Help and Services take the service categories by their section in the d
   // The same page with Legal moved to Services in the data.
   const moved = JSON.parse(JSON.stringify(SAMPLE));
   moved.categories.find((c) => c.id === "law").section = "services";
-  const again = await boot(storage(), moved, SAMPLE_TOOLS);
+  const again = await boot(grid(), moved, SAMPLE_TOOLS);
   assert.deepStrictEqual(namesIn(again.host, "help"), ["Lifeline"]);
   assert.deepStrictEqual(namesIn(again.host, "services"), ["Counsel", "Cupboard"], "it went where the data says");
 
   // On the real catalog: every service entry is in exactly one of the two, by its section.
-  const real = await boot(storage());
+  const real = await boot(grid());
   const all = apps.entriesOf(CATALOG);
   const want = (s) => all.filter((e) => e.kind === "service" && e.section === s).map((e) => e.name).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1);
   const sorted = (xs) => xs.slice().sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1);
@@ -478,12 +490,17 @@ function webPageExists(href) {
 // "/download"; and with a tool's page id taken out of TOOL_PAGES: "every page id in the data is in
 // the table: wallet" failed.
 test("4. every tool of the shipped file has a tile; each opens the website's page for it, or says it is in the desktop app", async () => {
-  const { host } = await boot(storage());
+  const { host } = await boot(grid());
   const part = partEl(host, "tools");
   const tiles = part.querySelectorAll(".app-tile");
   assert.strictEqual(tiles.length, TOOLS.tools.length, "a tile per tool");
   for (const t of TOOLS.tools) {
     assert.ok(Object.prototype.hasOwnProperty.call(apps.TOOL_PAGES, t.page), "every page id in the data is in the table: " + t.page);
+    // Its icon is the menu's (you in the game, which the menu's rows leave out, has the game's).
+    const inMenu = NAVIGATION.categories.flatMap((c) => [c].concat(c.items || [])).find((b) => b.page === t.page && !b.section);
+    // The game brings its own, from data/gui/icons/.
+    if (t.icon) assert.ok(fs.existsSync(path.join(ROOT, "data", "gui", "icons", t.icon + ".svg")), t.name + "'s own icon");
+    else assert.strictEqual(apps.TOOL_PAGES[t.page].icon, inMenu ? inMenu.icon : t.page === "avatar" ? "games" : null, t.page + "'s icon is the menu's");
   }
   const desktopOnly = [];
   for (const tile of tiles) {
@@ -506,13 +523,13 @@ test("4. every tool of the shipped file has a tile; each opens the website's pag
     }
   }
   // Quests was the other until 2026-12-19, when it folded into Play (the website's /avatar).
-  assert.deepStrictEqual(desktopOnly.sort(), ["Studio"], "the one the website has no page for");
+  assert.deepStrictEqual(desktopOnly.sort(), ["Project Universe", "Studio"], "the game, and the one the website has no page for");
   assert.strictEqual(openButton(host, "Maps").parentNode.querySelector(".app-btn").getAttribute("href"), "/maps", "Maps opens /maps");
   assert.strictEqual(openButton(host, "Websites").parentNode.querySelector(".app-btn").getAttribute("href"), "/websites", "Websites opens the website's Websites page");
 
   // A tool the table does not know yet (a new entry in the data) is shown, said to be in the
   // desktop app, rather than left out or linked nowhere.
-  const more = await boot(storage(), CATALOG, { tools: [{ name: "Garden", page: "garden", line: "A garden." }] });
+  const more = await boot(grid(), CATALOG, { tools: [{ name: "Garden", page: "garden", line: "A garden." }] });
   const g = partEl(more.host, "tools").querySelector(".app-tile");
   assert.strictEqual(g.querySelector(".app-desktop-only").textContent, "In the desktop app");
 });
@@ -523,7 +540,7 @@ test("4. every tool of the shipped file has a tile; each opens the website's pag
 // HumanityOS tools shown" got ["Name","Category"]; and with the All chip counting the catalog
 // alone (not HumanityOS's own tools): the chips' words got "All 7" for "All 10".
 test("5. the toolbar: a chip per part with its count, Sort with Category only for a catalog part, and a chip pressed twice lets go", async () => {
-  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { host, page } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   const chips = page.parts.chipsRow;
   assert.deepStrictEqual(pillsOf(chips), [
     ["All 10", "true"], ["Games", "false"], ["HumanityOS tools 3", "false"], ["Other programs 4", "false"],
@@ -549,7 +566,7 @@ test("5. the toolbar: a chip per part with its count, Sort with Category only fo
   assert.strictEqual(shownParts(host).length, 6);
 
   // On the real data: the counts are the files'.
-  const real = await boot(storage());
+  const real = await boot(grid());
   const all = apps.entriesOf(CATALOG);
   const n = (id) => all.filter((e) => apps.inPart(e, sec(id))).length;
   const total = TOOLS.tools.length + n("programs") + n("help") + n("services");
@@ -593,14 +610,15 @@ test("6b. search: every word, letter case ignored; a catalog entry's name, categ
   assert.deepStrictEqual(find("windows"), [], "not the platforms");
   const tools = apps.toolsOf(TOOLS);
   const tnames = (q) => apps.toolsOrder(tools, q).map((i) => tools[i].name);
-  const all = tnames("");
+  const [first, ...all] = tnames("");
+  assert.strictEqual(first, "Project Universe", "the game above them");
   assert.ok(all.every((n, k) => k === 0 || all[k - 1].toLowerCase() <= n.toLowerCase()), "the tools by name: " + all);
   assert.deepStrictEqual(tnames("THIS COMPUTER"), ["Studio"], "a tool by its line");
   assert.deepStrictEqual(tnames("maps"), ["Maps"]);
 });
 
 test("6c. on the page: one search narrows every part, and each says what found nothing", async () => {
-  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { host, page } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   page.parts.search.value = "draw";
   page.parts.search.dispatch("input");
   assert.deepStrictEqual(namesIn(host, "programs"), ["Apple Draw", "apple Draw"]);
@@ -613,20 +631,12 @@ test("6c. on the page: one search narrows every part, and each says what found n
   assert.deepStrictEqual(namesIn(host, "tools"), ["Notes"]);
 });
 
-test("6d. Sort and the List: the Grid by category shows each category under its name; a List heading sorts", async () => {
-  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+test("6d. Sort: the Grid by category shows each category under its name", async () => {
+  const { host, page } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   pill(page.parts.sortGroup, "Category").click();
   const heads = partEl(host, "programs").querySelectorAll(".apps-group").map((h) => h.textContent);
   assert.deepStrictEqual(heads, ["audio Tools2", "Painting2"]);
   assert.deepStrictEqual(namesIn(host, "programs"), ["apple Draw", "Banjo", "Apple Draw", "zebra Paint"]);
-  pill(page.parts.layoutGroup, "List").click();
-  assert.ok(isList(host, "programs") && isList(host, "tools") && isList(host, "help"), "every part a List");
-  partEl(host, "programs").querySelector('[data-sort="name"]').click();
-  assert.strictEqual(pressedIn(page.parts.sortGroup), "Name", "a List heading sorts the parts");
-  const th = (id) => partEl(host, id).querySelectorAll("th").map((t) => t.textContent);
-  assert.deepStrictEqual(th("programs"), ["Link", "Name", "Category", "Licence", "Runs on", "Size"]);
-  assert.deepStrictEqual(th("help"), ["Link", "Name", "Category", "Website"]);
-  assert.deepStrictEqual(th("tools"), ["Link", "Name", "What it is"]);
   // A category pill keeps its focus when the parts are drawn again.
   const legal = pill(catsOf(host, "help"), "Legal");
   legal.focus();
@@ -643,54 +653,54 @@ test("6d. Sort and the List: the Grid by category shows each category under its 
 // "nothing links to /tools" named apps-app.js); with writeView writing nothing: "the view is
 // kept" failed; and with normalView dropping the section: the kept view came back with
 // `section: null` where "programs" was chosen.
-test("7a. Grid or List, the sort, the part and a category are kept under hos_apps_view, and the next visit starts from them", async () => {
+test("7a. List or Grid, the sort, the part and a category are kept under hos_apps_view, and the next visit starts from them", async () => {
   assert.strictEqual(apps.VIEW_KEY, "hos_apps_view", "the renamed key");
-  const ls = storage();
+  const ls = grid();
   const first = await boot(ls, SAMPLE, SAMPLE_TOOLS);
-  assert.ok(!isList(first.host, "programs"), "a first visit shows the Grid");
-  pill(first.page.parts.layoutGroup, "List").click();
+  assert.ok(!isList(first.host));
   pill(first.page.parts.sortGroup, "Category").click();
   pill(catsOf(first.host, "programs"), "Painting").click();
   pill(first.page.parts.chipsRow, "Other programs").click();
   assert.ok(ls.map.has("hos_apps_view"), "the view is kept");
   assert.ok(!ls.map.has("hos_tools_view"), "never under the old name");
   const kept = JSON.parse(ls.map.get("hos_apps_view"));
-  assert.deepStrictEqual(kept, { layout: "list", sort: "category", section: "programs", programs_category: "paint", help_category: null, services_category: null });
+  assert.deepStrictEqual(kept, { shown_as: "grid", folded: ["websites"], computer_closed: false, sort: "category", section: "programs", programs_category: "paint", help_category: null, services_category: null });
   // Its fields are the app's apps_view fields (src/gui/pages/apps.rs `View`).
   const viewStruct = APPS_RS.slice(APPS_RS.indexOf("pub struct View {"), APPS_RS.indexOf("\n}\n", APPS_RS.indexOf("pub struct View {")));
   for (const k of Object.keys(kept)) assert.match(viewStruct, new RegExp("pub " + k + ":"), k + " is an apps_view field");
 
   const again = await boot(ls, SAMPLE, SAMPLE_TOOLS);
   assert.deepStrictEqual(shownParts(again.host), ["programs"], "the reload shows the part chosen");
-  assert.ok(isList(again.host, "programs"), "the reload shows the List");
-  assert.strictEqual(pressedIn(again.page.parts.layoutGroup), "List");
+  assert.strictEqual(pressedIn(again.page.parts.layoutGroup), "Grid");
   assert.strictEqual(pressedIn(again.page.parts.sortGroup), "Category");
   assert.strictEqual(pressedIn(again.page.parts.chipsRow), "Other programs 4");
   assert.strictEqual(pressedIn(catsOf(again.host, "programs")), "Painting");
   assert.deepStrictEqual(namesIn(again.host, "programs"), ["Apple Draw", "zebra Paint"]);
 
-  pill(again.page.parts.layoutGroup, "Grid").click();
+  pill(again.page.parts.layoutGroup, "List").click();
   const third = await boot(ls, SAMPLE, SAMPLE_TOOLS);
-  assert.ok(!isList(third.host, "programs"), "and back to the Grid, kept too");
+  assert.ok(isList(third.host), "and back to the List, kept too");
 });
 
-test("7b. storage refused: the page still draws, Grid by name, and the pills still work", async () => {
-  const { host, page } = await boot(storage({}, true), SAMPLE, SAMPLE_TOOLS);
+test("7b. storage refused: the page still draws, and the pills still work", async () => {
+  const { host, page } = await boot(grid(true), SAMPLE, SAMPLE_TOOLS);
   assert.strictEqual(shownParts(host).length, 6);
   assert.deepStrictEqual(namesIn(host, "programs"), ["Apple Draw", "apple Draw", "Banjo", "zebra Paint"]);
   pill(page.parts.layoutGroup, "List").click();
-  assert.ok(isList(host, "programs"));
+  assert.ok(isList(host));
+  const none = await boot(storage({}, true), SAMPLE, SAMPLE_TOOLS);
+  assert.ok(isList(none.host), "refused to read as well: the List, as on a first visit");
 });
 
 test("7c. a kept view that is garbage, or names a category no longer in the catalog, falls back", async () => {
   const garbage = await boot(storage({ hos_apps_view: "{not json" }), SAMPLE, SAMPLE_TOOLS);
-  assert.ok(!isList(garbage.host, "programs"));
+  assert.ok(isList(garbage.host));
   assert.strictEqual(pressedIn(garbage.page.parts.sortGroup), "Name");
 
-  const odd = await boot(storage({ hos_apps_view: JSON.stringify({ layout: "carousel", sort: "installed_first", section: "telescopes", help_category: 7 }) }), SAMPLE, SAMPLE_TOOLS);
-  assert.deepStrictEqual(odd.page.state.view, { layout: "grid", sort: "name", section: null, programs_category: null, help_category: null, services_category: null });
+  const odd = await boot(storage({ hos_apps_view: JSON.stringify({ shown_as: "carousel", folded: "all", sort: "installed_first", section: "telescopes", help_category: 7 }) }), SAMPLE, SAMPLE_TOOLS);
+  assert.deepStrictEqual(odd.page.state.view, { shown_as: "list", folded: ["websites"], computer_closed: false, sort: "name", section: null, programs_category: null, help_category: null, services_category: null });
 
-  const gone = await boot(storage({ hos_apps_view: JSON.stringify({ layout: "list", section: "help", help_category: "telescopes", programs_category: "paint" }) }), SAMPLE, SAMPLE_TOOLS);
+  const gone = await boot(storage({ hos_apps_view: JSON.stringify({ shown_as: "grid", section: "help", help_category: "telescopes", programs_category: "paint" }) }), SAMPLE, SAMPLE_TOOLS);
   assert.strictEqual(gone.page.state.view.help_category, null, "a category no longer there is let go");
   assert.strictEqual(gone.page.state.view.programs_category, "paint", "one still there is kept");
   assert.deepStrictEqual(namesIn(gone.host, "help"), ["Counsel", "Lifeline"]);
@@ -703,7 +713,7 @@ test("7c. a kept view that is garbage, or names a category no longer in the cata
 // Seen red 2026-10-20 with the tile's old second name line put back (a `.app-name` span under
 // the cover): "Banjo: its name once" counted it twice.
 test("8a. a tile is short: its name once, on the cover; one line; its button with a fact at its right", async () => {
-  const { host } = await boot(storage(), SAMPLE, SAMPLE_TOOLS, { icon: fakeIcon });
+  const { host } = await boot(grid(), SAMPLE, SAMPLE_TOOLS, { icon: fakeIcon });
   const tileOf = (name) => openButton(host, name).parentNode;
   const read = (t) => ({
     open: t.querySelector(".app-open").tagName + "/" + t.querySelector(".app-open").getAttribute("type"),
@@ -736,7 +746,8 @@ test("8a. a tile is short: its name once, on the cover; one line; its button wit
   const mark = cover("Maps").querySelector(".app-cover-icon");
   assert.ok(mark && decodeURIComponent(mark.style.getPropertyValue("--app-icon")).includes('data-icon="map"'), "Maps carries the map icon");
   assert.ok(decodeURIComponent(mark.style.getPropertyValue("--app-icon")).includes('xmlns="http://www.w3.org/2000/svg"'), "a picture of its own needs its namespace");
-  assert.strictEqual(cover("Notes").querySelector(".app-cover-letter").textContent, "N", "Notes has no icon: its letter");
+  const unknown = await boot(grid(), SAMPLE, { tools: [{ name: "Abacus", page: "abacus", line: "Count." }] }, { icon: fakeIcon });
+  assert.strictEqual(openButton(unknown.host, "Abacus").querySelector(".app-cover-letter").textContent, "A", "a tool the table does not know has no icon: its letter");
   assert.strictEqual(host.querySelectorAll("img").length, 0, "no picture anywhere: no logo is shipped or fetched");
 
   const open = openButton(host, "Banjo");
@@ -766,7 +777,7 @@ function detailsShown(host) {
 }
 
 test("8b. the details of a website-only program, one with a download page, a browser program, a help service and a tool", async () => {
-  const real = await boot(storage());
+  const real = await boot(grid());
   assert.strictEqual(real.host.querySelector("#apps-details").hidden, true, "no details until a tile is chosen");
   openButton(real.host, "DaVinci Resolve").click();
   const raw = CATALOG.categories.flatMap((c) => c.entries).find((x) => x.name === "DaVinci Resolve");
@@ -779,7 +790,7 @@ test("8b. the details of a website-only program, one with a download page, a bro
   assert.ok(!d.text.includes("null"), "never the word null");
   assert.ok(real.host.classList.contains("has-details"), "the parts make room for the details");
 
-  const { host } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { host } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   openButton(host, "Banjo").click();
   d = detailsShown(host);
   assert.deepStrictEqual(d.links.map((l) => [l[0], l[1]]), [["Website", "https://banjo.example/"], ["Download page", "https://banjo.example/get"]]);
@@ -813,7 +824,7 @@ test("8b. the details of a website-only program, one with a download page, a bro
 });
 
 test("8c. Escape closes the details and gives the focus back to the tile; Close does the same", async () => {
-  const { doc, host } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { doc, host } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   openButton(host, "Banjo").click();
   assert.strictEqual(doc.activeElement, host.querySelector("#apps-details"), "the focus moves to the details");
   doc.dispatch("keydown", { key: "Escape" });
@@ -835,7 +846,7 @@ test("8d. a data file that will not load says so in its own parts, and the other
   console.error = (...a) => errors.push(a);
   let r;
   try {
-    r = await boot(storage(), SAMPLE, SAMPLE_TOOLS, { answer: (url) => (url === apps.CATALOG_URL ? { ok: false, status: 500 } : null) });
+    r = await boot(grid(), SAMPLE, SAMPLE_TOOLS, { answer: (url) => (url === apps.CATALOG_URL ? { ok: false, status: 500 } : null) });
   } finally { console.error = was; }
   for (const id of ["programs", "help", "services"]) {
     assert.strictEqual(partEl(r.host, id).querySelector(".apps-muted").textContent, apps.WORDS.loadFailed, id + " says it could not load");
@@ -871,7 +882,7 @@ test("9. the page's lines are the app's, word for word, and it says what only th
     assert.strictEqual(apps.WORDS[k], appWord(key, from), key);
   }
   assert.strictEqual(apps.WORDS.open, appWord("settings.data.open", LIBRARY_RS));
-  // The sorts and Grid or List: the app's words and hover words.
+  // The sorts and List or Grid: the app's words and hover words.
   const words = rustArms("SortBy", "words");
   const tips = rustArms("SortBy", "tip");
   for (const s of apps.SORTS) {
@@ -879,12 +890,12 @@ test("9. the page's lines are the app's, word for word, and it says what only th
     assert.strictEqual(s.words, words[v]);
     assert.strictEqual(s.tip, tips[v]);
   }
-  assert.deepStrictEqual(apps.LAYOUTS.map((l) => l.tip), [appWord("apps_shelf.grid_hint", LIBRARY_RS), appWord("apps_shelf.list_hint", LIBRARY_RS)], "Grid's and List's hover words");
+  assert.deepStrictEqual(apps.LAYOUTS.map((l) => l.tip), [appWord("apps_shelf.list_hint", LIBRARY_RS), appWord("apps_shelf.grid_hint", LIBRARY_RS)], "List's and Grid's hover words");
 
   // The page draws them where the app does: under Other programs and Help, what the app keeps
   // outside "How this page works" (the safety line, not affiliated, Help's line); where the
   // programs come from, with its Why, and Services' line are in the fold (12).
-  const { host } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const { host } = await boot(grid(), SAMPLE, SAMPLE_TOOLS);
   const lines = (id) => partEl(host, id).querySelectorAll(".apps-line").map((p) => p.textContent);
   assert.deepStrictEqual(lines("programs"), [apps.LINES.safety, apps.WORDS.programsDesktop + " Get the desktop app", apps.LINES.notAffiliated]);
   assert.strictEqual(partEl(host, "programs").querySelector(".apps-why"), null, "the Why is in the fold");
@@ -1042,7 +1053,7 @@ function foldParts(fold) {
 test("12a. How this page works: a toggle beside the heading, closed by default, the must-see lines in their parts; opened, the folded lines under their parts' names", async () => {
   assert.strictEqual(HOW.LABEL, appWord("how_it_works.label", WIDGET_RS), "the app's label");
   assert.strictEqual(HOW.TIP, appWord("how_it_works.label_hint", WIDGET_RS), "the app's hover words");
-  const ls = storage();
+  const ls = grid();
   const { doc, head, toggle, fold } = await bootWithHead(ls, SAMPLE, SAMPLE_TOOLS);
   assert.ok(toggle && fold, "the toggle and its fold are on the page");
   assert.strictEqual(toggle.parentNode, head.querySelector(".apps-title"), "beside the title");
@@ -1142,6 +1153,171 @@ test("12c. the fold follows the parts shown; its styles are linked, loaded befor
   assert.match(HOW_CSS, /\.how-panel\[hidden\]\s*\{\s*display:\s*none;/);
   assert.match(HOW_CSS, /\.how-toggle:focus-visible\s*\{[^}]*outline:/);
   for (const t of HOW.TINTS) assert.match(HOW_CSS, new RegExp('\\.how-part\\[data-tint="' + t + '"\\]\\s*\\{\\s*--how-dot: var\\(--'), t + "'s dot is a theme colour");
+});
+
+// ── 13. The List ─────────────────────────────────────────────────────────
+
+const DEVICE = require(path.join(WEB, "shared", "this-device.js"));
+const headingsOf = (host) => partsOf(host).querySelectorAll(".contents-heading").map((b) => b.querySelector(".contents-title").textContent);
+const rowsUnder = (host, id) => partsOf(host).querySelector('[data-rows="' + id + '"]').querySelectorAll(".contents-name").map((n) => n.textContent);
+const row = (host, name) => partsOf(host).querySelectorAll(".contents-row").find((b) => b.querySelector(".contents-name").textContent === name);
+const heading = (host, id) => partsOf(host).querySelector('[data-heading="' + id + '"]');
+const picked = (host) => host.querySelector("#apps-details-title").textContent;
+
+// Seen red 2026-12-24, each break made in a copy of web/ (HOS_WEB_DIR): the websites open at first
+// (13a); a search leaving a folded heading folded (13b, "[]"); Enter on the one shown only showing it
+// again (13c, "Enter on the one shown opens its page"); a browser's 8 GB taken as all there is (13d, "a
+// browser that stops at 8 GB never makes a computer short"); an iPad taken for the Mac it says it is
+// (13e, "macOS"), the zoom counted into the screen ("set to 1, zoomed to 1.5") and a side panel taken for
+// a zoom ("set to 1.25, zoomed to 1, a panel 300 wide"); threads taken for cores (13d, "24 threads may be
+// 12 cores"); every column called the list on a phone (13f).
+test("13a. a first visit shows the List: ours, on this computer, other programs, websites last; A to Z; what the page cannot see is said", async () => {
+  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_ours"], EN["apps_shelf.list_here"], EN["apps_shelf.part_programs"], EN["apps_shelf.list_websites"]]);
+  assert.deepStrictEqual(rowsUnder(host, "ours"), ["Maps", "Notes", "Studio"]);
+  assert.deepStrictEqual(rowsUnder(host, "programs"), ["apple Draw", "Banjo", "zebra Paint"], "A to Z, letter case ignored");
+  assert.deepStrictEqual(rowsUnder(host, "websites"), [], "folded at first");
+  const here = partsOf(host).querySelector('[data-rows="here"]');
+  assert.ok(here.textContent.includes(EN["apps_shelf.web.here_line"]) && here.querySelector("a"), "says the desktop app lists what is here");
+  assert.ok(page.parts.sortGroup.hidden, "the List is always A to Z");
+  heading(host, "websites").click();
+  assert.deepStrictEqual(rowsUnder(host, "websites"), ["Apple Draw", "Counsel", "Cupboard", "Lifeline"], "a browser program, help and services");
+  assert.strictEqual(row(host, "Banjo").getAttribute("title"), EN["apps_shelf.kind_program"], "a row's kind in words");
+  heading(host, "ours").click();
+  assert.deepStrictEqual(page.state.view.folded, ["ours"]);
+  assert.strictEqual(heading(host, "ours").getAttribute("aria-expanded"), "false");
+});
+
+// Seen red 2026-12-25, each break made in a copy of web/ (HOS_WEB_DIR): the game left among the A to Z ("above the A to Z")
+// and its Play not greyed ("Play is greyed, and says why").
+test("13g. the game is the first row of all; its details show it, say what Play needs, and open its pages", async () => {
+  const { doc, host, page } = await boot(storage(), SAMPLE, TOOLS);
+  const game = TOOLS.tools.find((t) => t.page === "none");
+  assert.strictEqual(game.name, EN["base.game_title"]);
+  const ours = rowsUnder(host, "ours");
+  assert.deepStrictEqual([ours[0], ours[1]], [game.name, "Avatar"], "above the A to Z");
+  row(host, game.name).click();
+  const details = host.querySelector("#apps-details");
+  assert.strictEqual(picked(host), game.name);
+  assert.strictEqual(details.querySelector("img").getAttribute("src"), "/data/gui/pictures/" + game.picture);
+  assert.ok(fs.existsSync(path.join(ROOT, "data", "gui", "pictures", game.picture)), "a picture that is there");
+  assert.ok(details.textContent.includes(game.line) && details.textContent.includes(EN["apps_shelf.web.game_needs"]));
+  const [play, ...pages] = details.querySelector(".app-pages").children;
+  assert.deepStrictEqual([play.textContent, play.getAttribute("disabled"), play.getAttribute("aria-describedby")], [EN["apps_shelf.play"], "", "apps-game-needs"], "Play is greyed, and says why");
+  assert.strictEqual(details.querySelector("#apps-game-needs").querySelector("a").getAttribute("href"), "/download");
+  assert.deepStrictEqual(pages.map((a) => a.textContent), game.pages.map((id) => EN["nav." + id]));
+  for (const a of pages) assert.ok(webPageExists(a.getAttribute("href")), a.getAttribute("href"));
+  assert.strictEqual(details.querySelector(".app-links"), null, "Enter on it opens no page behind the person's back");
+  row(host, game.name).dispatch("click", { detail: 0 });
+  page.parts.search.value = "calculator";
+  page.parts.search.dispatch("input");
+  assert.deepStrictEqual(rowsUnder(host, "ours"), ["Calculator"], "a search narrows it as any other");
+  assert.strictEqual(apps.toolsOf({ tools: [{ name: "Bad", page: "none", picture: "../../secret.jpg" }] })[0].picture, null, "a picture's name stays in its folder");
+});
+
+// Seen red 2026-12-25 with "On this computer" given no color: "the app's order (contents::Heading::tint)".
+test("13h. the headings are cyan, magenta and yellow, the websites plain; the List's chips carry no second meaning", async () => {
+  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const heads = partsOf(host).querySelectorAll(".contents-head").map((h) => (h.className.match(/apps-tint-(\w+)/) || [])[1] || null);
+  assert.deepStrictEqual(heads, ["cyan", "magenta", "yellow", null], "the app's order (contents::Heading::tint)");
+  assert.ok(!page.parts.chipsRow.children.some((c) => /apps-tint-/.test(c.className)));
+});
+
+test("13b. a search or a chip leaves only the headings with a find, folded or not", async () => {
+  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  page.parts.search.value = "lifeline";
+  page.parts.search.dispatch("input");
+  assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_websites"]]);
+  assert.deepStrictEqual(rowsUnder(host, "websites"), ["Lifeline"]);
+  page.parts.search.value = "nothing is called this";
+  page.parts.search.dispatch("input");
+  assert.strictEqual(partsOf(host).textContent, EN["apps_shelf.list_none_match"]);
+  page.parts.search.value = "";
+  page.parts.search.dispatch("input");
+  pill(page.parts.chipsRow, "Other programs").click();
+  assert.deepStrictEqual([headingsOf(host).length, rowsUnder(host, "programs").length, rowsUnder(host, "websites")], [2, 3, ["Apple Draw"]]);
+  pill(page.parts.chipsRow, "Games").click();
+  assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_here"]], "where games would be, and why they are not");
+});
+
+test("13c. the arrow keys move, Enter opens the page of the one shown; typing in the search keeps the search", async () => {
+  const { doc, host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  assert.strictEqual(picked(host), EN["apps_shelf.list_pick"], "nothing picked: what to do");
+  const key = (k) => doc.dispatch("keydown", { key: k });
+  key("ArrowDown");
+  assert.strictEqual(picked(host), "Maps");
+  assert.strictEqual(doc.activeElement, row(host, "Maps"), "the keyboard is on the row");
+  key("ArrowDown");
+  key("ArrowDown");
+  key("ArrowUp");
+  assert.strictEqual(picked(host), "Notes");
+  let went = 0;
+  host.querySelector("#apps-details").querySelector(".app-links").querySelector("a").addEventListener("click", () => { went += 1; });
+  row(host, "Notes").dispatch("click", { detail: 0 });
+  assert.strictEqual(went, 1, "Enter on the one shown opens its page");
+  page.parts.search.focus();
+  page.parts.search.value = "banjo";
+  page.parts.search.dispatch("input");
+  key("Enter");
+  assert.deepStrictEqual([picked(host), doc.activeElement === page.parts.search], ["Banjo", true], "Enter in the search shows what it found first");
+});
+
+test("13d. a program's details carry the safety line, a help service's the emergency line first; this device says whether it is enough", async () => {
+  const needy = JSON.parse(JSON.stringify(SAMPLE));
+  needy.categories[1].entries[0].needs = { memory_mb: 4096, cores: 16, from: "https://banjo.example/needs" };
+  const { host, page } = await boot(storage(), needy, SAMPLE_TOOLS);
+  row(host, "Banjo").click();
+  const details = host.querySelector("#apps-details");
+  assert.ok(details.textContent.includes(EN["apps_shelf.safety_line"]));
+  const device = host.querySelector("#apps-device");
+  assert.ok(device.textContent.includes(EN["apps_computer.private_line"]) && device.textContent.includes(EN["apps_computer.web_line"]));
+  const said = (d) => apps.deviceParts(d, { name: "Banjo", needs: needy.categories[1].entries[0].needs }).map((p) => [p[0], p[3] && p[3].words]);
+  assert.deepStrictEqual(said({ threads: 8, memoryGB: 8 }), [["Processor", "Banjo asks for 16 cores"], ["Memory", "Enough for Banjo (4 GB)"]]);
+  assert.deepStrictEqual([said({ threads: 32 }), said({ threads: 24 })], [[["Processor", "Enough for Banjo (16 cores)"]], [["Processor", null]]], "a core has one thread or two: 24 threads may be 12 cores");
+  needy.categories[1].entries[0].needs.memory_mb = 16384;
+  assert.deepStrictEqual(said({ threads: null, memoryGB: 8 }), [["Memory", null]], "a browser that stops at 8 GB never makes a computer short");
+  assert.deepStrictEqual(said({ threads: null, memoryGB: 4 }), [["Memory", "Banjo asks for 16 GB"]]);
+  heading(host, "websites").click();
+  row(host, "Lifeline").click();
+  assert.strictEqual(details.children[1].textContent, EN["apps_shelf.help_line"], "before anything can be pressed");
+  device.querySelector(".app-close").click();
+  assert.ok(device.hidden && page.state.view.computer_closed, "it closes, and stays closed");
+});
+
+test("13e. what the browser says of the device, in plain words", () => {
+  const ua = (s, touch) => [DEVICE.systemOf(s, touch || 0), DEVICE.browserOf(s)];
+  assert.deepStrictEqual(ua("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0"), ["Windows", "Edge 143"]);
+  assert.deepStrictEqual(ua("Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36"), ["Android 14", "Chrome 143"]);
+  assert.deepStrictEqual(ua("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15", 5), ["iPad", "Safari 18"]);
+  assert.deepStrictEqual(ua("Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"), ["Linux", "Firefox 140"]);
+  assert.strictEqual(DEVICE.plainGraphics("ANGLE (Example, Example Graphics 60 (0x00001234) Direct3D11 vs_5_0 ps_5_0, D3D11)"), "Example Graphics 60");
+  assert.strictEqual(DEVICE.plainGraphics("ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)"), "Apple M1");
+  assert.strictEqual(DEVICE.plainGraphics(null), null);
+  const d = DEVICE.read({ navigator: { userAgent: "", hardwareConcurrency: 8 }, screen: { width: 1280, height: 720 }, devicePixelRatio: 2 });
+  assert.deepStrictEqual([d.threads, d.memoryGB, d.graphics, d.width, d.height, d.system], [8, null, null, 2560, 1440, null], "what it does not say is null");
+  // Zoomed in, Chrome counts the zoom into the page's dots; the screen is the same screen.
+  const chrome = (scale, zoom, panel) => ({ navigator: { userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/143.0.0.0 Safari/537.36" }, screen: { width: 1920 / scale, height: 1080 / scale }, devicePixelRatio: scale * zoom, outerWidth: 1920 / scale, outerHeight: 1040 / scale, innerWidth: (1920 / scale - 15 - (panel || 0)) / zoom, innerHeight: (1040 / scale - 87) / zoom });
+  for (const [scale, zoom, panel] of [[1, 1], [1, 1.5], [1, 2 / 3], [1.25, 1.1], [1.5, 1], [1.25, 1, 300], [1, 1, 380]]) {
+    const w = chrome(scale, zoom, panel), s = DEVICE.read(w);
+    assert.deepStrictEqual([s.width, s.height], [1920, 1080], `set to ${scale}, zoomed to ${zoom}, a panel ${panel || 0} wide`);
+  }
+});
+
+test("13f. a phone shows one column at a time, with Back", async () => {
+  const doc = fakeDocument();
+  const host = doc.createElement("div");
+  host.setAttribute("id", "apps-app");
+  doc.body.appendChild(host);
+  const page = apps.createAppsPage({ document: doc, root: host, storage: storage(), window: { matchMedia: () => ({ matches: true }), navigator: {}, screen: {} }, fetch: async (url) => ({ ok: true, json: async () => (url === apps.CATALOG_URL ? SAMPLE : SAMPLE_TOOLS) }) });
+  await page.start();
+  const column = () => host.getAttribute("data-column");
+  assert.strictEqual(column(), "list");
+  row(host, "Banjo").click();
+  assert.strictEqual(column(), "details");
+  host.querySelector("#apps-details").querySelector(".apps-back").click();
+  assert.deepStrictEqual([column(), doc.activeElement], ["list", row(host, "Banjo")]);
+  page.parts.deviceButton.click();
+  assert.strictEqual(column(), "device");
 });
 
 // Red first. The Tools tests kept from tools-web.test.js were each seen red on 2026-10-19, in a

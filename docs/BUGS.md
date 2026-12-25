@@ -12376,3 +12376,69 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 (`as_used_to` in `present.wgsl`). Tests: `a_street_at_night_is_seen_by_its_lamps`,
 `a_spot_on_a_street_has_the_light_of_the_lamps_beside_it`, `a_paint_is_its_own_colour_beside_the_page`,
 `a_painted_room_across_a_dark_street_keeps_its_paints`.
+
+## BUG-788: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
+- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
+- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
+  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
+  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
+- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
+  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
+  far off keep theirs whole: nobody is inside those.
+- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
+
+## BUG-789: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
+- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
+  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
+- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
+- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
+
+## BUG-790: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
+- **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
+- **Cause**: the ring's floor is flat plates, each leaning a little to the next, and a mesh is shared out over them by each triangle's
+  middle (`by_plate`, src/engine/frame_floor.rs). The hall's wall stands on its plot's line and a frame 2 cm proud of it, so the
+  frame's front lay over the street's plate, was turned with it, and leaned into the wall.
+- **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
+- **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
+
+## BUG-791: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
+- **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
+  wall 10 cm long; those of the homes' gardens, the parks and the commons hall's yard never got one, 27 lamps in seven
+  designs. The tower house's balcony lamp hung 65 cm in front of the wall.
+- **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
+- **Left**: a lamp that a player places outdoors still hangs in the air.
+- **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+
+## BUG-792: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
+
+- **What a person met**: Credits in the list of sections did nothing when pressed, and scrolling to the end of Settings never
+  reached it: HumanityOS's licences, the notices of the packages it is built from and the credits it owes could not be read in the app.
+- **Cause**: `src/gui/pages/settings.rs` had two lists, `SECTIONS` for the sidebar and one in the scroll, and Credits was added
+  to the first alone (2026-08-26). Written down on 2026-12-11 by the settings page's design doc.
+- **Fix**: the scroll draws `SECTIONS`.
+- **Held by**: `gui::pages::settings::find::tests::every_section_listed_is_on_the_page`.
+
+## BUG-793: visitors saw the ship's rooms without the heading they stand under (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website, minutes after the rooms went up: `/chat/read` listed #ship, #ring-1, #ring-2 and #town-1 in one row
+  with the others, with no "The ship" before them. The chat itself had it.
+- **Cause**: `GET /api/channels` (`src/relay/chat_access.rs`), the visitors' own list, was given each room's text and not its heading,
+  and the page's test answers with a list of its own.
+- **Fix**: the list says the heading.
+- **Held by**: `relay::chat_access::tests::a_visitor_reads_an_anyone_channel_since_it_opened_without_keys`, which asks a running relay.
+
+## BUG-794: at 200% the Apps page's pictures were read at half their size and stretched (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: looking at the page drawn at 2560 x 1440 with everything twice the size.
+- **Cause**: `src/gui/widgets/thumbnails.rs` reads a picture for a number of pixels, and the page gave it points, which are two
+  pixels each at 200%. Only the file picker counted the pixels itself.
+- **Fix**: the loader is told points and works out the pixels, for every page alike.
+- **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.

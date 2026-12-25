@@ -428,18 +428,6 @@ pub(crate) fn why_not_short(game: &Game) -> Option<String> {
     }
 }
 
-/// One or two words for it in a list row's Play cell (the sentence is their hover words).
-pub(crate) fn why_not_tag(game: &Game) -> Option<&'static str> {
-    match game.state {
-        State::Ready if game.play.is_none() => Some(t("apps_shelf.tag_in_store")),
-        State::Ready => None,
-        State::BeingInstalled => Some(t("apps_shelf.tag_installing")),
-        State::BeingRemoved => Some(t("apps_shelf.tag_removing")),
-        State::FolderGone => Some(t("apps_shelf.tag_folder")),
-        State::ProgramGone => Some(t("apps_shelf.tag_program")),
-    }
-}
-
 /// Time played in words: "45 minutes", "12.6 hours", "233 hours".
 pub(crate) fn played_words(minutes: u64) -> String {
     if minutes < 60 {

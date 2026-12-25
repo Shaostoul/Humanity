@@ -1,12 +1,12 @@
 //! The Apps page's details, at the right of the parts while something is chosen, in the shelf's
 //! details panel (widgets/shelf.rs, its contents clear of its scroll bar): a game's or a thing
 //! added's (apps/game_detail.rs), a catalog entry's (apps/entry_detail.rs), or one of HumanityOS's
-//! own tools' (here: its banner, its line, and Open).
+//! own tools' (here: its banner, its line, and Open; the game's are apps/own_game.rs).
 
 use egui::{RichText, Sense, Vec2};
 use humanity_core::i18n::{t, tf};
 
-use super::{entry_detail, game_detail, own_tools, Act, Picked};
+use super::{entry_detail, game_detail, own_game, own_tools, Act, Picked};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, shelf};
 use crate::gui::GuiState;
@@ -29,7 +29,14 @@ pub(super) fn panel(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Vec
         }
         Some(Picked::Tool(i)) => {
             let Some(tool) = page.own_tools.get(*i) else { return acts };
-            shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| tool_body(ui, theme, tool, &mut acts));
+            shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| match tool.is_the_game() {
+                true => own_game::body(ui, theme, page, tool, &mut acts),
+                false => tool_body(ui, theme, tool, &mut acts),
+            });
+        }
+        Some(Picked::App(id)) => {
+            let Some(app) = page.programs.other(id) else { return acts };
+            shelf::details_panel(ctx, theme, "apps_details", DETAILS_WIDTH, |ui| super::contents::app_body(ui, theme, page, app, &mut acts));
         }
         None => {}
     }
@@ -37,7 +44,7 @@ pub(super) fn panel(ctx: &egui::Context, theme: &Theme, state: &GuiState) -> Vec
 }
 
 /// One of HumanityOS's own tools: its banner with its page's mark, Close, its line, and Open.
-fn tool_body(ui: &mut egui::Ui, theme: &Theme, tool: &own_tools::OwnTool, acts: &mut Vec<Act>) {
+pub(super) fn tool_body(ui: &mut egui::Ui, theme: &Theme, tool: &own_tools::OwnTool, acts: &mut Vec<Act>) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, (width / 3.1).round().max(80.0)), Sense::hover());
     super::library::paint_tool_cover(ui.painter(), theme, rect, tool, theme.font_size_title, theme.border_radius_lg);

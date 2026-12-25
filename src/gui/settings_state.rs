@@ -80,6 +80,8 @@ pub struct SettingsState {
     pub category: SettingsCategory,
     /// When set, the settings page scrolls to this section and clears the field.
     pub scroll_to_section: Option<SettingsCategory>,
+    /// What is typed in "Find a setting", and what the page has to find (pages/settings/find.rs); never saved.
+    pub find: crate::gui::pages::settings::find::Finder,
     // Graphics
     pub fullscreen: bool,
     /// How the desktop window is presented (v0.454). Default = WindowedFullscreen.
@@ -429,7 +431,7 @@ pub struct SettingsState {
     /// Its cone, in degrees (the range and the default are data/gui/screens.json's `aim`).
     pub screen_aim_cone_deg: f32,
     // Appearance
-    /// The Font Size, in percent (100 to 200): the whole app's zoom (gui/font_size.rs).
+    /// The size of everything, in percent (100 to 200): the whole app's zoom (gui/font_size.rs).
     pub font_size: f32,
     /// The top menu's second row previews a category while the pointer rests on its button
     /// (navigation rung 2, pages/escape_menu.rs). On by default.
@@ -555,6 +557,7 @@ impl Default for SettingsState {
         Self {
             category: SettingsCategory::Graphics,
             scroll_to_section: None,
+            find: Default::default(),
             fullscreen: false,
             window_mode: crate::config::WindowMode::default(),
             vsync: true,

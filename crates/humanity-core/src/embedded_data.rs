@@ -87,6 +87,8 @@ pub const UPDATER_LARGE_DOWNLOAD_JSON: &str = include_str!(concat!(env!("HUMANIT
 pub const MAPS_BELTS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/maps/belts.json"));
 pub const SOLAR_SYSTEM_LEGACY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/solar-system.json"));
 pub const EXTERNAL_CATALOG_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/external/catalog.json"));
+pub const START_MENU_LEFT_OUT_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/external/start_menu.json"));
+pub const THIS_COMPUTER_LEFT_OUT_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/external/this_computer.json"));
 pub const CITIES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/cities.json"));
 pub const COASTLINES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coastlines.json"));
 pub const CONSTELLATIONS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/constellations.json"));
@@ -669,6 +671,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
         "external/catalog.json" => Some(EXTERNAL_CATALOG_JSON),
+        "external/start_menu.json" => Some(START_MENU_LEFT_OUT_JSON),
+        "external/this_computer.json" => Some(THIS_COMPUTER_LEFT_OUT_JSON),
         "cities.json" => Some(CITIES_JSON),
         "coastlines.json" => Some(COASTLINES_JSON),
         "constellations.json" => Some(CONSTELLATIONS_JSON),
@@ -1395,6 +1399,8 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "star_systems/index.json",
     "solar-system.json",
     "external/catalog.json",
+    "external/start_menu.json",
+    "external/this_computer.json",
     "cities.json",
     "coastlines.json",
     "constellations.json",

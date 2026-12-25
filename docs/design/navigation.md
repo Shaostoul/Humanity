@@ -550,7 +550,7 @@ His rule is that the menus are always visible; whether the two rows may slide aw
 scrolls down on the phone, and come back at the first scroll up, is a question for him (section
 16; recommended: keep his rule, it is one switch to change).
 
-**What the design needs from BUG-225** (the Font Size setting does nothing; it is fixed separately,
+**What the design needs from BUG-225** (the "Size of everything" setting does nothing; it is fixed separately,
 after this):
 
 1. **One scale for the whole app** (egui's zoom factor, or the theme's sizes from the setting), set

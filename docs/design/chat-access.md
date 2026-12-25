@@ -234,10 +234,16 @@ reads `/chat/read#fire-disciples`, which opens that channel when anyone may read
 says, from the server's answer, that it is for people with a name here (or for verified people),
 or that there is no such channel, naming no other. With no link the view opens #global.
 
-Older posts (BUG-552, 2026-12-18): the view opens on a channel's newest hundred posts, at the top
-of the page, so the page before is read by Show older messages above the list, put in above the
-posts shown with the first of them kept where it was on the screen, until words say this is the
-channel's start (`web/chat/read.js` `loadOlder`). The chat itself reads back by scrolling to the
+The newest on top (2026-12-25). The operator, looking at #global there: "I feel like on this chat form
+it'd be best if new chat was top and old chat bottom." From the top down: the channels, the pinned
+text, the newest post, the older ones below it, and at the very end the way to more of them or the
+words that this is the channel's start. Refresh puts what is new on top and leaves the reader there.
+Only this view: the chat, with its box to type in, keeps the newest at the bottom, beside the box
+(`docs/design/chat-channels.md` section 8). Held by `scripts/tests/chat-read-order-web.test.js`.
+
+Older posts (BUG-552, 2026-12-18): the view opens on a channel's newest hundred posts; Show older
+messages, under the last of them, reads the page before and puts it below, until words say this is
+the channel's start (`web/chat/read.js` `loadOlder`). The chat itself reads back by scrolling to the
 top of a room (`web/chat/chat-room-history.js`; the desktop's `room_history.rs`).
 
 Opening a room in the chat (BUG-590, 2026-12-20): its three reads (pins, newest lines, reactions:
