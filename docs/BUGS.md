@@ -11954,6 +11954,34 @@ for the room below. Rooms were wrong the same way at night: at the other end the
   `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
   sealed and signed by each, in `contact-request-pair-v1.json`.
 
+## BUG-749: on the website a message could go to somebody else, or into a public room, if another conversation was opened just after Send (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while looking for why a message was drawn twice.
+- **What a person met**: nothing told them. They wrote to one person, pressed Send and opened another conversation while the page was
+  still waiting for the first person's key, which can take 8 seconds the first time: the message was sealed to the second person and sent
+  to them. In the shorter wait before it, while the text is checked for the recovery phrase, opening a room posted it there for everybody.
+- **Cause**: `sendComposedContent` (web/chat/chat-ui.js) asked which conversation was on screen again after each wait. So did a group's,
+  an organisation's, a room's and a thread's own send, and a picture uploaded for a room.
+- **Fix**: where it goes is settled as Send is pressed and handed on through every wait. It is drawn only if that conversation is still
+  open, and the box is emptied only of what was sent. A picture for a room is not sent if the room was left, and says so, as a private
+  file already did.
+- **The desktop app** reads the conversation once, as Send is pressed, and never had this.
+- **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
+  red on the website as it was.
+
+## BUG-750: on the website a message written just as the connection came back never went, and read as sent (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the block list's automatic check, with real pages on a throwaway server, in one run of three: the page sent
+  nothing and showed the tick. Nobody has reported it. Brought about on purpose there, with a message written 0 to 230 ms after each
+  reconnect: 5 of 80 lost on the website as it was, 5 of 80 with BUG-749 fixed, every one with the tick; none of 80 with this fix.
+- **What a person met**: the tick, on a message the other person never got.
+- **Cause**: every connection loads the page's store again, and `init` (web/chat/chat-dm-store.js) emptied the state before it had
+  read the stored one. What was put in between was wiped with it: a message left the list of those waiting to go, and one on no list
+  reads as sent. A follow, a block or a read mark made in that moment could go the same way.
+- **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
+  since that is the newest.
+- **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
 ## BUG-NEW-10: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
