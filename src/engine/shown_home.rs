@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use glam::{Quat, Vec3};
 use humanity_animation::interact::AnchorKind;
+use humanity_core::build_permission::PermitMay;
 use humanity_ship::crowd_nav::Footprint;
 use humanity_ship::shown_home::{Shown, ShownHome};
 use humanity_systems::grow_machines::GrowMedium;
