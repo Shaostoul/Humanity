@@ -2653,7 +2653,7 @@ impl HomeStructure {
     }
 }
 
-fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
+pub(crate) fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
     let (abx, abz) = (b.0 - a.0, b.1 - a.1);
     let (apx, apz) = (px - a.0, pz - a.1);
     let len2 = abx * abx + abz * abz;
