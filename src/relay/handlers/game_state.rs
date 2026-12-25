@@ -778,7 +778,9 @@ impl GameWorld {
     /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
+        // The town centre beside Main Street is the one with a crew and with furniture an AI agent is told of.
+        let ours = |r: &&ShipRoom| humanity_ship::room_types::whole_room(&r.id) == r.id && super::ship_world::beside_main_street(r);
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(ours).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a

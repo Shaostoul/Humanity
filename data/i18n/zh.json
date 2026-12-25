@@ -19061,6 +19061,7 @@
     }
   },
   "ship_gen": {
+    "centre": "镇中心",
     "kinds": {
       "hangars": "机库与泊位",
       "hangars_covers": "航天器降落、停放和对接的地方。",
@@ -19364,6 +19365,7 @@
     "watts": "{{n}} W"
   },
   "ship_zones": {
+    "at_avenue": "{{place}}（{{avenue}}）",
     "avenue_n": "第 {{n}} 大道",
     "commons": "公共广场",
     "commons_2": "南公共广场",
@@ -45631,6 +45633,7 @@
       }
     },
     "ship_gen": {
+      "centre": "0d563a",
       "kinds": {
         "hangars": "e02435",
         "hangars_covers": "2a45aa",
@@ -45934,6 +45937,7 @@
       "watts": "7e3276"
     },
     "ship_zones": {
+      "at_avenue": "014a97",
       "avenue_n": "336bc6",
       "commons": "bb9656",
       "commons_2": "915b5a",

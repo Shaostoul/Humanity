@@ -719,7 +719,7 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     assert!((taken / given - 1.0).abs() < 0.05, "{taken:.0} kg taken in and {given:.0} given back");
     // A person a home breathes out about 0.78 kg a day (air.ron).
     let people = s.gives_back.iter().find(|f| f.key == words::BY_PEOPLE).expect("people breathe").kg_day;
-    assert!((people / 16_841.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,841 people");
+    assert!((people / 16_750.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,750 people");
 
     let mut r = Run::new(dark());
     let t = std::time::Instant::now();

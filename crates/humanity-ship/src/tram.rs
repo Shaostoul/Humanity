@@ -24,6 +24,7 @@ use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 use crate::home_structure::{FloorSlab, HomeStructure, InteriorWall, PlacedLight, ShellCut};
+use crate::ring_plots::centre_of;
 use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::wall_collision::{SegmentKind, WallSegment};
 
@@ -47,12 +48,14 @@ pub const OVERRUN_M: f32 = 14.8;
 
 /// The id of stop `stop`'s platform zone.
 pub fn platform_id(stop: &str) -> String {
-    format!("{stop}-platform")
+    let (stop, centre) = centre_of(stop);
+    format!("{stop}-platform{centre}")
 }
 
 /// The id of stop `stop`'s hall, under its place.
 pub fn station_id(stop: &str) -> String {
-    format!("{stop}-station")
+    let (stop, centre) = centre_of(stop);
+    format!("{stop}-station{centre}")
 }
 
 /// data/ship/tram_stop.ron: one stop, stood under every shared place that names one

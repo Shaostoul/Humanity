@@ -19,11 +19,16 @@
 //!
 //! WHICH CELLS. One cell is one home (home-grid.md section 1: "one person, one plot, one lift").
 //! The columns people can live in are data/ship/homes.ron's (home_cells.rs), any of the ring's, each all the way
-//! along it: the two beside Main Street, column 0 and the last one, as shipped. A shared place stands from column 0
-//! on its pair's two rows, and there is no home there. A pair's two rows stand back to back: the even one's street is the round path on its
+//! along it: the two beside Main Street, column 0 and the last one, as shipped. A pair's two rows stand back to back: the even one's street is the round path on its
 //! fore side, and the odd one's the next pair's, on its aft side, so there the one design stands turned half round
 //! (half_turn.rs) and its front door faces its street as every other's does. A
 //! cell the grid shares (`RingGrid::cell_kind`) holds no home.
+//!
+//! THE TOWN CENTRES (the operator, 2026-12-23: "Let's do 8. That way the drum divides evenly easily."). The shared places of
+//! data/ship/shared_places.ron, each on its pair's two rows, stand in column 0, the first past Main Street, and again in
+//! the first column past every eighth cross path (`RingGrid::centre_columns`), where that column is open: the same bodies,
+//! stops and tram lines, under ids that end in the avenue they stand past (`centre_of`). The grid keeps their cells whichever
+//! columns are open, so no home ever has an address a centre will want.
 //!
 //! THE PARKS AND COMMONS (home-grid.md rung 9, 2026-12-20: "Might as well make the greenery area
 //! actually have plants."). Where the grid puts a shared cell whose kind names a design
@@ -125,26 +130,6 @@ pub fn cell_of(id: &str) -> Option<PlotKey> {
     PlotKey::of(id).or_else(|| Some(shared_cell_plot(id)?.1))
 }
 
-/// The cells of the first ring the shared places of `ship` (`world_ship`) stand on, (row, column): every other
-/// cell shows its home or its park from above (`plot_floor`). The ones of those that
-/// stand as themselves are `standing_cells`: which they are depends on whose game it is, and the
-/// picture of one lies unseen under its floor.
-pub fn shared_cells(ship: &ShipStructure, rules: &GenRules) -> std::collections::BTreeSet<(u64, u64)> {
-    let pair = |street: &str| Some(street_number(street)? - 1);
-    let mut out = std::collections::BTreeSet::new();
-    // Each as many rows and columns as it covers.
-    let cells = |m: f32, cell: f64| (f64::from(m) / cell - 1e-3).ceil().max(1.0) as u64;
-    for c in &ship.corridors {
-        let (Some(k), Some(place)) = (pair(&c.from_zone), ship.zones.iter().find(|z| z.id == c.to_zone)) else { continue };
-        for row in 0..cells(place.body.width, rules.grid.cell_along_m) {
-            for col in 0..cells(place.body.depth, rules.grid.cell_around_m) {
-                out.insert((k * 2 + row, col));
-            }
-        }
-    }
-    out
-}
-
 /// The cells of ring `ring`, `cells_around` columns round, whose homes and parks this game draws whole, its own and its neighbours'
 /// (`ShipStructure::standing_plots`), (row, column): a copy standing there too would be a second home.
 pub fn standing_cells(ship: &ShipStructure, ring: u64, cells_around: u64) -> std::collections::BTreeSet<(u64, u64)> {
@@ -229,10 +214,21 @@ pub fn avenue_number(id: &str) -> Option<u64> {
     id.strip_prefix("avenue-")?.parse().ok()
 }
 
-/// data/ship/shared_places.ron: the seed ship's shared places, each on cells of the ring.
+/// The place, stop or tram line an id names, and which town centre's it is: ("mall", "-avenue-15") for the mall in the centre past
+/// Avenue 15, and ("mall", "") for Main Street's own, whose ids say no more. Every other id comes back whole.
+pub fn centre_of(id: &str) -> (&str, &str) {
+    match id.rfind("-avenue-") {
+        Some(i) if avenue_number(&id[i + 1..]).is_some() => id.split_at(i),
+        _ => (id, ""),
+    }
+}
+
+/// data/ship/shared_places.ron: the shared places of a town centre, each on cells of the ring, and how many centres it has.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SharedPlaces {
+    /// How many town centres stand round a ring. The generator reads it, and keeps their cells.
+    pub centres: ship_gen::TownCentres,
     pub places: Vec<SharedPlace>,
     /// The tram lines between the places that are stops (home-grid.md section 12.6, tram.rs).
     #[serde(default)]
@@ -245,6 +241,9 @@ pub struct SharedPlaces {
 pub struct SharedPlace {
     /// Its row pair, counted from the pair nearest halfway along the ring (0), aft positive.
     pub pair: i64,
+    /// The column it stands in, its centre's: 0 as the file has it, beside Main Street (`round_the_ring`).
+    #[serde(skip)]
+    pub column: u64,
     /// Where its corridor comes in through its fore wall (the body's x = 0, facing the street):
     /// metres round from the body's z = 0.
     pub door: f32,
@@ -274,6 +273,26 @@ impl SharedPlaces {
             }
         }
         Ok(shared)
+    }
+
+    /// These places in every town centre of the ring whose column is open: Main Street's as the file has them, then of each
+    /// other centre's a copy in its own column, its ids ending in its avenue (`centre_of`).
+    fn round_the_ring(&self, grid: &RingGrid, rules: &GenRules, open: &[u64]) -> SharedPlaces {
+        let mut out = self.clone();
+        for column in grid.centre_columns(rules).into_iter().filter(|c| *c != 0 && open.contains(c)) {
+            let avenue = avenue_at(column / u64::from(rules.grid.block_cells), grid.blocks);
+            let its = |id: &str| format!("{id}-avenue-{avenue}");
+            out.places.extend(self.places.iter().map(|p| {
+                let mut p = SharedPlace { column, tram_stop: p.tram_stop.as_deref().map(its), ..p.clone() };
+                for zone in std::iter::once(&mut p.zone).chain(&mut p.below) {
+                    zone.id = its(&zone.id);
+                    zone.label = format!("{}, Avenue {avenue}", zone.label);
+                }
+                p
+            }));
+            out.trams.extend(self.trams.iter().map(|l| TramLine { id: its(&l.id), calls_at: l.calls_at.iter().map(|s| its(s)).collect(), ..l.clone() }));
+        }
+        out
     }
 }
 
@@ -326,6 +345,8 @@ pub(crate) fn world_ship_of(data_dir: &Path, homes: &Homes) -> Result<ShipStruct
 /// parks and commons of the open columns where the grid puts them (`designs`, by shared cell kind,
 /// `cell_designs`); and `pod`, the home pod, which `assemble` puts under your own plot.
 pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPlaces, homes: &Homes, pod: &HomePod, designs: &[Option<[CellDesign; 2]>]) -> Result<ShipStructure, String> {
+    let ring = plan.rings.first().ok_or_else(|| format!("the world ship '{}' has no ring to put homes on", plan.order_id))?;
+    let shared = &shared.round_the_ring(&ring.grid, rules, &homes.columns_of(ring.grid.cells_around)?);
     let mut ship = layout(plan, rules, door, shared, homes, designs)?;
     // The places under the shared places, on the same floor as the home pods, after the streets so a
     // guest still arrives in the first shared place.
@@ -362,6 +383,21 @@ pub fn world_plan(data_dir: &Path) -> Result<(ShipPlan, GenData, Floor), String>
     Ok((plan, data, floor))
 }
 
+/// Every zone of the town centres that stand past Main Street's, (its place's id in the file, its own), each centre's in the file's
+/// order: what a file that names a place by its id has to stand again (`MachineHome::all_instances`). None while the columns beside
+/// Main Street are the only ones open, which asks nothing of the generator.
+pub fn centre_copies(data_dir: &Path) -> Result<Vec<(String, String)>, String> {
+    let homes = Homes::load(data_dir)?;
+    if homes.columns.iter().all(|c| matches!(c, 0 | -1)) {
+        return Ok(Vec::new());
+    }
+    let (plan, data, _) = world_plan(data_dir)?;
+    let Some(ring) = plan.rings.first() else { return Ok(Vec::new()) };
+    let stand = SharedPlaces::load(data_dir)?.round_the_ring(&ring.grid, &data.rules, &homes.columns_of(ring.grid.cells_around)?);
+    let zones = stand.places.iter().filter(|p| p.column != 0).flat_map(|p| std::iter::once(&p.zone).chain(&p.below));
+    Ok(zones.map(|z| (centre_of(&z.id).0.to_string(), z.id.clone())).collect())
+}
+
 /// Where the part `id` of `plan` has its middle on the spin axis, for somebody at r0-32-0 on `floor`, ship
 /// metres. None for a part the plan does not have, or one that is not a ring or a disc.
 pub fn part_centre(plan: &ShipPlan, floor: &Floor, id: &str) -> Option<glam::DVec3> {
@@ -390,9 +426,11 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         }
         Ok(p as u64)
     };
-    let mut used = shared.places.iter().map(|p| pair_at(p.pair)).collect::<Result<Vec<u64>, String>>()?;
-    // The homes: every cell of the open columns the grid gives to nobody else (a shared place's
-    // pair, a shared cell and the herds' grass hold none), by its row and its column in the grid, the nearest to the town square first (the
+    let stands = shared.places.iter().map(|p| Ok((pair_at(p.pair)?, p.column))).collect::<Result<Vec<(u64, u64)>, String>>()?;
+    // The row pairs something stands on.
+    let mut used: std::collections::BTreeSet<u64> = stands.iter().map(|&(pair, _)| pair).collect();
+    // The homes: every cell of the open columns the grid gives to nobody else (a town centre's
+    // cell, a shared cell and the herds' grass hold none), by its row and its column in the grid, the nearest to the town square first (the
     // fore one on a tie, then in the file's order of columns), which is the order they are given out in, so
     // the first to come live near each other. But the very first is the file's first
     // column's own nearest, whatever opens beside it: the ship's metres are measured from its corner.
@@ -402,7 +440,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let kinds = g.cell_kinds(rules);
     let holds = |row: u64, col: u64| kinds[(row * g.cells_around + col) as usize].1;
     for &col in &columns {
-        cells.extend((0..pairs * 2).filter(|row| (col != 0 || !used.contains(&(row / 2))) && holds(*row, col) == CellKind::Home).map(|row| (row, col)));
+        cells.extend((0..pairs * 2).filter(|row| holds(*row, col) == CellKind::Home).map(|row| (row, col)));
     }
     let square = |m: f64| (m * m) as u64;
     cells.sort_by_key(|&(row, col)| {
@@ -429,31 +467,40 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     let mut crossed = std::collections::BTreeSet::from([0]);
     // The spine's width.
     let width = -floor.plate(0).z[0] as f32;
-    // Whether a round path runs past a shared place's aft side, in column 0.
-    let placed: std::collections::BTreeSet<u64> = used.iter().copied().collect();
-    let past_place = |path_no: u64| path_no.checked_sub(1).is_some_and(|p| placed.contains(&p));
-    // The street of the round path on a pair's fore side from column 0's start, `len` round: a verge between it and the gardens on
-    // each side, but none where a shared place stands before it, whose open side it reaches.
-    let street = |pair: u64, after_a_place: bool, len: f32| -> Result<ShipZone, String> {
+    // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest
+    // outward from there as the homes on it are named.
+    let stretch_id = |path_no: u64, col: u64| match PlotKey::at(0, 0, col, g.cells_around).out {
+        0 => format!("street-{path_no}"),
+        n => format!("street-{path_no}-part-{}", n + 1),
+    };
+    // The street of the round path on a pair's fore side along column `col`: a verge between it and the gardens on
+    // each side, but none where a shared place stands before it, whose open side it reaches. One that ends at a cross path runs on
+    // over that path's verge to its paving.
+    let street = |pair: u64, col: u64| -> Result<ShipZone, String> {
+        let after_a_place = pair.checked_sub(1).is_some_and(|before| stands.contains(&(before, col)));
         let fore = if after_a_place { 0.0 } else { VERGE_M };
+        let plate = floor.plate_of(col);
+        let len = if floor.cross_path(plate + 1).is_some() { around + VERGE_M } else { around };
         Ok(ShipZone {
-            id: format!("street-{pair}"),
+            id: stretch_id(pair, col),
             // The words a person reads are the key `ship_zones.street_n` (`room_types::zone_words`);
             // this is the server's and the build editor's.
             label: format!("Street {}", pair + 1),
             purpose: STREET_PURPOSE.to_string(),
-            origin: (row_x(pair) - path + fore, 0.0, 0.0),
+            origin: (row_x(pair) - path + fore, 0.0, floor.plate(plate).z[0] as f32),
             body: open_body(path - fore - VERGE_M, len, WAY_HEIGHT_M)?,
         })
     };
 
-    // The shared places, each on its pair, two rows along and as many cells round as it needs.
-    for (n, (place, &pair)) in shared.places.iter().zip(&used).enumerate() {
-        if used[..n].contains(&pair) {
+    // The shared places, each on its pair, two rows along and one cell round.
+    for (n, (place, &(pair, col))) in shared.places.iter().zip(&stands).enumerate() {
+        if stands[..n].contains(&(pair, col)) {
             return Err(format!("{SHARED_PLACES_FILE}: two places on pair {}", place.pair));
         }
-        if matches!(holds(pair * 2, 0), CellKind::Grass(_)) {
-            return Err(format!("{SHARED_PLACES_FILE}: {} is on pair {}, where the herds have their grass ({})", place.zone.id, place.pair, ship_gen::SECTIONS_FILE));
+        match holds(pair * 2, col) {
+            CellKind::Centre(_) => {}
+            CellKind::Grass(_) => return Err(format!("{SHARED_PLACES_FILE}: {} is on pair {}, where the herds have their grass ({})", place.zone.id, place.pair, ship_gen::SECTIONS_FILE)),
+            _ => return Err(format!("{SHARED_PLACES_FILE}: {} is on pair {} in column {col}, where this ring keeps no cells for a town centre", place.zone.id, place.pair)),
         }
         let b = &place.zone.body;
         if b.width > 2.0 * along + 1e-3 {
@@ -464,12 +511,12 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             return Err(format!("{SHARED_PLACES_FILE}: {} is {} m round, more than a cell ({around} m)", place.zone.id, b.depth));
         }
         let mut zone = place.zone.clone();
-        zone.origin = (row_x(pair), 0.0, 0.0);
-        let st = street(pair, past_place(pair), around)?;
+        let st = street(pair, col)?;
+        zone.origin = (row_x(pair), 0.0, st.origin.2);
         corridors.push(ShipCorridor {
             from_zone: st.id.clone(),
             to_zone: zone.id.clone(),
-            lat: place.door,
+            lat: st.origin.2 + place.door,
             width: crate::ship_structure::default_corridor_width(),
             door_width: crate::ship_structure::default_corridor_door_width(),
             door_height: crate::ship_structure::default_corridor_door_height(),
@@ -482,12 +529,6 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         zones.push(zone);
     }
 
-    // A street's stretch along a column: the first part from the spine, the second on the spine's other side, and the rest
-    // outward from there as the homes on it are named.
-    let stretch_id = |path_no: u64, col: u64| match PlotKey::at(0, 0, col, g.cells_around).out {
-        0 => format!("street-{path_no}"),
-        n => format!("street-{path_no}-part-{}", n + 1),
-    };
     // The way along the ship at a cross path, by the plate number it lies at.
     let way_id = |n: i64| match floor.cross_path(n).unwrap_or(0) {
         0 => SPINE_ID.to_string(),
@@ -520,9 +561,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
             neighbourhood: String::new(),
             turned: odd,
         });
-        if !used.contains(&pair) {
-            used.push(pair);
-        }
+        used.insert(pair);
     }
 
     // From the first pair a home stands on to the last, and every place joined to them.
@@ -534,15 +573,14 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     while used.contains(&(hi + 1)) {
         hi += 1;
     }
-    let mut drawn: Vec<u64> = used.iter().copied().filter(|p| (lo..=hi).contains(p)).collect();
-    drawn.sort_unstable();
+    let drawn: Vec<u64> = used.iter().copied().filter(|p| (lo..=hi).contains(p)).collect();
 
     // The parks and commons (the module's doc): the cells of the open columns the grid gives a kind with a design, on the
     // drawn pairs' rows, column by column and fore first.
     for &col in &columns {
         let plate = floor.plate_of(col);
         let z = floor.plate(plate).z[0] as f32;
-        for row in drawn.iter().filter(|p| col != 0 || !placed.contains(*p)).flat_map(|p| [p * 2, p * 2 + 1]) {
+        for row in drawn.iter().flat_map(|p| [p * 2, p * 2 + 1]) {
             let Some(k) = holds(row, col).shared() else { continue };
             let (Some((d, turned)), Some(Some([named, _]))) = (shared_cell_faces(g, rules, designs, k, row, col), designs.get(k)) else { continue };
             if (named.door.1 - named.depth).abs() > 1e-3 || named.depth > around + 1e-3 {
@@ -584,13 +622,8 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
         let plate = floor.plate_of(col);
         crossed.extend([plate - 1, plate + 1].into_iter().filter(|&n| floor.cross_path(n).is_some()).map(|n| floor.nearest(n)));
         for &path_no in &paths {
-            let id = stretch_id(path_no, col);
-            if streets.insert(id.clone()) {
-                // One that ends at a cross path runs on over that path's verge to its paving.
-                let mut st = street(path_no, col == 0 && past_place(path_no), if floor.cross_path(plate + 1).is_some() { around + VERGE_M } else { around })?;
-                st.id = id;
-                st.origin.2 = floor.plate(plate).z[0] as f32;
-                zones.push(st);
+            if streets.insert(stretch_id(path_no, col)) {
+                zones.push(street(path_no, col)?);
             }
         }
     }
@@ -675,7 +708,7 @@ mod tests {
 
     /// How many homes the steel ship's level ground holds: the rows of the two columns beside Main
     /// Street, less the shared places, the pasture and the crossing stairs. (54 until 2026-12-23, when only
-    /// the even rows' could be lived in. Worked out apart from this code, from the ring's 16,841 homes; the ring of 63 blocks had as many here, 58 and 54.)
+    /// the even rows' could be lived in. Worked out apart from this code, from the ring's 16,750 homes; the ring of 63 blocks had as many here, 58 and 54.)
     const HOMES: usize = 112;
 
     /// The file's homes with the two columns beside Main Street open and no more.
@@ -1130,6 +1163,91 @@ mod tests {
             before = Some(ship);
         }
         assert_eq!(draws.len(), 1, "opening columns adds draws: {draws:?}");
+    }
+
+    /// EIGHT TOWN CENTRES STAND EVENLY ROUND THE RING (the operator, 2026-12-23: "Let's do 8. That way the drum divides evenly
+    /// easily."). The grid keeps twelve cells for each, every eighth cross path, whichever columns are open; and a centre whose column is
+    /// open has every place Main Street's has, as far along the ship and as far past its own cross path, its trams calling at its
+    /// own stops, and a home can still be put on.
+    #[test]
+    fn a_town_centre_stands_past_every_eighth_cross_path() {
+        let (plan, data, _) = world_plan(&data_dir()).expect("the world ship");
+        let g = &plan.rings[0].grid;
+        let columns = g.centre_columns(&data.rules);
+        assert_eq!(columns, (0..8).map(|k| k * 32).collect::<Vec<u64>>());
+        let shared = SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let kept: Vec<(u64, u64)> = g.cell_kinds(&data.rules).into_iter().filter(|(_, k)| matches!(k, CellKind::Centre(_))).map(|(cell, _)| cell).collect();
+        assert_eq!(kept.len(), 8 * 2 * shared.places.len());
+        assert_eq!(kept.len() as u64, g.centre);
+
+        let open = Homes { columns: vec![0, -1, 32, -32], ..homes() };
+        let design = HomeDesign::built_in(PLOT_KIND).expect("the homestead is built in");
+        let pod = HomePod::load(&data_dir()).expect("home_pod.ron");
+        let ship = of_plan(&plan, &data.rules, design.door, &shared, &open, &pod, &cell_designs(&data.rules)).expect("the ship");
+        let floor = ship.floor.expect("its floor");
+        let round = |z: &ShipZone| {
+            let p = floor.to_plan(z.origin_vec().as_dvec3());
+            p.z.atan2(-p.y).rem_euclid(std::f64::consts::TAU) * g.radius_m
+        };
+        let zone = |id: &str| ship.zones.iter().find(|z| z.id == id).unwrap_or_else(|| panic!("no {id}"));
+        for (col, at) in [(32, "-avenue-15"), (224, "-avenue-16")] {
+            for p in &shared.places {
+                for z in std::iter::once(&p.zone).chain(&p.below) {
+                    let (ours, its) = (zone(&z.id), zone(&format!("{}{at}", z.id)));
+                    assert_eq!((centre_of(&its.id), centre_of(&ours.id)), ((z.id.as_str(), at), (z.id.as_str(), "")));
+                    assert_eq!((its.origin.0, its.origin.1, &its.purpose), (ours.origin.0, ours.origin.1, &ours.purpose), "{}", its.id);
+                    let past = (round(its) - round(ours)).rem_euclid(g.radius_m * std::f64::consts::TAU);
+                    assert!((past - g.cell_s(col) + g.cell_s(0)).abs() < 0.05, "{} is {past} m round from {}", its.id, ours.id);
+                }
+            }
+        }
+        assert_eq!(ship.zones[0].id, "commons", "a guest still arrives beside Main Street");
+        let stops: Vec<usize> = ship.trams.iter().map(|l| ship.tram_places(l).len()).collect();
+        assert_eq!(stops, [3, 3, 3], "each centre's trams call at its own three stops");
+        for p in ship.plots.iter().filter(|p| p.kind == PLOT_KIND) {
+            let key = PlotKey::of(&p.id).expect("a home names its cell");
+            let cell = (key.row, key.column(g.cells_around).expect("on the ring"));
+            assert!(!kept.contains(&cell), "{} stands where a town centre does", p.id);
+        }
+        ship.assemble(design, "r0-32-0").expect("a home goes on with three centres standing");
+    }
+
+    /// A FURTHER TOWN CENTRE HAS THE MACHINES OF MAIN STREET'S: the ship file's rows once, stood again in each centre that stands, at the
+    /// same spot of the same place and by an id of their own, which nothing edits. Beside Main Street alone there are the file's
+    /// rows and no more.
+    #[test]
+    fn a_further_town_centre_has_its_machines() {
+        use crate::machines::{MachineHome, MachineInstance};
+        let one = MachineHome::load_ship(&data_dir()).expect("the ship's machines");
+        assert!(one.ship_part.centres.is_empty() && one.all_instances().iter().all(|i| centre_of(&i.id).1.is_empty()));
+
+        let dir = std::env::temp_dir().join(format!("humanity_centres_{}", std::process::id()));
+        copy_world_ship_files(&data_dir(), &dir).expect("copy the ship's files");
+        let file = dir.join(crate::home_cells::HOMES_FILE);
+        let text = std::fs::read_to_string(&file).expect("homes.ron");
+        std::fs::write(&file, text.replace("columns: 2,", "columns: 66,")).expect("write homes.ron");
+        let ship = world_ship(&dir).expect("the ship with 66 columns open");
+        let all = MachineHome::load_ship(&dir).expect("its machines");
+        std::fs::remove_dir_all(&dir).ok();
+
+        let rows = one.all_instances();
+        let now = all.all_instances();
+        let shared: std::collections::BTreeSet<&str> = all.ship_part.centres.iter().map(|(place, _)| place.as_str()).collect();
+        let again = rows.iter().filter(|i| shared.contains(i.zone.as_str())).count();
+        assert!(again > 150, "{again} machines stand in a town centre");
+        assert_eq!(now.len(), rows.len() + 2 * again, "once more in each of the two centres");
+        let ids: std::collections::BTreeSet<&str> = now.iter().map(|i| i.id.as_str()).collect();
+        assert_eq!(ids.len(), now.len(), "each by an id of its own");
+        let placed = all.placements(&Default::default(), Some(&ship.zone_rects()));
+        let at: std::collections::HashMap<&str, (f32, f32, f32)> = placed.iter().map(|p| (p.id.as_str(), p.pos)).collect();
+        let origin = |i: &MachineInstance| ship.zones.iter().find(|z| z.id == i.zone).unwrap_or_else(|| panic!("{} stands in {}, not aboard", i.id, i.zone)).origin;
+        for i in now.iter().filter(|i| !centre_of(&i.id).1.is_empty()) {
+            let first = rows.iter().find(|r| r.id == centre_of(&i.id).0).unwrap_or_else(|| panic!("{} is no row's", i.id));
+            let (a, b, o, p) = (at[i.id.as_str()], at[first.id.as_str()], origin(i), origin(first));
+            let off = [a.0 - o.0 - (b.0 - p.0), a.1 - o.1 - (b.1 - p.1), a.2 - o.2 - (b.2 - p.2)];
+            assert!(off.iter().all(|d| d.abs() < 0.01), "{} stands {off:?} m from {}'s spot", i.id, first.id);
+            assert!(all.is_locked(&i.id), "{} is no row to edit", i.id);
+        }
     }
 
     /// A SHARED PLACE'S OPEN SIDE MEETS THE STREET PAST IT: the Commons' green, the square and the mall each lie open to the next

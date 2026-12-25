@@ -24,7 +24,8 @@ const PI: f64 = std::f64::consts::PI;
 /// after whole blocks, so the circle closes exactly.
 ///
 /// Some of the rows at the disc's end may be grass for the ring's herds (`GenRules::sections`): their homes, parks
-/// and commons are grass, and the shared cells the section keeps stay where they are.
+/// and commons are grass, and the shared cells the section keeps stay where they are. And the ring's town centres stand on
+/// some (`GenRules::centres`), whatever the spread dealt them.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RingGrid {
     pub radius_m: f64,
@@ -43,12 +44,13 @@ pub struct RingGrid {
     pub round_path_m: f64,
     /// What is left at each end of the ring after whole row pairs and their paths.
     pub margin_m: f64,
-    /// Every cell: a home, a shared cell or a section's grass (`homes` + `shared` + `grass`).
+    /// Every cell: a home, a shared cell, a section's grass or a town centre's (`homes` + `shared` + `grass` + `centre`).
     pub cells: u64,
     pub homes: u64,
     pub shared: u64,
     pub grass: u64,
-    /// The cells the even spread leaves for homes, those that are a section's grass among them. What goes by the deck
+    pub centre: u64,
+    /// The cells the even spread leaves for homes, those that are a section's grass or a town centre's among them. What goes by the deck
     /// under a plot, home or none, counts these; the rest of `cells` are the shared cells it deals out.
     pub plots: u64,
 }
@@ -61,6 +63,8 @@ pub enum CellKind {
     Shared(usize),
     /// Grass of the section `sections[i]`.
     Grass(usize),
+    /// A town centre's: of its place on the row pair `centres.row_pairs[i]`.
+    Centre(usize),
 }
 
 impl CellKind {
@@ -68,7 +72,7 @@ impl CellKind {
     pub fn shared(self) -> Option<usize> {
         match self {
             CellKind::Shared(k) => Some(k),
-            CellKind::Home | CellKind::Grass(_) => None,
+            CellKind::Home | CellKind::Grass(_) | CellKind::Centre(_) => None,
         }
     }
 
@@ -76,7 +80,7 @@ impl CellKind {
     pub fn grass(self) -> Option<usize> {
         match self {
             CellKind::Grass(s) => Some(s),
-            CellKind::Home | CellKind::Shared(_) => None,
+            CellKind::Home | CellKind::Shared(_) | CellKind::Centre(_) => None,
         }
     }
 }
@@ -91,10 +95,18 @@ impl RingGrid {
             grid.shared -= given.shared;
             grid.grass += given.homes + given.shared;
         }
+        let (stops, columns) = (grid.stop_cells(rules), grid.centre_columns(rules));
+        for (row, col) in (0..grid.rows).flat_map(|r| columns.iter().map(move |&c| (r, c))) {
+            if matches!(grid.kind_with(rules, &stops, &columns, row, col), CellKind::Centre(_)) {
+                let was = if grid.under_the_grass(rules, &stops, row, col).is_none() { &mut grid.homes } else { &mut grid.shared };
+                *was -= 1;
+                grid.centre += 1;
+            }
+        }
         grid
     }
 
-    /// The same grid with a home wherever a section has grass: more homes than `new`'s, and quick to make.
+    /// The same grid with a home wherever a section has grass or a town centre stands: more homes than `new`'s, and quick to make.
     fn without_sections(rules: &GenRules, radius_m: f64, length_m: f64) -> RingGrid {
         let g = &rules.grid;
         let circumference = 2.0 * PI * radius_m;
@@ -129,6 +141,7 @@ impl RingGrid {
             homes,
             shared: cells - homes,
             grass: 0,
+            centre: 0,
             plots: homes,
         }
     }
@@ -169,6 +182,17 @@ impl RingGrid {
             }
         }
         out
+    }
+
+    /// The columns the ring's town centres stand in (`GenRules::centres`), each the first past a cross path and all as far from the next:
+    /// Main Street's, then on round the ring.
+    pub fn centre_columns(&self, rules: &GenRules) -> Vec<u64> {
+        let c = &rules.centres;
+        if self.radius_m < c.from_radius_m {
+            return Vec::new();
+        }
+        let n = (1..=c.round_a_ring).rev().find(|n| self.blocks % n == 0).unwrap_or(0);
+        (0..n).map(|k| k * (self.cells_around / n)).collect()
     }
 
     /// The fore edge of row `row` (0 is nearest the ring's fore end), metres from the ring's fore end.
@@ -298,29 +322,32 @@ impl RingGrid {
     /// What cell (`row`, `col`) holds. The shared cells' kinds are dealt by weight and spread evenly
     /// (`spread`); but the kind that stands `at_tram_stops` takes the stops' cells first
     /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left. In a section's
-    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it.
+    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it. And a town centre takes its
+    /// cells, whatever was dealt them.
     pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> CellKind {
-        self.kind_with(rules, &self.stop_cells(rules), row, col)
+        self.kind_with(rules, &self.stop_cells(rules), &self.centre_columns(rules), row, col)
     }
 
     /// Every cell of the grid and what it holds, row by row.
     pub fn cell_kinds(&self, rules: &GenRules) -> Vec<((u64, u64), CellKind)> {
-        let stops = self.stop_cells(rules);
+        let (stops, centres) = (self.stop_cells(rules), self.centre_columns(rules));
         let cells = (0..self.rows).flat_map(|r| (0..self.cells_around).map(move |c| (r, c)));
-        cells.map(|(r, c)| ((r, c), self.kind_with(rules, &stops, r, c))).collect()
+        cells.map(|(r, c)| ((r, c), self.kind_with(rules, &stops, &centres, r, c))).collect()
     }
 
-    fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> CellKind {
+    /// `cell_kind`, with `stop_cells` and `centre_columns`, which a caller asking about many cells makes once.
+    fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], centres: &[u64], row: u64, col: u64) -> CellKind {
         let kind = self.under_the_grass(rules, stops, row, col);
+        let offset = (row / 2) as i64 - self.mid_pair() as i64;
+        let place = rules.centres.row_pairs.iter().position(|&p| p == offset).filter(|_| centres.contains(&col));
         match (kind, self.section_of(rules, row)) {
             (Some(k), Some(s)) if rules.sections[s].keeps.contains(&rules.shared_cells[k].id) => CellKind::Shared(k),
             (_, Some(s)) => CellKind::Grass(s),
-            (Some(k), None) => CellKind::Shared(k),
-            (None, None) => CellKind::Home,
+            (kind, None) => place.map(CellKind::Centre).or(kind.map(CellKind::Shared)).unwrap_or(CellKind::Home),
         }
     }
 
-    /// What the cell holds before any section has its grass: None for a home, Some(i) for a shared cell.
+    /// What the cell holds before any section has its grass and any town centre stands: None for a home, Some(i) for a shared cell.
     /// `stops` is `stop_cells`, which a caller asking about many cells makes once.
     fn under_the_grass(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> Option<usize> {
         let spread = self.spread(rules, row, col);

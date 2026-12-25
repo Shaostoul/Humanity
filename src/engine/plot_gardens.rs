@@ -73,6 +73,7 @@ use humanity_ship::gardens::{GardenPlan, COPY_PLANTS_M, FADE_SHARE, FAR_M, FAR_S
 use humanity_ship::home_structure::{Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
+use humanity_ship::ring_plots::centre_of;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
 use humanity_ship::zone_finder::Zones;
@@ -316,9 +317,11 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
         }
     }
     for (id, plan) in GardenPlan::load_all(data_dir) {
-        let Some(place) = ship.zones.iter().find(|z| plan.place.as_ref() == Some(&z.id)) else { continue };
-        let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
-        out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id, at)]);
+        // In every town centre that stands.
+        for place in ship.zones.iter().filter(|z| plan.place.as_deref() == Some(centre_of(&z.id).0)) {
+            let Some(at) = room_corner(&place.body.zones, &plan.zone) else { continue };
+            out.entry(format!("{PLACE}{}", place.id)).or_insert_with(|| vec![(id.clone(), at)]);
+        }
     }
     out
 }

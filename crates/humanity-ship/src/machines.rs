@@ -1148,6 +1148,9 @@ pub struct ShipPart {
     pub loops: std::collections::BTreeSet<String>,
     /// Ids of the conduit nodes that came from the ship file.
     pub conduit_nodes: std::collections::BTreeSet<String>,
+    /// The town centres past Main Street's that stand (`ring_plots::centre_copies`): each zone the ship file names, and the one in
+    /// another centre its machines stand in again. The rows stay the file's own, so an edit to one is an edit to all of them.
+    pub centres: Vec<(String, String)>,
 }
 
 /// Pass / warn / fail verdict for one buildability check. Ord follows declaration order
@@ -1741,7 +1744,10 @@ impl MachineHome {
         if let Some(file) = h.ship_machines.clone() {
             let ship_path = path.parent().map(|d| d.join(&file)).unwrap_or_else(|| file.clone().into());
             match Self::load_file_with(&ship_path, &catalog) {
-                Some(ship) => h.merge_ship_machines(ship),
+                Some(ship) => {
+                    h.merge_ship_machines(ship);
+                    h.stand_in_every_centre(path.parent().and_then(Path::parent));
+                }
                 None => log::warn!(
                     "machines: {} names ship machines {}, which did not load; the ship's machines are missing",
                     path.display(),
@@ -1768,6 +1774,27 @@ impl MachineHome {
     /// (`MachineCatalog::load`) with this file's `overrides` over it.
     pub fn load_file(path: &Path) -> Option<Self> {
         Self::load_file_with(path, &MachineCatalog::load(path.parent()))
+    }
+
+    /// The ship's own machines (`ship.ron` under `data_dir`) and no household's, in every town centre that stands.
+    pub fn load_ship(data_dir: &Path) -> Option<Self> {
+        let mut h = Self::load_file(&data_dir.join("machines").join("ship.ron"))?;
+        h.stand_in_every_centre(Some(data_dir));
+        Some(h)
+    }
+
+    /// Read which town centres stand (`ShipPart::centres`) from `data_dir`.
+    fn stand_in_every_centre(&mut self, data_dir: Option<&Path>) {
+        let Some(dir) = data_dir else { return };
+        self.ship_part.centres = crate::ring_plots::centre_copies(dir).unwrap_or_else(|e| {
+            log::warn!("machines: the town centres past Main Street's have none, since the ship did not load: {e}");
+            Vec::new()
+        });
+    }
+
+    /// Whether `id` is one of the ship's machines standing again in a further town centre: no row of a file, so nothing edits it.
+    fn is_centre_copy(id: &str) -> bool {
+        !crate::ring_plots::centre_of(id).1.is_empty()
     }
 
     /// `load_file` with the catalog already read (`load` reads it once for both files).
@@ -1841,18 +1868,20 @@ impl MachineHome {
 
     /// True when the machine row `id` belongs to the ship and the ship's rows are read-only right
     /// now (`ShipPart::locked`, outside the Dev mode). The editor skips such a machine when
-    /// picking and listing, and the edit methods below refuse it.
+    /// picking and listing, and the edit methods below refuse it. One that stands again in a further town centre always is.
     pub fn is_locked(&self, id: &str) -> bool {
-        self.ship_part.locked && self.ship_machines.is_some() && self.ship_row_ids().contains(id)
+        Self::is_centre_copy(id) || (self.ship_part.locked && self.ship_machines.is_some() && self.ship_row_ids().contains(id))
     }
 
-    /// Every machine id that is read-only right now (`is_locked`), computed once: empty when the
+    /// Every machine id that is read-only right now (`is_locked`), computed once: none but the further town centres' when the
     /// ship's rows may be edited. For callers that test many ids a frame.
     pub fn locked_ids(&self) -> std::collections::HashSet<String> {
         if self.ship_part.locked && self.ship_machines.is_some() {
             self.ship_row_ids()
-        } else {
+        } else if self.ship_part.centres.is_empty() {
             Default::default()
+        } else {
+            self.ship_row_ids().into_iter().filter(|id| Self::is_centre_copy(id)).collect()
         }
     }
 
@@ -3344,7 +3373,8 @@ impl MachineHome {
     }
 
     /// All placed machines: the explicit `instances` plus every `arrays` grid expanded
-    /// row-major into individual instances. This is what the renderer should iterate.
+    /// row-major into individual instances, then the ship's own again in every further town centre that stands
+    /// (`ShipPart::centres`), their ids ending as their zones' do. This is what the renderer should iterate.
     pub fn all_instances(&self) -> Vec<MachineInstance> {
         let mut out = self.instances.clone();
         for arr in &self.arrays {
@@ -3374,6 +3404,15 @@ impl MachineHome {
         // Every screen wall's cells, one ordinary screen per page (a page named twice refused;
         // `screen_wall_problems` says which).
         out.extend(screen_walls::expand(&self.screen_walls, &self.instances, &self.catalog).0);
+        let rows = out.len();
+        for (place, zone) in &self.ship_part.centres {
+            let centre = crate::ring_plots::centre_of(zone).1;
+            for i in 0..rows {
+                if out[i].zone == *place {
+                    out.push(MachineInstance { id: format!("{}{centre}", out[i].id), zone: zone.clone(), ..out[i].clone() });
+                }
+            }
+        }
         out
     }
 

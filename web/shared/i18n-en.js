@@ -19063,6 +19063,7 @@ window.HOS_I18N_EN = {
     }
   },
   "ship_gen": {
+    "centre": "Town centre",
     "kinds": {
       "hangars": "Hangars and docks",
       "hangars_covers": "Where spacecraft land, park and dock.",
@@ -19368,6 +19369,7 @@ window.HOS_I18N_EN = {
     "watts": "{{n}} W"
   },
   "ship_zones": {
+    "at_avenue": "{{place}}, {{avenue}}",
     "avenue_n": "Avenue {{n}}",
     "commons": "The Commons",
     "commons_2": "The South Commons",

@@ -258,14 +258,11 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let mut names: Vec<Picture> = Vec::new();
     let mut floors = Vec::new();
     for (i, ring) in plan.rings.iter().enumerate() {
-        // The shared places stand on the first ring alone.
-        let drawn = if i == 0 { ring_plots::shared_cells(&ship, &data.rules) } else { BTreeSet::new() };
         let deal = Deal {
             rules: &data.rules,
             ship: &plan.order_id,
             ring: i as u64,
             designs: &designs,
-            drawn: &drawn,
             models: &|kind| Recipe::load(dir, kind).map(|r| r.models),
             far: drums.far_plots,
             paving: looks.of(PAVING),
@@ -285,7 +282,7 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
         .zip(&floors)
         .enumerate()
         .map(|(i, (ring, floor))| {
-            // The places stand on the first ring alone, as above.
+            // The places stand on the first ring alone.
             let places = if i == 0 { places(&ship, finishing.as_ref(), ring.x0, bare) } else { Vec::new() };
             RingGround {
                 mean: over_all(floor, &pictures, bare.0),

@@ -33,7 +33,7 @@ fn the_shipped_reactor_is_the_helium_turbine_design() {
 }
 
 /// ONE REACTOR FOR EVERY 500 HOMES (master plan 1.8 and 1.24), counted ring by ring, so the ship's
-/// 16,841 homes a ring have 34 there and not 33.7. Seen red with the count rounded down.
+/// 16,750 homes a ring have 34 there and not 33.5. Seen red with the count rounded down.
 #[test]
 fn a_ship_has_a_reactor_for_every_500_homes_ring_by_ring() {
     let d = ShipPowerData::parse(SHIP_POWER_RON).expect("parses");

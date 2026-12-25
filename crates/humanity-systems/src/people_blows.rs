@@ -117,10 +117,15 @@ pub struct People {
     known: HashMap<Who, One>,
     clock_s: f64,
     /// How far it is right round the ship's floor, metres (`ShipStructure::round_m`), whose numbers start again half way round.
-    pub round_m: Option<f32>,
+    round_m: Option<f32>,
 }
 
 impl People {
+    /// Nobody yet, on a ship `round_m` right round its floor (None: one whose floor does not close on itself).
+    pub fn on(round_m: Option<f32>) -> People {
+        People { round_m, ..People::default() }
+    }
+
     /// `dt` seconds on, with everybody who is there now.
     pub fn step(&mut self, here: impl Iterator<Item = Stands>, rules: &Rules, dt: f32) {
         self.clock_s += f64::from(dt);
