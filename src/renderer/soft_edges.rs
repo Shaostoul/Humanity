@@ -77,8 +77,9 @@ impl Edge {
 /// The same mesh with the corners of every flat face told how far they are from its hard edges, and its new
 /// triangles. A corner two faces share is doubled where they are told different things.
 ///
-/// Left as they are: faces that are part of something round (their corners' directions differ), and an edge
-/// where no other face of the mesh ends at the same two corners, since what is past it is not known.
+/// Left as they are: faces that are part of something round (their corners' directions differ), an edge where no
+/// other face of the mesh ends at the same two corners, since what is past it is not known, and an edge the same
+/// surface goes on past for a part of its length only: a wall's stretch beside a window, against the piece under it.
 pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
     let faces = indices.len() / 3;
     let at = |i: u32| Vec3::from(vertices[i as usize].position);
@@ -110,6 +111,17 @@ pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
         for k in 0..3 {
             ends.entry(key(place[t[k] as usize], place[t[(k + 1) % 3] as usize])).or_default().push(f as u32);
         }
+    }
+    // The edges that start at a place, by where they go, for the ones that meet for a part of their length.
+    let mut from: HashMap<u32, Vec<(u32, u32)>> = HashMap::with_capacity(places.len());
+    for (&(p, q), faces) in &ends {
+        for (p, q) in [(p, q), (q, p)] {
+            from.entry(p).or_default().extend(faces.iter().map(|&f| (q, f)));
+        }
+    }
+    let mut stands = vec![Vec3::ZERO; places.len()];
+    for (i, &p) in place.iter().enumerate() {
+        stands[p as usize] = at(i as u32);
     }
     let middle = |f: u32| (0..3).map(|k| at(indices[f as usize * 3 + k])).sum::<Vec3>() / 3.0;
     // What is past edge `k` of face `f`: the face it goes on into, or how hard the edge is.
@@ -147,7 +159,17 @@ pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
             // Where several meet, an inner edge wins: something stands on this face.
             hard = Some(hard.map_or(times, |h: f32| h.min(times)));
         }
-        hard.map_or(Past::Unknown, |times| Past::Hard(Edge { at: a, inward, times }))
+        let Some(times) = hard else { return Past::Unknown };
+        let goes_on_partly = [(ia, along), (ib, -along)].iter().any(|&(end, way)| {
+            let p = place[end as usize];
+            from[&p].iter().any(|&(q, g)| {
+                g != f
+                    && (stands[q as usize] - stands[p as usize]).normalize_or_zero().dot(way.normalize_or_zero()) > 0.999_999
+                    && n.dot(face_n[g as usize]) > FLAT
+                    && (middle(g) - a).dot(inward) < 0.0
+            })
+        });
+        if goes_on_partly { Past::Unknown } else { Past::Hard(Edge { at: a, inward, times }) }
     };
     // The new corners: each old one once for every different thing it is told.
     let mut made: HashMap<(u32, u32, u32), u32> = HashMap::with_capacity(vertices.len());

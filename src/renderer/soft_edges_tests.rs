@@ -105,6 +105,24 @@ fn a_step_has_an_inner_edge() {
     assert!(tread.len() == 1 && tread[0].1 && (tread[0].0 - 0.1).abs() < 0.001, "{tread:?}");
 }
 
+/// THE MIDDLE OF A WALL HAS NO EDGE. A wall with a window is boxes side by side: a whole stretch, the piece under the
+/// window and the one over it. On 2026-12-25 a thin line ran down the wall from each corner of every window.
+#[test]
+fn a_wall_goes_on_under_its_window() {
+    let (mut v, mut ix) = (Vec::new(), Vec::new());
+    for (lo, hi) in [([0.0, 0.0], [2.0, 2.8]), ([2.0, 0.0], [3.5, 0.9]), ([2.0, 2.1], [3.5, 2.8]), ([3.5, 0.0], [5.0, 2.8])] {
+        a_box(&mut v, &mut ix, Vec3::new(lo[0], lo[1], 0.0), Vec3::new(hi[0], hi[1], 0.2));
+    }
+    let (v, ix) = mark(&v, &ix);
+    let near = |x: f32, y: f32| at_pixel(&v, &ix, Vec3::new(x, y, 0.2), Vec3::Z).first().map(|d| d.0);
+    for (x, y) in [(1.99, 0.45), (2.01, 0.45), (3.49, 0.45), (3.51, 0.45), (1.99, 2.45), (2.01, 2.45)] {
+        assert!(near(x, y).is_none_or(|d| d > 0.3), "an edge {:?} m from {x}, {y}", near(x, y));
+    }
+    // The wall's own end and the window's sill are edges as before.
+    assert!(near(0.01, 1.4).is_some_and(|d| (d - 0.01).abs() < 0.001), "{:?}", near(0.01, 1.4));
+    assert!(near(2.75, 0.89).is_some_and(|d| (d - 0.01).abs() < 0.001), "{:?}", near(2.75, 0.89));
+}
+
 #[test]
 fn round_things_and_seams_are_left_alone() {
     // Two flat pieces side by side: no edge where they meet.
