@@ -154,7 +154,7 @@ impl Fitting {
 /// How far a shape of `Shape::Fittings` reaches: along the axis from, to, and out from it.
 pub(super) fn extent(x: f64, form: &Form, out_m: f64, beside_m: f64) -> (f64, f64, f64) {
     let (out, round, high) = form.reach();
-    (x, x + high, (out_m + out).hypot(beside_m.abs() + round))
+    (x, x + high, crate::det_math::hypot(out_m + out, beside_m.abs() + round))
 }
 
 /// Every face of a row's things whose middles stand from `t0` to `t1` round the axis.

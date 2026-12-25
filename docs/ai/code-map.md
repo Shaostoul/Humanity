@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2569 Rust files (1,148,488 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,279 lines) under `web/`.
+2569 Rust files (1,148,534 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,279 lines) under `web/`.
 
 ## Folders
 
@@ -2330,7 +2330,7 @@
 - `exposure_curve.rs` (347): EYES THAT ADAPT: the arithmetic (2026-12-22, docs/design/lighting.md section 2.8; the passes that feed it are in `exposure.rs`). Main items: Look, bin_log2_nits, bin_of, meter, LUX_PER_UNIT, BINS, LOG2_NITS.
 - `exposure.rs` (471): EYES THAT ADAPT (2026-12-22, docs/design/lighting.md section 2.8): how much the scene's light is multiplied by before the tone curve, found from the picture itself. Main items: MeterPass, Eye, Seen, Eyes, MAX_STOPS, LOOK_PATH.
 - `eye_night.rs` (102): COLOURS FADE IN THE DARK (2026-12-23, docs/design/lighting.md section 2.10). Main items: Numbers, Night.
-- `eye_own.rs` (130): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
+- `eye_own.rs` (156): WHAT AN EYE MAKES OF SOMETHING MUCH BRIGHTER THAN THE REST (2026-12-23, docs/design/lighting.md section 2.8b). Main items: Numbers, Dark.
 - `eye_white.rs` (196): WHAT AN EYE TAKES FOR WHITE (2026-12-23, docs/design/lighting.md section 2.9). Main items: Numbers, White, Shown.
 - `film_blur.rs` (977): THE BLUR BEHIND A FROSTED FILM (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: the blur behind the film"). Main items: Rect, Pyramid, FilmBlur, blur_radius_texels, film_gap, blur_lod, haze, covered_mean (+16 more).
 - `flash_guard.rs` (202): At most three flashes in any one second, on the whole screen, whatever asks for them. Main items: Yes, Ask, FlashGuard, held, may_flash, may, is_quiet, MOST_IN_A_SECOND (+2 more).
@@ -2383,7 +2383,7 @@
 - `sea_borders.rs` (51): The sea's patches drawn so that they meet (2026-12-23, humanity_terrain::sea_borders): each frame every drawn patch gets the list of triangles for the levels of its neighbours, and the number the v... Main items: SeaLists.
 - `sea_waves.rs` (300): THE SEA'S WAVES ON THE GRAPHICS CARD (2026-12-23; docs/design/sea-waves.md): every frame, four squares of water of different sizes, 256 by 256 points each, worked out by assets/shaders/sea_waves.wg... Main items: SeaPicture, SeaWater.
 - `see_through.rs` (143): SEE-THROUGH THINGS IN THEIR TRUE ORDER (2026-12-23; docs/design/see-through-order.md): glass, plastic film, holograms and hair's soft edge are laid over the picture farthest first, whatever order t... Main items: Pane, panes.
-- `shader_loader.rs` (884): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
+- `shader_loader.rs` (901): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
 - `shadow_cutout.rs` (103): WHICH MATERIALS CAN DISCARD IN THE SUN SHADOW PASS (v0.1108).
 - `shadow_gpu.rs` (1003): GPU-DRIVEN SHADOW CASTERS (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: GPU-driven casters"). Main items: Granted, DrawPath, CullParams, CullView, CullCaster, CullBatch, SetKind, DrawSet (+26 more).
 - `shadow_pool.rs` (316): THE MIDDLE TIER'S SHADOW POOL (2026-11-14, rung 4 of the room light shadows; docs/design/local-light-shadows.md section 10, "Built: the film pyramid as one compute pass, the swaying leaves and the... Main items: PoolJob, ShadowPool, plan.

@@ -393,9 +393,9 @@ mod tests {
                 // Main Street is a town centre's, and so is every eighth avenue from it. Its zone begins 1 m past its own edge.
                 let town = zone.id == crate::ring_plots::SPINE_ID;
                 let bands = if town {
-                    [(0.5, walk), (1.9, walk), (2.4, strip), (2.9, curb), (4.0, road), (5.75, curb), (7.0, road), (8.6, curb), (9.0, strip), (9.6, walk), (11.4, walk)]
+                    [(0.5, walk), (1.9, walk), (2.4, strip), (2.9, curb), (4.0, road), (5.75, road), (7.0, road), (8.6, curb), (9.0, strip), (9.6, walk), (11.4, walk)]
                 } else {
-                    [(0.5, walk), (1.4, walk), (1.7, strip), (1.9, curb), (2.5, road), (3.75, curb), (5.0, road), (5.6, curb), (5.8, strip), (6.1, walk), (7.4, walk)]
+                    [(0.5, walk), (1.4, walk), (1.7, strip), (1.9, curb), (2.5, road), (3.75, road), (5.0, road), (5.6, curb), (5.8, strip), (6.1, walk), (7.4, walk)]
                 };
                 // A bed 10 m past the last street, the same far on; and the crossing itself, where the strips stand open.
                 let (street, pitch) = flat.streets_x();

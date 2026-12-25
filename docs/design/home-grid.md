@@ -598,7 +598,7 @@ sound).
 | Home pods | under each plot's back, the lift landing inside | 8 x 8 x 3 m (data/ship/home_pod.ron) |
 | Yards | in the works strip under each pair's backs, between one pair of pods and the next round the floor | 47 m round by 19 m along, the two back-to-back homes' loading yard (9.5 m along under each), opening onto the hangar halls on both sides |
 | Hangars and hangar halls | under every street, 55 m along the axis | each pair of facing homes' 55 x 55 m hangar, open to the hall round the ring (master plan 3.22.16) |
-| Freight lanes along | under the 42 cross paths that carry no tram | 8 m, the ring's length, crossing each hangar band on the level |
+| Freight lanes along | under the 48 cross paths that carry no tram | 7.5 m, the ring's length, crossing each hangar band on the level |
 | Freight round the ring | in the hangar halls, with the taxiing craft, on signals | two pods back to back take 16 m of the works strip's 19, so no lane runs round the ring in a strip |
 | The trams | the round line in a 14 m strip of the middle hangar band; 16 along lines under every fourth cross path, their stops in the works strips | section 12.6 |
 | The ring's air and water plants, batteries | under the shaft cells and the town centre (this page's proposal; where exactly is the generator's) | master plan 3.18.8 sizes them for a ring of 496 homes (about 2,000 m2 of water plant, 500 of air plant); a steel ship ring has 34 times the homes, about 69,000 and 17,000 m2 (derived), together less than half the 204,000 m2 under its 109 shaft cells |
@@ -984,8 +984,8 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
 
   | Street | Its bands, from edge to edge |
   |---|---|
-  | The eight with a town centre, Main Street among them, 11.5 m | sidewalk 2 m, planted strip 0.85 m, curb 0.15 m, lane 2.7 m, center line 0.1 m, lane 2.7 m, curb, planted strip, sidewalk 2 m |
-  | The other 56 along the ring, 7.5 m | sidewalk 1.5 m, planted strip 0.35 m, curb 0.15 m, lane 1.7 m, center line 0.1 m, lane 1.7 m, curb, planted strip, sidewalk 1.5 m |
+  | The eight with a town centre, Main Street among them, 11.5 m | sidewalk 2 m, planted strip 0.85 m, curb 0.15 m, road 5.5 m (two lanes), curb, planted strip, sidewalk 2 m |
+  | The other 56 along the ring, 7.5 m | sidewalk 1.5 m, planted strip 0.35 m, curb 0.15 m, road 3.5 m (two narrow lanes), curb, planted strip, sidewalk 1.5 m |
   | A street round the ring, 6 m | grass 1 m, one shared lane 4 m, grass 1 m |
 
   - **A sidewalk on both sides**, because the parks' and commons' gates open onto a path from the homes'
@@ -998,8 +998,9 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
     least 4.5 m at every crossing, before every gate of a park or commons and before the town centres' doors, so that two
     wheelchairs can pass one another there and nobody walks round a bed.
   - **Everything is flush**, with no kerb to trip on or to lift a wheelchair over; the look alone tells a
-    sidewalk (warm sand slabs) from a road (middle gray). The curbs and the center line are pale stone.
-  - **A round street's lane is shared**, walkers and carts, so it has no center line. Where it meets a path
+    sidewalk (warm sand slabs) from a road (middle gray). The curbs are pale stone. The
+    lines and arrows on a road are painted on it and are no band (the Orchestrator, 2026-12-24): Visual effects draws them.
+  - **A round street's lane is shared**, walkers and carts, so nothing divides it. Where it meets a path
     along the ring the path goes on over it, its sidewalks with it.
   - **The lamps stand in the planted strips**, 18.5 m apart, and in the grass of a round street.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
@@ -1167,7 +1168,7 @@ crosses the whole 14.4 km at 7 m/s:
   platforms), so its berths are 41 m along instead of 55: two F-22s nose to tail still fit (18.9 m
   each, master plan 1.12).
 - **Freight** moves by truck, tow tractor and automated cart round the ring in the hangar halls and
-  along the axis in the lanes under the other 42 cross paths. A haul truck as wide as a Liebherr T
+  along the axis in the lanes under the other 48 cross paths. A haul truck as wide as a Liebherr T
   284 (9.68 m) needs 19.4 m for one lane by MSHA's rule (S24 and S25): the biggest trucks run one
   way at a time, on the lanes' signals.
 - **Capacity is not the limit.** An along line at 3 minutes carries about 2,300 an hour each way,
@@ -1250,7 +1251,7 @@ around them, never a road. The roads are on the underside, where the freight alr
 | Road | Where | Lanes | Speed | Carries |
 |---|---|---|---|---|
 | **Hall roads**, round the ring | along the edge of every hangar hall, beside the craft's taxiway, 37 a ring | two of 3.66 m (TxDOT's industrial street), 7.3 m in all: the 7.0 m a walking mech takes fits, closing the road to others while it passes | 25 km/h (7 m/s), the spin's limit (12.1) | cars, trucks, carts, mechs walking, craft under tow |
-| **Lanes along the axis** | under the 42 cross paths without a tram, the ring's whole 2,670 m (12.6) | one lane one way, 3.66 m, beside a 4 m footway, in the 7.99 m under the cross path; the direction alternates lane by lane | 40 km/h (TxDOT designs urban local streets for 25 to 30 mph; stopping takes 47 m at 25 mph) | everything; a mech takes the whole 7.99 m, footway included, one at a time (judgement) |
+| **Lanes along the axis** | under the 48 cross paths without a tram, the ring's whole 2,670 m (12.6) | one lane one way, 3.66 m, beside a 3.8 m footway, in the 7.5 m under the cross path; the direction alternates lane by lane | 40 km/h (TxDOT designs urban local streets for 25 to 30 mph; stopping takes 47 m at 25 mph) | everything; a mech takes the whole 7.5 m, footway included, one at a time (judgement) |
 | **Works-strip yards** | the 47 x 19 m yards between pods (10.2) | none: a yard | walking pace | a pod's deliveries, a parked car |
 
 **Grades and clearances.** The underside's floor is level, so its roads have no grade. Where a
